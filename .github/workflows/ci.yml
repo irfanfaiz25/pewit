@@ -1,9 +1,18 @@
+# Cheap checks that run on Linux (1x cost). The expensive macOS checks live in native.yml and only
+# run when native code changes, on main, or on demand. See docs/ENGINEERING.md, "When CI runs".
 name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # A change that only touches docs cannot break the build; run `pnpm check` locally for those.
+    paths-ignore:
+      - '**/*.md'
+      - docs/**
+      - LICENSE
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -13,10 +22,10 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: Check, test and build
-    runs-on: macos-latest
-    timeout-minutes: 45
+  web:
+    name: Web (types, lint, format, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -27,22 +36,14 @@ jobs:
           node-version: 22
           cache: pnpm
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: apps/desktop/src-tauri
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check (types, lint, format, clippy)
-        run: pnpm check
+      - name: Format
+        run: pnpm format:check
 
-      - name: Test (vitest and cargo test)
-        run: pnpm test
+      - name: Types and lint
+        run: pnpm --filter desktop check:web
 
-      - name: Build unsigned app bundle
-        run: pnpm --filter desktop tauri build --bundles app
+      - name: Tests (Vitest)
+        run: pnpm --filter desktop test:web

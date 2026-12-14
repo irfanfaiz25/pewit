@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: CI cost: split workflows
+
+- Read the user's billing screenshots: GitHub Free, compute $2.52 of $12.00 included, billable $0,
+  resets in 18 days; `pewit` accounts for $1.86 (a jump on Dec 14). Not at the limit, but at that pace
+  the allowance would last about a week. At about $0.22 per macOS run, around 43 runs remain.
+- Done: `ci.yml` now runs format, types, lint and Vitest on Ubuntu (skips docs-only changes);
+  new `native.yml` runs `cargo fmt`, clippy and tests on macOS only for `src-tauri/` changes on
+  non-draft PRs, on `main`, or by hand, and builds the bundle only on `main`; Rust cache saved
+  only from `main`; new script `check:web`; ENGINEERING section "When CI runs, and what it costs".
+- Decided: D-019; KI-023 fixed. PR #5 set to draft to stop macOS runs while it is in progress.
+- Next: mark PR #5 ready and run `native.yml` once before merging; OCR and sticky spikes.
+
 ## 2026-12-14: Dev server cleanup, CI cost question
 
 - Found: the user hit "Found another Vite dev process" again (PID 9368, parent gone, 10 minutes

@@ -140,6 +140,16 @@ the shape looked like it jumped in under 50 ms. The window grows with a synchron
 forced style recalculation instead of waiting two frames, which removes about 30 ms of lag.
 Supersedes the timings in D-016; the rest of D-016 (checkbox, pulse, ears) stays.
 
+## D-019: CI is split by cost and runs less often (2026-12-14, accepted)
+
+The billing page (GitHub Free) showed $2.52 of $12.00 compute used this month, $1.86 of it from this
+repo in one day, from about 30 macOS minutes. Each full macOS run cost about $0.22, so frequent
+pushes would exhaust the included amount in days. New rules: `ci.yml` runs web checks on Ubuntu
+(about 10x cheaper) on every PR push except docs-only changes; `native.yml` runs the macOS Rust
+checks only when `src-tauri/` changes and the PR is not a draft, on `main`, or on demand, and builds
+the app bundle only on `main`; PRs are opened as drafts; the Rust cache is written only by `main`;
+checks run locally before pushing. Keep the Actions budget at $0. Public repos get free runners.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

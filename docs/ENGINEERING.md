@@ -125,9 +125,32 @@ Correctness and edge cases; tests that fail without the change; security and pri
 performance against the budget; accessibility and both themes; i18n (EN and ID); docs and
 changelog updated; no stray debug code, secrets or unrelated changes.
 
-## 14. Repository hygiene
+## 14. When CI runs, and what it costs
+
+GitHub bills Actions in dollars against an included amount (GitHub Free: $12 of compute per month;
+macOS runners cost about 10 times a Linux runner per minute). Checks are split by cost:
+
+| Workflow     | Runner | Runs when                                                                    | Does                                                         |
+| ------------ | ------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `ci.yml`     | Ubuntu | every PR push (not for docs-only changes), push to `main`, on demand         | format, types, lint, Vitest                                  |
+| `native.yml` | macOS  | PR touches `src-tauri/` and the PR is not a draft, push to `main`, on demand | `cargo fmt`, clippy, `cargo test`; app bundle only on `main` |
+
+Working habits that keep it cheap:
+
+- **Check locally first**: `pnpm check` and `pnpm test` before every push. CI is the final gate, not
+  the first one.
+- **Open PRs as drafts** while work is in progress; native checks wait until you mark the PR ready
+  for review (`gh pr ready <n>`). Push in batches instead of one push per tweak.
+- **Docs-only changes** skip `ci.yml`; run `pnpm format:check` yourself.
+- Run everything by hand when needed: `gh workflow run native.yml --ref <branch>`.
+- Check the budget now and then (GitHub, Settings, Billing and licensing, Usage) and keep the
+  Actions budget at $0 so nothing can be charged. If the repo ever becomes public, standard runners
+  are free.
+
+## 15. Repository hygiene
 
 Recommended settings once the repo has collaborators or goes public (tracked as KI-019):
 branch protection on `main` (PR required, CI required, no force push), secret scanning and push
 protection, Dependabot alerts, signed commits optional, `SECURITY.md` with a reporting address,
-issue and PR templates, CODEOWNERS.
+issue and PR templates, CODEOWNERS. With branch protection, required checks and path filters
+must be designed together (a skipped required check blocks the merge).
