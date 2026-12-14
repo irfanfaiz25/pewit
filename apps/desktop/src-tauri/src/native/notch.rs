@@ -15,7 +15,8 @@ use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, State, WebviewUrl,
 };
 use tauri_nspanel::{
-    CollectionBehavior, PanelBuilder, PanelLevel, StyleMask, TrackingAreaOptions, tauri_panel,
+    CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask, TrackingAreaOptions,
+    tauri_panel,
 };
 
 const PANEL_LABEL: &str = "notch";
@@ -253,6 +254,17 @@ pub fn notch_set_state(
     window
         .set_size(LogicalSize::new(frame.width, frame.height))
         .map_err(|_| NotchError::PanelMissing)?;
+
+    // An expanded panel must be the key window so Esc and click-away work, also when it was
+    // opened by code (for example after a capture) and not by a click.
+    if state == NotchState::Expanded {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            if let Ok(panel) = handle.get_webview_panel(PANEL_LABEL) {
+                panel.make_key_and_order_front();
+            }
+        });
+    }
     Ok(())
 }
 

@@ -150,6 +150,19 @@ checks only when `src-tauri/` changes and the PR is not a draft, on `main`, or o
 the app bundle only on `main`; PRs are opened as drafts; the Rust cache is written only by `main`;
 checks run locally before pushing. Keep the Actions budget at $0. Public repos get free runners.
 
+## D-020: Text and QR capture with screencapture and Vision from Rust (2026-12-15, accepted)
+
+The flow is `screencapture -i -x -t png <temp>` (the system crosshair and its built-in permission
+handling), then Apple Vision (`VNRecognizeTextRequest` accurate mode with language correction and
+automatic language detection, plus `VNDetectBarcodesRequest`), then the clipboard. Vision is called
+directly from Rust with the `objc2-vision` crate instead of a Swift package (`swift-rs`), which
+avoids a second toolchain and build step; all unsafe code stays in `native/ocr.rs` and
+`native/capture.rs`. Rules: the temp file is in a private (0700) folder and deleted on every path
+(a drop guard, plus a sweep of old leftovers); Screen Recording is requested only when a capture
+starts (`CGPreflightScreenCaptureAccess`); only http(s) links can be opened from a QR code. The
+older plan said `swift-rs`; this supersedes it. Indonesian (`id-ID`) is a supported recognition
+language on macOS 26; the minimum macOS 14 support for it is not verified.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

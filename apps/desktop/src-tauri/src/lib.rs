@@ -27,7 +27,26 @@ fn app_info() -> AppInfo {
     app_info_value()
 }
 
+/// Development only: exit when the process that started the app (cargo, through `tauri dev`) dies.
+/// If `tauri dev` is killed hard, nothing tells the app to stop, and it would be left running
+/// after its terminal is gone. Release builds are started by the system and do not do this.
+#[cfg(debug_assertions)]
+fn exit_with_parent() {
+    let parent = std::os::unix::process::parent_id();
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            if std::os::unix::process::parent_id() != parent {
+                std::process::exit(0);
+            }
+        }
+    });
+}
+
 pub fn run() {
+    #[cfg(debug_assertions)]
+    exit_with_parent();
+
     let result = tauri::Builder::default()
         .plugin(tauri_nspanel::init())
         .setup(|app| {
@@ -42,7 +61,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_info,
             native::notch::notch_layout,
-            native::notch::notch_set_state
+            native::notch::notch_set_state,
+            native::capture::capture_text,
+            native::capture::copy_text,
+            native::capture::open_link,
+            native::capture::open_screen_recording_settings
         ])
         .run(tauri::generate_context!());
 

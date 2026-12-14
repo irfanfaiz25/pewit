@@ -14,6 +14,52 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Screen Recording permission confusion
+
+- Found (from the user's screenshots): the Screen & System Audio Recording list had iTerm switched
+  off and no Pewit entry (the user had removed it). The user starts `pnpm dev` from iTerm, so the
+  permission belongs to iTerm, not Pewit; Pewit only has its own entry when the built `Pewit.app` is
+  used. Removing an entry makes macOS forget the decision, and it only comes back when the app asks
+  again.
+- Done: the permission error card in development builds now says that a terminal holds the permission
+  when Pewit was started from one (EN and ID); README table of which app to allow, the Quit and
+  Reopen step, how to bring a removed entry back (`+`, or `tccutil reset ScreenCapture
+app.pewit.desktop`). Nothing was changed in the user's privacy settings.
+- Next: the user switches iTerm on, restarts iTerm and retries.
+
+## 2026-12-15: Dev server orphan, second fix
+
+- Found: the user hit "A Pewit dev server is already running (PID 18751)". The Vite server was fine
+  but its parent, my `dev-web.mjs` wrapper, had itself become an orphan (parent PID 1, 9 minutes
+  old, still on the user's terminal): when `tauri dev` stopped, no signal reached the wrapper, so
+  it and Vite stayed, and the failed next run also left an orphaned debug app. My first fix only
+  covered signals that arrive.
+- Done: stopped the three orphans. The wrapper now has a parent watchdog (exits and stops Vite
+  within about 1 s when its parent dies) and treats a server owned by an orphaned wrapper as stale;
+  the debug app has the same watchdog (debug builds only, `std::os::unix::process::parent_id`, no
+  unsafe). Tested by hard-killing the parent: wrapper and Vite gone in 1 s, app gone in 1 s. 43 web
+  tests.
+- Lesson: test process cleanup with a hard kill of the parent, not only with Ctrl+C. Recorded in
+  KI-022 (now fixed twice).
+
+## 2026-12-15: OCR and QR spike (branch `feat/capture-spike`)
+
+- Merged PR #5 to `main` (squash) after the user chose to skip waiting for the queued macOS run
+  (GitHub's macOS runners were full; the run was cancelled, `main` runs it on its own).
+- Done: `native/ocr.rs` (Vision text and barcode recognition via `objc2-vision`),
+  `native/capture.rs` (permission check, `screencapture -i`, private temp folder with guaranteed
+  deletion, clipboard, http(s) link check, commands), scan button and `CaptureCard` in the panel,
+  EN and ID strings, fixtures plus a generator script. The expanded panel now becomes the key
+  window so Esc and click-away work after a programmatic open. 40 web tests; 11 Rust tests plus 4
+  Vision tests that need real hardware.
+- Verified on the real Mac with synthetic mouse input: text read and copied (English), Indonesian
+  text read, QR read with "Open link", Esc cancels, permission denied shows the explainer, no temp
+  files left. Release app timings: QR 145 ms, Indonesian 212 ms, first read 640 ms.
+- Side effects to know about: the permission test made macOS open System Settings (Screen & System
+  Audio Recording) on the user's screen, and the clipboard now holds the last test text.
+- Decided: D-020. New known issues KI-024 to KI-030.
+- Next: PR for the capture spike; sticky spike; manual native checks (KI-003).
+
 ## 2026-12-15: CI cost: split workflows
 
 - Read the user's billing screenshots: GitHub Free, compute $2.52 of $12.00 included, billable $0,

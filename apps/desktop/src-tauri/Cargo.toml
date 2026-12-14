@@ -21,8 +21,12 @@ tauri = { version = "2", features = ["macos-private-api"] }
 tauri-nspanel = "2.1.1"
 serde = { version = "1", features = ["derive"] }
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSScreen", "NSResponder"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSArray"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSScreen", "NSResponder", "NSPasteboard"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSArray", "NSDictionary", "NSString", "NSURL", "NSError", "NSValue", "NSObject"] }
+# Screen capture permission check (CGPreflightScreenCaptureAccess).
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow"] }
+# On-device text and barcode recognition (Apple Vision); see D-020.
+objc2-vision = "0.3"
 
 [lints.rust]
 unsafe_code = "deny" # native macOS code will opt in per module in `native/`

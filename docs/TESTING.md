@@ -50,3 +50,20 @@ Run with `pnpm dev` or the built app, on a Mac with a notch, then repeat on an e
 - [ ] Over a full-screen app and on another Desktop (Mission Control) the panel still appears.
 - [ ] Sleep and wake, lid close and open, and changing the display resolution keep the panel on the notch.
 - [ ] Idle memory and CPU (Activity Monitor, including the WebKit helper processes) are noted in the PR.
+
+## Capture (OCR and QR) checklist
+
+Automated: `cargo test` runs the link, temp file and folder permission tests. The Vision tests need
+real hardware, so they are ignored by default: run `cargo test -- --include-ignored` in
+`apps/desktop/src-tauri` (reads English and Indonesian text and a QR code from
+`tests/fixtures/`; regenerate them with `swift scripts/gen-ocr-fixtures.swift src-tauri/tests/fixtures`
+from `apps/desktop`).
+
+Manual, on a real Mac:
+
+- [ ] Click the scan button in the panel, draw a region over text: the text is copied and shown.
+- [ ] Draw over a QR code: the link is copied and "Open link" opens it in the browser.
+- [ ] Press Esc during the selection: nothing is shown and nothing is copied.
+- [ ] A region with no text shows "No text or QR code found".
+- [ ] Without Screen Recording permission: the explanation and the "Open System Settings" button show.
+- [ ] No file is left in `$TMPDIR/pewit-capture` after any of the above.

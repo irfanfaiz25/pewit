@@ -47,5 +47,29 @@
     "inputPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
     "resizeMs": "window resize {{ms}} ms",
     "open": "Open Pewit"
+  },
+  "capture": {
+    "scan": "Read text or QR from the screen",
+    "copied": {
+      "text": "Text copied",
+      "code": "Link copied",
+      "nothing": "Nothing copied"
+    },
+    "nothingFound": "No text or QR code found in that area.",
+    "codeFound": "QR code found",
+    "copyAgain": "Copy again",
+    "openLink": "Open link",
+    "dismiss": "Dismiss",
+    "recognizedIn": "{{ms}} ms, on device",
+    "openSettings": "Open System Settings",
+    "running": "Select an area on the screen",
+    "errors": {
+      "permission_denied": "Pewit cannot read the screen yet. Allow Screen Recording in System Settings, then try again.",
+      "capture_failed": "The screenshot failed. Try again.",
+      "recognition_failed": "The text could not be read. Try a larger area.",
+      "unsafe_link": "Only web links can be opened.",
+      "open_failed": "That could not be opened."
+    },
+    "devHint": "Started from a terminal? macOS gives the permission to that terminal app (for example iTerm or Terminal), not to Pewit. Allow it there, then quit and reopen the terminal."
   }
 }

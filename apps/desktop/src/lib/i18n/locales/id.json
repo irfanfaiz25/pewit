@@ -47,5 +47,29 @@
     "inputPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
     "resizeMs": "resize window {{ms}} ms",
     "open": "Buka Pewit"
+  },
+  "capture": {
+    "scan": "Baca teks atau QR dari layar",
+    "copied": {
+      "text": "Teks disalin",
+      "code": "Tautan disalin",
+      "nothing": "Tidak ada yang disalin"
+    },
+    "nothingFound": "Tidak ada teks atau kode QR di area itu.",
+    "codeFound": "Kode QR ditemukan",
+    "copyAgain": "Salin lagi",
+    "openLink": "Buka tautan",
+    "dismiss": "Tutup",
+    "recognizedIn": "{{ms}} ms, di perangkat",
+    "openSettings": "Buka Pengaturan Sistem",
+    "running": "Pilih area di layar",
+    "errors": {
+      "permission_denied": "Pewit belum bisa membaca layar. Izinkan Perekaman Layar di Pengaturan Sistem, lalu coba lagi.",
+      "capture_failed": "Tangkapan layar gagal. Coba lagi.",
+      "recognition_failed": "Teks tidak bisa dibaca. Coba area yang lebih besar.",
+      "unsafe_link": "Hanya tautan web yang bisa dibuka.",
+      "open_failed": "Itu tidak bisa dibuka."
+    },
+    "devHint": "Dijalankan dari terminal? macOS memberi izin ke aplikasi terminal itu (misalnya iTerm atau Terminal), bukan ke Pewit. Izinkan di sana, lalu tutup dan buka lagi terminalnya."
   }
 }

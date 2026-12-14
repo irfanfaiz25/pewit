@@ -46,15 +46,33 @@ open apps/desktop/src-tauri/target/release/bundle/macos/Pewit.app
 The build is unsigned and meant for your own Mac. A copy downloaded from elsewhere is blocked by
 Gatekeeper: right click the app and choose Open the first time.
 
+Reading text or a QR code from the screen (the scan button in the open panel) needs the **Screen
+Recording** permission. **Which app needs it depends on how you start Pewit:**
+
+| You start Pewit with                 | Allow this app in System Settings, Privacy and Security, Screen & System Audio Recording                    |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `pnpm dev` in a terminal             | the **terminal app** (iTerm, Terminal, ...). Pewit is its child, so Pewit itself never appears in the list. |
+| `Pewit.app` (double click or `open`) | **Pewit**                                                                                                   |
+
+Steps: turn the switch on, choose "Quit & Reopen" when macOS asks (or quit the app yourself and open
+it again), then click the scan button again. macOS only reads the permission when an app starts.
+
+If Pewit is missing from the list (for example you removed it): open `Pewit.app` and click scan once,
+macOS adds it and asks again. If it still does not appear, press `+` in the list and add
+`Pewit.app` (Cmd+Shift+G pastes a path), or reset it and retry:
+`tccutil reset ScreenCapture app.pewit.desktop`. A rebuilt unsigned `Pewit.app` can look like a new
+app to macOS, so you may have to allow it again after each build (KI-026); a signed release does not.
+
 Troubleshooting:
 
-- **"Found another Vite dev process" / port 1420 is busy**: `pnpm dev` now starts Vite through
-  `apps/desktop/scripts/dev-web.mjs`, which stops a leftover Vite server of this project (one whose
-  terminal is gone) before starting, and stops Vite when you press Ctrl+C or close the terminal. If
-  you still see "A Pewit dev server is already running (PID ...)", another `pnpm dev` is alive:
-  stop it with Ctrl+C in its terminal or `kill <PID>`. "Port 1420 is used by another program"
-  means something else holds the port: `lsof -nP -iTCP:1420 -sTCP:LISTEN`. Leftover app
-  processes: `pkill -x pewit`.
+- **"Found another Vite dev process" / "A Pewit dev server is already running (PID ...)" / port 1420
+  is busy**: a dev server from an earlier `pnpm dev` is still running. `pnpm dev` starts Vite
+  through `apps/desktop/scripts/dev-web.mjs`, which stops leftovers whose owner is gone, and both
+  the dev server and the debug app now exit by themselves when `tauri dev` dies (even when it is
+  killed hard or the terminal is closed). If you still get the message, another `pnpm dev` is
+  alive in some terminal tab: stop it there with Ctrl+C, or `kill <PID>`. "Port 1420 is used by
+  another program" means something else holds the port: `lsof -nP -iTCP:1420 -sTCP:LISTEN`.
+  Leftover app processes: `pkill -x pewit`.
 - The app does not show a window when started from a script: run `open <path to Pewit.app>` again.
 
 Manual native checklist (what CI cannot test) is in `docs/TESTING.md`. Known gaps are in

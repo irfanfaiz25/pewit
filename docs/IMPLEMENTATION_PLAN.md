@@ -32,7 +32,13 @@ builds (3 MB) and launches. CI is green on the first push (macOS runner, about 3
   **Still to verify by hand (KI-003):** over a full-screen app, on another Desktop, on an external
   display, and that menu bar items beside the notch stay clickable when collapsed.
 - [ ] **Sticky spike**: floating, draggable, resizable, vibrancy, remembers position.
-- [ ] **OCR/QR spike**: `screencapture -i` -> Swift Vision via `swift-rs` -> text + QR in Rust.
+- [x] **OCR/QR spike**: `screencapture -i` -> Apple Vision -> text + QR, copied to the clipboard.
+      Done on the author's Mac with real input: a region drawn on screen is read, copied and shown in a
+      result card; English, Indonesian and QR all work; Esc cancels cleanly; the screenshot is deleted
+      on every path. Vision is called from Rust with `objc2-vision`, so no Swift package is needed
+      (D-020). Measured in the release app: 145 ms for a QR code, 212 ms for three lines of Indonesian,
+      640 ms for the first read in a process (model warm-up). Left for Phase 5: global shortcut, setting
+      to turn auto-copy off, tests for Screen Recording permission with a signed build (KI-026).
 - [ ] Measure: shortcut-to-visible latency and idle memory.
       Memory (footprint): about 106 MB with the foundation window open and about 75 MB with only
       the notch panel, inside the budget. The earlier 263 MB was RSS, the wrong metric (D-015).
