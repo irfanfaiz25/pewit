@@ -14,6 +14,23 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-14: Dev server cleanup, CI cost question
+
+- Found: the user hit "Found another Vite dev process" again (PID 9368, parent gone, 10 minutes
+  old) plus two orphaned debug app processes, left by earlier `pnpm dev` runs that were not stopped
+  cleanly. Stopped them.
+- Done: `apps/desktop/scripts/dev-web.mjs` (and `dev-lock.mjs`) now start Vite for `tauri dev`: it
+  stops a stale Vite server of this project (detected by parent gone and project path or working
+  directory), refuses with a clear message if a live dev server or another program holds the
+  port, and forwards Ctrl+C, SIGTERM and terminal close to Vite. 8 unit tests; verified by hand:
+  stale server cleaned, live server not killed, and a real Ctrl+C on the process group leaves no
+  leftovers (a signal to only one process still can, as expected).
+- Answered: every push runs CI (that is the point of CI). It is not free: macOS minutes count 10x on
+  private repos. Logged KI-023 with a plan to cut it (web checks on Ubuntu, macOS only for native
+  changes and `main`, skip docs-only, bundle build only on `main`). Not applied yet: waiting for the
+  user's go-ahead.
+- Next: decide on the CI split; OCR and sticky spikes; manual native checks (KI-003).
+
 ## 2026-12-14: Notch motion v2 from the reference video
 
 - Studied the user's reference recording frame by frame (extracted frames with AVFoundation, no

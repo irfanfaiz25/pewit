@@ -48,11 +48,13 @@ Gatekeeper: right click the app and choose Open the first time.
 
 Troubleshooting:
 
-- **"Found another Vite dev process for this project (PID ...)"** or "port 1420 is in use": an
-  earlier `pnpm dev` did not shut down cleanly (for example the terminal was closed, not stopped
-  with Ctrl+C) and its Vite server is still running. Stop it and try again:
-  `lsof -nP -iTCP:1420 -sTCP:LISTEN` shows the PID, then `kill <PID>`. Leftover app processes:
-  `pkill -x pewit`.
+- **"Found another Vite dev process" / port 1420 is busy**: `pnpm dev` now starts Vite through
+  `apps/desktop/scripts/dev-web.mjs`, which stops a leftover Vite server of this project (one whose
+  terminal is gone) before starting, and stops Vite when you press Ctrl+C or close the terminal. If
+  you still see "A Pewit dev server is already running (PID ...)", another `pnpm dev` is alive:
+  stop it with Ctrl+C in its terminal or `kill <PID>`. "Port 1420 is used by another program"
+  means something else holds the port: `lsof -nP -iTCP:1420 -sTCP:LISTEN`. Leftover app
+  processes: `pkill -x pewit`.
 - The app does not show a window when started from a script: run `open <path to Pewit.app>` again.
 
 Manual native checklist (what CI cannot test) is in `docs/TESTING.md`. Known gaps are in

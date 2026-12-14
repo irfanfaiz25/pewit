@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev:web": "vite",
+    "dev:web": "node scripts/dev-web.mjs",
     "build:web": "tsc -p tsconfig.json --noEmit && vite build",
     "tauri": "tauri",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
