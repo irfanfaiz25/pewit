@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { NotchApi, NotchLayout, NotchState } from '@/lib/ipc/notch';
 
 /** Time the shape needs to shrink before the native window is resized (see DESIGN.md, motion). */
-export const COLLAPSE_MS = 180;
+export const COLLAPSE_MS = 220;
 /** Grace period before a hover peek closes, so a small mouse slip does not flicker. */
 export const PEEK_LEAVE_MS = 250;
 

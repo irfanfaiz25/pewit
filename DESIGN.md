@@ -183,14 +183,20 @@ show a small inline spinner. No skeleton shimmer.
 
 ## 9. Motion
 
-| Token            | Value                               | Use                          |
-| ---------------- | ----------------------------------- | ---------------------------- |
-| `motion.instant` | 80ms ease-out                       | Hover, press                 |
-| `motion.fast`    | 140ms ease-out                      | Toggles, checkbox, fades     |
-| `motion.base`    | 200ms `cubic-bezier(0.2,0.8,0.2,1)` | Popovers, list insert/remove |
-| `motion.spring`  | spring, stiffness 420, damping 34   | Notch expand/collapse        |
+| Token             | Value                                  | Use                                        |
+| ----------------- | -------------------------------------- | ------------------------------------------ |
+| `motion.instant`  | 80ms ease-out                          | Hover, press                               |
+| `motion.fast`     | 140ms ease-out                         | Toggles, checkbox, fades                   |
+| `motion.base`     | 200ms `cubic-bezier(0.2,0.8,0.2,1)`    | Popovers, list insert/remove               |
+| `motion.expand`   | 320ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens (shape leads, content follows) |
+| `motion.collapse` | 200ms `cubic-bezier(0.4,0,0.2,1)`      | Notch closes, quicker than it opens        |
+| `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                          |
 
-- Notch expand under 250ms, collapse under 180ms; content fades in once the shape is 60% open.
+- Notch: opening 320ms, closing 200ms. Content reveals after the shape starts to grow (110ms delay),
+  then items follow in 40ms steps (fade and slide 6 to 8px). On collapse content hides at once.
+- Ears scale in with the body. The next-reminder dot has a soft pulse (1.8s) while peeking.
+- Checkbox: fill pops in (scale 0.4 to 1), the tick draws itself (stroke offset), one ring pings
+  outward, and the label strikethrough draws left to right while the text dims. Unchecking reverses it.
 - Animate `transform` and `opacity` only. Never block input on an animation.
 - Reduce Motion: no springs, no tilt; use a 100ms crossfade.
 

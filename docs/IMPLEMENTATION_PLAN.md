@@ -34,8 +34,8 @@ builds (3 MB) and launches. CI is green on the first push (macOS runner, about 3
 - [ ] **Sticky spike**: floating, draggable, resizable, vibrancy, remembers position.
 - [ ] **OCR/QR spike**: `screencapture -i` -> Swift Vision via `swift-rs` -> text + QR in Rust.
 - [ ] Measure: shortcut-to-visible latency and idle memory.
-      Memory so far: about 263 MB total (app 107 MB + two WebContent processes + GPU + networking)
-      with the foundation window open, which is above the 120 MB budget. See D-012 and KI-001.
+      Memory (footprint): about 106 MB with the foundation window open and about 75 MB with only
+      the notch panel, inside the budget. The earlier 263 MB was RSS, the wrong metric (D-015).
 - [ ] Record outcomes in `DECISIONS.md` (keep stack, or switch notch layer to native SwiftUI).
 
 **Exit:** all three spikes work on the author's Mac; budget numbers measured; decision recorded.

@@ -14,6 +14,19 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-14: Smoother notch, checkbox animation, memory correction
+
+- Found: the CI failure on PR #5 was GitHub not providing a macOS runner ("job was not acquired
+  by Runner"), not a code problem; the first run of the same PR passed. Re-ran the job (KI-020).
+- Corrected: memory was measured with RSS (263 MB). Real footprint is about 106 MB with the
+  window open and about 75 MB with only the notch panel; the 120 MB budget is met. Budget now
+  defined as footprint with two levels (D-015, KI-001 fixed).
+- Done: motion language (D-016): slower ease-out open, quicker close, staggered content reveal,
+  ears that scale in, soft pulse on the next reminder; `Checkbox` and `StrikeText` components
+  (pop, drawn tick, ring ping, strikethrough) used in the notch rows and the foundation page.
+  Verified frame by frame on screen. 20 web tests and 6 Rust tests pass.
+- Next: OCR and sticky spikes; the user's manual checks (KI-003).
+
 ## 2026-12-14: Notch ears, known issues, standards, run guide
 
 - Done: concave top corners ("ears", 14 pt) on the peek and expanded panel, verified by

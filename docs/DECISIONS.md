@@ -83,9 +83,8 @@ App Store; the notch layer would then need a native (SwiftUI) rewrite.
 - The first click on an inactive panel must act (`accept_first_mouse`).
 - Geometry comes from `NSScreen` safe area and auxiliary areas, not from constants.
 - This supports D-002: the Tauri + React stack works for the notch. Native resize takes about
-  1 ms. **Open risks:** idle memory (two WebViews, about 263 MB total, budget 120 MB; plan: make
-  the main window lazy and keep one WebView alive), and the peek strip covering about 100 pt of
-  menu bar items on each side (consider a narrower peek).
+  1 ms. **Open risk:** the peek strip covers about 100 pt of menu bar items on each side (consider a
+  narrower peek). _Correction:_ the first memory note (263 MB) used RSS; see D-015.
 
 ## D-013: Notch panel has concave top corners (2026-12-14, accepted)
 
@@ -101,6 +100,24 @@ Problems that are not fixed now are written to `docs/KNOWN_ISSUES.md` (ID, sever
 phase, status) instead of living in chat. `docs/ENGINEERING.md` holds the detailed standards
 (branching, commits, Rust and TypeScript rules, performance, testing, supply chain, releases,
 review checklist). A release needs a reviewed register and no open `high` item.
+
+## D-015: Memory budget is measured as footprint, not RSS (2026-12-14, accepted)
+
+The first measurement (263 MB) used RSS from `ps`, which counts shared system pages. The real
+footprint (what Activity Monitor shows; `footprint -p <pid>` summed over Pewit and its WebKit
+helpers) is about 106 MB with the foundation window open and about 75 MB with only the notch
+panel. The 120 MB figure was our own target, not an industry rule: typical native menu bar
+utilities use about 20 to 60 MB, Tauri apps about 70 to 120 MB, Electron apps 250 MB and more.
+Budget: idle (panel only) at most 100 MB, with one window open at most 150 MB. Windows stay lazy.
+
+## D-016: Motion language for the notch and checkboxes (2026-12-14, accepted)
+
+Opening uses a calm ease-out (320 ms), closing is quicker (200 ms), and content follows the shape
+with a small stagger (fade and slide, 40 ms steps) so the shape leads and the content settles in.
+The ears scale in with the body, the next-reminder dot has a soft pulse, and checking a todo plays
+a pop of the fill, a drawn tick, one ring ping and a left to right strikethrough. Only transform,
+opacity and a 1 px gradient are animated; Reduce Motion makes everything instant. A spring easing
+with `linear()` is not used because macOS 14.0 WebKit does not support it. See `DESIGN.md`.
 
 ## Open
 

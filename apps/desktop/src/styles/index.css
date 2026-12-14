@@ -41,3 +41,45 @@ html[data-window='notch'] body {
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* Small, cheap motion helpers (transform, opacity and a 1px gradient only). */
+.strike {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 55%;
+  background-size: 0% 1.5px;
+  transition:
+    background-size 240ms var(--ease-out),
+    color 200ms ease-out;
+}
+.strike[data-done='true'] {
+  background-size: 100% 1.5px;
+  color: var(--ink-3);
+}
+
+@keyframes check-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+.check-ping {
+  animation: check-ping 360ms ease-out forwards;
+}
+
+@keyframes soft-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-fill) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.soft-pulse {
+  animation: soft-pulse 1.8s ease-out infinite;
+}

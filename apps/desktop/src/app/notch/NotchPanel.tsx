@@ -1,8 +1,41 @@
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { StrikeText } from '@/components/ui/StrikeText';
 import { tauriNotchApi } from '@/lib/ipc/notch';
 import { useNotch } from './useNotch';
 
 const TABS = ['todos', 'notes', 'docs'] as const;
+const STAGGER_MS = 40;
+const REVEAL_DELAY_MS = 110;
+
+interface RevealProps {
+  show: boolean;
+  /** Position in the stagger; later items appear a little after earlier ones. */
+  index?: number;
+  from?: 'below' | 'left' | 'right';
+  children: ReactNode;
+  className?: string;
+}
+
+/** Fades and slides its content in (with a small stagger) and out again. Transform and opacity only. */
+function Reveal({ show, index = 0, from = 'below', children, className }: RevealProps) {
+  const hidden: CSSProperties['transform'] =
+    from === 'below' ? 'translateY(6px)' : from === 'left' ? 'translateX(-8px)' : 'translateX(8px)';
+  const delay = show ? REVEAL_DELAY_MS + index * STAGGER_MS : 0;
+  return (
+    <div
+      className={className}
+      style={{
+        opacity: show ? 1 : 0,
+        transform: show ? 'none' : hidden,
+        transition: `opacity 200ms ease-out ${delay}ms, transform 280ms var(--ease-out) ${delay}ms`,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
 
 /**
  * The notch panel (Phase 1 spike): shape, peek strip and the expanded sheet with sample content.
@@ -12,6 +45,7 @@ export function NotchPanel() {
   const { t } = useTranslation();
   const notch = useNotch(tauriNotchApi);
   const { layout, visual } = notch;
+  const [done, setDone] = useState({ review: false, explain: false, pull: true });
 
   if (!layout) return null;
 
@@ -22,16 +56,24 @@ export function NotchPanel() {
   // Collapsed is exactly the notch; the other frames include the ears on both sides.
   const bodyWidth = showEars ? frame.width - 2 * layout.ear : frame.width;
   const bottomRadius = expanded ? 22 : peek ? 16 : 14;
-  const earBackground = (side: 'left' | 'right') =>
-    `radial-gradient(circle at ${side === 'left' ? '0' : '100%'} 100%, transparent ${layout.ear}px, var(--bg-notch) ${layout.ear + 0.5}px)`;
-  const earStyle = (side: 'left' | 'right') => ({
+  // Opening is a calm ease-out; closing is quicker so the panel gets out of the way.
+  const motion = visual === 'collapsed' ? 'var(--motion-collapse)' : 'var(--motion-expand)';
+
+  const earStyle = (side: 'left' | 'right'): CSSProperties => ({
     [side]: -layout.ear,
     width: layout.ear,
     height: layout.ear,
-    background: earBackground(side),
+    background: `radial-gradient(circle at ${side === 'left' ? '0' : '100%'} 100%, transparent ${layout.ear}px, var(--bg-notch) ${layout.ear + 0.5}px)`,
     opacity: showEars ? 1 : 0,
-    transition: 'opacity var(--motion-fast)',
+    transform: showEars ? 'scale(1)' : 'scale(0.4)',
+    transformOrigin: side === 'left' ? 'right top' : 'left top',
+    transition: `opacity 160ms ease-out, transform ${motion}`,
   });
+
+  const toggle = (key: keyof typeof done) => (next: boolean) =>
+    setDone((current) => ({ ...current, [key]: next }));
+
+  const leftCount = Object.values(done).filter((value) => !value).length;
 
   return (
     <div className="fixed inset-0 flex items-start justify-center">
@@ -39,7 +81,7 @@ export function NotchPanel() {
         style={{
           width: bodyWidth,
           height: frame.height,
-          transition: 'width var(--motion-base), height var(--motion-base)',
+          transition: `width ${motion}, height ${motion}`,
         }}
         className="relative"
       >
@@ -50,7 +92,7 @@ export function NotchPanel() {
           style={{
             borderBottomLeftRadius: bottomRadius,
             borderBottomRightRadius: bottomRadius,
-            transition: 'border-radius var(--motion-base)',
+            transition: `border-radius ${motion}`,
           }}
           className="bg-notch text-ink relative h-full w-full overflow-hidden"
         >
@@ -62,29 +104,33 @@ export function NotchPanel() {
               className="absolute inset-0 z-10 cursor-default"
             />
           )}
-          {peek && (
-            <div
-              className="grid h-full items-center px-5 text-[12px]"
-              style={{ gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr` }}
-            >
+
+          <div
+            aria-hidden={!peek}
+            className="pointer-events-none absolute inset-x-0 top-0 grid items-center px-5 text-[12px]"
+            style={{
+              height: layout.peek.height,
+              gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
+              visibility: peek ? 'visible' : 'hidden',
+            }}
+          >
+            <Reveal show={peek} from="left">
               <span className="font-medium text-white/90">
-                {t('notch.peekCount', { count: 3 })}
+                {t('notch.peekCount', { count: leftCount })}
               </span>
-              <span />
-              <span className="text-clay-text flex items-center justify-end gap-1.5 font-mono">
-                <span className="bg-clay h-1.5 w-1.5 rounded-full" />
+            </Reveal>
+            <span />
+            <Reveal show={peek} from="right" index={1} className="justify-self-end">
+              <span className="text-clay-text flex items-center gap-1.5 font-mono">
+                <span className="bg-clay soft-pulse h-1.5 w-1.5 rounded-full" />
                 {t('notch.peekNext')}
               </span>
-            </div>
-          )}
+            </Reveal>
+          </div>
 
           <div
             aria-hidden={!expanded}
-            style={{
-              opacity: expanded ? 1 : 0,
-              transition: `opacity var(--motion-fast) ${expanded ? '120ms' : '0ms'}`,
-              visibility: expanded ? 'visible' : 'hidden',
-            }}
+            style={{ visibility: expanded ? 'visible' : 'hidden' }}
             className="flex h-full flex-col"
           >
             <div
@@ -94,76 +140,111 @@ export function NotchPanel() {
                 gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
               }}
             >
-              <div className="flex gap-4 text-[13px]">
-                {TABS.map((tab, index) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    tabIndex={expanded ? 0 : -1}
-                    className={`leading-[26px] ${
-                      index === 0 ? 'border-clay border-b-2 font-semibold' : 'text-white/55'
-                    }`}
-                  >
-                    {t(`notch.tabs.${tab}`)}
-                  </button>
-                ))}
-              </div>
+              <Reveal show={expanded} from="left">
+                <div className="flex gap-4 text-[13px]">
+                  {TABS.map((tab, index) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      tabIndex={expanded ? 0 : -1}
+                      className={`leading-[26px] ${
+                        index === 0 ? 'border-clay border-b-2 font-semibold' : 'text-white/55'
+                      }`}
+                    >
+                      {t(`notch.tabs.${tab}`)}
+                    </button>
+                  ))}
+                </div>
+              </Reveal>
               <span />
-              <div className="flex items-center justify-end">
+              <Reveal show={expanded} from="right" className="justify-self-end">
                 <span
                   style={{ background: 'var(--pill-sage-bg)', color: 'var(--pill-sage-fg)' }}
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                 >
                   {t('pill.sage')}
                 </span>
-              </div>
+              </Reveal>
             </div>
 
             <div className="bg-paper flex flex-1 flex-col px-5 pt-4 pb-4">
-              <div className="flex items-end justify-between">
+              <Reveal show={expanded} index={1} className="flex items-end justify-between">
                 <h2 className="font-serif text-[28px] leading-8 italic">
                   {t('foundation.sampleTitle')}
                 </h2>
                 <span className="text-ink-2 pb-1 font-mono text-[11px]">
-                  {t('notch.leftCount', { count: 3 })}
+                  {t('notch.leftCount', { count: leftCount })}
                 </span>
-              </div>
+              </Reveal>
+
               <ul className="mt-3 flex flex-col gap-2">
-                <li className="bg-raised border-clay flex h-12 items-center gap-3 rounded-lg border px-3">
-                  <span className="border-ink-2 h-[18px] w-[18px] rounded-sm border-[1.5px]" />
-                  <span className="flex-1 truncate text-[14px] font-medium">
-                    {t('foundation.sampleTodo')}
-                  </span>
-                  <span className="bg-clay-soft text-clay-text rounded-full px-2.5 py-0.5 font-mono text-[11px]">
-                    {t('foundation.sampleDue')}
-                  </span>
-                </li>
-                <li className="bg-card border-line flex h-12 items-center gap-3 rounded-lg border px-3">
-                  <span className="border-ink-2 h-[18px] w-[18px] rounded-sm border-[1.5px]" />
-                  <span className="flex-1 truncate text-[14px]">{t('notch.todoTwo')}</span>
-                  <span
-                    style={{ background: 'var(--pill-lilac-bg)', color: 'var(--pill-lilac-fg)' }}
-                    className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                <Reveal show={expanded} index={2}>
+                  <li
+                    className={`bg-raised flex h-12 items-center gap-3 rounded-lg border px-3 transition-colors duration-200 ${
+                      done.review ? 'border-line-subtle' : 'border-clay'
+                    }`}
                   >
-                    {t('pill.lilac')}
-                  </span>
-                </li>
-                <li className="bg-card border-line-subtle flex h-12 items-center gap-3 rounded-lg border px-3">
-                  <span className="bg-clay border-clay h-[18px] w-[18px] rounded-sm border-[1.5px]" />
-                  <span className="text-ink-3 flex-1 truncate text-[14px] line-through">
-                    {t('notch.todoDone')}
-                  </span>
-                </li>
+                    <Checkbox
+                      label={t('foundation.sampleTodo')}
+                      checked={done.review}
+                      onChange={toggle('review')}
+                    />
+                    <span className="flex-1 truncate text-[14px] font-medium">
+                      <StrikeText done={done.review}>{t('foundation.sampleTodo')}</StrikeText>
+                    </span>
+                    <span className="bg-clay-soft text-clay-text rounded-full px-2.5 py-0.5 font-mono text-[11px]">
+                      {t('foundation.sampleDue')}
+                    </span>
+                  </li>
+                </Reveal>
+                <Reveal show={expanded} index={3}>
+                  <li className="bg-card border-line flex h-12 items-center gap-3 rounded-lg border px-3">
+                    <Checkbox
+                      label={t('notch.todoTwo')}
+                      checked={done.explain}
+                      onChange={toggle('explain')}
+                    />
+                    <span className="flex-1 truncate text-[14px]">
+                      <StrikeText done={done.explain}>{t('notch.todoTwo')}</StrikeText>
+                    </span>
+                    <span
+                      style={{ background: 'var(--pill-lilac-bg)', color: 'var(--pill-lilac-fg)' }}
+                      className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                    >
+                      {t('pill.lilac')}
+                    </span>
+                  </li>
+                </Reveal>
+                <Reveal show={expanded} index={4}>
+                  <li className="bg-card border-line-subtle flex h-12 items-center gap-3 rounded-lg border px-3">
+                    <Checkbox
+                      label={t('notch.todoDone')}
+                      checked={done.pull}
+                      onChange={toggle('pull')}
+                    />
+                    <span className="flex-1 truncate text-[14px]">
+                      <StrikeText done={done.pull}>{t('notch.todoDone')}</StrikeText>
+                    </span>
+                  </li>
+                </Reveal>
               </ul>
 
-              <div className="bg-raised border-line mt-auto flex h-11 items-center gap-2 rounded-lg border px-4">
-                <span className="text-clay-text text-[18px] leading-none">+</span>
-                <span className="text-ink-2 flex-1 text-[14px]">{t('notch.inputPlaceholder')}</span>
-                <kbd className="bg-sunken text-ink-2 rounded px-1.5 font-mono text-[11px]">Esc</kbd>
-              </div>
-              <p className="text-ink-3 mt-2 text-right font-mono text-[10px]">
-                {notch.lastResizeMs === null ? '' : t('notch.resizeMs', { ms: notch.lastResizeMs })}
-              </p>
+              <Reveal show={expanded} index={5} className="mt-auto">
+                <div className="bg-raised border-line flex h-11 items-center gap-2 rounded-lg border px-4">
+                  <span className="text-clay-text text-[18px] leading-none">+</span>
+                  <span className="text-ink-2 flex-1 text-[14px]">
+                    {t('notch.inputPlaceholder')}
+                  </span>
+                  <kbd className="bg-sunken text-ink-2 rounded px-1.5 font-mono text-[11px]">
+                    Esc
+                  </kbd>
+                </div>
+                <p className="text-ink-3 mt-2 text-right font-mono text-[10px]">
+                  {notch.lastResizeMs === null
+                    ? ''
+                    : t('notch.resizeMs', { ms: notch.lastResizeMs })}
+                </p>
+              </Reveal>
             </div>
           </div>
         </div>
