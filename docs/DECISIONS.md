@@ -119,6 +119,16 @@ a pop of the fill, a drawn tick, one ring ping and a left to right strikethrough
 opacity and a 1 px gradient are animated; Reduce Motion makes everything instant. A spring easing
 with `linear()` is not used because macOS 14.0 WebKit does not support it. See `DESIGN.md`.
 
+## D-017: Notch animates a clip-path, with a paint frame and a shrink-echo guard (2026-12-14, accepted)
+
+To make hover and open smoother, the shape is a `clip-path: inset(... round ...)` over content that
+is laid out once for the native window, instead of animating width and height (which re-lays out
+every frame). The state machine has two states: `windowState` (the native frame) and `visual` (the
+shape). Growing: resize the window, paint one frame, then animate. Shrinking: animate, then resize.
+A window shrink under a resting pointer makes AppKit report a new pointer enter, so enter events
+within 350 ms of a shrink are ignored (fixes the re-peek after Esc, KI-006). Old content fades out
+in 90 ms so it never lingers over the new shape.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

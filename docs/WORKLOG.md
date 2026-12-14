@@ -14,6 +14,19 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-14: Smoother hover (clip-path), Vite port error
+
+- Found: the `pnpm dev` error the user hit ("Found another Vite dev process ... PID 3761") came from
+  an orphaned Vite server left behind by one of my earlier dev tests (its parent was gone, so it
+  kept port 1420). Stopped it and two orphaned debug app processes; added a troubleshooting note to
+  the README.
+- Done: reworked the notch animation to a `clip-path` over content laid out once, with a paint frame
+  between window and shape changes; quicker fade-out of old content; fixed the re-peek after Esc
+  (shrink-echo guard). Tests: 22 web, 6 Rust. Verified on the real Mac, 3 of 3 rounds of hover,
+  click and Esc, and frame captures of open and close.
+- Decided: D-017. Fixed KI-006; noted a single unreproduced flake as KI-021.
+- Next: the user feels the new hover; OCR and sticky spikes; manual native checks (KI-003).
+
 ## 2026-12-14: Smoother notch, checkbox animation, memory correction
 
 - Found: the CI failure on PR #5 was GitHub not providing a macOS runner ("job was not acquired

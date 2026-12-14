@@ -194,6 +194,10 @@ show a small inline spinner. No skeleton shimmer.
 
 - Notch: opening 320ms, closing 200ms. Content reveals after the shape starts to grow (110ms delay),
   then items follow in 40ms steps (fade and slide 6 to 8px). On collapse content hides at once.
+- Rendering: the content is laid out once for the native window and the visible shape is a
+  `clip-path: inset(... round ...)` that animates, so no layout runs per frame. The native window
+  grows first and shrinks last; one frame is painted between the window change and the shape
+  change so the transition always has a start.
 - Ears scale in with the body. The next-reminder dot has a soft pulse (1.8s) while peeking.
 - Checkbox: fill pops in (scale 0.4 to 1), the tick draws itself (stroke offset), one ring pings
   outward, and the label strikethrough draws left to right while the text dims. Unchecking reverses it.

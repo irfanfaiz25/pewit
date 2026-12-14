@@ -12,6 +12,7 @@ All notable changes to Pewit are documented here. The format follows
   English and Indonesian strings, lint, format and test tooling, CI.
 - Notch panel spike: a native panel on the hardware notch with collapsed, peek and expanded
   states, hover, click, Escape and click-away handling, and concave top corners.
+- Hover and open animate a clip-path instead of the size, and the panel no longer re-opens after Esc.
 - Smoother notch motion (staggered reveal, ears, soft pulse) and an animated checkbox with a
   drawn tick and strikethrough.
 - Engineering standards, a known issues register, a PR template and a run and test guide.

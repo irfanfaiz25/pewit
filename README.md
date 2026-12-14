@@ -46,6 +46,15 @@ open apps/desktop/src-tauri/target/release/bundle/macos/Pewit.app
 The build is unsigned and meant for your own Mac. A copy downloaded from elsewhere is blocked by
 Gatekeeper: right click the app and choose Open the first time.
 
+Troubleshooting:
+
+- **"Found another Vite dev process for this project (PID ...)"** or "port 1420 is in use": an
+  earlier `pnpm dev` did not shut down cleanly (for example the terminal was closed, not stopped
+  with Ctrl+C) and its Vite server is still running. Stop it and try again:
+  `lsof -nP -iTCP:1420 -sTCP:LISTEN` shows the PID, then `kill <PID>`. Leftover app processes:
+  `pkill -x pewit`.
+- The app does not show a window when started from a script: run `open <path to Pewit.app>` again.
+
 Manual native checklist (what CI cannot test) is in `docs/TESTING.md`. Known gaps are in
 `docs/KNOWN_ISSUES.md`.
 

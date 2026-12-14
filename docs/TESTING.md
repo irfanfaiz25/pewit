@@ -44,6 +44,8 @@ Run with `pnpm dev` or the built app, on a Mac with a notch, then repeat on an e
 - [ ] Hover the notch: the strip opens; move away: it closes after a short delay.
 - [ ] Hover works while another app is in front (Pewit inactive).
 - [ ] The first click opens the panel (no extra click needed); `Esc` and a click elsewhere close it.
+- [ ] After `Esc` with the pointer still on the notch, the panel stays closed until the pointer leaves and returns.
+- [ ] Open and close are smooth (no jump or flash at the start or the end of the animation).
 - [ ] The top corners flow into the menu bar (concave) in peek and expanded, in Paper and Ink.
 - [ ] Over a full-screen app and on another Desktop (Mission Control) the panel still appears.
 - [ ] Sleep and wake, lid close and open, and changing the display resolution keep the panel on the notch.
