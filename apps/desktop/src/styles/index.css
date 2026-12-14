@@ -32,3 +32,12 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Native panels draw their own shape; the WebView itself must be see-through. */
+html[data-window='notch'],
+html[data-window='notch'] body {
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}

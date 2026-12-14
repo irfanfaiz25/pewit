@@ -34,7 +34,8 @@ window stays in sync without polling.
 
 ## Windows
 
-- **notch**: `tauri-nspanel` non-activating panel, level above the menu bar,
+- **notch** (implemented in `src-tauri/src/native/notch.rs`, spike results in D-012): `tauri-nspanel`
+  non-activating panel with native hover tracking, level above the menu bar,
   `canJoinAllSpaces | fullScreenAuxiliary | stationary`. Positioned using
   `NSScreen.safeAreaInsets` / `auxiliaryTopLeftArea` + `auxiliaryTopRightArea` to find the notch.
   Collapsed window is notch-sized so it never blocks menu bar clicks; on expand the window is

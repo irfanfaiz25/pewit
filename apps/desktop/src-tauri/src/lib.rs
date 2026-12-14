@@ -1,7 +1,9 @@
 //! Pewit core. Layers (see `docs/ARCHITECTURE.md`): commands -> domain -> store, plus native.
-//! Phase 0 only exposes a tiny `app_info` command to prove the IPC path end to end.
+//! Phase 1 adds the native notch panel (spike). `app_info` proves the IPC path end to end.
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
+
+mod native;
 
 use serde::Serialize;
 
@@ -26,7 +28,16 @@ fn app_info() -> AppInfo {
 
 pub fn run() {
     let result = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![app_info])
+        .plugin(tauri_nspanel::init())
+        .setup(|app| {
+            native::notch::init(app.handle())?;
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            app_info,
+            native::notch::notch_layout,
+            native::notch::notch_set_state
+        ])
         .run(tauri::generate_context!());
 
     if let Err(error) = result {

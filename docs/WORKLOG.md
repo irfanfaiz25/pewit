@@ -14,6 +14,23 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-14: Phase 1 notch spike (branch `feat/notch-spike`)
+
+- Done: native notch panel (`native/notch.rs`: geometry from `NSScreen`, frames for collapsed,
+  peek and expanded, `notch_layout` and `notch_set_state` commands, 5 Rust tests); UI
+  (`NotchPanel`, `useNotch` state machine, 8 tests); `?w=notch` routing in one bundle.
+  Tested for real on this Mac by moving the mouse and reading window bounds and screenshots.
+- Found and fixed: WebView hover stops working while the app is inactive, so hover now uses
+  native tracking areas; the first click on an inactive panel did nothing, fixed with
+  `accept_first_mouse`.
+- Result: hover peek, click expand, Esc and click-away collapse all work; native resize about 1 ms.
+- Decided: D-011 (private API, no Mac App Store), D-012 (notch panel design and open risks).
+- Not done: full-screen apps, other Desktops, external display and menu bar clickability need a
+  manual check; sticky and OCR spikes; memory is about 263 MB vs the 120 MB budget (two WebViews).
+- Note: launched from a background shell the app starts hidden until activated (`open` again);
+  a normal double click does not have this problem.
+- Next: finish the manual checks, then the sticky and OCR spikes.
+
 ## 2026-12-14: Dependabot cleanup
 
 - Done: closed PR #4 (TypeScript 6.0.3 to 7.0.2, CI failed because typescript-eslint does not

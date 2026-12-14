@@ -7,7 +7,7 @@ Short ADR-style log. Newest last. To change a decision, add a new entry that sup
 Ship a small, tested, secure v1.0 of the core features before planning anything beyond it.
 **Why:** real usage should drive the roadmap; avoids scope creep.
 
-## D-002: Tauri v2 + React instead of Electron or pure SwiftUI (2026-12-14, accepted, pending Phase 1 spike)
+## D-002: Tauri v2 + React instead of Electron or pure SwiftUI (2026-12-14, accepted; notch spike passed, see D-012)
 
 **Why:** the app is always on, so memory and size matter (Electron is too heavy); the author
 already knows React/TS, so UI work is fast; native gaps (notch panel, Vision) are covered by
@@ -64,6 +64,28 @@ failed CI for this reason and was closed). `dependabot.yml` ignores major `types
 
 Set in `tauri.conf.json` (`bundle.macOS.minimumSystemVersion`). **Consequence:** the WebView is
 the system WebKit, so CSS must work on Safari 17.0: no `light-dark()`, build target `safari16`.
+
+## D-011: Use Tauri's macOS private API, so no Mac App Store (2026-12-14, accepted)
+
+The notch panel needs a transparent WebView (rounded shape on top of the menu bar), which in
+Tauri requires the `macos-private-api` feature; `tauri-nspanel` also uses a private selector to
+keep the panel non-activating. Apple rejects private API in the Mac App Store, so Pewit ships as
+a Developer ID signed and notarized DMG with in-app updates. **Revisit if:** we ever want the Mac
+App Store; the notch layer would then need a native (SwiftUI) rewrite.
+
+## D-012: Notch panel design from the Phase 1 spike (2026-12-14, accepted)
+
+- One `NSPanel` (via `tauri-nspanel`) whose frame Rust changes between collapsed (the notch
+  size), peek and expanded. The UI animates its content inside; the shape grows after the window
+  and shrinks before it, so nothing is clipped.
+- Hover must come from **native tracking areas** (`active_always`), not WebView mouse events:
+  the latter stop working while Pewit is not the active app (verified on a real Mac).
+- The first click on an inactive panel must act (`accept_first_mouse`).
+- Geometry comes from `NSScreen` safe area and auxiliary areas, not from constants.
+- This supports D-002: the Tauri + React stack works for the notch. Native resize takes about
+  1 ms. **Open risks:** idle memory (two WebViews, about 263 MB total, budget 120 MB; plan: make
+  the main window lazy and keep one WebView alive), and the peek strip covering about 100 pt of
+  menu bar items on each side (consider a narrower peek).
 
 ## Open
 

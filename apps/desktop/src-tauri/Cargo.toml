@@ -15,8 +15,14 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# macos-private-api: needed for a transparent WebView (rounded notch shape). It rules out the
+# Mac App Store, which is fine because Pewit ships as a signed and notarized DMG.
+tauri = { version = "2", features = ["macos-private-api"] }
+tauri-nspanel = "2.1.1"
 serde = { version = "1", features = ["derive"] }
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSScreen", "NSResponder"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSArray"] }
 
 [lints.rust]
 unsafe_code = "deny" # native macOS code will opt in per module in `native/`

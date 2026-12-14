@@ -23,12 +23,19 @@ builds (3 MB) and launches. CI is green on the first push (macOS runner, about 3
 
 ## Phase 1: Risk spikes (2-4 days)
 
-- [ ] **Notch spike**: notch-sized non-activating panel above the menu bar, hover peek,
-      expand/collapse with content animation, works over full-screen apps and across Desktops,
-      does not block menu bar clicks when collapsed.
+- [~] **Notch spike**: notch-sized non-activating panel above the menu bar, hover peek,
+  expand/collapse with content animation, works over full-screen apps and across Desktops,
+  does not block menu bar clicks when collapsed.
+  Done on the author's Mac (MacBook Pro with notch, macOS 26): panel sits exactly on the notch
+  (221 x 38 pt) at window level 26; native hover peeks (420 x 40) even while Pewit is inactive;
+  the first click expands (560 x 440); Esc and click-away collapse; native resize takes about 1 ms.
+  **Still to verify by hand:** over a full-screen app, on another Desktop, on an external
+  display, and that menu bar items beside the notch stay clickable when collapsed.
 - [ ] **Sticky spike**: floating, draggable, resizable, vibrancy, remembers position.
 - [ ] **OCR/QR spike**: `screencapture -i` -> Swift Vision via `swift-rs` -> text + QR in Rust.
 - [ ] Measure: shortcut-to-visible latency and idle memory.
+      Memory so far: about 263 MB total (app 107 MB + two WebContent processes + GPU + networking)
+      with the foundation window open, which is above the 120 MB budget. See D-012.
 - [ ] Record outcomes in `DECISIONS.md` (keep stack, or switch notch layer to native SwiftUI).
 
 **Exit:** all three spikes work on the author's Mac; budget numbers measured; decision recorded.

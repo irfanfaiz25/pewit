@@ -1,0 +1,144 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { NotchApi, NotchLayout } from '@/lib/ipc/notch';
+import { COLLAPSE_MS, PEEK_LEAVE_MS, useNotch } from './useNotch';
+
+const layout: NotchLayout = {
+  hasNotch: true,
+  collapsed: { x: 791, y: 0, width: 221, height: 38 },
+  peek: { x: 691, y: 0, width: 420, height: 40 },
+  expanded: { x: 621, y: 0, width: 560, height: 440 },
+};
+
+function fakeApi() {
+  const calls: string[] = [];
+  let pointer: (inside: boolean) => void = () => {};
+  const api: NotchApi = {
+    layout: () => Promise.resolve(layout),
+    setState: (state) => {
+      calls.push(state);
+      return Promise.resolve();
+    },
+    onPointer: (callback) => {
+      pointer = callback;
+      return Promise.resolve(() => {});
+    },
+  };
+  return { api, calls, pointer: (inside: boolean) => pointer(inside) };
+}
+
+async function setup() {
+  const { api, calls, pointer } = fakeApi();
+  const hook = renderHook(() => useNotch(api));
+  await act(async () => {});
+  return { ...hook, calls, pointer };
+}
+
+describe('useNotch', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('loads the layout and starts collapsed', async () => {
+    const { result } = await setup();
+    expect(result.current.layout).toEqual(layout);
+    expect(result.current.visual).toBe('collapsed');
+  });
+
+  it('grows the native window before showing the peek strip', async () => {
+    const { result, calls } = await setup();
+    await act(async () => result.current.onPointerEnter());
+    expect(calls).toEqual(['peek']);
+    expect(result.current.visual).toBe('peek');
+  });
+
+  it('closes the peek after a short grace period when the pointer leaves', async () => {
+    const { result, calls } = await setup();
+    await act(async () => result.current.onPointerEnter());
+    act(() => result.current.onPointerLeave());
+    expect(result.current.visual).toBe('peek');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PEEK_LEAVE_MS);
+    });
+    expect(result.current.visual).toBe('collapsed');
+
+    // The native window shrinks only after the shape has finished animating.
+    expect(calls).toEqual(['peek']);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(COLLAPSE_MS);
+    });
+    expect(calls).toEqual(['peek', 'collapsed']);
+  });
+
+  it('keeps the peek open when the pointer comes back in time', async () => {
+    const { result } = await setup();
+    await act(async () => result.current.onPointerEnter());
+    act(() => result.current.onPointerLeave());
+    act(() => result.current.onPointerEnter());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PEEK_LEAVE_MS * 2);
+    });
+    expect(result.current.visual).toBe('peek');
+  });
+
+  it('expands on click and does not collapse when the pointer leaves', async () => {
+    const { result } = await setup();
+    await act(async () => result.current.expand());
+    expect(result.current.visual).toBe('expanded');
+
+    act(() => result.current.onPointerLeave());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PEEK_LEAVE_MS * 2);
+    });
+    expect(result.current.visual).toBe('expanded');
+  });
+
+  it('collapses on Escape and on window blur', async () => {
+    const { result } = await setup();
+    await act(async () => result.current.expand());
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(result.current.visual).toBe('collapsed');
+
+    await act(async () => result.current.expand());
+    act(() => {
+      window.dispatchEvent(new Event('blur'));
+    });
+    expect(result.current.visual).toBe('collapsed');
+  });
+
+  it('reacts to native pointer events (enter peeks, exit closes)', async () => {
+    const { result, calls, pointer } = await setup();
+    await act(async () => pointer(true));
+    expect(result.current.visual).toBe('peek');
+
+    act(() => pointer(false));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PEEK_LEAVE_MS + COLLAPSE_MS);
+    });
+    expect(result.current.visual).toBe('collapsed');
+    expect(calls).toEqual(['peek', 'collapsed']);
+  });
+
+  it('ignores a stale grow when a newer transition started', async () => {
+    const { api, calls } = fakeApi();
+    let release: () => void = () => {};
+    api.setState = (state) => {
+      calls.push(state);
+      return state === 'expanded'
+        ? new Promise<void>((resolve) => {
+            release = resolve;
+          })
+        : Promise.resolve();
+    };
+    const { result } = renderHook(() => useNotch(api));
+    await act(async () => {});
+
+    act(() => result.current.expand()); // resize in flight
+    await act(async () => result.current.onPointerEnter()); // would peek, but already expanding
+    act(() => result.current.collapse());
+    await act(async () => release());
+    expect(result.current.visual).toBe('collapsed');
+  });
+});

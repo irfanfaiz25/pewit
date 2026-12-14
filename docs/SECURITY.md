@@ -40,6 +40,12 @@ base-uri 'none'; frame-src 'none'
 
 No Accessibility, Full Disk Access, contacts, location, camera or microphone.
 
+## Private API note
+
+Pewit uses Tauri's `macos-private-api` (transparent notch panel) and a `tauri-nspanel` private
+selector (see `DECISIONS.md`, D-011). Consequences: no Mac App Store; distribute signed and
+notarized with Developer ID, and re-test the panel after every major macOS release.
+
 ## Release checklist
 
 - [ ] CSP and capabilities reviewed; no unused plugins enabled.
