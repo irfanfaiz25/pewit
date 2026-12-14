@@ -54,7 +54,18 @@ found no Mac or iOS App Store app named Pewit. `pewit.dev`, `.io` and `.co` look
 `pewit`. **Not done yet:** trademark search, domain purchase. **Why now:** renaming after a
 signed release would make macOS treat it as a different app.
 
+## D-009: Pin TypeScript to 6.0.x, ignore major bumps for now (2026-12-14, accepted)
+
+`typescript-eslint` does not support TypeScript 7 yet, so ESLint crashes with it (Dependabot PR #4
+failed CI for this reason and was closed). `dependabot.yml` ignores major `typescript` updates.
+**Revisit when:** typescript-eslint supports TypeScript 7 (tracked upstream).
+
+## D-010: Minimum macOS is 14.0 Sonoma (2026-12-14, accepted)
+
+Set in `tauri.conf.json` (`bundle.macOS.minimumSystemVersion`). **Consequence:** the WebView is
+the system WebKit, so CSS must work on Safari 17.0: no `light-dark()`, build target `safari16`.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.
-- Minimum macOS version: proposed 14 Sonoma.
+- Trademark search and domain purchase for Pewit (D-008).

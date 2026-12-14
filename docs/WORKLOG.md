@@ -14,6 +14,15 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-14: Dependabot cleanup
+
+- Done: closed PR #4 (TypeScript 6.0.3 to 7.0.2, CI failed because typescript-eslint does not
+  support TS 7) and deleted its branch; merged PR #1 (`pnpm/action-setup` 6), #2
+  (`actions/checkout` 7) and #3 (`actions/setup-node` 7) after their CI passed, using squash
+  merges. `dependabot.yml` now ignores major `typescript` updates.
+- Decided: TypeScript stays on 6.0.x (D-009); recorded macOS 14.0 minimum (D-010).
+- Next: confirm CI on `main` after the three action bumps, then Phase 1 notch spike.
+
 ## 2026-12-14: First commit and CI green
 
 - Done: first commit `chore: initial project foundation` pushed to `origin/main` (no AI
