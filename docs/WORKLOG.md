@@ -14,6 +14,21 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Dev server orphan, second fix
+
+- Found: the user hit "A Pewit dev server is already running (PID 18751)". The Vite server was fine
+  but its parent, my `dev-web.mjs` wrapper, had itself become an orphan (parent PID 1, 9 minutes
+  old, still on the user's terminal): when `tauri dev` stopped, no signal reached the wrapper, so
+  it and Vite stayed, and the failed next run also left an orphaned debug app. My first fix only
+  covered signals that arrive.
+- Done: stopped the three orphans. The wrapper now has a parent watchdog (exits and stops Vite
+  within about 1 s when its parent dies) and treats a server owned by an orphaned wrapper as stale;
+  the debug app has the same watchdog (debug builds only, `std::os::unix::process::parent_id`, no
+  unsafe). Tested by hard-killing the parent: wrapper and Vite gone in 1 s, app gone in 1 s. 43 web
+  tests.
+- Lesson: test process cleanup with a hard kill of the parent, not only with Ctrl+C. Recorded in
+  KI-022 (now fixed twice).
+
 ## 2026-12-15: OCR and QR spike (branch `feat/capture-spike`)
 
 - Merged PR #5 to `main` (squash) after the user chose to skip waiting for the queued macOS run

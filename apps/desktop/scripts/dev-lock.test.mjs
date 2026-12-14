@@ -18,6 +18,23 @@ describe('classifyPortHolder', () => {
     expect(classifyPortHolder(info, project)).toBe('stale');
   });
 
+  it('treats a server owned by an orphaned wrapper as stale', () => {
+    const wrapper = { ppid: 1, command: 'node scripts/dev-web.mjs' };
+    expect(classifyPortHolder({ ppid: 4242, command: viteCommand }, project, wrapper)).toBe(
+      'stale',
+    );
+  });
+
+  it('keeps a server owned by a wrapper that still has its parent', () => {
+    const wrapper = { ppid: 777, command: 'node scripts/dev-web.mjs' };
+    expect(classifyPortHolder({ ppid: 4242, command: viteCommand }, project, wrapper)).toBe('live');
+  });
+
+  it('keeps a server whose parent is something else that is orphaned', () => {
+    const other = { ppid: 1, command: 'zsh -l' };
+    expect(classifyPortHolder({ ppid: 4242, command: viteCommand }, project, other)).toBe('live');
+  });
+
   it('never touches other programs or other projects', () => {
     expect(classifyPortHolder({ ppid: 1, command: 'node /other/app/vite.js' }, project)).toBe(
       'foreign',

@@ -5,7 +5,9 @@
 // "Found another Vite dev process for this project". This wrapper
 //   1. stops such a leftover server of this project (parent gone),
 //   2. refuses with a clear message if a live dev server or another program holds the port,
-//   3. forwards Ctrl+C, terminal close and termination to Vite so it never outlives this process.
+//   3. forwards Ctrl+C, terminal close and termination to Vite so it never outlives this process,
+//   4. exits (and stops Vite) when its parent dies, even if no signal reaches it: tauri and pnpm
+//      can be killed without forwarding anything, which used to leave this wrapper and Vite behind.
 import { execFileSync, spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
@@ -35,10 +37,15 @@ async function freePort() {
     const info = parsePsLine(run('ps', ['-o', 'ppid=,command=', '-p', String(pid)]));
     if (!info) continue;
     info.cwd = parseCwd(run('lsof', ['-a', '-d', 'cwd', '-Fn', '-p', String(pid)]));
-    const kind = classifyPortHolder(info, projectDir);
+    const parent = parsePsLine(run('ps', ['-o', 'ppid=,command=', '-p', String(info.ppid)]));
+    const kind = classifyPortHolder(info, projectDir, parent);
 
     if (kind === 'stale') {
       console.warn(`Stopping a leftover Vite server from an earlier run (PID ${pid}).`);
+      // If an orphaned wrapper owns it, stop the wrapper first so it cannot restart anything.
+      if (parent && parent.command.includes('dev-web.mjs') && parent.ppid === 1) {
+        process.kill(info.ppid, 'SIGTERM');
+      }
       process.kill(pid, 'SIGTERM');
       for (let waited = 0; waited < 3000; waited += 100) {
         await sleep(100);
@@ -67,3 +74,13 @@ for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
   process.on(signal, () => vite.kill(signal));
 }
 vite.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)));
+
+// Parent watchdog: when the process that started us dies, the system makes init (PID 1) our
+// parent. Notice that and shut Vite down, so nothing is left holding the port.
+const startedBy = process.ppid;
+setInterval(() => {
+  if (process.ppid !== startedBy) {
+    vite.kill('SIGTERM');
+    setTimeout(() => process.exit(0), 1500).unref();
+  }
+}, 1000).unref();
