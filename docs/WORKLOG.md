@@ -14,6 +14,19 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-14: Notch motion v2 from the reference video
+
+- Studied the user's reference recording frame by frame (extracted frames with AVFoundation, no
+  ffmpeg): growth from the center in width and height together, blur-to-sharp content, instant
+  content exit on close, about 0.25 to 0.4 s.
+- Done: new timings (peek 340, open 420, close 260 ms, ease-out), content reveal with blur and
+  center-out slide, synchronous commit instead of a two-frame wait (about 30 ms less lag). Tried
+  an expo curve first; recorded my own screen video and saw the shape jump in under 50 ms, so it
+  was replaced. Final recording shows a progressive grow and a blur-in text stagger like the
+  reference. 22 web and 6 Rust tests pass.
+- Decided: D-018.
+- Next: the user feels it; tune if needed; OCR and sticky spikes; manual native checks (KI-003).
+
 ## 2026-12-14: Smoother hover (clip-path), Vite port error
 
 - Found: the `pnpm dev` error the user hit ("Found another Vite dev process ... PID 3761") came from

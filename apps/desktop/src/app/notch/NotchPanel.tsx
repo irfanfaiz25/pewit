@@ -6,8 +6,8 @@ import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notc
 import { useNotch } from './useNotch';
 
 const TABS = ['todos', 'notes', 'docs'] as const;
-const STAGGER_MS = 40;
-const REVEAL_DELAY_MS = 110;
+const STAGGER_MS = 35;
+const REVEAL_DELAY_MS = 80;
 
 interface RevealProps {
   show: boolean;
@@ -18,10 +18,19 @@ interface RevealProps {
   className?: string;
 }
 
-/** Fades and slides its content in (with a small stagger) and out again. Transform and opacity only. */
+/**
+ * Content that comes into focus: it fades in, loses a little blur and slides into place, with a
+ * small stagger. Items on the left flank slide out from the center (the notch), items on the right
+ * flank do the same from the other side, so everything seems to grow out of the notch. Leaving is
+ * quick so old content never lingers over the new shape. Transform, opacity and a small blur only.
+ */
 function Reveal({ show, index = 0, from = 'below', children, className }: RevealProps) {
   const hidden: CSSProperties['transform'] =
-    from === 'below' ? 'translateY(6px)' : from === 'left' ? 'translateX(-8px)' : 'translateX(8px)';
+    from === 'below'
+      ? 'translateY(8px)'
+      : from === 'left'
+        ? 'translateX(14px)'
+        : 'translateX(-14px)';
   const delay = show ? REVEAL_DELAY_MS + index * STAGGER_MS : 0;
   return (
     <div
@@ -29,10 +38,10 @@ function Reveal({ show, index = 0, from = 'below', children, className }: Reveal
       style={{
         opacity: show ? 1 : 0,
         transform: show ? 'none' : hidden,
-        // In: unhurried and staggered. Out: quick, so old content never lingers over the new shape.
+        filter: show ? 'none' : 'blur(6px)',
         transition: show
-          ? `opacity 200ms ease-out ${delay}ms, transform 280ms var(--ease-out) ${delay}ms`
-          : 'opacity 90ms ease-out, transform 90ms ease-out',
+          ? `opacity 240ms ease-out ${delay}ms, transform 340ms var(--ease-expo) ${delay}ms, filter 260ms ease-out ${delay}ms`
+          : 'opacity 70ms ease-out, transform 70ms ease-out, filter 70ms ease-out',
       }}
     >
       {children}
@@ -65,7 +74,12 @@ export function NotchPanel() {
   const showEars = visual !== 'collapsed';
   const bottomRadius = expanded ? 22 : peek ? 16 : 14;
   // Opening is a calm ease-out; closing is quicker so the panel gets out of the way.
-  const motion = visual === 'collapsed' ? 'var(--motion-collapse)' : 'var(--motion-expand)';
+  const motion =
+    visual === 'collapsed'
+      ? 'var(--motion-collapse)'
+      : visual === 'peek'
+        ? 'var(--motion-peek)'
+        : 'var(--motion-expand)';
 
   // Geometry. The native window has the frame of `windowState`; the shape is clipped down to the
   // size of `visual`, centered under the notch.

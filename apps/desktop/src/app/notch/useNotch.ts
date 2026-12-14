@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { NotchApi, NotchLayout, NotchState } from '@/lib/ipc/notch';
 
 /** Time the shape needs to shrink before the native window is resized (see DESIGN.md, motion). */
-export const COLLAPSE_MS = 220;
+export const COLLAPSE_MS = 260;
 /** Grace period before a hover peek closes, so a small mouse slip does not flicker. */
 export const PEEK_LEAVE_MS = 250;
 /**
@@ -11,11 +12,15 @@ export const PEEK_LEAVE_MS = 250;
  */
 export const SHRINK_ECHO_MS = 350;
 
-/** Resolves after the browser has painted the current state, so a CSS transition has a start. */
-const nextPaint = () =>
-  new Promise<void>((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-  });
+/**
+ * Applies the native window frame to the DOM and forces a style recalculation before returning,
+ * so the next state change (the shape animating) starts from it as a real CSS transition. This
+ * replaces waiting for two animation frames and removes about 30 ms of lag from every open.
+ */
+function commitNow(update: () => void) {
+  flushSync(update);
+  void document.documentElement.offsetWidth;
+}
 
 export interface NotchController {
   layout: NotchLayout | null;
@@ -98,11 +103,9 @@ export function useNotch(api: NotchApi): NotchController {
       await api.setState(next);
       if (id !== token.current) return;
       setLastResizeMs(Math.round(performance.now() - started));
-      // Grow the window first and let one frame paint with the shape still at its old size, so
-      // the following change of `visual` is a real transition and not a jump.
-      setWindowState(next);
-      await nextPaint();
-      if (id !== token.current) return;
+      // Grow the window first and commit it, so the change of `visual` below is a real transition
+      // that grows from the notch, not a jump.
+      commitNow(() => setWindowState(next));
       show(next);
     },
     [api, show],

@@ -183,17 +183,21 @@ show a small inline spinner. No skeleton shimmer.
 
 ## 9. Motion
 
-| Token             | Value                                  | Use                                        |
-| ----------------- | -------------------------------------- | ------------------------------------------ |
-| `motion.instant`  | 80ms ease-out                          | Hover, press                               |
-| `motion.fast`     | 140ms ease-out                         | Toggles, checkbox, fades                   |
-| `motion.base`     | 200ms `cubic-bezier(0.2,0.8,0.2,1)`    | Popovers, list insert/remove               |
-| `motion.expand`   | 320ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens (shape leads, content follows) |
-| `motion.collapse` | 200ms `cubic-bezier(0.4,0,0.2,1)`      | Notch closes, quicker than it opens        |
-| `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                          |
+| Token             | Value                                  | Use                                              |
+| ----------------- | -------------------------------------- | ------------------------------------------------ |
+| `motion.instant`  | 80ms ease-out                          | Hover, press                                     |
+| `motion.fast`     | 140ms ease-out                         | Toggles, checkbox, fades                         |
+| `motion.base`     | 200ms `cubic-bezier(0.2,0.8,0.2,1)`    | Popovers, list insert/remove                     |
+| `motion.peek`     | 340ms `cubic-bezier(0.22,1,0.36,1)`    | Notch grows into the peek strip                  |
+| `motion.expand`   | 420ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens fully (shape leads, content follows) |
+| `motion.collapse` | 260ms `cubic-bezier(0.32,0.72,0,1)`    | Notch closes, quicker than it opens              |
+| `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                                |
 
-- Notch: opening 320ms, closing 200ms. Content reveals after the shape starts to grow (110ms delay),
-  then items follow in 40ms steps (fade and slide 6 to 8px). On collapse content hides at once.
+- Notch: the shape grows from the center of the notch, wider and taller at the same time
+  (peek 340ms, open 420ms, close 260ms). Content comes into focus after a short delay (80ms):
+  it fades in, loses a 6px blur and slides out from the center towards its place (left flank
+  items move left, right flank items move right), then the rows follow in 35ms steps. On close the
+  content leaves in 70ms so it never lingers over the shrinking shape.
 - Rendering: the content is laid out once for the native window and the visible shape is a
   `clip-path: inset(... round ...)` that animates, so no layout runs per frame. The native window
   grows first and shrinks last; one frame is painted between the window change and the shape

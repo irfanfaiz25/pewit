@@ -129,6 +129,17 @@ A window shrink under a resting pointer makes AppKit report a new pointer enter,
 within 350 ms of a shrink are ignored (fixes the re-peek after Esc, KI-006). Old content fades out
 in 90 ms so it never lingers over the new shape.
 
+## D-018: Notch motion v2, modeled on the user's reference video (2026-12-14, accepted)
+
+Reference: a notch app recorded by the user (about 0.25 to 0.4 s per open, frame by frame). It
+grows from the center of the notch in width and height together, its content comes into focus
+from a blur, and on close the content vanishes at once while the shape shrinks. Pewit now does
+the same: peek 340 ms, open 420 ms, close 260 ms; content delay 80 ms, 6 px blur to sharp, items
+slide out from the center, 35 ms stagger, 70 ms exit. An expo-out curve was tried and rejected:
+the shape looked like it jumped in under 50 ms. The window grows with a synchronous commit plus
+forced style recalculation instead of waiting two frames, which removes about 30 ms of lag.
+Supersedes the timings in D-016; the rest of D-016 (checkbox, pulse, ears) stays.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

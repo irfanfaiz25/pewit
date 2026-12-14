@@ -130,25 +130,23 @@ describe('useNotch', () => {
     expect(result.current.visual).toBe('collapsed');
   });
 
-  it('grows the native window before the shape and shrinks it after', async () => {
-    const { result } = await setup();
+  it('grows the native window first, then the shape, and shrinks in the opposite order', async () => {
+    const { result, calls } = await setup();
     expect([result.current.windowState, result.current.visual]).toEqual(['collapsed', 'collapsed']);
 
-    // Growing: the window is already peek-sized while the shape still shows the old size.
     await act(async () => result.current.onPointerEnter());
-    expect([result.current.windowState, result.current.visual]).toEqual(['peek', 'collapsed']);
-    await act(async () => {
-      await paint();
-    });
+    expect(calls).toEqual(['peek']);
     expect([result.current.windowState, result.current.visual]).toEqual(['peek', 'peek']);
 
-    // Shrinking: the shape goes first, the window follows once the animation is done.
+    // Shrinking: the shape goes first, the native window follows once the animation is done.
     act(() => result.current.collapse());
     expect([result.current.windowState, result.current.visual]).toEqual(['peek', 'collapsed']);
+    expect(calls).toEqual(['peek']);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(COLLAPSE_MS);
     });
     expect([result.current.windowState, result.current.visual]).toEqual(['collapsed', 'collapsed']);
+    expect(calls).toEqual(['peek', 'collapsed']);
   });
 
   it('reacts to native pointer events (enter peeks, exit closes)', async () => {
