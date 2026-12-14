@@ -14,6 +14,24 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: OCR and QR spike (branch `feat/capture-spike`)
+
+- Merged PR #5 to `main` (squash) after the user chose to skip waiting for the queued macOS run
+  (GitHub's macOS runners were full; the run was cancelled, `main` runs it on its own).
+- Done: `native/ocr.rs` (Vision text and barcode recognition via `objc2-vision`),
+  `native/capture.rs` (permission check, `screencapture -i`, private temp folder with guaranteed
+  deletion, clipboard, http(s) link check, commands), scan button and `CaptureCard` in the panel,
+  EN and ID strings, fixtures plus a generator script. The expanded panel now becomes the key
+  window so Esc and click-away work after a programmatic open. 40 web tests; 11 Rust tests plus 4
+  Vision tests that need real hardware.
+- Verified on the real Mac with synthetic mouse input: text read and copied (English), Indonesian
+  text read, QR read with "Open link", Esc cancels, permission denied shows the explainer, no temp
+  files left. Release app timings: QR 145 ms, Indonesian 212 ms, first read 640 ms.
+- Side effects to know about: the permission test made macOS open System Settings (Screen & System
+  Audio Recording) on the user's screen, and the clipboard now holds the last test text.
+- Decided: D-020. New known issues KI-024 to KI-030.
+- Next: PR for the capture spike; sticky spike; manual native checks (KI-003).
+
 ## 2026-12-15: CI cost: split workflows
 
 - Read the user's billing screenshots: GitHub Free, compute $2.52 of $12.00 included, billable $0,

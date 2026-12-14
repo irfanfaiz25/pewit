@@ -46,6 +46,11 @@ open apps/desktop/src-tauri/target/release/bundle/macos/Pewit.app
 The build is unsigned and meant for your own Mac. A copy downloaded from elsewhere is blocked by
 Gatekeeper: right click the app and choose Open the first time.
 
+Reading text or a QR code from the screen (the scan button in the open panel) needs the **Screen
+Recording** permission. macOS asks the first time. With `pnpm dev` the permission belongs to the
+terminal app you ran it from (allow it in System Settings, Privacy and Security, Screen & System
+Audio Recording, then restart the terminal); with `Pewit.app` it belongs to Pewit.
+
 Troubleshooting:
 
 - **"Found another Vite dev process" / port 1420 is busy**: `pnpm dev` now starts Vite through

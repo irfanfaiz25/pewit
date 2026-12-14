@@ -42,7 +42,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_info,
             native::notch::notch_layout,
-            native::notch::notch_set_state
+            native::notch::notch_set_state,
+            native::capture::capture_text,
+            native::capture::copy_text,
+            native::capture::open_link,
+            native::capture::open_screen_recording_settings
         ])
         .run(tauri::generate_context!());
 
