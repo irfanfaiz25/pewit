@@ -13,13 +13,13 @@ only parts that might change the stack.
 - [x] Scaffold Tauri v2 + React + TS + Vite in `apps/desktop` (pnpm workspace root).
 - [x] Tooling: ESLint (flat config), Prettier, TypeScript strict, `cargo fmt`, `clippy -D warnings`.
 - [x] Scripts: `dev`, `check`, `test`, `build`.
-- [x] CI (GitHub Actions, macOS runner): check + test + unsigned build on PRs. (written; first run happens on the first push)
+- [x] CI (GitHub Actions, macOS runner): check + test + unsigned build on PRs. (green on the first push)
 - [x] `tokens.css` + Tailwind theme (hand-mirrored from `DESIGN.md`, parity covered by `tokens.test.ts`).
 - [x] i18n setup (EN + ID) with one translated string end to end.
 
 **Exit:** a blank app runs with `pnpm dev`; CI is green; tokens render in light/dark.
 **Status (2026-12-14):** done locally. `pnpm check` and `pnpm test` pass, the unsigned `Pewit.app`
-builds (3 MB) and launches. CI green is confirmed on the first push. No commit made yet.
+builds (3 MB) and launches. CI is green on the first push (macOS runner, about 3 minutes).
 
 ## Phase 1: Risk spikes (2-4 days)
 

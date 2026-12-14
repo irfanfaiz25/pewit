@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-14: First commit and CI green
+
+- Done: first commit `chore: initial project foundation` pushed to `origin/main` (no AI
+  co-author). The first CI run passed on a macOS runner in about 3 minutes: install, check
+  (types, lint, format, clippy), tests (vitest and cargo) and the unsigned app build.
+- Noted: GitHub warns that Node 20 based actions (`checkout`, `setup-node`, `pnpm/action-setup`
+  at v4) are forced to Node 24; bump them to the next major when available. Dependabot is active
+  and may open PRs.
+- Next: Phase 1 notch spike.
+
 ## 2026-12-14: Renamed to Pewit, GitHub repo
 
 - Done: checked "Pewit" (no Mac or iOS App Store app with that name; a web search found no macOS
