@@ -30,5 +30,22 @@
     "rose": "Keluarga",
     "teal": "Kesehatan",
     "stone": "Arsip"
+  },
+  "notch": {
+    "tabs": {
+      "todos": "Todo",
+      "notes": "Catatan",
+      "docs": "Dokumen"
+    },
+    "peekCount_one": "{{count}} hari ini",
+    "peekCount_other": "{{count}} hari ini",
+    "peekNext": "16.00",
+    "leftCount_one": "{{count}} lagi",
+    "leftCount_other": "{{count}} lagi",
+    "todoTwo": "Jelaskan response /bookings ke tim mobile",
+    "todoDone": "Pull staging terbaru, buat branch untuk fix payment",
+    "inputPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
+    "resizeMs": "resize window {{ms}} ms",
+    "open": "Buka Pewit"
   }
 }

@@ -87,12 +87,17 @@ beyond FileVault.
 
 ## Performance budget (release blocker)
 
+Memory is the **footprint** summed over Pewit and its WebKit helper processes (WebContent, GPU,
+Networking), as shown by Activity Monitor's Memory column or `footprint -p <pid>`. Do not use RSS
+(`ps`): it counts shared system pages and overstates by about 2.5x (see D-015).
+
 | Metric                                      | Target                 |
 | ------------------------------------------- | ---------------------- |
 | Cold start to menu bar ready                | < 1.0 s                |
 | Shortcut to panel visible and input focused | < 100 ms               |
 | Idle CPU                                    | ~0% (no polling loops) |
-| Memory, idle with panel closed              | < 120 MB total         |
+| Memory footprint, idle (panel only)         | <= 100 MB total        |
+| Memory footprint, with one window open      | <= 150 MB total        |
 | List with 5,000 todos                       | 60 fps scroll          |
 | Installer size                              | < 20 MB                |
 

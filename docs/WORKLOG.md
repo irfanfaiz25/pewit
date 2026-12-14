@@ -14,6 +14,102 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: CI cost: split workflows
+
+- Read the user's billing screenshots: GitHub Free, compute $2.52 of $12.00 included, billable $0,
+  resets in 18 days; `pewit` accounts for $1.86 (a jump on Dec 14). Not at the limit, but at that pace
+  the allowance would last about a week. At about $0.22 per macOS run, around 43 runs remain.
+- Done: `ci.yml` now runs format, types, lint and Vitest on Ubuntu (skips docs-only changes);
+  new `native.yml` runs `cargo fmt`, clippy and tests on macOS only for `src-tauri/` changes on
+  non-draft PRs, on `main`, or by hand, and builds the bundle only on `main`; Rust cache saved
+  only from `main`; new script `check:web`; ENGINEERING section "When CI runs, and what it costs".
+- Decided: D-019; KI-023 fixed. PR #5 set to draft to stop macOS runs while it is in progress.
+- Next: mark PR #5 ready and run `native.yml` once before merging; OCR and sticky spikes.
+
+## 2026-12-14: Dev server cleanup, CI cost question
+
+- Found: the user hit "Found another Vite dev process" again (PID 9368, parent gone, 10 minutes
+  old) plus two orphaned debug app processes, left by earlier `pnpm dev` runs that were not stopped
+  cleanly. Stopped them.
+- Done: `apps/desktop/scripts/dev-web.mjs` (and `dev-lock.mjs`) now start Vite for `tauri dev`: it
+  stops a stale Vite server of this project (detected by parent gone and project path or working
+  directory), refuses with a clear message if a live dev server or another program holds the
+  port, and forwards Ctrl+C, SIGTERM and terminal close to Vite. 8 unit tests; verified by hand:
+  stale server cleaned, live server not killed, and a real Ctrl+C on the process group leaves no
+  leftovers (a signal to only one process still can, as expected).
+- Answered: every push runs CI (that is the point of CI). It is not free: macOS minutes count 10x on
+  private repos. Logged KI-023 with a plan to cut it (web checks on Ubuntu, macOS only for native
+  changes and `main`, skip docs-only, bundle build only on `main`). Not applied yet: waiting for the
+  user's go-ahead.
+- Next: decide on the CI split; OCR and sticky spikes; manual native checks (KI-003).
+
+## 2026-12-14: Notch motion v2 from the reference video
+
+- Studied the user's reference recording frame by frame (extracted frames with AVFoundation, no
+  ffmpeg): growth from the center in width and height together, blur-to-sharp content, instant
+  content exit on close, about 0.25 to 0.4 s.
+- Done: new timings (peek 340, open 420, close 260 ms, ease-out), content reveal with blur and
+  center-out slide, synchronous commit instead of a two-frame wait (about 30 ms less lag). Tried
+  an expo curve first; recorded my own screen video and saw the shape jump in under 50 ms, so it
+  was replaced. Final recording shows a progressive grow and a blur-in text stagger like the
+  reference. 22 web and 6 Rust tests pass.
+- Decided: D-018.
+- Next: the user feels it; tune if needed; OCR and sticky spikes; manual native checks (KI-003).
+
+## 2026-12-14: Smoother hover (clip-path), Vite port error
+
+- Found: the `pnpm dev` error the user hit ("Found another Vite dev process ... PID 3761") came from
+  an orphaned Vite server left behind by one of my earlier dev tests (its parent was gone, so it
+  kept port 1420). Stopped it and two orphaned debug app processes; added a troubleshooting note to
+  the README.
+- Done: reworked the notch animation to a `clip-path` over content laid out once, with a paint frame
+  between window and shape changes; quicker fade-out of old content; fixed the re-peek after Esc
+  (shrink-echo guard). Tests: 22 web, 6 Rust. Verified on the real Mac, 3 of 3 rounds of hover,
+  click and Esc, and frame captures of open and close.
+- Decided: D-017. Fixed KI-006; noted a single unreproduced flake as KI-021.
+- Next: the user feels the new hover; OCR and sticky spikes; manual native checks (KI-003).
+
+## 2026-12-14: Smoother notch, checkbox animation, memory correction
+
+- Found: the CI failure on PR #5 was GitHub not providing a macOS runner ("job was not acquired
+  by Runner"), not a code problem; the first run of the same PR passed. Re-ran the job (KI-020).
+- Corrected: memory was measured with RSS (263 MB). Real footprint is about 106 MB with the
+  window open and about 75 MB with only the notch panel; the 120 MB budget is met. Budget now
+  defined as footprint with two levels (D-015, KI-001 fixed).
+- Done: motion language (D-016): slower ease-out open, quicker close, staggered content reveal,
+  ears that scale in, soft pulse on the next reminder; `Checkbox` and `StrikeText` components
+  (pop, drawn tick, ring ping, strikethrough) used in the notch rows and the foundation page.
+  Verified frame by frame on screen. 20 web tests and 6 Rust tests pass.
+- Next: OCR and sticky spikes; the user's manual checks (KI-003).
+
+## 2026-12-14: Notch ears, known issues, standards, run guide
+
+- Done: concave top corners ("ears", 14 pt) on the peek and expanded panel, verified by
+  screenshot (D-013); `docs/KNOWN_ISSUES.md` with 19 items (KI-001 to KI-019);
+  `docs/ENGINEERING.md`; `CHANGELOG.md`; PR template; README "Run and test it" and a notch manual
+  checklist in `TESTING.md`; the main window is brought forward at startup (mitigates KI-004).
+- Verified: `pnpm dev` starts both windows, hover peeks (448 x 40 including ears), click expands
+  (588 x 440); `pnpm check` and `pnpm test` pass (17 web, 6 Rust tests).
+- Decided: D-013, D-014.
+- Next: the user checks the manual list (KI-003); then OCR and sticky spikes.
+
+## 2026-12-14: Phase 1 notch spike (branch `feat/notch-spike`)
+
+- Done: native notch panel (`native/notch.rs`: geometry from `NSScreen`, frames for collapsed,
+  peek and expanded, `notch_layout` and `notch_set_state` commands, 5 Rust tests); UI
+  (`NotchPanel`, `useNotch` state machine, 8 tests); `?w=notch` routing in one bundle.
+  Tested for real on this Mac by moving the mouse and reading window bounds and screenshots.
+- Found and fixed: WebView hover stops working while the app is inactive, so hover now uses
+  native tracking areas; the first click on an inactive panel did nothing, fixed with
+  `accept_first_mouse`.
+- Result: hover peek, click expand, Esc and click-away collapse all work; native resize about 1 ms.
+- Decided: D-011 (private API, no Mac App Store), D-012 (notch panel design and open risks).
+- Not done: full-screen apps, other Desktops, external display and menu bar clickability need a
+  manual check; sticky and OCR spikes; memory is about 263 MB vs the 120 MB budget (two WebViews).
+- Note: launched from a background shell the app starts hidden until activated (`open` again);
+  a normal double click does not have this problem.
+- Next: finish the manual checks, then the sticky and OCR spikes.
+
 ## 2026-12-14: Dependabot cleanup
 
 - Done: closed PR #4 (TypeScript 6.0.3 to 7.0.2, CI failed because typescript-eslint does not

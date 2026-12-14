@@ -5,23 +5,68 @@
 Todos, notes, markdown docs, a screen text/QR reader and reminders, grouped by Spaces,
 one shortcut away. Local-first, private, light.
 
-**Status:** planning (Phase 0). Nothing to install yet.
+**Status:** early development (Phase 1). The notch panel works as a spike; the real features
+come next. See `docs/WORKLOG.md` for the latest and `docs/IMPLEMENTATION_PLAN.md` for the plan.
+
+## Run and test it
+
+Requirements: macOS 14 or later (a notch Mac to see the notch; other Macs get a floating pill),
+Xcode Command Line Tools (`xcode-select --install`), Rust (`rustup`, stable), Node 22 or later and
+pnpm 11 (`corepack enable` or `npm i -g pnpm`).
+
+```sh
+git clone https://github.com/irfanfaiz25/pewit.git && cd pewit
+pnpm install
+pnpm dev          # runs the app with hot reload (the first build takes a minute or two)
+```
+
+What to try, with the app running:
+
+1. Move the pointer onto the notch at the top center of the screen: a strip slides out
+   (hover peek).
+2. Click it: the panel opens. Press `Esc` or click anywhere else to close it.
+3. A second window, "Pewit", is the Phase 0 foundation page: switch Theme (System, Paper, Ink)
+   and Language (English, Indonesia) to check the design tokens and translations.
+
+Tests and checks:
+
+```sh
+pnpm check        # types, lint, formatting, cargo fmt, clippy
+pnpm test         # Vitest (UI) and cargo test (Rust)
+pnpm format       # fix formatting
+```
+
+Build an app you can double click:
+
+```sh
+pnpm --filter desktop tauri build --bundles app
+open apps/desktop/src-tauri/target/release/bundle/macos/Pewit.app
+```
+
+The build is unsigned and meant for your own Mac. A copy downloaded from elsewhere is blocked by
+Gatekeeper: right click the app and choose Open the first time.
+
+Troubleshooting:
+
+- **"Found another Vite dev process" / port 1420 is busy**: `pnpm dev` now starts Vite through
+  `apps/desktop/scripts/dev-web.mjs`, which stops a leftover Vite server of this project (one whose
+  terminal is gone) before starting, and stops Vite when you press Ctrl+C or close the terminal. If
+  you still see "A Pewit dev server is already running (PID ...)", another `pnpm dev` is alive:
+  stop it with Ctrl+C in its terminal or `kill <PID>`. "Port 1420 is used by another program"
+  means something else holds the port: `lsof -nP -iTCP:1420 -sTCP:LISTEN`. Leftover app
+  processes: `pkill -x pewit`.
+- The app does not show a window when started from a script: run `open <path to Pewit.app>` again.
+
+Manual native checklist (what CI cannot test) is in `docs/TESTING.md`. Known gaps are in
+`docs/KNOWN_ISSUES.md`.
 
 ## Documentation
 
-- [Product spec](docs/PRODUCT.md)
-- [Design system](DESIGN.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
-- [Security and privacy](docs/SECURITY.md)
-- [Testing strategy](docs/TESTING.md)
-- [Decisions](docs/DECISIONS.md)
-- [Agent and contributor guide](AGENTS.md)
-
-## Requirements (planned)
-
-macOS 14 Sonoma or later, Apple silicon or Intel. Notch mode on Macs with a notch;
-floating sticky mode everywhere.
+- [Agent and contributor guide](AGENTS.md) and [engineering standards](docs/ENGINEERING.md)
+- [Product spec](docs/PRODUCT.md), [design system](DESIGN.md), [architecture](docs/ARCHITECTURE.md)
+- [Implementation plan](docs/IMPLEMENTATION_PLAN.md), [worklog](docs/WORKLOG.md),
+  [decisions](docs/DECISIONS.md), [known issues](docs/KNOWN_ISSUES.md), [changelog](CHANGELOG.md)
+- [Security and privacy](docs/SECURITY.md), [testing strategy](docs/TESTING.md)
 
 ## License
 

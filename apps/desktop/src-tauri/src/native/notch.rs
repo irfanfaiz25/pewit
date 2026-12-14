@@ -1,0 +1,310 @@
+//! The notch panel: a borderless, non-activating panel that sits in the menu bar area.
+//!
+//! One window changes its frame between three states (collapsed, peek, expanded). Rust owns the
+//! frame; the UI animates its content inside it. All coordinates are logical points with the
+//! origin at the top-left of the primary display, which is what Tauri expects.
+
+#![allow(unsafe_code)] // `tauri_panel!` expands to AppKit calls.
+#![allow(clippy::unused_unit)] // expansion detail of `tauri_panel!`.
+
+use std::sync::Mutex;
+
+use objc2_app_kit::NSScreen;
+use serde::{Deserialize, Serialize};
+use tauri::{
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, State, WebviewUrl,
+};
+use tauri_nspanel::{
+    CollectionBehavior, PanelBuilder, PanelLevel, StyleMask, TrackingAreaOptions, tauri_panel,
+};
+
+const PANEL_LABEL: &str = "notch";
+/// Event the UI listens to; payload is `true` when the pointer enters the panel, `false` on exit.
+const POINTER_EVENT: &str = "notch://pointer";
+/// Width of the peek strip. Wider than the hardware notch so text fits on both sides of it.
+const PEEK_WIDTH: f64 = 420.0;
+const PEEK_EXTRA_HEIGHT: f64 = 2.0;
+/// Radius of the concave top corners ("ears") that blend the panel into the menu bar. The window
+/// of the peek and expanded states is this much wider than the visible body on each side.
+const EAR: f64 = 14.0;
+const EXPANDED_WIDTH: f64 = 560.0;
+const EXPANDED_HEIGHT: f64 = 440.0;
+/// Size used on Macs without a notch (sticky mode will replace this later).
+const FALLBACK_NOTCH: (f64, f64) = (200.0, 32.0);
+
+tauri_panel! {
+    panel!(NotchPanel {
+        config: {
+            can_become_key_window: true,
+            can_become_main_window: false,
+            is_floating_panel: true,
+            hides_on_deactivate: false
+        }
+        with: {
+            // Native tracking keeps hover working while Pewit is not the active app, which
+            // WebView mouse events do not.
+            tracking_area: {
+                options: TrackingAreaOptions::new()
+                    .active_always()
+                    .mouse_entered_and_exited(),
+                auto_resize: true
+            }
+        }
+    })
+
+    panel_event!(NotchPanelEvents {
+        window_did_resign_key(notification: &NSNotification) -> ()
+    })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct Rect {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+/// Where the notch is and the window frame for each state.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotchLayout {
+    pub has_notch: bool,
+    /// Concave top-corner radius; the peek and expanded frames already include it on both sides.
+    pub ear: f64,
+    pub collapsed: Rect,
+    pub peek: Rect,
+    pub expanded: Rect,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum NotchState {
+    Collapsed,
+    Peek,
+    Expanded,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NotchError {
+    PanelMissing,
+    LayoutMissing,
+}
+
+/// Pure geometry: frames for each state, centered under the notch and glued to the top edge.
+pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
+    let center_x = notch.x + notch.width / 2.0;
+    let centered = |width: f64, height: f64| Rect {
+        x: center_x - width / 2.0,
+        y: notch.y,
+        width,
+        height,
+    };
+    NotchLayout {
+        has_notch,
+        ear: EAR,
+        // The collapsed window must not exceed the notch, or it would block menu bar items.
+        collapsed: centered(notch.width, notch.height),
+        peek: centered(PEEK_WIDTH + 2.0 * EAR, notch.height + PEEK_EXTRA_HEIGHT),
+        expanded: centered(EXPANDED_WIDTH + 2.0 * EAR, EXPANDED_HEIGHT),
+    }
+}
+
+/// Reads the notch from the displays. Must run on the main thread.
+fn detect(mtm: MainThreadMarker) -> (bool, Rect) {
+    let screens = NSScreen::screens(mtm);
+    let count = screens.count();
+    if count == 0 {
+        return (false, fallback_rect(0.0, 0.0, 1440.0));
+    }
+    let primary_height = screens.objectAtIndex(0).frame().size.height;
+
+    for index in 0..count {
+        let screen = screens.objectAtIndex(index);
+        let top_inset = screen.safeAreaInsets().top;
+        if top_inset <= 0.0 {
+            continue;
+        }
+        let left = screen.auxiliaryTopLeftArea();
+        let right = screen.auxiliaryTopRightArea();
+        let frame = screen.frame();
+        let notch_left = left.origin.x + left.size.width;
+        let notch_right = right.origin.x;
+        if notch_right > notch_left {
+            return (
+                true,
+                Rect {
+                    x: notch_left,
+                    // Convert from AppKit (bottom-left origin) to top-left of the primary display.
+                    y: primary_height - (frame.origin.y + frame.size.height),
+                    width: notch_right - notch_left,
+                    height: top_inset,
+                },
+            );
+        }
+    }
+
+    let first = screens.objectAtIndex(0).frame();
+    (false, fallback_rect(first.origin.x, 0.0, first.size.width))
+}
+
+fn fallback_rect(screen_x: f64, top: f64, screen_width: f64) -> Rect {
+    Rect {
+        x: screen_x + (screen_width - FALLBACK_NOTCH.0) / 2.0,
+        y: top,
+        width: FALLBACK_NOTCH.0,
+        height: FALLBACK_NOTCH.1,
+    }
+}
+
+pub struct NotchLayoutState(Mutex<NotchLayout>);
+
+/// Creates the panel. Call from the Tauri `setup` hook (main thread).
+pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    let mtm = MainThreadMarker::new().ok_or("notch panel must be created on the main thread")?;
+    let (has_notch, notch) = detect(mtm);
+    let layout = layout_from(has_notch, notch);
+    app.manage(NotchLayoutState(Mutex::new(layout)));
+
+    let frame = layout.collapsed;
+    let panel = PanelBuilder::<_, NotchPanel>::new(app, PANEL_LABEL)
+        .url(WebviewUrl::App("index.html?w=notch".into()))
+        .title("Pewit notch")
+        .position(Position::Logical(LogicalPosition::new(frame.x, frame.y)))
+        .size(Size::Logical(LogicalSize::new(frame.width, frame.height)))
+        // Above the menu bar so it can sit in and over it.
+        .level(PanelLevel::Custom(26))
+        .has_shadow(false)
+        .transparent(true)
+        .hides_on_deactivate(false)
+        .accepts_mouse_moved_events(true)
+        .add_style_mask(StyleMask::empty().nonactivating_panel())
+        .collection_behavior(
+            CollectionBehavior::new()
+                .can_join_all_spaces()
+                .stationary()
+                .ignores_cycle()
+                .full_screen_auxiliary(),
+        )
+        .with_window(|window| {
+            window
+                .decorations(false)
+                .transparent(true)
+                .resizable(false)
+                .skip_taskbar(true)
+                // The first click on an inactive panel must act, not just activate it.
+                .accept_first_mouse(true)
+        })
+        .no_activate(true)
+        .build()?;
+
+    let events = NotchPanelEvents::new();
+    let handle = app.clone();
+    events.on_mouse_entered(move |_| {
+        let _ = handle.emit_to(PANEL_LABEL, POINTER_EVENT, true);
+    });
+    let handle = app.clone();
+    events.on_mouse_exited(move |_| {
+        let _ = handle.emit_to(PANEL_LABEL, POINTER_EVENT, false);
+    });
+    panel.set_event_handler(Some(events.as_ref()));
+    // AppKit keeps only a weak reference to a window delegate, and the panel lives as long as
+    // the app, so the handler is intentionally leaked once.
+    std::mem::forget(events);
+
+    panel.show();
+    Ok(())
+}
+
+#[tauri::command]
+pub fn notch_layout(layout: State<'_, NotchLayoutState>) -> Result<NotchLayout, NotchError> {
+    layout
+        .0
+        .lock()
+        .map(|guard| *guard)
+        .map_err(|_| NotchError::LayoutMissing)
+}
+
+#[tauri::command]
+pub fn notch_set_state(
+    app: AppHandle,
+    layout: State<'_, NotchLayoutState>,
+    state: NotchState,
+) -> Result<(), NotchError> {
+    let layout = layout
+        .0
+        .lock()
+        .map(|guard| *guard)
+        .map_err(|_| NotchError::LayoutMissing)?;
+    let frame = match state {
+        NotchState::Collapsed => layout.collapsed,
+        NotchState::Peek => layout.peek,
+        NotchState::Expanded => layout.expanded,
+    };
+    let window = app
+        .get_webview_window(PANEL_LABEL)
+        .ok_or(NotchError::PanelMissing)?;
+
+    // Position first, then size: the panel grows downward from the top edge.
+    window
+        .set_position(LogicalPosition::new(frame.x, frame.y))
+        .map_err(|_| NotchError::PanelMissing)?;
+    window
+        .set_size(LogicalSize::new(frame.width, frame.height))
+        .map_err(|_| NotchError::PanelMissing)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn notch() -> Rect {
+        Rect {
+            x: 791.0,
+            y: 0.0,
+            width: 221.0,
+            height: 38.0,
+        }
+    }
+
+    #[test]
+    fn collapsed_frame_matches_the_notch() {
+        let layout = layout_from(true, notch());
+        assert_eq!(layout.collapsed, notch());
+    }
+
+    #[test]
+    fn every_state_is_centered_on_the_notch_and_glued_to_the_top() {
+        let layout = layout_from(true, notch());
+        let center = 791.0 + 221.0 / 2.0;
+        for frame in [layout.collapsed, layout.peek, layout.expanded] {
+            assert!((frame.x + frame.width / 2.0 - center).abs() < f64::EPSILON);
+            assert!(frame.y.abs() < f64::EPSILON);
+        }
+    }
+
+    #[test]
+    fn states_grow_from_collapsed_to_expanded() {
+        let layout = layout_from(true, notch());
+        assert!(layout.peek.width > layout.collapsed.width);
+        assert!(layout.expanded.width > layout.peek.width);
+        assert!(layout.expanded.height > layout.peek.height);
+    }
+
+    #[test]
+    fn peek_and_expanded_leave_room_for_the_ears_but_collapsed_does_not() {
+        let layout = layout_from(true, notch());
+        assert!((layout.peek.width - (PEEK_WIDTH + 2.0 * EAR)).abs() < f64::EPSILON);
+        assert!((layout.expanded.width - (EXPANDED_WIDTH + 2.0 * EAR)).abs() < f64::EPSILON);
+        assert_eq!(layout.collapsed.width, notch().width);
+        assert!(layout.ear > 0.0);
+    }
+
+    #[test]
+    fn fallback_is_centered_on_the_screen() {
+        let rect = fallback_rect(0.0, 0.0, 1440.0);
+        assert!((rect.x + rect.width / 2.0 - 720.0).abs() < f64::EPSILON);
+    }
+}

@@ -30,5 +30,22 @@
     "rose": "Family",
     "teal": "Health",
     "stone": "Archive"
+  },
+  "notch": {
+    "tabs": {
+      "todos": "Todos",
+      "notes": "Notes",
+      "docs": "Docs"
+    },
+    "peekCount_one": "{{count}} today",
+    "peekCount_other": "{{count}} today",
+    "peekNext": "4:00 PM",
+    "leftCount_one": "{{count}} left",
+    "leftCount_other": "{{count}} left",
+    "todoTwo": "Explain /bookings response to the mobile team",
+    "todoDone": "Pull latest staging, branch for payment fix",
+    "inputPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
+    "resizeMs": "window resize {{ms}} ms",
+    "open": "Open Pewit"
   }
 }

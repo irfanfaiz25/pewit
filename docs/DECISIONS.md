@@ -7,7 +7,7 @@ Short ADR-style log. Newest last. To change a decision, add a new entry that sup
 Ship a small, tested, secure v1.0 of the core features before planning anything beyond it.
 **Why:** real usage should drive the roadmap; avoids scope creep.
 
-## D-002: Tauri v2 + React instead of Electron or pure SwiftUI (2026-12-14, accepted, pending Phase 1 spike)
+## D-002: Tauri v2 + React instead of Electron or pure SwiftUI (2026-12-14, accepted; notch spike passed, see D-012)
 
 **Why:** the app is always on, so memory and size matter (Electron is too heavy); the author
 already knows React/TS, so UI work is fast; native gaps (notch panel, Vision) are covered by
@@ -64,6 +64,91 @@ failed CI for this reason and was closed). `dependabot.yml` ignores major `types
 
 Set in `tauri.conf.json` (`bundle.macOS.minimumSystemVersion`). **Consequence:** the WebView is
 the system WebKit, so CSS must work on Safari 17.0: no `light-dark()`, build target `safari16`.
+
+## D-011: Use Tauri's macOS private API, so no Mac App Store (2026-12-14, accepted)
+
+The notch panel needs a transparent WebView (rounded shape on top of the menu bar), which in
+Tauri requires the `macos-private-api` feature; `tauri-nspanel` also uses a private selector to
+keep the panel non-activating. Apple rejects private API in the Mac App Store, so Pewit ships as
+a Developer ID signed and notarized DMG with in-app updates. **Revisit if:** we ever want the Mac
+App Store; the notch layer would then need a native (SwiftUI) rewrite.
+
+## D-012: Notch panel design from the Phase 1 spike (2026-12-14, accepted)
+
+- One `NSPanel` (via `tauri-nspanel`) whose frame Rust changes between collapsed (the notch
+  size), peek and expanded. The UI animates its content inside; the shape grows after the window
+  and shrinks before it, so nothing is clipped.
+- Hover must come from **native tracking areas** (`active_always`), not WebView mouse events:
+  the latter stop working while Pewit is not the active app (verified on a real Mac).
+- The first click on an inactive panel must act (`accept_first_mouse`).
+- Geometry comes from `NSScreen` safe area and auxiliary areas, not from constants.
+- This supports D-002: the Tauri + React stack works for the notch. Native resize takes about
+  1 ms. **Open risk:** the peek strip covers about 100 pt of menu bar items on each side (consider a
+  narrower peek). _Correction:_ the first memory note (263 MB) used RSS; see D-015.
+
+## D-013: Notch panel has concave top corners (2026-12-14, accepted)
+
+The top corners of the peek and expanded body flare outward with a 14 pt inverse radius so the
+black blends into the menu bar and looks continuous with the hardware notch, instead of a hard
+square edge. The peek and expanded window frames are wider by twice the radius; the collapsed
+frame stays exactly the notch size so it never covers menu bar items. Radius comes from Rust
+(`NotchLayout.ear`), the single source for geometry. See `DESIGN.md` section 6.
+
+## D-014: Known issues register and engineering standards (2026-12-14, accepted)
+
+Problems that are not fixed now are written to `docs/KNOWN_ISSUES.md` (ID, severity, planned fix,
+phase, status) instead of living in chat. `docs/ENGINEERING.md` holds the detailed standards
+(branching, commits, Rust and TypeScript rules, performance, testing, supply chain, releases,
+review checklist). A release needs a reviewed register and no open `high` item.
+
+## D-015: Memory budget is measured as footprint, not RSS (2026-12-14, accepted)
+
+The first measurement (263 MB) used RSS from `ps`, which counts shared system pages. The real
+footprint (what Activity Monitor shows; `footprint -p <pid>` summed over Pewit and its WebKit
+helpers) is about 106 MB with the foundation window open and about 75 MB with only the notch
+panel. The 120 MB figure was our own target, not an industry rule: typical native menu bar
+utilities use about 20 to 60 MB, Tauri apps about 70 to 120 MB, Electron apps 250 MB and more.
+Budget: idle (panel only) at most 100 MB, with one window open at most 150 MB. Windows stay lazy.
+
+## D-016: Motion language for the notch and checkboxes (2026-12-14, accepted)
+
+Opening uses a calm ease-out (320 ms), closing is quicker (200 ms), and content follows the shape
+with a small stagger (fade and slide, 40 ms steps) so the shape leads and the content settles in.
+The ears scale in with the body, the next-reminder dot has a soft pulse, and checking a todo plays
+a pop of the fill, a drawn tick, one ring ping and a left to right strikethrough. Only transform,
+opacity and a 1 px gradient are animated; Reduce Motion makes everything instant. A spring easing
+with `linear()` is not used because macOS 14.0 WebKit does not support it. See `DESIGN.md`.
+
+## D-017: Notch animates a clip-path, with a paint frame and a shrink-echo guard (2026-12-14, accepted)
+
+To make hover and open smoother, the shape is a `clip-path: inset(... round ...)` over content that
+is laid out once for the native window, instead of animating width and height (which re-lays out
+every frame). The state machine has two states: `windowState` (the native frame) and `visual` (the
+shape). Growing: resize the window, paint one frame, then animate. Shrinking: animate, then resize.
+A window shrink under a resting pointer makes AppKit report a new pointer enter, so enter events
+within 350 ms of a shrink are ignored (fixes the re-peek after Esc, KI-006). Old content fades out
+in 90 ms so it never lingers over the new shape.
+
+## D-018: Notch motion v2, modeled on the user's reference video (2026-12-14, accepted)
+
+Reference: a notch app recorded by the user (about 0.25 to 0.4 s per open, frame by frame). It
+grows from the center of the notch in width and height together, its content comes into focus
+from a blur, and on close the content vanishes at once while the shape shrinks. Pewit now does
+the same: peek 340 ms, open 420 ms, close 260 ms; content delay 80 ms, 6 px blur to sharp, items
+slide out from the center, 35 ms stagger, 70 ms exit. An expo-out curve was tried and rejected:
+the shape looked like it jumped in under 50 ms. The window grows with a synchronous commit plus
+forced style recalculation instead of waiting two frames, which removes about 30 ms of lag.
+Supersedes the timings in D-016; the rest of D-016 (checkbox, pulse, ears) stays.
+
+## D-019: CI is split by cost and runs less often (2026-12-14, accepted)
+
+The billing page (GitHub Free) showed $2.52 of $12.00 compute used this month, $1.86 of it from this
+repo in one day, from about 30 macOS minutes. Each full macOS run cost about $0.22, so frequent
+pushes would exhaust the included amount in days. New rules: `ci.yml` runs web checks on Ubuntu
+(about 10x cheaper) on every PR push except docs-only changes; `native.yml` runs the macOS Rust
+checks only when `src-tauri/` changes and the PR is not a draft, on `main`, or on demand, and builds
+the app bundle only on `main`; PRs are opened as drafts; the Rust cache is written only by `main`;
+checks run locally before pushing. Keep the Actions budget at $0. Public repos get free runners.
 
 ## Open
 

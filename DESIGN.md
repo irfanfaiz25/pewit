@@ -152,6 +152,11 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
   └───────────────────────────────────────────────────────────────┘
 ```
 
+- **Concave top corners ("ears")**: where the body meets the top edge of the screen it flares
+  outward with a 14 pt inverse radius, so the black flows into the menu bar instead of ending in
+  a hard square edge. Peek and expanded frames are 28 pt wider than the body for the ears; the
+  collapsed frame has none, so it never covers menu bar items. Bottom corners are convex (14, 16,
+  22 pt for collapsed, peek, expanded).
 - Tabs (Todos, Notes, Docs) live on the left flank of the black strip, Space pill and
   scan button on the right flank. The 200px middle stays empty (hardware notch).
 - Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,
@@ -178,14 +183,28 @@ show a small inline spinner. No skeleton shimmer.
 
 ## 9. Motion
 
-| Token            | Value                               | Use                          |
-| ---------------- | ----------------------------------- | ---------------------------- |
-| `motion.instant` | 80ms ease-out                       | Hover, press                 |
-| `motion.fast`    | 140ms ease-out                      | Toggles, checkbox, fades     |
-| `motion.base`    | 200ms `cubic-bezier(0.2,0.8,0.2,1)` | Popovers, list insert/remove |
-| `motion.spring`  | spring, stiffness 420, damping 34   | Notch expand/collapse        |
+| Token             | Value                                  | Use                                              |
+| ----------------- | -------------------------------------- | ------------------------------------------------ |
+| `motion.instant`  | 80ms ease-out                          | Hover, press                                     |
+| `motion.fast`     | 140ms ease-out                         | Toggles, checkbox, fades                         |
+| `motion.base`     | 200ms `cubic-bezier(0.2,0.8,0.2,1)`    | Popovers, list insert/remove                     |
+| `motion.peek`     | 340ms `cubic-bezier(0.22,1,0.36,1)`    | Notch grows into the peek strip                  |
+| `motion.expand`   | 420ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens fully (shape leads, content follows) |
+| `motion.collapse` | 260ms `cubic-bezier(0.32,0.72,0,1)`    | Notch closes, quicker than it opens              |
+| `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                                |
 
-- Notch expand under 250ms, collapse under 180ms; content fades in once the shape is 60% open.
+- Notch: the shape grows from the center of the notch, wider and taller at the same time
+  (peek 340ms, open 420ms, close 260ms). Content comes into focus after a short delay (80ms):
+  it fades in, loses a 6px blur and slides out from the center towards its place (left flank
+  items move left, right flank items move right), then the rows follow in 35ms steps. On close the
+  content leaves in 70ms so it never lingers over the shrinking shape.
+- Rendering: the content is laid out once for the native window and the visible shape is a
+  `clip-path: inset(... round ...)` that animates, so no layout runs per frame. The native window
+  grows first and shrinks last; one frame is painted between the window change and the shape
+  change so the transition always has a start.
+- Ears scale in with the body. The next-reminder dot has a soft pulse (1.8s) while peeking.
+- Checkbox: fill pops in (scale 0.4 to 1), the tick draws itself (stroke offset), one ring pings
+  outward, and the label strikethrough draws left to right while the text dims. Unchecking reverses it.
 - Animate `transform` and `opacity` only. Never block input on an animation.
 - Reduce Motion: no springs, no tilt; use a 100ms crossfade.
 

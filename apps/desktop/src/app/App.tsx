@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { StrikeText } from '@/components/ui/StrikeText';
 import { SUPPORTED_LANGUAGES, type Language } from '@/lib/i18n';
 import { THEME_PREFERENCES, applyTheme, type ThemePreference } from '@/lib/theme';
 
@@ -90,18 +92,9 @@ export function App() {
             done ? 'border-line-subtle' : 'border-clay'
           }`}
         >
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={done}
-            aria-label={t('foundation.sampleTodo')}
-            onClick={() => setDone((value) => !value)}
-            className={`h-[18px] w-[18px] shrink-0 rounded-sm border-[1.5px] ${
-              done ? 'bg-clay border-clay' : 'border-ink-2'
-            }`}
-          />
-          <span className={`flex-1 truncate text-[14px] ${done ? 'text-ink-3 line-through' : ''}`}>
-            {t('foundation.sampleTodo')}
+          <Checkbox label={t('foundation.sampleTodo')} checked={done} onChange={setDone} />
+          <span className="flex-1 truncate text-[14px]">
+            <StrikeText done={done}>{t('foundation.sampleTodo')}</StrikeText>
           </span>
           <span className="bg-clay-soft text-clay-text rounded-full px-2.5 py-0.5 font-mono text-[11px]">
             {t('foundation.sampleDue')}
