@@ -14,6 +14,19 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Screen Recording permission confusion
+
+- Found (from the user's screenshots): the Screen & System Audio Recording list had iTerm switched
+  off and no Pewit entry (the user had removed it). The user starts `pnpm dev` from iTerm, so the
+  permission belongs to iTerm, not Pewit; Pewit only has its own entry when the built `Pewit.app` is
+  used. Removing an entry makes macOS forget the decision, and it only comes back when the app asks
+  again.
+- Done: the permission error card in development builds now says that a terminal holds the permission
+  when Pewit was started from one (EN and ID); README table of which app to allow, the Quit and
+  Reopen step, how to bring a removed entry back (`+`, or `tccutil reset ScreenCapture
+app.pewit.desktop`). Nothing was changed in the user's privacy settings.
+- Next: the user switches iTerm on, restarts iTerm and retries.
+
 ## 2026-12-15: Dev server orphan, second fix
 
 - Found: the user hit "A Pewit dev server is already running (PID 18751)". The Vite server was fine

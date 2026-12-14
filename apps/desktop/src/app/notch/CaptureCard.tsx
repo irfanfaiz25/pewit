@@ -17,6 +17,9 @@ export function CaptureCard({ capture }: CaptureCardProps) {
     return (
       <div role="alert" className="flex flex-1 flex-col gap-3">
         <p className="text-warning text-[14px]">{t(`capture.errors.${state.code}`)}</p>
+        {state.code === 'permission_denied' && import.meta.env.DEV && (
+          <p className="text-ink-2 text-[12px] leading-5">{t('capture.devHint')}</p>
+        )}
         <div className="flex gap-2">
           {state.code === 'permission_denied' && (
             <button

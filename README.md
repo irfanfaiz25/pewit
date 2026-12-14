@@ -47,9 +47,21 @@ The build is unsigned and meant for your own Mac. A copy downloaded from elsewhe
 Gatekeeper: right click the app and choose Open the first time.
 
 Reading text or a QR code from the screen (the scan button in the open panel) needs the **Screen
-Recording** permission. macOS asks the first time. With `pnpm dev` the permission belongs to the
-terminal app you ran it from (allow it in System Settings, Privacy and Security, Screen & System
-Audio Recording, then restart the terminal); with `Pewit.app` it belongs to Pewit.
+Recording** permission. **Which app needs it depends on how you start Pewit:**
+
+| You start Pewit with                 | Allow this app in System Settings, Privacy and Security, Screen & System Audio Recording                    |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `pnpm dev` in a terminal             | the **terminal app** (iTerm, Terminal, ...). Pewit is its child, so Pewit itself never appears in the list. |
+| `Pewit.app` (double click or `open`) | **Pewit**                                                                                                   |
+
+Steps: turn the switch on, choose "Quit & Reopen" when macOS asks (or quit the app yourself and open
+it again), then click the scan button again. macOS only reads the permission when an app starts.
+
+If Pewit is missing from the list (for example you removed it): open `Pewit.app` and click scan once,
+macOS adds it and asks again. If it still does not appear, press `+` in the list and add
+`Pewit.app` (Cmd+Shift+G pastes a path), or reset it and retry:
+`tccutil reset ScreenCapture app.pewit.desktop`. A rebuilt unsigned `Pewit.app` can look like a new
+app to macOS, so you may have to allow it again after each build (KI-026); a signed release does not.
 
 Troubleshooting:
 

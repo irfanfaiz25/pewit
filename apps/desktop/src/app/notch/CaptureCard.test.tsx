@@ -80,6 +80,8 @@ describe('CaptureCard', () => {
     render(<CaptureCard capture={capture} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Allow Screen Recording');
+    // Development builds also explain that a terminal holds the permission when started from one.
+    expect(screen.getByRole('alert')).toHaveTextContent('Started from a terminal?');
     await user.click(screen.getByRole('button', { name: 'Open System Settings' }));
     expect(capture.openSettings).toHaveBeenCalledOnce();
   });

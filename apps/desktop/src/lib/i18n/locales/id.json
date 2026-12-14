@@ -69,6 +69,7 @@
       "recognition_failed": "Teks tidak bisa dibaca. Coba area yang lebih besar.",
       "unsafe_link": "Hanya tautan web yang bisa dibuka.",
       "open_failed": "Itu tidak bisa dibuka."
-    }
+    },
+    "devHint": "Dijalankan dari terminal? macOS memberi izin ke aplikasi terminal itu (misalnya iTerm atau Terminal), bukan ke Pewit. Izinkan di sana, lalu tutup dan buka lagi terminalnya."
   }
 }
