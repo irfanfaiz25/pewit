@@ -1,0 +1,34 @@
+{
+  "app": {
+    "name": "Pewit",
+    "tagline": "A quiet place for the small things of work."
+  },
+  "foundation": {
+    "badge": "Phase 0 foundation",
+    "themeLabel": "Theme",
+    "languageLabel": "Language",
+    "pillsTitle": "Space colors",
+    "sampleTitle": "Today",
+    "sampleTodo": "Review intern PR: checkout form",
+    "sampleDue": "4:00 PM"
+  },
+  "theme": {
+    "system": "System",
+    "paper": "Paper",
+    "ink": "Ink"
+  },
+  "language": {
+    "en": "English",
+    "id": "Indonesia"
+  },
+  "pill": {
+    "sage": "Work",
+    "butter": "Personal",
+    "lilac": "Lunasin",
+    "peach": "Ideas",
+    "sky": "Learning",
+    "rose": "Family",
+    "teal": "Health",
+    "stone": "Archive"
+  }
+}

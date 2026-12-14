@@ -1,0 +1,209 @@
+# DESIGN.md
+
+The single source of truth for how Pewit looks, moves and speaks.
+Tokens here are mirrored in `apps/desktop/src/styles/tokens.css`; change both together.
+
+## 1. Direction: "Paper & Ink"
+
+One design language, two themes:
+
+- **Paper** (light): warm cream sheet, ink-black text.
+- **Ink** (dark): warm graphite, cream text.
+
+Both share the same shapes, type, spacing, motion and one accent (clay/terracotta). Only the
+palette changes. The theme follows the system and can be overridden in Settings.
+
+Principles:
+
+- **Seamless.** In notch mode the top edge is pure black and merges with the hardware notch.
+  The panel then opens like a sheet of paper hanging from it.
+- **Warm and tactile, not noisy.** Cream, soft pastel pills, sticky-note colors for notes,
+  a strip of tape on the sticky panel. Detail comes from color and type, not effects.
+- **One accent.** Clay marks what matters now: the focused item, a due reminder, the primary action.
+- **Editorial touch.** Serif italic for section titles, system sans for everything you read
+  or tap, mono for small facts (times, counts, shortcuts).
+- **Fast and light.** System fonts, no images, no blur-heavy effects, short motion.
+
+Anti-patterns: gradients on UI chrome, heavy shadows, emoji as UI, skeleton shimmer, modal
+dialogs for simple actions, more than one accent per view, serif for dense list text.
+
+## 2. Themes and surfaces
+
+| Surface                      | Theme                     | Notes                                                |
+| ---------------------------- | ------------------------- | ---------------------------------------------------- |
+| Notch panel                  | Paper or Ink (user theme) | Black strip (`bg.notch`) on top; body uses the theme |
+| Sticky panel                 | Paper or Ink              | Opaque (no vibrancy needed); native window shadow    |
+| Editor, Settings, Onboarding | Paper or Ink              | Opaque                                               |
+
+`prefers-reduced-transparency` needs no special case because nothing is translucent by default.
+
+## 3. Color tokens
+
+All text/background pairs below meet WCAG AA (4.5:1 body; 3:1 for large text and icons).
+`ink.tertiary` and `line.*` are decorative or disabled only; never use tertiary for essential text.
+
+### Paper (light)
+
+| Token                                     | Value                                         | Use                                  |
+| ----------------------------------------- | --------------------------------------------- | ------------------------------------ |
+| `bg.notch`                                | `#000000`                                     | Notch strip, merges with hardware    |
+| `bg.paper`                                | `#F4EFE6`                                     | Panel and window background          |
+| `bg.sunken`                               | `#EBE4D6`                                     | Sidebar, title bar, status bar       |
+| `bg.card`                                 | `#FBF8F2`                                     | List rows, note cards                |
+| `bg.raised`                               | `#FFFFFF`                                     | Inputs, focused cards, menus         |
+| `ink.primary`                             | `#1C1B19`                                     | Main text                            |
+| `ink.secondary`                           | `#6F6A60`                                     | Meta, labels                         |
+| `ink.tertiary`                            | `#857F73`                                     | Disabled, decorative                 |
+| `line.subtle`                             | `rgba(28,27,25,0.06)`                         | Dividers                             |
+| `line.default`                            | `rgba(28,27,25,0.10)`                         | Card and input borders               |
+| `line.strong`                             | `rgba(28,27,25,0.18)`                         | Pressed, emphasized                  |
+| `accent.fill`                             | `#D8572A`                                     | Primary button, checked box, due dot |
+| `accent.hover`                            | `#C24A20`                                     | Hover on accent fill                 |
+| `accent.text`                             | `#B8421C`                                     | Accent-colored text                  |
+| `accent.soft`                             | `#FBE3D8`                                     | Due pill, selected row tint          |
+| `on.accent`                               | `#FFFFFF`                                     | Text/icons on accent fill            |
+| `focus.ring`                              | `#B8421C`                                     | 2px ring, 2px offset                 |
+| `success` / `warning` / `info` / `danger` | `#2F6A3A` / `#9A5B00` / `#25506E` / `#B3261E` | Status text and icons                |
+
+### Ink (dark)
+
+| Token                                     | Value                                         | Use                                  |
+| ----------------------------------------- | --------------------------------------------- | ------------------------------------ |
+| `bg.notch`                                | `#000000`                                     | Notch strip                          |
+| `bg.paper`                                | `#161513`                                     | Panel and window background          |
+| `bg.sunken`                               | `#0F0E0D`                                     | Sidebar, title bar, status bar       |
+| `bg.card`                                 | `#1F1E1B`                                     | List rows, note cards                |
+| `bg.raised`                               | `#272622`                                     | Inputs, focused cards, menus         |
+| `ink.primary`                             | `#F4EFE6`                                     | Main text                            |
+| `ink.secondary`                           | `#A8A194`                                     | Meta, labels                         |
+| `ink.tertiary`                            | `#6F695E`                                     | Disabled, decorative                 |
+| `line.subtle`                             | `rgba(244,239,230,0.07)`                      | Dividers                             |
+| `line.default`                            | `rgba(244,239,230,0.12)`                      | Borders                              |
+| `line.strong`                             | `rgba(244,239,230,0.20)`                      | Pressed, emphasized                  |
+| `accent.fill`                             | `#E2693B`                                     | Primary button, checked box, due dot |
+| `accent.hover`                            | `#EC7A4E`                                     | Hover on accent fill                 |
+| `accent.text`                             | `#F08A5E`                                     | Accent-colored text                  |
+| `accent.soft`                             | `rgba(240,138,94,0.16)`                       | Due pill, selected row tint          |
+| `on.accent`                               | `#1C0F08`                                     | Text/icons on accent fill            |
+| `focus.ring`                              | `#F08A5E`                                     | 2px ring, 2px offset                 |
+| `success` / `warning` / `info` / `danger` | `#6FCF97` / `#F0A64A` / `#7AB8FF` / `#FF7B72` | Status text and icons                |
+
+### Space pills and note colors
+
+Each Space has one color, shown as a pill (name on tinted background). Notes can use the same
+set as sticky-note colors. Pill = `bg` + `text`.
+
+| Name   | Paper bg / text       | Ink bg / text                        |
+| ------ | --------------------- | ------------------------------------ |
+| sage   | `#DDE8D3` / `#2F4A28` | `rgba(124,154,110,0.22)` / `#BFD8B2` |
+| butter | `#F7E7A8` / `#6B5710` | `rgba(233,185,73,0.20)` / `#F0D88A`  |
+| lilac  | `#E4DEF3` / `#4A3F7A` | `rgba(150,130,220,0.22)` / `#C9BEF0` |
+| peach  | `#F6D9C9` / `#8A3A18` | `rgba(240,138,94,0.20)` / `#F6B898`  |
+| sky    | `#D6E6F2` / `#25506E` | `rgba(111,163,201,0.22)` / `#A9CFE8` |
+| rose   | `#F3D9E2` / `#7A3350` | `rgba(194,122,147,0.22)` / `#E8B4C6` |
+| teal   | `#D2EBE6` / `#1F5A52` | `rgba(95,175,168,0.22)` / `#A6DAD3`  |
+| stone  | `#E3E0D8` / `#4A4740` | `rgba(168,161,148,0.20)` / `#D0CABC` |
+
+## 4. Typography (system fonts only)
+
+No font files are bundled: zero download, native rendering, smaller installer.
+
+| Role  | Stack                    | Used for                                             |
+| ----- | ------------------------ | ---------------------------------------------------- |
+| Sans  | `-apple-system` (SF Pro) | All UI text, list items, doc body by default         |
+| Serif | `ui-serif` (New York)    | Section titles, doc title and headings, empty states |
+| Mono  | `ui-monospace` (SF Mono) | Times, counts, shortcuts, code                       |
+
+| Token             | Size / line | Weight / style                         | Use                                |
+| ----------------- | ----------- | -------------------------------------- | ---------------------------------- |
+| `text.caption`    | 11 / 14     | mono or sans 500                       | Meta, pills, shortcut hints        |
+| `text.small`      | 12 / 16     | sans 400                               | Secondary lines                    |
+| `text.body`       | 13 / 18     | sans 400                               | Default UI text                    |
+| `text.emphasis`   | 13 / 18     | sans 600                               | Active item, tabs                  |
+| `text.row`        | 14 / 20     | sans 400 or 500                        | Todo and note rows (comfortable)   |
+| `serif.section`   | 28 / 32     | serif italic 400                       | Panel section title (Today, Notes) |
+| `serif.sub`       | 20 / 24     | serif italic 400                       | Sub-section (Later)                |
+| `serif.doc.title` | 40 / 44     | serif 600, tracking -0.01em            | Doc title                          |
+| `serif.doc.h2`    | 24 / 30     | serif italic 400                       | Doc headings                       |
+| `doc.body`        | 17 / 28     | serif 400 (optional: sans via setting) | Doc paragraphs                     |
+
+Rules: serif is for titles and long-form reading only, never for dense list text or controls.
+Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasis; no bold below 500 on mono.
+
+## 5. Spacing, radius, elevation
+
+- 4px grid. `space.1`=4, `2`=8, `3`=12, `4`=16, `5`=20, `6`=24, `8`=32.
+- Notch panel: 560 wide, padding 20; black strip 40 tall. Sticky: 300 to 360 wide, padding 16.
+- Row height: 48 (comfortable default) / 40 (compact). Row gap 8 in cards, 2 in compact.
+- Radius: `sm`=6 (checkbox 6), `md`=10 (buttons, inputs), `lg`=12 (cards), `xl`=18 (sticky),
+  `sheet`=22 (notch panel, bottom corners only), `pill`=999.
+- Elevation: borders first. `shadow.card` = `0 2px 0 accent @25%` on the focused card only.
+  `shadow.popover` = `0 14px 40px rgba(0,0,0,0.30)`. Notch/sticky windows use the native shadow.
+
+## 6. Notch panel anatomy
+
+```
+        tabs (left flank)  [ hardware notch ]  space pill + scan (right flank)   <- black strip, 40px
+  ┌───────────────────────────────────────────────────────────────┐
+  │ Today (serif italic)                         Mon 14 Dec | 3 left│            <- paper body
+  │ [ ] Review intern PR: checkout form          [4:00 PM]          │
+  │ ...                                                             │
+  │ [ + Add a todo ...                                          ↵ ] │
+  └───────────────────────────────────────────────────────────────┘
+```
+
+- Tabs (Todos, Notes, Docs) live on the left flank of the black strip, Space pill and
+  scan button on the right flank. The 200px middle stays empty (hardware notch).
+- Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,
+  next reminder on the right. Reminder due = clay dot and "Due now", soft clay glow.
+- Expanded height up to 440. Quick-input bar always focused on open.
+- Docs open in their own window (editor needs room).
+- Without a notch: the same sheet appears as the sticky panel.
+
+## 7. Sticky panel
+
+Paper or Ink sheet, 300 to 360 wide, resizable to 720. A tape strip (butter on Paper,
+clay on Ink) sits on top and the sheet tilts 1.5 degrees. The tilt turns off while typing,
+while dragging/resizing, and with Reduce Motion. Position is remembered per display.
+
+## 8. Components (MVP inventory)
+
+Button (primary, secondary, ghost, danger), IconButton, Input, TextArea, Checkbox (rounded
+square, fills clay), Switch, SegmentedControl, Tabs (underline in clay), Menu, Popover, Tooltip,
+Toast, ListRow, Pill (Space), NoteCard (pastel), Tape, SpacePicker, DateTimePicker (natural
+language, "tomorrow 9am" / "besok 9 pagi"), KeyHint (mono chip), EmptyState, PermissionPrompt.
+
+Loading: content comes from local data and shows instantly; if something takes more than 300ms
+show a small inline spinner. No skeleton shimmer.
+
+## 9. Motion
+
+| Token            | Value                               | Use                          |
+| ---------------- | ----------------------------------- | ---------------------------- |
+| `motion.instant` | 80ms ease-out                       | Hover, press                 |
+| `motion.fast`    | 140ms ease-out                      | Toggles, checkbox, fades     |
+| `motion.base`    | 200ms `cubic-bezier(0.2,0.8,0.2,1)` | Popovers, list insert/remove |
+| `motion.spring`  | spring, stiffness 420, damping 34   | Notch expand/collapse        |
+
+- Notch expand under 250ms, collapse under 180ms; content fades in once the shape is 60% open.
+- Animate `transform` and `opacity` only. Never block input on an animation.
+- Reduce Motion: no springs, no tilt; use a 100ms crossfade.
+
+## 10. Iconography
+
+Lucide, 16px in lists, 14px in dense meta, stroke 1.5, `currentColor`. Icon-only buttons
+always have a tooltip and an accessible label.
+
+## 11. Copy and voice
+
+- Short, plain, friendly. Verb first: "Add todo", "Copy text", "Remind me".
+- No jargon for non-developers: "Space" not "context".
+- Errors say what happened and what to do, with a button when possible:
+  "Can't read the screen. Allow Screen Recording in System Settings."
+- EN and ID ship together; keep strings short enough for both.
+
+## 12. Accessibility checklist
+
+Keyboard path for every action; visible 2px focus ring; VoiceOver labels and roles; AA contrast
+in both themes (pills included); hit target at least 24px; honors Reduce Motion and
+Increase Contrast (switch to `line.strong` borders and `ink.primary` for secondary text).

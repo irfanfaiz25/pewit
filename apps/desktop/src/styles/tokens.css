@@ -1,0 +1,200 @@
+/*
+ * Design tokens for "Paper & Ink". Source of truth: /DESIGN.md. Change both together.
+ *
+ * Paper (light) is the default. Ink (dark) applies when the system is dark, unless the user
+ * forces Paper with data-theme="paper"; data-theme="ink" forces Ink.
+ * The two Ink blocks below MUST stay identical (checked by tokens.test.ts).
+ * light-dark() is avoided on purpose: macOS 14.0 WebKit does not support it.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --bg-notch: #000000;
+  --bg-paper: #f4efe6;
+  --bg-sunken: #ebe4d6;
+  --bg-card: #fbf8f2;
+  --bg-raised: #ffffff;
+
+  /* Text */
+  --ink-1: #1c1b19;
+  --ink-2: #6f6a60;
+  --ink-3: #857f73; /* disabled or decorative only */
+
+  /* Lines */
+  --line-subtle: rgb(28 27 25 / 0.06);
+  --line-default: rgb(28 27 25 / 0.1);
+  --line-strong: rgb(28 27 25 / 0.18);
+
+  /* Accent (clay) */
+  --accent-fill: #d8572a;
+  --accent-hover: #c24a20;
+  --accent-text: #b8421c;
+  --accent-soft: #fbe3d8;
+  --on-accent: #ffffff;
+  --focus-ring: #b8421c;
+
+  /* Status */
+  --success: #2f6a3a;
+  --warning: #9a5b00;
+  --info: #25506e;
+  --danger: #b3261e;
+
+  /* Space pills and note colors */
+  --pill-sage-bg: #dde8d3;
+  --pill-sage-fg: #2f4a28;
+  --pill-butter-bg: #f7e7a8;
+  --pill-butter-fg: #6b5710;
+  --pill-lilac-bg: #e4def3;
+  --pill-lilac-fg: #4a3f7a;
+  --pill-peach-bg: #f6d9c9;
+  --pill-peach-fg: #8a3a18;
+  --pill-sky-bg: #d6e6f2;
+  --pill-sky-fg: #25506e;
+  --pill-rose-bg: #f3d9e2;
+  --pill-rose-fg: #7a3350;
+  --pill-teal-bg: #d2ebe6;
+  --pill-teal-fg: #1f5a52;
+  --pill-stone-bg: #e3e0d8;
+  --pill-stone-fg: #4a4740;
+
+  /* Motion */
+  --motion-instant: 80ms ease-out;
+  --motion-fast: 140ms ease-out;
+  --motion-base: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='paper']) {
+    --bg-notch: #000000;
+    --bg-paper: #161513;
+    --bg-sunken: #0f0e0d;
+    --bg-card: #1f1e1b;
+    --bg-raised: #272622;
+
+    --ink-1: #f4efe6;
+    --ink-2: #a8a194;
+    --ink-3: #6f695e;
+
+    --line-subtle: rgb(244 239 230 / 0.07);
+    --line-default: rgb(244 239 230 / 0.12);
+    --line-strong: rgb(244 239 230 / 0.2);
+
+    --accent-fill: #e2693b;
+    --accent-hover: #ec7a4e;
+    --accent-text: #f08a5e;
+    --accent-soft: rgb(240 138 94 / 0.16);
+    --on-accent: #1c0f08;
+    --focus-ring: #f08a5e;
+
+    --success: #6fcf97;
+    --warning: #f0a64a;
+    --info: #7ab8ff;
+    --danger: #ff7b72;
+
+    --pill-sage-bg: rgb(124 154 110 / 0.22);
+    --pill-sage-fg: #bfd8b2;
+    --pill-butter-bg: rgb(233 185 73 / 0.2);
+    --pill-butter-fg: #f0d88a;
+    --pill-lilac-bg: rgb(150 130 220 / 0.22);
+    --pill-lilac-fg: #c9bef0;
+    --pill-peach-bg: rgb(240 138 94 / 0.2);
+    --pill-peach-fg: #f6b898;
+    --pill-sky-bg: rgb(111 163 201 / 0.22);
+    --pill-sky-fg: #a9cfe8;
+    --pill-rose-bg: rgb(194 122 147 / 0.22);
+    --pill-rose-fg: #e8b4c6;
+    --pill-teal-bg: rgb(95 175 168 / 0.22);
+    --pill-teal-fg: #a6dad3;
+    --pill-stone-bg: rgb(168 161 148 / 0.2);
+    --pill-stone-fg: #d0cabc;
+  }
+}
+
+:root[data-theme='paper'] {
+  color-scheme: light;
+}
+
+:root[data-theme='ink'] {
+  color-scheme: dark;
+
+  --bg-notch: #000000;
+  --bg-paper: #161513;
+  --bg-sunken: #0f0e0d;
+  --bg-card: #1f1e1b;
+  --bg-raised: #272622;
+
+  --ink-1: #f4efe6;
+  --ink-2: #a8a194;
+  --ink-3: #6f695e;
+
+  --line-subtle: rgb(244 239 230 / 0.07);
+  --line-default: rgb(244 239 230 / 0.12);
+  --line-strong: rgb(244 239 230 / 0.2);
+
+  --accent-fill: #e2693b;
+  --accent-hover: #ec7a4e;
+  --accent-text: #f08a5e;
+  --accent-soft: rgb(240 138 94 / 0.16);
+  --on-accent: #1c0f08;
+  --focus-ring: #f08a5e;
+
+  --success: #6fcf97;
+  --warning: #f0a64a;
+  --info: #7ab8ff;
+  --danger: #ff7b72;
+
+  --pill-sage-bg: rgb(124 154 110 / 0.22);
+  --pill-sage-fg: #bfd8b2;
+  --pill-butter-bg: rgb(233 185 73 / 0.2);
+  --pill-butter-fg: #f0d88a;
+  --pill-lilac-bg: rgb(150 130 220 / 0.22);
+  --pill-lilac-fg: #c9bef0;
+  --pill-peach-bg: rgb(240 138 94 / 0.2);
+  --pill-peach-fg: #f6b898;
+  --pill-sky-bg: rgb(111 163 201 / 0.22);
+  --pill-sky-fg: #a9cfe8;
+  --pill-rose-bg: rgb(194 122 147 / 0.22);
+  --pill-rose-fg: #e8b4c6;
+  --pill-teal-bg: rgb(95 175 168 / 0.22);
+  --pill-teal-fg: #a6dad3;
+  --pill-stone-bg: rgb(168 161 148 / 0.2);
+  --pill-stone-fg: #d0cabc;
+}
+
+/* Tailwind utilities backed by the tokens above (they follow the active theme at runtime). */
+@theme inline {
+  --color-notch: var(--bg-notch);
+  --color-paper: var(--bg-paper);
+  --color-sunken: var(--bg-sunken);
+  --color-card: var(--bg-card);
+  --color-raised: var(--bg-raised);
+  --color-ink: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line-subtle: var(--line-subtle);
+  --color-line: var(--line-default);
+  --color-line-strong: var(--line-strong);
+  --color-clay: var(--accent-fill);
+  --color-clay-hover: var(--accent-hover);
+  --color-clay-text: var(--accent-text);
+  --color-clay-soft: var(--accent-soft);
+  --color-on-clay: var(--on-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-danger: var(--danger);
+}
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font-serif: ui-serif, 'New York', Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
+  --radius-sheet: 22px;
+}

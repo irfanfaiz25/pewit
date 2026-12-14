@@ -1,0 +1,69 @@
+# Worklog
+
+Dated record of what was done and decided, newest first. One entry per working session or
+meaningful change. Decisions that others must follow also go in `DECISIONS.md` (with a D-number);
+link to them here. Keep entries short and factual.
+
+Entry format:
+
+```
+## YYYY-MM-DD: short title
+- Done: ...
+- Decided: ... (D-xxx)
+- Changed docs: ...
+- Next: ...
+```
+
+## 2026-12-14: Renamed to Pewit, GitHub repo
+
+- Done: checked "Pewit" (no Mac or iOS App Store app with that name; a web search found no macOS
+  app either; `pewit.dev`, `.io`, `.co` look free). Renamed everything from Perch to Pewit:
+  Cargo package and lib (`pewit`, `pewit_lib`), `tauri.conf.json` (product name, window title,
+  bundle ID `app.pewit.desktop`), npm package name, HTML title, i18n strings, tests and docs.
+  Historical entries below keep the old name on purpose.
+- Done: created the private GitHub repo `irfanfaiz25/pewit` and set it as `origin`. Nothing is
+  committed or pushed yet. After the rename, `pnpm check` and `pnpm test` still pass.
+- Decided: product name Pewit (D-008). Repo starts private; public or open source is decided later.
+- Next: first commit and push (conventional commit, no AI co-author); CI first run; then Phase 1
+  notch spike.
+
+## 2026-12-14: Name check ("Perch" is taken in our category)
+
+- Done: checked the Mac App Store (US storefront), DNS and GitHub for "Perch" and for candidate
+  names (Dogear, Kertas, Coret, Corbel, Tern, Finch and others). Quick checks only; no trademark
+  search yet.
+- Finding: at least 6 Mac apps are already called "Perch" in Productivity or Developer Tools,
+  including sticky notes, menu bar reminders, an agent status notch, drag-and-drop shelves and
+  clipboard history. This overlaps directly with our feature set. `perch.com`, `.app`, `.dev`,
+  `.io` and `.co` are all registered.
+- Decided: "Perch" is not a good final name; it stays a codename only until a new name is chosen.
+- Open: final name (shortlist: Dogear, Kertas, Coret, Corbel; bird-themed: Tern, Finch).
+
+## 2026-12-14: Phase 0 foundation complete (local)
+
+- Done: installed Rust (rustup, stable); `git init` on `main`; scaffolded Tauri v2 + React 19 +
+  TypeScript strict + Vite 8 + Tailwind v4 in `apps/desktop`; removed unused template files and the
+  opener plugin; added ESLint (with jsx-a11y), Prettier, `cargo fmt`, `clippy -D warnings`
+  (`unwrap`, `expect`, `panic` denied); wrote `tokens.css` (Paper and Ink), i18n (EN + ID), a
+  foundation page, 9 web tests and 1 Rust test; wrote CI and Dependabot configs.
+- Verified: `pnpm check` and `pnpm test` pass; unsigned `Perch.app` builds (3 MB) and launches
+  (about 105 MB RSS with one window, measured once, not yet a valid budget number).
+- Decided: macOS minimum is 14.0 (Sonoma). `light-dark()` is avoided in CSS because macOS 14.0
+  WebKit lacks it. TypeScript is pinned to 6.0.x until typescript-eslint supports 7.
+- Not done: no commit yet; CI has not run (no remote); icons are Tauri defaults.
+- Next: decide the final name, create the GitHub repo, first commit, then Phase 1 notch spike.
+
+## 2026-12-14: Design locked, mockups
+
+- Done: mocked option A "Quiet Glass", option B "Paper & Ink", and an Ink (dark) check in APX UI Design.
+- Decided: B as the single design language with two themes, Paper and Ink (D-006); system fonts
+  only (D-007).
+- Changed docs: `DESIGN.md` rewritten with both token sets; `AGENTS.md` stack line.
+
+## 2026-12-14: Planning
+
+- Done: wrote `AGENTS.md`, `CLAUDE.md`, `README.md`, `DESIGN.md` and the docs under `docs/`
+  (PRODUCT, ARCHITECTURE, IMPLEMENTATION_PLAN, SECURITY, TESTING, DECISIONS).
+- Decided: MVP first, roadmap after v1.0 release (D-001); Tauri v2 + React (D-002); local-first
+  with no network in the MVP (D-003); Spaces are manual in the MVP (D-004).
+- Open: final name, license (MIT vs AGPL/open-core).

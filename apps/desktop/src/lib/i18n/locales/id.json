@@ -1,0 +1,34 @@
+{
+  "app": {
+    "name": "Pewit",
+    "tagline": "Tempat tenang untuk hal-hal kecil dalam pekerjaan."
+  },
+  "foundation": {
+    "badge": "Fondasi Fase 0",
+    "themeLabel": "Tema",
+    "languageLabel": "Bahasa",
+    "pillsTitle": "Warna Space",
+    "sampleTitle": "Hari ini",
+    "sampleTodo": "Review PR intern: form checkout",
+    "sampleDue": "16.00"
+  },
+  "theme": {
+    "system": "Sistem",
+    "paper": "Paper",
+    "ink": "Ink"
+  },
+  "language": {
+    "en": "English",
+    "id": "Indonesia"
+  },
+  "pill": {
+    "sage": "Kerja",
+    "butter": "Pribadi",
+    "lilac": "Lunasin",
+    "peach": "Ide",
+    "sky": "Belajar",
+    "rose": "Keluarga",
+    "teal": "Kesehatan",
+    "stone": "Arsip"
+  }
+}

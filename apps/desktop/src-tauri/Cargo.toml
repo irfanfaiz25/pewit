@@ -1,0 +1,35 @@
+[package]
+name = "pewit"
+version = "0.1.0"
+description = "Pewit: a quiet macOS companion that lives in the notch."
+edition = "2024"
+rust-version = "1.85"
+publish = false
+
+[lib]
+# The `_lib` suffix keeps the library name distinct from the binary name.
+name = "pewit_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+
+[lints.rust]
+unsafe_code = "deny" # native macOS code will opt in per module in `native/`
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+# https://tauri.app/concept/size/#cargo-configuration
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

@@ -1,0 +1,104 @@
+# Product spec (MVP v1.0)
+
+## Vision
+
+A quiet companion in the notch that keeps the small things of work (todos, notes, docs,
+text you need from the screen, things to remember) one shortcut away, organized by the
+part of life they belong to. Light enough to never think about, private enough to trust.
+
+## Users
+
+1. **Primary: the author.** Full-stack developer juggling several office projects and
+   freelance work; switches context often; lives in the keyboard.
+2. **Later: developers.** Same pains, want speed and keyboard control.
+3. **Later: non-developers.** Want a tidy, pretty place for todos and notes; no setup,
+   no jargon, mouse-friendly.
+
+## Core concepts
+
+- **Space**: a user-defined context ("Office", "Lunasin", "Personal"). Every item belongs to
+  one Space. One Space is active at a time; there is also an "All" view.
+- **Item types**: Todo, Note, Doc. Reminders attach to a Todo or Note (or stand alone).
+- **Capture**: anything that turns screen content into text or a link (OCR, QR).
+
+## MVP scope
+
+### F1. Panels and shell
+
+- Notch panel on Macs with a notch: hover to peek, click or shortcut to expand, Esc to collapse.
+- Sticky (floating) panel on any Mac; user picks notch, sticky, or both.
+- Menu bar icon with quick actions; launch at login (opt-in); global shortcuts (configurable).
+- Panel never steals focus until the user interacts; works in full-screen apps and all Desktops.
+
+### F2. Spaces
+
+- Create, rename, recolor, reorder, archive Spaces. Switch with click or `⌘1..9`.
+- Default Spaces on first run: "Personal", "Work" (editable).
+
+### F3. Todos
+
+- Quick add from the input bar; natural date parsing ("tomorrow 9am", "besok jam 9").
+- Complete, edit, delete (with undo), reorder, optional due date, optional reminder.
+- Views: Today, Upcoming, All per Space. Completed hidden, viewable.
+
+### F4. Notes
+
+- Short plain-text/markdown notes, pin to top, search across Spaces.
+- Promote a note into a Doc.
+
+### F5. Docs (markdown)
+
+- Open in a dedicated editor window; live markdown styling; autosave.
+- Stored as plain `.md` files in a user-visible folder (default `~/Documents/Pewit/`), one
+  sub-folder per Space, so they work with any other editor.
+- Share: export `.md`, export PDF, copy as Markdown, copy as rich text; macOS share sheet if
+  feasible in time (stretch).
+
+### F6. Capture: text and QR reader
+
+- Shortcut -> select a screen region -> recognized text is copied and shown in a small result
+  card with actions: Copy, Save as note, Open link (if URL).
+- QR codes in the region are decoded automatically; URLs offer "Open".
+- Runs fully on-device (Apple Vision). Languages: system-supported, including English and Indonesian where available.
+- Stretch: clipboard -> QR code (show a QR for the current clipboard text).
+
+### F7. Reminders
+
+- Time-based reminders on todos, notes, or standalone; repeat (daily, weekdays, weekly).
+- Native macOS notification; click opens the item; snooze 10 min / 1 hour / tomorrow from the panel.
+- Missed reminders (Mac asleep or app closed) surface on next wake/launch.
+
+### F8. Data safety
+
+- Export everything to a folder (JSON + `.md`) and import it back.
+- Automatic daily local backup, keep last 7.
+
+### F9. Settings and onboarding
+
+- 3-step onboarding: choose mode (notch/sticky), set shortcut, create first Space.
+- Settings: general, shortcuts, appearance (system/light/dark for sticky), docs folder,
+  backups, language (EN/ID), about.
+
+## Non-goals for v1.0
+
+AI features, MCP server, context auto-detection (git/app), context-based reminders, share links,
+cloud sync, accounts, collaboration, mobile app, plugins, Windows/Linux, encryption at rest
+beyond FileVault.
+
+## Performance budget (release blocker)
+
+| Metric                                      | Target                 |
+| ------------------------------------------- | ---------------------- |
+| Cold start to menu bar ready                | < 1.0 s                |
+| Shortcut to panel visible and input focused | < 100 ms               |
+| Idle CPU                                    | ~0% (no polling loops) |
+| Memory, idle with panel closed              | < 120 MB total         |
+| List with 5,000 todos                       | 60 fps scroll          |
+| Installer size                              | < 20 MB                |
+
+## Release acceptance (v1.0)
+
+- All F1 to F9 acceptance criteria in `IMPLEMENTATION_PLAN.md` pass.
+- Two weeks of daily use by the author with no data loss and no crash.
+- Signed and notarized DMG installs on a clean Mac without Gatekeeper warnings.
+- Security checklist in `SECURITY.md` complete.

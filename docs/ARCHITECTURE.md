@@ -1,0 +1,104 @@
+# Architecture
+
+## Overview
+
+```
+┌──────────────────────── macOS ───────────────────────────┐
+│  NSPanel (notch)   NSPanel (sticky)   Window (doc editor) │
+│        └──────── WKWebView: React UI ────────┘            │
+│                        │ typed IPC (tauri-specta)         │
+│  ┌──────────────── Rust core (Tauri v2) ───────────────┐  │
+│  │ commands/ ─> domain/ ─> store/ (SQLite, .md files)  │  │
+│  │ scheduler/ (reminders)   native/ (panels, notch)    │  │
+│  │ native/vision ─ swift-rs ─> Swift: Vision OCR + QR  │  │
+│  └─────────────────────────────────────────────────────┘  │
+└───────────────────────────────────────────────────────────┘
+```
+
+One process, several windows sharing one Rust core. The UI never touches the database or the
+file system directly; it calls commands.
+
+## Layers
+
+| Layer                               | Responsibility                                         | Rules                                       |
+| ----------------------------------- | ------------------------------------------------------ | ------------------------------------------- |
+| React UI (`src/`)                   | Rendering, input, local UI state                       | No business rules; data via `lib/ipc` hooks |
+| Commands (`src-tauri/src/commands`) | Validate input, call domain, map errors                | Thin; no SQL                                |
+| Domain (`domain/`)                  | Rules: spaces, todos, recurrence, date parsing, export | Pure, unit-tested, no Tauri types           |
+| Store (`store/`)                    | SQLite repositories, migrations, docs files            | Only layer with SQL / file IO               |
+| Scheduler (`scheduler/`)            | Next-due computation, timers, wake handling            | Event-driven, no polling                    |
+| Native (`native/`)                  | NSPanel, notch geometry, Vision bridge, login item     | All `unsafe`/ObjC lives here                |
+
+Events flow back to the UI with Tauri events (`items:changed`, `reminder:fired`) so every
+window stays in sync without polling.
+
+## Windows
+
+- **notch**: `tauri-nspanel` non-activating panel, level above the menu bar,
+  `canJoinAllSpaces | fullScreenAuxiliary | stationary`. Positioned using
+  `NSScreen.safeAreaInsets` / `auxiliaryTopLeftArea` + `auxiliaryTopRightArea` to find the notch.
+  Collapsed window is notch-sized so it never blocks menu bar clicks; on expand the window is
+  resized to its expanded frame instantly and the _content_ animates (CSS transform), which is
+  smoother than animating native window frames. Becomes key only when the user types.
+- **sticky**: floating panel, draggable, resizable, optional always-on-top, vibrancy.
+- **editor**: normal window per open doc (max one per doc).
+- **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
+
+Displays without a notch (external monitor, older Macs) fall back to sticky automatically.
+
+## Data model (SQLite)
+
+```
+spaces(id TEXT PK, name, color, position, archived_at, created_at, updated_at)
+todos(id PK, space_id FK, title, notes, done_at, due_at, position, created_at, updated_at, deleted_at)
+notes(id PK, space_id FK, body, pinned, created_at, updated_at, deleted_at)
+docs(id PK, space_id FK, title, rel_path UNIQUE, content_hash, created_at, updated_at, deleted_at)
+reminders(id PK, target_type, target_id NULL, title, fire_at, rrule NULL, snoozed_until NULL,
+          last_fired_at NULL, created_at, updated_at, deleted_at)
+settings(key PK, value JSON)
+schema_migrations(version PK, applied_at)
+```
+
+- IDs: UUIDv7 (time-sortable). Times: UTC milliseconds; display in local time zone.
+- Soft delete (`deleted_at`) enables undo; purged after 30 days.
+- Full-text search: FTS5 virtual table over todo titles, notes, doc titles and content.
+- WAL mode, `foreign_keys=ON`, migrations run at startup inside a transaction, with a backup
+  taken before any migration.
+
+## Docs storage
+
+- Files: `<docsRoot>/<Space name>/<slug>.md`. The DB holds an index, not the content.
+- Writes are atomic (write temp file, fsync, rename).
+- A file watcher (`notify` crate) picks up edits from other editors and updates the index.
+- Conflict rule: if the file changed on disk since it was opened, the editor shows
+  "Changed outside Pewit: Reload / Keep mine" instead of overwriting.
+
+## Reminders engine
+
+- Keeps only the **next** due reminder in a single timer; recomputed on any reminder change.
+- Listens for wake-from-sleep and clock/timezone changes, then recomputes and fires missed ones.
+- Recurrence uses a minimal RRULE subset (DAILY, WEEKLY with BYDAY) in `domain/`.
+- Delivery via `tauri-plugin-notification`; click routes to the item.
+
+## Capture (OCR / QR)
+
+1. Shortcut -> `screencapture -i -x` to a temp file in the app's private temp dir
+   (native region picker, built-in permission flow).
+2. Swift bridge runs `VNRecognizeTextRequest` (accurate mode, language correction) and
+   `VNDetectBarcodesRequest` (QR) on the image.
+3. Temp image is deleted immediately; nothing is stored unless the user saves the result.
+
+## IPC contract
+
+- Commands are named `<area>_<verb>`: `todos_create`, `todos_list`, `reminders_snooze`.
+- Inputs and outputs are Rust structs with `serde` + `specta`; TS bindings are generated into
+  `src/lib/ipc/bindings.ts` (never edited by hand).
+- Errors: `AppError { code, message_key, details? }`; UI maps `message_key` to i18n.
+
+## Key dependencies (planned)
+
+Rust: `tauri` 2, `tauri-nspanel`, `tauri-specta`, `rusqlite` (bundled, FTS5), `uuid`,
+`chrono`/`time`, `notify`, `swift-rs`, `tauri-plugin-notification`,
+`tauri-plugin-global-shortcut`, `tauri-plugin-autostart`, `tauri-plugin-updater` (release only).
+TS: `react`, `zustand`, `@radix-ui/*`, `lucide-react`, `@codemirror/*`, `markdown-it`,
+`dompurify`, `i18next`, `tailwindcss` v4.

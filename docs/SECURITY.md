@@ -1,0 +1,51 @@
+# Security and privacy
+
+## Promises to users
+
+1. Your data stays on your Mac. The MVP makes no network requests (except the signed
+   update check after release, which sends no personal data).
+2. No telemetry, analytics or crash upload.
+3. Screen captures for OCR/QR are processed on-device and deleted immediately.
+4. Docs are plain files you own; export everything at any time.
+
+## Threat model (MVP)
+
+| Threat                                                | Mitigation                                                                                                                         |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Malicious markdown/HTML in a doc (XSS in the WebView) | DOMPurify on all rendered HTML; strict CSP; no `dangerouslySetInnerHTML` outside the sanitizer                                     |
+| WebView gaining wide system access                    | Tauri capabilities per window, minimal allowlist; no shell plugin; FS access only via Rust commands scoped to app data + docs root |
+| Path traversal via doc names / import files           | Slugify names; resolve and verify every path stays under docs root; reject symlinks out of root                                    |
+| Corrupt or hostile import file                        | Schema validation, size limits, dry-run summary before writing; import inside a transaction                                        |
+| Data loss (crash, force quit, bad migration)          | SQLite WAL + transactions; atomic file writes; backup before migrations; daily backups                                             |
+| Leaking screen content                                | Temp captures in app-private dir, deleted in a `finally` path; result kept only if saved                                           |
+| Supply chain                                          | Lockfiles committed; `cargo audit` + `pnpm audit` in CI; few, well-known deps; Dependabot                                          |
+| Tampered updates                                      | Tauri updater with signature verification; HTTPS only; signing key never in the repo                                               |
+| Secrets in the repo                                   | `.gitignore` for keys/certs; secret scanning in CI; signing via CI secrets                                                         |
+
+## Content Security Policy (baseline)
+
+```
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: asset:; connect-src ipc: http://ipc.localhost; object-src 'none';
+base-uri 'none'; frame-src 'none'
+```
+
+## macOS permissions
+
+| Permission       | When requested                   | Why                       |
+| ---------------- | -------------------------------- | ------------------------- |
+| Notifications    | First time a reminder is created | Deliver reminders         |
+| Screen Recording | First capture                    | OCR/QR on a screen region |
+| Login item       | Only if the user enables it      | Launch at login           |
+
+No Accessibility, Full Disk Access, contacts, location, camera or microphone.
+
+## Release checklist
+
+- [ ] CSP and capabilities reviewed; no unused plugins enabled.
+- [ ] All file paths validated under allowed roots (tests exist).
+- [ ] Sanitizer tests with known XSS payloads pass.
+- [ ] `cargo audit` and `pnpm audit` clean (or documented exceptions).
+- [ ] Hardened runtime, Developer ID signing, notarization, stapled ticket.
+- [ ] Updater public key embedded; private key only in CI secrets.
+- [ ] Privacy statement published and matches behavior.

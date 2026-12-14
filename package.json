@@ -1,0 +1,21 @@
+{
+  "name": "pewit",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Pewit: a quiet macOS companion that lives in the notch.",
+  "packageManager": "pnpm@11.0.9",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter desktop tauri dev",
+    "format": "prettier --write . --log-level warn",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm --filter desktop check",
+    "test": "pnpm --filter desktop test",
+    "build": "pnpm --filter desktop tauri build"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}
