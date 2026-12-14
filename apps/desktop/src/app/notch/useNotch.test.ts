@@ -5,9 +5,10 @@ import { COLLAPSE_MS, PEEK_LEAVE_MS, useNotch } from './useNotch';
 
 const layout: NotchLayout = {
   hasNotch: true,
+  ear: 14,
   collapsed: { x: 791, y: 0, width: 221, height: 38 },
-  peek: { x: 691, y: 0, width: 420, height: 40 },
-  expanded: { x: 621, y: 0, width: 560, height: 440 },
+  peek: { x: 677, y: 0, width: 448, height: 40 },
+  expanded: { x: 607, y: 0, width: 588, height: 440 },
 };
 
 function fakeApi() {

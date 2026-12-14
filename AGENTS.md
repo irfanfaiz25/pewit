@@ -26,6 +26,8 @@ It holds todos, notes, markdown docs, a screen text/QR reader and reminders, gro
 | `docs/TESTING.md`             | You add a feature or fix a bug                                   |
 | `docs/DECISIONS.md`           | You want to change something already decided                     |
 | `docs/WORKLOG.md`             | You want to know what was done lately, or you finish a session   |
+| `docs/KNOWN_ISSUES.md`        | You find a problem you will not fix now, or pick what to fix     |
+| `docs/ENGINEERING.md`         | You need the detailed standards behind the rules below           |
 
 ## Stack
 
@@ -90,7 +92,8 @@ pnpm build             # production .app / .dmg
     typed errors that map to friendly, translated messages in the UI.
 11. **Dependencies need a reason.** Prefer the platform and existing deps. Note why in the PR.
 12. **Migrations are append-only.** Never edit a shipped migration; add a new one.
-13. **Keep the record.** Every decision goes in `docs/DECISIONS.md` (new D-number, with why and
+13. **Follow `docs/ENGINEERING.md`** (standards, review checklist, release rules).
+14. **Keep the record.** Every decision goes in `docs/DECISIONS.md` (new D-number, with why and
     alternatives) and every working session or meaningful change gets an entry in
     `docs/WORKLOG.md`. Update the affected docs (`PRODUCT`, `ARCHITECTURE`, `DESIGN`, plan
     checkboxes) in the same change as the code, never later.

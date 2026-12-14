@@ -6,6 +6,7 @@
 mod native;
 
 use serde::Serialize;
+use tauri::Manager;
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct AppInfo {
@@ -31,6 +32,11 @@ pub fn run() {
         .plugin(tauri_nspanel::init())
         .setup(|app| {
             native::notch::init(app.handle())?;
+            // Launched from a shell, macOS can leave the app hidden; bring the main window up.
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

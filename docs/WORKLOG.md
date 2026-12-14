@@ -14,6 +14,17 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-14: Notch ears, known issues, standards, run guide
+
+- Done: concave top corners ("ears", 14 pt) on the peek and expanded panel, verified by
+  screenshot (D-013); `docs/KNOWN_ISSUES.md` with 19 items (KI-001 to KI-019);
+  `docs/ENGINEERING.md`; `CHANGELOG.md`; PR template; README "Run and test it" and a notch manual
+  checklist in `TESTING.md`; the main window is brought forward at startup (mitigates KI-004).
+- Verified: `pnpm dev` starts both windows, hover peeks (448 x 40 including ears), click expands
+  (588 x 440); `pnpm check` and `pnpm test` pass (17 web, 6 Rust tests).
+- Decided: D-013, D-014.
+- Next: the user checks the manual list (KI-003); then OCR and sticky spikes.
+
 ## 2026-12-14: Phase 1 notch spike (branch `feat/notch-spike`)
 
 - Done: native notch panel (`native/notch.rs`: geometry from `NSScreen`, frames for collapsed,

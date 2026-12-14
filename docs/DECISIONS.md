@@ -87,6 +87,21 @@ App Store; the notch layer would then need a native (SwiftUI) rewrite.
   the main window lazy and keep one WebView alive), and the peek strip covering about 100 pt of
   menu bar items on each side (consider a narrower peek).
 
+## D-013: Notch panel has concave top corners (2026-12-14, accepted)
+
+The top corners of the peek and expanded body flare outward with a 14 pt inverse radius so the
+black blends into the menu bar and looks continuous with the hardware notch, instead of a hard
+square edge. The peek and expanded window frames are wider by twice the radius; the collapsed
+frame stays exactly the notch size so it never covers menu bar items. Radius comes from Rust
+(`NotchLayout.ear`), the single source for geometry. See `DESIGN.md` section 6.
+
+## D-014: Known issues register and engineering standards (2026-12-14, accepted)
+
+Problems that are not fixed now are written to `docs/KNOWN_ISSUES.md` (ID, severity, planned fix,
+phase, status) instead of living in chat. `docs/ENGINEERING.md` holds the detailed standards
+(branching, commits, Rust and TypeScript rules, performance, testing, supply chain, releases,
+review checklist). A release needs a reviewed register and no open `high` item.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

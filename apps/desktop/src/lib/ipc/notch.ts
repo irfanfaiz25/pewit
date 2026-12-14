@@ -11,6 +11,8 @@ export interface Rect {
 /** Mirrors `NotchLayout` in `src-tauri/src/native/notch.rs`. Rust owns the frames. */
 export interface NotchLayout {
   hasNotch: boolean;
+  /** Concave top-corner radius. Peek and expanded frames already include it on both sides. */
+  ear: number;
   collapsed: Rect;
   peek: Rect;
   expanded: Rect;

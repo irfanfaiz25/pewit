@@ -35,3 +35,16 @@ directory or the real docs folder.
 ## Bugs
 
 Every bug fix starts with a failing test at the lowest level that can show it.
+
+## Notch panel manual checklist (Phase 1 onward)
+
+Run with `pnpm dev` or the built app, on a Mac with a notch, then repeat on an external display.
+
+- [ ] Collapsed: the panel is invisible on the notch and the menu bar items next to it still click.
+- [ ] Hover the notch: the strip opens; move away: it closes after a short delay.
+- [ ] Hover works while another app is in front (Pewit inactive).
+- [ ] The first click opens the panel (no extra click needed); `Esc` and a click elsewhere close it.
+- [ ] The top corners flow into the menu bar (concave) in peek and expanded, in Paper and Ink.
+- [ ] Over a full-screen app and on another Desktop (Mission Control) the panel still appears.
+- [ ] Sleep and wake, lid close and open, and changing the display resolution keep the panel on the notch.
+- [ ] Idle memory and CPU (Activity Monitor, including the WebKit helper processes) are noted in the PR.

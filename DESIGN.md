@@ -152,6 +152,11 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
   └───────────────────────────────────────────────────────────────┘
 ```
 
+- **Concave top corners ("ears")**: where the body meets the top edge of the screen it flares
+  outward with a 14 pt inverse radius, so the black flows into the menu bar instead of ending in
+  a hard square edge. Peek and expanded frames are 28 pt wider than the body for the ears; the
+  collapsed frame has none, so it never covers menu bar items. Bottom corners are convex (14, 16,
+  22 pt for collapsed, peek, expanded).
 - Tabs (Todos, Notes, Docs) live on the left flank of the black strip, Space pill and
   scan button on the right flank. The 200px middle stays empty (hardware notch).
 - Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,

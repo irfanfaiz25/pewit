@@ -24,6 +24,9 @@ const POINTER_EVENT: &str = "notch://pointer";
 /// Width of the peek strip. Wider than the hardware notch so text fits on both sides of it.
 const PEEK_WIDTH: f64 = 420.0;
 const PEEK_EXTRA_HEIGHT: f64 = 2.0;
+/// Radius of the concave top corners ("ears") that blend the panel into the menu bar. The window
+/// of the peek and expanded states is this much wider than the visible body on each side.
+const EAR: f64 = 14.0;
 const EXPANDED_WIDTH: f64 = 560.0;
 const EXPANDED_HEIGHT: f64 = 440.0;
 /// Size used on Macs without a notch (sticky mode will replace this later).
@@ -67,6 +70,8 @@ pub struct Rect {
 #[serde(rename_all = "camelCase")]
 pub struct NotchLayout {
     pub has_notch: bool,
+    /// Concave top-corner radius; the peek and expanded frames already include it on both sides.
+    pub ear: f64,
     pub collapsed: Rect,
     pub peek: Rect,
     pub expanded: Rect,
@@ -98,9 +103,11 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
     };
     NotchLayout {
         has_notch,
+        ear: EAR,
+        // The collapsed window must not exceed the notch, or it would block menu bar items.
         collapsed: centered(notch.width, notch.height),
-        peek: centered(PEEK_WIDTH, notch.height + PEEK_EXTRA_HEIGHT),
-        expanded: centered(EXPANDED_WIDTH, EXPANDED_HEIGHT),
+        peek: centered(PEEK_WIDTH + 2.0 * EAR, notch.height + PEEK_EXTRA_HEIGHT),
+        expanded: centered(EXPANDED_WIDTH + 2.0 * EAR, EXPANDED_HEIGHT),
     }
 }
 
@@ -284,6 +291,15 @@ mod tests {
         assert!(layout.peek.width > layout.collapsed.width);
         assert!(layout.expanded.width > layout.peek.width);
         assert!(layout.expanded.height > layout.peek.height);
+    }
+
+    #[test]
+    fn peek_and_expanded_leave_room_for_the_ears_but_collapsed_does_not() {
+        let layout = layout_from(true, notch());
+        assert!((layout.peek.width - (PEEK_WIDTH + 2.0 * EAR)).abs() < f64::EPSILON);
+        assert!((layout.expanded.width - (EXPANDED_WIDTH + 2.0 * EAR)).abs() < f64::EPSILON);
+        assert_eq!(layout.collapsed.width, notch().width);
+        assert!(layout.ear > 0.0);
     }
 
     #[test]

@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to Pewit are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). Add an entry in the same PR as the change.
+
+## [Unreleased]
+
+### Added
+
+- Project foundation: Tauri v2, React 19 and TypeScript app shell, Paper and Ink design tokens,
+  English and Indonesian strings, lint, format and test tooling, CI.
+- Notch panel spike: a native panel on the hardware notch with collapsed, peek and expanded
+  states, hover, click, Escape and click-away handling, and concave top corners.
+- Engineering standards, a known issues register, a PR template and a run and test guide.
