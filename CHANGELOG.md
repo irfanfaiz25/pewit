@@ -8,7 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
-- The Pewit app icon (a lapwing on a paper tile) and a matching menu bar icon, instead of the default ones.
+- The Pewit app icon (a lapwing on a paper tile) and a matching menu bar icon (a bold silhouette that stays readable at menu bar size), instead of the default ones.
 
 ## [1.0.0-beta.1] - 2026-12-15
 
