@@ -1,7 +1,9 @@
 //! The rules of reminders that need no database: what a repeat is, when a reminder is due, what
 //! "done" and "snooze" do to it.
 
-use chrono::{Duration, NaiveDateTime, NaiveTime};
+use super::civil::{
+    DateTime, days, format_date, format_hm, hours, minutes, parse_date, parse_hm, time as hms,
+};
 
 use super::dates::parse_quick_add;
 use super::error::{AppError, Field, Reason};
@@ -47,7 +49,7 @@ fn strip_prefix(text: &str) -> Option<(&str, &'static str)> {
 
 /// Reads a quick-add line as a reminder: "remind me to call vendor tomorrow 9am". A day without a
 /// time is 09:00; a time without a day is today, or tomorrow when it has passed.
-pub fn parse_line(text: &str, now: NaiveDateTime) -> ReminderLine {
+pub fn parse_line(text: &str, now: DateTime) -> ReminderLine {
     let Some((rest, fallback)) = strip_prefix(text.trim()) else {
         return ReminderLine::NotAReminder;
     };
@@ -65,14 +67,14 @@ pub fn parse_line(text: &str, now: NaiveDateTime) -> ReminderLine {
         (Some(date), Some(time)) => (date, time),
         (Some(date), None) => (
             date,
-            NaiveTime::from_hms_opt(DEFAULT_TIME.0, DEFAULT_TIME.1, 0).unwrap_or_default(),
+            hms(DEFAULT_TIME.0, DEFAULT_TIME.1, 0).unwrap_or_default(),
         ),
         (None, Some(time)) => {
             let today = now.date();
-            let day = if today.and_time(time) > now {
+            let day = if today.to_datetime(time) > now {
                 today
             } else {
-                today.succ_opt().unwrap_or(today)
+                today.tomorrow().unwrap_or(today)
             };
             (day, time)
         }
@@ -83,8 +85,8 @@ pub fn parse_line(text: &str, now: NaiveDateTime) -> ReminderLine {
         } else {
             parsed.title
         },
-        date: date.format("%Y-%m-%d").to_string(),
-        time: time.format("%H:%M").to_string(),
+        date: format_date(date),
+        time: format_hm(time),
     }
 }
 
@@ -103,41 +105,36 @@ pub fn repeat_from_parts(kind: RepeatKind, days: u8) -> Result<Repeat, AppError>
 }
 
 /// When a reminder is set for, from the text stored in the database.
-pub fn parse_when(date: &str, time: &str) -> Option<NaiveDateTime> {
-    let date = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").ok()?;
-    let time = NaiveTime::parse_from_str(time, "%H:%M").ok()?;
-    Some(date.and_time(time))
+pub fn parse_when(date: &str, time: &str) -> Option<DateTime> {
+    Some(parse_date(date)?.to_datetime(parse_hm(time)?))
 }
 
 /// The instant a reminder is due: the end of its snooze, or its wall-clock time in the zone the
 /// user is in right now.
-pub fn due_at(zone: &dyn Zone, when: NaiveDateTime, snoozed_until: Option<i64>) -> i64 {
+pub fn due_at(zone: &dyn Zone, when: DateTime, snoozed_until: Option<i64>) -> i64 {
     snoozed_until.unwrap_or_else(|| instant_of(zone, when))
 }
 
 /// Where a repeating reminder goes when it is done: its next time after now (so times that were
 /// missed while it waited are skipped, not replayed one by one). `None` if it does not repeat.
-pub fn next_when(
-    repeat: Repeat,
-    when: NaiveDateTime,
-    now_local: NaiveDateTime,
-) -> Option<NaiveDateTime> {
+pub fn next_when(repeat: Repeat, when: DateTime, now_local: DateTime) -> Option<DateTime> {
     next_occurrence(repeat, when.time(), when.max(now_local))
 }
 
 /// The instant a snooze ends.
 pub fn snooze_until(preset: SnoozePreset, now_ms: i64, zone: &dyn Zone) -> i64 {
     match preset {
-        SnoozePreset::TenMinutes => now_ms + Duration::minutes(10).num_milliseconds(),
-        SnoozePreset::OneHour => now_ms + Duration::hours(1).num_milliseconds(),
+        SnoozePreset::TenMinutes => now_ms + minutes(10).as_secs() * 1000,
+        SnoozePreset::OneHour => now_ms + hours(1).as_secs() * 1000,
         SnoozePreset::Tomorrow => {
             let today = zone.local_of(now_ms).date();
             let (hour, minute) = TOMORROW_AT;
             let tomorrow = today
-                .succ_opt()
-                .and_then(|day| day.and_hms_opt(hour, minute, 0));
+                .tomorrow()
+                .ok()
+                .and_then(|day| hms(hour, minute, 0).map(|time| day.to_datetime(time)));
             // Past the end of the calendar there is no tomorrow; a day from now is close enough.
-            tomorrow.map_or(now_ms + Duration::days(1).num_milliseconds(), |when| {
+            tomorrow.map_or(now_ms + days(1).as_secs() * 1000, |when| {
                 instant_of(zone, when)
             })
         }
@@ -146,17 +143,9 @@ pub fn snooze_until(preset: SnoozePreset, now_ms: i64, zone: &dyn Zone) -> i64 {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{NaiveDate, Weekday};
-
     use super::*;
+    use crate::domain::civil::{Weekday, at, utc_millis};
     use crate::domain::zone::testing::{DstZone, FixedZone};
-
-    fn at(y: i32, m: u32, d: u32, h: u32, min: u32) -> NaiveDateTime {
-        NaiveDate::from_ymd_opt(y, m, d)
-            .unwrap()
-            .and_hms_opt(h, min, 0)
-            .unwrap()
-    }
 
     fn line(text: &str) -> ReminderLine {
         parse_line(text, at(2026, 12, 16, 10, 0)) // Wednesday
@@ -235,7 +224,7 @@ mod tests {
             repeat_from_parts(RepeatKind::Weekdays, 0),
             Ok(Repeat::Weekdays)
         );
-        let days = WeekdaySet::new(&[Weekday::Mon, Weekday::Fri]).unwrap();
+        let days = WeekdaySet::new(&[Weekday::Monday, Weekday::Friday]).unwrap();
         assert_eq!(
             repeat_from_parts(RepeatKind::Weekly, days.bits()),
             Ok(Repeat::Weekly(days))
@@ -266,7 +255,7 @@ mod tests {
     fn a_snooze_replaces_the_wall_clock_time_as_the_due_instant() {
         let zone = FixedZone(0);
         let when = at(2026, 12, 16, 9, 0);
-        assert_eq!(due_at(&zone, when, None), when.and_utc().timestamp_millis());
+        assert_eq!(due_at(&zone, when, None), utc_millis(when));
         assert_eq!(due_at(&zone, when, Some(42)), 42);
     }
 
@@ -303,7 +292,7 @@ mod tests {
     #[test]
     fn snoozes_are_fixed_lengths_or_tomorrow_morning() {
         let zone = FixedZone(7 * 60);
-        let now = at(2026, 12, 16, 21, 30).and_utc().timestamp_millis() - 7 * 3_600_000;
+        let now = utc_millis(at(2026, 12, 16, 21, 30)) - 7 * 3_600_000;
         assert_eq!(
             snooze_until(SnoozePreset::TenMinutes, now, &zone),
             now + 600_000
@@ -319,7 +308,7 @@ mod tests {
     #[test]
     fn tomorrow_is_tomorrow_even_just_after_midnight_and_across_a_clock_change() {
         let zone = FixedZone(0);
-        let now = at(2026, 12, 16, 0, 5).and_utc().timestamp_millis();
+        let now = utc_millis(at(2026, 12, 16, 0, 5));
         assert_eq!(
             zone.local_of(snooze_until(SnoozePreset::Tomorrow, now, &zone)),
             at(2026, 12, 17, 9, 0)

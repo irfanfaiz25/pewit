@@ -211,7 +211,7 @@ for drift.
       (KI-012); display changes (KI-008). Checked by the author, 2026-12-15.
 - [x] Sign off every manual checklist in `TESTING.md`; fix or log (in `KNOWN_ISSUES.md`) what fails. Signed off by the author, 2026-12-15, nothing failed.
 
-- [ ] Migrate from `chrono` to `jiff` in a PR of its own, after 8.5 and before the beta (D-044, KI-040).
+- [x] Migrate from `chrono` to `jiff` in a PR of its own, after 8.5 and before the beta (D-044, KI-040). Done (D-047).
 
 **Exit:** all checklists green; zero known P0/P1 bugs.
 

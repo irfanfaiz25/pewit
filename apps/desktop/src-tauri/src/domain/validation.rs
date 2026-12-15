@@ -1,7 +1,7 @@
 //! What a name, a title, a date or a query may look like. Every check returns the cleaned value or
 //! an `AppError::Invalid` naming the field, so the UI can say what is wrong.
 
-use chrono::{NaiveDate, NaiveTime};
+use super::civil::{format_date, format_hm, parse_date, parse_hm};
 
 use super::error::{AppError, Field, Reason};
 
@@ -75,15 +75,15 @@ pub fn doc_content(raw: &str) -> Result<(), AppError> {
 /// A due date (`YYYY-MM-DD`) with an optional time (`HH:MM`); returns both in normal form.
 pub fn due(date: &str, time: Option<&str>) -> Result<(String, Option<String>), AppError> {
     let invalid = || AppError::invalid(Field::Due, Reason::Invalid);
-    let parsed = NaiveDate::parse_from_str(date.trim(), "%Y-%m-%d").map_err(|_| invalid())?;
+    let parsed = parse_date(date.trim()).ok_or_else(invalid)?;
     let time = match time.map(str::trim).filter(|time| !time.is_empty()) {
         Some(time) => {
-            let parsed = NaiveTime::parse_from_str(time, "%H:%M").map_err(|_| invalid())?;
-            Some(parsed.format("%H:%M").to_string())
+            let parsed = parse_hm(time).ok_or_else(invalid)?;
+            Some(format_hm(parsed))
         }
         None => None,
     };
-    Ok((parsed.format("%Y-%m-%d").to_string(), time))
+    Ok((format_date(parsed), time))
 }
 
 /// The title of a standalone reminder.

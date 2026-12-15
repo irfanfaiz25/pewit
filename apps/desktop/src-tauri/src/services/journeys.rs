@@ -5,7 +5,7 @@
 
 use std::fs;
 
-use chrono::Duration;
+use crate::domain::civil::{days, minutes};
 
 use super::Services;
 use super::testing::docs_fixture;
@@ -152,7 +152,7 @@ fn quick_add_lands_in_today_and_upcoming_in_both_languages() {
     assert_eq!(titles(&todos(&services, TodoView::All, false)).len(), 5);
 
     // Tomorrow becomes today when the day turns, and an old one is overdue but still Today.
-    clock.advance(Duration::days(1));
+    clock.advance(days(1));
     assert_eq!(
         titles(&todos(&services, TodoView::Today, false)),
         ["pay rent", "call vendor", "telepon vendor", "nonton"]
@@ -302,7 +302,7 @@ fn a_reminder_fires_waits_is_snoozed_fires_again_and_is_done() {
     assert_eq!(reminder.title, "send invoice");
 
     assert!(services.reminders_fire_due().unwrap().is_empty(), "not yet");
-    clock.advance(Duration::minutes(30));
+    clock.advance(minutes(30));
     let fired = services.reminders_fire_due().unwrap();
     assert_eq!((fired.len(), fired[0].late), (1, false));
     assert!(
@@ -318,9 +318,9 @@ fn a_reminder_fires_waits_is_snoozed_fires_again_and_is_done() {
     services
         .reminders_snooze(&reminder.id, SnoozePreset::OneHour)
         .unwrap();
-    clock.advance(Duration::minutes(59));
+    clock.advance(minutes(59));
     assert!(services.reminders_fire_due().unwrap().is_empty());
-    clock.advance(Duration::minutes(2));
+    clock.advance(minutes(2));
     assert_eq!(services.reminders_fire_due().unwrap().len(), 1);
 
     // Completing the todo silences the reminder; reopening brings it back; done ends it.

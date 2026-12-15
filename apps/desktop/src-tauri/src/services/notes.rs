@@ -110,7 +110,7 @@ impl Services {
 
 #[cfg(test)]
 mod tests {
-    use chrono::Duration;
+    use crate::domain::civil::minutes;
 
     use super::*;
     use crate::domain::error::{Field, Reason};
@@ -189,17 +189,17 @@ mod tests {
     fn pinned_notes_come_first_then_the_most_recently_changed() {
         let (services, clock, space) = setup();
         let a = services.notes_create(note(&space, "a", "")).unwrap();
-        clock.advance(Duration::minutes(1));
+        clock.advance(minutes(1));
         let b = services.notes_create(note(&space, "b", "")).unwrap();
-        clock.advance(Duration::minutes(1));
+        clock.advance(minutes(1));
         services.notes_create(note(&space, "c", "")).unwrap();
         assert_eq!(titles(&services.notes_list(None).unwrap()), ["c", "b", "a"]);
 
-        clock.advance(Duration::minutes(1));
+        clock.advance(minutes(1));
         services.notes_set_pinned(&a.id, true).unwrap();
         assert_eq!(titles(&services.notes_list(None).unwrap()), ["a", "c", "b"]);
 
-        clock.advance(Duration::minutes(1));
+        clock.advance(minutes(1));
         services
             .notes_update(
                 &b.id,
@@ -252,7 +252,7 @@ mod tests {
         let (services, clock, space) = setup();
         let n = services.notes_create(note(&space, "x", "")).unwrap();
         let pinned = services.notes_set_pinned(&n.id, true).unwrap();
-        clock.advance(Duration::minutes(5));
+        clock.advance(minutes(5));
         assert_eq!(
             services.notes_set_pinned(&n.id, true).unwrap().updated_at,
             pinned.updated_at

@@ -4,7 +4,7 @@
 //! "every day at 9:00" stays 9:00 across daylight saving time. Turning a wall-clock time into an
 //! instant is `zone::instant_of`'s job.
 
-use chrono::{Datelike, Duration, NaiveDateTime, NaiveTime, Weekday};
+use super::civil::{DateTime, Shift, Time, Weekday};
 
 /// A set of days of the week. Bit 0 is Monday, bit 6 is Sunday.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,7 +23,7 @@ impl WeekdaySet {
     pub fn new(days: &[Weekday]) -> Option<Self> {
         Self::from_bits(
             days.iter()
-                .fold(0, |bits, day| bits | (1 << day.num_days_from_monday())),
+                .fold(0, |bits, day| bits | (1 << day.to_monday_zero_offset())),
         )
     }
 
@@ -33,7 +33,7 @@ impl WeekdaySet {
     }
 
     pub fn contains(self, day: Weekday) -> bool {
-        self.0 & (1 << day.num_days_from_monday()) != 0
+        self.0 & (1 << day.to_monday_zero_offset()) != 0
     }
 }
 
@@ -65,37 +65,25 @@ impl Repeat {
 
 /// The first time at `time` on a day the repeat includes that is **after** `after`. None for a
 /// reminder that does not repeat.
-pub fn next_occurrence(
-    repeat: Repeat,
-    time: NaiveTime,
-    after: NaiveDateTime,
-) -> Option<NaiveDateTime> {
+pub fn next_occurrence(repeat: Repeat, time: Time, after: DateTime) -> Option<DateTime> {
     if !repeat.repeats() {
         return None;
     }
     // A week is enough to meet every allowed day once (and a day later, for "after" itself).
     (0..=8).find_map(|ahead| {
-        let day = after.date().checked_add_signed(Duration::days(ahead))?;
-        let candidate = day.and_time(time);
+        let day = after.date().plus_days(ahead);
+        let candidate = day.to_datetime(time);
         (candidate > after && repeat.includes(day.weekday())).then_some(candidate)
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use chrono::NaiveDate;
-
     use super::*;
+    use crate::domain::civil::{at, days, shifted, time};
 
-    fn at(y: i32, m: u32, d: u32, h: u32, min: u32) -> NaiveDateTime {
-        NaiveDate::from_ymd_opt(y, m, d)
-            .unwrap()
-            .and_hms_opt(h, min, 0)
-            .unwrap()
-    }
-
-    fn nine() -> NaiveTime {
-        NaiveTime::from_hms_opt(9, 0, 0).unwrap()
+    fn nine() -> Time {
+        time(9, 0, 0).unwrap()
     }
 
     // 2026-12-16 is a Wednesday.
@@ -150,7 +138,7 @@ mod tests {
 
     #[test]
     fn weekly_uses_the_chosen_days() {
-        let days = WeekdaySet::new(&[Weekday::Mon, Weekday::Thu]).unwrap();
+        let days = WeekdaySet::new(&[Weekday::Monday, Weekday::Thursday]).unwrap();
         let repeat = Repeat::Weekly(days);
         assert_eq!(
             next_occurrence(repeat, nine(), at(2026, 12, 16, 12, 0)),
@@ -162,7 +150,7 @@ mod tests {
             Some(at(2026, 12, 21, 9, 0)),
             "Thursday to Monday"
         );
-        let one_day = Repeat::Weekly(WeekdaySet::new(&[Weekday::Wed]).unwrap());
+        let one_day = Repeat::Weekly(WeekdaySet::new(&[Weekday::Wednesday]).unwrap());
         assert_eq!(
             next_occurrence(one_day, nine(), at(2026, 12, 16, 9, 0)),
             Some(at(2026, 12, 23, 9, 0)),
@@ -188,10 +176,7 @@ mod tests {
 
     #[test]
     fn the_end_of_the_calendar_gives_none_instead_of_panicking() {
-        assert_eq!(
-            next_occurrence(Repeat::Daily, nine(), NaiveDateTime::MAX),
-            None
-        );
+        assert_eq!(next_occurrence(Repeat::Daily, nine(), DateTime::MAX), None);
     }
 
     #[test]
@@ -203,13 +188,15 @@ mod tests {
         );
         assert_eq!(WeekdaySet::from_bits(0b1000_0000), None);
         assert_eq!(WeekdaySet::new(&[]), None);
-        let set = WeekdaySet::new(&[Weekday::Sun, Weekday::Mon]).unwrap();
+        let set = WeekdaySet::new(&[Weekday::Sunday, Weekday::Monday]).unwrap();
         assert_eq!(set.bits(), 0b100_0001);
         assert!(
-            set.contains(Weekday::Sun) && set.contains(Weekday::Mon) && !set.contains(Weekday::Tue)
+            set.contains(Weekday::Sunday)
+                && set.contains(Weekday::Monday)
+                && !set.contains(Weekday::Tuesday)
         );
         assert_eq!(WeekdaySet::from_bits(set.bits()), Some(set));
-        assert!(WeekdaySet::EVERY_DAY.contains(Weekday::Wed));
+        assert!(WeekdaySet::EVERY_DAY.contains(Weekday::Wednesday));
     }
 
     #[test]
@@ -217,16 +204,16 @@ mod tests {
         let sets = [
             Repeat::Daily,
             Repeat::Weekdays,
-            Repeat::Weekly(WeekdaySet::new(&[Weekday::Sat]).unwrap()),
+            Repeat::Weekly(WeekdaySet::new(&[Weekday::Saturday]).unwrap()),
             Repeat::Weekly(WeekdaySet::EVERY_DAY),
         ];
         for repeat in sets {
             for day in 0..14 {
                 for hour in [0, 8, 9, 10, 23] {
-                    let after = at(2026, 12, 14, hour, 0) + Duration::days(day);
+                    let after = shifted(at(2026, 12, 14, hour, 0), days(day));
                     let next = next_occurrence(repeat, nine(), after).unwrap();
                     assert!(
-                        next > after && next - after <= Duration::days(8),
+                        next > after && next.duration_since(after) <= days(8),
                         "{repeat:?} {after}"
                     );
                     assert_eq!(next.time(), nine());

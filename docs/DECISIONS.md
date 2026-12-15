@@ -495,6 +495,13 @@ change it often.
 - **Kept honest by tests:** `lib/ipc/permissions.test.ts` resolves the real files to a list of commands per window and compares it with what each page calls; `security.test.ts` still limits the plain window permissions; `contract.test.ts` keeps the page and the command list equal. A new command must be added to `build.rs`, to a set, to a capability and to the test.
 - **Proved on a real build:** with the notch's own commands taken out of its capability, the notch no longer opens; with them back it does.
 
+## D-047: Dates and time zones are `jiff`, behind `domain/civil.rs`; `chrono` is gone (2026-12-15, accepted)
+
+- **What:** the wall-clock types are `jiff::civil::{Date, DateTime, Time, Weekday}`. `domain/civil.rs` is the one place that knows how `jiff` spells them: building a date or time without panicking (`None` for 31 February), moving by whole days with saturation, `YYYY-MM-DD` and `HH:MM` in and out, UTC milliseconds, ISO week. `chrono` was removed from `Cargo.toml` and the `deny.toml` exception for RUSTSEC-2026-0543 with it; `cargo deny` is clean.
+- **Zones:** `SystemZone` reads the Mac's zone through `jiff`, resetting jiff's cached system zone each time so a change is noticed (as before). A time that happens twice or never is read from `jiff`'s ambiguity result; for a gap the code still steps forward minute by minute to the jump, so the behaviour of D-033 is unchanged.
+- **Proof it did not change behaviour:** the existing date-parser, recurrence, reminder, DST and journey tests pass as they were written. Two things the guards caught and fixed: `ISOWeekDate` equality includes the weekday (so "next friday" needs the year and week only, `civil::iso_week`), and the strict civil types turn an impossible date into `None` instead of a panic. New tests compare a real zone database (New York) with the hand-built DST test zone at every edge (gap, fold, the hours around them).
+- **Not changed:** stored text is still `YYYY-MM-DD` and `HH:MM`, instants are still UTC milliseconds, no migration of data.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

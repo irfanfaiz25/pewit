@@ -302,7 +302,7 @@ impl Services {
 
 #[cfg(test)]
 mod tests {
-    use chrono::Duration;
+    use crate::domain::civil::{days, minutes};
 
     use super::*;
     use crate::domain::model::NewSpace;
@@ -453,7 +453,7 @@ mod tests {
         let (services, clock, _temp) = docs_fixture();
         let work = space(&services, "Work");
         let doc = services.docs_create(new(&work, "Plan")).unwrap();
-        clock.advance(Duration::minutes(1));
+        clock.advance(minutes(1));
         let saved = services
             .docs_save(&doc.id, "# Plan\n\nstep one\n", &doc.content_hash)
             .unwrap();
@@ -608,11 +608,11 @@ mod tests {
             .join(format!("{}.md", doc.id));
         assert!(trashed.exists());
 
-        clock.advance(Duration::days(29));
+        clock.advance(days(29));
         assert_eq!(services.purge_deleted().unwrap(), 0);
         assert!(trashed.exists());
 
-        clock.advance(Duration::days(2));
+        clock.advance(days(2));
         assert_eq!(services.purge_deleted().unwrap(), 1);
         assert!(!trashed.exists());
         assert_eq!(
@@ -627,9 +627,9 @@ mod tests {
         let work = space(&services, "Work");
         let home = space(&services, "Home");
         let a = services.docs_create(new(&work, "a")).unwrap();
-        clock.advance(Duration::minutes(1));
+        clock.advance(minutes(1));
         services.docs_create(new(&home, "b")).unwrap();
-        clock.advance(Duration::minutes(1));
+        clock.advance(minutes(1));
         services
             .docs_save(&a.id, "changed", &a.content_hash)
             .unwrap();

@@ -22,9 +22,9 @@ mod todos;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use chrono::{NaiveDateTime, Timelike};
 use rusqlite::{Connection, Transaction, TransactionBehavior};
 
+use crate::domain::civil::{DateTime, format_date};
 use crate::domain::clock::Clock;
 use crate::domain::error::AppError;
 use crate::store::db;
@@ -46,20 +46,22 @@ impl IdGen for UuidV7 {
 /// Facts about "now" for one operation, so a single call sees one consistent moment.
 pub struct Moment {
     pub now_ms: i64,
-    pub local: NaiveDateTime,
+    pub local: DateTime,
 }
 
 impl Moment {
     /// `YYYY-MM-DD` of the user's today.
     pub fn today(&self) -> String {
-        self.local.format("%Y-%m-%d").to_string()
+        format_date(self.local.date())
     }
 
     /// The local time without seconds, for a stable preview.
-    pub fn local_minute(&self) -> NaiveDateTime {
+    pub fn local_minute(&self) -> DateTime {
         self.local
-            .with_second(0)
-            .and_then(|t| t.with_nanosecond(0))
+            .with()
+            .second(0)
+            .subsec_nanosecond(0)
+            .build()
             .unwrap_or(self.local)
     }
 }
@@ -147,8 +149,6 @@ impl Services {
 pub mod testing {
     use std::sync::atomic::{AtomicU32, Ordering};
 
-    use chrono::NaiveDate;
-
     use super::*;
     use crate::domain::clock::testing::FixedClock;
 
@@ -164,12 +164,9 @@ pub mod testing {
 
     /// Wednesday 16 December 2026, 10:00, an empty database, and the clock to move.
     pub fn fixture() -> (Services, Arc<FixedClock>) {
-        let clock = Arc::new(FixedClock::at(
-            NaiveDate::from_ymd_opt(2026, 12, 16)
-                .unwrap()
-                .and_hms_opt(10, 0, 0)
-                .unwrap(),
-        ));
+        let clock = Arc::new(FixedClock::at(DateTime::constant(
+            2026, 12, 16, 10, 0, 0, 0,
+        )));
         let conn = crate::store::db::open_in_memory().unwrap();
         // Todos and notes never touch this folder, so it is never created.
         let unused = std::env::temp_dir().join("pewit-docs-unused");
@@ -188,12 +185,9 @@ pub mod testing {
         Arc<FixedClock>,
         crate::store::docfiles::testing::TempDocs,
     ) {
-        let clock = Arc::new(FixedClock::at(
-            NaiveDate::from_ymd_opt(2026, 12, 16)
-                .unwrap()
-                .and_hms_opt(10, 0, 0)
-                .unwrap(),
-        ));
+        let clock = Arc::new(FixedClock::at(DateTime::constant(
+            2026, 12, 16, 10, 0, 0, 0,
+        )));
         let temp = crate::store::docfiles::testing::TempDocs::new();
         let conn = crate::store::db::open_in_memory().unwrap();
         let services = Services::new(

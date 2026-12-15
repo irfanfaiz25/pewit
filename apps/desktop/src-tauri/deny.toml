@@ -14,9 +14,6 @@ ignore = [
     # updated from here. Look again when Tauri moves to a newer `plist` (KI-040).
     { id = "RUSTSEC-2026-0194", reason = "quick-xml only reads Pewit's own plist files, never untrusted XML" },
     { id = "RUSTSEC-2026-0195", reason = "quick-xml only reads Pewit's own plist files, never untrusted XML" },
-    # `chrono` is unmaintained (no vulnerability). Pewit uses it for wall-clock dates; the
-    # replacement (jiff or time) is a decision for the author (KI-040).
-    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, with no known vulnerability; migration is tracked in KI-040" },
 ]
 
 [licenses]

@@ -343,8 +343,6 @@ mod tests {
     use std::path::PathBuf;
     use std::sync::Arc;
 
-    use chrono::NaiveDate;
-
     use super::*;
     use crate::domain::clock::testing::FixedClock;
     use crate::domain::model::{
@@ -369,12 +367,9 @@ mod tests {
     }
 
     fn side(prefix: &'static str) -> Side {
-        let clock = Arc::new(FixedClock::at(
-            NaiveDate::from_ymd_opt(2026, 12, 16)
-                .unwrap()
-                .and_hms_opt(10, 0, 0)
-                .unwrap(),
-        ));
+        let clock = Arc::new(FixedClock::at(crate::domain::civil::DateTime::constant(
+            2026, 12, 16, 10, 0, 0, 0,
+        )));
         let docs = TempDocs::new();
         let services = Services::new(
             crate::store::db::open_in_memory().unwrap(),

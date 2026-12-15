@@ -180,7 +180,7 @@ mod tests {
                 color: Some(SpaceColor::Sage),
             })
             .unwrap();
-        clock.advance(chrono::Duration::minutes(5));
+        clock.advance(crate::domain::civil::minutes(5));
 
         let renamed = services
             .spaces_update(

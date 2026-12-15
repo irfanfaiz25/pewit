@@ -11,7 +11,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use chrono::NaiveDate;
+use crate::domain::civil::Date;
 use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
 
@@ -106,7 +106,7 @@ fn snapshot(conn: &Connection, target: &Path) -> Result<(), BackupError> {
 pub fn create_daily(
     conn: &Connection,
     data_dir: &Path,
-    today: NaiveDate,
+    today: Date,
     force: bool,
 ) -> Result<bool, BackupError> {
     let dir = dir_of(data_dir, BackupKind::Daily);
@@ -256,8 +256,8 @@ mod tests {
         dir
     }
 
-    fn day(m: u32, d: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, m, d).unwrap()
+    fn day(m: u32, d: u32) -> Date {
+        crate::domain::civil::date(2026, m, d).unwrap()
     }
 
     /// A real database file in `dir` with one Space named `name`.
