@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Primitives, keyboard map and VoiceOver (same branch and PR #9)
+
+- Done: all of Phase 3 now goes in one PR (#9; #10 was folded into it). Primitives `Icon`, `IconButton`,
+  `SegmentedControl`, `Switch`, `KeyHint` replace copied markup in both panels, notes, todos, spaces and
+  settings. `useEscape` replaces the `role="presentation"` workaround in search and the Space menu.
+  Tabs follow the ARIA tabs pattern with tab panels; lists and the search landmark are named.
+  Keyboard map written in `docs/PRODUCT.md`. 146 UI tests.
+- Not verified: a real VoiceOver run (checklist in `docs/TESTING.md`).
+- Next: manual checks, then mark PR #9 ready.
+
 ## 2026-12-16: Todos: views, edit and reorder (branch `feat/todos-edit-reorder-views`)
 
 - Done: views Open, Today, Upcoming and Done (the backend answers Today and Upcoming); inline editor

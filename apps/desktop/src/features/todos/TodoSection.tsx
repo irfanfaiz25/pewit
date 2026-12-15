@@ -85,7 +85,11 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
         <TodoViews view={workspace.view} counts={counts} onChange={workspace.selectView} />
       </div>
 
-      <ul ref={list} className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto">
+      <ul
+        ref={list}
+        aria-label={t('todos.title')}
+        className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto"
+      >
         {todos.length === 0 && !workspace.loading ? (
           <li className="text-ink-2 px-1 py-3 text-[14px]">{t(`todos.empty.${workspace.view}`)}</li>
         ) : (

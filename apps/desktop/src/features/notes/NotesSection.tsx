@@ -37,7 +37,10 @@ export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
         </div>,
       )}
 
-      <ul className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto">
+      <ul
+        aria-label={t('notes.title')}
+        className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto"
+      >
         {notes.length === 0 && !state.loading ? (
           <li className="text-ink-2 px-1 py-3 text-[14px]">{t('notes.empty')}</li>
         ) : (

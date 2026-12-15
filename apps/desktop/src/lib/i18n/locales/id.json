@@ -30,7 +30,8 @@
     "tabs": {
       "todos": "Todo",
       "notes": "Catatan",
-      "docs": "Dokumen"
+      "docs": "Dokumen",
+      "label": "Bagian"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",

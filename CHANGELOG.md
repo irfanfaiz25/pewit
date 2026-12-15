@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Keyboard and VoiceOver pass: section tabs follow the WAI-ARIA tabs pattern (arrow keys, Home, End),
+  tab panels, a search landmark, named todo and note lists, and a spoken position after a move.
 - Todos can be edited in place (title, notes, due date and time), reordered with Alt+Up and Alt+Down or by
   dragging, and shown as Open, Today, Upcoming or Done.
 - Menu bar icon with a menu (show or hide the panel, open the Pewit window, quit), a configurable

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessageKey, type DataApi, type SearchHit, type Space } from '@/lib/ipc/data';
 import { SpacePill } from '@/features/spaces/SpacePill';
+import { useEscape } from '@/lib/useEscape';
 import { useSearch } from './useSearch';
 
 interface SearchViewProps {
@@ -16,6 +17,8 @@ export function SearchView({ api, spaces, onOpen, onClose }: SearchViewProps) {
   const { t } = useTranslation();
   const search = useSearch(api);
   const input = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useEscape(root, onClose);
 
   useEffect(() => {
     input.current?.focus();
@@ -23,14 +26,10 @@ export function SearchView({ api, spaces, onOpen, onClose }: SearchViewProps) {
 
   return (
     <div
-      role="presentation"
+      ref={root}
+      role="search"
+      aria-label={t('search.label')}
       className="flex min-h-0 flex-1 flex-col"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.stopPropagation();
-          onClose();
-        }
-      }}
     >
       <div className="bg-raised border-line flex h-11 shrink-0 items-center gap-2 rounded-lg border px-4">
         <input

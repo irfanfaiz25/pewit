@@ -30,7 +30,8 @@
     "tabs": {
       "todos": "Todos",
       "notes": "Notes",
-      "docs": "Docs"
+      "docs": "Docs",
+      "label": "Sections"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",

@@ -7,7 +7,7 @@ import { useNotes } from '@/features/notes/useNotes';
 import { SearchView } from '@/features/search/SearchView';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
-import { PanelTabs, type PanelTab } from '@/features/spaces/PanelTabs';
+import { PanelTabs, tabId, tabPanelId, type PanelTab } from '@/features/spaces/PanelTabs';
 import { TodoSection } from '@/features/todos/TodoSection';
 import { useLocalNow } from '@/features/todos/useLocalNow';
 import { useWorkspace } from '@/features/todos/useWorkspace';
@@ -95,11 +95,18 @@ export function StickyPanel() {
             />
           ) : (
             <>
-              {tab === 'notes' ? (
-                <NotesSection state={notes} />
-              ) : (
-                <TodoSection workspace={workspace} api={tauriDataApi} now={now} />
-              )}
+              <div
+                role="tabpanel"
+                id={tabPanelId(tab)}
+                aria-labelledby={tabId(tab)}
+                className="flex min-h-0 flex-1 flex-col"
+              >
+                {tab === 'notes' ? (
+                  <NotesSection state={notes} />
+                ) : (
+                  <TodoSection workspace={workspace} api={tauriDataApi} now={now} />
+                )}
+              </div>
             </>
           )}
         </div>

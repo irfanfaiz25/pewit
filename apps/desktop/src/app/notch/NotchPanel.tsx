@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
 import { NotesSection } from '@/features/notes/NotesSection';
 import { useNotes } from '@/features/notes/useNotes';
-import { PanelTabs, type PanelTab } from '@/features/spaces/PanelTabs';
+import { PanelTabs, tabId, tabPanelId, type PanelTab } from '@/features/spaces/PanelTabs';
 import { SearchView } from '@/features/search/SearchView';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
@@ -279,16 +279,23 @@ export function NotchPanel() {
               />
             ) : (
               <>
-                {tab === 'notes' ? (
-                  <NotesSection state={notes} reveal={revealWhen(expanded)} />
-                ) : (
-                  <TodoSection
-                    workspace={workspace}
-                    api={tauriDataApi}
-                    now={now}
-                    reveal={revealWhen(expanded)}
-                  />
-                )}
+                <div
+                  role="tabpanel"
+                  id={tabPanelId(tab)}
+                  aria-labelledby={tabId(tab)}
+                  className="flex min-h-0 flex-1 flex-col"
+                >
+                  {tab === 'notes' ? (
+                    <NotesSection state={notes} reveal={revealWhen(expanded)} />
+                  ) : (
+                    <TodoSection
+                      workspace={workspace}
+                      api={tauriDataApi}
+                      now={now}
+                      reveal={revealWhen(expanded)}
+                    />
+                  )}
+                </div>
                 {import.meta.env.DEV && (
                   <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
                     {notch.lastResizeMs === null

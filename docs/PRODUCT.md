@@ -79,6 +79,22 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general, shortcuts, appearance (system/light/dark for sticky), docs folder,
   backups, language (EN/ID), about.
 
+## Keyboard map (Phase 3)
+
+| Keys                   | Where               | Does                                                            |
+| ---------------------- | ------------------- | --------------------------------------------------------------- |
+| Control+Option+Space   | Anywhere (settable) | Open or close the panel                                         |
+| Esc                    | Panel               | Close search, the Space menu or an editor first, then the panel |
+| Cmd+1 to Cmd+9         | Panel               | Switch to the Space in that place                               |
+| Left, Right, Home, End | Section tabs        | Move between Todos and Notes and select                         |
+| Enter                  | Quick add, title    | Add the todo, or save the edit                                  |
+| Cmd+Enter              | Note or todo editor | Save                                                            |
+| Alt+Up, Alt+Down       | A todo title        | Move the todo up or down (Open list only)                       |
+| Tab, Shift+Tab         | Everywhere          | Move through controls in reading order                          |
+
+Every pointer action has a keyboard path. Icon-only buttons have an accessible name and a tooltip;
+lists are named; a todo move is announced ("Moved X to 2 of 5").
+
 ## Non-goals for v1.0
 
 AI features, MCP server, context auto-detection (git/app), context-based reminders, share links,

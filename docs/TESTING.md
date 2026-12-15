@@ -107,6 +107,17 @@ Automated: Vitest covers the views, the editor, the reorder helpers and the keyb
 - [ ] A change in one panel shows in the other; the order survives a restart.
 - [ ] Todos cannot be reordered in Today, Upcoming and Done, nor can done todos.
 
+## Keyboard and VoiceOver checklist
+
+Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):
+
+- [ ] The sections read as a tab group; Left and Right switch between Todos and Notes; the panel is announced.
+- [ ] Every icon-only button is read with its name (search, scan, pin, close, delete).
+- [ ] Search opens as a search region; Esc closes search first, then the panel.
+- [ ] A todo move with Alt+Up or Alt+Down is read aloud with its new position.
+- [ ] Everything in the Pewit window and both panels can be done without the mouse.
+- [ ] With Reduce Motion on, nothing slides or tilts.
+
 ## Data core and todos checklist
 
 Automated: `cargo test` covers the domain (dates EN and ID, ordering, validation), every repository

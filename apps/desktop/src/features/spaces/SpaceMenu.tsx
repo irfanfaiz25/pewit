@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { errorMessageKey, type DataApi, type Space, type SpaceColor } from '@/lib/ipc/data';
+import { useEscape } from '@/lib/useEscape';
 import type { Workspace } from '@/features/todos/useWorkspace';
 import { SpacePill } from './SpacePill';
 import { useSpaceActions } from './useSpaceActions';
@@ -66,12 +67,7 @@ export function SpaceMenu({ workspace, api, focusable = true }: SpaceMenuProps) 
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open]);
 
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && open) {
-      event.stopPropagation();
-      close();
-    }
-  };
+  useEscape(root, close, open);
 
   const create = async () => {
     const name = newName.trim();
@@ -84,7 +80,7 @@ export function SpaceMenu({ workspace, api, focusable = true }: SpaceMenuProps) 
   };
 
   return (
-    <div ref={root} role="presentation" className="relative" onKeyDown={onKeyDown}>
+    <div ref={root} className="relative">
       <SpacePill
         space={activeSpace}
         expanded={open}
