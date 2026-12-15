@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Step 8.3 closed
+
+- Done: shortcut to panel measured by the author after the panel grew: 15 / 18 / 26 ms (budget 100 ms). DMG built: 3.1 MB. `PERFORMANCE.md` has every number of the budget.
+- Open: the DMG is unsigned; signing and notarization are Phase 9.
+
 ## 2026-12-15: Per-window command permissions (KI-041, D-046)
 
 - Done: `build.rs` registers the 87 commands; permission sets in `permissions/`; one capability per window kind (`default.json` is gone, `main` and `notch` are new). `permissions.test.ts` pins what each window may call; `security.test.ts` updated.
