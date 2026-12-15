@@ -4,6 +4,7 @@ pub mod archive;
 pub mod backups;
 pub mod clock;
 pub mod dates;
+pub mod docmove;
 pub mod docpath;
 pub mod error;
 pub mod model;

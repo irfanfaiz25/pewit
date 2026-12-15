@@ -4,6 +4,7 @@ pub mod archive;
 pub mod backup;
 pub mod db;
 pub mod docfiles;
+pub mod docmove;
 pub mod docs;
 pub mod notes;
 pub mod prefs;
