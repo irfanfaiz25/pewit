@@ -1,0 +1,69 @@
+import { renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/lib/i18n';
+import type { Appearance, AppearanceApi } from '@/lib/ipc/appearance';
+import { applyAppearance, useAppearanceSync } from './useAppearance';
+
+function makeApi(initial: Appearance) {
+  let push: (appearance: Appearance) => void = () => {};
+  const stop = vi.fn();
+  const api: AppearanceApi = {
+    get: vi.fn(() => Promise.resolve(initial)),
+    set: vi.fn((next) => Promise.resolve(next)),
+    onChanged: vi.fn((callback) => {
+      push = callback;
+      return Promise.resolve(stop);
+    }),
+  };
+  return { api, stop, push: (next: Appearance) => push(next) };
+}
+
+describe('appearance in every window', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-theme');
+    vi.restoreAllMocks();
+  });
+
+  it('forces a theme and a language, and "system" and "auto" follow the Mac', async () => {
+    applyAppearance({ theme: 'ink', language: 'id' });
+    expect(document.documentElement).toHaveAttribute('data-theme', 'ink');
+    await waitFor(() => expect(i18n.language).toBe('id'));
+
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
+    applyAppearance({ theme: 'system', language: 'auto' });
+    expect(document.documentElement).not.toHaveAttribute('data-theme');
+    await waitFor(() => expect(i18n.language).toBe('en'));
+
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('id-ID');
+    applyAppearance({ theme: 'paper', language: 'auto' });
+    await waitFor(() => expect(i18n.language).toBe('id'));
+  });
+
+  it('applies the saved look at start, follows a change from another window, and stops listening', async () => {
+    const { api, stop, push } = makeApi({ theme: 'paper', language: 'en' });
+    const { unmount } = renderHook(() => useAppearanceSync(api));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'paper'));
+
+    push({ theme: 'ink', language: 'id' });
+    expect(document.documentElement).toHaveAttribute('data-theme', 'ink');
+    await waitFor(() => expect(i18n.language).toBe('id'));
+
+    unmount();
+    await waitFor(() => expect(stop).toHaveBeenCalled());
+  });
+
+  it('keeps the look of the Mac when the saved one cannot be read', async () => {
+    const api: AppearanceApi = {
+      get: vi.fn(() => Promise.reject(new Error('x'))),
+      set: vi.fn(),
+      onChanged: vi.fn(() => Promise.resolve(() => {})),
+    };
+    renderHook(() => useAppearanceSync(api));
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    expect(document.documentElement).not.toHaveAttribute('data-theme');
+  });
+});

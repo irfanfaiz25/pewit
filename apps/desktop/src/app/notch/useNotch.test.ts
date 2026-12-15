@@ -15,6 +15,7 @@ function fakeApi() {
   const calls: string[] = [];
   let pointer: (inside: boolean) => void = () => {};
   let toggle: () => void = () => {};
+  let relayout: (next: NotchLayout) => void = () => {};
   const api: NotchApi = {
     layout: () => Promise.resolve(layout),
     setState: (state) => {
@@ -23,6 +24,10 @@ function fakeApi() {
     },
     onPointer: (callback) => {
       pointer = callback;
+      return Promise.resolve(() => {});
+    },
+    onLayoutChanged: (callback) => {
+      relayout = callback;
       return Promise.resolve(() => {});
     },
     onToggle: (callback) => {
@@ -36,6 +41,7 @@ function fakeApi() {
     calls,
     pointer: (inside: boolean) => pointer(inside),
     toggle: () => toggle(),
+    relayout: (next: NotchLayout) => relayout(next),
   };
 }
 
@@ -43,10 +49,10 @@ function fakeApi() {
 const paint = () => vi.advanceTimersByTimeAsync(40);
 
 async function setup() {
-  const { api, calls, pointer, toggle } = fakeApi();
+  const { api, calls, pointer, toggle, relayout } = fakeApi();
   const hook = renderHook(() => useNotch(api));
   await act(async () => {});
-  return { ...hook, calls, pointer, toggle };
+  return { ...hook, calls, pointer, toggle, relayout };
 }
 
 describe('useNotch', () => {
@@ -57,6 +63,26 @@ describe('useNotch', () => {
     const { result } = await setup();
     expect(result.current.layout).toEqual(layout);
     expect(result.current.visual).toBe('collapsed');
+  });
+
+  it('takes a new layout when the displays change and puts the window in its current state there', async () => {
+    const { result, calls, relayout } = await setup();
+    const moved: NotchLayout = {
+      ...layout,
+      collapsed: { x: 1000, y: 0, width: 221, height: 38 },
+    };
+    await act(async () => relayout(moved));
+    expect(result.current.layout).toEqual(moved);
+    expect(calls).toEqual(['collapsed']);
+
+    // Open: a later change keeps the panel open, at the new place.
+    await act(async () => result.current.expand());
+    await act(async () => {
+      await paint();
+    });
+    calls.length = 0;
+    await act(async () => relayout({ ...moved, expanded: { ...moved.expanded, x: 900 } }));
+    expect(calls).toEqual(['expanded']);
   });
 
   it('grows the native window before showing the peek strip', async () => {

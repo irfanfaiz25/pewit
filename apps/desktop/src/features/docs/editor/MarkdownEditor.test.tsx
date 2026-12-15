@@ -235,4 +235,42 @@ describe('MarkdownEditor', () => {
       expect(rules()).toMatch(/\.cm-md-table-grid td[^{]*\{[^}]*word-break:\s*normal/);
     });
   });
+
+  const open = (initialText: string) => {
+    render(
+      <MarkdownEditor
+        initialText={initialText}
+        onChange={() => {}}
+        label="Document text"
+        taskLabel="Mark task"
+        linkHint="Cmd+click"
+        onOpenLink={() => {}}
+      />,
+    );
+    const view = EditorView.findFromDOM(screen.getByRole('textbox', { name: 'Document text' }));
+    if (!view) throw new Error('no editor');
+    return view;
+  };
+
+  it('draws its own cursor, so it can always be seen', () => {
+    open('# Title\n\n');
+    expect(document.querySelector('.cm-cursorLayer')).not.toBeNull();
+  });
+
+  it('starts writing under the title of a new doc, and at the top of any other', () => {
+    const fresh = open('# Plan\n\n');
+    expect(fresh.state.selection.main.head).toBe(fresh.state.doc.length);
+    document.body.innerHTML = '';
+    const existing = open('# Plan\n\nsome text already\n');
+    expect(existing.state.selection.main.head).toBe(0);
+    document.body.innerHTML = '';
+    const windows = open('# Plan\r\n\r\n');
+    // A Windows line break is one position, not two: the cursor is at the end, not outside.
+    expect(windows.state.selection.main.head).toBe(windows.state.doc.length);
+  });
+
+  it('has the focus when it opens', () => {
+    const view = open('text');
+    expect(view.hasFocus).toBe(true);
+  });
 });

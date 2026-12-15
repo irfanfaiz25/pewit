@@ -1,6 +1,6 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { EditorState } from '@codemirror/state';
-import { EditorView, keymap } from '@codemirror/view';
+import { EditorView, drawSelection, keymap } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 import { editorTheme } from './editorTheme';
 import { linkOpener } from './links';
@@ -59,6 +59,9 @@ export function MarkdownEditor({
           // A file with Windows (or old Mac) line breaks keeps them when it is saved.
           ...lineSeparator(initialText),
           history(),
+          // Draws the cursor itself, so it is always seen (the system one can be hidden by the
+          // hidden markup of a heading, or while the window is not yet the active one).
+          drawSelection(),
           // Cmd+Enter ticks a task; on any other line it falls through to the default.
           keymap.of([{ key: 'Mod-Enter', run: toggleTask }, ...defaultKeymap, ...historyKeymap]),
           markdownSupport(),
@@ -75,8 +78,25 @@ export function MarkdownEditor({
         ],
       }),
     });
+    // A new doc ends with an empty line under its title: start writing there. Any other doc opens
+    // at its start. (A position counts a line break as one, whatever the file uses.)
+    if (/(\r?\n){2}$/.test(initialText)) {
+      view.dispatch({ selection: { anchor: view.state.doc.length } });
+    }
     view.focus();
-    return () => view.destroy();
+    // The window may only become the active one a moment after the editor was made.
+    // Only when nothing else has it: the title field, for one, must keep a focus the user gave it.
+    const refocus = () => {
+      const active = document.activeElement;
+      if (!view.hasFocus && (active === null || active === document.body)) view.focus();
+    };
+    const frame = requestAnimationFrame(refocus);
+    window.addEventListener('focus', refocus);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('focus', refocus);
+      view.destroy();
+    };
     // The editor is created once per mount; text and label changes would need a new editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

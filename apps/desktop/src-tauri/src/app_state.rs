@@ -90,7 +90,10 @@ pub fn data_dir(app: &AppHandle) -> Result<PathBuf, tauri::Error> {
 /// Where the markdown docs live, in plain view of the user: `~/Documents/Pewit`. Debug builds with
 /// `PEWIT_DATA_DIR` keep them inside that folder, so tests never touch real documents. The folder
 /// is only created when the first doc is, so macOS asks for access to Documents at that moment.
-pub fn docs_root(data_dir: &Path) -> PathBuf {
+pub fn docs_root(data_dir: &Path, chosen: Option<&str>) -> PathBuf {
+    if let Some(folder) = chosen {
+        return PathBuf::from(folder);
+    }
     if cfg!(debug_assertions) && std::env::var_os("PEWIT_DATA_DIR").is_some() {
         return data_dir.join("Docs");
     }

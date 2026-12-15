@@ -404,6 +404,34 @@ change it often.
   imported todos among the existing ones by their saved positions.
 - Needed `NSOpenPanel` (a feature of the `objc2-app-kit` crate that is already a dependency).
 
+## D-040: Settings in tabs; look and language saved for every window; the docs folder moves by copy, applied at the next start (2026-12-16, accepted)
+
+- Settings is five tabs (General, Shortcuts, Docs, Data, About) with the arrow keys, Home and End as in the WAI-ARIA tabs
+  pattern. Language (Mac, English, Indonesia) and look (System, Paper, Ink) are saved in the preferences and applied by
+  every window (notch, sticky, editor, reader, Settings) at start and when any window changes them; before this they were
+  forgotten at each launch and only touched the Settings window.
+- Moving the docs folder is: choose a folder (native dialog), a preview that copies nothing (counts, size, and the files
+  that exist there already), then copy, verify each file (size and hash), save the choice, and use it from the next start
+  (the docs index and watcher belong to the folder they started with, so no hot swap). The copy never overwrites: any file
+  already at the new place blocks the move; a failed copy removes what it made. The old folder is never touched or deleted.
+  A folder inside the current one (or containing it, or a link) is refused. "Use the default folder" goes back at the next
+  start without copying. The choice is read straight from the database before Pewit starts, as the docs are needed first.
+- About shows the version, whether it is a development build, and the two folders; it says Pewit makes no network calls.
+
+## D-041: First-run setup is three skippable steps; the notch follows the displays by looking every 2 seconds (2026-12-16, accepted)
+
+- A fresh install shows a setup in the Settings window instead of the tabs: which panels (Automatic is suggested, and the
+  notch choices only appear on a Mac with a notch), the shortcut, and the name of the first Space (the Spaces made for a
+  first run stay; it renames the first). Each step uses the calls Settings uses, so there is one way to change each thing.
+  It can be skipped at any step and then the defaults stay; either way it is marked done and never comes back. Preferences
+  stored before the setup existed count as done, so nobody who already uses Pewit sees it. A setup that cannot be looked up
+  is treated as done, so it can never stand in front of Settings. A panel choice applies at the next start, so the last
+  screen offers "Restart now" or "Later".
+- KI-008: instead of a notification observer (which would need a block-based AppKit API and another crate), a thread asks
+  the main thread every 2 seconds to read the displays; when the computed layout differs from the one in use it is stored
+  and sent to the notch page, which moves the window in its current state. Plugging a display in or out, a new resolution
+  and the lid are all just a different layout. Cost: a few screen reads every 2 seconds, only while the notch panel exists.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

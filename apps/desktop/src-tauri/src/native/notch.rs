@@ -165,6 +165,12 @@ fn fallback_rect(screen_x: f64, top: f64, screen_width: f64) -> Rect {
     }
 }
 
+/// How often the displays are looked at for a change (a display plugged in or out, a new
+/// resolution, the lid opened or closed). A look is a few reads of the screen list, so this is cheap.
+const DISPLAY_POLL: std::time::Duration = std::time::Duration::from_secs(2);
+/// Sent to the notch page when the layout changed; the payload is the new `NotchLayout`.
+const LAYOUT_EVENT: &str = "notch://layout";
+
 pub struct NotchLayoutState(Mutex<NotchLayout>);
 
 impl NotchLayoutState {
@@ -185,6 +191,53 @@ pub fn prepare(app: &AppHandle) -> Result<NotchLayout, Box<dyn std::error::Error
     let layout = layout_from(has_notch, notch);
     app.manage(NotchLayoutState(Mutex::new(layout)));
     Ok(layout)
+}
+
+/// Reads the displays again; when the layout is not the one in use, stores it and tells the page,
+/// which moves the panel. Main thread.
+fn refresh_layout(app: &AppHandle) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let (has_notch, notch) = detect(mtm);
+    let next = layout_from(has_notch, notch);
+    let Some(state) = app.try_state::<NotchLayoutState>() else {
+        return;
+    };
+    {
+        let mut current = state
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if *current == next {
+            return;
+        }
+        *current = next;
+    }
+    let _ = app.emit_to(PANEL_LABEL, LAYOUT_EVENT, next);
+}
+
+/// Keeps the notch layout in step with the displays (KI-008). Only worth running while the notch
+/// panel exists.
+pub fn watch_displays(app: &AppHandle) {
+    let app = app.clone();
+    let spawned = std::thread::Builder::new()
+        .name("pewit-displays".into())
+        .spawn(move || {
+            loop {
+                std::thread::sleep(DISPLAY_POLL);
+                let handle = app.clone();
+                if app
+                    .run_on_main_thread(move || refresh_layout(&handle))
+                    .is_err()
+                {
+                    return; // the app is closing
+                }
+            }
+        });
+    if let Err(error) = spawned {
+        eprintln!("could not watch the displays: {error}");
+    }
 }
 
 /// Creates the notch panel from the layout `prepare` returned.
@@ -303,6 +356,17 @@ mod tests {
             width: 221.0,
             height: 38.0,
         }
+    }
+
+    #[test]
+    fn a_different_notch_or_display_gives_a_different_layout() {
+        let moved = Rect {
+            x: 700.0,
+            ..notch()
+        };
+        assert_ne!(layout_from(true, notch()), layout_from(true, moved));
+        assert_ne!(layout_from(true, notch()), layout_from(false, notch()));
+        assert_eq!(layout_from(true, notch()), layout_from(true, notch()));
     }
 
     #[test]

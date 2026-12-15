@@ -121,6 +121,6 @@ describe('BackupsSection', () => {
     await i18n.changeLanguage('id');
     render(<Harness api={makeApi()} />);
     expect(await screen.findByRole('button', { name: 'Cadangkan sekarang' })).toBeInTheDocument();
-    expect(screen.getByText(/Cadangan harian/)).toBeInTheDocument();
+    expect(await screen.findByText(/Cadangan harian/)).toBeInTheDocument();
   });
 });

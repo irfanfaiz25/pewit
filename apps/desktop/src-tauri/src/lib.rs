@@ -63,11 +63,16 @@ fn open_data(
         Err(error) => eprintln!("a staged restore could not be applied: {error:?}"),
     }
     let connection = store::db::open(data_dir, now_ms)?;
+    // The docs folder the user chose in Settings (applied at this start), else the default one.
+    let docs_root = app_state::docs_root(
+        data_dir,
+        store::prefs::stored_docs_folder(&connection).as_deref(),
+    );
     let services = std::sync::Arc::new(services::Services::new(
         connection,
         clock.clone(),
         std::sync::Arc::new(services::UuidV7),
-        store::docfiles::DocFiles::new(app_state::docs_root(data_dir)),
+        store::docfiles::DocFiles::new(docs_root.clone()),
     ));
     // Housekeeping must never stop the app from starting.
     if let Err(error) = services.purge_deleted() {
@@ -85,7 +90,8 @@ fn open_data(
         clock,
         std::sync::Arc::new(native::notify::SystemNotifier::new(handle.clone())),
     ));
-    native::docs_watch::start(handle, app_state::docs_root(data_dir));
+    handle.manage(native::docs_folder::ActiveDocsRoot(docs_root.clone()));
+    native::docs_watch::start(handle, docs_root);
     Ok(services)
 }
 
@@ -100,6 +106,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(native::perf::Latency::default())
         .manage(native::archive::PendingImport::default())
+        .manage(native::docs_folder::PendingMove::default())
         .setup(|app| {
             let handle = app.handle();
             // The notch layout tells whether this Mac has a notch, which decides the panels.
@@ -114,6 +121,7 @@ pub fn run() {
             app.manage(state);
             if panels.notch {
                 native::notch::create(handle, layout)?;
+                native::notch::watch_displays(handle);
             }
             if panels.sticky {
                 native::sticky::create(handle)?;
@@ -194,6 +202,17 @@ pub fn run() {
             commands::reminders_delete,
             commands::reminders_restore,
             commands::search,
+            native::onboarding::onboarding_done,
+            native::onboarding::onboarding_finish,
+            native::about::app_about,
+            native::about::app_restart,
+            native::appearance::appearance_get,
+            native::appearance::appearance_set,
+            native::docs_folder::docs_folder_state,
+            native::docs_folder::docs_folder_preview,
+            native::docs_folder::docs_folder_apply,
+            native::docs_folder::docs_folder_reset,
+            native::docs_folder::docs_folder_cancel,
             native::archive::archive_export,
             native::archive::archive_import_preview,
             native::archive::archive_import_apply,

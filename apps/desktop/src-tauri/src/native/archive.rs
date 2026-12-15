@@ -63,7 +63,10 @@ fn ask_folder(export: bool) -> Option<PathBuf> {
 }
 
 /// Asks for a folder on the main thread (AppKit needs it) without blocking the async runtime.
-async fn choose_folder(app: &AppHandle, export: bool) -> Result<Option<PathBuf>, ArchiveError> {
+pub(super) async fn choose_folder(
+    app: &AppHandle,
+    export: bool,
+) -> Result<Option<PathBuf>, ArchiveError> {
     let (tx, rx) = mpsc::channel();
     app.run_on_main_thread(move || {
         let _ = tx.send(ask_folder(export));

@@ -187,6 +187,35 @@ By hand (try with `PEWIT_DATA_DIR` set to an empty folder for the "new Mac" case
 - [ ] Cancel in either dialog: nothing happens. Cancel the preview: Import must be startable again.
 - [ ] An imported doc whose name exists in that Space is left out, and the existing doc is untouched.
 
+## Settings, docs folder and about checklist (Phase 7, step 3)
+
+Automated: the tabs and their keys, the saved look and language (applied at start, following other windows), the docs folder
+preview (counts, conflicts, problems), copy that never overwrites and cleans up after a failure, links not followed,
+the About box, and the shortcut and capture settings in their new tab. By hand:
+
+- [ ] Settings -> General -> Ink: the Settings window, the notch and the sticky panel all turn dark; quit and start Pewit: still dark. System follows the Mac again.
+- [ ] Language -> Indonesia: every window switches; Mac follows the Mac's language.
+- [ ] Docs -> Move…: choose an empty folder (for example on another drive or in Dropbox): the preview shows the counts and size and nothing is copied yet. Copy and use: Pewit asks to restart; after Restart now the docs open from the new folder, new docs are made there, and the old folder is still there.
+- [ ] Choose a folder that has a file with the same name as one of your docs: the preview names it and the copy button stays off.
+- [ ] Choose the current folder, a folder inside it, and a folder that contains it: each is explained and refused.
+- [ ] Disconnect the drive of the docs folder and start Pewit: Docs says the folder cannot be found; nothing is lost; reconnect and restart.
+- [ ] Docs -> Use the default folder: after a restart the default `Documents/Pewit` is used again.
+- [ ] About shows the version and both folders; paths can be selected and copied.
+- [ ] Tabs: Tab goes to the chosen tab only; arrows, Home and End move; VoiceOver reads "tab, 2 of 5" and the panel's name.
+
+## First-run setup and display changes checklist (Phase 7, step 3b)
+
+Automated: the three steps (focus, back and forward, skip, restart offer, errors, EN + ID), the notch choices with and without
+a notch, saving through the Settings calls, the fresh-install and existing-install paths of the app, old preferences counting
+as done, and the notch page taking a new layout and moving to it in its current state. By hand:
+
+- [ ] Start Pewit with an empty `PEWIT_DATA_DIR`: the Settings window shows "Step 1 of 3", not the tabs. Choose Sticky on a notch Mac, Next, set a new shortcut, Next, rename the Space, Finish: "You are set", with a restart offer; after the restart the sticky panel shows and the Space has the new name; the setup does not come back.
+- [ ] Skip at step 2: Settings opens and the setup does not come back at the next start.
+- [ ] Quit in the middle of the setup: it shows again at the next start.
+- [ ] With your own data (preferences from before): no setup is shown.
+- [ ] Notch Mac, panel open: plug in an external display (and make it the main one, then back): the notch panel is still under the notch, in its open state, within about 2 seconds. Change the resolution of the built-in display: same. Close and open the lid with the external display: same.
+- [ ] `PEWIT_FORCE_NO_NOTCH=1`: the setup offers only Automatic and Sticky.
+
 ## Keyboard and VoiceOver checklist
 
 Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):

@@ -37,6 +37,26 @@ fn default_capture_shortcut() -> String {
     DEFAULT_CAPTURE_SHORTCUT.to_owned()
 }
 
+/// The look of every window: follow the Mac, or force Paper (light) or Ink (dark).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Theme {
+    #[default]
+    System,
+    Paper,
+    Ink,
+}
+
+/// The language of the app: the Mac's, or English or Indonesian.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LanguagePref {
+    #[default]
+    Auto,
+    En,
+    Id,
+}
+
 /// Remembered state of the sticky panel.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StickyPrefs {
@@ -73,6 +93,18 @@ pub struct Prefs {
     /// Copy what a capture read to the clipboard right away (KI-028: it can be turned off).
     #[serde(default = "default_true")]
     pub capture_auto_copy: bool,
+    #[serde(default)]
+    pub theme: Theme,
+    #[serde(default)]
+    pub language: LanguagePref,
+    /// Where the docs live when the user moved them; `None` is the default folder. It is read
+    /// before anything else starts, and a change applies at the next start (D-040).
+    #[serde(default)]
+    pub docs_folder: Option<String>,
+    /// The first-run setup was finished or skipped. A fresh install starts with `false`; stored
+    /// preferences that do not say are from before there was a setup, so it is done for them.
+    #[serde(default = "default_true")]
+    pub onboarded: bool,
 }
 
 impl Default for Prefs {
@@ -84,8 +116,21 @@ impl Default for Prefs {
             shortcut: default_shortcut(),
             capture_shortcut: default_capture_shortcut(),
             capture_auto_copy: true,
+            theme: Theme::default(),
+            language: LanguagePref::default(),
+            docs_folder: None,
+            onboarded: false,
         }
     }
+}
+
+/// The docs folder the user chose, read straight from the database (the docs are needed before the
+/// rest of the app is up).
+pub fn stored_docs_folder(conn: &rusqlite::Connection) -> Option<String> {
+    let text = crate::store::settings::get(conn, KEY).ok()??;
+    parse(&text)?
+        .docs_folder
+        .filter(|folder| !folder.trim().is_empty())
 }
 
 /// Reads stored JSON. `None` when it is broken or from a newer version, so nothing is guessed.
@@ -142,7 +187,10 @@ mod tests {
 
     #[test]
     fn a_capture_copies_automatically_with_its_own_shortcut_until_told_otherwise() {
-        let prefs = Prefs::default();
+        let prefs = Prefs {
+            onboarded: true,
+            ..Prefs::default()
+        };
         assert!(prefs.capture_auto_copy);
         assert_eq!(prefs.capture_shortcut, "Control+Alt+C");
         assert_ne!(prefs.capture_shortcut, prefs.shortcut);
@@ -153,6 +201,38 @@ mod tests {
         );
         let off = parse(r#"{"version": 1, "capture_auto_copy": false}"#).unwrap();
         assert!(!off.capture_auto_copy);
+    }
+
+    #[test]
+    fn the_look_and_the_docs_folder_default_to_the_mac_and_the_default_folder() {
+        let prefs = parse(r#"{"version": 1}"#).unwrap();
+        assert_eq!(prefs.theme, Theme::System);
+        assert_eq!(prefs.language, LanguagePref::Auto);
+        assert_eq!(prefs.docs_folder, None);
+        let set =
+            parse(r#"{"version": 1, "theme": "ink", "language": "id", "docs_folder": "/x/Notes"}"#)
+                .unwrap();
+        assert_eq!((set.theme, set.language), (Theme::Ink, LanguagePref::Id));
+        assert_eq!(set.docs_folder.as_deref(), Some("/x/Notes"));
+        assert_eq!(parse(&to_json(&set)), Some(set));
+    }
+
+    #[test]
+    fn the_docs_folder_is_read_from_the_database() {
+        let conn = crate::store::db::open_in_memory().unwrap();
+        assert_eq!(stored_docs_folder(&conn), None);
+        let prefs = Prefs {
+            docs_folder: Some("/x/Notes".into()),
+            ..Prefs::default()
+        };
+        crate::store::settings::set(&conn, KEY, &to_json(&prefs)).unwrap();
+        assert_eq!(stored_docs_folder(&conn).as_deref(), Some("/x/Notes"));
+        let blank = Prefs {
+            docs_folder: Some("  ".into()),
+            ..Prefs::default()
+        };
+        crate::store::settings::set(&conn, KEY, &to_json(&blank)).unwrap();
+        assert_eq!(stored_docs_folder(&conn), None);
     }
 
     #[test]
@@ -183,7 +263,18 @@ mod tests {
     #[test]
     fn missing_fields_fall_back_to_defaults() {
         let prefs = parse(r#"{"version": 1}"#).unwrap();
-        assert_eq!(prefs, Prefs::default());
+        // Preferences that were stored before the first-run setup existed count as done.
+        assert_eq!(
+            prefs,
+            Prefs {
+                onboarded: true,
+                ..Prefs::default()
+            }
+        );
+        assert!(
+            !Prefs::default().onboarded,
+            "a fresh install has the setup to do"
+        );
     }
 
     #[test]
