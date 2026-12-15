@@ -524,6 +524,13 @@ change it often.
 - **The bundle ID `app.pewit.desktop` and the name must not change** once the first signed build ships, so the name check below is done first.
 - **Name check, 2026-12-15 (not legal advice):** no Mac App Store app named Pewit (the store search only finds an unrelated game); `pewit.app` registered 2026-03-10 and `pewit.com` since 2000 (a domain marketplace); `pewit.dev`, `.io`, `.so` and `.sh` show no registration (confirm at a registrar); `getpewit.com`, `usepewit.com` and `pewitapp.com` are free. GitHub has an unrelated organization `pewit-tech` and a few empty repositories named pewit; the `pewit` crate on crates.io is a 2025 placeholder for a PipeWire library (Pewit does not publish crates). A formal trademark search (USPTO, EUIPO, Indonesia DJKI, class 9 and 42) is still to do before the App Store.
 
+## D-051: The logo is a lapwing; the artwork is kept with a script that builds every icon from it (2026-12-15, accepted)
+
+- **Choice:** of three options (a lapwing, a notch, a perched bird) the author chose the lapwing: a black and white bird with one clay-orange crest feather (the accent color) on a paper tile. It is the most recognizable of the three, it carries the name (D-008), and it reads at small sizes.
+- **How it is made:** the artwork was generated once (`apps/desktop/branding/lapwing-source.png`); `make_icons.py` cuts the bird out, puts it on a clean transparent macOS tile (824 px tile in a 1024 canvas, superellipse corners, soft shadow) and draws the menu bar icon as a black silhouette (a template image, so macOS tints it for light and dark bars). `tauri icon` makes the `.icns`, `.ico` and PNG sizes from the master. Running the script again gives byte-identical files.
+- **Brand, not code:** the artwork and the icons are not under the Apache-2.0 license (D-048, `TRADEMARKS.md`).
+- **Later:** a hand-drawn vector version would give crisper small sizes and a Dock/Finder 16 px variant; the file names stay the same.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
