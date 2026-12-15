@@ -4,6 +4,7 @@
 //! works in one transaction, takes the current time from the injected `Clock`, and returns the
 //! changed item, so the UI never has to guess what was saved.
 
+mod backup;
 mod docs;
 mod docs_sync;
 mod notes;

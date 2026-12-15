@@ -1,5 +1,6 @@
 //! Business rules that know nothing about AppKit, Tauri or the file system. Pure and unit tested.
 
+pub mod backups;
 pub mod clock;
 pub mod dates;
 pub mod docpath;
