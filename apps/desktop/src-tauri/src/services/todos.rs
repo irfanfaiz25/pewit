@@ -1,6 +1,7 @@
 //! Todos: create, edit, complete, delete and undo, reorder, views and counts, and quick add.
 
 use super::Services;
+use crate::domain::civil::{format_date, format_hm};
 use crate::domain::dates::parse_quick_add;
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{NewTodo, ParsedTodo, Todo, TodoCounts, TodoPatch, TodoQuery};
@@ -47,8 +48,8 @@ impl Services {
             let parsed = parse_quick_add(text, moment.local_minute());
             Ok(ParsedTodo {
                 title: parsed.title,
-                due_date: parsed.date.map(|date| date.format("%Y-%m-%d").to_string()),
-                due_time: parsed.time.map(|time| time.format("%H:%M").to_string()),
+                due_date: parsed.date.map(format_date),
+                due_time: parsed.time.map(format_hm),
             })
         })
     }
@@ -186,7 +187,7 @@ impl Services {
 
 #[cfg(test)]
 mod tests {
-    use chrono::Duration;
+    use crate::domain::civil::{days, hours, minutes};
 
     use super::*;
     use crate::domain::model::{NewSpace, TodoView};
@@ -307,7 +308,7 @@ mod tests {
         let todo = services
             .todos_create(due(&space, "old", "2026-12-17", Some("09:00")))
             .unwrap();
-        clock.advance(Duration::minutes(1));
+        clock.advance(minutes(1));
 
         let renamed = services
             .todos_update(
@@ -426,7 +427,7 @@ mod tests {
 
         let done = services.todos_set_done(&todo.id, true).unwrap();
         let completed_at = done.done_at.expect("completed");
-        clock.advance(Duration::hours(1));
+        clock.advance(hours(1));
         let again = services.todos_set_done(&todo.id, true).unwrap();
         assert_eq!(
             again.done_at,
@@ -539,7 +540,7 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
-        clock.advance(Duration::days(1));
+        clock.advance(days(1));
         assert_eq!(
             titles(&services.todos_list(&query(TodoView::Today, false)).unwrap()),
             ["tomorrow's"]
@@ -734,7 +735,7 @@ mod tests {
     #[test]
     fn quick_add_uses_the_local_clock_for_today() {
         let (services, clock, space) = with_space();
-        clock.advance(Duration::days(2));
+        clock.advance(days(2));
         let todo = services.todos_quick_add(&space, "report tomorrow").unwrap();
         assert_eq!(todo.due_date.as_deref(), Some("2026-12-19"));
     }
@@ -745,7 +746,7 @@ mod tests {
         let todo = services.todos_create(new(&space, "x")).unwrap();
         services.todos_delete(&todo.id).unwrap();
 
-        clock.advance(Duration::days(29));
+        clock.advance(days(29));
         assert_eq!(services.purge_deleted().unwrap(), 0);
         assert!(
             services.todos_restore(&todo.id).is_ok(),
@@ -753,7 +754,7 @@ mod tests {
         );
         services.todos_delete(&todo.id).unwrap();
 
-        clock.advance(Duration::days(31));
+        clock.advance(days(31));
         assert_eq!(services.purge_deleted().unwrap(), 1);
         assert_eq!(
             services.todos_restore(&todo.id),

@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: `chrono` replaced by `jiff` (D-047)
+
+- Done: `domain/civil.rs` over `jiff`'s civil types; zone, clock, date parser, recurrence, reminders, validation, backups and services moved over; `chrono` and its audit exception removed (`cargo deny` clean). 393 Rust tests pass (6 new, including real-zone DST checks against New York).
+- Found by the guard tests: ISO week equality, and impossible dates (now `None`).
+- Open: use it for a few days (reminders across a time zone change) during the beta.
+
 ## 2026-12-15: Step 8.3 closed
 
 - Done: shortcut to panel measured by the author after the panel grew: 15 / 18 / 26 ms (budget 100 ms). DMG built: 3.1 MB. `PERFORMANCE.md` has every number of the budget.

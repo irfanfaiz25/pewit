@@ -5,7 +5,7 @@
 //! - the folder itself: the copy taken before a migration (see `store::db`), the newest 5;
 //! - `restore/`: the database that a restore replaced, the newest 3.
 
-use chrono::NaiveDate;
+use super::civil::{Date, format_date, parse_date};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -45,8 +45,8 @@ pub struct BackupInfo {
     pub size_bytes: u64,
 }
 
-pub fn daily_name(date: NaiveDate) -> String {
-    format!("{DAILY_PREFIX}{}{SUFFIX}", date.format("%Y-%m-%d"))
+pub fn daily_name(date: Date) -> String {
+    format!("{DAILY_PREFIX}{}{SUFFIX}", format_date(date))
 }
 
 pub fn restore_name(now_ms: i64) -> String {
@@ -54,9 +54,9 @@ pub fn restore_name(now_ms: i64) -> String {
 }
 
 /// The day of a daily backup's name.
-fn daily_date(name: &str) -> Option<NaiveDate> {
+fn daily_date(name: &str) -> Option<Date> {
     let day = name.strip_prefix(DAILY_PREFIX)?.strip_suffix(SUFFIX)?;
-    NaiveDate::parse_from_str(day, "%Y-%m-%d").ok()
+    parse_date(day)
 }
 
 /// Whether a file name is one that Pewit makes for this kind.
@@ -98,14 +98,14 @@ pub fn parse_id(id: &str) -> Option<(BackupKind, &str)> {
 }
 
 /// True when no snapshot exists for `today` yet.
-pub fn daily_due(names: &[String], today: NaiveDate) -> bool {
+pub fn daily_due(names: &[String], today: Date) -> bool {
     !names.iter().any(|name| daily_date(name) == Some(today))
 }
 
 /// The daily snapshots to delete so that the newest `keep` remain (by the day in the name, not by
 /// the file time, which a copy or a restore of the folder can change).
 pub fn daily_to_prune(names: &[String], keep: usize) -> Vec<String> {
-    let mut days: Vec<(NaiveDate, &String)> = names
+    let mut days: Vec<(Date, &String)> = names
         .iter()
         .filter_map(|name| Some((daily_date(name)?, name)))
         .collect();
@@ -120,8 +120,8 @@ pub fn daily_to_prune(names: &[String], keep: usize) -> Vec<String> {
 mod tests {
     use super::*;
 
-    fn day(m: u32, d: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, m, d).unwrap()
+    fn day(m: u32, d: u32) -> Date {
+        crate::domain::civil::date(2026, m, d).unwrap()
     }
 
     #[test]

@@ -2,6 +2,7 @@
 
 pub mod archive;
 pub mod backups;
+pub mod civil;
 pub mod clock;
 pub mod dates;
 pub mod docmove;

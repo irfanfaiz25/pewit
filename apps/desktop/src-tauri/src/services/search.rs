@@ -161,7 +161,7 @@ mod tests {
 mod doc_tests {
     use std::fs;
 
-    use chrono::Duration;
+    use crate::domain::civil::days;
 
     use super::*;
     use crate::domain::model::{NewDoc, NewNote, NewSpace, SearchKind};
@@ -309,7 +309,7 @@ mod doc_tests {
             1,
             "a deleted doc stays in the index for now"
         );
-        clock.advance(Duration::days(31));
+        clock.advance(days(31));
         services.purge_deleted().unwrap();
         assert_eq!(indexed(&services), 0);
     }

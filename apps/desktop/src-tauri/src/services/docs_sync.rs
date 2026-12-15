@@ -240,7 +240,7 @@ impl Services {
 mod tests {
     use std::fs;
 
-    use chrono::Duration;
+    use crate::domain::civil::days;
 
     use super::*;
     use crate::domain::error::Entity;
@@ -563,7 +563,7 @@ mod tests {
             .unwrap();
         fs::remove_file(temp.files.root().join("Work/plan.md")).unwrap();
         services.docs_sync_all().unwrap();
-        clock.advance(Duration::days(31));
+        clock.advance(days(31));
         assert_eq!(services.purge_deleted().unwrap(), 1);
     }
 }

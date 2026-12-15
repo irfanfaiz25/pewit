@@ -161,7 +161,7 @@ more than the text in the ranking.
 ## Key dependencies (planned)
 
 Rust: `tauri` 2, `tauri-nspanel`, `tauri-specta`, `rusqlite` (bundled, FTS5), `uuid`,
-`chrono`/`time`, `notify`, `swift-rs`, `tauri-plugin-notification`,
+`jiff` (dates and time zones, behind `domain/civil.rs`), `notify`, `swift-rs`, `tauri-plugin-notification`,
 `tauri-plugin-global-shortcut`, `tauri-plugin-autostart`, `tauri-plugin-updater` (release only).
 TS: `react`, `zustand`, `@radix-ui/*`, `lucide-react`, `@codemirror/*`, `markdown-it`,
 `dompurify`, `i18next`, `tailwindcss` v4.

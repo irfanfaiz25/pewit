@@ -105,7 +105,7 @@ pub fn start(
 mod tests {
     use std::sync::Mutex;
 
-    use chrono::Duration as Span;
+    use crate::domain::civil::minutes;
 
     use super::*;
     use crate::domain::model::{NewReminder, RepeatKind};
@@ -190,7 +190,7 @@ mod tests {
         let wait = run_once(&services, clock.as_ref(), &recorder);
         assert_eq!(recorder.titles().last().map(String::as_str), Some("d"));
         assert_eq!(wait, ACTIVE_TICK, "ten minutes off is capped at one tick");
-        clock.advance(Span::minutes(10));
+        clock.advance(minutes(10));
         run_once(&services, clock.as_ref(), &recorder);
         assert_eq!(recorder.titles().last().map(String::as_str), Some("later"));
     }

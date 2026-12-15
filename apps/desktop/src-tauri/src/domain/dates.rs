@@ -15,31 +15,34 @@
 //! - A time without a date means today, or tomorrow when that time has already passed.
 //! - The last date phrase and the last time phrase in the line win; words that stay form the title.
 
-use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime, Weekday};
+use super::civil::{
+    self, Date, DateTime, Shift, Time, Weekday, days_from_monday, hours, iso_week, minutes,
+    parse_date, shifted,
+};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Parsed {
     pub title: String,
-    pub date: Option<NaiveDate>,
-    pub time: Option<NaiveTime>,
+    pub date: Option<Date>,
+    pub time: Option<Time>,
 }
 
 #[derive(Debug, Clone, Copy)]
 enum Piece {
-    Date(NaiveDate),
-    Time(NaiveTime),
-    Both(NaiveDate, NaiveTime),
+    Date(Date),
+    Time(Time),
+    Both(Date, Time),
 }
 
 impl Piece {
-    fn date(self) -> Option<NaiveDate> {
+    fn date(self) -> Option<Date> {
         match self {
             Self::Date(date) | Self::Both(date, _) => Some(date),
             Self::Time(_) => None,
         }
     }
 
-    fn time(self) -> Option<NaiveTime> {
+    fn time(self) -> Option<Time> {
         match self {
             Self::Time(time) | Self::Both(_, time) => Some(time),
             Self::Date(_) => None,
@@ -73,19 +76,19 @@ fn tokenize(input: &str) -> Vec<Token> {
         .collect()
 }
 
-fn hm(hour: u32, minute: u32) -> NaiveTime {
-    NaiveTime::from_hms_opt(hour, minute, 0).unwrap_or(NaiveTime::MIN)
+fn hm(hour: u32, minute: u32) -> Time {
+    civil::time(hour, minute, 0).unwrap_or(Time::midnight())
 }
 
 fn weekday_of(word: &str) -> Option<Weekday> {
     Some(match word {
-        "monday" | "senin" => Weekday::Mon,
-        "tuesday" | "selasa" => Weekday::Tue,
-        "wednesday" | "rabu" => Weekday::Wed,
-        "thursday" | "kamis" => Weekday::Thu,
-        "friday" | "jumat" | "jum'at" | "jumaat" => Weekday::Fri,
-        "saturday" | "sabtu" => Weekday::Sat,
-        "sunday" | "minggu" | "ahad" => Weekday::Sun,
+        "monday" | "senin" => Weekday::Monday,
+        "tuesday" | "selasa" => Weekday::Tuesday,
+        "wednesday" | "rabu" => Weekday::Wednesday,
+        "thursday" | "kamis" => Weekday::Thursday,
+        "friday" | "jumat" | "jum'at" | "jumaat" => Weekday::Friday,
+        "saturday" | "sabtu" => Weekday::Saturday,
+        "sunday" | "minggu" | "ahad" => Weekday::Sunday,
         _ => return None,
     })
 }
@@ -109,7 +112,7 @@ fn month_of(word: &str) -> Option<u32> {
 }
 
 /// Default clock time of a part of the day.
-fn period_time(word: &str) -> Option<NaiveTime> {
+fn period_time(word: &str) -> Option<Time> {
     Some(match word {
         "pagi" | "morning" => hm(9, 0),
         "siang" => hm(12, 0),
@@ -139,20 +142,20 @@ fn day_of_month(word: &str) -> Option<u32> {
 }
 
 /// Next time this day and month come around (this year, or next year when it has passed).
-fn next_occurrence(today: NaiveDate, month: u32, day: u32) -> Option<NaiveDate> {
-    let this_year = NaiveDate::from_ymd_opt(today.year(), month, day);
+fn next_occurrence(today: Date, month: u32, day: u32) -> Option<Date> {
+    let this_year = civil::date(i32::from(today.year()), month, day);
     match this_year {
         Some(date) if date >= today => Some(date),
-        _ => NaiveDate::from_ymd_opt(today.year() + 1, month, day),
+        _ => civil::date(i32::from(today.year()) + 1, month, day),
     }
 }
 
 /// The next day with this number: this month when it has not passed, otherwise a later month
 /// that has such a day (the 31st skips short months).
-fn next_day_of_month(today: NaiveDate, day: u32) -> Option<NaiveDate> {
+fn next_day_of_month(today: Date, day: u32) -> Option<Date> {
     (0..14).find_map(|ahead| {
-        let months = today.year() * 12 + i32::try_from(today.month0()).ok()? + ahead;
-        let date = NaiveDate::from_ymd_opt(
+        let months = i32::from(today.year()) * 12 + i32::from(today.month()) - 1 + ahead;
+        let date = civil::date(
             months.div_euclid(12),
             u32::try_from(months.rem_euclid(12)).ok()? + 1,
             day,
@@ -162,24 +165,22 @@ fn next_day_of_month(today: NaiveDate, day: u32) -> Option<NaiveDate> {
 }
 
 /// The next `weekday` strictly after `today`.
-fn upcoming(today: NaiveDate, weekday: Weekday) -> NaiveDate {
-    let ahead = (i64::from(weekday.num_days_from_monday())
-        - i64::from(today.weekday().num_days_from_monday()))
-    .rem_euclid(7);
-    today + Duration::days(if ahead == 0 { 7 } else { ahead })
+fn upcoming(today: Date, weekday: Weekday) -> Date {
+    let ahead = (days_from_monday(weekday) - days_from_monday(today.weekday())).rem_euclid(7);
+    today.plus_days(if ahead == 0 { 7 } else { ahead })
 }
 
 /// "next friday": the friday of next week when the plain one falls in this week.
-fn next_weekday(today: NaiveDate, weekday: Weekday) -> NaiveDate {
+fn next_weekday(today: Date, weekday: Weekday) -> Date {
     let plain = upcoming(today, weekday);
-    if plain.iso_week() == today.iso_week() {
-        plain + Duration::days(7)
+    if iso_week(plain) == iso_week(today) {
+        plain.plus_days(7)
     } else {
         plain
     }
 }
 
-fn clock(hour: u32, minute: u32) -> Option<NaiveTime> {
+fn clock(hour: u32, minute: u32) -> Option<Time> {
     (hour < 24 && minute < 60).then(|| hm(hour, minute))
 }
 
@@ -192,7 +193,7 @@ fn bare_hour(hour: u32) -> u32 {
     }
 }
 
-fn with_meridiem(hour: u32, minute: u32, pm: bool) -> Option<NaiveTime> {
+fn with_meridiem(hour: u32, minute: u32, pm: bool) -> Option<Time> {
     if !(1..=12).contains(&hour) {
         return None;
     }
@@ -217,7 +218,7 @@ fn hour_minute(word: &str, allow_dot: bool) -> Option<(u32, u32)> {
 }
 
 /// "9am", "9:30pm", "9.30pm" written as one word.
-fn glued_meridiem(word: &str) -> Option<NaiveTime> {
+fn glued_meridiem(word: &str) -> Option<Time> {
     let (rest, pm) = word
         .strip_suffix("pm")
         .map(|rest| (rest, true))
@@ -231,7 +232,7 @@ fn t(tokens: &[Token], index: usize) -> &str {
 }
 
 /// The relative phrases: "in 3 days", "3 hari lagi", "in 2 hours", "30 menit lagi".
-fn relative(tokens: &[Token], i: usize, now: NaiveDateTime) -> Option<(usize, Piece)> {
+fn relative(tokens: &[Token], i: usize, now: DateTime) -> Option<(usize, Piece)> {
     let (n, unit, len) = if t(tokens, i) == "in" {
         (number(t(tokens, i + 1))?, t(tokens, i + 2), 3)
     } else if t(tokens, i + 2) == "lagi" {
@@ -242,17 +243,17 @@ fn relative(tokens: &[Token], i: usize, now: NaiveDateTime) -> Option<(usize, Pi
     let n = i64::from(n);
     let today = now.date();
     let piece = match unit {
-        "day" | "days" | "hari" => Piece::Date(today + Duration::days(n)),
-        "week" | "weeks" | "minggu" | "pekan" => Piece::Date(today + Duration::days(7 * n)),
+        "day" | "days" | "hari" => Piece::Date(today.plus_days(n)),
+        "week" | "weeks" | "minggu" | "pekan" => Piece::Date(today.plus_days(7 * n)),
         "hour" | "hours" | "hr" | "hrs" | "jam" => {
-            let at = now + Duration::hours(n);
+            let at = shifted(now, hours(n));
             Piece::Both(
                 at.date(),
                 hm(at.time().hour_of_day(), at.time().minute_of_hour()),
             )
         }
         "minute" | "minutes" | "min" | "mins" | "menit" => {
-            let at = now + Duration::minutes(n);
+            let at = shifted(now, minutes(n));
             Piece::Both(
                 at.date(),
                 hm(at.time().hour_of_day(), at.time().minute_of_hour()),
@@ -268,25 +269,25 @@ trait ClockParts {
     fn minute_of_hour(&self) -> u32;
 }
 
-impl ClockParts for NaiveTime {
+impl ClockParts for Time {
     fn hour_of_day(&self) -> u32 {
-        chrono::Timelike::hour(self)
+        u32::try_from(self.hour()).unwrap_or(0)
     }
 
     fn minute_of_hour(&self) -> u32 {
-        chrono::Timelike::minute(self)
+        u32::try_from(self.minute()).unwrap_or(0)
     }
 }
 
 /// Phrases made of dates.
-fn date_phrase(tokens: &[Token], i: usize, today: NaiveDate) -> Option<(usize, Piece)> {
+fn date_phrase(tokens: &[Token], i: usize, today: Date) -> Option<(usize, Piece)> {
     let w0 = t(tokens, i);
     let w1 = t(tokens, i + 1);
     let w2 = t(tokens, i + 2);
 
     // Several words first, so the longest phrase wins.
     if (w0, w1, w2) == ("day", "after", "tomorrow") {
-        return Some((3, Piece::Date(today + Duration::days(2))));
+        return Some((3, Piece::Date(today.plus_days(2))));
     }
     if matches!((w0, w1), ("hari", "ini")) {
         return Some((2, Piece::Date(today)));
@@ -305,7 +306,7 @@ fn date_phrase(tokens: &[Token], i: usize, today: NaiveDate) -> Option<(usize, P
         return Some((2, Piece::Both(today, time)));
     }
     if matches!((w0, w1), ("next", "week") | ("minggu" | "pekan", "depan")) {
-        return Some((2, Piece::Date(upcoming(today, Weekday::Mon))));
+        return Some((2, Piece::Date(upcoming(today, Weekday::Monday))));
     }
     if w0 == "next"
         && let Some(weekday) = weekday_of(w1)
@@ -349,15 +350,15 @@ fn date_phrase(tokens: &[Token], i: usize, today: NaiveDate) -> Option<(usize, P
     match w0 {
         "today" => return Some((1, Piece::Date(today))),
         "tomorrow" | "tmr" | "tmrw" | "besok" => {
-            return Some((1, Piece::Date(today + Duration::days(1))));
+            return Some((1, Piece::Date(today.plus_days(1))));
         }
-        "lusa" => return Some((1, Piece::Date(today + Duration::days(2)))),
+        "lusa" => return Some((1, Piece::Date(today.plus_days(2)))),
         "tonight" => return Some((1, Piece::Both(today, hm(20, 0)))),
         _ => {}
     }
 
     // "2026-12-25" and "25/12" or "25/12/2026" (day first).
-    if let Ok(date) = NaiveDate::parse_from_str(w0, "%Y-%m-%d") {
+    if let Some(date) = parse_date(w0) {
         return Some((1, Piece::Date(date)));
     }
     if w0.contains('/') {
@@ -368,7 +369,7 @@ fn date_phrase(tokens: &[Token], i: usize, today: NaiveDate) -> Option<(usize, P
             if let [_, _, year] = parts.as_slice() {
                 let year = number(year)?;
                 let year = if year < 100 { 2000 + year } else { year };
-                let date = NaiveDate::from_ymd_opt(i32::try_from(year).ok()?, month, day)?;
+                let date = civil::date(i32::try_from(year).ok()?, month, day)?;
                 return Some((1, Piece::Date(date)));
             }
             return next_occurrence(today, month, day).map(|date| (1, Piece::Date(date)));
@@ -377,9 +378,9 @@ fn date_phrase(tokens: &[Token], i: usize, today: NaiveDate) -> Option<(usize, P
     None
 }
 
-fn month_day(today: NaiveDate, month: u32, day: u32, maybe_year: &str) -> Option<(usize, Piece)> {
+fn month_day(today: Date, month: u32, day: u32, maybe_year: &str) -> Option<(usize, Piece)> {
     if let Some(year) = number(maybe_year).filter(|year| (1900..=2100).contains(year)) {
-        let date = NaiveDate::from_ymd_opt(i32::try_from(year).ok()?, month, day)?;
+        let date = civil::date(i32::try_from(year).ok()?, month, day)?;
         return Some((3, Piece::Date(date)));
     }
     next_occurrence(today, month, day).map(|date| (2, Piece::Date(date)))
@@ -448,7 +449,7 @@ fn time_phrase(tokens: &[Token], i: usize) -> Option<(usize, Piece)> {
 }
 
 /// "jam 9 malam" is 21:00, "jam 3 sore" is 15:00, "jam 9 pagi" is 09:00; a bare "jam 5" is 17:00.
-fn indonesian_clock(hour: u32, minute: u32, period: Option<&str>) -> Option<NaiveTime> {
+fn indonesian_clock(hour: u32, minute: u32, period: Option<&str>) -> Option<Time> {
     if hour > 23 {
         return None;
     }
@@ -465,7 +466,7 @@ fn indonesian_clock(hour: u32, minute: u32, period: Option<&str>) -> Option<Naiv
     clock(hour, minute)
 }
 
-fn match_at(tokens: &[Token], i: usize, now: NaiveDateTime) -> Option<(usize, Piece)> {
+fn match_at(tokens: &[Token], i: usize, now: DateTime) -> Option<(usize, Piece)> {
     let candidates = [
         relative(tokens, i, now),
         date_phrase(tokens, i, now.date()),
@@ -499,7 +500,7 @@ fn clean_title(words: &[&str]) -> String {
 }
 
 /// Reads a quick-add line. `now` is the local current time.
-pub fn parse_quick_add(input: &str, now: NaiveDateTime) -> Parsed {
+pub fn parse_quick_add(input: &str, now: DateTime) -> Parsed {
     let original = input.split_whitespace().collect::<Vec<_>>().join(" ");
     let tokens = tokenize(input);
 
@@ -575,7 +576,7 @@ pub fn parse_quick_add(input: &str, now: NaiveDateTime) -> Parsed {
         date = Some(if time > now.time() {
             today
         } else {
-            today + Duration::days(1)
+            today.plus_days(1)
         });
     }
     Parsed { title, date, time }
@@ -586,28 +587,20 @@ mod tests {
     use super::*;
 
     /// Wednesday 16 December 2026, 10:00.
-    fn now() -> NaiveDateTime {
-        NaiveDate::from_ymd_opt(2026, 12, 16)
-            .unwrap()
-            .and_hms_opt(10, 0, 0)
-            .unwrap()
+    fn now() -> DateTime {
+        DateTime::constant(2026, 12, 16, 10, 0, 0, 0)
     }
 
-    fn day(y: i32, m: u32, d: u32) -> Option<NaiveDate> {
-        NaiveDate::from_ymd_opt(y, m, d)
+    fn day(y: i32, m: u32, d: u32) -> Option<Date> {
+        civil::date(y, m, d)
     }
 
-    fn at(h: u32, m: u32) -> Option<NaiveTime> {
-        NaiveTime::from_hms_opt(h, m, 0)
+    fn at(h: u32, m: u32) -> Option<Time> {
+        civil::time(h, m, 0)
     }
 
     /// (input, title, date, time)
-    type Case = (
-        &'static str,
-        &'static str,
-        Option<NaiveDate>,
-        Option<NaiveTime>,
-    );
+    type Case = (&'static str, &'static str, Option<Date>, Option<Time>);
 
     fn check(cases: &[Case]) {
         for (input, title, date, time) in cases {

@@ -2,6 +2,7 @@
 //! the next one is due, and which ones just fired).
 
 use super::Services;
+use crate::domain::civil::{format_date, format_hm};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{
     FiredReminder, NewReminder, Reminder, ReminderLine, ReminderPatch, ReminderState,
@@ -224,8 +225,8 @@ impl Services {
                 repeat_from_parts(reminder.repeat, reminder.repeat_days).unwrap_or(Repeat::None);
             match next_when(repeat, when, moment.local) {
                 Some(next) => {
-                    reminder.date = next.format("%Y-%m-%d").to_string();
-                    reminder.time = next.format("%H:%M").to_string();
+                    reminder.date = format_date(next.date());
+                    reminder.time = format_hm(next.time());
                     reminder.snoozed_until = None;
                     reminder.notified_at = None;
                     reminder.updated_at = moment.now_ms;
@@ -314,7 +315,7 @@ impl Services {
 
 #[cfg(test)]
 mod tests {
-    use chrono::Duration;
+    use crate::domain::civil::{days, hours, minutes};
 
     use super::*;
     use crate::domain::clock::testing::FixedClock;
@@ -541,7 +542,7 @@ mod tests {
         );
         assert!(services.reminders_fire_due().unwrap().is_empty());
 
-        clock.advance(Duration::minutes(30));
+        clock.advance(minutes(30));
         let fired = services.reminders_fire_due().unwrap();
         assert_eq!(fired.len(), 1);
         assert_eq!(fired[0].reminder.id, reminder.id);
@@ -573,7 +574,7 @@ mod tests {
         let first = services
             .reminders_create(standalone("first", "2026-12-16", "10:10"))
             .unwrap();
-        clock.advance(Duration::hours(3)); // the Mac slept
+        clock.advance(hours(3)); // the Mac slept
         let fired = services.reminders_fire_due().unwrap();
         assert_eq!(
             fired
@@ -600,7 +601,7 @@ mod tests {
             ("2026-12-17", "09:00")
         );
         assert_eq!(next.state, ReminderState::Scheduled);
-        clock.advance(Duration::days(1));
+        clock.advance(days(1));
         assert_eq!(
             services.reminders_fire_due().unwrap().len(),
             1,
@@ -636,7 +637,7 @@ mod tests {
         assert_eq!(snoozed.state, ReminderState::Scheduled);
         assert_eq!(snoozed.due_at, now + 600_000);
         assert!(services.reminders_fire_due().unwrap().is_empty());
-        clock.advance(Duration::minutes(10));
+        clock.advance(minutes(10));
         assert_eq!(services.reminders_fire_due().unwrap().len(), 1);
     }
 
@@ -785,7 +786,7 @@ mod tests {
                 Ok(())
             })
             .unwrap();
-        clock.advance(Duration::minutes(1));
+        clock.advance(minutes(1));
         let fired = services.reminders_fire_due().unwrap();
         assert_eq!(fired.len(), 1);
         assert_eq!(fired[0].reminder.id, good.id);
