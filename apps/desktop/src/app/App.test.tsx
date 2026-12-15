@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { App } from './App';
 
+/** What the first-run setup answers; a test sets it to false for a fresh install. */
+let onboardingDone = true;
+
 const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   if (command === 'shortcut_state') {
     return Promise.resolve({ shortcut: 'Control+Alt+Space', active: true });
@@ -12,6 +15,7 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     return Promise.resolve({ shortcut: 'Control+Alt+C', active: true });
   }
   if (command === 'capture_auto_copy_get') return Promise.resolve(true);
+  if (command === 'onboarding_done') return Promise.resolve(onboardingDone);
   if (command === 'login_state') return Promise.resolve({ enabled: false, available: true });
   if (command === 'appearance_get') {
     return Promise.resolve({ theme: 'system', language: 'auto' });
@@ -52,6 +56,7 @@ async function renderApp() {
 describe('App (settings window)', () => {
   beforeEach(async () => {
     invoke.mockClear();
+    onboardingDone = true;
     await i18n.changeLanguage('en');
   });
 
@@ -97,5 +102,23 @@ describe('App (settings window)', () => {
     await user.click(await screen.findByRole('button', { name: 'Indonesia' }));
     await i18n.changeLanguage('id');
     expect(screen.getByRole('tab', { name: 'Pintasan' })).toBeInTheDocument();
+  });
+
+  it('shows the first-run setup instead of Settings on a fresh install, and Settings after it', async () => {
+    onboardingDone = false;
+    const user = userEvent.setup();
+    await renderApp();
+    expect(await screen.findByText('Step 1 of 3')).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Skip setup' }));
+    expect(await screen.findByRole('tablist')).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith('onboarding_finish', undefined);
+  });
+
+  it('goes straight to Settings when the setup was done', async () => {
+    await renderApp();
+    expect(await screen.findByRole('tablist')).toBeInTheDocument();
+    expect(screen.queryByText('Step 1 of 3')).toBeNull();
   });
 });

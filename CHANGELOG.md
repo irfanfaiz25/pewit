@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- The notch panel now follows display changes: plugging a display in or out, changing the resolution and closing or
+  opening the lid no longer leave it in the wrong place (it used to be placed once at start).
 - Sticky panel in a narrow window: the header no longer overflows (the close and pin buttons were cut off). It folds
   with the room it has: below 460 px the tabs become one menu button, below 340 px search, scan and pin move into a
   "more" menu (the Space and the close button always stay); todo views become one menu, the due label goes under the
@@ -24,6 +26,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- First-run setup: a new install starts with three short steps (which panels, the shortcut, the name of the first
+  Space), each of which can be skipped.
 - Settings is organised in tabs (General, Shortcuts, Docs, Data, About). The look (System, Paper, Ink) and the language
   (Mac, English, Indonesia) are now remembered and applied in every window. The docs folder can be moved: Settings
   shows what would be copied first, never overwrites, keeps the old folder, and switches at the next start. There is an

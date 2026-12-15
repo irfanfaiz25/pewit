@@ -101,6 +101,10 @@ pub struct Prefs {
     /// before anything else starts, and a change applies at the next start (D-040).
     #[serde(default)]
     pub docs_folder: Option<String>,
+    /// The first-run setup was finished or skipped. A fresh install starts with `false`; stored
+    /// preferences that do not say are from before there was a setup, so it is done for them.
+    #[serde(default = "default_true")]
+    pub onboarded: bool,
 }
 
 impl Default for Prefs {
@@ -115,6 +119,7 @@ impl Default for Prefs {
             theme: Theme::default(),
             language: LanguagePref::default(),
             docs_folder: None,
+            onboarded: false,
         }
     }
 }
@@ -182,7 +187,10 @@ mod tests {
 
     #[test]
     fn a_capture_copies_automatically_with_its_own_shortcut_until_told_otherwise() {
-        let prefs = Prefs::default();
+        let prefs = Prefs {
+            onboarded: true,
+            ..Prefs::default()
+        };
         assert!(prefs.capture_auto_copy);
         assert_eq!(prefs.capture_shortcut, "Control+Alt+C");
         assert_ne!(prefs.capture_shortcut, prefs.shortcut);
@@ -255,7 +263,18 @@ mod tests {
     #[test]
     fn missing_fields_fall_back_to_defaults() {
         let prefs = parse(r#"{"version": 1}"#).unwrap();
-        assert_eq!(prefs, Prefs::default());
+        // Preferences that were stored before the first-run setup existed count as done.
+        assert_eq!(
+            prefs,
+            Prefs {
+                onboarded: true,
+                ..Prefs::default()
+            }
+        );
+        assert!(
+            !Prefs::default().onboarded,
+            "a fresh install has the setup to do"
+        );
     }
 
     #[test]

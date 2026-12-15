@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow';
+import { useOnboarding } from '@/features/onboarding/useOnboarding';
 import { AboutSection } from '@/features/settings/AboutSection';
 import { ArchiveSection } from '@/features/settings/ArchiveSection';
 import { BackupsSection } from '@/features/settings/BackupsSection';
@@ -16,18 +18,25 @@ import { tauriAboutApi } from '@/lib/ipc/about';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import { tauriArchiveApi } from '@/lib/ipc/archive';
 import { tauriBackupsApi } from '@/lib/ipc/backups';
+import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriDocsFolderApi } from '@/lib/ipc/docsFolder';
+import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
 
 /** The Settings window: its sections are tabs. */
 export function App() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<SettingsTab>('general');
+  const onboarding = useOnboarding(tauriOnboardingApi);
+  // Leaving the setup (finished or skipped) shows Settings, even before the saved state is read again.
+  const [leftSetup, setLeftSetup] = useState(false);
   const settings = useSettings(tauriSettingsApi);
   const appearance = useAppearanceSettings(tauriAppearanceApi);
   const docsFolder = useDocsFolder(tauriDocsFolderApi);
   const backups = useBackups(tauriBackupsApi);
   const archive = useArchive(tauriArchiveApi);
+
+  const settingUp = onboarding.done === false && !leftSetup;
 
   return (
     <main className="mx-auto flex h-full max-w-[640px] flex-col gap-6 px-8 py-10">
@@ -41,18 +50,27 @@ export function App() {
         <p className="text-ink-2 mt-1 text-[14px]">{t('app.tagline')}</p>
       </header>
 
-      <SettingsTabs active={tab} onChange={setTab}>
-        {tab === 'general' && <GeneralSection settings={settings} appearance={appearance} />}
-        {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
-        {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
-        {tab === 'data' && (
-          <>
-            <BackupsSection backups={backups} />
-            <ArchiveSection archive={archive} />
-          </>
-        )}
-        {tab === 'about' && <AboutSection api={tauriAboutApi} />}
-      </SettingsTabs>
+      {onboarding.done === null ? null : settingUp ? (
+        <OnboardingFlow
+          settings={settings}
+          onboarding={onboarding}
+          api={tauriDataApi}
+          onLeave={() => setLeftSetup(true)}
+        />
+      ) : (
+        <SettingsTabs active={tab} onChange={setTab}>
+          {tab === 'general' && <GeneralSection settings={settings} appearance={appearance} />}
+          {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
+          {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
+          {tab === 'data' && (
+            <>
+              <BackupsSection backups={backups} />
+              <ArchiveSection archive={archive} />
+            </>
+          )}
+          {tab === 'about' && <AboutSection api={tauriAboutApi} />}
+        </SettingsTabs>
+      )}
     </main>
   );
 }

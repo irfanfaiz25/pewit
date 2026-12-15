@@ -510,5 +510,42 @@
       "preview": "Reminder {{when}}: {{title}}",
       "needsTime": "Say when, for example: remind me tomorrow 9am"
     }
+  },
+  "onboarding": {
+    "step": "Step {{current}} of {{total}}",
+    "next": "Next",
+    "back": "Back",
+    "finish": "Finish",
+    "skip": "Skip setup",
+    "panels": {
+      "title": "Where should Pewit live?",
+      "hint": "You can change this later in Settings.",
+      "suggested": "Suggested",
+      "about": {
+        "auto": "The notch on a Mac with a notch, a small sticky note on any other Mac.",
+        "notch": "Always in the notch: hover to peek, click to open.",
+        "sticky": "A sticky note that floats on your desk, which you can move and resize.",
+        "both": "The notch and the sticky note at the same time."
+      }
+    },
+    "shortcut": {
+      "title": "Open it from anywhere",
+      "hint": "One shortcut opens and closes Pewit, whatever app you are in. Click it and press the keys you want.",
+      "capture": "To read text or a QR code from the screen, press {{shortcut}}. You can change that in Settings."
+    },
+    "space": {
+      "title": "Name your first Space",
+      "hint": "A Space keeps one part of your life or work together: its todos, notes and docs.",
+      "label": "Name",
+      "more": "There is a second Space already. Add more any time from the Space button at the top of the panel."
+    },
+    "ready": {
+      "title": "You are set",
+      "shortcut": "Press {{shortcut}} to open Pewit.",
+      "restart": "Your choice of panels shows the next time Pewit starts.",
+      "restartNow": "Restart now",
+      "later": "Later",
+      "start": "Start using Pewit"
+    }
   }
 }

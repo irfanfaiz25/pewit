@@ -203,6 +203,19 @@ the About box, and the shortcut and capture settings in their new tab. By hand:
 - [ ] About shows the version and both folders; paths can be selected and copied.
 - [ ] Tabs: Tab goes to the chosen tab only; arrows, Home and End move; VoiceOver reads "tab, 2 of 5" and the panel's name.
 
+## First-run setup and display changes checklist (Phase 7, step 3b)
+
+Automated: the three steps (focus, back and forward, skip, restart offer, errors, EN + ID), the notch choices with and without
+a notch, saving through the Settings calls, the fresh-install and existing-install paths of the app, old preferences counting
+as done, and the notch page taking a new layout and moving to it in its current state. By hand:
+
+- [ ] Start Pewit with an empty `PEWIT_DATA_DIR`: the Settings window shows "Step 1 of 3", not the tabs. Choose Sticky on a notch Mac, Next, set a new shortcut, Next, rename the Space, Finish: "You are set", with a restart offer; after the restart the sticky panel shows and the Space has the new name; the setup does not come back.
+- [ ] Skip at step 2: Settings opens and the setup does not come back at the next start.
+- [ ] Quit in the middle of the setup: it shows again at the next start.
+- [ ] With your own data (preferences from before): no setup is shown.
+- [ ] Notch Mac, panel open: plug in an external display (and make it the main one, then back): the notch panel is still under the notch, in its open state, within about 2 seconds. Change the resolution of the built-in display: same. Close and open the lid with the external display: same.
+- [ ] `PEWIT_FORCE_NO_NOTCH=1`: the setup offers only Automatic and Sticky.
+
 ## Keyboard and VoiceOver checklist
 
 Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):

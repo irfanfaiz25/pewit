@@ -202,6 +202,8 @@ pub fn run() {
             commands::reminders_delete,
             commands::reminders_restore,
             commands::search,
+            native::onboarding::onboarding_done,
+            native::onboarding::onboarding_finish,
             native::about::app_about,
             native::about::app_restart,
             native::appearance::appearance_get,

@@ -418,6 +418,20 @@ change it often.
   start without copying. The choice is read straight from the database before Pewit starts, as the docs are needed first.
 - About shows the version, whether it is a development build, and the two folders; it says Pewit makes no network calls.
 
+## D-041: First-run setup is three skippable steps; the notch follows the displays by looking every 2 seconds (2026-12-16, accepted)
+
+- A fresh install shows a setup in the Settings window instead of the tabs: which panels (Automatic is suggested, and the
+  notch choices only appear on a Mac with a notch), the shortcut, and the name of the first Space (the Spaces made for a
+  first run stay; it renames the first). Each step uses the calls Settings uses, so there is one way to change each thing.
+  It can be skipped at any step and then the defaults stay; either way it is marked done and never comes back. Preferences
+  stored before the setup existed count as done, so nobody who already uses Pewit sees it. A setup that cannot be looked up
+  is treated as done, so it can never stand in front of Settings. A panel choice applies at the next start, so the last
+  screen offers "Restart now" or "Later".
+- KI-008: instead of a notification observer (which would need a block-based AppKit API and another crate), a thread asks
+  the main thread every 2 seconds to read the displays; when the computed layout differs from the one in use it is stored
+  and sent to the notch page, which moves the window in its current state. Plugging a display in or out, a new resolution
+  and the lid are all just a different layout. Cost: a few screen reads every 2 seconds, only while the notch panel exists.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

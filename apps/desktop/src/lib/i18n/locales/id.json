@@ -510,5 +510,42 @@
       "preview": "Pengingat {{when}}: {{title}}",
       "needsTime": "Sebutkan kapan, misalnya: ingatkan besok jam 9"
     }
+  },
+  "onboarding": {
+    "step": "Langkah {{current}} dari {{total}}",
+    "next": "Lanjut",
+    "back": "Kembali",
+    "finish": "Selesai",
+    "skip": "Lewati pengaturan",
+    "panels": {
+      "title": "Di mana Pewit tinggal?",
+      "hint": "Bisa diubah nanti di Pengaturan.",
+      "suggested": "Disarankan",
+      "about": {
+        "auto": "Notch di Mac yang punya notch, catatan tempel kecil di Mac lain.",
+        "notch": "Selalu di notch: arahkan untuk mengintip, klik untuk membuka.",
+        "sticky": "Catatan tempel yang melayang di meja Anda, bisa dipindah dan diubah ukurannya.",
+        "both": "Notch dan catatan tempel sekaligus."
+      }
+    },
+    "shortcut": {
+      "title": "Buka dari mana saja",
+      "hint": "Satu pintasan membuka dan menutup Pewit, di aplikasi apa pun. Klik lalu tekan tombol yang Anda mau.",
+      "capture": "Untuk membaca teks atau kode QR dari layar, tekan {{shortcut}}. Bisa diubah di Pengaturan."
+    },
+    "space": {
+      "title": "Beri nama Space pertama Anda",
+      "hint": "Space menyatukan satu bagian hidup atau kerja Anda: todo, catatan, dan docs-nya.",
+      "label": "Nama",
+      "more": "Sudah ada Space kedua. Tambah lagi kapan saja dari tombol Space di atas panel."
+    },
+    "ready": {
+      "title": "Semua siap",
+      "shortcut": "Tekan {{shortcut}} untuk membuka Pewit.",
+      "restart": "Pilihan panel Anda terlihat saat Pewit dibuka berikutnya.",
+      "restartNow": "Buka ulang sekarang",
+      "later": "Nanti",
+      "start": "Mulai pakai Pewit"
+    }
   }
 }

@@ -163,9 +163,9 @@ translated message; tests added for each. **Status (2026-12-16):** met in code a
 - [x] Export all / import all (JSON + `.md`), with validation and a dry-run summary (D-039).
 - [x] Daily automatic backup, keep 7, restore from Settings (D-038).
 - [x] Settings windows (all sections in F9): General, Shortcuts, Docs, Data, About as tabs (D-040).
-- [ ] 3-step onboarding; mode auto-suggested based on notch presence.
+- [x] 3-step onboarding; mode auto-suggested based on notch presence (D-041).
 - [x] Docs folder setting (move the docs folder, with a dry run and no overwrite); about box with the version (D-040).
-- [ ] Notch geometry follows display changes, resolution changes and lid close/open (KI-008).
+- [x] Notch geometry follows display changes, resolution changes and lid close/open (KI-008, D-041).
 
 **Exit:** F8 and F9 criteria pass; export -> wipe -> import round-trip is lossless.
 
