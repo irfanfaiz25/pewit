@@ -3,12 +3,12 @@
 //! The icon is a template image (black with transparency), so macOS tints it for light and dark
 //! menu bars.
 
+use tauri::AppHandle;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
-use tauri::{AppHandle, Manager};
 
-use crate::native::shortcut;
+use crate::native::{main_window, shortcut};
 
 const ICON: &[u8] = include_bytes!("../../icons/tray.png");
 const TOGGLE: &str = "toggle";
@@ -57,19 +57,11 @@ fn build(app: &AppHandle, language: &str) -> tauri::Result<()> {
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id().as_ref() {
             TOGGLE => shortcut::toggle_panel(app),
-            OPEN => show_main_window(app),
+            OPEN => main_window::open(app),
             _ => {}
         })
         .build(app)?;
     Ok(())
-}
-
-fn show_main_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
 }
 
 #[cfg(test)]

@@ -27,6 +27,7 @@ function setup(size: PanelSize, pinned = false) {
     onSearch: vi.fn(),
     onScan: vi.fn(),
     onTogglePin: vi.fn(),
+    onSettings: vi.fn(),
     onHide: vi.fn(),
   };
   render(
@@ -51,6 +52,7 @@ describe('StickyHeader', () => {
         'Search',
         'Read text or QR from the screen',
         'Keep on top of other windows',
+        'Open Settings',
         'Hide (Esc)',
       ]) {
         expect(screen.getByRole('button', { name })).toBeInTheDocument();
@@ -78,7 +80,7 @@ describe('StickyHeader', () => {
 
   describe('narrow', () => {
     it('moves search, scan and pin into a more menu, and keeps the close button', async () => {
-      const { onSearch, onScan, onTogglePin, onHide } = setup('narrow');
+      const { onSearch, onScan, onTogglePin, onSettings, onHide } = setup('narrow');
       expect(screen.queryByRole('button', { name: 'Search' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Keep on top of other windows' })).toBeNull();
 
@@ -88,7 +90,12 @@ describe('StickyHeader', () => {
         within(menu)
           .getAllByRole('menuitem')
           .map((item) => item.textContent),
-      ).toEqual(['Search', 'Read text or QR from the screen', 'Keep on top of other windows']);
+      ).toEqual([
+        'Search',
+        'Read text or QR from the screen',
+        'Keep on top of other windows',
+        'Open Settings',
+      ]);
       await userEvent.click(within(menu).getByRole('menuitem', { name: 'Search' }));
       expect(onSearch).toHaveBeenCalledOnce();
 
@@ -100,6 +107,9 @@ describe('StickyHeader', () => {
       await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
       await userEvent.click(screen.getByRole('menuitem', { name: 'Keep on top of other windows' }));
       expect(onTogglePin).toHaveBeenCalledOnce();
+      await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Open Settings' }));
+      expect(onSettings).toHaveBeenCalledOnce();
 
       await userEvent.click(screen.getByRole('button', { name: 'Hide (Esc)' }));
       expect(onHide).toHaveBeenCalledOnce();
@@ -139,6 +149,7 @@ describe('StickyHeader', () => {
         onSearch={() => {}}
         onScan={() => {}}
         onTogglePin={() => {}}
+        onSettings={() => {}}
         onHide={() => {}}
       />,
     );

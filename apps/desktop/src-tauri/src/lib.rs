@@ -112,10 +112,10 @@ pub fn run() {
             #[cfg(debug_assertions)]
             native::export::selftest(handle);
             native::tray::create(handle, &native::locale::preferred_language());
-            // Launched from a shell, macOS can leave the app hidden; bring the main window up.
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.set_focus();
+            // The Pewit window only exists for the first-run setup and for Settings; it is opened
+            // from the menu bar icon after that.
+            if !app.state::<app_state::AppState>().prefs().onboarded {
+                native::main_window::open(handle);
             }
             Ok(())
         })
@@ -182,6 +182,7 @@ pub fn run() {
             commands::reminders_delete,
             commands::reminders_restore,
             commands::search,
+            native::main_window::settings_open,
             native::onboarding::onboarding_done,
             native::onboarding::onboarding_finish,
             native::about::app_about,
@@ -207,7 +208,22 @@ pub fn run() {
             native::capture::open_link,
             native::capture::open_screen_recording_settings
         ])
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
+
+    let result = result.map(|app| {
+        app.run(|handle, event| {
+            if matches!(event, tauri::RunEvent::Ready) {
+                // macOS ignores an activation made while the app is still finishing its launch, so
+                // it is asked a moment later.
+                let handle = handle.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                    let again = handle.clone();
+                    let _ = handle.run_on_main_thread(move || native::panels::reveal(&again));
+                });
+            }
+        });
+    });
 
     if let Err(error) = result {
         eprintln!("Pewit failed to start: {error}");

@@ -9,6 +9,7 @@ import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { formatTime, nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
+import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { useNotch } from './useNotch';
 
@@ -248,6 +249,13 @@ export function NotchPanel() {
                   tabIndex={expanded ? 0 : -1}
                   label={t('capture.scan')}
                   onClick={() => void scan()}
+                />
+                <IconButton
+                  icon="settings"
+                  tone="onDark"
+                  tabIndex={expanded ? 0 : -1}
+                  label={t('settings.open')}
+                  onClick={() => void tauriSettingsWindowApi.open()}
                 />
               </div>
             </Reveal>
