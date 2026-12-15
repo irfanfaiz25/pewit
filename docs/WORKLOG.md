@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Table grid and line breaks (same branch and PR #12)
+
+- Done: tables the cursor is not in are drawn as a grid (block widget from a state field: GitHub-style
+  parsing with alignment, inline bold, italic, strike, code and links as text-only DOM, no HTML), shown as text
+  again when a selection touches the table or the grid is clicked; only whole-line tables, so tables in quotes
+  and lists stay styled text. 266 UI tests.
+- Found by checking my own claim: the editor wrote `\n` for every line break (CodeMirror normalises), so a
+  CRLF or CR file became LF on its first save. Now the file's own line break is detected and kept
+  (`lineBreaks.ts`, `sliceDoc`); removing the fix makes three tests fail.
+- Not verified by eye: the grid in the real window (browser tool unavailable); checklist in `docs/TESTING.md`.
+- Next: step 3, the file watcher (`notify`, approval asked).
+
 ## 2026-12-16: Editor polish (same branch and PR #12)
 
 - Done: hidden marks on inactive lines (atomic, so the cursor jumps over them), task checkboxes and

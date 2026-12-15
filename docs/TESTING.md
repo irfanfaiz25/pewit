@@ -146,7 +146,8 @@ Automated: autosave and conflict logic (fake timers), the live styling, the edit
 - [ ] Move the cursor between lines: `##`, `**`, backticks and `[](url)` hide and show; the text in the file is unchanged.
 - [ ] Click a task checkbox, and press Cmd+Enter on a task line: only the character in `[ ]` changes; Cmd+Z undoes it.
 - [ ] Cmd+click on a `https://` link opens the browser; a plain click only places the cursor; a relative or `file:` link does nothing.
-- [ ] A table keeps its columns in line and the file keeps the same pipes.
+- [ ] A table shows as a grid while the cursor is elsewhere; click it or arrow into it and the `|` text appears; wide tables scroll sideways; the text of the file keeps the same pipes.
+- [ ] A file with Windows line breaks (`printf 'a\r\nb\r\n' > x.md`) edited and saved in Pewit is still CRLF (`file x.md`).
 - [ ] Cmd+Z and Cmd+Shift+Z undo and redo; VoiceOver reads the text area as "Document text".
 
 ## Data core and todos checklist

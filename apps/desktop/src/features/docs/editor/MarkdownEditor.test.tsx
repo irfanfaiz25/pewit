@@ -127,4 +127,89 @@ describe('MarkdownEditor', () => {
       expect(view.state.doc.toString()).toContain('plain');
     });
   });
+
+  describe('tables', () => {
+    const props = {
+      taskLabel: 'Mark task',
+      linkHint: 'Cmd+click',
+      onOpenLink: () => {},
+      label: 'Document text',
+    };
+    const doc = 'intro\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\noutro';
+
+    it('shows a grid while the cursor is elsewhere, and the text while it is in the table', () => {
+      const { container } = render(
+        <MarkdownEditor initialText={doc} onChange={() => {}} {...props} />,
+      );
+      expect(container.querySelector('.cm-md-table-grid')).not.toBeNull();
+      expect(container).not.toHaveTextContent('|---|---|');
+
+      const view = EditorView.findFromDOM(container.querySelector('.cm-content') as HTMLElement);
+      if (!view) throw new Error('no editor');
+      view.dispatch({ selection: { anchor: doc.indexOf('| 1') + 2 } });
+      expect(container.querySelector('.cm-md-table-grid')).toBeNull();
+      expect(container).toHaveTextContent('|---|---|');
+
+      view.dispatch({ selection: { anchor: 0 } });
+      expect(container.querySelector('.cm-md-table-grid')).not.toBeNull();
+    });
+
+    it('clicking the grid puts the cursor in the table and shows its text', () => {
+      const { container } = render(
+        <MarkdownEditor initialText={doc} onChange={() => {}} {...props} />,
+      );
+      const grid = container.querySelector('.cm-md-table-wrap');
+      if (!grid) throw new Error('no grid');
+      fireEvent.mouseDown(grid);
+      expect(container.querySelector('.cm-md-table-grid')).toBeNull();
+      expect(container).toHaveTextContent('| a | b |');
+    });
+
+    it('never changes the text just by drawing or hiding the grid', () => {
+      const onChange = vi.fn();
+      const { container } = render(
+        <MarkdownEditor initialText={doc} onChange={onChange} {...props} />,
+      );
+      const view = EditorView.findFromDOM(container.querySelector('.cm-content') as HTMLElement);
+      if (!view) throw new Error('no editor');
+      view.dispatch({ selection: { anchor: doc.indexOf('| 1') } });
+      view.dispatch({ selection: { anchor: 0 } });
+      expect(onChange).not.toHaveBeenCalled();
+      expect(view.state.sliceDoc()).toBe(doc);
+    });
+  });
+
+  describe('line breaks', () => {
+    const props = {
+      taskLabel: 'Mark task',
+      linkHint: 'Cmd+click',
+      onOpenLink: () => {},
+      label: 'Document text',
+    };
+
+    function change(text: string) {
+      const onChange = vi.fn();
+      const { container } = render(
+        <MarkdownEditor initialText={text} onChange={onChange} {...props} />,
+      );
+      const view = EditorView.findFromDOM(container.querySelector('.cm-content') as HTMLElement);
+      if (!view) throw new Error('no editor');
+      view.dispatch({ changes: { from: 0, insert: 'X' } });
+      return onChange.mock.lastCall?.[0] as string;
+    }
+
+    it('keeps the Windows line breaks of a file when it is saved', () => {
+      expect(change('one\r\ntwo\r\nthree\r\n')).toBe('Xone\r\ntwo\r\nthree\r\n');
+    });
+
+    it('keeps old Mac line breaks too, and the usual ones stay as they are', () => {
+      expect(change('one\rtwo\r')).toBe('Xone\rtwo\r');
+      expect(change('one\ntwo\n')).toBe('Xone\ntwo\n');
+      expect(change('')).toBe('X');
+    });
+
+    it('keeps text without a final line break as it is', () => {
+      expect(change('one\r\ntwo')).toBe('Xone\r\ntwo');
+    });
+  });
 });

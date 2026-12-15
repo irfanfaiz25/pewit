@@ -8,6 +8,14 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Tables in the Docs editor are drawn as a real grid (aligned columns, borders, header, bold and code in
+  cells, sideways scroll for wide tables) while the cursor is elsewhere; clicking a grid or moving the cursor
+  into it shows the markdown again to edit. The file's text is never changed by this.
+
+### Fixed
+
+- Docs keep their line breaks: a file with Windows (`\r\n`) or old Mac (`\r`) line breaks is no longer turned
+  into a Unix file the first time it is saved in the editor.
 - Docs editor polish: markdown marks (`#`, `**`, backticks, link addresses, `>`) are hidden on lines the cursor
   is not in and come back under it; `- [ ]` and `- [x]` show clickable checkboxes (Cmd+Enter ticks the task on
   the cursor's line); tables use a fixed-width face with dimmed pipes; strikethrough is styled; Cmd+click opens

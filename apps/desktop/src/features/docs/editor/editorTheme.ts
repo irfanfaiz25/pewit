@@ -73,6 +73,24 @@ export const editorTheme = EditorView.theme({
     borderBottom: '1px solid var(--line-strong)',
   },
 
+  // A table the cursor is not in: a real grid. Wide tables scroll sideways instead of squeezing.
+  '.cm-md-table-wrap': { overflowX: 'auto', margin: '6px 24px' },
+  '.cm-md-table-grid': {
+    borderCollapse: 'collapse',
+    fontSize: '0.92em',
+    lineHeight: '1.45',
+    cursor: 'text',
+  },
+  '.cm-md-table-grid th, .cm-md-table-grid td': {
+    border: '1px solid var(--line-default)',
+    padding: '5px 10px',
+    verticalAlign: 'top',
+    textAlign: 'left',
+  },
+  '.cm-md-table-grid th': { backgroundColor: 'var(--bg-sunken)', fontWeight: '600' },
+  '.cm-md-table-grid .cm-md-align-right': { textAlign: 'right' },
+  '.cm-md-table-grid .cm-md-align-center': { textAlign: 'center' },
+
   // Task lists: the box replaces `[ ]` / `[x]`; a done task is dimmed.
   '.cm-md-checkbox': {
     accentColor: 'var(--accent-fill)',

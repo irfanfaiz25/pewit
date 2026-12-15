@@ -5,8 +5,15 @@ import { useEffect, useRef } from 'react';
 import { editorTheme } from './editorTheme';
 import { linkOpener } from './links';
 import { markdownSupport } from './markdownSupport';
+import { detectLineSeparator } from './lineBreaks';
 import { liveMarkdown } from './liveMarkdown';
+import { tableGrids } from './tableGrid';
 import { toggleTask } from './taskList';
+
+function lineSeparator(text: string) {
+  const separator = detectLineSeparator(text);
+  return separator ? [EditorState.lineSeparator.of(separator)] : [];
+}
 
 interface MarkdownEditorProps {
   /** The text to start with. To show other text, mount the editor again (give it a new `key`). */
@@ -49,17 +56,21 @@ export function MarkdownEditor({
       state: EditorState.create({
         doc: initialText,
         extensions: [
+          // A file with Windows (or old Mac) line breaks keeps them when it is saved.
+          ...lineSeparator(initialText),
           history(),
           // Cmd+Enter ticks a task; on any other line it falls through to the default.
           keymap.of([{ key: 'Mod-Enter', run: toggleTask }, ...defaultKeymap, ...historyKeymap]),
           markdownSupport(),
           EditorView.lineWrapping,
           liveMarkdown({ taskLabel, linkHint }),
+          tableGrids,
           linkOpener((url) => openLink.current(url)),
           editorTheme,
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true' }),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) latest.current(update.state.doc.toString());
+            // `sliceDoc` joins the lines with the file's own line break; `doc.toString()` would not.
+            if (update.docChanged) latest.current(update.state.sliceDoc());
           }),
         ],
       }),
