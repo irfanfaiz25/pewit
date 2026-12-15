@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { prefersReducedMotion } from '@/lib/motion';
 import { ANCHOR_PREFIX } from './markdownIt';
 import { renderMarkdown } from './renderMarkdown';
 
@@ -18,8 +19,10 @@ export function goToAnchor(root: HTMLElement, anchor: string): boolean {
     wanted.includes(element.id),
   );
   if (!target) return false;
-  const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  target.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+  target.scrollIntoView?.({
+    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    block: 'start',
+  });
   // A keyboard or VoiceOver user lands on the heading, not only the eye.
   target.tabIndex = -1;
   target.focus({ preventScroll: true });

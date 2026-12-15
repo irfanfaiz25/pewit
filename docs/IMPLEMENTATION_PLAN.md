@@ -47,7 +47,7 @@ builds (3 MB) and launches. CI is green on the first push (macOS runner, about 3
   does not block menu bar clicks when collapsed.
   Done on the author's Mac (MacBook Pro with notch, macOS 26): panel sits exactly on the notch
   (221 x 38 pt) at window level 26; native hover peeks (420 x 40) even while Pewit is inactive;
-  the first click expands (560 x 440); Esc and click-away collapse; native resize takes about 1 ms.
+  the first click expands (560 x 440 at the time; 640 x 440 since 8.4); Esc and click-away collapse; native resize takes about 1 ms.
   **Still to verify by hand (KI-003):** over a full-screen app, on another Desktop, on an external
   display, and that menu bar items beside the notch stay clickable when collapsed.
 - [x] **Sticky spike**: floating, draggable, resizable, remembers position (D-021).
@@ -201,7 +201,7 @@ for drift.
 
 **Step 8.4: Accessibility and copy (P1/P2).**
 
-- [ ] Automated checks on every screen (roles, names, contrast of the tokens, Reduce Motion and Increase Contrast).
+- [x] Automated checks on every screen (roles, names, contrast of the tokens, Reduce Motion and Increase Contrast). Covered: Settings (every tab), first-run setup, sticky panel (every tab, EN and ID), token contrast in both themes. Not covered by a test: the notch (needs its layout), editor and reader windows; they use the same components and stay on the VoiceOver pass.
 - [ ] VoiceOver pass over the whole app (KI-013) and the keyboard map; fix what it finds.
 - [ ] EN/ID copy review: every string read once by a person; key parity is already tested.
 

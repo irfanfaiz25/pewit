@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
+import { expectAccessible } from '@/test/a11y';
 import { StickyPanel } from './StickyPanel';
 
 const SPACE = {
@@ -46,6 +47,8 @@ const invoke = vi.fn((command: string): Promise<unknown> => {
     case 'todos_list':
       return Promise.resolve(todos);
     case 'reminders_list':
+    case 'notes_list':
+    case 'docs_list':
       return Promise.resolve([]);
     case 'todos_counts':
       return Promise.resolve({ today: 0, upcoming: 0, open: todos.length, done: 0 });
@@ -120,6 +123,37 @@ describe('StickyPanel', () => {
       window.dispatchEvent(new Event('focus'));
     });
     expect(sheet).toHaveStyle({ transform: 'rotate(0deg)' });
+  });
+
+  it('stays straight when Reduce Motion is on', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    try {
+      await renderPanel();
+      const sheet = screen.getByRole('heading', { name: 'Todos' }).closest('div[style]');
+      act(() => {
+        window.dispatchEvent(new Event('blur'));
+      });
+      expect(sheet).toHaveStyle({ transform: 'rotate(0deg)' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps names, roles and ids on every tab, in English and in Indonesian', async () => {
+    const user = userEvent.setup();
+    await renderPanel();
+    expectAccessible();
+    for (const tab of ['Notes', 'Docs']) {
+      await user.click(screen.getByRole('tab', { name: tab }));
+      await act(async () => {});
+      expectAccessible();
+    }
+    await act(() => i18n.changeLanguage('id'));
+    expectAccessible();
   });
 
   it('has a resize grip that can be reached with the keyboard', async () => {

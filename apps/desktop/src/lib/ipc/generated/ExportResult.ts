@@ -3,13 +3,19 @@
 /**
  * What an export wrote.
  */
-export type ExportResult = { 
-/**
- * The folder that was made.
- */
-path: string, spaces: number, todos: number, notes: number, reminders: number, docs: number, 
-/**
- * Docs whose file could not be copied (gone, or not text): left out of the export, and the
- * user is told.
- */
-docsFailed: number, };
+export type ExportResult = {
+  /**
+   * The folder that was made.
+   */
+  path: string;
+  spaces: number;
+  todos: number;
+  notes: number;
+  reminders: number;
+  docs: number;
+  /**
+   * Docs whose file could not be copied (gone, or not text): left out of the export, and the
+   * user is told.
+   */
+  docsFailed: number;
+};

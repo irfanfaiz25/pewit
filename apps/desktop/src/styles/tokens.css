@@ -19,7 +19,7 @@
 
   /* Text */
   --ink-1: #1c1b19;
-  --ink-2: #6f6a60;
+  --ink-2: #6a655b;
   --ink-3: #857f73; /* disabled or decorative only */
 
   /* Lines */
@@ -28,12 +28,12 @@
   --line-strong: rgb(28 27 25 / 0.18);
 
   /* Accent (clay) */
-  --accent-fill: #d8572a;
-  --accent-hover: #c24a20;
-  --accent-text: #b8421c;
+  --accent-fill: #c94d24;
+  --accent-hover: #b8421c;
+  --accent-text: #b33f1a;
   --accent-soft: #fbe3d8;
   --on-accent: #ffffff;
-  --focus-ring: #b8421c;
+  --focus-ring: #b33f1a;
 
   /* Status */
   --success: #2f6a3a;
@@ -204,4 +204,17 @@
   --radius-lg: 12px;
   --radius-xl: 18px;
   --radius-sheet: 22px;
+}
+
+/*
+ * Increase Contrast (DESIGN.md, Accessibility): secondary text turns primary and the hairlines turn
+ * strong. `:root:root:root` outranks every theme block above, so it holds in Paper, Ink and the
+ * system theme alike.
+ */
+@media (prefers-contrast: more) {
+  :root:root:root {
+    --ink-2: var(--ink-1);
+    --line-subtle: var(--line-strong);
+    --line-default: var(--line-strong);
+  }
 }

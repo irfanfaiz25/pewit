@@ -5,6 +5,7 @@ import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext, useMeasuredPanelSize } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
+import { useReducedMotion } from '@/lib/motion';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
@@ -26,11 +27,12 @@ export function StickyPanel() {
   useCaptureShortcut(tauriCaptureApi, () => void capture.start());
   const [card, setCard] = useState<HTMLDivElement | null>(null);
   const size = useMeasuredPanelSize(card);
+  const reducedMotion = useReducedMotion();
 
   if (!sticky.info) return null;
   const { info } = sticky;
-  // Straight while in use (focused or being resized), crooked while it just sits there.
-  const tilt = sticky.focused || sticky.resizing ? 0 : -1.2;
+  // Straight while in use (focused or being resized) or with Reduce Motion, crooked while it just sits there.
+  const tilt = sticky.focused || sticky.resizing || reducedMotion ? 0 : -1.2;
 
   return (
     <div className="fixed inset-0 p-3">

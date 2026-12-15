@@ -403,6 +403,47 @@
       "reports_zero": "Tidak ada. Pewit menulis satu di sini jika pernah crash; tidak pernah dikirim ke mana pun.",
       "reports_one": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau.",
       "reports_other": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau."
+    },
+    "keys": {
+      "title": "Keyboard",
+      "hint": "Semua di Pewit bisa dilakukan dengan keyboard. Dua pintasan global di atas adalah yang bisa Anda ubah.",
+      "groups": {
+        "panel": "Panel",
+        "todos": "Todo",
+        "notes": "Catatan",
+        "docs": "Dokumen",
+        "menus": "Menu",
+        "settings": "Jendela ini"
+      },
+      "panel": {
+        "escape": "Tutup pencarian atau menu dulu, baru panelnya",
+        "space": "Pindah ke Space di urutan itu",
+        "section": "Pindah antara Todo, Catatan, dan Dokumen",
+        "controls": "Pindah ke kontrol berikutnya atau sebelumnya"
+      },
+      "todos": {
+        "add": "Tambah todo, atau simpan judulnya",
+        "save": "Simpan perubahan",
+        "cancel": "Batalkan perubahan",
+        "move": "Geser todo ke atas atau bawah (daftar Terbuka)"
+      },
+      "notes": {
+        "save": "Simpan catatan",
+        "cancel": "Batalkan perubahan"
+      },
+      "docs": {
+        "task": "Centang atau lepas centang tugas di baris itu",
+        "link": "Buka tautan dari editor",
+        "title": "Simpan judul",
+        "titleCancel": "Batalkan judul"
+      },
+      "menus": {
+        "move": "Pindah antar item",
+        "close": "Tutup menu"
+      },
+      "settings": {
+        "tabs": "Pindah antar tab"
+      }
     }
   },
   "docs": {

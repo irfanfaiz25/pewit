@@ -52,17 +52,17 @@ All text/background pairs below meet WCAG AA (4.5:1 body; 3:1 for large text and
 | `bg.card`                                 | `#FBF8F2`                                     | List rows, note cards                |
 | `bg.raised`                               | `#FFFFFF`                                     | Inputs, focused cards, menus         |
 | `ink.primary`                             | `#1C1B19`                                     | Main text                            |
-| `ink.secondary`                           | `#6F6A60`                                     | Meta, labels                         |
+| `ink.secondary`                           | `#6A655B`                                     | Meta, labels                         |
 | `ink.tertiary`                            | `#857F73`                                     | Disabled, decorative                 |
 | `line.subtle`                             | `rgba(28,27,25,0.06)`                         | Dividers                             |
 | `line.default`                            | `rgba(28,27,25,0.10)`                         | Card and input borders               |
 | `line.strong`                             | `rgba(28,27,25,0.18)`                         | Pressed, emphasized                  |
-| `accent.fill`                             | `#D8572A`                                     | Primary button, checked box, due dot |
-| `accent.hover`                            | `#C24A20`                                     | Hover on accent fill                 |
-| `accent.text`                             | `#B8421C`                                     | Accent-colored text                  |
+| `accent.fill`                             | `#C94D24`                                     | Primary button, checked box, due dot |
+| `accent.hover`                            | `#B8421C`                                     | Hover on accent fill                 |
+| `accent.text`                             | `#B33F1A`                                     | Accent-colored text                  |
 | `accent.soft`                             | `#FBE3D8`                                     | Due pill, selected row tint          |
 | `on.accent`                               | `#FFFFFF`                                     | Text/icons on accent fill            |
-| `focus.ring`                              | `#B8421C`                                     | 2px ring, 2px offset                 |
+| `focus.ring`                              | `#B33F1A`                                     | 2px ring, 2px offset                 |
 | `success` / `warning` / `info` / `danger` | `#2F6A3A` / `#9A5B00` / `#25506E` / `#B3261E` | Status text and icons                |
 
 ### Ink (dark)
@@ -133,7 +133,7 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 ## 5. Spacing, radius, elevation
 
 - 4px grid. `space.1`=4, `2`=8, `3`=12, `4`=16, `5`=20, `6`=24, `8`=32.
-- Notch panel: 560 wide, padding 20; black strip 40 tall. Sticky: 320 to 360 wide, padding 16 (it folds into menus below 460 and 340 px; see `StickyHeader`).
+- Notch panel: 640 wide, padding 20; black strip 40 tall. Sticky: 320 to 360 wide, padding 16 (it folds into menus below 460 and 340 px; see `StickyHeader`).
 - Row height: 48 (comfortable default) / 40 (compact). Row gap 8 in cards, 2 in compact.
 - Radius: `sm`=6 (checkbox 6), `md`=10 (buttons, inputs), `lg`=12 (cards), `xl`=18 (sticky),
   `sheet`=22 (notch panel, bottom corners only), `pill`=999.
