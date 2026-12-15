@@ -36,6 +36,8 @@ export interface NotchController {
   onPointerLeave: () => void;
   expand: () => void;
   collapse: () => void;
+  /** Shows the strip without a hover (a notice), when the panel is closed. */
+  peek: () => void;
 }
 
 /**
@@ -175,6 +177,11 @@ export function useNotch(api: NotchApi): NotchController {
     if (visualRef.current !== 'collapsed') void transitionTo('collapsed');
   }, [transitionTo]);
 
+  const peek = useCallback(() => {
+    clearLeaveTimer();
+    if (visualRef.current === 'collapsed') void transitionTo('peek');
+  }, [transitionTo]);
+
   // The global shortcut toggles the panel.
   useEffect(() => {
     let unlisten: (() => void) | undefined;
@@ -237,5 +244,6 @@ export function useNotch(api: NotchApi): NotchController {
     onPointerLeave,
     expand,
     collapse,
+    peek,
   };
 }

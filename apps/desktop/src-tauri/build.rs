@@ -11,6 +11,8 @@ const COMMANDS: &[&str] = &[
     "sticky_settle",
     "sticky_set_pinned",
     "sticky_hide",
+    "sticky_show",
+    "toast_show",
     "perf_report_visible",
     "shortcut_state",
     "shortcut_set",

@@ -334,3 +334,10 @@ pub fn sticky_set_pinned(
 pub fn sticky_hide(app: AppHandle) {
     hide(&app);
 }
+
+/// Brings the panel up (the page asks for it when a scan has something to show). Does nothing to a
+/// panel that is already in front.
+#[tauri::command]
+pub fn sticky_show(app: AppHandle) {
+    show(&app);
+}

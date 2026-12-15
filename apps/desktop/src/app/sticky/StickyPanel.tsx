@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
+import { copyNotice } from '@/features/capture/notice';
 import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext, useMeasuredPanelSize } from '@/features/panel/panelSize';
@@ -9,6 +10,7 @@ import { useReducedMotion } from '@/lib/motion';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
+import { tauriToastApi } from '@/lib/ipc/toast';
 import { StickyHeader } from './StickyHeader';
 import { useSticky } from './useSticky';
 
@@ -24,7 +26,22 @@ export function StickyPanel() {
   const session = usePanelSession();
   const { workspace, tab, setTab, setSearching } = session;
   // How much room the panel has, so the header and the lists fold what does not fit.
-  useCaptureShortcut(tauriCaptureApi, () => void capture.start());
+  // After a scan: when the panel is in use its card shows the result. When the scan came from the
+  // shortcut (the panel is behind or hidden) and only copied text, a small notice says so and the
+  // panel stays as it was; anything that needs a decision brings the panel up.
+  const scan = async () => {
+    const inUse = document.hasFocus();
+    const result = await capture.start();
+    if (result.status === 'idle' || inUse) return;
+    const notice =
+      result.status === 'done' && result.outcome ? copyNotice(result.outcome, t) : null;
+    if (notice) {
+      void tauriToastApi.show(notice.title, notice.detail).catch(() => {});
+    } else {
+      void tauriStickyApi.show().catch(() => {});
+    }
+  };
+  useCaptureShortcut(tauriCaptureApi, () => void scan());
   const [card, setCard] = useState<HTMLDivElement | null>(null);
   const size = useMeasuredPanelSize(card);
   const reducedMotion = useReducedMotion();
@@ -55,7 +72,7 @@ export function StickyPanel() {
             workspace={workspace}
             pinned={info.pinned}
             onSearch={() => setSearching(true)}
-            onScan={() => void capture.start()}
+            onScan={() => void scan()}
             onTogglePin={sticky.togglePinned}
             onSettings={() => void tauriSettingsWindowApi.open()}
             onHide={sticky.hide}

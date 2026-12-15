@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CaptureController } from './useCapture';
 
-/** Only plain web links offer "Open link" (the native side checks again). */
-const isWebLink = (value: string) => /^https?:\/\/\S+$/i.test(value);
+import { isWebLink } from './notice';
 
 interface CaptureCardProps {
   capture: CaptureController;

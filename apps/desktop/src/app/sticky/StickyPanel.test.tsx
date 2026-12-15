@@ -29,7 +29,14 @@ const todos = [
   },
 ];
 
-const invoke = vi.fn((command: string): Promise<unknown> => {
+/** What the scan reads; a test sets it. */
+let captureOutcome: unknown = null;
+/** The listeners the page asks for, so a test can send the scan shortcut. */
+const listeners = vi.hoisted(() => new Map<string, (event: unknown) => void>());
+
+const invoke = vi.fn((command: string, ...rest: unknown[]): Promise<unknown> => {
+  void rest;
+  if (command === 'capture_text') return Promise.resolve(captureOutcome);
   if (command === 'sticky_state') {
     return Promise.resolve({
       pinned: true,
@@ -60,10 +67,14 @@ const invoke = vi.fn((command: string): Promise<unknown> => {
 });
 
 vi.mock('@tauri-apps/api/core', () => ({
-  invoke: (command: string) => invoke(command),
+  invoke: (command: string, args?: unknown) =>
+    args === undefined ? invoke(command) : invoke(command, args),
 }));
 vi.mock('@tauri-apps/api/event', () => ({
-  listen: () => Promise.resolve(() => {}),
+  listen: (name: string, callback: (event: unknown) => void) => {
+    listeners.set(name, callback);
+    return Promise.resolve(() => {});
+  },
 }));
 
 async function renderPanel() {
@@ -107,7 +118,7 @@ describe('StickyPanel', () => {
     expect(screen.getByRole('button', { name: /Space: Work/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: 'Review intern PR: checkout form' }));
-    expect(invoke).toHaveBeenCalledWith('todos_set_done');
+    expect(invoke).toHaveBeenCalledWith('todos_set_done', expect.anything());
   });
 
   it('lies a little crooked when it is not focused and straightens when it is', async () => {
@@ -154,6 +165,62 @@ describe('StickyPanel', () => {
     }
     await act(() => i18n.changeLanguage('id'));
     expectAccessible();
+  });
+
+  describe('after a scan from the shortcut', () => {
+    const scanFromShortcut = async () => {
+      await renderPanel();
+      invoke.mockClear();
+      await act(async () => {
+        listeners.get('capture://start')?.({});
+      });
+      await act(async () => {});
+    };
+
+    it('says that text was copied in a notice and leaves the panel alone', async () => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+      captureOutcome = {
+        text: 'Payment failed\nfor order 2041',
+        codes: [],
+        copied: 'text',
+        recognizeMs: 5,
+      };
+      await scanFromShortcut();
+      expect(invoke).toHaveBeenCalledWith('toast_show', {
+        title: 'Text copied',
+        detail: 'Payment failed',
+      });
+      expect(invoke).not.toHaveBeenCalledWith('sticky_show');
+    });
+
+    it('brings the panel up when there is a link to open', async () => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+      captureOutcome = {
+        text: '',
+        codes: [{ payload: 'https://pewit.dev', symbology: 'QR' }],
+        copied: 'code',
+        recognizeMs: 5,
+      };
+      await scanFromShortcut();
+      expect(invoke).toHaveBeenCalledWith('sticky_show');
+      expect(invoke).not.toHaveBeenCalledWith('toast_show', expect.anything());
+    });
+
+    it('brings the panel up when nothing was copied', async () => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+      captureOutcome = { text: 'abc', codes: [], copied: 'skipped', recognizeMs: 5 };
+      await scanFromShortcut();
+      expect(invoke).toHaveBeenCalledWith('sticky_show');
+    });
+
+    it('shows no notice when the panel is in use: its own card shows the result', async () => {
+      vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+      captureOutcome = { text: 'abc', codes: [], copied: 'text', recognizeMs: 5 };
+      await scanFromShortcut();
+      expect(invoke).not.toHaveBeenCalledWith('toast_show', expect.anything());
+      expect(invoke).not.toHaveBeenCalledWith('sticky_show');
+      expect(await screen.findByText('Text copied')).toBeInTheDocument();
+    });
   });
 
   it('has a resize grip that can be reached with the keyboard', async () => {

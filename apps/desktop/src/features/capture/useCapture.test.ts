@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CaptureApi, CaptureOutcome } from '@/lib/ipc/capture';
-import { useCapture, useCaptureShortcut } from './useCapture';
+import { useCapture, useCaptureShortcut, type CaptureResult } from './useCapture';
 
 const outcome: CaptureOutcome = {
   text: 'Payment failed',
@@ -26,11 +26,11 @@ describe('useCapture', () => {
     const { result } = renderHook(() => useCapture(api()));
     expect(result.current.state.status).toBe('idle');
 
-    let status: string | undefined;
+    let ended: CaptureResult | undefined;
     await act(async () => {
-      status = await result.current.start();
+      ended = await result.current.start();
     });
-    expect(status).toBe('done');
+    expect(ended).toEqual({ status: 'done', outcome });
     expect(result.current.state).toEqual({ status: 'done', outcome });
   });
 
@@ -51,11 +51,11 @@ describe('useCapture', () => {
     const { result } = renderHook(() =>
       useCapture(api({ captureText: () => Promise.reject('cancelled') })),
     );
-    let status: string | undefined;
+    let ended: CaptureResult | undefined;
     await act(async () => {
-      status = await result.current.start();
+      ended = await result.current.start();
     });
-    expect(status).toBe('idle');
+    expect(ended?.status).toBe('idle');
     expect(result.current.state.status).toBe('idle');
   });
 
@@ -110,15 +110,15 @@ describe('useCapture while a capture is running', () => {
         }),
     );
     const { result } = renderHook(() => useCapture(api({ captureText })));
-    let first: Promise<string> | undefined;
+    let first: Promise<CaptureResult> | undefined;
     act(() => {
       first = result.current.start();
     });
-    let second: string | undefined;
+    let second: CaptureResult | undefined;
     await act(async () => {
       second = await result.current.start();
     });
-    expect(second).toBe('running');
+    expect(second?.status).toBe('running');
     expect(captureText).toHaveBeenCalledTimes(1);
 
     await act(async () => {
