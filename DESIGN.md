@@ -167,9 +167,15 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 
 ## 7. Sticky panel
 
-Paper or Ink sheet, 300 to 360 wide, resizable to 720. A tape strip (butter on Paper,
-clay on Ink) sits on top and the sheet tilts 1.5 degrees. The tilt turns off while typing,
-while dragging/resizing, and with Reduce Motion. Position is remembered per display.
+Paper or Ink sheet in a transparent window. Default 360 x 480 (limits 300 x 320 to 720 x 900,
+enforced by Rust), first placed at the top right of the screen with a 24 pt margin. A strip of
+tape (butter) sits on top and the sheet lies 1.2 degrees crooked while it is not in use; it
+straightens while the panel is focused or being resized (the transition respects Reduce Motion). The
+sheet has 12 pt of transparent padding around it so the tilt is never clipped, and the native window
+shadow follows its shape. Header: serif title, Space pill, scan, pin (keeps it above other windows),
+hide (Esc). The header is the drag area; the grip at the bottom right resizes it, with the pointer
+or the arrow keys (16 pt steps). The frame is remembered per display and is always pulled back on
+screen. Not used: vibrancy (opaque sheet, lighter and simpler).
 
 ## 8. Components (MVP inventory)
 

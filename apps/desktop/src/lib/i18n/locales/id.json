@@ -46,7 +46,8 @@
     "todoDone": "Pull staging terbaru, buat branch untuk fix payment",
     "inputPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
     "resizeMs": "resize window {{ms}} ms",
-    "open": "Buka Pewit"
+    "open": "Buka Pewit",
+    "shortcutMs": "shortcut ke terbuka {{ms}} ms"
   },
   "capture": {
     "scan": "Baca teks atau QR dari layar",
@@ -71,5 +72,11 @@
       "open_failed": "Itu tidak bisa dibuka."
     },
     "devHint": "Dijalankan dari terminal? macOS memberi izin ke aplikasi terminal itu (misalnya iTerm atau Terminal), bukan ke Pewit. Izinkan di sana, lalu tutup dan buka lagi terminalnya."
+  },
+  "sticky": {
+    "pin": "Tetap di atas jendela lain",
+    "unpin": "Biarkan jendela lain menutupinya",
+    "hide": "Sembunyikan (Esc)",
+    "resize": "Ubah ukuran: seret, atau pakai tombol panah"
   }
 }

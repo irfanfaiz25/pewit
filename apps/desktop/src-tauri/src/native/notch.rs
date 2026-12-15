@@ -120,8 +120,14 @@ fn detect(mtm: MainThreadMarker) -> (bool, Rect) {
         return (false, fallback_rect(0.0, 0.0, 1440.0));
     }
     let primary_height = screens.objectAtIndex(0).frame().size.height;
+    // Debug builds can pretend there is no notch, to test the sticky fallback on a notch Mac.
+    let pretend_no_notch =
+        cfg!(debug_assertions) && std::env::var_os("PEWIT_FORCE_NO_NOTCH").is_some();
 
     for index in 0..count {
+        if pretend_no_notch {
+            break;
+        }
         let screen = screens.objectAtIndex(index);
         let top_inset = screen.safeAreaInsets().top;
         if top_inset <= 0.0 {
@@ -161,13 +167,18 @@ fn fallback_rect(screen_x: f64, top: f64, screen_width: f64) -> Rect {
 
 pub struct NotchLayoutState(Mutex<NotchLayout>);
 
-/// Creates the panel. Call from the Tauri `setup` hook (main thread).
-pub fn init(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let mtm = MainThreadMarker::new().ok_or("notch panel must be created on the main thread")?;
+/// Reads the displays and stores the layout. Call from the Tauri `setup` hook (main thread).
+/// Whether the Mac has a notch decides which panels are shown, so this runs before `create`.
+pub fn prepare(app: &AppHandle) -> Result<NotchLayout, Box<dyn std::error::Error>> {
+    let mtm = MainThreadMarker::new().ok_or("the notch layout must be read on the main thread")?;
     let (has_notch, notch) = detect(mtm);
     let layout = layout_from(has_notch, notch);
     app.manage(NotchLayoutState(Mutex::new(layout)));
+    Ok(layout)
+}
 
+/// Creates the notch panel from the layout `prepare` returned.
+pub fn create(app: &AppHandle, layout: NotchLayout) -> Result<(), Box<dyn std::error::Error>> {
     let frame = layout.collapsed;
     let panel = PanelBuilder::<_, NotchPanel>::new(app, PANEL_LABEL)
         .url(WebviewUrl::App("index.html?w=notch".into()))

@@ -3,3 +3,6 @@
 pub mod capture;
 pub mod notch;
 pub mod ocr;
+pub mod perf;
+pub mod shortcut;
+pub mod sticky;

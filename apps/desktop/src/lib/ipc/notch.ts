@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { reportVisible } from './perf';
 
 export interface Rect {
   x: number;
@@ -25,6 +26,10 @@ export interface NotchApi {
   setState(state: NotchState): Promise<void>;
   /** Native pointer tracking: `true` on enter, `false` on exit. Returns an unsubscribe function. */
   onPointer(callback: (inside: boolean) => void): Promise<() => void>;
+  /** The global shortcut was pressed: open the panel if it is closed, close it if it is open. */
+  onToggle(callback: () => void): Promise<() => void>;
+  /** Reports that the panel was painted after the shortcut; resolves with the latency in ms. */
+  reportVisible(): Promise<number | null>;
 }
 
 export const tauriNotchApi: NotchApi = {
@@ -33,4 +38,6 @@ export const tauriNotchApi: NotchApi = {
     await invoke('notch_set_state', { state });
   },
   onPointer: (callback) => listen<boolean>('notch://pointer', (event) => callback(event.payload)),
+  onToggle: (callback) => listen('panel://toggle', callback),
+  reportVisible: () => reportVisible('notch'),
 };

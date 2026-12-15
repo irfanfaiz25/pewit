@@ -163,6 +163,35 @@ starts (`CGPreflightScreenCaptureAccess`); only http(s) links can be opened from
 older plan said `swift-rs`; this supersedes it. Indonesian (`id-ID`) is a supported recognition
 language on macOS 26; the minimum macOS 14 support for it is not verified.
 
+## D-021: Sticky panel, global shortcut and preferences (2026-12-15, accepted)
+
+- A second panel, the **sticky panel**, floats on the desk: borderless and non-activating, drawn by
+  the UI, with Rust owning its frame. `PanelMode` (auto, notch, sticky, both) decides what is shown;
+  `auto` is the notch on a Mac with one and the sticky panel otherwise.
+- Drag uses `data-tauri-drag-region` (capability `core:window:allow-start-dragging` for this window
+  only); resize uses a grip that calls `sticky_resize`, because borderless windows cannot be resized
+  by their edges. Limits live in Rust. A resize that ends past a screen edge is settled back on screen.
+- The frame is saved per display in `preferences.json` (versioned, atomic write, a broken file is
+  kept as `.bak`) after a 400 ms debounce, and fitted to the visible screens on restore.
+- **Global shortcut: Control+Option+Space**, registered in Rust only (no JS permission). Option+Space
+  was avoided because the ChatGPT desktop app and launchers use it. It toggles the notch, or the
+  sticky panel when there is no notch panel. Configurable later (KI-031).
+- Latency is measured from the shortcut to the first painted frame (`perf_report_visible`); release
+  build: median 13 ms, max 24 ms (budget 100 ms).
+- Testing aids in debug builds: `PEWIT_FORCE_NO_NOTCH`, `PEWIT_DATA_DIR`; `PEWIT_PERF_LOG` prints latency
+  in any build.
+- Pure logic (`domain/placement.rs`) and the preferences store (`store/prefs.rs`) are the first code in
+  the `domain/` and `store/` layers described in ARCHITECTURE.
+
+## D-022: Phase 1 outcome: the Tauri + React stack is kept (2026-12-15, accepted)
+
+The three risk spikes work on the author's Mac with real input: the notch panel (D-012), text and QR
+capture (D-020) and the sticky panel with the global shortcut (D-021). Numbers: native resize about
+1 ms; shortcut to first painted frame median 13 ms; QR read 145 ms, text 210 ms (first read 640 ms);
+memory footprint about 75 MB (panel only) and 106 MB (with a window), see D-015. No part needs a
+native SwiftUI rewrite, so D-002 stands. Remaining before Phase 2 feels safe: the manual native checks
+(KI-003) and a visual check of the sticky panel (KI-033).
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

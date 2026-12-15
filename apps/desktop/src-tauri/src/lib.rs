@@ -3,7 +3,10 @@
 
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
+mod app_state;
+mod domain;
 mod native;
+mod store;
 
 use serde::Serialize;
 use tauri::Manager;
@@ -49,8 +52,25 @@ pub fn run() {
 
     let result = tauri::Builder::default()
         .plugin(tauri_nspanel::init())
+        .plugin(native::shortcut::plugin())
+        .manage(native::perf::Latency::default())
         .setup(|app| {
-            native::notch::init(app.handle())?;
+            let handle = app.handle();
+            // The notch layout tells whether this Mac has a notch, which decides the panels.
+            let layout = native::notch::prepare(handle)?;
+            let data_dir = app_state::data_dir(handle)?;
+            let state = app_state::AppState::new(&data_dir, |prefs| {
+                domain::placement::effective_panels(prefs.mode, layout.has_notch)
+            });
+            let panels = state.panels;
+            app.manage(state);
+            if panels.notch {
+                native::notch::create(handle, layout)?;
+            }
+            if panels.sticky {
+                native::sticky::create(handle)?;
+            }
+            native::shortcut::register(handle);
             // Launched from a shell, macOS can leave the app hidden; bring the main window up.
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
@@ -62,6 +82,12 @@ pub fn run() {
             app_info,
             native::notch::notch_layout,
             native::notch::notch_set_state,
+            native::sticky::sticky_state,
+            native::sticky::sticky_resize,
+            native::sticky::sticky_settle,
+            native::sticky::sticky_set_pinned,
+            native::sticky::sticky_hide,
+            native::perf::perf_report_visible,
             native::capture::capture_text,
             native::capture::copy_text,
             native::capture::open_link,

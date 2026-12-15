@@ -12,6 +12,10 @@ All notable changes to Pewit are documented here. The format follows
   English and Indonesian strings, lint, format and test tooling, CI.
 - Notch panel spike: a native panel on the hardware notch with collapsed, peek and expanded
   states, hover, click, Escape and click-away handling, and concave top corners.
+- Sticky note panel: a floating, draggable, resizable panel that can be pinned above other windows,
+  remembers its place per display and appears automatically on a Mac without a notch.
+- Global shortcut Control+Option+Space opens and closes the panel from any app (median 13 ms to the
+  first painted frame).
 - Read text or a QR code from the screen: a scan button in the panel selects a region, reads it
   on device with Apple Vision (English, Indonesian and more), copies the result and offers to open
   QR links.
