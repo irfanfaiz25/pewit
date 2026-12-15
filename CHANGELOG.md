@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.1] - 2026-12-15
+
+The first beta. Everything below is new since the project began; the sections group it by kind.
+
 ### Fixed
 
 - Tighter security: each window gets only the permissions it uses, the content policy no longer allows an unused image

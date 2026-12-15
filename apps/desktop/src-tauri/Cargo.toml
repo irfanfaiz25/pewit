@@ -1,6 +1,6 @@
 [package]
 name = "pewit"
-version = "0.1.0"
+version = "1.0.0-beta.1"
 license = "Apache-2.0"
 description = "Pewit: a quiet macOS companion that lives in the notch."
 edition = "2024"
