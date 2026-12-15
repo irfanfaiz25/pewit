@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "editor",
+  "description": "The editor windows of docs. They may keep the window title in step with the doc and close themselves after saving; nothing else beyond the defaults.",
+  "windows": ["editor-*"],
+  "permissions": ["core:default", "core:window:allow-set-title", "core:window:allow-destroy"]
+}

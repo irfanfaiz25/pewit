@@ -1,7 +1,7 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DataApi, Note } from '@/lib/ipc/data';
+import type { DataApi, Doc, Note } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
 import { NotesSection } from './NotesSection';
 import { useNotes } from './useNotes';
@@ -17,6 +17,16 @@ const note = (patch: Partial<Note>): Note => ({
   ...patch,
 });
 
+const doc: Doc = {
+  id: 'd1',
+  spaceId: 's1',
+  title: 'Groceries',
+  path: 'Work/groceries.md',
+  contentHash: 'h',
+  createdAt: 0,
+  updatedAt: 0,
+};
+
 function makeApi(initial: Note[]) {
   return {
     notesList: vi.fn(() => Promise.resolve(initial)),
@@ -25,6 +35,9 @@ function makeApi(initial: Note[]) {
     notesSetPinned: vi.fn(() => Promise.resolve(note({}))),
     notesDelete: vi.fn(() => Promise.resolve(note({}))),
     notesRestore: vi.fn(() => Promise.resolve(note({}))),
+    notesPromote: vi.fn(() => Promise.resolve({ note: note({}), doc: doc })),
+    notesUnpromote: vi.fn(() => Promise.resolve(note({}))),
+    docsOpen: vi.fn(() => Promise.resolve()),
     onChanged: vi.fn(() => Promise.resolve(() => {})),
   } as unknown as DataApi;
 }
@@ -122,5 +135,45 @@ describe('NotesSection', () => {
     await renderNotes(api);
     await user.type(screen.getByRole('textbox', { name: 'Add a note' }), 'x{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent('That is too long.');
+  });
+
+  describe('turning a note into a doc', () => {
+    it('promotes the note, takes it off the list at once and says where it went', async () => {
+      const api = makeApi([note({})]);
+      await renderNotes(api);
+      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      expect(api.notesPromote).toHaveBeenCalledWith('n1');
+      expect(screen.queryByText('milk')).toBeNull();
+      expect(await screen.findByText('Moved “Groceries” to Docs')).toBeInTheDocument();
+    });
+
+    it('opens the new doc from the offer, and the offer goes', async () => {
+      const api = makeApi([note({})]);
+      await renderNotes(api);
+      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Open' }));
+      expect(api.docsOpen).toHaveBeenCalledWith('d1');
+      expect(screen.queryByText('Moved “Groceries” to Docs')).toBeNull();
+    });
+
+    it('undoes the move in one step with the ids of both', async () => {
+      const api = makeApi([note({})]);
+      await renderNotes(api);
+      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      const offer = (await screen.findByText('Moved “Groceries” to Docs'))
+        .parentElement as HTMLElement;
+      await userEvent.click(within(offer).getByRole('button', { name: 'Undo' }));
+      expect(api.notesUnpromote).toHaveBeenCalledWith('n1', 'd1');
+      expect(screen.queryByText('Moved “Groceries” to Docs')).toBeNull();
+    });
+
+    it('brings the note back and shows the error when the move failed', async () => {
+      const api = makeApi([note({})]);
+      vi.mocked(api.notesPromote).mockRejectedValueOnce({ code: 'storage' });
+      await renderNotes(api);
+      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await waitFor(() => expect(screen.getByText('milk')).toBeInTheDocument());
+      expect(screen.queryByText(/Moved/)).toBeNull();
+    });
   });
 });

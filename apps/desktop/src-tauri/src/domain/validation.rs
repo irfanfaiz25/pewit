@@ -11,6 +11,9 @@ pub const MAX_TODO_NOTES: usize = 20_000;
 pub const MAX_NOTE_TITLE: usize = 200;
 pub const MAX_NOTE_BODY: usize = 200_000;
 pub const MAX_QUERY: usize = 200;
+pub const MAX_DOC_TITLE: usize = 200;
+/// The largest doc Pewit opens: bigger files are not notes, and would freeze the editor.
+pub const MAX_DOC_BYTES: usize = 5_000_000;
 
 /// One line: line breaks and runs of spaces become single spaces; the ends are trimmed.
 fn one_line(raw: &str) -> String {
@@ -53,6 +56,19 @@ pub fn note_title(raw: &str) -> Result<String, AppError> {
 
 pub fn note_body(raw: &str) -> Result<String, AppError> {
     limited(raw.to_owned(), MAX_NOTE_BODY, Field::Body)
+}
+
+pub fn doc_title(raw: &str) -> Result<String, AppError> {
+    required_line(raw, MAX_DOC_TITLE, Field::Title)
+}
+
+/// The text of a doc, kept exactly as typed (line breaks and spaces included).
+pub fn doc_content(raw: &str) -> Result<(), AppError> {
+    if raw.len() > MAX_DOC_BYTES {
+        Err(AppError::invalid(Field::Body, Reason::TooLong))
+    } else {
+        Ok(())
+    }
 }
 
 /// A due date (`YYYY-MM-DD`) with an optional time (`HH:MM`); returns both in normal form.

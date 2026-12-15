@@ -230,6 +230,82 @@ would show with what is open). Creating and destroying panels at runtime was rej
 window-lifecycle risk (focus, levels, shortcut target) for a setting changed rarely. Revisit if users
 change it often.
 
+## D-027: Docs are files, indexed by the database (2026-12-16, accepted)
+
+- The text of a doc is a `.md` file in `~/Documents/Pewit/<Space folder>/`; SQLite only indexes it
+  (`docs`, `doc_folders`, migration 0002). Any other editor can open the files.
+- A Space keeps its folder name for life; a doc's file name follows its title slug (numbered on a
+  clash). Renaming a Space moves nothing; renaming a doc moves its file.
+- All file access goes through `store/docfiles.rs`: plain names only, no symbolic links, atomic
+  replace, no overwrite on create or move.
+- A save must quote the hash of the text it started from; a different file on disk is a `Conflict`,
+  never overwritten.
+- Delete moves the file to `.trash/<id>.md` for 30 days.
+- The docs folder is created with the first doc, so macOS asks for access to Documents then, not at
+  launch (AGENTS rule 3). Alternative rejected: a folder inside app data (not visible to the user).
+
+## D-028: The Docs editor (2026-12-16, accepted)
+
+- CodeMirror 6 (`@codemirror/state`, `view`, `commands`, `lang-markdown`, `language`; approved by the
+  author). No other package: live styling is our own decoration plugin over the markdown syntax tree,
+  coloured only with design tokens.
+- One normal window per doc (`editor-<id>`, `editor_open` brings an open one to the front), with its own
+  capability (`editor.json`: set title, destroy). The window closes only after a final save.
+- Autosave 500 ms after the last change, one save at a time, each quoting the hash of the last read or
+  save. A `Conflict` pauses saving and asks: "Load their version" or "Keep mine". A missing file keeps
+  the text on screen with "Close without saving". Errors retry on the next change.
+- The editor owns the text (not React state); the page re-mounts it only when the text is replaced.
+
+## D-029: The docs folder is watched, and only the index follows it (2026-12-16, accepted)
+
+- `notify` (approved by the author) watches `~/Documents/Pewit` recursively; changes settle for 300 ms and
+  are reconciled per file. The index is the only thing the sync ever changes.
+- A `.md` file added in a Space folder becomes a doc; a file that is gone hides its doc (and the doc comes
+  back with the file, because many editors save by delete-and-recreate); a renamed file in Finder is a hidden
+  doc plus a new one (no rename guessing).
+- An open editor window shows the new text at once when it has no unsaved changes, and shows the
+  "Load their version / Keep mine" prompt when it has; saving is paused until the user chooses.
+- If the docs folder is missing (drive not mounted, moved) nothing is concluded and no doc is hidden.
+- Nothing starts, and nothing is read, until some Space has a docs folder: macOS asks for Documents access
+  at the first doc, never at launch.
+
+## D-030: Export and the reading view (2026-12-16, accepted)
+
+- `markdown-it` (raw HTML off, bare addresses linked, task lists as disabled checkboxes) then DOMPurify
+  (approved by the author, plus `@types/markdown-it` for development). One module renders, one sanitizes,
+  one component (`RenderedMarkdown`) puts HTML on a page, so rule 4 of AGENTS.md has a single place to audit.
+- Allowed in rendered output: structure, tables, code, web and mail links (`rel=noopener noreferrer`, no
+  `target`), disabled checkboxes, small embedded images (`data:` PNG, JPEG, GIF, WebP). Everything that would
+  fetch or run something is removed; a picture from the network is shown as its description.
+- Export menu in the editor: save a copy as `.md` (system save dialog, atomic write), copy as Markdown, copy as
+  rich text (HTML + plain text on the pasteboard), and the reading view. The reading view is a normal window;
+  its "Print or save as PDF" opens the macOS print panel (PDF is "Save as PDF" there). No PDF library, no
+  hidden window, no network.
+- The exported or copied text is what is on screen (even if not yet saved); the reading view first saves it.
+
+## D-031: PDF export without the print panel (2026-12-16, accepted)
+
+- "Export as PDF…" in the reading view asks where to save (system save dialog) and writes the PDF with a
+  print operation of the page's web view set to "save to file" (no print panel). It is written next to the
+  target first and moved into place only when it is a finished PDF, so an old file is never half replaced.
+  "Print…" keeps the macOS print panel, with the same page setup.
+- Found with the author's own doc: the print panel offered 160 pages for a 7-page doc. Cause: the paper size
+  was taken from the default printer, and with no printer it was 60 x 40 mm. The paper is now set on purpose
+  (A4 where the metric system is used, US Letter elsewhere) and the page is laid out at the width of the paper
+  with the margins given by `@page` (16 mm), with zero margin in the print setup so the two never disagree
+  (when they did, lines were sliced through at the page seams).
+- Development check: `PEWIT_SELFTEST_PDF='<doc id>|/path/out.pdf'` (debug builds only) opens the reading view of
+  that doc and saves its PDF a few seconds after launch, so the real output can be looked at (page count,
+  pages as images) without clicking.
+
+## D-032: A note becomes a doc in one step, and can go back (2026-12-16, accepted)
+
+- "Turn into a doc" on a note makes a doc in the same Space and deletes the note, in one transaction: the note is
+  soft-deleted first and the doc made second, so a failure leaves the note where it was and no file behind.
+- The doc is `# Title`, a blank line and the body when the note has a title; a note without one keeps its text and
+  is named by its first line; an empty note is "Untitled note". The text is otherwise untouched.
+- Undo (a few seconds, with "Open") restores the note and sends the doc to the trash as one step.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

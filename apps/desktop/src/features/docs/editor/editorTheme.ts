@@ -1,0 +1,122 @@
+import { EditorView } from '@codemirror/view';
+
+/**
+ * The look of the editor, from the design tokens (CSS variables), so Paper and Ink both work and
+ * nothing here knows a color. Headings use the serif face like the rest of the app.
+ */
+export const editorTheme = EditorView.theme({
+  '&': {
+    height: '100%',
+    color: 'var(--ink-1)',
+    backgroundColor: 'transparent',
+    fontSize: '15px',
+  },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-scroller': {
+    fontFamily: 'var(--font-sans)',
+    lineHeight: '1.65',
+    overflow: 'auto',
+  },
+  '.cm-content': {
+    caretColor: 'var(--accent-text)',
+    padding: '8px 0 64px',
+    // As wide as the window and no wider. Without this a wide table (which is as wide as its
+    // text) widens the whole text area, and the centred column drifts out of the window.
+    width: '100%',
+    minWidth: '0',
+    flexShrink: '1',
+  },
+  // The text keeps a readable column, centred; a table grid may be wider than it (below).
+  '.cm-line': {
+    padding: '0 24px',
+    maxWidth: '720px',
+    boxSizing: 'border-box',
+    marginInline: 'auto',
+  },
+  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--accent-text)' },
+  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection':
+    { backgroundColor: 'var(--accent-soft)' },
+
+  '.cm-md-h1': {
+    fontFamily: 'var(--font-serif)',
+    fontSize: '1.9em',
+    fontWeight: '600',
+    lineHeight: '1.3',
+  },
+  '.cm-md-h2': {
+    fontFamily: 'var(--font-serif)',
+    fontSize: '1.5em',
+    fontWeight: '600',
+    lineHeight: '1.35',
+  },
+  '.cm-md-h3': { fontFamily: 'var(--font-serif)', fontSize: '1.25em', fontWeight: '600' },
+  '.cm-md-h4, .cm-md-h5, .cm-md-h6': { fontWeight: '600' },
+  '.cm-md-strong': { fontWeight: '700' },
+  '.cm-md-em': { fontStyle: 'italic' },
+  '.cm-md-code': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: '0.92em',
+    backgroundColor: 'var(--bg-sunken)',
+    borderRadius: '4px',
+    padding: '0 3px',
+  },
+  '.cm-md-codeblock': {
+    fontFamily: 'var(--font-mono)',
+    fontSize: '0.92em',
+    backgroundColor: 'var(--bg-sunken)',
+  },
+  '.cm-md-quote': {
+    color: 'var(--ink-2)',
+    borderLeft: '3px solid var(--line-strong)',
+    paddingLeft: '4px',
+  },
+  '.cm-md-link': { color: 'var(--accent-text)' },
+  '.cm-md-url': { color: 'var(--ink-2)', textDecoration: 'underline' },
+  '.cm-md-syntax': { color: 'var(--ink-3)' },
+  '.cm-md-strike': { textDecoration: 'line-through', color: 'var(--ink-2)' },
+
+  // Tables stay plain text: a fixed-width face keeps the columns in line.
+  '.cm-md-table': { fontFamily: 'var(--font-mono)', fontSize: '0.9em' },
+  '.cm-md-table-head': {
+    fontWeight: '600',
+    borderBottom: '1px solid var(--line-strong)',
+  },
+
+  // A table the cursor is not in: a real grid. Wide tables scroll sideways instead of squeezing.
+  '.cm-md-table-wrap': {
+    overflowX: 'auto',
+    width: 'max-content',
+    maxWidth: 'calc(100% - 48px)',
+    margin: '6px auto',
+  },
+  '.cm-md-table-grid': {
+    borderCollapse: 'collapse',
+    fontSize: '0.92em',
+    lineHeight: '1.45',
+    cursor: 'text',
+  },
+  '.cm-md-table-grid th, .cm-md-table-grid td': {
+    border: '1px solid var(--line-default)',
+    padding: '5px 10px',
+    verticalAlign: 'top',
+    textAlign: 'left',
+    // Words stay whole: a narrow column grows instead of splitting a word.
+    // The text area breaks words anywhere to wrap long lines; a table cell must not.
+    overflowWrap: 'normal',
+    wordBreak: 'normal',
+    minWidth: '5em',
+  },
+  '.cm-md-table-grid th': { backgroundColor: 'var(--bg-sunken)', fontWeight: '600' },
+  '.cm-md-table-grid .cm-md-align-right': { textAlign: 'right' },
+  '.cm-md-table-grid .cm-md-align-center': { textAlign: 'center' },
+
+  // Task lists: the box replaces `[ ]` / `[x]`; a done task is dimmed.
+  '.cm-md-checkbox': {
+    accentColor: 'var(--accent-fill)',
+    margin: '0 0.5em 0 0',
+    verticalAlign: '-0.1em',
+    cursor: 'pointer',
+  },
+  '.cm-md-task-done': { color: 'var(--ink-2)' },
+  '.cm-md-task-done .cm-md-checkbox': { opacity: '0.8' },
+});

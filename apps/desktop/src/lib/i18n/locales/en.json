@@ -69,7 +69,8 @@
     "pin": "Keep on top of other windows",
     "unpin": "Let other windows cover it",
     "hide": "Hide (Esc)",
-    "resize": "Resize: drag, or use the arrow keys"
+    "resize": "Resize: drag, or use the arrow keys",
+    "more": "More actions"
   },
   "todos": {
     "title": "Todos",
@@ -108,7 +109,8 @@
       "open": "Edit {{title}}",
       "openTip": "Edit"
     },
-    "moved": "Moved {{title}} to {{position}} of {{total}}"
+    "moved": "Moved {{title}} to {{position}} of {{total}}",
+    "addPlaceholderShort": "Add a todo"
   },
   "spaces": {
     "title": "Spaces",
@@ -144,7 +146,8 @@
     "not_found": {
       "space": "That Space no longer exists.",
       "todo": "That todo no longer exists.",
-      "note": "That note no longer exists."
+      "note": "That note no longer exists.",
+      "doc": "That doc no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -174,6 +177,9 @@
       "position": {
         "invalid": "That item cannot be moved there."
       }
+    },
+    "conflict": {
+      "doc": "That doc was changed in another app. Reload it to see the new text."
     }
   },
   "notes": {
@@ -197,7 +203,12 @@
     "delete": "Delete {{title}}",
     "deleteTip": "Delete",
     "deleted": "Deleted “{{title}}”",
-    "undo": "Undo"
+    "undo": "Undo",
+    "promote": "Turn {{title}} into a doc",
+    "promoteTip": "Turn into a doc",
+    "promoted": "Moved “{{title}}” to Docs",
+    "openDoc": "Open",
+    "addPlaceholderShort": "Add a note"
   },
   "search": {
     "open": "Search",
@@ -243,6 +254,70 @@
       "notch": "Notch",
       "sticky": "Sticky",
       "both": "Both"
+    }
+  },
+  "docs": {
+    "title": "Docs",
+    "count_one": "{{count}} doc",
+    "count_other": "{{count}} docs",
+    "empty": "No docs yet. Name one below to start writing.",
+    "add": "New doc",
+    "addPlaceholder": "Name a new doc",
+    "delete": "Delete {{title}}",
+    "deleteTip": "Delete",
+    "deleted": "Deleted “{{title}}”",
+    "undo": "Undo",
+    "path": "File: {{path}}",
+    "open": "Open {{title}}",
+    "openTip": "Open in the editor",
+    "edited": "Edited {{when}}"
+  },
+  "editor": {
+    "title": "Title",
+    "text": "Document text",
+    "opening": "Opening…",
+    "status": {
+      "saved": "Saved",
+      "dirty": "Unsaved changes",
+      "saving": "Saving…",
+      "conflict": "Not saved: changed elsewhere",
+      "missing": "Not saved: file is gone",
+      "error": "Not saved"
+    },
+    "conflict": {
+      "message": "This doc was changed in another app. Choose which text to keep.",
+      "reload": "Load their version",
+      "keepMine": "Keep mine"
+    },
+    "missing": "This file was deleted or moved. Your text is still here; copy it before closing.",
+    "discard": "Close without saving",
+    "task": "Mark task done or not done",
+    "linkHint": "Cmd+click to open"
+  },
+  "export": {
+    "menu": "Export",
+    "saveMarkdown": "Save a copy as Markdown…",
+    "copyMarkdown": "Copy as Markdown",
+    "copyRichText": "Copy as rich text",
+    "openReader": "Reading view and PDF…",
+    "notes": {
+      "copiedMarkdown": "Copied as Markdown",
+      "copiedRichText": "Copied as rich text",
+      "saved": "Saved {{name}}",
+      "savedPdf": "Saved {{name}}"
+    },
+    "errors": {
+      "too_large": "That doc is too large to export.",
+      "write_failed": "The file could not be saved there.",
+      "failed": "That could not be done.",
+      "copyFailed": "Nothing was copied."
+    },
+    "reader": {
+      "print": "Print…",
+      "loading": "Opening…",
+      "empty": "This doc is empty.",
+      "title": "Reading view",
+      "exportPdf": "Export as PDF…"
     }
   }
 }

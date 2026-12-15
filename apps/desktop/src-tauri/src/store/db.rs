@@ -26,11 +26,18 @@ pub struct Migration {
 }
 
 /// Every migration, in order. Append only: never edit or remove an entry that has shipped.
-pub const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    name: "init",
-    sql: include_str!("migrations/0001_init.sql"),
-}];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "init",
+        sql: include_str!("migrations/0001_init.sql"),
+    },
+    Migration {
+        version: 2,
+        name: "docs",
+        sql: include_str!("migrations/0002_docs.sql"),
+    },
+];
 
 #[derive(Debug)]
 pub enum DbError {
@@ -273,7 +280,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 1);
+        assert_eq!(schema_version(&conn).unwrap(), 2);
         for table in [
             "spaces",
             "todos",
@@ -281,6 +288,8 @@ mod tests {
             "settings",
             "todos_fts",
             "notes_fts",
+            "docs",
+            "doc_folders",
         ] {
             assert_eq!(count(&conn, table), 0, "{table} should exist and be empty");
         }
@@ -306,7 +315,7 @@ mod tests {
         let dir = temp_dir("reopen");
         drop(open(&dir, 1000).unwrap());
         let conn = open(&dir, 2000).unwrap();
-        assert_eq!(count(&conn, "schema_migrations"), 1);
+        assert_eq!(count(&conn, "schema_migrations"), 2);
         assert!(!dir.join(BACKUP_DIR).exists());
         fs::remove_dir_all(dir).unwrap();
     }
@@ -340,7 +349,7 @@ mod tests {
             migrate(&conn, MIGRATIONS, 0, None),
             Err(DbError::FromTheFuture {
                 found: 99,
-                supported: 1
+                supported: 2
             })
         ));
     }

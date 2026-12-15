@@ -72,6 +72,14 @@ html[data-window='sticky'] body {
   animation: row-landed 220ms var(--ease-out);
 }
 
+/* The editor is a normal window: opaque, and its text can be selected. */
+html[data-window='editor'],
+html[data-window='editor'] body,
+html[data-window='reader'],
+html[data-window='reader'] body {
+  overflow: hidden;
+}
+
 /* Small, cheap motion helpers (transform, opacity and a 1px gradient only). */
 .strike {
   background-image: linear-gradient(currentColor, currentColor);
@@ -112,4 +120,202 @@ html[data-window='sticky'] body {
 }
 .soft-pulse {
   animation: soft-pulse 1.8s ease-out infinite;
+}
+
+/* The reading view: rendered markdown, styled from the tokens. The HTML is generated (and cleaned), so
+   it is styled here by tag instead of with classes. */
+.reading {
+  font-size: 15px;
+  line-height: 1.7;
+  /* Room for wide tables; the text itself keeps a readable line length (below). */
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 32px 24px;
+  /* A long address may break; an ordinary word never does. */
+  overflow-wrap: break-word;
+}
+/* Prose stays in a column of about 75 characters, centred... */
+.reading.reading > :not(table) {
+  max-width: 720px;
+  margin-inline: auto;
+}
+/* ...and a table uses the width it needs, up to the window, and scrolls sideways beyond it. */
+.reading.reading > table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow-x: auto;
+}
+.reading > :first-child {
+  margin-top: 0;
+}
+.reading h1,
+.reading h2,
+.reading h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 1.6em 0 0.5em;
+}
+.reading h1 {
+  font-size: 1.9em;
+}
+.reading h2 {
+  font-size: 1.5em;
+}
+.reading h3 {
+  font-size: 1.25em;
+}
+.reading h4,
+.reading h5,
+.reading h6 {
+  font-weight: 600;
+  margin: 1.2em 0 0.4em;
+}
+.reading p,
+.reading ul,
+.reading ol,
+.reading pre,
+.reading blockquote,
+.reading table {
+  margin: 0 0 1em;
+}
+.reading ul,
+.reading ol {
+  padding-left: 1.6em;
+}
+.reading li.task-list-item {
+  list-style: none;
+  margin-left: -1.4em;
+}
+.reading a[href] {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+/* A link whose address is not allowed (a file on this Mac, say) is shown as plain words. */
+.reading a:not([href]) {
+  color: inherit;
+  text-decoration: none;
+}
+.reading code {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: var(--bg-sunken);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+.reading pre {
+  background: var(--bg-sunken);
+  border-radius: 8px;
+  padding: 12px 14px;
+  overflow-x: auto;
+}
+.reading pre code {
+  background: none;
+  padding: 0;
+}
+.reading blockquote {
+  border-left: 3px solid var(--line-strong);
+  color: var(--ink-2);
+  padding-left: 14px;
+}
+.reading table {
+  border-collapse: collapse;
+}
+.reading th,
+.reading td {
+  border: 1px solid var(--line-default);
+  padding: 6px 12px;
+  text-align: left;
+  vertical-align: top;
+  /* Words stay whole: a narrow column grows instead of splitting "Production" in three. */
+  overflow-wrap: normal;
+  word-break: normal;
+  min-width: 5.5em;
+}
+.reading th {
+  background: var(--bg-sunken);
+  font-weight: 600;
+}
+.reading hr {
+  border: 0;
+  border-top: 1px solid var(--line-default);
+  margin: 1.6em 0;
+}
+.reading img {
+  max-width: 100%;
+}
+
+/* Printing and PDF: black on white, no toolbar, page margins, nothing cut in the middle. The page
+   is laid out at the width of the paper (less the margins), so wide things must shrink to it. */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  html[data-window='reader'],
+  html[data-window='reader'] body {
+    background: #fff !important;
+    color: #000 !important;
+    overflow: visible;
+    height: auto;
+    width: auto;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .reading-scroll {
+    overflow: visible !important;
+  }
+  .reading.reading {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    font-size: 11pt;
+    color: #000;
+  }
+  .reading.reading > :not(table) {
+    max-width: none;
+    margin-inline: 0;
+  }
+  .reading.reading > table {
+    display: table;
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+    table-layout: auto;
+    font-size: 9.5pt;
+  }
+  .reading th,
+  .reading td {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .reading a[href] {
+    color: #000;
+  }
+  .reading pre {
+    white-space: pre-wrap;
+  }
+  /* Nothing is cut in the middle: a table row, a quote, a picture. A code block may run over a page,
+     as it can be longer than one. (The old name is the one WebKit's printing honors for rows.) */
+  .reading blockquote,
+  .reading tr,
+  .reading img {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .reading thead {
+    display: table-header-group;
+  }
+  .reading h1,
+  .reading h2,
+  .reading h3 {
+    break-after: avoid;
+  }
+  .reading code,
+  .reading pre,
+  .reading th {
+    background: #f1f1f1;
+  }
 }

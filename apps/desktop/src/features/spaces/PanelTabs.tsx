@@ -1,11 +1,9 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DropdownMenu } from '@/components/ui/DropdownMenu';
 
 export const TABS = ['todos', 'notes', 'docs'] as const;
 export type PanelTab = (typeof TABS)[number];
-
-/** Docs is shown but not available until Phase 4. */
-const AVAILABLE: readonly PanelTab[] = TABS.filter((tab) => tab !== 'docs');
 
 export const tabId = (tab: PanelTab) => `panel-tab-${tab}`;
 export const tabPanelId = (tab: PanelTab) => `panel-tabpanel-${tab}`;
@@ -17,58 +15,84 @@ interface PanelTabsProps {
   focusable?: boolean;
   /** Text color classes of the inactive tabs (the notch sits on black, the sticky on paper). */
   inactiveClass: string;
+  /** Not enough room for the tabs side by side: one button with the current tab opens a menu of them. */
+  compact?: boolean;
 }
 
 /**
  * The tabs of a panel. Left and Right (and Home and End) move between the available tabs and
  * select them, as in the WAI-ARIA tabs pattern; only the selected tab is in the Tab order.
  */
-export function PanelTabs({ active, onChange, focusable = true, inactiveClass }: PanelTabsProps) {
+export function PanelTabs({
+  active,
+  onChange,
+  focusable = true,
+  inactiveClass,
+  compact = false,
+}: PanelTabsProps) {
   const { t } = useTranslation();
   const buttons = useRef(new Map<PanelTab, HTMLButtonElement>());
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const at = AVAILABLE.indexOf(active);
+    const at = TABS.indexOf(active);
     let next: PanelTab | undefined;
-    if (event.key === 'ArrowRight') next = AVAILABLE[(at + 1) % AVAILABLE.length];
-    else if (event.key === 'ArrowLeft')
-      next = AVAILABLE[(at - 1 + AVAILABLE.length) % AVAILABLE.length];
-    else if (event.key === 'Home') next = AVAILABLE[0];
-    else if (event.key === 'End') next = AVAILABLE[AVAILABLE.length - 1];
+    if (event.key === 'ArrowRight') next = TABS[(at + 1) % TABS.length];
+    else if (event.key === 'ArrowLeft') next = TABS[(at - 1 + TABS.length) % TABS.length];
+    else if (event.key === 'Home') next = TABS[0];
+    else if (event.key === 'End') next = TABS[TABS.length - 1];
     if (!next) return;
     event.preventDefault();
     onChange(next);
     buttons.current.get(next)?.focus();
   };
 
+  if (compact) {
+    return (
+      <DropdownMenu
+        // The panel below is labelled by this button, as it is by the selected tab otherwise.
+        id={tabId(active)}
+        label={t('notch.tabs.label')}
+        align="start"
+        className="border-clay -mb-px flex h-[26px] items-center gap-1 border-b-2 text-[13px] font-semibold"
+        items={TABS.map((tab) => ({
+          key: tab,
+          label: t(`notch.tabs.${tab}`),
+          checked: tab === active,
+          onSelect: () => onChange(tab),
+        }))}
+      >
+        {t(`notch.tabs.${active}`)}
+        <span aria-hidden="true" className="text-ink-3 text-[10px]">
+          ▾
+        </span>
+      </DropdownMenu>
+    );
+  }
+
   return (
     <div role="tablist" aria-label={t('notch.tabs.label')} className="flex gap-4 text-[13px]">
-      {TABS.map((tab) => {
-        const unavailable = tab === 'docs';
-        return (
-          <button
-            key={tab}
-            ref={(node) => {
-              if (node) buttons.current.set(tab, node);
-              else buttons.current.delete(tab);
-            }}
-            id={tabId(tab)}
-            onKeyDown={onKeyDown}
-            type="button"
-            role="tab"
-            aria-selected={tab === active}
-            aria-controls={unavailable ? undefined : tabPanelId(tab)}
-            disabled={unavailable}
-            tabIndex={focusable && tab === active ? 0 : -1}
-            onClick={() => onChange(tab)}
-            className={`leading-[26px] ${
-              tab === active ? 'border-clay border-b-2 font-semibold' : inactiveClass
-            } ${unavailable ? 'cursor-default opacity-50' : ''}`}
-          >
-            {t(`notch.tabs.${tab}`)}
-          </button>
-        );
-      })}
+      {TABS.map((tab) => (
+        <button
+          key={tab}
+          ref={(node) => {
+            if (node) buttons.current.set(tab, node);
+            else buttons.current.delete(tab);
+          }}
+          id={tabId(tab)}
+          onKeyDown={onKeyDown}
+          type="button"
+          role="tab"
+          aria-selected={tab === active}
+          aria-controls={tabPanelId(tab)}
+          tabIndex={focusable && tab === active ? 0 : -1}
+          onClick={() => onChange(tab)}
+          className={`leading-[26px] ${
+            tab === active ? 'border-clay border-b-2 font-semibold' : inactiveClass
+          }`}
+        >
+          {t(`notch.tabs.${tab}`)}
+        </button>
+      ))}
     </div>
   );
 }

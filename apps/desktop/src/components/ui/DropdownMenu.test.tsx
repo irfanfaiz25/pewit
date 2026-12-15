@@ -1,0 +1,103 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { DropdownMenu } from './DropdownMenu';
+
+function setup(checked?: string) {
+  const picks: string[] = [];
+  const items = ['one', 'two', 'three'].map((key) => ({
+    key,
+    label: `Item ${key}`,
+    onSelect: () => picks.push(key),
+    checked: checked === undefined ? undefined : checked === key,
+  }));
+  render(
+    <DropdownMenu label="Choices" items={items} id="trigger">
+      Choose ▾
+    </DropdownMenu>,
+  );
+  return picks;
+}
+
+describe('DropdownMenu', () => {
+  it('is a button with a menu: named, closed first, linked to its id', async () => {
+    setup();
+    const button = screen.getByRole('button', { name: 'Choices' });
+    expect(button).toHaveAttribute('id', 'trigger');
+    expect(button).toHaveAttribute('aria-haspopup', 'menu');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).toBeNull();
+    await userEvent.click(button);
+    expect(screen.getByRole('menu', { name: 'Choices' })).toBeInTheDocument();
+    expect(screen.getAllByRole('menuitem')).toHaveLength(3);
+  });
+
+  it('opens on the first item, picks with Enter, closes and gives the focus back', async () => {
+    const picks = setup();
+    screen.getByRole('button', { name: 'Choices' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Item one' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(picks).toEqual(['two']);
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Choices' })).toHaveFocus();
+  });
+
+  it('wraps around with the arrows and jumps with Home and End', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Choices' }));
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Item three' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Item one' })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('menuitem', { name: 'Item three' })).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(screen.getByRole('menuitem', { name: 'Item one' })).toHaveFocus();
+  });
+
+  it('closes with Escape (focus back) and with a click elsewhere', async () => {
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Choices' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Choices' })).toHaveFocus();
+    await userEvent.click(screen.getByRole('button', { name: 'Choices' }));
+    await userEvent.click(document.body);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('shows a set of choices as radio items and opens on the chosen one', async () => {
+    const picks = setup('two');
+    await userEvent.click(screen.getByRole('button', { name: 'Choices' }));
+    const items = screen.getAllByRole('menuitemradio');
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual([
+      'false',
+      'true',
+      'false',
+    ]);
+    expect(screen.getByRole('menuitemradio', { name: 'Item two' })).toHaveFocus();
+    await userEvent.click(items[2] as HTMLElement);
+    expect(picks).toEqual(['three']);
+  });
+
+  it('does nothing while disabled', async () => {
+    render(
+      <DropdownMenu label="Choices" items={[]} disabled>
+        x
+      </DropdownMenu>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Choices' }));
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('hands its button to a caller that wants to move the focus there', () => {
+    const ref = vi.fn();
+    render(
+      <DropdownMenu label="Choices" items={[]} buttonRef={ref}>
+        x
+      </DropdownMenu>,
+    );
+    expect(ref).toHaveBeenCalledWith(expect.any(HTMLButtonElement));
+  });
+});

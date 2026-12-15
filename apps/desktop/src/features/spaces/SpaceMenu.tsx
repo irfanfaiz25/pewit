@@ -91,7 +91,7 @@ export function SpaceMenu({ workspace, api, focusable = true }: SpaceMenuProps) 
         <div
           role="group"
           aria-label={t('spaces.title')}
-          className="bg-raised text-ink border-line absolute top-full right-0 z-30 mt-2 flex max-h-[300px] w-[260px] flex-col gap-1 overflow-y-auto rounded-xl border p-2 shadow-lg"
+          className="bg-raised text-ink border-line absolute top-full right-0 z-30 mt-2 flex max-h-[300px] w-[260px] max-w-[calc(100vw-40px)] flex-col gap-1 overflow-y-auto rounded-xl border p-2 shadow-lg"
         >
           <ul className="flex flex-col gap-0.5">
             {spaces.map((space, index) => (

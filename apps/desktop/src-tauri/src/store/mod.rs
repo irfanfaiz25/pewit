@@ -1,6 +1,8 @@
 //! Persistence: the only place that reads and writes files for app data.
 
 pub mod db;
+pub mod docfiles;
+pub mod docs;
 pub mod notes;
 pub mod prefs;
 pub mod search;

@@ -2,9 +2,11 @@
 
 pub mod clock;
 pub mod dates;
+pub mod docpath;
 pub mod error;
 pub mod model;
 pub mod ordering;
 pub mod placement;
+pub mod promote;
 pub mod search;
 pub mod validation;

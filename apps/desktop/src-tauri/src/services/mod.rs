@@ -4,7 +4,10 @@
 //! works in one transaction, takes the current time from the injected `Clock`, and returns the
 //! changed item, so the UI never has to guess what was saved.
 
+mod docs;
+mod docs_sync;
 mod notes;
+mod promote;
 mod search;
 mod settings;
 mod spaces;
@@ -18,6 +21,7 @@ use rusqlite::{Connection, Transaction, TransactionBehavior};
 use crate::domain::clock::Clock;
 use crate::domain::error::AppError;
 use crate::store::db;
+use crate::store::docfiles::DocFiles;
 
 pub trait IdGen: Send + Sync {
     fn new_id(&self) -> String;
@@ -57,14 +61,21 @@ pub struct Services {
     conn: Mutex<Connection>,
     clock: Arc<dyn Clock>,
     ids: Arc<dyn IdGen>,
+    docs: DocFiles,
 }
 
 impl Services {
-    pub fn new(conn: Connection, clock: Arc<dyn Clock>, ids: Arc<dyn IdGen>) -> Self {
+    pub fn new(
+        conn: Connection,
+        clock: Arc<dyn Clock>,
+        ids: Arc<dyn IdGen>,
+        docs: DocFiles,
+    ) -> Self {
         Self {
             conn: Mutex::new(conn),
             clock,
             ids,
+            docs,
         }
     }
 
@@ -97,9 +108,13 @@ impl Services {
         Ok(value)
     }
 
-    /// Removes items deleted more than 30 days ago. Run once at startup.
+    /// Removes items deleted more than 30 days ago (and the files of deleted docs). Run once at
+    /// startup.
     pub fn purge_deleted(&self) -> Result<usize, AppError> {
-        self.write(|tx, moment, _| Ok(db::purge_deleted(tx, moment.now_ms)?))
+        self.write(|tx, moment, _| {
+            let rows = db::purge_deleted(tx, moment.now_ms)?;
+            Ok(rows + self.docs_purge(tx, moment.now_ms)?)
+        })
     }
 }
 
@@ -131,7 +146,37 @@ pub mod testing {
                 .unwrap(),
         ));
         let conn = crate::store::db::open_in_memory().unwrap();
-        let services = Services::new(conn, clock.clone(), Arc::new(SeqIds::default()));
+        // Todos and notes never touch this folder, so it is never created.
+        let unused = std::env::temp_dir().join("pewit-docs-unused");
+        let services = Services::new(
+            conn,
+            clock.clone(),
+            Arc::new(SeqIds::default()),
+            DocFiles::new(unused),
+        );
         (services, clock)
+    }
+
+    /// Like `fixture`, with a real docs folder that is removed when the guard is dropped.
+    pub fn docs_fixture() -> (
+        Services,
+        Arc<FixedClock>,
+        crate::store::docfiles::testing::TempDocs,
+    ) {
+        let clock = Arc::new(FixedClock::at(
+            NaiveDate::from_ymd_opt(2026, 12, 16)
+                .unwrap()
+                .and_hms_opt(10, 0, 0)
+                .unwrap(),
+        ));
+        let temp = crate::store::docfiles::testing::TempDocs::new();
+        let conn = crate::store::db::open_in_memory().unwrap();
+        let services = Services::new(
+            conn,
+            clock.clone(),
+            Arc::new(SeqIds::default()),
+            temp.files.clone(),
+        );
+        (services, clock, temp)
     }
 }

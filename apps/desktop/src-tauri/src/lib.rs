@@ -59,6 +59,7 @@ fn open_data(
         connection,
         clock,
         std::sync::Arc::new(services::UuidV7),
+        store::docfiles::DocFiles::new(app_state::docs_root(data_dir)),
     ));
     // Housekeeping must never stop the app from starting.
     if let Err(error) = services.purge_deleted() {
@@ -68,6 +69,7 @@ fn open_data(
         eprintln!("could not create the first Spaces: {error}");
     }
     handle.manage(commands::DataServices(std::sync::Arc::clone(&services)));
+    native::docs_watch::start(handle, app_state::docs_root(data_dir));
     Ok(services)
 }
 
@@ -99,6 +101,8 @@ pub fn run() {
                 native::sticky::create(handle)?;
             }
             native::shortcut::register(handle);
+            #[cfg(debug_assertions)]
+            native::export::selftest(handle);
             native::tray::create(handle, &native::locale::preferred_language());
             // Launched from a shell, macOS can leave the app hidden; bring the main window up.
             if let Some(window) = app.get_webview_window("main") {
@@ -123,6 +127,19 @@ pub fn run() {
             native::login::login_set,
             native::panel_mode::panel_mode_get,
             native::panel_mode::panel_mode_set,
+            native::editor::editor_open,
+            native::editor::reader_open,
+            native::export::export_markdown,
+            native::export::copy_rich_text,
+            native::export::reader_print,
+            native::export::export_pdf,
+            commands::docs_list,
+            commands::docs_create,
+            commands::docs_read,
+            commands::docs_save,
+            commands::docs_rename,
+            commands::docs_delete,
+            commands::docs_restore,
             commands::spaces_list,
             commands::spaces_create,
             commands::spaces_update,
@@ -142,6 +159,8 @@ pub fn run() {
             commands::notes_create,
             commands::notes_update,
             commands::notes_set_pinned,
+            commands::notes_promote,
+            commands::notes_unpromote,
             commands::notes_delete,
             commands::notes_restore,
             commands::search,

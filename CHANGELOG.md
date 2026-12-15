@@ -6,8 +6,51 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Sticky panel in a narrow window: the header no longer overflows (the close and pin buttons were cut off). It folds
+  with the room it has: below 460 px the tabs become one menu button, below 340 px search, scan and pin move into a
+  "more" menu (the Space and the close button always stay); todo views become one menu, the due label goes under the
+  title, and the add line gets a short hint. The smallest window is now 320 px wide.
+- Editor: a very wide table no longer pushes the text out of the window. The text area stays as wide as the
+  window, the text keeps its centred column, and the table grid fits the window (words stay whole).
+- PDF export: "Export as PDF…" in the reading view saves a PDF straight to a file (no print panel), on A4 or US Letter
+  with proper margins. Before, the print panel could offer hundreds of tiny pages when no printer was set up.
+- Reading view and editor: a wide table now uses the width of the window instead of being squeezed into the text
+  column (words are no longer split in the middle), while the text keeps a comfortable column.
+- Links to a heading of the same doc (`[MOB-007](#mob-007-...)`, as GitHub writes them) now work: they scroll to the
+  heading in the reading view, and Cmd+click goes to it in the editor. Headings get GitHub-style anchors; a link that
+  leads nowhere is shown as plain words, not as a dead link.
+
 ### Added
 
+- Turn a note into a doc: a button on each note makes a markdown doc in the same Space (the note's title becomes the
+  heading) and removes the note, with "Open" and "Undo" for a few seconds. The Docs list shows when each doc was
+  edited.
+- Export from the editor (Export menu): save a copy as a `.md` file, copy as Markdown, copy as rich text for
+  Mail, Pages or Docs, and a reading view window with "Print or save as PDF". Rendering never shows raw HTML
+  from a doc and removes anything that could run or load from the network.
+- Docs follow the files: a markdown file edited, added, renamed or deleted by another app shows up in the Docs
+  list within a moment, and an open editor window loads the new text (or asks which text to keep when you
+  have unsaved changes). Pewit never changes your files to do this.
+- Tables in the Docs editor are drawn as a real grid (aligned columns, borders, header, bold and code in
+  cells, sideways scroll for wide tables) while the cursor is elsewhere; clicking a grid or moving the cursor
+  into it shows the markdown again to edit. The file's text is never changed by this.
+
+### Fixed
+
+- Docs keep their line breaks: a file with Windows (`\r\n`) or old Mac (`\r`) line breaks is no longer turned
+  into a Unix file the first time it is saved in the editor.
+- Docs editor polish: markdown marks (`#`, `**`, backticks, link addresses, `>`) are hidden on lines the cursor
+  is not in and come back under it; `- [ ]` and `- [x]` show clickable checkboxes (Cmd+Enter ticks the task on
+  the cursor's line); tables use a fixed-width face with dimmed pipes; strikethrough is styled; Cmd+click opens
+  a web link (http and https only). The text of the file is never changed by the styling.
+- Docs editor: open a doc from the Docs tab in its own window, with markdown shown as you write (headings,
+  bold, italic, code, quotes, links), autosave half a second after you stop typing, and a prompt when the
+  file was changed by another app ("Load their version" or "Keep mine").
+- Docs tab in both panels: create a markdown doc with a name, see the docs of the Space with their file
+  path, delete with undo. Docs are plain `.md` files in `~/Documents/Pewit/<Space>/`; writes are atomic
+  and an existing file is never overwritten. The editor comes next.
 - Panels setting (Automatic, Notch, Sticky, Both) in the Pewit window; it is saved at once and applies the
   next time Pewit starts. Macs without a notch only offer Automatic and Sticky.
 - Dragging a todo now shows a clay insertion line where it will land, dims the dragged row, and the moved

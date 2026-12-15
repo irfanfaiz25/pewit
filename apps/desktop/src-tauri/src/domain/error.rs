@@ -15,6 +15,7 @@ pub enum Entity {
     Space,
     Todo,
     Note,
+    Doc,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -54,6 +55,10 @@ pub enum AppError {
         field: Field,
         reason: Reason,
     },
+    /// The file changed outside Pewit since it was opened; nothing was overwritten.
+    Conflict {
+        entity: Entity,
+    },
     /// The database failed. Details go to the log, not to the UI.
     Storage,
 }
@@ -79,6 +84,7 @@ impl fmt::Display for AppError {
         match self {
             Self::NotFound { entity } => write!(f, "{entity:?} not found"),
             Self::Invalid { field, reason } => write!(f, "invalid {field:?}: {reason:?}"),
+            Self::Conflict { entity } => write!(f, "{entity:?} changed elsewhere"),
             Self::Storage => write!(f, "storage error"),
         }
     }

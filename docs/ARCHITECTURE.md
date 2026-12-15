@@ -92,11 +92,29 @@ instead of `due_at`, so a time zone change never moves a reminder (D-024); `spac
 
 ## Docs storage
 
-- Files: `<docsRoot>/<Space name>/<slug>.md`. The DB holds an index, not the content.
-- Writes are atomic (write temp file, fsync, rename).
-- A file watcher (`notify` crate) picks up edits from other editors and updates the index.
+- Files: `<docsRoot>/<Space folder>/<slug>.md`. The DB holds an index (`docs`, `doc_folders`), not the content.
+  `docsRoot` is `~/Documents/Pewit` (debug builds with `PEWIT_DATA_DIR`: `<that folder>/Docs`).
+- A Space gets its folder the first time it holds a doc, named after the Space, and keeps it for life
+  (renaming the Space moves nothing). Folder and file names are unique ignoring case (APFS is
+  case-insensitive); a taken file name gets `-2`, `-3`, and a file already on disk is never overwritten.
+- `domain/docpath.rs` makes names (pure); `store/docfiles.rs` is the only code that touches the files:
+  names must be one plain path component, symbolic links are refused, writes are atomic (temp file in
+  the same folder, fsync, rename, fsync the folder), a new file or a move never replaces another.
+- Save quotes the SHA-256 of the text the editor opened. If the file on disk has another hash the save
+  fails with `Conflict` and nothing is written ("Changed outside Pewit").
+- Delete moves the file to `<docsRoot>/.trash/<id>.md`; restore moves it back (numbered if its name was
+  taken); both are purged after 30 days with the other soft-deleted items.
+- A file watcher (`notify` crate, `native/docs_watch.rs`) picks up edits from other programs. Events settle for
+  300 ms, then `Services::docs_sync` reconciles only the files that changed (a burst of more than 50 becomes a
+  folder scan) and `items:changed` tells the windows. At startup one scan catches up with what changed while
+  Pewit was closed. Nothing starts until a Space has a docs folder (first access to Documents = first doc).
+  Rules in `services/docs_sync.rs`: changed content updates the hash; a new `.md` in a Space folder becomes a
+  doc (title from its first heading); a file that is gone hides its doc, which returns if the file reappears
+  (other editors save by delete and recreate); hidden, non-markdown, symlinked, non-UTF-8 and over-5 MB files
+  and folders that are not a Space's are ignored; if the docs folder itself is missing nothing is concluded.
+  The sync never writes, moves or deletes a file.
 - Conflict rule: if the file changed on disk since it was opened, the editor shows
-  "Changed outside Pewit: Reload / Keep mine" instead of overwriting.
+  "Changed outside Pewit: Reload / Keep mine" instead of overwriting (the storage side exists: `Conflict`).
 
 ## Reminders engine
 

@@ -76,7 +76,7 @@ keeps preferences out of the real app data, `PEWIT_PERF_LOG=1` prints the latenc
 - [ ] On a Mac without a notch (or with `PEWIT_FORCE_NO_NOTCH=1`) the sticky panel appears at the top right.
 - [ ] Control+Option+Space opens the notch panel (or shows and hides the sticky panel) from any app.
 - [ ] Drag the sticky panel by its header; resize with the grip and with the arrow keys; it never leaves the screen.
-- [ ] The size stops at 300 x 320 and 720 x 900.
+- [ ] The size stops at 320 x 320 and 720 x 900.
 - [ ] Pin: pinned stays above other windows, unpinned can be covered; the choice survives a restart.
 - [ ] Esc hides it; the shortcut brings it back.
 - [ ] Quit and reopen: it comes back where it was; unplug the display it was on: it returns to the main display.
@@ -118,6 +118,100 @@ Automated: tests for the tabs, Escape handling, and the primitives. By hand, wit
 - [ ] A todo move with Alt+Up or Alt+Down is read aloud with its new position.
 - [ ] Everything in the Pewit window and both panels can be done without the mouse.
 - [ ] With Reduce Motion on, nothing slides or tilts.
+
+## Docs storage checklist (Phase 4, step 1)
+
+Automated: Rust tests use a temporary folder (names, atomic writes, no overwrite, symbolic links, conflict,
+trash and purge). By hand, with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` (docs go to `/tmp/pewit-try/Docs`):
+
+- [ ] Docs tab: type a name, Enter; the doc appears with `File: <Space>/<name>.md`, and the file is in Finder.
+- [ ] Two docs with the same name get `-2`; a title with `/` or `..` stays inside the Space folder.
+- [ ] Open the `.md` in another editor and change it; Pewit never overwrites it (the editor step shows the prompt).
+- [ ] Delete a doc, Undo within 6 seconds: it comes back; after the offer ends it is in `.trash` for 30 days.
+- [ ] Rename the Space: new docs still go to the original folder.
+- [ ] A database from before this version opens, is backed up first, and keeps its Spaces and todos.
+- [ ] In a release build the first doc asks for access to the Documents folder.
+
+## Docs editor checklist (Phase 4, step 2)
+
+Automated: autosave and conflict logic (fake timers), the live styling, the editor view. By hand:
+
+- [ ] Click a doc in the Docs tab: an editor window opens; clicking it again brings the same window to the front.
+- [ ] Type: headings, bold, italic, code, quotes and links are styled; the status says "Unsaved changes", then "Saved" about half a second after you stop.
+- [ ] Open the `.md` in another editor and check the text there. Close the window right after typing: the last words are in the file.
+- [ ] Change the file in another editor while the window is open, then type: the banner asks "Load their version" or "Keep mine"; each does what it says and nothing is lost silently.
+- [ ] Delete the file in Finder, then type: "file is gone" with "Close without saving"; the text can be copied.
+- [ ] Rename the doc from the title: the window title and the file name follow.
+- [ ] Paper and Ink look right; selecting and dragging text inside the editor works.
+- [ ] Move the cursor between lines: `##`, `**`, backticks and `[](url)` hide and show; the text in the file is unchanged.
+- [ ] Click a task checkbox, and press Cmd+Enter on a task line: only the character in `[ ]` changes; Cmd+Z undoes it.
+- [ ] Cmd+click on a `https://` link opens the browser; a plain click only places the cursor; a relative or `file:` link does nothing.
+- [ ] A table shows as a grid while the cursor is elsewhere; click it or arrow into it and the `|` text appears; wide tables scroll sideways; the text of the file keeps the same pipes.
+- [ ] A file with Windows line breaks (`printf 'a\r\nb\r\n' > x.md`) edited and saved in Pewit is still CRLF (`file x.md`).
+- [ ] Cmd+Z and Cmd+Shift+Z undo and redo; VoiceOver reads the text area as "Document text".
+
+## Docs watcher checklist (Phase 4, step 3)
+
+Automated: reconcile rules on temporary folders, path classification, burst settling, and a real file-system
+event; the editor's reaction to outside changes with fake timers. By hand, with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev`
+(docs in `/tmp/pewit-try/Docs/<Space>/`), after making one doc in Pewit:
+
+- [ ] `echo '# From the shell' > /tmp/pewit-try/Docs/<Space>/new.md`: the doc appears in the Docs tab within a second, titled "From the shell".
+- [ ] Open a doc, edit the same file in another editor and save: the window shows the new text without a prompt.
+- [ ] Type in the window (do not wait for the save) and edit the file elsewhere: the "Load their version / Keep mine" prompt appears at once.
+- [ ] Delete the file in Finder: the doc leaves the list; put it back: the doc returns with its text.
+- [ ] Editors that save by replacing the file (VS Code, Vim) do not make the doc disappear or duplicate.
+- [ ] `.DS_Store`, a `.txt` file and a hidden `.x.md` in the folder change nothing.
+- [ ] Quit Pewit, change files, start it again: the list is up to date.
+- [ ] Rename a doc in Finder: the old doc leaves the list and the new name appears as a new doc.
+
+## Export checklist (Phase 4, step 4)
+
+Automated: the sanitizer against 40 attack inputs, the renderer, the export actions, the menu, the reading view,
+and the file write (Rust). `cargo test -- --ignored` also checks the clipboard (it replaces what you copied). By hand:
+
+- [ ] Export > Save a copy as Markdown…: the save dialog opens with the file name; the saved file has exactly the text on screen; cancelling does nothing; choosing a name without `.md` adds it; saving over an existing file asks first.
+- [ ] Export > Copy as Markdown: paste into a plain text field; it is the markdown.
+- [ ] Export > Copy as rich text: paste into Mail, Pages or Notes; headings, bold, lists, tables and links keep their formatting; paste into a plain field and it is the markdown.
+- [ ] Export > Reading view and PDF…: a window with the rendered doc opens (the same window again if already open); unsaved typing is in it.
+- [ ] In the reading view, "Export as PDF…" opens the save dialog (no print panel) and writes the PDF: A4 or Letter, black on white, no toolbar, margins, tables fit the page and rows are not cut, links readable, task boxes shown, a 300-line doc is about 7 pages (not hundreds).
+- [ ] "Print…" opens the macOS print panel with the right paper (not a label size) and a sensible page count; PDF ▾ > Save as PDF also works.
+- [ ] Developer check without clicking: `PEWIT_DATA_DIR=<dir> PEWIT_SELFTEST_PDF='<doc id>|/tmp/out.pdf' pnpm dev` saves the PDF a few seconds after launch (debug builds only).
+- [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))` shows them as text or as plain words; nothing runs, no network request is made for a `![](https://…)` picture.
+- [ ] Keyboard: the Export button opens with Enter or Down; arrows, Home, End, Enter and Esc work; VoiceOver reads a menu with four items.
+
+## Sticky panel sizes checklist
+
+Automated: the three size classes, the header in each, the tabs and todo views as menus, the todo row and the add
+line when narrow. By hand, resizing the sticky panel with its grip (or the arrow keys):
+
+- [ ] Wide (460 px and more): tabs side by side, then Space, search, scan, pin, close.
+- [ ] Between 340 and 460 px: the tabs are one button ("Todos ▾") with a menu of Todos, Notes, Docs; the other buttons stay.
+- [ ] Below 340 px (down to 320): the Space pill is shortened, search, scan and pin are in the "⋯" menu, the close button is still there; todo views are one menu; a due label sits under its title; the add line says "Add a todo".
+- [ ] At every width nothing overlaps or is cut off at the right edge, and part of the header can still be dragged.
+- [ ] The tab and "⋯" menus work with the keyboard (Down or Enter opens, arrows move, Enter picks, Esc closes and returns the focus) and VoiceOver reads them as menus; the current tab is announced as checked.
+- [ ] The notch panel looks exactly as before (it is always "wide").
+
+## Promote a note to a doc checklist (Phase 4, step 5)
+
+Automated: the Rust service (rollback, undo, naming, large notes) and the notes panel. By hand:
+
+- [ ] On a note with a title and some text, "Turn into a doc": the note leaves the list, "Moved “…” to Docs" appears; the Docs tab has the doc with the title and `File: <Space>/<name>.md`; the file starts with `# Title`.
+- [ ] "Open" opens the editor on it; "Undo" brings the note back and the doc leaves the list (its file is in `.trash`).
+- [ ] A note without a title keeps its text and the doc is named by its first line; an empty note gives "Untitled note".
+- [ ] Two notes with the same title give `plan.md` and `plan-2.md`.
+- [ ] Do it in the notch panel and see it in the sticky panel (both update).
+- [ ] The first doc of a Space asks for access to Documents in a release build, and the watcher starts watching.
+
+## Reading view layout and anchors checklist
+
+- [ ] Widen the reading view window: the text keeps a comfortable column, tables use the extra width (up to ~1200 px), words in cells are never split.
+- [ ] Narrow the window: tables fit or scroll sideways; nothing overlaps.
+- [ ] A link like `[MOB-007](#mob-007-...)` scrolls to its heading (smoothly; instantly with Reduce Motion) and the heading gets the keyboard focus; a link to a missing heading does nothing; a relative or `file:` link is plain words, not styled as a link.
+- [ ] In the editor, Cmd+click on such a link moves the cursor to the heading; a plain click only places the cursor.
+- [ ] The editor's table grid is wider than the text column on a wide window.
+- [ ] A table with very long cells (a sentence or more per cell, several columns) in the editor: the text column stays centred and fully visible, the grid fits the window, and nothing is cut off at the right edge, in a wide and in a narrow window.
+- [ ] Copy as rich text then paste in Mail: no dead `#` links.
 
 ## Data core and todos checklist
 

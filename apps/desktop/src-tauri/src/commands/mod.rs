@@ -3,6 +3,7 @@
 //!
 //! Naming: `<area>_<verb>`. Errors are `AppError` (a stable code, never free text).
 
+mod docs;
 mod notes;
 mod search;
 mod spaces;
@@ -23,7 +24,7 @@ pub struct DataServices(pub Arc<Services>);
 const ITEMS_CHANGED: &str = "items:changed";
 
 /// Runs `work` on a worker thread (SQLite must not block the main thread).
-async fn run<T, F>(app: &AppHandle, work: F) -> Result<T, AppError>
+pub(crate) async fn run<T, F>(app: &AppHandle, work: F) -> Result<T, AppError>
 where
     T: Send + 'static,
     F: FnOnce(&Services) -> Result<T, AppError> + Send + 'static,
@@ -35,10 +36,11 @@ where
 }
 
 /// Tells every window that these items changed, so lists can reload.
-fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
+pub(crate) fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
     let _ = app.emit(ITEMS_CHANGED, ItemsChanged { entity, ids });
 }
 
+pub use docs::*;
 pub use notes::*;
 pub use search::*;
 pub use spaces::*;

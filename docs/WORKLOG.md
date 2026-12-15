@@ -14,6 +14,135 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Sticky panel in a narrow window (same branch and PR #12)
+
+- Found by the author's screenshot at the minimum size (300 px): the header row overflowed, the Space pill covered a tab,
+  the pin and close buttons were cut off, "Done" was clipped and a count wrapped.
+- Done: three size classes measured with a `ResizeObserver` (`features/panel/panelSize.ts`, 460 and 340 px) given to
+  the components through a context that is "wide" by default, so the notch is untouched; `DropdownMenu` primitive
+  (ExportMenu now uses it); `StickyHeader` (tabs menu, "more" menu, the close button never folded away);
+  `TodoViews` as a menu, todo row with the due label under the title, short add-line hints, shorter Space pill;
+  minimum width 300 to 320. Layout looked at in headless Chrome at 320, 380 and 520 px with the real components.
+  421 UI tests.
+- Chose a context over CSS container queries so the folding is testable and the accessible structure changes with it
+  (a menu is not the same element as four buttons).
+- Not looked at: the real window with the real tilt and shadow.
+
+## 2026-12-16: Phase 4 step 5, promote a note and the doc list (same branch and PR #12)
+
+- Done: `domain/promote.rs` (title and text of the doc), `services/promote.rs` (`notes_promote`, `notes_unpromote`, one
+  transaction each), `create_doc` and `delete_doc` extracted so they run inside another transaction, two commands,
+  a button on each note, an "Open / Undo" offer, "Edited … ago" on each doc row. 251 Rust tests (one forces the doc
+  step to fail and checks the note is still there and no file was left), 388 UI tests.
+- Exit check of Phase 4: the data-safety criteria are covered by tests (hash on every save, conflict, watcher,
+  atomic writes, no overwrite, symlinks refused, sanitizer with 40 attacks). Left to a person: the manual checklists
+  for the editor, watcher, export, reading view, PDF and promote. Open items: KI-038 (docs not in search, Finder
+  rename), the share-sheet stretch.
+- Decided: D-032.
+- Next: mark PR #12 ready after the manual checks; then Phase 5 (Capture, production version) or the share link
+  discussion.
+
+## 2026-12-16: Editor text pushed out of the window by a wide table (same branch and PR #12)
+
+- Found by the author's screenshot, reproduced in headless Chrome with long table cells: the table grid is as wide as
+  its text (`width: max-content`), which widened the whole CodeMirror text area, so the centred 720 px column
+  drifted to the right, out of the window, and the grid ran off the edge. My earlier check used short cells, so it
+  did not show.
+- Fix: the text area is `width: 100%; min-width: 0`, and table cells set `word-break: normal` (the text area breaks
+  words anywhere, which split "Website" and "Recommended"). Looked at again at 700 and 1100 px. A test now guards the
+  rules, since jsdom has no layout.
+- Lesson: check layout with the author's real worst case (long cells), not a tidy sample.
+
+## 2026-12-16: Reading view fixes and direct PDF (same branch and PR #12)
+
+- Done: tables use the window width and keep whole words (reading view and editor grid); heading anchors (GitHub
+  slugs, `user-content-` ids, only ours survive the sanitizer), working `#section` links in the reading view and
+  Cmd+click in the editor, no link styling on dead links; "Export as PDF…" straight to a file and "Print…" with an
+  explicit paper size (D-031). 236 Rust tests, 375+ UI tests.
+- Found by looking at the real thing: the author's 160-page print preview was a 60 x 40 mm paper from a missing
+  printer, not a layout problem; the PDF of the author's own doc is now 7 A4 pages, which I looked at page by page.
+  A debug-only self-test hook (`PEWIT_SELFTEST_PDF`) made that possible without clicking.
+- Mistake of mine, again: I stopped a test instance by name (`pkill`) and it also ended the author's dev app. Now
+  only by the PID I started.
+- Not checked by hand: the save dialog and the print panel themselves.
+
+## 2026-12-16: Phase 4 step 4, export and the reading view (same branch and PR #12)
+
+- Done: `markdown-it` + DOMPurify (approved) in `features/docs/render` (renderer, sanitizer, the one
+  `RenderedMarkdown` component); Export menu in the editor (save a copy as `.md` through NSSavePanel with an
+  atomic write, copy as Markdown, copy as rich text through the pasteboard as HTML + text, reading view); the
+  reading view window (`reader_open`, `reader.json`, print CSS, `reader_print` for the macOS print panel,
+  where PDF is "Save as PDF"). 235 Rust tests, 348 UI tests.
+- Checked for real: the rich text really puts `HTML` and `utf8` on the macOS pasteboard (ignored test, which also
+  replaced my clipboard). The sanitizer is tested with 40 attack inputs.
+- Not checked by hand: the save dialog, the print panel and the PDF, which need a person at the screen
+  (checklist in `docs/TESTING.md`).
+- Decided: D-030.
+- Next: promote a note to a doc, and the doc list polish in the panels; then the Phase 4 exit check.
+
+## 2026-12-16: Phase 4 step 3, the file watcher (same branch and PR #12)
+
+- Done: `notify` 8 (approved), `native/docs_watch.rs` (events settle 300 ms, bursts over 50 files become a
+  folder scan, starts only when a Space has a docs folder), `services/docs_sync.rs` (per-file reconcile,
+  adopt new files, hide and revive, startup catch-up), `domain::docpath::sync_target` and `title_from_file`,
+  `useDocEditor` reaction (adopt silently, conflict prompt, missing, own-save echo recognised by hash). 230 Rust
+  tests (one with a real file-system event), 275 UI tests.
+- Checked in the real app on a copy of the data: a file present at launch was adopted; a file added while it ran
+  appeared; an edit changed the stored hash to the file's SHA-256; a delete hid the doc; a hidden file and a
+  `.txt` changed nothing.
+- Decided: D-029 (index-only sync; delete-and-recreate returns the same doc; no rename guessing).
+- Mistake of mine: stopping my test instance with `pkill -f debug/pewit` also ended the author's own dev app.
+- Next: export (.md, PDF, copy as Markdown and rich text) with sanitized rendering; promote a note to a doc;
+  the doc list in the panels.
+
+## 2026-12-16: Table grid and line breaks (same branch and PR #12)
+
+- Done: tables the cursor is not in are drawn as a grid (block widget from a state field: GitHub-style
+  parsing with alignment, inline bold, italic, strike, code and links as text-only DOM, no HTML), shown as text
+  again when a selection touches the table or the grid is clicked; only whole-line tables, so tables in quotes
+  and lists stay styled text. 266 UI tests.
+- Found by checking my own claim: the editor wrote `\n` for every line break (CodeMirror normalises), so a
+  CRLF or CR file became LF on its first save. Now the file's own line break is detected and kept
+  (`lineBreaks.ts`, `sliceDoc`); removing the fix makes three tests fail.
+- Not verified by eye: the grid in the real window (browser tool unavailable); checklist in `docs/TESTING.md`.
+- Next: step 3, the file watcher (`notify`, approval asked).
+
+## 2026-12-16: Editor polish (same branch and PR #12)
+
+- Done: hidden marks on inactive lines (atomic, so the cursor jumps over them), task checkboxes and
+  Cmd+Enter, table style, strikethrough, Cmd+click on http(s) links through the existing native
+  `open_link`. No new package. 238 UI tests (styling with and without the cursor on a line, task toggling,
+  link safety, the editor in jsdom). Not looked at on screen after this change: the browser tool was
+  unavailable.
+- Found by the tests: `markdown()` alone is plain CommonMark; tables, tasks, strikethrough and bare addresses
+  need the GFM base (`markdownSupport.ts`). Without it the real editor would not have styled them.
+- Not verified by hand: real clicks and Cmd+click in the Tauri window (checklist in `docs/TESTING.md`).
+- Next: step 3, the file watcher (`notify` crate, approval asked).
+
+## 2026-12-16: Phase 4 step 2, the editor (same branch and PR #12)
+
+- Done: CodeMirror 6 (five packages, approved), `liveMarkdown` decorations and theme from tokens,
+  `useDocEditor` (500 ms autosave, one save at a time, conflict, missing, error, flush on close),
+  `DocEditorView` (title rename, status, conflict prompt), editor window (`editor_open`, `editor.json`
+  capability), Docs rows open the editor. 204 Rust, 211 UI tests; looked at in a browser in Ink with the
+  conflict banner.
+- Found by a test: Escape in the title field still renamed (the blur after it used the old value). Fixed.
+- Not verified by hand: the real window opening, close-after-save, and the conflict with another editor
+  (checklist in `docs/TESTING.md`); the dev binary cannot be driven by the computer tools.
+- Decided: D-028.
+- Next: step 3, the file watcher (so edits from other editors appear without a conflict first).
+
+## 2026-12-16: Phase 4 step 1, docs storage and the Docs tab (branch `feat/docs-storage`)
+
+- Done: PR #11 merged. Migration 0002 (`docs`, `doc_folders`), `domain/docpath.rs`, `store/docfiles.rs`
+  (atomic, no overwrite, no symlinks), `store/docs.rs`, `services/docs.rs`, seven `docs_*` commands, the
+  `Conflict` error, Docs tab (list, create, delete + undo), shared `useUndoOffer` for todos, notes and docs.
+  202 Rust tests, 175 UI tests. A version-1 database upgraded in the real app (backup made, data kept).
+- Decided: D-027. The Docs rows do not open yet; the editor is step 2.
+- Known gap: if the database update fails right after a file write, the index hash is stale until the next
+  read; the save check uses the file, not the index, so no data is lost.
+- Next: step 2, the editor (CodeMirror 6: needs a dependency, to be approved), then watcher, export, promote.
+
 ## 2026-12-16: Refactor before Phase 4 (branch `refactor/panel-content-and-workspace-hooks`)
 
 - Done: PR #9 merged into main (squash). Shared `features/panel` (`usePanelSession`, `PanelContent`) replaces

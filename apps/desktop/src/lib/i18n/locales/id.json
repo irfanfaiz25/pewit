@@ -69,7 +69,8 @@
     "pin": "Tetap di atas jendela lain",
     "unpin": "Biarkan jendela lain menutupinya",
     "hide": "Sembunyikan (Esc)",
-    "resize": "Ubah ukuran: seret, atau pakai tombol panah"
+    "resize": "Ubah ukuran: seret, atau pakai tombol panah",
+    "more": "Aksi lainnya"
   },
   "todos": {
     "title": "Todo",
@@ -108,7 +109,8 @@
       "open": "Ubah {{title}}",
       "openTip": "Ubah"
     },
-    "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}"
+    "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}",
+    "addPlaceholderShort": "Tambah todo"
   },
   "spaces": {
     "title": "Space",
@@ -144,7 +146,8 @@
     "not_found": {
       "space": "Space itu sudah tidak ada.",
       "todo": "Todo itu sudah tidak ada.",
-      "note": "Catatan itu sudah tidak ada."
+      "note": "Catatan itu sudah tidak ada.",
+      "doc": "Dokumen itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -174,6 +177,9 @@
       "position": {
         "invalid": "Item itu tidak bisa dipindah ke sana."
       }
+    },
+    "conflict": {
+      "doc": "Dokumen itu diubah di aplikasi lain. Muat ulang untuk melihat teks barunya."
     }
   },
   "notes": {
@@ -197,7 +203,12 @@
     "delete": "Hapus {{title}}",
     "deleteTip": "Hapus",
     "deleted": "Dihapus “{{title}}”",
-    "undo": "Urungkan"
+    "undo": "Urungkan",
+    "promote": "Jadikan {{title}} dokumen",
+    "promoteTip": "Jadikan dokumen",
+    "promoted": "“{{title}}” dipindah ke Dokumen",
+    "openDoc": "Buka",
+    "addPlaceholderShort": "Tambah catatan"
   },
   "search": {
     "open": "Cari",
@@ -243,6 +254,70 @@
       "notch": "Notch",
       "sticky": "Sticky",
       "both": "Keduanya"
+    }
+  },
+  "docs": {
+    "title": "Dokumen",
+    "count_one": "{{count}} dokumen",
+    "count_other": "{{count}} dokumen",
+    "empty": "Belum ada dokumen. Beri nama di bawah untuk mulai menulis.",
+    "add": "Dokumen baru",
+    "addPlaceholder": "Beri nama dokumen baru",
+    "delete": "Hapus {{title}}",
+    "deleteTip": "Hapus",
+    "deleted": "“{{title}}” dihapus",
+    "undo": "Urungkan",
+    "path": "Berkas: {{path}}",
+    "open": "Buka {{title}}",
+    "openTip": "Buka di editor",
+    "edited": "Diubah {{when}}"
+  },
+  "editor": {
+    "title": "Judul",
+    "text": "Teks dokumen",
+    "opening": "Membuka…",
+    "status": {
+      "saved": "Tersimpan",
+      "dirty": "Perubahan belum tersimpan",
+      "saving": "Menyimpan…",
+      "conflict": "Belum tersimpan: diubah di tempat lain",
+      "missing": "Belum tersimpan: berkas hilang",
+      "error": "Belum tersimpan"
+    },
+    "conflict": {
+      "message": "Dokumen ini diubah di aplikasi lain. Pilih teks mana yang dipakai.",
+      "reload": "Pakai versi mereka",
+      "keepMine": "Pakai punya saya"
+    },
+    "missing": "Berkas ini dihapus atau dipindah. Teksmu masih di sini; salin sebelum menutup.",
+    "discard": "Tutup tanpa menyimpan",
+    "task": "Tandai tugas selesai atau belum",
+    "linkHint": "Cmd+klik untuk membuka"
+  },
+  "export": {
+    "menu": "Ekspor",
+    "saveMarkdown": "Simpan salinan sebagai Markdown…",
+    "copyMarkdown": "Salin sebagai Markdown",
+    "copyRichText": "Salin sebagai teks kaya",
+    "openReader": "Tampilan baca dan PDF…",
+    "notes": {
+      "copiedMarkdown": "Disalin sebagai Markdown",
+      "copiedRichText": "Disalin sebagai teks kaya",
+      "saved": "{{name}} tersimpan",
+      "savedPdf": "{{name}} tersimpan"
+    },
+    "errors": {
+      "too_large": "Dokumen ini terlalu besar untuk diekspor.",
+      "write_failed": "Berkas tidak bisa disimpan di sana.",
+      "failed": "Itu tidak bisa dilakukan.",
+      "copyFailed": "Tidak ada yang tersalin."
+    },
+    "reader": {
+      "print": "Cetak…",
+      "loading": "Membuka…",
+      "empty": "Dokumen ini kosong.",
+      "title": "Tampilan baca",
+      "exportPdf": "Ekspor sebagai PDF…"
     }
   }
 }

@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/Checkbox';
 import { IconButton } from '@/components/ui/IconButton';
 import { StrikeText } from '@/components/ui/StrikeText';
 import type { Todo } from '@/lib/ipc/data';
+import { usePanelSize } from '@/features/panel/panelSize';
 import { formatDue, type LocalNow } from './due';
 import { TodoEditor, type TodoFields } from './TodoEditor';
 
@@ -36,6 +37,7 @@ interface TodoRowProps {
 export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: TodoRowProps) {
   const { t, i18n } = useTranslation();
   const [editing, setEditing] = useState(false);
+  const narrow = usePanelSize() === 'narrow';
   const done = todo.doneAt !== null;
   const due = done ? null : formatDue(todo.dueDate, todo.dueTime, now, i18n.language);
 
@@ -46,6 +48,30 @@ export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: Todo
       reorder.onKeyMove(event.key === 'ArrowUp' ? -1 : 1);
     }
   };
+
+  const titleButton = (
+    <button
+      type="button"
+      onClick={() => setEditing(true)}
+      onKeyDown={onTitleKeyDown}
+      data-todo-title={todo.id}
+      aria-keyshortcuts={reorder ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
+      aria-label={t('todos.edit.open', { title: todo.title })}
+      title={t('todos.edit.openTip')}
+      className={`min-w-0 truncate text-left text-[14px] ${narrow ? 'w-full' : 'flex-1'}`}
+    >
+      <StrikeText done={done}>{todo.title}</StrikeText>
+    </button>
+  );
+  const duePill = due && (
+    <span
+      className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] ${
+        due.overdue ? 'bg-clay-soft text-clay-text' : 'bg-sunken text-ink-2'
+      }`}
+    >
+      {due.text}
+    </span>
+  );
 
   if (editing) {
     return (
@@ -70,7 +96,9 @@ export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: Todo
       onDragEnd={reorder?.onDragEnd}
       data-drop-edge={reorder?.dropEdge ?? undefined}
       data-landed={reorder?.landed ? '' : undefined}
-      className={`group bg-card border-line relative flex h-12 items-center gap-3 rounded-lg border px-3 transition-[opacity,transform] duration-150 ${
+      className={`group bg-card border-line relative flex items-center gap-3 rounded-lg border px-3 transition-[opacity,transform] duration-150 ${
+        narrow ? 'min-h-12 py-2' : 'h-12'
+      } ${
         reorder ? 'cursor-grab active:cursor-grabbing' : ''
       } ${reorder?.dragging ? 'scale-[0.98] opacity-50' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
     >
@@ -83,26 +111,17 @@ export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: Todo
         />
       )}
       <Checkbox label={todo.title} checked={done} onChange={onToggle} />
-      <button
-        type="button"
-        onClick={() => setEditing(true)}
-        onKeyDown={onTitleKeyDown}
-        data-todo-title={todo.id}
-        aria-keyshortcuts={reorder ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
-        aria-label={t('todos.edit.open', { title: todo.title })}
-        title={t('todos.edit.openTip')}
-        className="min-w-0 flex-1 truncate text-left text-[14px]"
-      >
-        <StrikeText done={done}>{todo.title}</StrikeText>
-      </button>
-      {due && (
-        <span
-          className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] ${
-            due.overdue ? 'bg-clay-soft text-clay-text' : 'bg-sunken text-ink-2'
-          }`}
-        >
-          {due.text}
-        </span>
+      {narrow ? (
+        // Little room: the due label goes under the title instead of squeezing it.
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+          {titleButton}
+          {duePill}
+        </div>
+      ) : (
+        <>
+          {titleButton}
+          {duePill}
+        </>
       )}
       <IconButton
         icon="close"

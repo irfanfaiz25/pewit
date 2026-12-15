@@ -3,4 +3,4 @@ import type { Entity } from "./Entity";
 import type { Field } from "./Field";
 import type { Reason } from "./Reason";
 
-export type AppError = { "code": "not_found", entity: Entity, } | { "code": "invalid", field: Field, reason: Reason, } | { "code": "storage" };
+export type AppError = { "code": "not_found", entity: Entity, } | { "code": "invalid", field: Field, reason: Reason, } | { "code": "conflict", entity: Entity, } | { "code": "storage" };

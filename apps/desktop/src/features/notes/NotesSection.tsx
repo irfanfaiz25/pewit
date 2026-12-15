@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyHint } from '@/components/ui/KeyHint';
+import { usePanelSize } from '@/features/panel/panelSize';
 import { errorMessageKey } from '@/lib/ipc/data';
 import { NoteRow } from './NoteRow';
 import type { NotesState } from './useNotes';
@@ -16,7 +17,8 @@ const plain = (_index: number, node: ReactNode) => node;
 /** The notes of the active Space, the undo offer and a line to add a note. Shared by both panels. */
 export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
   const { t } = useTranslation();
-  const { notes, error, lastDeleted } = state;
+  const narrow = usePanelSize() === 'narrow';
+  const { notes, error, lastDeleted, lastPromoted } = state;
   const [text, setText] = useState('');
 
   const submit = async () => {
@@ -53,6 +55,7 @@ export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
                   onSave={(fields) => state.save(note, fields)}
                   onPin={(pinned) => state.setPinned(note, pinned)}
                   onDelete={() => state.remove(note)}
+                  onPromote={() => state.promote(note)}
                 />,
               )}
             </Fragment>
@@ -78,6 +81,31 @@ export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
         </div>
       )}
 
+      {lastPromoted && (
+        <div
+          role="status"
+          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
+        >
+          <span className="truncate">{t('notes.promoted', { title: lastPromoted.doc.title })}</span>
+          <span className="ml-3 flex shrink-0 gap-3">
+            <button
+              type="button"
+              onClick={state.openPromoted}
+              className="text-clay-text font-semibold"
+            >
+              {t('notes.openDoc')}
+            </button>
+            <button
+              type="button"
+              onClick={state.undoPromote}
+              className="text-clay-text font-semibold"
+            >
+              {t('notes.undo')}
+            </button>
+          </span>
+        </div>
+      )}
+
       <div className="mt-auto pt-2">
         {reveal(
           7,
@@ -97,10 +125,10 @@ export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
                   }
                 }}
                 aria-label={t('notes.add')}
-                placeholder={t('notes.addPlaceholder')}
+                placeholder={t(narrow ? 'notes.addPlaceholderShort' : 'notes.addPlaceholder')}
                 className="text-ink placeholder:text-ink-2 min-w-0 flex-1 bg-transparent text-[14px] outline-none"
               />
-              <KeyHint>↵</KeyHint>
+              {!narrow && <KeyHint>↵</KeyHint>}
             </div>
             <p
               role={error ? 'alert' : 'status'}

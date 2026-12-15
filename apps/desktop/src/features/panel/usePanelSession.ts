@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useDocs, type DocsState } from '@/features/docs/useDocs';
 import { useNotes, type NotesState } from '@/features/notes/useNotes';
 import type { PanelTab } from '@/features/spaces/PanelTabs';
 import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
@@ -11,6 +12,7 @@ import { tauriDataApi, type DataApi, type SearchHit } from '@/lib/ipc/data';
 export interface PanelSession {
   workspace: Workspace;
   notes: NotesState;
+  docs: DocsState;
   now: LocalNow;
   tab: PanelTab;
   setTab: (tab: PanelTab) => void;
@@ -25,6 +27,7 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
   const workspace = useWorkspace(api);
   const now = useLocalNow();
   const notes = useNotes(api, workspace.activeSpace?.id ?? null);
+  const docs = useDocs(api, workspace.activeSpace?.id ?? null);
   const [tab, setTab] = useState<PanelTab>('todos');
   const [searching, setSearching] = useState(false);
   useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
@@ -39,5 +42,5 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
     [selectSpace],
   );
 
-  return { workspace, notes, now, tab, setTab, searching, setSearching, openHit };
+  return { workspace, notes, docs, now, tab, setTab, searching, setSearching, openHit };
 }
