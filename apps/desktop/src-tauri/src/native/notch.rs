@@ -207,6 +207,9 @@ pub fn create(app: &AppHandle, layout: NotchLayout) -> Result<(), Box<dyn std::e
                 .skip_taskbar(true)
                 // The first click on an inactive panel must act, not just activate it.
                 .accept_first_mouse(true)
+                // Pewit takes no file drops. The handler would swallow the drag events of the
+                // page itself, so reordering a todo by dragging would never start.
+                .disable_drag_drop_handler()
         })
         .no_activate(true)
         .build()?;

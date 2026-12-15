@@ -14,6 +14,14 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Drag to reorder did not start in the real WebView
+
+- Found: on macOS, Tauri's drag-drop handler (on by default) answers every drag over the WebView itself,
+  so the page never receives its own drag events (wry `dragging_entered` returns Copy without asking
+  WebKit). The jsdom test could not show this. Fix: `disable_drag_drop_handler()` on the notch and sticky
+  panels (Pewit takes no file drops). Alt+Up and Alt+Down reorder was never affected.
+- Needs a manual check in the real app; if drag still fails, switch to pointer-event dragging.
+
 ## 2026-12-16: Primitives, keyboard map and VoiceOver (same branch and PR #9)
 
 - Done: all of Phase 3 now goes in one PR (#9; #10 was folded into it). Primitives `Icon`, `IconButton`,

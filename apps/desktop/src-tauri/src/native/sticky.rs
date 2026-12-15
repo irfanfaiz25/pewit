@@ -204,6 +204,9 @@ pub fn create(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                 .resizable(false)
                 .skip_taskbar(true)
                 .accept_first_mouse(true)
+                // Pewit takes no file drops. The handler would swallow the drag events of the
+                // page itself, so reordering a todo by dragging would never start.
+                .disable_drag_drop_handler()
         })
         .no_activate(true)
         .build()?;
