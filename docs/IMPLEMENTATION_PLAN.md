@@ -221,8 +221,8 @@ Not code-heavy, but it blocks the first signed release: renaming after it would 
 
 - [ ] **Name:** trademark search and domain for "Pewit" (D-008, KI-017); decide keep or change.
 - [x] **License:** Apache-2.0, brand kept apart (D-048). `LICENSE`, `NOTICE`, `TRADEMARKS.md` are in the repository.
-- [ ] **Logo and app icon:** a few options (the lapwing, the notch, a perch), chosen by the author; full icon set
-      (`.icns` and PNG sizes) replacing the Tauri default; menu bar template icon refined to match.
+- [x] **Logo and app icon:** the lapwing, chosen by the author (D-051); full icon set (`.icns`, `.ico`, PNG sizes)
+      replacing the Tauri default, and a matching menu bar template icon. Sources and the script are in `apps/desktop/branding/`.
 - [ ] Apple Developer account (needed for signing and notarization, and for a stable Screen Recording grant). Postponed on purpose (D-050); the first betas are unsigned.
 - [ ] README with screenshots, privacy statement (nothing leaves the Mac), a short landing page (optional).
 

@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: App icon and menu bar icon (D-051)
+
+- Done: the lapwing chosen by the author; `branding/` holds the source, the 1024 master and `make_icons.py` (reproducible); the full set in `src-tauri/icons/` and a new `tray.png` silhouette. KI-016 closed.
+- Open: see the icon in Finder, the Dock and both menu bar looks (checklist in `TESTING.md`); a vector redraw later for the smallest sizes.
+
 ## 2026-12-15: Version 1.0.0-beta.1 prepared
 
 - Done: the three version files and `Cargo.lock` at `1.0.0-beta.1`; `CHANGELOG.md` has the `[1.0.0-beta.1]` section. A local release build makes `Pewit_1.0.0-beta.1_aarch64.dmg` (3.1 MB).

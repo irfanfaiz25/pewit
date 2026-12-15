@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The Pewit app icon (a lapwing on a paper tile) and a matching menu bar icon, instead of the default ones.
+
 ## [1.0.0-beta.1] - 2026-12-15
 
 The first beta. Everything below is new since the project began; the sections group it by kind.
