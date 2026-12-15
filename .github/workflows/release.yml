@@ -150,8 +150,9 @@ jobs:
         run: |
           version="${TAG#v}"
           # The section of this version, or the Unreleased one for a beta cut before the changelog moved.
-          for heading in "## \[$version\]" "## \[Unreleased\]"; do
-            awk -v h="$heading" '$0 ~ "^"h {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+          # An exact match on the heading text (a regular expression would read the brackets as a set).
+          for heading in "## [$version]" "## [Unreleased]"; do
+            H="$heading" awk 'index($0, ENVIRON["H"]) == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
             [ -s notes.md ] && break
           done
           [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
@@ -160,7 +161,7 @@ jobs:
             if [ "$SIGNED" = "true" ]; then
               echo "Signed with an Apple Developer ID and notarized by Apple."
             else
-              echo "This build is not signed with an Apple Developer ID. Install it with the command in the README (no warning), or on first open right click Pewit and choose Open."
+              echo "This build is not signed with an Apple Developer ID. Install it with the command in the README or with Homebrew (no warning). If you open the DMG downloaded in a browser, macOS says \"Pewit\" Not Opened: open System Settings, Privacy and Security, and choose Open Anyway."
             fi
             echo
             echo "SHA-256 is in the \`.sha256\` file next to the DMG."
