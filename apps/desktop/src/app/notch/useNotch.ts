@@ -30,6 +30,8 @@ export interface NotchController {
   windowState: NotchState;
   /** Milliseconds the last native resize took (spike measurement). */
   lastResizeMs: number | null;
+  /** Milliseconds from the global shortcut to the first painted frame of the open panel. */
+  shortcutMs: number | null;
   onPointerEnter: () => void;
   onPointerLeave: () => void;
   expand: () => void;
@@ -46,6 +48,9 @@ export function useNotch(api: NotchApi): NotchController {
   const [visual, setVisual] = useState<NotchState>('collapsed');
   const [windowState, setWindowState] = useState<NotchState>('collapsed');
   const [lastResizeMs, setLastResizeMs] = useState<number | null>(null);
+  const [shortcutMs, setShortcutMs] = useState<number | null>(null);
+  /** Set when the global shortcut asked for the panel, until its first frame has been reported. */
+  const openedByShortcut = useRef(false);
   const visualRef = useRef<NotchState>('collapsed');
   const token = useRef(0);
   const onPointerEnterRef = useRef<() => void>(() => {});
@@ -145,6 +150,41 @@ export function useNotch(api: NotchApi): NotchController {
     if (visualRef.current !== 'collapsed') void transitionTo('collapsed');
   }, [transitionTo]);
 
+  // The global shortcut toggles the panel.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let active = true;
+    void api
+      .onToggle(() => {
+        if (visualRef.current === 'expanded') {
+          collapse();
+        } else {
+          openedByShortcut.current = true;
+          expand();
+        }
+      })
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [api, collapse, expand]);
+
+  // After the shortcut opened the panel, report the first painted frame to measure the latency.
+  useEffect(() => {
+    if (visual !== 'expanded' || !openedByShortcut.current) return;
+    const frame = requestAnimationFrame(() => {
+      openedByShortcut.current = false;
+      void api.reportVisible().then((ms) => {
+        if (ms !== null) setShortcutMs(ms);
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [visual, api]);
+
   // Esc and losing focus (click elsewhere) close the expanded panel.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -167,6 +207,7 @@ export function useNotch(api: NotchApi): NotchController {
     visual,
     windowState,
     lastResizeMs,
+    shortcutMs,
     onPointerEnter,
     onPointerLeave,
     expand,

@@ -14,6 +14,7 @@ const layout: NotchLayout = {
 function fakeApi() {
   const calls: string[] = [];
   let pointer: (inside: boolean) => void = () => {};
+  let toggle: () => void = () => {};
   const api: NotchApi = {
     layout: () => Promise.resolve(layout),
     setState: (state) => {
@@ -24,18 +25,28 @@ function fakeApi() {
       pointer = callback;
       return Promise.resolve(() => {});
     },
+    onToggle: (callback) => {
+      toggle = callback;
+      return Promise.resolve(() => {});
+    },
+    reportVisible: () => Promise.resolve(37),
   };
-  return { api, calls, pointer: (inside: boolean) => pointer(inside) };
+  return {
+    api,
+    calls,
+    pointer: (inside: boolean) => pointer(inside),
+    toggle: () => toggle(),
+  };
 }
 
 /** Lets the hook's one-frame wait (requestAnimationFrame) elapse under fake timers. */
 const paint = () => vi.advanceTimersByTimeAsync(40);
 
 async function setup() {
-  const { api, calls, pointer } = fakeApi();
+  const { api, calls, pointer, toggle } = fakeApi();
   const hook = renderHook(() => useNotch(api));
   await act(async () => {});
-  return { ...hook, calls, pointer };
+  return { ...hook, calls, pointer, toggle };
 }
 
 describe('useNotch', () => {
@@ -201,6 +212,30 @@ describe('useNotch', () => {
       await paint();
     });
     expect(result.current.visual).toBe('peek');
+  });
+
+  it('opens on the global shortcut, closes on the next one, and reports the latency once', async () => {
+    const { result, toggle, calls } = await setup();
+
+    await act(async () => toggle());
+    expect(result.current.visual).toBe('expanded');
+    expect(calls).toEqual(['expanded']);
+    await act(async () => {
+      await paint();
+    });
+    expect(result.current.shortcutMs).toBe(37);
+
+    act(() => toggle());
+    expect(result.current.visual).toBe('collapsed');
+  });
+
+  it('does not report a latency when the panel was opened by a click', async () => {
+    const { result } = await setup();
+    await act(async () => result.current.expand());
+    await act(async () => {
+      await paint();
+    });
+    expect(result.current.shortcutMs).toBeNull();
   });
 
   it('ignores a stale grow when a newer transition started', async () => {

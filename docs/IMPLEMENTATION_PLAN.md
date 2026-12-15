@@ -31,7 +31,13 @@ builds (3 MB) and launches. CI is green on the first push (macOS runner, about 3
   the first click expands (560 x 440); Esc and click-away collapse; native resize takes about 1 ms.
   **Still to verify by hand (KI-003):** over a full-screen app, on another Desktop, on an external
   display, and that menu bar items beside the notch stay clickable when collapsed.
-- [ ] **Sticky spike**: floating, draggable, resizable, vibrancy, remembers position.
+- [x] **Sticky spike**: floating, draggable, resizable, remembers position (D-021).
+      Done on the author's Mac with real input: drag by the header, resize with the grip (limits
+      300 x 320 to 720 x 900 enforced natively, also with the arrow keys), pin above other windows,
+      Esc hides, the frame is saved per display and pulled back on screen after a restart or after a
+      resize past an edge. A Mac without a notch gets it automatically (tested by forcing "no notch"
+      in a debug build; the real hardware case is covered by unit tests). Not checked by a screenshot:
+      the look (tape, tilt, shadow); needs the author's eye (KI-033).
 - [x] **OCR/QR spike**: `screencapture -i` -> Apple Vision -> text + QR, copied to the clipboard.
       Done on the author's Mac with real input: a region drawn on screen is read, copied and shown in a
       result card; English, Indonesian and QR all work; Esc cancels cleanly; the screenshot is deleted
@@ -39,12 +45,17 @@ builds (3 MB) and launches. CI is green on the first push (macOS runner, about 3
       (D-020). Measured in the release app: 145 ms for a QR code, 212 ms for three lines of Indonesian,
       640 ms for the first read in a process (model warm-up). Left for Phase 5: global shortcut, setting
       to turn auto-copy off, tests for Screen Recording permission with a signed build (KI-026).
-- [ ] Measure: shortcut-to-visible latency and idle memory.
+- [x] Measure: shortcut-to-visible latency and idle memory.
+      Shortcut (Control+Option+Space) to the first painted frame of the open panel, release build,
+      14 runs: min 5 ms, median 13 ms, max 24 ms (budget 100 ms). Debug build: 6 to 22 ms.
       Memory (footprint): about 106 MB with the foundation window open and about 75 MB with only
       the notch panel, inside the budget. The earlier 263 MB was RSS, the wrong metric (D-015).
-- [ ] Record outcomes in `DECISIONS.md` (keep stack, or switch notch layer to native SwiftUI).
+- [x] Record outcomes in `DECISIONS.md` (keep stack, or switch notch layer to native SwiftUI): the stack
+      is kept, see D-022.
 
 **Exit:** all three spikes work on the author's Mac; budget numbers measured; decision recorded.
+**Status (2026-12-15):** met on this Mac. Still open before Phase 2 is comfortable: the manual native
+checks (KI-003: full-screen apps, other Desktops, external display) and a look at the sticky panel.
 
 ## Phase 2: Data core (3-4 days)
 

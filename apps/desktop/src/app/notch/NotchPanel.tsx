@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Checkbox } from '@/components/ui/Checkbox';
-import { StrikeText } from '@/components/ui/StrikeText';
+import { SampleTodoRow } from '@/features/todos/SampleTodoRow';
+import { SAMPLE_TODO_IDS, useSampleTodos } from '@/features/todos/useSampleTodos';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { CaptureCard } from './CaptureCard';
@@ -69,7 +69,7 @@ export function NotchPanel() {
   const notch = useNotch(tauriNotchApi);
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
-  const [done, setDone] = useState({ review: false, explain: false, pull: true });
+  const todos = useSampleTodos();
 
   // Close the result card when the panel is closed, so it never shows up stale on the next open.
   const previousVisual = useRef(notch.visual);
@@ -129,10 +129,7 @@ export function NotchPanel() {
     transition: `left ${motion}, opacity 160ms ease-out, transform ${motion}`,
   });
 
-  const toggle = (key: keyof typeof done) => (next: boolean) =>
-    setDone((current) => ({ ...current, [key]: next }));
-
-  const leftCount = Object.values(done).filter((value) => !value).length;
+  const leftCount = todos.left;
 
   return (
     <div className="fixed inset-0">
@@ -268,58 +265,11 @@ export function NotchPanel() {
                 </Reveal>
 
                 <ul className="mt-3 flex flex-col gap-2">
-                  <Reveal show={expanded} index={2}>
-                    <li
-                      className={`bg-raised flex h-12 items-center gap-3 rounded-lg border px-3 transition-colors duration-200 ${
-                        done.review ? 'border-line-subtle' : 'border-clay'
-                      }`}
-                    >
-                      <Checkbox
-                        label={t('foundation.sampleTodo')}
-                        checked={done.review}
-                        onChange={toggle('review')}
-                      />
-                      <span className="flex-1 truncate text-[14px] font-medium">
-                        <StrikeText done={done.review}>{t('foundation.sampleTodo')}</StrikeText>
-                      </span>
-                      <span className="bg-clay-soft text-clay-text rounded-full px-2.5 py-0.5 font-mono text-[11px]">
-                        {t('foundation.sampleDue')}
-                      </span>
-                    </li>
-                  </Reveal>
-                  <Reveal show={expanded} index={3}>
-                    <li className="bg-card border-line flex h-12 items-center gap-3 rounded-lg border px-3">
-                      <Checkbox
-                        label={t('notch.todoTwo')}
-                        checked={done.explain}
-                        onChange={toggle('explain')}
-                      />
-                      <span className="flex-1 truncate text-[14px]">
-                        <StrikeText done={done.explain}>{t('notch.todoTwo')}</StrikeText>
-                      </span>
-                      <span
-                        style={{
-                          background: 'var(--pill-lilac-bg)',
-                          color: 'var(--pill-lilac-fg)',
-                        }}
-                        className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                      >
-                        {t('pill.lilac')}
-                      </span>
-                    </li>
-                  </Reveal>
-                  <Reveal show={expanded} index={4}>
-                    <li className="bg-card border-line-subtle flex h-12 items-center gap-3 rounded-lg border px-3">
-                      <Checkbox
-                        label={t('notch.todoDone')}
-                        checked={done.pull}
-                        onChange={toggle('pull')}
-                      />
-                      <span className="flex-1 truncate text-[14px]">
-                        <StrikeText done={done.pull}>{t('notch.todoDone')}</StrikeText>
-                      </span>
-                    </li>
-                  </Reveal>
+                  {SAMPLE_TODO_IDS.map((id, index) => (
+                    <Reveal key={id} show={expanded} index={2 + index}>
+                      <SampleTodoRow id={id} done={todos.done[id]} onToggle={todos.toggle(id)} />
+                    </Reveal>
+                  ))}
                 </ul>
 
                 <Reveal show={expanded} index={5} className="mt-auto">

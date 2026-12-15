@@ -41,7 +41,14 @@ window stays in sync without polling.
   Collapsed window is notch-sized so it never blocks menu bar clicks; on expand the window is
   resized to its expanded frame instantly and the _content_ animates (CSS transform), which is
   smoother than animating native window frames. Becomes key only when the user types.
-- **sticky**: floating panel, draggable, resizable, optional always-on-top, vibrancy.
+- **sticky** (`native/sticky.rs`, D-021): borderless non-activating panel; the UI draws the sheet, the
+  drag area and a resize grip, Rust owns the frame (limits, keeping it on screen, saving it per
+  display). Shown automatically on a Mac without a notch (`PanelMode::Auto`), or by choice.
+- **Global shortcut** (`native/shortcut.rs`): Control+Option+Space toggles the primary panel (the notch,
+  else the sticky panel). `native/perf.rs` measures shortcut to first painted frame.
+- **State and files**: `app_state.rs` holds the preferences and the active panels; `domain/placement.rs`
+  is the pure logic (fit to screens, panel mode); `store/prefs.rs` is the versioned JSON file in the
+  app data folder (atomic write, a broken file is kept as `.bak`).
 - **editor**: normal window per open doc (max one per doc).
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 

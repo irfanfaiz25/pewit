@@ -46,7 +46,8 @@
     "todoDone": "Pull latest staging, branch for payment fix",
     "inputPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
     "resizeMs": "window resize {{ms}} ms",
-    "open": "Open Pewit"
+    "open": "Open Pewit",
+    "shortcutMs": "shortcut to open {{ms}} ms"
   },
   "capture": {
     "scan": "Read text or QR from the screen",
@@ -71,5 +72,11 @@
       "open_failed": "That could not be opened."
     },
     "devHint": "Started from a terminal? macOS gives the permission to that terminal app (for example iTerm or Terminal), not to Pewit. Allow it there, then quit and reopen the terminal."
+  },
+  "sticky": {
+    "pin": "Keep on top of other windows",
+    "unpin": "Let other windows cover it",
+    "hide": "Hide (Esc)",
+    "resize": "Resize: drag, or use the arrow keys"
   }
 }

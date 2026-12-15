@@ -20,6 +20,9 @@ pnpm install
 pnpm dev          # runs the app with hot reload (the first build takes a minute or two)
 ```
 
+Keyboard: **Control+Option+Space** opens and closes the panel from any app (the notch, or the sticky
+note on a Mac without a notch). Esc closes it.
+
 What to try, with the app running:
 
 1. Move the pointer onto the notch at the top center of the screen: a strip slides out
@@ -27,6 +30,9 @@ What to try, with the app running:
 2. Click it: the panel opens. Press `Esc` or click anywhere else to close it.
 3. A second window, "Pewit", is the Phase 0 foundation page: switch Theme (System, Paper, Ink)
    and Language (English, Indonesia) to check the design tokens and translations.
+
+The sticky note (a floating panel you can drag, resize and pin) is shown automatically on a Mac without
+a notch. To see it on a notch Mac, run a development build with `PEWIT_FORCE_NO_NOTCH=1 pnpm dev`.
 
 Tests and checks:
 

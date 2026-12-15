@@ -67,3 +67,18 @@ Manual, on a real Mac:
 - [ ] A region with no text shows "No text or QR code found".
 - [ ] Without Screen Recording permission: the explanation and the "Open System Settings" button show.
 - [ ] No file is left in `$TMPDIR/pewit-capture` after any of the above.
+
+## Sticky panel and shortcut checklist
+
+Debug builds help: `PEWIT_FORCE_NO_NOTCH=1` pretends the Mac has no notch, `PEWIT_DATA_DIR=<folder>`
+keeps preferences out of the real app data, `PEWIT_PERF_LOG=1` prints the latency in any build.
+
+- [ ] On a Mac without a notch (or with `PEWIT_FORCE_NO_NOTCH=1`) the sticky panel appears at the top right.
+- [ ] Control+Option+Space opens the notch panel (or shows and hides the sticky panel) from any app.
+- [ ] Drag the sticky panel by its header; resize with the grip and with the arrow keys; it never leaves the screen.
+- [ ] The size stops at 300 x 320 and 720 x 900.
+- [ ] Pin: pinned stays above other windows, unpinned can be covered; the choice survives a restart.
+- [ ] Esc hides it; the shortcut brings it back.
+- [ ] Quit and reopen: it comes back where it was; unplug the display it was on: it returns to the main display.
+- [ ] Paper and Ink: the tape, the slight tilt while it is not focused, and the shadow look right.
+- [ ] The latency line (development builds only) stays well under 100 ms.

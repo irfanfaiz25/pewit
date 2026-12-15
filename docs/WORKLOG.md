@@ -14,6 +14,29 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Sticky panel and global shortcut (branch `feat/sticky-spike`)
+
+- Merged PR #6 (capture) after the user confirmed scan works; its macOS run passed in 1 min 12 s,
+  which also validated `native.yml` for the first time.
+- Done: `domain/placement.rs` and `store/prefs.rs` (pure logic and the preferences file, 18 Rust tests);
+  `app_state.rs`; `native/sticky.rs` (panel, drag via the UI, resize command with native limits,
+  settle on screen, pin, debounced save per display), `native/shortcut.rs` (Control+Option+Space),
+  `native/perf.rs` (shortcut to painted frame); `?w=sticky` view with a resize grip (pointer and arrow
+  keys), shared `SampleTodoRow`, notch toggled by the shortcut. 61 web tests, 32 Rust tests.
+- Verified with real input in debug and release builds: shortcut toggles the notch and the sticky
+  panel (latency release: min 5, median 13, max 24 ms over 14 runs), drag and resize are exact when the
+  mouse events are steady, limits clamp at 300 x 320 and 720 x 900, an off-screen saved frame is pulled
+  back after a restart, settle moves the panel back after a resize at the edge, pin changes the window
+  level and is saved, Esc hides, all four modes show the right panels, forced no-notch gives the sticky
+  panel.
+- Found and fixed while testing: the grip did not take focus on click (preventDefault), so the arrow
+  keys did nothing; a resize could leave the panel half off screen (now settled when the resize ends).
+- Not verified: the look of the panel (screen capture failed in this session, KI-033), full-screen apps,
+  other Desktops and an external display (KI-003).
+- Decided: D-021 (sticky, shortcut, preferences), D-022 (Phase 1 outcome: the stack is kept). New known
+  issues KI-031 to KI-035; KI-005 fixed.
+- Next: PR; the user looks at the sticky panel and runs the manual checks; then Phase 2 (data core).
+
 ## 2026-12-15: Screen Recording permission confusion
 
 - Found (from the user's screenshots): the Screen & System Audio Recording list had iTerm switched
