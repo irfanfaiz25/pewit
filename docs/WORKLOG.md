@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Copy notice after a scan (D-054)
+
+- Done: `copyNotice` (one rule for both panels), the notch strip shows the notice, a native toast (`native/toast.rs`) for the sticky panel and Macs without a notch, `sticky_show`, ACL and tests (Rust 403, web 611).
+- Open: the author checks the strip and the toast on a real scan, with VoiceOver, with Reduce Motion and in Paper and Ink (`TESTING.md`).
+
 ## 2026-12-15: Two Dock tiles for one process (D-053)
 
 - Found by the author (quit with Cmd+Q, open again: two icons, one process). Reproduced, traced to `no_activate(true)` in the panel builders, removed it; one tile now at first open and after quit and reopen.

@@ -547,6 +547,16 @@ change it often.
 - **Fix:** the notch and the sticky panel are built without `no_activate`. They stay non-activating (the `nonactivating_panel` style mask, which is what stops a click on a panel from taking the focus from the app you are in), and the app is activated once after launch anyway (`native/panels.rs`, D-045).
 - **Proved:** with a clean Dock, one tile at the first open and one tile after quit and reopen (two before); both panels are on screen and the app is frontmost.
 
+## D-054: A scan that only copied text ends in a small notice, not in the open panel (2026-12-15, accepted)
+
+- **Why:** after reading text from the screen the panel opened with a result card, though the text was already on the clipboard and the person had nothing to decide. The author asked for a lighter signal.
+- **When a notice, when the panel:** a notice when something was copied (text, or a code that is not a web link). The panel (as before) when there is something to do: auto-copy is off or nothing was found, a web link was read (it can be opened), an error, or no permission. `features/capture/notice.ts` decides, in one place, for both panels.
+- **On a Mac with a notch (the notch panel):** the strip under the notch opens for about 2 seconds with a check, "Text copied" and the first words; it reuses the notch web view, so it costs no memory. The result card is kept 30 seconds more, so opening the panel still offers "Save as note".
+- **Sticky panel, or a Mac without a notch (D-054, `native/toast.rs`):** a small card at the top right of the screen, with the same words. It is a native AppKit panel without a web view (a web view is 40 to 50 MB and the memory budget is full), made on the first use and kept hidden. It never takes the focus, ignores the pointer, fades in and out (not with Reduce Motion), follows the Mac's look or the Paper or Ink chosen in Settings, and is announced to VoiceOver. It is shown only when the scan came from the shortcut while the sticky panel is not in use; when the person used the panel's own button, its card shows the result as before.
+- **The sticky panel is no longer shown before a scan** from the shortcut (new `sticky_show` command, the page asks for it when there is something to read).
+- **Not added:** a Settings choice between notice and panel; auto-copy off already gives the panel.
+- **Rights:** `toast_show` is in `pewit-capture` and `sticky_show` in `pewit-sticky` (D-046), with the test that pins them.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -21,6 +21,8 @@ export interface StickyApi {
   settle(): Promise<[number, number]>;
   setPinned(pinned: boolean): Promise<boolean>;
   hide(): Promise<void>;
+  /** Brings the panel up (does nothing to a panel that is already in front). */
+  show(): Promise<void>;
   /** Fired right after the shortcut (or anything else) showed the panel. */
   onShown(callback: () => void): Promise<() => void>;
   reportVisible(): Promise<number | null>;
@@ -33,6 +35,9 @@ export const tauriStickyApi: StickyApi = {
   setPinned: (pinned) => invoke<boolean>('sticky_set_pinned', { pinned }),
   hide: async () => {
     await invoke('sticky_hide');
+  },
+  show: async () => {
+    await invoke('sticky_show');
   },
   onShown: (callback) => listen('sticky://shown', callback),
   reportVisible: () => reportVisible('sticky'),

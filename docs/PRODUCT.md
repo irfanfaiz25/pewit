@@ -56,6 +56,7 @@ part of life they belong to. Light enough to never think about, private enough t
 
 ### F6. Capture: text and QR reader
 
+- After a scan that only copied text, a short notice says so instead of opening the panel (D-054).
 - Shortcut -> select a screen region -> recognized text is copied and shown in a small result
   card with actions: Copy, Save as note, Open link (if URL).
 - QR codes in the region are decoded automatically; URLs offer "Open".

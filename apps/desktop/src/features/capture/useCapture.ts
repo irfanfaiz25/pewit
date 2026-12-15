@@ -12,13 +12,19 @@ export type CaptureState =
   | { status: 'done'; outcome: CaptureOutcome }
   | { status: 'error'; code: CaptureErrorCode };
 
+/** How a `start` ended; `outcome` is there when the status is "done". */
+export interface CaptureResult {
+  status: CaptureState['status'];
+  outcome?: CaptureOutcome;
+}
+
 export interface CaptureController {
   state: CaptureState;
   /**
    * Resolves with the final status; "idle" means the user cancelled the selection, and
    * "running" that a capture was already in progress (nothing was started).
    */
-  start: () => Promise<CaptureState['status']>;
+  start: () => Promise<CaptureResult>;
   dismiss: () => void;
   copy: (value: string) => void;
   openLink: (link: string) => void;
@@ -58,21 +64,21 @@ export function useCapture(api: CaptureApi): CaptureController {
   const running = useRef(false);
 
   const start = useCallback(async () => {
-    if (running.current) return 'running' as const;
+    if (running.current) return { status: 'running' } as CaptureResult;
     running.current = true;
     setState({ status: 'running' });
     try {
       const outcome = await api.captureText();
       setState({ status: 'done', outcome });
-      return 'done' as const;
+      return { status: 'done', outcome } as CaptureResult;
     } catch (error) {
       const code = toCaptureErrorCode(error);
       if (code === 'cancelled') {
         setState({ status: 'idle' });
-        return 'idle' as const;
+        return { status: 'idle' } as CaptureResult;
       }
       setState({ status: 'error', code });
-      return 'error' as const;
+      return { status: 'error' } as CaptureResult;
     } finally {
       running.current = false;
     }

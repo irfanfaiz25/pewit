@@ -1,7 +1,8 @@
 [[set]]
 identifier = "pewit-capture"
-description = "Reading text or a QR code from the screen."
+description = "Reading text or a QR code from the screen, and the notice that it was copied."
 permissions = [
   "allow-capture-text",
   "allow-open-screen-recording-settings",
+  "allow-toast-show",
 ]

@@ -23,4 +23,5 @@ pub mod panels;
 pub mod perf;
 pub mod shortcut;
 pub mod sticky;
+pub mod toast;
 pub mod tray;

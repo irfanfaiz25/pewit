@@ -143,6 +143,7 @@ const PANEL = [
   'perf_report_visible',
   'reader_open',
   'settings_open',
+  'toast_show',
 ];
 const EVENTS = ['core:event:allow-listen', 'core:event:allow-unlisten'];
 
@@ -160,6 +161,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'sticky_resize',
       'sticky_set_pinned',
       'sticky_settle',
+      'sticky_show',
       'sticky_state',
     ],
     core: [...EVENTS, 'core:window:allow-start-dragging'],

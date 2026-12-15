@@ -26,6 +26,7 @@ function fakeApi(overrides: Partial<StickyApi> = {}) {
     settle: () => Promise.resolve(size),
     setPinned: (pinned) => Promise.resolve(pinned),
     hide: () => Promise.resolve(),
+    show: () => Promise.resolve(),
     onShown: (callback) => {
       shown = callback;
       return Promise.resolve(() => {});

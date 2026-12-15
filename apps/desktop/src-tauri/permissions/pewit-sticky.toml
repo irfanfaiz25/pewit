@@ -7,4 +7,5 @@ permissions = [
   "allow-sticky-settle",
   "allow-sticky-set-pinned",
   "allow-sticky-hide",
+  "allow-sticky-show",
 ]

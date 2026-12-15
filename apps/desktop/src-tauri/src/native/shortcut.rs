@@ -273,7 +273,8 @@ fn on_shortcut(app: &AppHandle) {
     }
 }
 
-/// Brings the primary panel up and tells it to start reading the screen.
+/// Tells the primary panel to start reading the screen. The notch folds itself away during the
+/// selection; the sticky panel stays as it is.
 fn on_capture_shortcut(app: &AppHandle) {
     let panels = app.state::<AppState>().panels;
     match primary_panel(panels) {
@@ -281,7 +282,8 @@ fn on_capture_shortcut(app: &AppHandle) {
             let _ = app.emit_to("notch", CAPTURE_EVENT, ());
         }
         Some(PrimaryPanel::Sticky) => {
-            sticky::show(app);
+            // The panel is not shown first: a scan that only copied text ends in a small notice
+            // (`toast.rs`), and the page shows the panel itself when there is something to read.
             let _ = app.emit_to("sticky", CAPTURE_EVENT, ());
         }
         None => {}

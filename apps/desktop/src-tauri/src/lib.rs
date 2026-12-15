@@ -140,6 +140,8 @@ pub fn run() {
             native::sticky::sticky_settle,
             native::sticky::sticky_set_pinned,
             native::sticky::sticky_hide,
+            native::sticky::sticky_show,
+            native::toast::toast_show,
             native::perf::perf_report_visible,
             native::shortcut::shortcut_state,
             native::shortcut::shortcut_set,

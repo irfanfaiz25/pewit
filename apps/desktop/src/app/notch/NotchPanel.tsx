@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { copyNotice, type CopyNotice } from '@/features/capture/notice';
 import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext } from '@/features/panel/panelSize';
@@ -14,6 +16,9 @@ import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { useNotch } from './useNotch';
 
+/** How long the strip says that something was copied, and how long the result card is kept. */
+const NOTICE_MS = 2200;
+const RESULT_KEPT_MS = 30_000;
 const STAGGER_MS = 35;
 const REVEAL_DELAY_MS = 80;
 
@@ -106,11 +111,44 @@ export function NotchPanel() {
     }
   }, [notch.visual, capture]);
 
-  // Hide the panel while the system crosshair is up, then bring the result back.
+  // A scan that only copied text ends in a notice in the notch strip, not in the open panel.
+  const [notice, setNotice] = useState<CopyNotice | null>(null);
+  const visualNow = useRef(visual);
+  useEffect(() => {
+    visualNow.current = visual;
+  }, [visual]);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearTimers = () => {
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+  };
+  useEffect(() => clearTimers, []);
+
+  // Hide the panel while the system crosshair is up, then bring the result back, or, when the
+  // text was only copied, say so in the strip for a moment.
   const scan = async () => {
+    clearTimers();
+    setNotice(null);
     notch.collapse();
-    const status = await capture.start();
-    if (status !== 'idle') notch.expand();
+    const result = await capture.start();
+    if (result.status === 'idle') return;
+    const next = result.status === 'done' && result.outcome ? copyNotice(result.outcome, t) : null;
+    if (!next) {
+      notch.expand();
+      return;
+    }
+    setNotice(next);
+    notch.peek();
+    timers.current.push(
+      setTimeout(() => {
+        setNotice(null);
+        if (visualNow.current === 'peek') notch.collapse();
+      }, NOTICE_MS),
+      // The result is kept a while longer, so the panel can still offer "Save as note".
+      setTimeout(() => {
+        if (visualNow.current !== 'expanded') capture.dismiss();
+      }, RESULT_KEPT_MS),
+    );
   };
 
   useCaptureShortcut(tauriCaptureApi, () => void scan());
@@ -156,6 +194,10 @@ export function NotchPanel() {
 
   return (
     <div className="fixed inset-0">
+      {/* Said aloud by VoiceOver when the strip shows the notice. */}
+      <p role="status" className="sr-only">
+        {notice ? `${notice.title}. ${notice.detail}` : ''}
+      </p>
       <span aria-hidden="true" className="absolute top-0" style={earStyle('left')} />
       <span aria-hidden="true" className="absolute top-0" style={earStyle('right')} />
 
@@ -191,14 +233,23 @@ export function NotchPanel() {
             visibility: peek ? 'visible' : 'hidden',
           }}
         >
-          <Reveal show={peek} from="left">
-            <span className="font-medium text-white/90">
-              {t('notch.peekCount', { count: dueToday })}
-            </span>
+          <Reveal show={peek} from="left" className="min-w-0">
+            {notice ? (
+              <span className="flex items-center gap-1.5 font-medium text-white/90">
+                <Icon name="check" size="sm" className="text-clay-text h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{notice.title}</span>
+              </span>
+            ) : (
+              <span className="font-medium text-white/90">
+                {t('notch.peekCount', { count: dueToday })}
+              </span>
+            )}
           </Reveal>
           <span />
-          <Reveal show={peek} from="right" index={1} className="justify-self-end">
-            {nextDue?.dueTime ? (
+          <Reveal show={peek} from="right" index={1} className="min-w-0 justify-self-end">
+            {notice ? (
+              <span className="block max-w-full truncate text-white/60">{notice.detail}</span>
+            ) : nextDue?.dueTime ? (
               <span className="text-clay-text flex items-center gap-1.5 font-mono">
                 <span className="bg-clay soft-pulse h-1.5 w-1.5 rounded-full" />
                 {formatTime(nextDue.dueTime, i18n.language)}

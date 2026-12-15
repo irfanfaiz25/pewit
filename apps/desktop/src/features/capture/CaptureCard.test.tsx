@@ -8,7 +8,7 @@ import type { CaptureController, CaptureState } from './useCapture';
 function controller(state: CaptureState): CaptureController {
   return {
     state,
-    start: () => Promise.resolve(state.status),
+    start: () => Promise.resolve({ status: state.status }),
     dismiss: vi.fn(),
     copy: vi.fn(),
     openLink: vi.fn(),

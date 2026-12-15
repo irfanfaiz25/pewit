@@ -95,6 +95,25 @@ describe('useNotch', () => {
     expect(result.current.visual).toBe('peek');
   });
 
+  it('shows the strip on request, and does nothing when the panel is open', async () => {
+    const { api, calls } = fakeApi();
+    const { result } = renderHook(() => useNotch(api));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    act(() => result.current.peek());
+    await act(paint);
+    expect(result.current.visual).toBe('peek');
+    expect(calls).toEqual(['peek']);
+
+    act(() => result.current.expand());
+    await act(paint);
+    expect(result.current.visual).toBe('expanded');
+    act(() => result.current.peek());
+    await act(paint);
+    expect(result.current.visual).toBe('expanded');
+  });
+
   it('closes the peek after a short grace period when the pointer leaves', async () => {
     const { result, calls } = await setup();
     await act(async () => result.current.onPointerEnter());
