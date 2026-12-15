@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DataApi, Todo } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
 import { TodoSection } from './TodoSection';
-import type { TodoListView, Workspace } from './useWorkspace';
+import type { TodoListView } from './todoListing';
+import type { Workspace } from './useWorkspace';
 
 const item = (id: string, doneAt: number | null = null): Todo => ({
   id,
