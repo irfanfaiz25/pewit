@@ -6,6 +6,7 @@ import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext, useMeasuredPanelSize } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
+import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
 import { StickyHeader } from './StickyHeader';
 import { useSticky } from './useSticky';
@@ -54,6 +55,7 @@ export function StickyPanel() {
             onSearch={() => setSearching(true)}
             onScan={() => void capture.start()}
             onTogglePin={sticky.togglePinned}
+            onSettings={() => void tauriSettingsWindowApi.open()}
             onHide={sticky.hide}
           />
         </PanelSizeContext.Provider>

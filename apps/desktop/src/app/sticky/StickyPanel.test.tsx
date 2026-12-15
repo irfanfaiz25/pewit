@@ -87,6 +87,13 @@ describe('StickyPanel', () => {
     expect(invoke).toHaveBeenCalledWith('sticky_hide');
   });
 
+  it('opens Settings from its header', async () => {
+    const user = userEvent.setup();
+    await renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Open Settings' }));
+    expect(invoke).toHaveBeenCalledWith('settings_open');
+  });
+
   it('shows the real todos of the active Space and completes one', async () => {
     const user = userEvent.setup();
     await renderPanel();

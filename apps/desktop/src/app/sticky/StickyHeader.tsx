@@ -16,14 +16,15 @@ interface StickyHeaderProps {
   onSearch: () => void;
   onScan: () => void;
   onTogglePin: () => void;
+  onSettings: () => void;
   onHide: () => void;
 }
 
 /**
  * The top row of the sticky panel, which folds with the room it has:
- * - wide: the tabs side by side, then the Space, search, scan, pin and close;
+ * - wide: the tabs side by side, then the Space, search, scan, pin, Settings and close;
  * - medium: the tabs become one menu button;
- * - narrow: search, scan and pin move into a "more" menu; the Space and the close button stay.
+ * - narrow: search, scan, pin and Settings move into a "more" menu; the Space and the close button stay.
  *
  * The close button is never folded away, and a strip of the row stays free to drag the window by.
  */
@@ -36,6 +37,7 @@ export function StickyHeader({
   onSearch,
   onScan,
   onTogglePin,
+  onSettings,
   onHide,
 }: StickyHeaderProps) {
   const { t } = useTranslation();
@@ -67,6 +69,7 @@ export function StickyHeader({
               { key: 'search', label: t('search.open'), onSelect: onSearch },
               { key: 'scan', label: t('capture.scan'), onSelect: onScan },
               { key: 'pin', label: pinLabel, onSelect: onTogglePin },
+              { key: 'settings', label: t('settings.open'), onSelect: onSettings },
             ]}
           >
             <span aria-hidden="true">⋯</span>
@@ -76,6 +79,7 @@ export function StickyHeader({
             <IconButton icon="search" label={t('search.open')} onClick={onSearch} />
             <IconButton icon="scan" label={t('capture.scan')} onClick={onScan} />
             <IconButton icon="pin" label={pinLabel} pressed={pinned} onClick={onTogglePin} />
+            <IconButton icon="settings" label={t('settings.open')} onClick={onSettings} />
           </>
         )}
         <IconButton icon="close" label={t('sticky.hide')} onClick={onHide} />

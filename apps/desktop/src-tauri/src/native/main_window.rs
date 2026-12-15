@@ -11,6 +11,13 @@ const HEIGHT: f64 = 680.0;
 const MIN_WIDTH: f64 = 640.0;
 const MIN_HEIGHT: f64 = 480.0;
 
+/// Opens the window for the panels' Settings button. Async, because making a window from a
+/// synchronous command can block the main thread.
+#[tauri::command]
+pub async fn settings_open(app: AppHandle) {
+    open(&app);
+}
+
 /// Shows the window, making it first when it does not exist. A failure is reported and the app
 /// goes on: the panels still work.
 pub fn open(app: &AppHandle) {

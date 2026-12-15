@@ -182,6 +182,7 @@ pub fn run() {
             commands::reminders_delete,
             commands::reminders_restore,
             commands::search,
+            native::main_window::settings_open,
             native::onboarding::onboarding_done,
             native::onboarding::onboarding_finish,
             native::about::app_about,

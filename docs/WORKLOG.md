@@ -14,10 +14,15 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Settings button in the panels
+
+- Done: `settings_open` command and an "Open Settings" button (new `settings` icon, EN + ID) in the notch and the sticky header; tests for the header and the panel.
+- Open: pressing it in the real app is for the author's checklist (UI clicks could not be automated here).
+
 ## 2026-12-15: Settings window made on demand (D-045)
 
 - Done: no window at start; `native/main_window.rs` opens the Pewit window for first-run setup and from the tray, and it is destroyed on close. Idle memory 189 MB to about 100 MB; with Settings open about 149 MB.
-- Open: time to first open of Settings not measured; the TESTING checklist for it needs a run by the author; a Settings button in the panels is a separate change.
+- Open: time to first open of Settings not measured; the TESTING checklist for it needs a run by the author;
 
 ## 2026-12-15: Phase 8 step 8.3, performance against the budget
 
