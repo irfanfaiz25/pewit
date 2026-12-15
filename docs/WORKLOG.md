@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Path to a signed 1.0 (D-056)
+
+- Decided: Jalan A: 1.0 is signed and notarized; the Apple account is bought near the end of the beta; betas stay unsigned.
+- Done: `release.yml` preflight (stable tag without secrets, or half set of secrets, stops the build), `scripts/check-signing.sh` with its test (4 checks) run after a signed build, notes that say whether the build is signed, `docs/PRIVACY.md`, plan and acceptance wording.
+- Open: buy the account, create the certificate and set the six secrets (`RELEASING.md`); first signed run on a beta tag.
+
 ## 2026-12-16: Install by command (D-055)
 
 - Done: `scripts/install.sh` and its test (8 checks, a fake release), `scripts/make-cask.sh`, README install section, `RELEASING.md`. The repository audit before going public found no secrets.

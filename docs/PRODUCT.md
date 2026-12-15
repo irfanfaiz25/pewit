@@ -132,5 +132,5 @@ Networking), as shown by Activity Monitor's Memory column or `footprint -p <pid>
 
 - All F1 to F9 acceptance criteria in `IMPLEMENTATION_PLAN.md` pass.
 - Two weeks of daily use by the author with no data loss and no crash.
-- Signed and notarized DMG installs on a clean Mac without Gatekeeper warnings.
+- Signed and notarized DMG installs on a clean Mac without Gatekeeper warnings (checked by `scripts/check-signing.sh`; the betas before it are unsigned, D-050, D-056).
 - Security checklist in `SECURITY.md` complete.

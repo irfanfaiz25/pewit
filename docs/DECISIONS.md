@@ -565,6 +565,15 @@ change it often.
 - **Update:** by running the command or `brew upgrade` again, for now by hand. The updater inside the app waits for the Apple account (D-050).
 - **Not done:** a token that lets the release workflow update the tap by itself.
 
+## D-056: 1.0 is signed and notarized; the Apple Developer account is bought near the end of the beta (2026-12-16, accepted)
+
+- **Decision:** `1.0.0` is a signed (Developer ID) and notarized build, as the release acceptance in `PRODUCT.md` says. The paid Apple Developer Program (US$99 a year; the free Apple ID cannot make a Developer ID certificate or notarize) is bought when the beta starts to settle, about its second week, so the approval is done when the beta ends. Until then the releases are `1.0.0-beta.N` and unsigned (D-050). This replaces the idea of shipping an unsigned 1.0.
+- **Why:** the scan feature depends on the Screen Recording permission, which macOS ties to the code signature; unsigned builds risk asking again after every update (KI-026). The audience includes people who are not developers. A signed build also opens the way to the in-app updater and to the official Homebrew cask.
+- **Enforced, not only written:** the `Release` workflow stops before building when a tag without a `-` (a stable release) has no Apple secrets, or when the secrets are half set. A signed build is checked by `scripts/check-signing.sh` (Developer ID, hardened runtime, accepted by Gatekeeper as notarized, ticket stapled) before the release is created, and the release notes say whether the build is signed.
+- **Steps for the author** are in `docs/RELEASING.md` (Signing).
+- **Also decided:** `docs/PRIVACY.md` is the long form of the privacy promises; it is updated in the same change as anything that touches the network (the updater, and later the MCP server).
+- **Rejected:** shipping 1.0 unsigned for developers only (it keeps the permission problem and weakens the acceptance criteria); a self-signed certificate (Gatekeeper still refuses it, and its effect on the permission is untested).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
