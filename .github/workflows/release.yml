@@ -117,9 +117,22 @@ jobs:
       - name: Build the DMG (signed and notarized when the Apple secrets exist)
         run: |
           if [ "$SIGNED" != "true" ]; then
-            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+            # "-" is an ad-hoc signature: no identity, but it seals the whole bundle. Without it the
+            # bundle's signature is broken and a copy downloaded in a browser is "damaged and can't
+            # be opened" (no Open Anyway), instead of the usual unidentified developer window.
+            export APPLE_SIGNING_IDENTITY=-
           fi
           pnpm --filter desktop tauri build --bundles dmg
+
+      # Unsigned or signed, the bundle's seal must be intact, or macOS calls the app damaged.
+      - name: Check the bundle is sealed
+        run: |
+          dmg=$(ls apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg)
+          mount=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -quiet -mountpoint "$mount" "$dmg"
+          trap 'hdiutil detach "$mount" -quiet -force' EXIT
+          codesign --verify --deep --strict "$mount/Pewit.app"
 
       # A signed release is only a release when it passes the same checks a person would make:
       # Developer ID, hardened runtime, accepted by Gatekeeper as notarized, ticket stapled.

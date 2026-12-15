@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A copy of Pewit downloaded in a browser no longer shows "damaged and can't be opened" (the bundle is now sealed with an ad-hoc signature); it shows the usual window with Open Anyway in System Settings.
+
 ### Changed
 
 - Reading text from the screen no longer opens the panel when the text was only copied: the notch strip says "Text copied" for a moment, and the sticky panel or a Mac without a notch shows a small notice at the top right. The panel still opens when there is a link to open, an error, or nothing was copied.

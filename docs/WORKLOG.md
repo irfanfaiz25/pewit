@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Repository public, install paths tested, bundle seal (D-057)
+
+- Done: git uses the noreply email (global and repo); the repository is public with `main` protected (pull request required, no force push, secret scanning and push protection on); tap `irfanfaiz25/homebrew-pewit` created from beta.1. Tested for real: the install command (latest version found, checksum, a missing version refused, update, uninstall) and `brew install --cask` (installs, no quarantine flag, opens, both panels, upgrade says up to date).
+- Found: a browser download of beta.1 is "damaged" (broken bundle seal). Fixed with an ad-hoc signature for unsigned builds (D-057); needs `beta.2`.
+- Note: GitHub's included Actions minutes for private repositories ran out (macOS minutes cost 10x); a public repository's Actions are free.
+
 ## 2026-12-16: Path to a signed 1.0 (D-056)
 
 - Decided: Jalan A: 1.0 is signed and notarized; the Apple account is bought near the end of the beta; betas stay unsigned.
