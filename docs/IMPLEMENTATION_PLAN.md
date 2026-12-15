@@ -223,7 +223,7 @@ Not code-heavy, but it blocks the first signed release: renaming after it would 
 - [x] **License:** Apache-2.0, brand kept apart (D-048). `LICENSE`, `NOTICE`, `TRADEMARKS.md` are in the repository.
 - [ ] **Logo and app icon:** a few options (the lapwing, the notch, a perch), chosen by the author; full icon set
       (`.icns` and PNG sizes) replacing the Tauri default; menu bar template icon refined to match.
-- [ ] Apple Developer account (needed for signing and notarization, and for a stable Screen Recording grant).
+- [ ] Apple Developer account (needed for signing and notarization, and for a stable Screen Recording grant). Postponed on purpose (D-050); the first betas are unsigned.
 - [ ] README with screenshots, privacy statement (nothing leaves the Mac), a short landing page (optional).
 
 **Exit:** name, license and icon decided and recorded; Developer ID certificate in hand.
@@ -233,7 +233,7 @@ Not code-heavy, but it blocks the first signed release: renaming after it would 
 - [ ] Author dogfoods daily for 2 weeks; log issues as GitHub issues.
 - [ ] Choose final name, icon and license (`DECISIONS.md`).
 - [ ] Apple Developer account; Developer ID signing + notarization in CI.
-- [ ] Signed updater feed (GitHub Releases); DMG with drag-to-Applications.
+- [ ] DMG on GitHub Releases from a tag: done (`release.yml`, unsigned until the Apple account exists). Signed updater feed: later (D-050).
 - [ ] README, CHANGELOG, privacy statement, landing page (optional).
 - [ ] Tag `v1.0.0` (versioning and release steps: `docs/RELEASING.md`, D-049).
 

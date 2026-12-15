@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Release workflow and name check (D-050)
+
+- Done: `.github/workflows/release.yml` builds the DMG from a `vX.Y.Z` tag, checks the tag against the app version, writes the SHA-256 and creates a draft GitHub Release with the changelog notes; it signs once the Apple secrets exist. First name and domain check recorded.
+- Decided: the Apple Developer account waits a few versions; the first betas are unsigned (D-050).
+- Open: buy a domain; a formal trademark search; the first real run of the workflow (tag a beta).
+
 ## 2026-12-15: License, brand and versioning (D-048, D-049)
 
 - Decided: Apache-2.0 with the name and logo kept apart; direct release first, Mac App Store later; SemVer with `vX.Y.Z` tags and GitHub Releases (beta `1.0.0-beta.N`).

@@ -516,6 +516,13 @@ change it often.
 - **Changelog:** `CHANGELOG.md` (Keep a Changelog) is the source of the release notes; entries are added in the PR of the change, and the release PR turns `Unreleased` into the version.
 - The steps are in `docs/RELEASING.md`.
 
+## D-050: The Apple Developer account waits; the first betas are unsigned (2026-12-15, accepted)
+
+- **Decision:** the paid Apple Developer account is bought a few versions after the first release, when the app has settled. Until then the DMGs on GitHub Releases are **unsigned** and the beta is for people who accept a one-time "open anyway" step. The `Release` workflow already signs and notarizes by itself once the Apple secrets exist (`docs/RELEASING.md`), so nothing has to be rebuilt later.
+- **What it costs:** a Gatekeeper warning on first open; the Screen Recording permission is tied to the code signature (KI-026), so it may be asked again after an update; no Mac App Store and no notarized updater yet. None of it blocks the author or the beta.
+- **The bundle ID `app.pewit.desktop` and the name must not change** once the first signed build ships, so the name check below is done first.
+- **Name check, 2026-12-15 (not legal advice):** no Mac App Store app named Pewit (the store search only finds an unrelated game); `pewit.app` registered 2026-03-10 and `pewit.com` since 2000 (a domain marketplace); `pewit.dev`, `.io`, `.so` and `.sh` show no registration (confirm at a registrar); `getpewit.com`, `usepewit.com` and `pewitapp.com` are free. GitHub has an unrelated organization `pewit-tech` and a few empty repositories named pewit; the `pewit` crate on crates.io is a 2025 placeholder for a PipeWire library (Pewit does not publish crates). A formal trademark search (USPTO, EUIPO, Indonesia DJKI, class 9 and 42) is still to do before the App Store.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
