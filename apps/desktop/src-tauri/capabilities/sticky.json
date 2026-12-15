@@ -2,9 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "sticky",
   "description": "The sticky panel: the same work as the notch, and its own window control (drag, size, pin, hide).",
-  "windows": [
-    "sticky"
-  ],
+  "windows": ["sticky"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",

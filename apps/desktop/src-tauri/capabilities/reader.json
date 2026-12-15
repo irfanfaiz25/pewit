@@ -2,9 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "reader",
   "description": "The reading view of a doc: read it, print or export it, and go to its editor.",
-  "windows": [
-    "reader-*"
-  ],
+  "windows": ["reader-*"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
