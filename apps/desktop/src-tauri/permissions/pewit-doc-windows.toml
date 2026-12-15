@@ -1,0 +1,7 @@
+[[set]]
+identifier = "pewit-doc-windows"
+description = "Opening the editor and the reading view of a doc."
+permissions = [
+  "allow-editor-open",
+  "allow-reader-open",
+]

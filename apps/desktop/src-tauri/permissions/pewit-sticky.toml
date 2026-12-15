@@ -1,0 +1,10 @@
+[[set]]
+identifier = "pewit-sticky"
+description = "The sticky panel's own window control."
+permissions = [
+  "allow-sticky-state",
+  "allow-sticky-resize",
+  "allow-sticky-settle",
+  "allow-sticky-set-pinned",
+  "allow-sticky-hide",
+]

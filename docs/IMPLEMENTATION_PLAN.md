@@ -191,7 +191,7 @@ for drift.
 - [x] `cargo deny` (advisories, licenses, sources), `pnpm audit` and a license check of the shipped JavaScript in CI, as a weekly and manual workflow that also runs on dependency changes (KI-018, D-043).
 - [x] Review of capabilities and CSP against `SECURITY.md`, with a test that guards them (D-043).
 - [x] Secret scanning and branch protection on `main` (KI-019): decided to leave them off for now (D-044).
-- [ ] Per-window permissions for Pewit's own commands (KI-041): needs a run on a real Mac to prove no window loses a command.
+- [x] Per-window permissions for Pewit's own commands (KI-041, D-046): each window may call only the commands its page needs. Proved on a real build (a notch without its commands does not open); the author runs the window checklist in `TESTING.md`.
 
 **Step 8.3: Performance against the budget (P1).**
 

@@ -487,6 +487,14 @@ change it often.
 - **Settings button:** the notch and the sticky panel each have an "Open Settings" button (`settings_open` command; in the narrow sticky panel it is in the "more" menu). The panels are alive from start, so nothing has to be opened first to see them.
 - **Result:** idle about 100 MB with both panels, about 149 MB with Settings open (`PERFORMANCE.md`).
 
+## D-046: Each window may call only the commands of Pewit that its page needs (2026-12-15, accepted)
+
+- **Why:** every window could call all 87 commands (Tauri's default for app commands). The pages only load local files under a strict CSP, but a bug in one page (an injected script) would have had the Settings commands, the data and the file exports (KI-041).
+- **How:** `build.rs` registers the commands with the permission system (`AppManifest`). `permissions/*.toml` groups them in named sets (`pewit-data`, `pewit-settings`, `pewit-notch` and so on); each capability in `capabilities/` (`main`, `notch`, `sticky`, `editor`, `reader`) lists the sets or single commands its page uses. A command that is not listed is refused before it runs.
+- **What each window gets:** `main` (Settings and setup) the settings commands plus `spaces_list` and `spaces_update`, and no todos, notes or docs; the two panels the data, docs, capture and their own window control; the editor and the reader only the doc commands they use and the exports.
+- **Kept honest by tests:** `lib/ipc/permissions.test.ts` resolves the real files to a list of commands per window and compares it with what each page calls; `security.test.ts` still limits the plain window permissions; `contract.test.ts` keeps the page and the command list equal. A new command must be added to `build.rs`, to a set, to a capability and to the test.
+- **Proved on a real build:** with the notch's own commands taken out of its capability, the notch no longer opens; with them back it does.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

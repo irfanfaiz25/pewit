@@ -1,0 +1,234 @@
+// @vitest-environment node
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * KI-041: each window may call only the commands of Pewit that its page needs. The permission files
+ * (`build.rs`, `permissions/*.toml`, `capabilities/*.json`) are read as they are and resolved to a
+ * list of commands per window; the lists below say what each page really calls (found by reading
+ * its code). A command added to a window, or one a window loses, fails here first, not for a user.
+ */
+
+const tauriDir = join(__dirname, '..', '..', '..', 'src-tauri');
+const read = (...path: string[]) => readFileSync(join(tauriDir, ...path), 'utf8');
+
+const snake = (permission: string) => permission.replace(/^allow-/, '').replaceAll('-', '_');
+
+/** The commands `build.rs` registers with the permission system. */
+function manifestCommands(): string[] {
+  const body = /COMMANDS: &\[&str\] = &\[([\s\S]*?)\];/.exec(read('build.rs'))?.[1] ?? '';
+  return [...body.matchAll(/"([a-z0-9_]+)"/g)].map((match) => match[1] ?? '').sort();
+}
+
+/** The commands handed to `generate_handler!` in `lib.rs`. */
+function handlerCommands(): string[] {
+  const list = /generate_handler!\[([\s\S]*?)\]\)/.exec(read('src', 'lib.rs'))?.[1] ?? '';
+  return list
+    .split(',')
+    .map((entry) => entry.trim().split('::').pop() ?? '')
+    .filter(Boolean)
+    .sort();
+}
+
+/** Permission sets: name -> the permissions inside. */
+function sets(): Map<string, string[]> {
+  const map = new Map<string, string[]>();
+  for (const file of readdirSync(join(tauriDir, 'permissions')).filter((file) =>
+    file.endsWith('.toml'),
+  )) {
+    const text = read('permissions', file);
+    const id = /identifier = "([^"]+)"/.exec(text)?.[1];
+    const list = /permissions = \[([\s\S]*?)\]/.exec(text)?.[1] ?? '';
+    if (id)
+      map.set(
+        id,
+        [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? ''),
+      );
+  }
+  return map;
+}
+
+interface Capability {
+  identifier: string;
+  windows: string[];
+  webviews?: string[];
+  permissions: string[];
+}
+
+function capabilities(): Capability[] {
+  return readdirSync(join(tauriDir, 'capabilities'))
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => JSON.parse(read('capabilities', file)) as Capability);
+}
+
+/** The commands a capability allows, with sets opened up; `core:` permissions are returned apart. */
+function resolve(capability: Capability): { commands: string[]; core: string[] } {
+  const known = sets();
+  const commands = new Set<string>();
+  const core: string[] = [];
+  const add = (permission: string) => {
+    if (permission.startsWith('core:')) core.push(permission);
+    else if (known.has(permission)) known.get(permission)?.forEach(add);
+    else commands.add(snake(permission));
+  };
+  capability.permissions.forEach(add);
+  return { commands: [...commands].sort(), core: core.sort() };
+}
+
+const DATA = [
+  ...['create', 'list', 'move', 'set_archived', 'update'].map((c) => `spaces_${c}`),
+  ...[
+    'counts',
+    'create',
+    'delete',
+    'list',
+    'move',
+    'parse',
+    'quick_add',
+    'restore',
+    'set_done',
+    'update',
+  ].map((c) => `todos_${c}`),
+  ...['create', 'delete', 'list', 'promote', 'restore', 'set_pinned', 'unpromote', 'update'].map(
+    (c) => `notes_${c}`,
+  ),
+  ...['create', 'delete', 'done', 'list', 'parse', 'quick_add', 'restore', 'snooze', 'update'].map(
+    (c) => `reminders_${c}`,
+  ),
+  'search',
+];
+const DOCS = ['create', 'delete', 'list', 'read', 'rename', 'restore', 'save'].map(
+  (c) => `docs_${c}`,
+);
+const DOC_EXPORT = ['copy_rich_text', 'export_markdown', 'export_pdf', 'reader_print'];
+const SETTINGS = [
+  'app_about',
+  'app_restart',
+  'appearance_set',
+  'archive_export',
+  'archive_import_apply',
+  'archive_import_cancel',
+  'archive_import_preview',
+  'backups_create',
+  'backups_list',
+  'backups_restore',
+  'capture_auto_copy_get',
+  'capture_auto_copy_set',
+  'capture_shortcut_set',
+  'capture_shortcut_state',
+  'docs_folder_apply',
+  'docs_folder_cancel',
+  'docs_folder_preview',
+  'docs_folder_reset',
+  'docs_folder_state',
+  'login_set',
+  'login_state',
+  'onboarding_done',
+  'onboarding_finish',
+  'panel_mode_get',
+  'panel_mode_set',
+  'shortcut_set',
+  'shortcut_state',
+];
+const PANEL = [
+  ...DATA,
+  ...DOCS,
+  'appearance_get',
+  'capture_text',
+  'copy_text',
+  'editor_open',
+  'open_link',
+  'open_screen_recording_settings',
+  'perf_report_visible',
+  'reader_open',
+  'settings_open',
+];
+const EVENTS = ['core:event:allow-listen', 'core:event:allow-unlisten'];
+
+/** What each window's page calls, and the plain permissions of the window itself. */
+const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
+  main: {
+    commands: [...SETTINGS, 'appearance_get', 'spaces_list', 'spaces_update'],
+    core: EVENTS,
+  },
+  notch: { commands: [...PANEL, 'notch_layout', 'notch_set_state'], core: EVENTS },
+  sticky: {
+    commands: [
+      ...PANEL,
+      'sticky_hide',
+      'sticky_resize',
+      'sticky_set_pinned',
+      'sticky_settle',
+      'sticky_state',
+    ],
+    core: [...EVENTS, 'core:window:allow-start-dragging'],
+  },
+  'editor-*': {
+    commands: [
+      ...DOC_EXPORT,
+      'appearance_get',
+      'copy_text',
+      'docs_read',
+      'docs_rename',
+      'docs_save',
+      'open_link',
+      'reader_open',
+    ],
+    core: [...EVENTS, 'core:window:allow-destroy', 'core:window:allow-set-title'],
+  },
+  'reader-*': {
+    commands: [
+      ...DOC_EXPORT,
+      'appearance_get',
+      'copy_text',
+      'docs_read',
+      'editor_open',
+      'open_link',
+    ],
+    core: [...EVENTS, 'core:window:allow-destroy', 'core:window:allow-set-title'],
+  },
+};
+
+describe('permissions of the windows', () => {
+  it('registers exactly the commands the app handles', () => {
+    expect(manifestCommands()).toEqual(handlerCommands());
+  });
+
+  it('gives each window exactly the commands its page needs', () => {
+    for (const capability of capabilities()) {
+      const [window] = capability.windows;
+      expect(capability.windows, capability.identifier).toHaveLength(1);
+      const expected = EXPECTED[window ?? ''];
+      expect(expected, `no expectation for the window ${window}`).toBeDefined();
+      const { commands, core } = resolve(capability);
+      expect(commands, `${window}: commands`).toEqual([...(expected?.commands ?? [])].sort());
+      expect(core, `${window}: plain permissions`).toEqual([...(expected?.core ?? [])].sort());
+    }
+  });
+
+  it('has a capability for every window and no other', () => {
+    const windows = capabilities().flatMap((capability) => capability.windows);
+    expect(windows.sort()).toEqual(Object.keys(EXPECTED).sort());
+  });
+
+  it('never uses a wildcard for every window or webview', () => {
+    for (const capability of capabilities()) {
+      expect(capability.windows).not.toContain('*');
+      expect(capability.webviews ?? []).not.toContain('*');
+    }
+  });
+
+  it('hands every command to some window, and only commands that exist', () => {
+    const all = new Set(manifestCommands());
+    const given = new Set(capabilities().flatMap((capability) => resolve(capability).commands));
+    expect([...given].filter((command) => !all.has(command))).toEqual([]);
+    expect([...all].filter((command) => !given.has(command))).toEqual([]);
+  });
+
+  it('keeps the expectations themselves free of duplicates', () => {
+    for (const [window, { commands }] of Object.entries(EXPECTED)) {
+      expect(new Set(commands).size, window).toBe(commands.length);
+    }
+  });
+});

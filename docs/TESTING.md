@@ -189,6 +189,7 @@ By hand (try with `PEWIT_DATA_DIR` set to an empty folder for the "new Mac" case
 - [x] Notch header: expand the notch; the Space pill, search, scan and Settings buttons are all clear of the notch and inside the panel, also with a long Space name (it is cut short).
 - [x] Settings > Shortcuts shows the keyboard list below the two shortcuts, in English and Indonesian.
 - [x] Open `Pewit.app` from Finder: the notch and/or the sticky panel are on screen at once, without a click (also while another app is in front).
+- [ ] Per-window permissions (KI-041): open each window and use it once. Settings (every tab, the first-run setup with an empty `PEWIT_DATA_DIR`); the notch (todos, notes, docs, search, scan, Settings button, add and tick a todo); the sticky panel (same, plus resize and pin); a doc in the editor (type, save, rename, export, "Reading view"); a doc in the reading view (print, "Edit"). Nothing may show a "not allowed" error or stay empty.
 - [x] Settings button: in the notch (expanded) and in the sticky panel (wide, medium, and in the "more" menu when narrow) it opens the Settings window; pressing it again with Settings open brings it to the front.
 - [x] Start Pewit with an empty `PEWIT_DATA_DIR`, Import that folder: the preview lists the counts and changes nothing; Import: Spaces, todos (done ones too), notes, docs and reminders are all there, docs open and search finds them.
 - [x] Import the same folder again: everything is "Already here", the Import button is disabled ("nothing new").

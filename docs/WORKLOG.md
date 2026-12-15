@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Per-window command permissions (KI-041, D-046)
+
+- Done: `build.rs` registers the 87 commands; permission sets in `permissions/`; one capability per window kind (`default.json` is gone, `main` and `notch` are new). `permissions.test.ts` pins what each window may call; `security.test.ts` updated.
+- Proved: a release build with the notch commands removed from its capability does not open the notch; restored, it does.
+- Open: the author opens each window once (checklist in `TESTING.md`).
+
 ## 2026-12-15: Step 8.5 signed off
 
 - Done: the author ran the native checks (full-screen apps, other Desktops, external display, menu bar items beside the notch, Paper in the notch, display changes) and every manual checklist in `TESTING.md` on a real Mac; nothing failed. KI-003 and KI-012 closed.

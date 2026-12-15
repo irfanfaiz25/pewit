@@ -1,0 +1,7 @@
+[[set]]
+identifier = "pewit-capture"
+description = "Reading text or a QR code from the screen."
+permissions = [
+  "allow-capture-text",
+  "allow-open-screen-recording-settings",
+]

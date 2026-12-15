@@ -1,0 +1,32 @@
+[[set]]
+identifier = "pewit-settings"
+description = "Everything the Settings window and the first-run setup change."
+permissions = [
+  "allow-shortcut-state",
+  "allow-shortcut-set",
+  "allow-capture-shortcut-state",
+  "allow-capture-shortcut-set",
+  "allow-login-state",
+  "allow-login-set",
+  "allow-panel-mode-get",
+  "allow-panel-mode-set",
+  "allow-onboarding-done",
+  "allow-onboarding-finish",
+  "allow-app-about",
+  "allow-app-restart",
+  "allow-appearance-set",
+  "allow-docs-folder-state",
+  "allow-docs-folder-preview",
+  "allow-docs-folder-apply",
+  "allow-docs-folder-reset",
+  "allow-docs-folder-cancel",
+  "allow-archive-export",
+  "allow-archive-import-preview",
+  "allow-archive-import-apply",
+  "allow-archive-import-cancel",
+  "allow-backups-list",
+  "allow-backups-create",
+  "allow-backups-restore",
+  "allow-capture-auto-copy-get",
+  "allow-capture-auto-copy-set",
+]
