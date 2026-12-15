@@ -4,6 +4,9 @@ import { toUiError, type DataApi, type Doc, type UiError } from '@/lib/ipc/data'
 /** How long after the last key press the text is saved. */
 export const AUTOSAVE_MS = 500;
 
+/** Changes that arrive together (one save is often two events) are looked at once. */
+const EXTERNAL_CHECK_MS = 100;
+
 /**
  * - `saved`: the file has what is on screen.
  * - `dirty`: there are changes that are not saved yet (a save is on its way).
@@ -55,6 +58,8 @@ export function useDocEditor(api: DataApi, id: string): DocEditor {
   const hashRef = useRef('');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const inFlight = useRef<Promise<void> | null>(null);
+  const loaded = useRef(false);
+  const externalTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const setStatus = useCallback((next: SaveStatus) => {
     statusRef.current = next;
@@ -66,6 +71,7 @@ export function useDocEditor(api: DataApi, id: string): DocEditor {
     textRef.current = text;
     savedRef.current = text;
     hashRef.current = fresh.contentHash;
+    loaded.current = true;
     setDoc(fresh);
     setInitialText(text);
     setVersion((current) => current + 1);
@@ -214,6 +220,53 @@ export function useDocEditor(api: DataApi, id: string): DocEditor {
       }
     }
   }, [api, id, start, setStatus]);
+
+  /**
+   * Looks at the file after a change reported by the app (another program edited, replaced or
+   * deleted it). Our own saves come back here too, and are recognised by their hash.
+   */
+  const checkExternal = useCallback(async () => {
+    if (!loaded.current) return;
+    // A save of ours may be running: let it finish, so its result is not taken for someone else's.
+    if (inFlight.current) await inFlight.current;
+    try {
+      const read = await api.docsRead(id);
+      setDoc(read.doc); // the title or the file name may have changed
+      if (read.doc.contentHash === hashRef.current) return; // nothing new: our own save, or a touch
+      if (textRef.current === savedRef.current) {
+        // Nothing of ours to lose: show the new text.
+        adopt(read.content, read.doc);
+      } else {
+        // Both sides changed: stop saving and ask.
+        clearTimeout(timer.current);
+        timer.current = undefined;
+        setStatus('conflict');
+      }
+    } catch (failure) {
+      const ui = toUiError(failure);
+      if (ui.code === 'not_found') setStatus('missing');
+    }
+  }, [api, id, adopt, setStatus]);
+
+  useEffect(() => {
+    let active = true;
+    let unlisten: (() => void) | undefined;
+    void api
+      .onChanged((event) => {
+        if (event.entity !== 'doc' || !event.ids.includes(id)) return;
+        clearTimeout(externalTimer.current);
+        externalTimer.current = setTimeout(() => void checkExternal(), EXTERNAL_CHECK_MS);
+      })
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      });
+    return () => {
+      active = false;
+      clearTimeout(externalTimer.current);
+      unlisten?.();
+    };
+  }, [api, id, checkExternal]);
 
   const rename = useCallback(
     async (title: string) => {

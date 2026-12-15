@@ -256,6 +256,19 @@ change it often.
   the text on screen with "Close without saving". Errors retry on the next change.
 - The editor owns the text (not React state); the page re-mounts it only when the text is replaced.
 
+## D-029: The docs folder is watched, and only the index follows it (2026-12-16, accepted)
+
+- `notify` (approved by the author) watches `~/Documents/Pewit` recursively; changes settle for 300 ms and
+  are reconciled per file. The index is the only thing the sync ever changes.
+- A `.md` file added in a Space folder becomes a doc; a file that is gone hides its doc (and the doc comes
+  back with the file, because many editors save by delete-and-recreate); a renamed file in Finder is a hidden
+  doc plus a new one (no rename guessing).
+- An open editor window shows the new text at once when it has no unsaved changes, and shows the
+  "Load their version / Keep mine" prompt when it has; saving is paused until the user chooses.
+- If the docs folder is missing (drive not mounted, moved) nothing is concluded and no doc is hidden.
+- Nothing starts, and nothing is read, until some Space has a docs folder: macOS asks for Documents access
+  at the first doc, never at launch.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

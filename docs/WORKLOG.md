@@ -14,6 +14,21 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 4 step 3, the file watcher (same branch and PR #12)
+
+- Done: `notify` 8 (approved), `native/docs_watch.rs` (events settle 300 ms, bursts over 50 files become a
+  folder scan, starts only when a Space has a docs folder), `services/docs_sync.rs` (per-file reconcile,
+  adopt new files, hide and revive, startup catch-up), `domain::docpath::sync_target` and `title_from_file`,
+  `useDocEditor` reaction (adopt silently, conflict prompt, missing, own-save echo recognised by hash). 230 Rust
+  tests (one with a real file-system event), 275 UI tests.
+- Checked in the real app on a copy of the data: a file present at launch was adopted; a file added while it ran
+  appeared; an edit changed the stored hash to the file's SHA-256; a delete hid the doc; a hidden file and a
+  `.txt` changed nothing.
+- Decided: D-029 (index-only sync; delete-and-recreate returns the same doc; no rename guessing).
+- Mistake of mine: stopping my test instance with `pkill -f debug/pewit` also ended the author's own dev app.
+- Next: export (.md, PDF, copy as Markdown and rich text) with sanitized rendering; promote a note to a doc;
+  the doc list in the panels.
+
 ## 2026-12-16: Table grid and line breaks (same branch and PR #12)
 
 - Done: tables the cursor is not in are drawn as a grid (block widget from a state field: GitHub-style

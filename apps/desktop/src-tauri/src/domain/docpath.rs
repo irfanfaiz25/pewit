@@ -90,6 +90,54 @@ pub fn is_file_for_stem(file: &str, stem: &str) -> bool {
     }
 }
 
+/// What a change somewhere under the docs folder means for the index.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum SyncTarget {
+    /// A markdown file inside a Space folder.
+    File { folder: String, file: String },
+    /// A whole Space folder (it appeared, disappeared or changed in a way that names no file).
+    Folder { folder: String },
+}
+
+/// Reads a path below the docs folder, given as its components. Anything Pewit does not index is
+/// `None`: hidden files and folders (our temp files, the trash, `.DS_Store`), files that are not
+/// markdown, and anything deeper than `<folder>/<file>`.
+pub fn sync_target(components: &[&str]) -> Option<SyncTarget> {
+    if components.iter().any(|part| part.starts_with('.')) {
+        return None;
+    }
+    match components {
+        [folder] => Some(SyncTarget::Folder {
+            folder: (*folder).to_owned(),
+        }),
+        [folder, file] if file.to_lowercase().ends_with(".md") => Some(SyncTarget::File {
+            folder: (*folder).to_owned(),
+            file: (*file).to_owned(),
+        }),
+        _ => None,
+    }
+}
+
+/// A readable title for a markdown file that Pewit did not create: its first `# heading`, else its
+/// file name without `.md`.
+pub fn title_from_file(file_name: &str, text: &str, max_chars: usize) -> String {
+    let heading = text
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .and_then(|line| line.strip_prefix("# "))
+        .map(|rest| rest.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|rest| !rest.is_empty());
+    let title = heading.unwrap_or_else(|| {
+        file_name
+            .strip_suffix(".md")
+            .or_else(|| file_name.strip_suffix(".MD"))
+            .unwrap_or(file_name)
+            .to_owned()
+    });
+    title.chars().take(max_chars).collect()
+}
+
 /// A name that is exactly one normal path component: safe to join under a folder.
 pub fn is_plain_component(name: &str) -> bool {
     !name.is_empty()
@@ -176,6 +224,70 @@ mod tests {
         assert!(!is_file_for_stem("planning.md", "plan"));
         assert!(!is_file_for_stem("plan-.md", "plan"));
         assert!(!is_file_for_stem("plan.txt", "plan"));
+    }
+
+    #[test]
+    fn paths_under_the_docs_folder_are_classified() {
+        let file = |folder: &str, file: &str| {
+            Some(SyncTarget::File {
+                folder: folder.into(),
+                file: file.into(),
+            })
+        };
+        assert_eq!(sync_target(&["Work", "plan.md"]), file("Work", "plan.md"));
+        assert_eq!(sync_target(&["Work", "PLAN.MD"]), file("Work", "PLAN.MD"));
+        assert_eq!(
+            sync_target(&["Work"]),
+            Some(SyncTarget::Folder {
+                folder: "Work".into()
+            })
+        );
+    }
+
+    #[test]
+    fn what_pewit_does_not_index_is_ignored() {
+        for parts in [
+            vec![],
+            vec![".trash", "id.md"],
+            vec![".trash"],
+            vec!["Work", ".plan.md.1-2.tmp"],
+            vec!["Work", ".DS_Store"],
+            vec![".hidden"],
+            vec!["Work", "notes.txt"],
+            vec!["Work", "image.png"],
+            vec!["Work", "sub", "deep.md"],
+            vec!["Work", "sub"],
+        ] {
+            let parts: Vec<&str> = parts;
+            // A bare sub-folder name under a Space folder has no file: only deeper paths and
+            // non-markdown files are ignored here, and "Work/sub" is one of those.
+            assert_eq!(sync_target(&parts), None, "{parts:?}");
+        }
+    }
+
+    #[test]
+    fn a_title_comes_from_the_first_heading_or_the_file_name() {
+        assert_eq!(
+            title_from_file("x.md", "# Weekly  plan\n\ntext", 200),
+            "Weekly plan"
+        );
+        assert_eq!(
+            title_from_file("x.md", "\n\n# After blank lines\n", 200),
+            "After blank lines"
+        );
+        assert_eq!(
+            title_from_file("weekly-plan.md", "no heading\n# later", 200),
+            "weekly-plan"
+        );
+        assert_eq!(title_from_file("Notes.MD", "", 200), "Notes");
+        assert_eq!(title_from_file("a.md", "#\n", 200), "a");
+        assert_eq!(title_from_file("a.md", "## second level\n", 200), "a");
+        assert_eq!(
+            title_from_file("a.md", &format!("# {}", "x".repeat(300)), 200)
+                .chars()
+                .count(),
+            200
+        );
     }
 
     #[test]

@@ -48,6 +48,12 @@ impl DocFiles {
         &self.root
     }
 
+    /// Whether the docs folder is there. When it is not (never created, a drive that is not
+    /// mounted, moved away) nothing may be concluded about its files.
+    pub fn root_available(&self) -> bool {
+        fs::metadata(&self.root).is_ok_and(|meta| meta.is_dir())
+    }
+
     /// The folder of a Space, checked. It need not exist yet.
     fn folder_path(&self, folder: &str) -> io::Result<PathBuf> {
         if !is_plain_component(folder) || folder == TRASH {
@@ -89,6 +95,39 @@ impl DocFiles {
         let path = self.path(folder, file)?;
         no_symlink(&path)?;
         fs::read(path)
+    }
+
+    /// The size of a file in bytes. A symbolic link is refused.
+    pub fn len(&self, folder: &str, file: &str) -> io::Result<u64> {
+        let path = self.path(folder, file)?;
+        no_symlink(&path)?;
+        Ok(fs::metadata(path)?.len())
+    }
+
+    /// The markdown files directly inside a Space folder: no hidden files, no symbolic links, no
+    /// sub-folders. A folder that does not exist has none.
+    pub fn list_markdown(&self, folder: &str) -> io::Result<Vec<String>> {
+        let path = self.folder_path(folder)?;
+        let entries = match fs::read_dir(&path) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(error),
+        };
+        let mut names = Vec::new();
+        for entry in entries {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if kind.is_file()
+                && !name.starts_with('.')
+                && name.to_lowercase().ends_with(".md")
+                && is_plain_component(&name)
+            {
+                names.push(name);
+            }
+        }
+        names.sort();
+        Ok(names)
     }
 
     /// Replaces the file (or creates it) atomically.
@@ -164,6 +203,12 @@ impl DocFiles {
         }
         fs::rename(&source, &target)?;
         sync_dir(target.parent())
+    }
+
+    /// Whether a doc's file is waiting in the trash folder.
+    pub fn is_trashed(&self, id: &str) -> bool {
+        self.trash_path(id)
+            .is_ok_and(|path| fs::symlink_metadata(path).is_ok())
     }
 
     /// Deletes a trashed file for good. A file that is already gone is fine.
@@ -357,6 +402,28 @@ mod tests {
         )
         .unwrap();
         assert!(docs.files.write_atomic("Linked", "x.md", b"x").is_err());
+    }
+
+    #[test]
+    fn only_plain_markdown_files_are_listed() {
+        let docs = TempDocs::new();
+        assert!(
+            docs.files.list_markdown("Work").unwrap().is_empty(),
+            "no folder, no files"
+        );
+        docs.files.create_new("Work", "b.md", b"b").unwrap();
+        docs.files.create_new("Work", "A.MD", b"a").unwrap();
+        docs.files.create_new("Work", "notes.txt", b"t").unwrap();
+        docs.files.create_new("Work", ".hidden.md", b"h").unwrap();
+        fs::create_dir(docs.files.root().join("Work").join("sub.md")).unwrap();
+        let outside = docs.files.root().join("outside.md");
+        fs::write(&outside, b"x").unwrap();
+        std::os::unix::fs::symlink(&outside, docs.files.root().join("Work").join("link.md"))
+            .unwrap();
+        assert_eq!(docs.files.list_markdown("Work").unwrap(), ["A.MD", "b.md"]);
+        assert!(docs.files.list_markdown("..").is_err());
+        assert_eq!(docs.files.len("Work", "b.md").unwrap(), 1);
+        assert!(docs.files.len("Work", "link.md").is_err());
     }
 
     #[test]

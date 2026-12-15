@@ -69,6 +69,7 @@ fn open_data(
         eprintln!("could not create the first Spaces: {error}");
     }
     handle.manage(commands::DataServices(std::sync::Arc::clone(&services)));
+    native::docs_watch::start(handle, app_state::docs_root(data_dir));
     Ok(services)
 }
 

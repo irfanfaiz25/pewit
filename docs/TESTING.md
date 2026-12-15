@@ -150,6 +150,21 @@ Automated: autosave and conflict logic (fake timers), the live styling, the edit
 - [ ] A file with Windows line breaks (`printf 'a\r\nb\r\n' > x.md`) edited and saved in Pewit is still CRLF (`file x.md`).
 - [ ] Cmd+Z and Cmd+Shift+Z undo and redo; VoiceOver reads the text area as "Document text".
 
+## Docs watcher checklist (Phase 4, step 3)
+
+Automated: reconcile rules on temporary folders, path classification, burst settling, and a real file-system
+event; the editor's reaction to outside changes with fake timers. By hand, with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev`
+(docs in `/tmp/pewit-try/Docs/<Space>/`), after making one doc in Pewit:
+
+- [ ] `echo '# From the shell' > /tmp/pewit-try/Docs/<Space>/new.md`: the doc appears in the Docs tab within a second, titled "From the shell".
+- [ ] Open a doc, edit the same file in another editor and save: the window shows the new text without a prompt.
+- [ ] Type in the window (do not wait for the save) and edit the file elsewhere: the "Load their version / Keep mine" prompt appears at once.
+- [ ] Delete the file in Finder: the doc leaves the list; put it back: the doc returns with its text.
+- [ ] Editors that save by replacing the file (VS Code, Vim) do not make the doc disappear or duplicate.
+- [ ] `.DS_Store`, a `.txt` file and a hidden `.x.md` in the folder change nothing.
+- [ ] Quit Pewit, change files, start it again: the list is up to date.
+- [ ] Rename a doc in Finder: the old doc leaves the list and the new name appears as a new doc.
+
 ## Data core and todos checklist
 
 Automated: `cargo test` covers the domain (dates EN and ID, ordering, validation), every repository

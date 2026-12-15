@@ -12,6 +12,8 @@ pub async fn docs_list(app: AppHandle, space_id: Option<String>) -> Result<Vec<D
 #[tauri::command]
 pub async fn docs_create(app: AppHandle, new: NewDoc) -> Result<Doc, AppError> {
     let doc = run(&app, move |s| s.docs_create(new)).await?;
+    // The first doc makes the docs folder: from now on, watch it.
+    crate::native::docs_watch::ensure(&app);
     changed(&app, Entity::Doc, vec![doc.id.clone()]);
     Ok(doc)
 }

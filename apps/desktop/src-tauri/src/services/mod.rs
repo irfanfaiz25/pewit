@@ -5,6 +5,7 @@
 //! changed item, so the UI never has to guess what was saved.
 
 mod docs;
+mod docs_sync;
 mod notes;
 mod search;
 mod settings;

@@ -36,7 +36,7 @@ where
 }
 
 /// Tells every window that these items changed, so lists can reload.
-fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
+pub(crate) fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
     let _ = app.emit(ITEMS_CHANGED, ItemsChanged { entity, ids });
 }
 

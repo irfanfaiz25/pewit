@@ -41,6 +41,62 @@ pub fn folder_of(conn: &Connection, space_id: &str) -> rusqlite::Result<Option<S
     .optional()
 }
 
+/// The Space that owns a folder (the file system ignores case, so does this).
+pub fn space_of_folder(conn: &Connection, folder: &str) -> rusqlite::Result<Option<String>> {
+    conn.query_row(
+        "SELECT space_id FROM doc_folders WHERE folder = ?1 COLLATE NOCASE",
+        [folder],
+        |row| row.get(0),
+    )
+    .optional()
+}
+
+pub fn folder_names_with_spaces(conn: &Connection) -> rusqlite::Result<Vec<(String, String)>> {
+    let mut statement = conn.prepare("SELECT folder, space_id FROM doc_folders ORDER BY folder")?;
+    statement
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect()
+}
+
+/// The live doc of a Space that has this file name.
+pub fn live_by_name(
+    conn: &Connection,
+    space_id: &str,
+    file_name: &str,
+) -> rusqlite::Result<Option<DocRow>> {
+    conn.query_row(
+        &format!(
+            "{SELECT} WHERE d.space_id = ?1 AND d.file_name = ?2 COLLATE NOCASE AND d.deleted_at IS NULL"
+        ),
+        params![space_id, file_name],
+        from_row,
+    )
+    .optional()
+}
+
+/// The most recently deleted doc of a Space that had this file name (to bring it back when the
+/// file reappears).
+pub fn deleted_by_name(
+    conn: &Connection,
+    space_id: &str,
+    file_name: &str,
+) -> rusqlite::Result<Option<DocRow>> {
+    conn.query_row(
+        &format!(
+            "{SELECT} WHERE d.space_id = ?1 AND d.file_name = ?2 COLLATE NOCASE
+             AND d.deleted_at IS NOT NULL ORDER BY d.deleted_at DESC LIMIT 1"
+        ),
+        params![space_id, file_name],
+        from_row,
+    )
+    .optional()
+}
+
+/// The live docs of a Space.
+pub fn live_in_space(conn: &Connection, space_id: &str) -> rusqlite::Result<Vec<DocRow>> {
+    list(conn, Some(space_id))
+}
+
 /// Every Space folder name, lowercase (the file system ignores case).
 pub fn folder_names(conn: &Connection) -> rusqlite::Result<Vec<String>> {
     let mut statement = conn.prepare("SELECT lower(folder) FROM doc_folders")?;

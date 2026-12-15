@@ -8,6 +8,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Docs follow the files: a markdown file edited, added, renamed or deleted by another app shows up in the Docs
+  list within a moment, and an open editor window loads the new text (or asks which text to keep when you
+  have unsaved changes). Pewit never changes your files to do this.
 - Tables in the Docs editor are drawn as a real grid (aligned columns, borders, header, bold and code in
   cells, sideways scroll for wide tables) while the cursor is elsewhere; clicking a grid or moving the cursor
   into it shows the markdown again to edit. The file's text is never changed by this.
