@@ -557,6 +557,14 @@ change it often.
 - **Not added:** a Settings choice between notice and panel; auto-copy off already gives the panel.
 - **Rights:** `toast_show` is in `pewit-capture` and `sticky_show` in `pewit-sticky` (D-046), with the test that pins them.
 
+## D-055: The repository is public, with install by command and a Homebrew tap (2026-12-16, accepted)
+
+- **Public now:** the beta needs people to be able to download it, and the plan was open source from the start (D-048). Before it was made public the repository was checked for secrets, keys and private files (none, in the code or the history). The author's name and the email of the commits are in the history and become public with it.
+- **Protection of `main` (KI-019, D-044):** a pull request is required (no direct pushes, no force pushes, no deleting), and secret scanning with push protection is on. Required status checks are not set: the CI workflows skip docs-only changes and Native depends on a macOS runner that is sometimes not available (KI-020), so a required check would block merges for reasons that are not the code. The author still reads every check before a merge.
+- **Install by command:** `scripts/install.sh` (checksum checked, replaces and updates, `--uninstall`) and a Homebrew tap `irfanfaiz25/homebrew-pewit` with a cask made by `scripts/make-cask.sh`. A file downloaded by curl or Homebrew is not quarantined, so the unsigned app opens without the "unidentified developer" step; the cask removes the quarantine flag itself and the script has the checksum.
+- **Update:** by running the command or `brew upgrade` again, for now by hand. The updater inside the app waits for the Apple account (D-050).
+- **Not done:** a token that lets the release workflow update the tap by itself.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

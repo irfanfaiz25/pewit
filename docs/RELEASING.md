@@ -43,6 +43,21 @@ pewit` if needed, and turns `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z]
    also be started by hand for an existing tag.
 5. Smoke test the downloaded DMG on a clean Mac (`TESTING.md`, release checklist).
 
+## Install by command
+
+Two ways to install without a browser, both reading the GitHub Release (D-055):
+
+- **`scripts/install.sh`**, run with `curl ... | bash` from the raw file on `main`. It finds the latest stable
+  release (or the newest beta while there is none), downloads the DMG and its `.sha256`, refuses a wrong
+  checksum, copies the app, and can update (run again), pick a version (`--version`) or remove the app
+  (`--uninstall`). It is tested by `bash scripts/install.test.sh` (a fake release, no network).
+- **A Homebrew tap**, the repository `irfanfaiz25/homebrew-pewit` with one file, `Casks/pewit.rb`.
+  After a release is published, make the new cask and push it:
+  `scripts/make-cask.sh X.Y.Z > Casks/pewit.rb` (it reads the `.sha256` of the release), commit, push.
+  Until the workflow can do that with a token, this is a manual step of the release.
+
+Both need the repository, and so the releases, to be public.
+
 ## Signing
 
 Until there is an Apple Developer account the DMG is **unsigned**: on first open macOS shows a warning, and the person
