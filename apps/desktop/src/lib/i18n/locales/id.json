@@ -93,6 +93,19 @@
       "today": "Hari ini",
       "upcoming": "Mendatang",
       "done": "Selesai"
+    },
+    "edit": {
+      "title": "Judul",
+      "notes": "Catatan",
+      "notesPlaceholder": "Catatan (opsional)",
+      "date": "Tanggal jatuh tempo",
+      "time": "Jam jatuh tempo",
+      "clearDue": "Hapus jatuh tempo",
+      "hint": "Enter menyimpan, Esc membatalkan",
+      "cancel": "Batal",
+      "save": "Simpan",
+      "open": "Ubah {{title}}",
+      "openTip": "Ubah"
     }
   },
   "spaces": {

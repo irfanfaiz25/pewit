@@ -125,6 +125,62 @@ describe('useWorkspace', () => {
     expect(result.current.lastDeleted).toBeNull();
   });
 
+  it('saves an edit, clearing the due when no date is given', async () => {
+    const { api } = fakeApi({ todosUpdate: vi.fn(() => Promise.resolve(todo('x', 'a'))) });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.update(item, {
+        title: 'New',
+        notes: 'n',
+        dueDate: '2026-12-20',
+        dueTime: '',
+      });
+    });
+    expect(ok).toBe(true);
+    expect(api.todosUpdate).toHaveBeenLastCalledWith(item.id, {
+      title: 'New',
+      notes: 'n',
+      clearDue: false,
+      dueDate: '2026-12-20',
+      dueTime: null,
+    });
+
+    await act(async () => {
+      await result.current.update(item, { title: 'New', notes: '', dueDate: '', dueTime: '' });
+    });
+    expect(api.todosUpdate).toHaveBeenLastCalledWith(item.id, {
+      title: 'New',
+      notes: '',
+      clearDue: true,
+      dueDate: null,
+      dueTime: null,
+    });
+  });
+
+  it('reports a failed edit and keeps the error', async () => {
+    const { api } = fakeApi({
+      todosUpdate: vi.fn(() =>
+        Promise.reject({ code: 'invalid', field: 'title', reason: 'too_long' }),
+      ),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.update(item, { title: 'x', notes: '', dueDate: '', dueTime: '' });
+    });
+    expect(ok).toBe(false);
+    expect(result.current.error).toEqual({ code: 'invalid', field: 'title', reason: 'too_long' });
+  });
+
   it('asks the backend for the Today and Upcoming views and leaves done todos out', async () => {
     const { api } = fakeApi();
     const { result } = renderHook(() => useWorkspace(api));

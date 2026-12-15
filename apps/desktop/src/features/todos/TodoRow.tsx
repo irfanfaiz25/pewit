@@ -1,28 +1,53 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { StrikeText } from '@/components/ui/StrikeText';
 import type { Todo } from '@/lib/ipc/data';
 import { formatDue, type LocalNow } from './due';
+import { TodoEditor, type TodoFields } from './TodoEditor';
 
 interface TodoRowProps {
   todo: Todo;
   now: LocalNow;
   onToggle: (done: boolean) => void;
   onDelete: () => void;
+  /** Saves an edit; resolves true when it was saved. */
+  onSave: (fields: TodoFields) => Promise<boolean>;
 }
 
-/** One todo: checkbox, title that gets struck through, due label, and a delete button on hover. */
-export function TodoRow({ todo, now, onToggle, onDelete }: TodoRowProps) {
+/** One todo: checkbox, title (a click opens it to edit) that gets struck through, due label, and a delete button on hover. */
+export function TodoRow({ todo, now, onToggle, onDelete, onSave }: TodoRowProps) {
   const { t, i18n } = useTranslation();
+  const [editing, setEditing] = useState(false);
   const done = todo.doneAt !== null;
   const due = done ? null : formatDue(todo.dueDate, todo.dueTime, now, i18n.language);
+
+  if (editing) {
+    return (
+      <TodoEditor
+        todo={todo}
+        onCancel={() => setEditing(false)}
+        onSave={async (fields) => {
+          const saved = await onSave(fields);
+          if (saved) setEditing(false);
+          return saved;
+        }}
+      />
+    );
+  }
 
   return (
     <li className="group bg-card border-line flex h-12 items-center gap-3 rounded-lg border px-3">
       <Checkbox label={todo.title} checked={done} onChange={onToggle} />
-      <span className="flex-1 truncate text-[14px]">
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        aria-label={t('todos.edit.open', { title: todo.title })}
+        title={t('todos.edit.openTip')}
+        className="min-w-0 flex-1 truncate text-left text-[14px]"
+      >
         <StrikeText done={done}>{todo.title}</StrikeText>
-      </span>
+      </button>
       {due && (
         <span
           className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] ${

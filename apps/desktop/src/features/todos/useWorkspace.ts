@@ -3,6 +3,7 @@ import type { DataApi, Space, Todo, TodoCounts, UiError } from '@/lib/ipc/data';
 import { toUiError } from '@/lib/ipc/data';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { visibleTodos } from './due';
+import type { TodoFields } from './TodoEditor';
 
 /** The lists a Space's todos can be seen as. `open` also keeps what was completed in the last day. */
 export const TODO_VIEWS = ['open', 'today', 'upcoming', 'done'] as const;
@@ -27,6 +28,8 @@ export interface Workspace {
   selectView: (view: TodoListView) => void;
   quickAdd: (text: string) => Promise<boolean>;
   setDone: (todo: Todo, done: boolean) => void;
+  /** Saves the edited fields of a todo; resolves true when it was saved. */
+  update: (todo: Todo, fields: TodoFields) => Promise<boolean>;
   remove: (todo: Todo) => void;
   undoDelete: () => void;
   dismissError: () => void;
@@ -168,6 +171,27 @@ export function useWorkspace(api: DataApi): Workspace {
     [api, load],
   );
 
+  const update = useCallback(
+    async (todo: Todo, fields: TodoFields) => {
+      try {
+        const dueDate = fields.dueDate || null;
+        await api.todosUpdate(todo.id, {
+          title: fields.title,
+          notes: fields.notes,
+          clearDue: dueDate === null,
+          dueDate,
+          dueTime: dueDate ? fields.dueTime || null : null,
+        });
+        setError(null);
+        return true;
+      } catch (failure) {
+        setError(toUiError(failure));
+        return false;
+      }
+    },
+    [api],
+  );
+
   const remove = useCallback(
     (todo: Todo) => {
       setTodos((current) => current.filter((item) => item.id !== todo.id));
@@ -213,6 +237,7 @@ export function useWorkspace(api: DataApi): Workspace {
     selectView,
     quickAdd,
     setDone,
+    update,
     remove,
     undoDelete,
     dismissError,

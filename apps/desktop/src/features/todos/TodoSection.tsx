@@ -54,6 +54,7 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
                   now={now}
                   onToggle={(done) => workspace.setDone(todo, done)}
                   onDelete={() => workspace.remove(todo)}
+                  onSave={(fields) => workspace.update(todo, fields)}
                 />,
               )}
             </Fragment>

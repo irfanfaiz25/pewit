@@ -93,6 +93,19 @@
       "today": "Today",
       "upcoming": "Upcoming",
       "done": "Done"
+    },
+    "edit": {
+      "title": "Title",
+      "notes": "Notes",
+      "notesPlaceholder": "Notes (optional)",
+      "date": "Due date",
+      "time": "Due time",
+      "clearDue": "Clear due date",
+      "hint": "Enter saves, Esc cancels",
+      "cancel": "Cancel",
+      "save": "Save",
+      "open": "Edit {{title}}",
+      "openTip": "Edit"
     }
   },
   "spaces": {
