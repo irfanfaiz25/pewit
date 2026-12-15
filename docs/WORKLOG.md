@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Version 1.0.0-beta.2 prepared
+
+- Done: the three version files and `Cargo.lock` at `1.0.0-beta.2`; the changelog section groups what is new since beta.1 (ad-hoc seal, copy notice, one Dock tile, one instance, app and menu bar icons).
+- Next: tag `v1.0.0-beta.2`, check the draft, the checksum and a quarantined copy ("Not Opened", not "damaged"), publish as pre-release, update the cask.
+
 ## 2026-12-16: Repository public, install paths tested, bundle seal (D-057)
 
 - Done: git uses the noreply email (global and repo); the repository is public with `main` protected (pull request required, no force push, secret scanning and push protection on); tap `irfanfaiz25/homebrew-pewit` created from beta.1. Tested for real: the install command (latest version found, checksum, a missing version refused, update, uninstall) and `brew install --cask` (installs, no quarantine flag, opens, both panels, upgrade says up to date).
