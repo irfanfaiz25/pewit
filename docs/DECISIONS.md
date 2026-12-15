@@ -230,6 +230,20 @@ would show with what is open). Creating and destroying panels at runtime was rej
 window-lifecycle risk (focus, levels, shortcut target) for a setting changed rarely. Revisit if users
 change it often.
 
+## D-027: Docs are files, indexed by the database (2026-12-16, accepted)
+
+- The text of a doc is a `.md` file in `~/Documents/Pewit/<Space folder>/`; SQLite only indexes it
+  (`docs`, `doc_folders`, migration 0002). Any other editor can open the files.
+- A Space keeps its folder name for life; a doc's file name follows its title slug (numbered on a
+  clash). Renaming a Space moves nothing; renaming a doc moves its file.
+- All file access goes through `store/docfiles.rs`: plain names only, no symbolic links, atomic
+  replace, no overwrite on create or move.
+- A save must quote the hash of the text it started from; a different file on disk is a `Conflict`,
+  never overwritten.
+- Delete moves the file to `.trash/<id>.md` for 30 days.
+- The docs folder is created with the first doc, so macOS asks for access to Documents then, not at
+  launch (AGENTS rule 3). Alternative rejected: a folder inside app data (not visible to the user).
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

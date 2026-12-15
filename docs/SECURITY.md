@@ -14,7 +14,7 @@
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Malicious markdown/HTML in a doc (XSS in the WebView) | DOMPurify on all rendered HTML; strict CSP; no `dangerouslySetInnerHTML` outside the sanitizer                                     |
 | WebView gaining wide system access                    | Tauri capabilities per window, minimal allowlist; no shell plugin; FS access only via Rust commands scoped to app data + docs root |
-| Path traversal via doc names / import files           | Slugify names; resolve and verify every path stays under docs root; reject symlinks out of root                                    |
+| Path traversal via doc names / import files           | Slugify names; resolve and verify every path stays under docs root; reject symlinks out of root (`store/docfiles.rs`, tested)      |
 | Corrupt or hostile import file                        | Schema validation, size limits, dry-run summary before writing; import inside a transaction                                        |
 | Data loss (crash, force quit, bad migration)          | SQLite WAL + transactions; atomic file writes; backup before migrations; daily backups                                             |
 | Leaking screen content                                | Temp captures in app-private dir, deleted in a `finally` path; result kept only if saved                                           |

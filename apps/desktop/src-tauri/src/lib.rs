@@ -59,6 +59,7 @@ fn open_data(
         connection,
         clock,
         std::sync::Arc::new(services::UuidV7),
+        store::docfiles::DocFiles::new(app_state::docs_root(data_dir)),
     ));
     // Housekeeping must never stop the app from starting.
     if let Err(error) = services.purge_deleted() {
@@ -123,6 +124,13 @@ pub fn run() {
             native::login::login_set,
             native::panel_mode::panel_mode_get,
             native::panel_mode::panel_mode_set,
+            commands::docs_list,
+            commands::docs_create,
+            commands::docs_read,
+            commands::docs_save,
+            commands::docs_rename,
+            commands::docs_delete,
+            commands::docs_restore,
             commands::spaces_list,
             commands::spaces_create,
             commands::spaces_update,

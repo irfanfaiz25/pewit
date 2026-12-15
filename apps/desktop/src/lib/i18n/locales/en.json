@@ -144,7 +144,8 @@
     "not_found": {
       "space": "That Space no longer exists.",
       "todo": "That todo no longer exists.",
-      "note": "That note no longer exists."
+      "note": "That note no longer exists.",
+      "doc": "That doc no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -174,6 +175,9 @@
       "position": {
         "invalid": "That item cannot be moved there."
       }
+    },
+    "conflict": {
+      "doc": "That doc was changed in another app. Reload it to see the new text."
     }
   },
   "notes": {
@@ -244,5 +248,18 @@
       "sticky": "Sticky",
       "both": "Both"
     }
+  },
+  "docs": {
+    "title": "Docs",
+    "count_one": "{{count}} doc",
+    "count_other": "{{count}} docs",
+    "empty": "No docs yet. Name one below to start writing.",
+    "add": "New doc",
+    "addPlaceholder": "Name a new doc",
+    "delete": "Delete {{title}}",
+    "deleteTip": "Delete",
+    "deleted": "Deleted “{{title}}”",
+    "undo": "Undo",
+    "path": "File: {{path}}"
   }
 }

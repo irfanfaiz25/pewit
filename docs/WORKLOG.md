@@ -14,6 +14,17 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 4 step 1, docs storage and the Docs tab (branch `feat/docs-storage`)
+
+- Done: PR #11 merged. Migration 0002 (`docs`, `doc_folders`), `domain/docpath.rs`, `store/docfiles.rs`
+  (atomic, no overwrite, no symlinks), `store/docs.rs`, `services/docs.rs`, seven `docs_*` commands, the
+  `Conflict` error, Docs tab (list, create, delete + undo), shared `useUndoOffer` for todos, notes and docs.
+  202 Rust tests, 175 UI tests. A version-1 database upgraded in the real app (backup made, data kept).
+- Decided: D-027. The Docs rows do not open yet; the editor is step 2.
+- Known gap: if the database update fails right after a file write, the index hash is stale until the next
+  read; the save check uses the file, not the index, so no data is lost.
+- Next: step 2, the editor (CodeMirror 6: needs a dependency, to be approved), then watcher, export, promote.
+
 ## 2026-12-16: Refactor before Phase 4 (branch `refactor/panel-content-and-workspace-hooks`)
 
 - Done: PR #9 merged into main (squash). Shared `features/panel` (`usePanelSession`, `PanelContent`) replaces

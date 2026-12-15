@@ -119,6 +119,19 @@ Automated: tests for the tabs, Escape handling, and the primitives. By hand, wit
 - [ ] Everything in the Pewit window and both panels can be done without the mouse.
 - [ ] With Reduce Motion on, nothing slides or tilts.
 
+## Docs storage checklist (Phase 4, step 1)
+
+Automated: Rust tests use a temporary folder (names, atomic writes, no overwrite, symbolic links, conflict,
+trash and purge). By hand, with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` (docs go to `/tmp/pewit-try/Docs`):
+
+- [ ] Docs tab: type a name, Enter; the doc appears with `File: <Space>/<name>.md`, and the file is in Finder.
+- [ ] Two docs with the same name get `-2`; a title with `/` or `..` stays inside the Space folder.
+- [ ] Open the `.md` in another editor and change it; Pewit never overwrites it (the editor step shows the prompt).
+- [ ] Delete a doc, Undo within 6 seconds: it comes back; after the offer ends it is in `.trash` for 30 days.
+- [ ] Rename the Space: new docs still go to the original folder.
+- [ ] A database from before this version opens, is backed up first, and keeps its Spaces and todos.
+- [ ] In a release build the first doc asks for access to the Documents folder.
+
 ## Data core and todos checklist
 
 Automated: `cargo test` covers the domain (dates EN and ID, ordering, validation), every repository

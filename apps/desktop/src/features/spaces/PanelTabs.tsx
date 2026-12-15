@@ -4,9 +4,6 @@ import { useTranslation } from 'react-i18next';
 export const TABS = ['todos', 'notes', 'docs'] as const;
 export type PanelTab = (typeof TABS)[number];
 
-/** Docs is shown but not available until Phase 4. */
-const AVAILABLE: readonly PanelTab[] = TABS.filter((tab) => tab !== 'docs');
-
 export const tabId = (tab: PanelTab) => `panel-tab-${tab}`;
 export const tabPanelId = (tab: PanelTab) => `panel-tabpanel-${tab}`;
 
@@ -28,13 +25,12 @@ export function PanelTabs({ active, onChange, focusable = true, inactiveClass }:
   const buttons = useRef(new Map<PanelTab, HTMLButtonElement>());
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const at = AVAILABLE.indexOf(active);
+    const at = TABS.indexOf(active);
     let next: PanelTab | undefined;
-    if (event.key === 'ArrowRight') next = AVAILABLE[(at + 1) % AVAILABLE.length];
-    else if (event.key === 'ArrowLeft')
-      next = AVAILABLE[(at - 1 + AVAILABLE.length) % AVAILABLE.length];
-    else if (event.key === 'Home') next = AVAILABLE[0];
-    else if (event.key === 'End') next = AVAILABLE[AVAILABLE.length - 1];
+    if (event.key === 'ArrowRight') next = TABS[(at + 1) % TABS.length];
+    else if (event.key === 'ArrowLeft') next = TABS[(at - 1 + TABS.length) % TABS.length];
+    else if (event.key === 'Home') next = TABS[0];
+    else if (event.key === 'End') next = TABS[TABS.length - 1];
     if (!next) return;
     event.preventDefault();
     onChange(next);
@@ -43,32 +39,28 @@ export function PanelTabs({ active, onChange, focusable = true, inactiveClass }:
 
   return (
     <div role="tablist" aria-label={t('notch.tabs.label')} className="flex gap-4 text-[13px]">
-      {TABS.map((tab) => {
-        const unavailable = tab === 'docs';
-        return (
-          <button
-            key={tab}
-            ref={(node) => {
-              if (node) buttons.current.set(tab, node);
-              else buttons.current.delete(tab);
-            }}
-            id={tabId(tab)}
-            onKeyDown={onKeyDown}
-            type="button"
-            role="tab"
-            aria-selected={tab === active}
-            aria-controls={unavailable ? undefined : tabPanelId(tab)}
-            disabled={unavailable}
-            tabIndex={focusable && tab === active ? 0 : -1}
-            onClick={() => onChange(tab)}
-            className={`leading-[26px] ${
-              tab === active ? 'border-clay border-b-2 font-semibold' : inactiveClass
-            } ${unavailable ? 'cursor-default opacity-50' : ''}`}
-          >
-            {t(`notch.tabs.${tab}`)}
-          </button>
-        );
-      })}
+      {TABS.map((tab) => (
+        <button
+          key={tab}
+          ref={(node) => {
+            if (node) buttons.current.set(tab, node);
+            else buttons.current.delete(tab);
+          }}
+          id={tabId(tab)}
+          onKeyDown={onKeyDown}
+          type="button"
+          role="tab"
+          aria-selected={tab === active}
+          aria-controls={tabPanelId(tab)}
+          tabIndex={focusable && tab === active ? 0 : -1}
+          onClick={() => onChange(tab)}
+          className={`leading-[26px] ${
+            tab === active ? 'border-clay border-b-2 font-semibold' : inactiveClass
+          }`}
+        >
+          {t(`notch.tabs.${tab}`)}
+        </button>
+      ))}
     </div>
   );
 }

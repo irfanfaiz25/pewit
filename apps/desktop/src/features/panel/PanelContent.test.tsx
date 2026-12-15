@@ -27,6 +27,7 @@ function session(overrides: Partial<PanelSession> = {}): PanelSession {
       lastDeleted: null,
     },
     notes: { notes: [], loading: false, error: null, lastDeleted: null },
+    docs: { docs: [], loading: false, error: null, lastDeleted: null },
     now: { date: '2026-12-16', time: '08:00' },
     tab: 'todos',
     setTab: vi.fn(),
@@ -58,6 +59,13 @@ describe('PanelContent', () => {
     render(<PanelContent session={session({ tab: 'notes' })} capture={idle} api={api} />);
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'panel-tab-notes');
     expect(screen.getByRole('list', { name: 'Notes' })).toBeInTheDocument();
+  });
+
+  it('shows the docs on the docs tab', async () => {
+    await i18n.changeLanguage('en');
+    render(<PanelContent session={session({ tab: 'docs' })} capture={idle} api={api} />);
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'panel-tab-docs');
+    expect(screen.getByRole('list', { name: 'Docs' })).toBeInTheDocument();
   });
 
   it('shows the footer only under the tab content', async () => {

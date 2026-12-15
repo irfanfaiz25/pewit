@@ -3,6 +3,7 @@
 //!
 //! Naming: `<area>_<verb>`. Errors are `AppError` (a stable code, never free text).
 
+mod docs;
 mod notes;
 mod search;
 mod spaces;
@@ -39,6 +40,7 @@ fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
     let _ = app.emit(ITEMS_CHANGED, ItemsChanged { entity, ids });
 }
 
+pub use docs::*;
 pub use notes::*;
 pub use search::*;
 pub use spaces::*;

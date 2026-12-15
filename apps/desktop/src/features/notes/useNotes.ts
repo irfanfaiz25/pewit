@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { toUiError, type DataApi, type Note, type UiError } from '@/lib/ipc/data';
-import { UNDO_MS } from '@/features/data/undo';
+import { useUndoOffer } from '@/features/data/useUndoOffer';
 
 export interface NotesState {
   notes: Note[];
@@ -22,9 +22,8 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<UiError | null>(null);
-  const [lastDeleted, setLastDeleted] = useState<Note | null>(null);
+  const undo = useUndoOffer<Note>();
   const request = useRef(0);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const load = useCallback(async () => {
     const mine = ++request.current;
@@ -49,7 +48,6 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
 
   const reload = useCallback(() => void load(), [load]);
   useReloadOnChange(api, reload);
-  useEffect(() => () => clearTimeout(undoTimer.current), []);
 
   const create = useCallback(
     async (title: string) => {
@@ -96,26 +94,21 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
       setNotes((current) => current.filter((item) => item.id !== note.id));
       api
         .notesDelete(note.id)
-        .then(() => {
-          setLastDeleted(note);
-          clearTimeout(undoTimer.current);
-          undoTimer.current = setTimeout(() => setLastDeleted(null), UNDO_MS);
-        })
+        .then(() => undo.offer(note))
         .catch((failure: unknown) => {
           setError(toUiError(failure));
           void load();
         });
     },
-    [api, load],
+    [api, load, undo],
   );
 
   const undoDelete = useCallback(() => {
-    const note = lastDeleted;
+    const note = undo.offered;
     if (!note) return;
-    clearTimeout(undoTimer.current);
-    setLastDeleted(null);
+    undo.clear();
     api.notesRestore(note.id).catch((failure: unknown) => setError(toUiError(failure)));
-  }, [api, lastDeleted]);
+  }, [api, undo]);
 
   const dismissError = useCallback(() => setError(null), []);
 
@@ -123,7 +116,7 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     notes: spaceId ? notes : [],
     loading,
     error,
-    lastDeleted,
+    lastDeleted: undo.offered,
     create,
     save,
     setPinned,

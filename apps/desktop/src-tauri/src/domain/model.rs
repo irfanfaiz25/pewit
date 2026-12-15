@@ -219,6 +219,46 @@ pub struct Note {
     pub updated_at: i64,
 }
 
+/// A markdown doc. The text lives in a `.md` file the user can open in any editor; the database
+/// only indexes it. `content_hash` is the SHA-256 of the file as Pewit last saw it, and is what a
+/// save has to quote to prove nothing else changed the file meanwhile.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Doc {
+    pub id: String,
+    pub space_id: String,
+    pub title: String,
+    /// Where it is, relative to the docs folder (for example `Work/plan.md`), to show to the user.
+    pub path: String,
+    pub content_hash: String,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+/// A doc together with its text, as read from the file.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct DocContent {
+    pub doc: Doc,
+    pub content: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NewDoc {
+    pub space_id: String,
+    pub title: String,
+    /// Absent: the doc starts with its title as a heading.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub content: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

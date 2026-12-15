@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { CaptureCard } from '@/features/capture/CaptureCard';
 import type { CaptureController } from '@/features/capture/useCapture';
+import { DocsSection } from '@/features/docs/DocsSection';
 import { NotesSection } from '@/features/notes/NotesSection';
 import { SearchView } from '@/features/search/SearchView';
 import { tabId, tabPanelId } from '@/features/spaces/PanelTabs';
@@ -32,7 +33,7 @@ export function PanelContent({
   reveal,
   footer,
 }: PanelContentProps) {
-  const { workspace, notes, now, tab, searching, setSearching, openHit } = session;
+  const { workspace, notes, docs, now, tab, searching, setSearching, openHit } = session;
   const showCard = capture.state.status === 'done' || capture.state.status === 'error';
 
   if (showCard) return <CaptureCard capture={capture} />;
@@ -56,6 +57,8 @@ export function PanelContent({
       >
         {tab === 'notes' ? (
           <NotesSection state={notes} reveal={reveal} />
+        ) : tab === 'docs' ? (
+          <DocsSection state={docs} reveal={reveal} />
         ) : (
           <TodoSection workspace={workspace} api={api} now={now} reveal={reveal} />
         )}

@@ -144,7 +144,8 @@
     "not_found": {
       "space": "Space itu sudah tidak ada.",
       "todo": "Todo itu sudah tidak ada.",
-      "note": "Catatan itu sudah tidak ada."
+      "note": "Catatan itu sudah tidak ada.",
+      "doc": "Dokumen itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -174,6 +175,9 @@
       "position": {
         "invalid": "Item itu tidak bisa dipindah ke sana."
       }
+    },
+    "conflict": {
+      "doc": "Dokumen itu diubah di aplikasi lain. Muat ulang untuk melihat teks barunya."
     }
   },
   "notes": {
@@ -244,5 +248,18 @@
       "sticky": "Sticky",
       "both": "Keduanya"
     }
+  },
+  "docs": {
+    "title": "Dokumen",
+    "count_one": "{{count}} dokumen",
+    "count_other": "{{count}} dokumen",
+    "empty": "Belum ada dokumen. Beri nama di bawah untuk mulai menulis.",
+    "add": "Dokumen baru",
+    "addPlaceholder": "Beri nama dokumen baru",
+    "delete": "Hapus {{title}}",
+    "deleteTip": "Hapus",
+    "deleted": "“{{title}}” dihapus",
+    "undo": "Urungkan",
+    "path": "Berkas: {{path}}"
   }
 }

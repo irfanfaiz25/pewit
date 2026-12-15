@@ -1,12 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from 'react';
-import { UNDO_MS } from '@/features/data/undo';
+import { useCallback, type Dispatch, type SetStateAction } from 'react';
+import { useUndoOffer } from '@/features/data/useUndoOffer';
 import { toUiError, type DataApi, type Todo, type UiError } from '@/lib/ipc/data';
 import { reordered } from './reorder';
 import type { TodoFields } from './TodoEditor';
@@ -45,10 +38,7 @@ export function useTodoActions({
   setError,
   reload,
 }: TodoActionsDeps): TodoActions {
-  const [lastDeleted, setLastDeleted] = useState<Todo | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  useEffect(() => () => clearTimeout(undoTimer.current), []);
+  const undo = useUndoOffer<Todo>();
 
   const failed = useCallback(
     (failure: unknown) => {
@@ -120,23 +110,18 @@ export function useTodoActions({
       setTodos((current) => current.filter((item) => item.id !== todo.id));
       api
         .todosDelete(todo.id)
-        .then(() => {
-          setLastDeleted(todo);
-          clearTimeout(undoTimer.current);
-          undoTimer.current = setTimeout(() => setLastDeleted(null), UNDO_MS);
-        })
+        .then(() => undo.offer(todo))
         .catch(failed);
     },
-    [api, setTodos, failed],
+    [api, setTodos, failed, undo],
   );
 
   const undoDelete = useCallback(() => {
-    const todo = lastDeleted;
+    const todo = undo.offered;
     if (!todo) return;
-    clearTimeout(undoTimer.current);
-    setLastDeleted(null);
+    undo.clear();
     api.todosRestore(todo.id).catch((failure: unknown) => setError(toUiError(failure)));
-  }, [api, lastDeleted, setError]);
+  }, [api, undo, setError]);
 
-  return { lastDeleted, quickAdd, setDone, update, move, remove, undoDelete };
+  return { lastDeleted: undo.offered, quickAdd, setDone, update, move, remove, undoDelete };
 }

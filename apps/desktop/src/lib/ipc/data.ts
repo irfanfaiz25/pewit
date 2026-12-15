@@ -2,6 +2,9 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { AppError } from './generated/AppError';
 import type { ItemsChanged } from './generated/ItemsChanged';
+import type { Doc } from './generated/Doc';
+import type { DocContent } from './generated/DocContent';
+import type { NewDoc } from './generated/NewDoc';
 import type { NewNote } from './generated/NewNote';
 import type { NewSpace } from './generated/NewSpace';
 import type { NewTodo } from './generated/NewTodo';
@@ -20,6 +23,9 @@ import type { TodoView } from './generated/TodoView';
 export type {
   AppError,
   ItemsChanged,
+  Doc,
+  DocContent,
+  NewDoc,
   NewNote,
   NewSpace,
   NewTodo,
@@ -72,6 +78,15 @@ export interface DataApi {
   notesDelete(id: string): Promise<Note>;
   notesRestore(id: string): Promise<Note>;
 
+  docsList(spaceId?: string): Promise<Doc[]>;
+  docsCreate(doc: NewDoc): Promise<Doc>;
+  docsRead(id: string): Promise<DocContent>;
+  /** `expectedHash` is the hash from the last read or save; a different file makes it fail. */
+  docsSave(id: string, content: string, expectedHash: string): Promise<Doc>;
+  docsRename(id: string, title: string): Promise<Doc>;
+  docsDelete(id: string): Promise<Doc>;
+  docsRestore(id: string): Promise<Doc>;
+
   search(query: string, spaceId?: string): Promise<SearchHit[]>;
 
   /** Called after any change, in every window. Returns an unsubscribe function. */
@@ -104,6 +119,14 @@ export const tauriDataApi: DataApi = {
   notesDelete: (id) => invoke('notes_delete', { id }),
   notesRestore: (id) => invoke('notes_restore', { id }),
 
+  docsList: (spaceId) => invoke('docs_list', { spaceId: spaceId ?? null }),
+  docsCreate: (doc) => invoke('docs_create', { new: doc }),
+  docsRead: (id) => invoke('docs_read', { id }),
+  docsSave: (id, content, expectedHash) => invoke('docs_save', { id, content, expectedHash }),
+  docsRename: (id, title) => invoke('docs_rename', { id, title }),
+  docsDelete: (id) => invoke('docs_delete', { id }),
+  docsRestore: (id) => invoke('docs_restore', { id }),
+
   search: (query, spaceId) => invoke('search', { query, spaceId: spaceId ?? null }),
 
   onChanged: (callback) =>
@@ -113,7 +136,7 @@ export const tauriDataApi: DataApi = {
 /** What the UI shows for a failure: a known Rust error, or something unexpected. */
 export type UiError = AppError | { code: 'unknown' };
 
-const KNOWN_CODES = ['not_found', 'invalid', 'storage'];
+const KNOWN_CODES = ['not_found', 'invalid', 'conflict', 'storage'];
 
 /** `invoke` rejects with the serialized `AppError`; anything else is treated as unknown. */
 export function toUiError(error: unknown): UiError {
@@ -136,6 +159,8 @@ export function errorMessageKey(error: UiError): string {
       return `errors.not_found.${error.entity}`;
     case 'invalid':
       return `errors.invalid.${error.field}.${error.reason}`;
+    case 'conflict':
+      return `errors.conflict.${error.entity}`;
     case 'storage':
       return 'errors.storage';
     default:
