@@ -78,6 +78,7 @@ pub fn run() {
     let result = tauri::Builder::default()
         .plugin(tauri_nspanel::init())
         .plugin(native::shortcut::plugin())
+        .plugin(native::login::plugin())
         .manage(native::perf::Latency::default())
         .setup(|app| {
             let handle = app.handle();
@@ -98,6 +99,7 @@ pub fn run() {
                 native::sticky::create(handle)?;
             }
             native::shortcut::register(handle);
+            native::tray::create(handle, &native::locale::preferred_language());
             // Launched from a shell, macOS can leave the app hidden; bring the main window up.
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
@@ -115,6 +117,10 @@ pub fn run() {
             native::sticky::sticky_set_pinned,
             native::sticky::sticky_hide,
             native::perf::perf_report_visible,
+            native::shortcut::shortcut_get,
+            native::shortcut::shortcut_set,
+            native::login::login_state,
+            native::login::login_set,
             commands::spaces_list,
             commands::spaces_create,
             commands::spaces_update,

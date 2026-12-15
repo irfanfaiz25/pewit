@@ -83,6 +83,19 @@ keeps preferences out of the real app data, `PEWIT_PERF_LOG=1` prints the latenc
 - [ ] Paper and Ink: the tape, the slight tilt while it is not focused, and the shadow look right.
 - [ ] The latency line (development builds only) stays well under 100 ms.
 
+## Settings, menu bar icon and login checklist
+
+Automated: Rust tests cover shortcut parsing, the settings store and the one-time import of the old
+preferences file; Vitest covers the settings section and the shortcut recorder. By hand, with
+`PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev`:
+
+- [ ] The menu bar icon appears, follows light and dark menu bars, and its menu shows the panel, opens the Pewit window and quits.
+- [ ] Settings: record a new shortcut; it works at once and survives a restart.
+- [ ] A combination another app owns is refused with a message, and the old shortcut still works.
+- [ ] A shortcut without a modifier key is refused.
+- [ ] Launch at login: in development it is shown as unavailable; in a release build the switch adds and removes the login item.
+- [ ] With an old `preferences.json` in the data folder, the sticky position and mode are kept and the file becomes `preferences.json.migrated`.
+
 ## Data core and todos checklist
 
 Automated: `cargo test` covers the domain (dates EN and ID, ordering, validation), every repository

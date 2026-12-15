@@ -23,6 +23,13 @@ fn default_true() -> bool {
     true
 }
 
+/// The default global shortcut: Control+Option+Space.
+pub const DEFAULT_SHORTCUT: &str = "Control+Alt+Space";
+
+fn default_shortcut() -> String {
+    DEFAULT_SHORTCUT.to_owned()
+}
+
 /// Remembered state of the sticky panel.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StickyPrefs {
@@ -50,6 +57,9 @@ pub struct Prefs {
     pub mode: PanelMode,
     #[serde(default)]
     pub sticky: StickyPrefs,
+    /// The global shortcut that opens and closes the panel, for example `Control+Alt+Space`.
+    #[serde(default = "default_shortcut")]
+    pub shortcut: String,
 }
 
 impl Default for Prefs {
@@ -58,6 +68,7 @@ impl Default for Prefs {
             version: CURRENT_VERSION,
             mode: PanelMode::default(),
             sticky: StickyPrefs::default(),
+            shortcut: default_shortcut(),
         }
     }
 }

@@ -4,13 +4,8 @@
     "tagline": "Tempat tenang untuk hal-hal kecil dalam pekerjaan."
   },
   "foundation": {
-    "badge": "Fondasi Fase 0",
     "themeLabel": "Tema",
-    "languageLabel": "Bahasa",
-    "pillsTitle": "Warna Space",
-    "sampleTitle": "Hari ini",
-    "sampleTodo": "Review PR intern: form checkout",
-    "sampleDue": "16.00"
+    "languageLabel": "Bahasa"
   },
   "theme": {
     "system": "Sistem",
@@ -188,6 +183,30 @@
     "kind": {
       "todo": "Todo",
       "note": "Catatan"
+    }
+  },
+  "settings": {
+    "badge": "Pengaturan",
+    "title": "Preferensi",
+    "shortcut": {
+      "label": "Pintasan global",
+      "hint": "Membuka dan menutup panel dari aplikasi mana pun.",
+      "recording": "Tekan tombolnya…",
+      "none": "Belum diatur"
+    },
+    "login": {
+      "label": "Buka Pewit saat login",
+      "hint": "Menjalankan Pewit diam-diam saat kamu login.",
+      "devBuild": "Tidak tersedia di build pengembangan."
+    },
+    "errors": {
+      "invalid": "Itu bukan pintasan.",
+      "needs_modifier": "Tambahkan Control, Option, Shift, atau Command.",
+      "taken": "Aplikasi lain sudah memakai kombinasi itu.",
+      "save_failed": "Pewit tidak bisa menyimpannya. Coba lagi.",
+      "unavailable": "Tidak tersedia di build pengembangan.",
+      "failed": "macOS tidak mengizinkannya. Cek Pengaturan Sistem, Umum, Item Login.",
+      "unknown": "Terjadi kesalahan. Coba lagi."
     }
   }
 }

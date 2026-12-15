@@ -8,6 +8,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Menu bar icon with a menu (show or hide the panel, open the Pewit window, quit), a configurable
+  global shortcut (default Control+Option+Space) and a launch-at-login switch in the Pewit window.
+  Preferences now live in the local database; the old preferences file is imported once.
 - Space menu on the Space pill: switch, create, rename, recolor, reorder, archive and restore Spaces;
   Cmd+1 to Cmd+9 switch to the first nine.
 - Search in both panels over todos and notes in every Space; a result opens its Space and tab.

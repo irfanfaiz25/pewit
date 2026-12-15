@@ -14,6 +14,20 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Phase 3 step 3, settings, shortcut, menu bar icon, launch at login (same PR #9)
+
+- Done: preferences moved to SQLite (the old `preferences.json` is imported once, then renamed to
+  `preferences.json.migrated`); configurable global shortcut (new one registered before the old one is
+  released, so a refused combination keeps the old one); launch at login through
+  `tauri-plugin-autostart` (never registered by a debug build); menu bar template icon with show or
+  hide, open window and quit; settings section in the Pewit window. 109 UI tests, 167 Rust tests.
+- Found: the earlier `beforeDevCommand` failure was a leftover Vite server on port 1420; a clean run
+  starts and creates the database.
+- Decided: default shortcut Control+Option+Space because Option+Space belongs to the ChatGPT app.
+- Not verified by hand: clicking the menu bar icon and recording a new shortcut in the live app;
+  login item needs a release build.
+- Next: mark PR #9 ready after the manual checks below.
+
 ## 2026-12-15: Phase 3 step 2, Spaces and search (same branch and PR #9)
 
 - Done: Space menu (switch, create, rename, recolor, reorder, archive, restore, Cmd+1..9), search view across Spaces.
