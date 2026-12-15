@@ -1,5 +1,8 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NotesSection } from '@/features/notes/NotesSection';
+import { useNotes } from '@/features/notes/useNotes';
+import { PanelTabs, type PanelTab } from '@/features/spaces/PanelTabs';
 import { SpacePill } from '@/features/spaces/SpacePill';
 import { formatTime, nextDueToday } from '@/features/todos/due';
 import { TodoSection } from '@/features/todos/TodoSection';
@@ -12,7 +15,6 @@ import { CaptureCard } from './CaptureCard';
 import { useCapture } from './useCapture';
 import { useNotch } from './useNotch';
 
-const TABS = ['todos', 'notes', 'docs'] as const;
 const STAGGER_MS = 35;
 const REVEAL_DELAY_MS = 80;
 
@@ -56,6 +58,13 @@ function Reveal({ show, index = 0, from = 'below', children, className }: Reveal
   );
 }
 
+/** Animates a part of the sheet in while the sheet is open (see `Reveal`). */
+const revealWhen = (show: boolean) => (index: number, node: ReactNode) => (
+  <Reveal show={show} index={index}>
+    {node}
+  </Reveal>
+);
+
 /** Width of the visible black body for a state (the window frames of peek and expanded add the ears). */
 function bodyWidth(layout: NotchLayout, state: NotchState): number {
   return state === 'collapsed' ? layout.collapsed.width : layout[state].width - 2 * layout.ear;
@@ -75,6 +84,8 @@ export function NotchPanel() {
   const { layout, visual, windowState } = notch;
   const workspace = useWorkspace(tauriDataApi);
   const now = useLocalNow();
+  const notes = useNotes(tauriDataApi, workspace.activeSpace?.id ?? null);
+  const [tab, setTab] = useState<PanelTab>('todos');
 
   // Close the result card when the panel is closed, so it never shows up stale on the next open.
   const previousVisual = useRef(notch.visual);
@@ -209,20 +220,12 @@ export function NotchPanel() {
             }}
           >
             <Reveal show={expanded} from="left">
-              <div className="flex gap-4 text-[13px]">
-                {TABS.map((tab, index) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    tabIndex={expanded ? 0 : -1}
-                    className={`leading-[26px] ${
-                      index === 0 ? 'border-clay border-b-2 font-semibold' : 'text-white/55'
-                    }`}
-                  >
-                    {t(`notch.tabs.${tab}`)}
-                  </button>
-                ))}
-              </div>
+              <PanelTabs
+                active={tab}
+                onChange={setTab}
+                focusable={expanded}
+                inactiveClass="text-white/55"
+              />
             </Reveal>
             <span />
             <Reveal show={expanded} from="right" className="justify-self-end">
@@ -262,16 +265,16 @@ export function NotchPanel() {
               <CaptureCard capture={capture} />
             ) : (
               <>
-                <TodoSection
-                  workspace={workspace}
-                  api={tauriDataApi}
-                  now={now}
-                  reveal={(index, node) => (
-                    <Reveal show={expanded} index={index}>
-                      {node}
-                    </Reveal>
-                  )}
-                />
+                {tab === 'notes' ? (
+                  <NotesSection state={notes} reveal={revealWhen(expanded)} />
+                ) : (
+                  <TodoSection
+                    workspace={workspace}
+                    api={tauriDataApi}
+                    now={now}
+                    reveal={revealWhen(expanded)}
+                  />
+                )}
                 {import.meta.env.DEV && (
                   <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
                     {notch.lastResizeMs === null

@@ -73,11 +73,11 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 ## Phase 3: Shell + Spaces + Todos + Notes UI (5-7 days)
 
 - [ ] Design-system primitives from the DESIGN.md inventory.
-- [ ] Notch panel layout: tabs, Space picker, list, quick-input bar.
-- [ ] Sticky panel shares the same feature components.
+- [x] Notch panel layout: tabs (Todos, Notes), list, quick-input bar. Space picker: step 2.
+- [x] Sticky panel shares the same feature components.
 - [ ] Spaces management (create, rename, color, reorder, archive, `⌘1..9`).
 - [ ] Todos: quick add with date parsing, complete, edit, delete + undo toast, reorder, views.
-- [ ] Notes: create, edit, pin, search (FTS), promote to Doc (stub until Phase 4).
+- [x] Notes: create, edit, pin, delete + undo (step 1). [ ] search (FTS) and promote to Doc (stub until Phase 4).
 - [ ] Menu bar icon + menu; global shortcuts (configurable); launch at login.
 - [ ] Keyboard map and VoiceOver labels for everything above.
 

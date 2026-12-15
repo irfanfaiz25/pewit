@@ -128,5 +128,28 @@
         "invalid": "That item cannot be moved there."
       }
     }
+  },
+  "notes": {
+    "title": "Notes",
+    "count_one": "{{count}} note",
+    "count_other": "{{count}} notes",
+    "empty": "No notes yet. Add one below.",
+    "untitled": "Untitled note",
+    "add": "Add a note",
+    "addPlaceholder": "Add a note. Press Enter to save",
+    "titleLabel": "Title",
+    "bodyLabel": "Note",
+    "bodyPlaceholder": "Write your note",
+    "saveHint": "⌘↵ to save, Esc to cancel",
+    "done": "Done",
+    "edit": "Edit {{title}}",
+    "pin": "Pin {{title}}",
+    "unpin": "Unpin {{title}}",
+    "pinTip": "Pin",
+    "unpinTip": "Unpin",
+    "delete": "Delete {{title}}",
+    "deleteTip": "Delete",
+    "deleted": "Deleted “{{title}}”",
+    "undo": "Undo"
   }
 }

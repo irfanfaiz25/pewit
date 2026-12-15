@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NotesSection } from '@/features/notes/NotesSection';
+import { useNotes } from '@/features/notes/useNotes';
+import { PanelTabs, type PanelTab } from '@/features/spaces/PanelTabs';
 import { SpacePill } from '@/features/spaces/SpacePill';
 import { TodoSection } from '@/features/todos/TodoSection';
 import { useLocalNow } from '@/features/todos/useLocalNow';
@@ -35,6 +39,8 @@ export function StickyPanel() {
   const capture = useCapture(tauriCaptureApi);
   const workspace = useWorkspace(tauriDataApi);
   const now = useLocalNow();
+  const notes = useNotes(tauriDataApi, workspace.activeSpace?.id ?? null);
+  const [tab, setTab] = useState<PanelTab>('todos');
 
   if (!sticky.info) return null;
   const { info } = sticky;
@@ -58,6 +64,7 @@ export function StickyPanel() {
           data-tauri-drag-region
           className="flex shrink-0 cursor-grab items-center justify-between px-4 pt-4 pb-2 active:cursor-grabbing"
         >
+          <PanelTabs active={tab} onChange={setTab} inactiveClass="text-ink-2" />
           <span data-tauri-drag-region className="flex-1 self-stretch" />
           <div className="flex items-center gap-1">
             <span className="mr-1">
@@ -104,7 +111,13 @@ export function StickyPanel() {
           {showCard ? (
             <CaptureCard capture={capture} />
           ) : (
-            <TodoSection workspace={workspace} api={tauriDataApi} now={now} />
+            <>
+              {tab === 'notes' ? (
+                <NotesSection state={notes} />
+              ) : (
+                <TodoSection workspace={workspace} api={tauriDataApi} now={now} />
+              )}
+            </>
           )}
         </div>
 

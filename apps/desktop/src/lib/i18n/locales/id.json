@@ -128,5 +128,28 @@
         "invalid": "Item itu tidak bisa dipindah ke sana."
       }
     }
+  },
+  "notes": {
+    "title": "Catatan",
+    "count_one": "{{count}} catatan",
+    "count_other": "{{count}} catatan",
+    "empty": "Belum ada catatan. Tambahkan di bawah.",
+    "untitled": "Catatan tanpa judul",
+    "add": "Tambah catatan",
+    "addPlaceholder": "Tambah catatan. Tekan Enter untuk menyimpan",
+    "titleLabel": "Judul",
+    "bodyLabel": "Catatan",
+    "bodyPlaceholder": "Tulis catatanmu",
+    "saveHint": "⌘↵ untuk simpan, Esc untuk batal",
+    "done": "Selesai",
+    "edit": "Ubah {{title}}",
+    "pin": "Sematkan {{title}}",
+    "unpin": "Lepas sematan {{title}}",
+    "pinTip": "Sematkan",
+    "unpinTip": "Lepas sematan",
+    "delete": "Hapus {{title}}",
+    "deleteTip": "Hapus",
+    "deleted": "Dihapus “{{title}}”",
+    "undo": "Urungkan"
   }
 }

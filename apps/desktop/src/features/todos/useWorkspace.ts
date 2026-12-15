@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DataApi, Space, Todo, TodoCounts, UiError } from '@/lib/ipc/data';
 import { toUiError } from '@/lib/ipc/data';
+import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { visibleTodos } from './due';
 
 /** How long the "deleted, undo?" offer stays. */
 export const UNDO_MS = 6000;
-/** Events that arrive together (several windows, several changes) cause one reload. */
-const RELOAD_DEBOUNCE_MS = 30;
 
 export interface Workspace {
   spaces: Space[];
@@ -83,25 +82,8 @@ export function useWorkspace(api: DataApi): Workspace {
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    void api
-      .onChanged(() => {
-        clearTimeout(timer);
-        timer = setTimeout(() => void load(), RELOAD_DEBOUNCE_MS);
-      })
-      .then((stop) => {
-        if (active) unlisten = stop;
-        else stop();
-      });
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      unlisten?.();
-    };
-  }, [api, load]);
+  const reload = useCallback(() => void load(), [load]);
+  useReloadOnChange(api, reload);
 
   useEffect(() => () => clearTimeout(undoTimer.current), []);
 
