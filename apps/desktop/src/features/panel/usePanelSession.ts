@@ -1,0 +1,43 @@
+import { useCallback, useState } from 'react';
+import { useNotes, type NotesState } from '@/features/notes/useNotes';
+import type { PanelTab } from '@/features/spaces/PanelTabs';
+import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
+import { useLocalNow } from '@/features/todos/useLocalNow';
+import { useWorkspace, type Workspace } from '@/features/todos/useWorkspace';
+import type { LocalNow } from '@/features/todos/due';
+import { tauriDataApi, type DataApi, type SearchHit } from '@/lib/ipc/data';
+
+/** What the notch and the sticky panel share: the data, the tab, search, and the Space hotkeys. */
+export interface PanelSession {
+  workspace: Workspace;
+  notes: NotesState;
+  now: LocalNow;
+  tab: PanelTab;
+  setTab: (tab: PanelTab) => void;
+  searching: boolean;
+  setSearching: (searching: boolean) => void;
+  /** Opens a search result: its Space and its tab, and leaves the search. */
+  openHit: (hit: SearchHit) => void;
+}
+
+/** The state of one panel window. Each window has its own session, so tabs are not shared. */
+export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
+  const workspace = useWorkspace(api);
+  const now = useLocalNow();
+  const notes = useNotes(api, workspace.activeSpace?.id ?? null);
+  const [tab, setTab] = useState<PanelTab>('todos');
+  const [searching, setSearching] = useState(false);
+  useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
+
+  const { selectSpace } = workspace;
+  const openHit = useCallback(
+    (hit: SearchHit) => {
+      selectSpace(hit.spaceId);
+      setTab(hit.kind === 'todo' ? 'todos' : 'notes');
+      setSearching(false);
+    },
+    [selectSpace],
+  );
+
+  return { workspace, notes, now, tab, setTab, searching, setSearching, openHit };
+}

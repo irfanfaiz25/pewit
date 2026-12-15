@@ -1,21 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
-import { NotesSection } from '@/features/notes/NotesSection';
-import { useNotes } from '@/features/notes/useNotes';
-import { PanelTabs, tabId, tabPanelId, type PanelTab } from '@/features/spaces/PanelTabs';
-import { SearchView } from '@/features/search/SearchView';
+import { useCapture } from '@/features/capture/useCapture';
+import { PanelContent } from '@/features/panel/PanelContent';
+import { usePanelSession } from '@/features/panel/usePanelSession';
+import { PanelTabs } from '@/features/spaces/PanelTabs';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
-import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
 import { formatTime, nextDueToday } from '@/features/todos/due';
-import { TodoSection } from '@/features/todos/TodoSection';
-import { useLocalNow } from '@/features/todos/useLocalNow';
-import { useWorkspace } from '@/features/todos/useWorkspace';
-import { tauriDataApi, type SearchHit } from '@/lib/ipc/data';
+import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
-import { CaptureCard } from './CaptureCard';
-import { useCapture } from './useCapture';
 import { useNotch } from './useNotch';
 
 const STAGGER_MS = 35;
@@ -85,12 +79,8 @@ export function NotchPanel() {
   const notch = useNotch(tauriNotchApi);
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
-  const workspace = useWorkspace(tauriDataApi);
-  const now = useLocalNow();
-  const notes = useNotes(tauriDataApi, workspace.activeSpace?.id ?? null);
-  const [tab, setTab] = useState<PanelTab>('todos');
-  const [searching, setSearching] = useState(false);
-  useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
+  const session = usePanelSession();
+  const { workspace, now, tab, setTab, setSearching } = session;
 
   // Search starts empty each time the panel opens (state reset while rendering, not in an effect).
   const isOpen = notch.visual === 'expanded';
@@ -99,11 +89,6 @@ export function NotchPanel() {
     setWasOpen(isOpen);
     if (!isOpen) setSearching(false);
   }
-  const openHit = (hit: SearchHit) => {
-    workspace.selectSpace(hit.spaceId);
-    setTab(hit.kind === 'todo' ? 'todos' : 'notes');
-    setSearching(false);
-  };
 
   // Close the result card when the panel is closed, so it never shows up stale on the next open.
   const previousVisual = useRef(notch.visual);
@@ -125,7 +110,6 @@ export function NotchPanel() {
     const status = await capture.start();
     if (status !== 'idle') notch.expand();
   };
-  const showCard = capture.state.status === 'done' || capture.state.status === 'error';
 
   if (!layout) return null;
 
@@ -268,35 +252,12 @@ export function NotchPanel() {
           </div>
 
           <div className="bg-paper flex min-h-0 flex-1 flex-col px-5 pt-4 pb-4">
-            {showCard ? (
-              <CaptureCard capture={capture} />
-            ) : searching ? (
-              <SearchView
-                api={tauriDataApi}
-                spaces={workspace.spaces}
-                onOpen={openHit}
-                onClose={() => setSearching(false)}
-              />
-            ) : (
-              <>
-                <div
-                  role="tabpanel"
-                  id={tabPanelId(tab)}
-                  aria-labelledby={tabId(tab)}
-                  className="flex min-h-0 flex-1 flex-col"
-                >
-                  {tab === 'notes' ? (
-                    <NotesSection state={notes} reveal={revealWhen(expanded)} />
-                  ) : (
-                    <TodoSection
-                      workspace={workspace}
-                      api={tauriDataApi}
-                      now={now}
-                      reveal={revealWhen(expanded)}
-                    />
-                  )}
-                </div>
-                {import.meta.env.DEV && (
+            <PanelContent
+              session={session}
+              capture={capture}
+              reveal={revealWhen(expanded)}
+              footer={
+                import.meta.env.DEV && (
                   <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
                     {notch.lastResizeMs === null
                       ? ''
@@ -305,9 +266,9 @@ export function NotchPanel() {
                       ? `  ${t('notch.shortcutMs', { ms: notch.shortcutMs })}`
                       : ''}
                   </p>
-                )}
-              </>
-            )}
+                )
+              }
+            />
           </div>
         </div>
       </div>

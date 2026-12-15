@@ -14,6 +14,17 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Refactor before Phase 4 (branch `refactor/panel-content-and-workspace-hooks`)
+
+- Done: PR #9 merged into main (squash). Shared `features/panel` (`usePanelSession`, `PanelContent`) replaces
+  the copied wiring in the notch and sticky panels; capture files moved to `features/capture`;
+  `useWorkspace` split into the loader (kept whole so Spaces and todos are still read in one moment)
+  and `useTodoActions`, with the view rules in `todoListing.ts`; `UNDO_MS` moved to `features/data/undo.ts`
+  so notes no longer import from todos. No behavior change: the 151 existing tests pass unchanged, 7 added.
+- Decided: not to split Spaces and todos into two loading hooks; two independent loads could show the
+  todos of a Space that was just archived for a moment.
+- Next: Phase 4 (Docs).
+
 ## 2026-12-16: Panel mode setting and drag feedback (same branch and PR #9)
 
 - Done: `panel_mode_get` and `panel_mode_set` (native/panel_mode.rs), a Panels control in Settings with a

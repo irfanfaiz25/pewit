@@ -29,6 +29,18 @@ file system directly; it calls commands.
 | Scheduler (`scheduler/`)            | Next-due computation, timers, wake handling            | Event-driven, no polling                    |
 | Native (`native/`)                  | NSPanel, notch geometry, Vision bridge, login item     | All `unsafe`/ObjC lives here                |
 
+### Frontend structure
+
+- `src/app/*`: one entry per window (notch, sticky, settings page). Window-specific chrome only (shape,
+  tilt, drag region, header buttons).
+- `src/features/panel`: what the notch and the sticky panel share. `usePanelSession` holds the data, tab
+  and search state of one window; `PanelContent` renders the capture result, the search or the active
+  tab. **A new tab (Docs) is added in `PanelContent` and `PanelTabs`, once.**
+- `src/features/<name>`: one folder per feature (todos, notes, spaces, search, capture, settings), each
+  with its hooks (data and state) next to its components. `useWorkspace` reads the Spaces and the
+  active Space's todos in one load; `useTodoActions` holds the actions on a todo.
+- `src/components/ui`: design-system primitives only; `src/lib`: IPC clients, i18n, small hooks.
+
 Events flow back to the UI with Tauri events (`items:changed`, `reminder:fired`) so every
 window stays in sync without polling.
 
