@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { AppError } from './generated/AppError';
 import type { ItemsChanged } from './generated/ItemsChanged';
+import type { PromotedNote } from './generated/PromotedNote';
 import type { Doc } from './generated/Doc';
 import type { DocContent } from './generated/DocContent';
 import type { NewDoc } from './generated/NewDoc';
@@ -26,6 +27,7 @@ export type {
   Doc,
   DocContent,
   NewDoc,
+  PromotedNote,
   NewNote,
   NewSpace,
   NewTodo,
@@ -77,6 +79,10 @@ export interface DataApi {
   notesSetPinned(id: string, pinned: boolean): Promise<Note>;
   notesDelete(id: string): Promise<Note>;
   notesRestore(id: string): Promise<Note>;
+  /** Makes a doc of the note in the same Space and deletes the note. */
+  notesPromote(id: string): Promise<PromotedNote>;
+  /** Undoes `notesPromote`: the doc goes to the trash and the note comes back. */
+  notesUnpromote(noteId: string, docId: string): Promise<Note>;
 
   docsList(spaceId?: string): Promise<Doc[]>;
   /** Opens the editor window of a doc (or brings it to the front). */
@@ -120,6 +126,8 @@ export const tauriDataApi: DataApi = {
   notesSetPinned: (id, pinned) => invoke('notes_set_pinned', { id, pinned }),
   notesDelete: (id) => invoke('notes_delete', { id }),
   notesRestore: (id) => invoke('notes_restore', { id }),
+  notesPromote: (id) => invoke('notes_promote', { id }),
+  notesUnpromote: (noteId, docId) => invoke('notes_unpromote', { noteId, docId }),
 
   docsList: (spaceId) => invoke('docs_list', { spaceId: spaceId ?? null }),
   docsOpen: (id) => invoke('editor_open', { id }),

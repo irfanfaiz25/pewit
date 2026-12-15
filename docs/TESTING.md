@@ -180,6 +180,17 @@ and the file write (Rust). `cargo test -- --ignored` also checks the clipboard (
 - [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))` shows them as text or as plain words; nothing runs, no network request is made for a `![](https://…)` picture.
 - [ ] Keyboard: the Export button opens with Enter or Down; arrows, Home, End, Enter and Esc work; VoiceOver reads a menu with four items.
 
+## Promote a note to a doc checklist (Phase 4, step 5)
+
+Automated: the Rust service (rollback, undo, naming, large notes) and the notes panel. By hand:
+
+- [ ] On a note with a title and some text, "Turn into a doc": the note leaves the list, "Moved “…” to Docs" appears; the Docs tab has the doc with the title and `File: <Space>/<name>.md`; the file starts with `# Title`.
+- [ ] "Open" opens the editor on it; "Undo" brings the note back and the doc leaves the list (its file is in `.trash`).
+- [ ] A note without a title keeps its text and the doc is named by its first line; an empty note gives "Untitled note".
+- [ ] Two notes with the same title give `plan.md` and `plan-2.md`.
+- [ ] Do it in the notch panel and see it in the sticky panel (both update).
+- [ ] The first doc of a Space asks for access to Documents in a release build, and the watcher starts watching.
+
 ## Reading view layout and anchors checklist
 
 - [ ] Widen the reading view window: the text keeps a comfortable column, tables use the extra width (up to ~1200 px), words in cells are never split.

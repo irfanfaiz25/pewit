@@ -201,7 +201,11 @@
     "delete": "Delete {{title}}",
     "deleteTip": "Delete",
     "deleted": "Deleted “{{title}}”",
-    "undo": "Undo"
+    "undo": "Undo",
+    "promote": "Turn {{title}} into a doc",
+    "promoteTip": "Turn into a doc",
+    "promoted": "Moved “{{title}}” to Docs",
+    "openDoc": "Open"
   },
   "search": {
     "open": "Search",
@@ -262,7 +266,8 @@
     "undo": "Undo",
     "path": "File: {{path}}",
     "open": "Open {{title}}",
-    "openTip": "Open in the editor"
+    "openTip": "Open in the editor",
+    "edited": "Edited {{when}}"
   },
   "editor": {
     "title": "Title",

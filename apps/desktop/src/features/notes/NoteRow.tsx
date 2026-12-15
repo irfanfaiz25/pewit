@@ -9,6 +9,8 @@ interface NoteRowProps {
   onSave: (fields: { title: string; body: string }) => Promise<boolean>;
   onPin: (pinned: boolean) => void;
   onDelete: () => void;
+  /** Turns the note into a doc. */
+  onPromote: () => void;
 }
 
 /** The first non-empty line of a text, for notes that have no title. */
@@ -22,7 +24,7 @@ export function firstLine(text: string): string {
 }
 
 /** One note: a title and a short preview; a click opens it to edit, Cmd+Enter or leaving saves. */
-export function NoteRow({ note, onSave, onPin, onDelete }: NoteRowProps) {
+export function NoteRow({ note, onSave, onPin, onDelete, onPromote }: NoteRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(note.title);
@@ -110,6 +112,14 @@ export function NoteRow({ note, onSave, onPin, onDelete }: NoteRowProps) {
         pressed={note.pinned}
         revealOnHover={!note.pinned}
         onClick={() => onPin(!note.pinned)}
+      />
+      <IconButton
+        icon="doc"
+        size="sm"
+        label={t('notes.promote', { title: heading })}
+        tip={t('notes.promoteTip')}
+        revealOnHover
+        onClick={onPromote}
       />
       <IconButton
         icon="close"

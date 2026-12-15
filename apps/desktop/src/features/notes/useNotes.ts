@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
-import { toUiError, type DataApi, type Note, type UiError } from '@/lib/ipc/data';
+import {
+  toUiError,
+  type DataApi,
+  type Note,
+  type PromotedNote,
+  type UiError,
+} from '@/lib/ipc/data';
 import { useUndoOffer } from '@/features/data/useUndoOffer';
 
 export interface NotesState {
@@ -14,6 +20,12 @@ export interface NotesState {
   setPinned: (note: Note, pinned: boolean) => void;
   remove: (note: Note) => void;
   undoDelete: () => void;
+  /** The note that just became a doc, and the doc; offered for a few seconds, to open or undo. */
+  lastPromoted: PromotedNote | null;
+  /** Turns the note into a doc in the same Space and deletes the note (undoable). */
+  promote: (note: Note) => void;
+  undoPromote: () => void;
+  openPromoted: () => void;
   dismissError: () => void;
 }
 
@@ -23,6 +35,7 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<UiError | null>(null);
   const undo = useUndoOffer<Note>();
+  const promoted = useUndoOffer<PromotedNote>();
   const request = useRef(0);
 
   const load = useCallback(async () => {
@@ -110,6 +123,36 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     api.notesRestore(note.id).catch((failure: unknown) => setError(toUiError(failure)));
   }, [api, undo]);
 
+  const promote = useCallback(
+    (note: Note) => {
+      setNotes((current) => current.filter((item) => item.id !== note.id));
+      api
+        .notesPromote(note.id)
+        .then((result) => promoted.offer(result))
+        .catch((failure: unknown) => {
+          setError(toUiError(failure));
+          void load();
+        });
+    },
+    [api, load, promoted],
+  );
+
+  const undoPromote = useCallback(() => {
+    const result = promoted.offered;
+    if (!result) return;
+    promoted.clear();
+    api
+      .notesUnpromote(result.note.id, result.doc.id)
+      .catch((failure: unknown) => setError(toUiError(failure)));
+  }, [api, promoted]);
+
+  const openPromoted = useCallback(() => {
+    const result = promoted.offered;
+    if (!result) return;
+    promoted.clear();
+    api.docsOpen(result.doc.id).catch((failure: unknown) => setError(toUiError(failure)));
+  }, [api, promoted]);
+
   const dismissError = useCallback(() => setError(null), []);
 
   return {
@@ -122,6 +165,10 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     setPinned,
     remove,
     undoDelete,
+    lastPromoted: promoted.offered,
+    promote,
+    undoPromote,
+    openPromoted,
     dismissError,
   };
 }

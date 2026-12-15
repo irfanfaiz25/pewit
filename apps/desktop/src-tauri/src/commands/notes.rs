@@ -2,7 +2,7 @@ use tauri::AppHandle;
 
 use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
-use crate::domain::model::{NewNote, Note, NotePatch};
+use crate::domain::model::{NewNote, Note, NotePatch, PromotedNote};
 
 #[tauri::command]
 pub async fn notes_list(app: AppHandle, space_id: Option<String>) -> Result<Vec<Note>, AppError> {
@@ -41,5 +41,30 @@ pub async fn notes_delete(app: AppHandle, id: String) -> Result<Note, AppError> 
 pub async fn notes_restore(app: AppHandle, id: String) -> Result<Note, AppError> {
     let note = run(&app, move |s| s.notes_restore(&id)).await?;
     changed(&app, Entity::Note, vec![note.id.clone()]);
+    Ok(note)
+}
+
+/// Turns a note into a doc in the same Space and deletes the note (undoable).
+#[tauri::command]
+pub async fn notes_promote(app: AppHandle, id: String) -> Result<PromotedNote, AppError> {
+    let promoted = run(&app, move |s| s.notes_promote(&id)).await?;
+    // The first doc makes the docs folder: from now on, watch it.
+    crate::native::docs_watch::ensure(&app);
+    changed(&app, Entity::Note, vec![promoted.note.id.clone()]);
+    changed(&app, Entity::Doc, vec![promoted.doc.id.clone()]);
+    Ok(promoted)
+}
+
+/// Undoes `notes_promote`: the doc goes to the trash and the note comes back.
+#[tauri::command]
+pub async fn notes_unpromote(
+    app: AppHandle,
+    note_id: String,
+    doc_id: String,
+) -> Result<Note, AppError> {
+    let doc = doc_id.clone();
+    let note = run(&app, move |s| s.notes_unpromote(&note_id, &doc_id)).await?;
+    changed(&app, Entity::Note, vec![note.id.clone()]);
+    changed(&app, Entity::Doc, vec![doc]);
     Ok(note)
 }

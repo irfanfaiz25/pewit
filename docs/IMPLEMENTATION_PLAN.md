@@ -77,7 +77,7 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 - [x] Sticky panel shares the same feature components.
 - [x] Spaces management (create, rename, color, reorder, archive, `⌘1..9`).
 - [x] Todos: quick add with date parsing, complete, edit, delete + undo toast, reorder, views (Open, Today, Upcoming, Done).
-- [x] Notes: create, edit, pin, delete + undo (step 1). [x] search (FTS, across Spaces); [ ] promote to Doc (stub until Phase 4).
+- [x] Notes: create, edit, pin, delete + undo (step 1). [x] search (FTS, across Spaces); [x] promote to Doc (Phase 4 step 5).
 - [x] Panel mode setting (Automatic, Notch, Sticky, Both; applies at next start, D-026).
 - [x] Menu bar icon + menu; global shortcut (configurable); launch at login; preferences in SQLite (step 3).
 - [x] Keyboard map (`docs/PRODUCT.md`) and VoiceOver labels for everything above (tab pattern, landmarks, list names, move announcements). Manual VoiceOver pass: see `docs/TESTING.md`.
@@ -90,10 +90,10 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 - [x] Editor window: CodeMirror 6 markdown, live styling, autosave (debounced 500 ms) (step 2; conflict prompt included, the file watcher is step 3).
 - [x] File watcher + external-change conflict prompt (step 3: `notify`, index reconcile, editor reloads or asks).
 - [x] Export `.md`, PDF, copy as Markdown / rich text; sanitized rendering (step 4: Export menu in the editor, reading view window, `markdown-it` + DOMPurify, PDF straight to a file, D-031).
-- [ ] Doc list in panel; promote note to doc.
+- [x] Doc list in panel (with when each doc was edited); promote note to doc (one transaction, undoable, D-032).
 - [ ] Stretch: macOS share sheet.
 
-**Exit:** F5 criteria pass; editing the same file in another editor never loses data.
+**Exit:** F5 criteria pass; editing the same file in another editor never loses data. Met in code and tests (file hash on every save, watcher, conflict prompt, atomic writes, no overwrite); the manual checks of `docs/TESTING.md` (editor, watcher, export, reading view) are left to a person at the screen. Open: share sheet (stretch), docs in search (KI-038).
 
 ## Phase 5: Capture (2-3 days) (parallel with Phase 4)
 

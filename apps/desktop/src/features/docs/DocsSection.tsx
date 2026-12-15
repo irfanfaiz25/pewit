@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
 import { KeyHint } from '@/components/ui/KeyHint';
 import { errorMessageKey } from '@/lib/ipc/data';
+import { ago } from './edited';
 import type { DocsState } from './useDocs';
 
 interface DocsSectionProps {
@@ -15,8 +16,9 @@ const plain = (_index: number, node: ReactNode) => node;
 
 /** The docs of the active Space, the undo offer and a line to start a new doc. Shared by both panels. */
 export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { docs, error, lastDeleted } = state;
+  const now = Date.now();
   const [title, setTitle] = useState('');
 
   const submit = async () => {
@@ -55,7 +57,8 @@ export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
                   >
                     <span className="block truncate text-[14px] font-semibold">{doc.title}</span>
                     <span className="text-ink-2 block truncate font-mono text-[11px]">
-                      {t('docs.path', { path: doc.path })}
+                      {t('docs.path', { path: doc.path })} ·{' '}
+                      {t('docs.edited', { when: ago(doc.updatedAt, now, i18n.language) })}
                     </span>
                   </button>
                   <IconButton

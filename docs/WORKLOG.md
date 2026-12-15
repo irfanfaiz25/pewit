@@ -14,6 +14,20 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 4 step 5, promote a note and the doc list (same branch and PR #12)
+
+- Done: `domain/promote.rs` (title and text of the doc), `services/promote.rs` (`notes_promote`, `notes_unpromote`, one
+  transaction each), `create_doc` and `delete_doc` extracted so they run inside another transaction, two commands,
+  a button on each note, an "Open / Undo" offer, "Edited … ago" on each doc row. 251 Rust tests (one forces the doc
+  step to fail and checks the note is still there and no file was left), 388 UI tests.
+- Exit check of Phase 4: the data-safety criteria are covered by tests (hash on every save, conflict, watcher,
+  atomic writes, no overwrite, symlinks refused, sanitizer with 40 attacks). Left to a person: the manual checklists
+  for the editor, watcher, export, reading view, PDF and promote. Open items: KI-038 (docs not in search, Finder
+  rename), the share-sheet stretch.
+- Decided: D-032.
+- Next: mark PR #12 ready after the manual checks; then Phase 5 (Capture, production version) or the share link
+  discussion.
+
 ## 2026-12-16: Editor text pushed out of the window by a wide table (same branch and PR #12)
 
 - Found by the author's screenshot, reproduced in headless Chrome with long table cells: the table grid is as wide as

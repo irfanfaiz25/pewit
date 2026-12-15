@@ -298,6 +298,14 @@ change it often.
   that doc and saves its PDF a few seconds after launch, so the real output can be looked at (page count,
   pages as images) without clicking.
 
+## D-032: A note becomes a doc in one step, and can go back (2026-12-16, accepted)
+
+- "Turn into a doc" on a note makes a doc in the same Space and deletes the note, in one transaction: the note is
+  soft-deleted first and the doc made second, so a failure leaves the note where it was and no file behind.
+- The doc is `# Title`, a blank line and the body when the note has a title; a note without one keeps its text and
+  is named by its first line; an empty note is "Untitled note". The text is otherwise untouched.
+- Undo (a few seconds, with "Open") restores the note and sends the doc to the trash as one step.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

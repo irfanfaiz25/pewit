@@ -9,7 +9,7 @@ use std::io;
 
 use rusqlite::Connection;
 
-use super::Services;
+use super::{IdGen, Moment, Services};
 use crate::domain::docpath::{file_stem, folder_name, is_file_for_stem, unique};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{Doc, DocContent, NewDoc};
@@ -111,43 +111,56 @@ impl Services {
             None => format!("# {title}\n\n"),
         };
         self.write(|tx, moment, ids| {
-            let folder = self.doc_folder(tx, &new.space_id)?;
-            let stem = file_stem(&title);
-            let mut refused: Vec<String> = Vec::new();
-            for _ in 0..CREATE_ATTEMPTS {
-                let file_name = self.free_file_name(tx, &new.space_id, &folder, &stem, &refused)?;
-                match self
-                    .docs
-                    .create_new(&folder, &file_name, content.as_bytes())
-                {
-                    Ok(()) => {
-                        let row = DocRow {
-                            id: ids.new_id(),
-                            space_id: new.space_id.clone(),
-                            title: title.clone(),
-                            file_name: file_name.clone(),
-                            content_hash: hash(content.as_bytes()),
-                            created_at: moment.now_ms,
-                            updated_at: moment.now_ms,
-                            folder: folder.clone(),
-                        };
-                        if let Err(error) = store::insert(tx, &row) {
-                            // Do not leave a file that nothing knows about.
-                            self.docs.remove(&folder, &file_name);
-                            return Err(error.into());
-                        }
-                        return Ok(doc_of(row));
-                    }
-                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                        refused.push(file_name.to_lowercase());
-                    }
-                    Err(error) => return Err(AppError::storage(error)),
-                }
-            }
-            Err(AppError::storage(
-                "no free file name after several attempts",
-            ))
+            self.create_doc(tx, moment, ids, &new.space_id, &title, &content)
         })
+    }
+
+    /// The file and the row of a new doc, inside the caller's transaction. A file that could not be
+    /// indexed is removed again, so no file is left that nothing knows about.
+    pub(super) fn create_doc(
+        &self,
+        tx: &Connection,
+        moment: &Moment,
+        ids: &dyn IdGen,
+        space_id: &str,
+        title: &str,
+        content: &str,
+    ) -> Result<Doc, AppError> {
+        let folder = self.doc_folder(tx, space_id)?;
+        let stem = file_stem(title);
+        let mut refused: Vec<String> = Vec::new();
+        for _ in 0..CREATE_ATTEMPTS {
+            let file_name = self.free_file_name(tx, space_id, &folder, &stem, &refused)?;
+            match self
+                .docs
+                .create_new(&folder, &file_name, content.as_bytes())
+            {
+                Ok(()) => {
+                    let row = DocRow {
+                        id: ids.new_id(),
+                        space_id: space_id.to_owned(),
+                        title: title.to_owned(),
+                        file_name: file_name.clone(),
+                        content_hash: hash(content.as_bytes()),
+                        created_at: moment.now_ms,
+                        updated_at: moment.now_ms,
+                        folder: folder.clone(),
+                    };
+                    if let Err(error) = store::insert(tx, &row) {
+                        self.docs.remove(&folder, &file_name);
+                        return Err(error.into());
+                    }
+                    return Ok(doc_of(row));
+                }
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                    refused.push(file_name.to_lowercase());
+                }
+                Err(error) => return Err(AppError::storage(error)),
+            }
+        }
+        Err(AppError::storage(
+            "no free file name after several attempts",
+        ))
     }
 
     /// The text as it is in the file now, with the hash a save has to quote.
@@ -226,17 +239,25 @@ impl Services {
 
     /// Soft delete: the file moves to the trash folder and can be brought back for 30 days.
     pub fn docs_delete(&self, id: &str) -> Result<Doc, AppError> {
-        self.write(|tx, moment, _| {
-            let row = existing(tx, id)?;
-            match self.docs.trash(&row.folder, &row.file_name, id) {
-                Ok(()) => {}
-                // The file was already removed by someone else; the index row still goes.
-                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-                Err(error) => return Err(AppError::storage(error)),
-            }
-            store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
-            Ok(doc_of(row))
-        })
+        self.write(|tx, moment, _| self.delete_doc(tx, moment, id))
+    }
+
+    /// `docs_delete` inside the caller's transaction.
+    pub(super) fn delete_doc(
+        &self,
+        tx: &Connection,
+        moment: &Moment,
+        id: &str,
+    ) -> Result<Doc, AppError> {
+        let row = existing(tx, id)?;
+        match self.docs.trash(&row.folder, &row.file_name, id) {
+            Ok(()) => {}
+            // The file was already removed by someone else; the index row still goes.
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(AppError::storage(error)),
+        }
+        store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
+        Ok(doc_of(row))
     }
 
     /// Brings a deleted doc back; if its name was taken meanwhile it gets a numbered one.

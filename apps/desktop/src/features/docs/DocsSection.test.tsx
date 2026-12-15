@@ -44,10 +44,10 @@ describe('DocsSection', () => {
     expect(screen.getByRole('list', { name: 'Docs' })).toBeInTheDocument();
   });
 
-  it('lists each doc with its file path', () => {
+  it('lists each doc with its file path and when it was edited', () => {
     setup({ docs: [doc('plan', 'Plan'), doc('budget', 'Budget')] });
     expect(screen.getByText('Plan')).toBeInTheDocument();
-    expect(screen.getByText('File: Work/budget.md')).toBeInTheDocument();
+    expect(screen.getByText(/File: Work\/budget\.md · Edited /)).toBeInTheDocument();
     expect(screen.getByText('2 docs')).toBeInTheDocument();
   });
 

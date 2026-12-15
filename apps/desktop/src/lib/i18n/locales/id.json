@@ -201,7 +201,11 @@
     "delete": "Hapus {{title}}",
     "deleteTip": "Hapus",
     "deleted": "Dihapus “{{title}}”",
-    "undo": "Urungkan"
+    "undo": "Urungkan",
+    "promote": "Jadikan {{title}} dokumen",
+    "promoteTip": "Jadikan dokumen",
+    "promoted": "“{{title}}” dipindah ke Dokumen",
+    "openDoc": "Buka"
   },
   "search": {
     "open": "Cari",
@@ -262,7 +266,8 @@
     "undo": "Urungkan",
     "path": "Berkas: {{path}}",
     "open": "Buka {{title}}",
-    "openTip": "Buka di editor"
+    "openTip": "Buka di editor",
+    "edited": "Diubah {{when}}"
   },
   "editor": {
     "title": "Judul",

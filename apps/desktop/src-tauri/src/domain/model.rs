@@ -259,6 +259,15 @@ pub struct NewDoc {
     pub content: Option<String>,
 }
 
+/// A note that became a doc: the note as it was (now deleted, and restorable) and the new doc.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PromotedNote {
+    pub note: Note,
+    pub doc: Doc,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

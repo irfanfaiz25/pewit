@@ -7,6 +7,7 @@
 mod docs;
 mod docs_sync;
 mod notes;
+mod promote;
 mod search;
 mod settings;
 mod spaces;

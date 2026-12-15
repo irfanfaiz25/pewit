@@ -20,6 +20,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Turn a note into a doc: a button on each note makes a markdown doc in the same Space (the note's title becomes the
+  heading) and removes the note, with "Open" and "Undo" for a few seconds. The Docs list shows when each doc was
+  edited.
 - Export from the editor (Export menu): save a copy as a `.md` file, copy as Markdown, copy as rich text for
   Mail, Pages or Docs, and a reading view window with "Print or save as PDF". Rendering never shows raw HTML
   from a doc and removes anything that could run or load from the network.
