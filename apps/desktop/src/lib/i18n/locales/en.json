@@ -46,7 +46,8 @@
     "copied": {
       "text": "Text copied",
       "code": "Link copied",
-      "nothing": "Nothing copied"
+      "nothing": "Nothing copied",
+      "skipped": "Read, not copied"
     },
     "nothingFound": "No text or QR code found in that area.",
     "codeFound": "QR code found",
@@ -61,9 +62,14 @@
       "capture_failed": "The screenshot failed. Try again.",
       "recognition_failed": "The text could not be read. Try a larger area.",
       "unsafe_link": "Only web links can be opened.",
-      "open_failed": "That could not be opened."
+      "open_failed": "That could not be opened.",
+      "save_failed": "That could not be saved. Try again."
     },
-    "devHint": "Started from a terminal? macOS gives the permission to that terminal app (for example iTerm or Terminal), not to Pewit. Allow it there, then quit and reopen the terminal."
+    "devHint": "Started from a terminal? macOS gives the permission to that terminal app (for example iTerm or Terminal), not to Pewit. Allow it there, then quit and reopen the terminal.",
+    "saveNote": "Save as note",
+    "savedNote": "Saved as a note",
+    "saveNoteFailed": "The note could not be saved.",
+    "tryAgain": "Try again"
   },
   "sticky": {
     "pin": "Keep on top of other windows",
@@ -263,6 +269,14 @@
       "notch": "Notch",
       "sticky": "Sticky",
       "both": "Both"
+    },
+    "capture": {
+      "label": "Read the screen shortcut",
+      "hint": "Select an area; its text or QR code is read on this Mac."
+    },
+    "autoCopy": {
+      "label": "Copy what is read",
+      "hint": "Puts the text of a capture on the clipboard right away. Turn it off if a clipboard manager keeps copies you do not want kept."
     }
   },
   "docs": {

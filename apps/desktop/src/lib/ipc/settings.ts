@@ -48,6 +48,12 @@ export interface SettingsApi {
   shortcutState(): Promise<ShortcutStatus>;
   /** Resolves to the shortcut that was saved. */
   shortcutSet(shortcut: string): Promise<string>;
+  /** The shortcut that reads text or a QR code from the screen. */
+  captureShortcutState(): Promise<ShortcutStatus>;
+  captureShortcutSet(shortcut: string): Promise<string>;
+  /** Whether a capture copies what it read to the clipboard by itself. */
+  autoCopyGet(): Promise<boolean>;
+  autoCopySet(enabled: boolean): Promise<boolean>;
   loginState(): Promise<LoginState>;
   loginSet(enabled: boolean): Promise<LoginState>;
   panelModeGet(): Promise<PanelModeState>;
@@ -57,6 +63,10 @@ export interface SettingsApi {
 export const tauriSettingsApi: SettingsApi = {
   shortcutState: () => invoke<ShortcutStatus>('shortcut_state'),
   shortcutSet: (shortcut) => invoke<string>('shortcut_set', { shortcut }),
+  captureShortcutState: () => invoke<ShortcutStatus>('capture_shortcut_state'),
+  captureShortcutSet: (shortcut) => invoke<string>('capture_shortcut_set', { shortcut }),
+  autoCopyGet: () => invoke<boolean>('capture_auto_copy_get'),
+  autoCopySet: (enabled) => invoke<boolean>('capture_auto_copy_set', { enabled }),
   loginState: () => invoke<LoginState>('login_state'),
   loginSet: (enabled) => invoke<LoginState>('login_set', { enabled }),
   panelModeGet: () => invoke<PanelModeState>('panel_mode_get'),

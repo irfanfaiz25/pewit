@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   toCaptureErrorCode,
   type CaptureApi,
@@ -14,7 +14,10 @@ export type CaptureState =
 
 export interface CaptureController {
   state: CaptureState;
-  /** Resolves with the final status; "idle" means the user cancelled the selection. */
+  /**
+   * Resolves with the final status; "idle" means the user cancelled the selection, and
+   * "running" that a capture was already in progress (nothing was started).
+   */
   start: () => Promise<CaptureState['status']>;
   dismiss: () => void;
   copy: (value: string) => void;
@@ -22,11 +25,41 @@ export interface CaptureController {
   openSettings: () => void;
 }
 
+/**
+ * Calls `onStart` when the capture shortcut is pressed. `useCapture().start` ignores it while a
+ * capture is already running, so two crosshairs never stack up.
+ */
+export function useCaptureShortcut(api: CaptureApi, onStart: () => void): void {
+  const latest = useRef(onStart);
+  useEffect(() => {
+    latest.current = onStart;
+  }, [onStart]);
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let active = true;
+    void api
+      .onStartRequested(() => latest.current())
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [api]);
+}
+
 /** Drives one capture at a time: select a region, recognize it, show the result. */
 export function useCapture(api: CaptureApi): CaptureController {
   const [state, setState] = useState<CaptureState>({ status: 'idle' });
 
+  const running = useRef(false);
+
   const start = useCallback(async () => {
+    if (running.current) return 'running' as const;
+    running.current = true;
     setState({ status: 'running' });
     try {
       const outcome = await api.captureText();
@@ -40,6 +73,8 @@ export function useCapture(api: CaptureApi): CaptureController {
       }
       setState({ status: 'error', code });
       return 'error' as const;
+    } finally {
+      running.current = false;
     }
   }, [api]);
 

@@ -353,6 +353,20 @@ change it often.
 - Not in this step: editing a standalone reminder (delete and add again), a reminder on a doc, a Space for a
   standalone reminder, reminders in search.
 
+## D-037: Capture has its own shortcut, an auto-copy switch and "Save as note" (2026-12-16, accepted)
+
+- A second global shortcut (default Control+Option+C, changeable in Settings, never equal to the panel shortcut)
+  brings the primary panel up and starts reading the screen; the panel starts the capture itself, so the result card
+  shows where the user is looking. A shortcut pressed during a capture is ignored (one crosshair at a time).
+- Auto-copy stays on by default (F6 says the text is copied) and has a switch in Settings (KI-028). With it off the
+  card says "Read, not copied" and Copy is one click away. Not done: marking the pasteboard item transient; it would
+  hide a deliberate copy from the user's own clipboard history too.
+- The card has "Save as note": the text (or the first QR payload) becomes a note in the active Space; "Try again"
+  after a failure, including a denied permission.
+- Screenshots live only in a private temp folder, are deleted on every path, and leftovers of a crash are swept at
+  startup as well as before each capture.
+- Still open: verifying the Screen Recording grant with a signed build (KI-026) and clipboard -> QR (stretch).
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

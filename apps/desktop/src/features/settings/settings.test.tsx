@@ -45,6 +45,10 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
   return {
     shortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+Space', active: true })),
     shortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
+    captureShortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+C', active: true })),
+    captureShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
+    autoCopyGet: vi.fn(() => Promise.resolve(true)),
+    autoCopySet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),
     panelModeGet: vi.fn(() =>
@@ -216,5 +220,49 @@ describe('a shortcut that is not working', () => {
     expect(result.current.shortcutActive).toBeNull();
     await act(async () => {});
     expect(result.current.shortcutActive).toBe(false);
+  });
+});
+
+describe('capture settings', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows the capture shortcut and the auto-copy switch as they are saved', async () => {
+    const api = makeApi({ autoCopyGet: vi.fn(() => Promise.resolve(false)) });
+    render(<Harness api={api} />);
+    expect(
+      await screen.findByRole('button', { name: 'Read the screen shortcut' }),
+    ).toHaveTextContent('⌃⌥C');
+    expect(await screen.findByRole('switch', { name: 'Copy what is read' })).not.toBeChecked();
+  });
+
+  it('turns auto-copy on and off through the native side', async () => {
+    const api = makeApi();
+    render(<Harness api={api} />);
+    const toggle = await screen.findByRole('switch', { name: 'Copy what is read' });
+    await waitFor(() => expect(toggle).toBeChecked());
+    await userEvent.click(toggle);
+    await waitFor(() => expect(api.autoCopySet).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(toggle).not.toBeChecked());
+  });
+
+  it('records a new capture shortcut separately from the panel shortcut', async () => {
+    const api = makeApi();
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Read the screen shortcut' }));
+    await userEvent.keyboard('{Control>}{Alt>}k{/Alt}{/Control}');
+    await waitFor(() => expect(api.captureShortcutSet).toHaveBeenCalledWith('Control+Alt+K'));
+    expect(api.shortcutSet).not.toHaveBeenCalled();
+  });
+
+  it('warns when the capture shortcut is not working', async () => {
+    const api = makeApi({
+      captureShortcutState: vi.fn(() =>
+        Promise.resolve({ shortcut: 'Control+Alt+C', active: false }),
+      ),
+    });
+    render(<Harness api={api} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('This shortcut is not working');
   });
 });

@@ -134,11 +134,11 @@ translated message; tests added for each. **Status (2026-12-16):** met in code a
 
 ## Phase 5: Capture (2-3 days) (after Phase 6; the spike exists)
 
-- [ ] Production version of the OCR/QR bridge with typed errors.
-- [ ] Result card: Copy, Save as note, Open link; auto-copy setting.
-- [ ] Screen Recording permission flow (just-in-time, deep link to System Settings).
-- [ ] Temp file cleanup guaranteed (also on error).
-- [ ] Auto-copy setting, off by default or clearly shown (KI-028); the global shortcut for capture.
+- [x] Production version of the OCR/QR bridge with typed errors (`CaptureError`, one code per failure, shown translated).
+- [x] Result card: Copy, Save as note, Open link, Try again (D-037).
+- [x] Screen Recording permission flow (just-in-time, deep link to System Settings, Try again).
+- [x] Temp file cleanup guaranteed (also on error; swept at startup).
+- [x] Auto-copy setting, clearly shown (KI-028); the global shortcut for capture.
 - [ ] Verify with a signed build that the Screen Recording grant survives rebuilds (KI-026).
 - [ ] Stretch: clipboard -> QR.
 

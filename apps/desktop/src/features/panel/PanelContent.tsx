@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { CaptureCard } from '@/features/capture/CaptureCard';
 import type { CaptureController } from '@/features/capture/useCapture';
 import { DocsSection } from '@/features/docs/DocsSection';
@@ -36,8 +36,21 @@ export function PanelContent({
 }: PanelContentProps) {
   const { workspace, notes, docs, reminders, now, tab, searching, setSearching, openHit } = session;
   const showCard = capture.state.status === 'done' || capture.state.status === 'error';
+  const activeSpaceId = workspace.activeSpace?.id;
+  const saveNote = useCallback(
+    async (text: string) => {
+      if (!activeSpaceId) return false;
+      try {
+        await api.notesCreate({ spaceId: activeSpaceId, body: text });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [api, activeSpaceId],
+  );
 
-  if (showCard) return <CaptureCard capture={capture} />;
+  if (showCard) return <CaptureCard capture={capture} onSaveNote={saveNote} />;
   if (searching) {
     return (
       <SearchView

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
-import { useCapture } from '@/features/capture/useCapture';
+import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { PanelTabs } from '@/features/spaces/PanelTabs';
@@ -110,6 +110,8 @@ export function NotchPanel() {
     const status = await capture.start();
     if (status !== 'idle') notch.expand();
   };
+
+  useCaptureShortcut(tauriCaptureApi, () => void scan());
 
   if (!layout) return null;
 

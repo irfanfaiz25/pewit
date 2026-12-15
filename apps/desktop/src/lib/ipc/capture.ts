@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 
 export interface RecognizedCode {
   payload: string;
@@ -9,7 +10,7 @@ export interface RecognizedCode {
 export interface CaptureOutcome {
   text: string;
   codes: RecognizedCode[];
-  copied: 'text' | 'code' | 'nothing';
+  copied: 'text' | 'code' | 'skipped' | 'nothing';
   recognizeMs: number;
 }
 
@@ -20,7 +21,8 @@ export type CaptureErrorCode =
   | 'capture_failed'
   | 'recognition_failed'
   | 'unsafe_link'
-  | 'open_failed';
+  | 'open_failed'
+  | 'save_failed';
 
 const KNOWN_CODES: readonly string[] = [
   'permission_denied',
@@ -29,6 +31,7 @@ const KNOWN_CODES: readonly string[] = [
   'recognition_failed',
   'unsafe_link',
   'open_failed',
+  'save_failed',
 ];
 
 /** Tauri rejects with the serialized Rust error, which is the code as a string. */
@@ -43,6 +46,8 @@ export interface CaptureApi {
   copyText(value: string): Promise<boolean>;
   openLink(link: string): Promise<void>;
   openScreenRecordingSettings(): Promise<void>;
+  /** Called when the capture shortcut is pressed. Returns an unsubscribe function. */
+  onStartRequested(callback: () => void): Promise<() => void>;
 }
 
 export const tauriCaptureApi: CaptureApi = {
@@ -54,4 +59,5 @@ export const tauriCaptureApi: CaptureApi = {
   openScreenRecordingSettings: async () => {
     await invoke('open_screen_recording_settings');
   },
+  onStartRequested: (callback) => listen('capture://start', () => callback()),
 };

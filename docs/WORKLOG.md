@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 5 Capture, production version
+
+- Done: a second global shortcut for capture (default Control+Option+C) that brings the panel up and starts the
+  capture there; the auto-copy preference and its switch in Settings (KI-028); "Save as note" and "Try again" on the
+  result card; one capture at a time; startup sweep of leftover screenshots; preferences and shortcut code now carry
+  two shortcuts. 325 Rust and 479 web tests pass.
+- Decided: D-037.
+- Changed docs: IMPLEMENTATION_PLAN (Phase 5 ticked except the signed-build check and the stretch), KNOWN_ISSUES
+  (KI-028 fixed, KI-030), TESTING (capture checklist), CHANGELOG, DECISIONS.
+- Not verified here: the real crosshair, Screen Recording prompts and Vision results (they need a person at the screen).
+- Next: the author runs the capture checklist; then Phase 7 (data safety, Settings, onboarding).
+
 ## 2026-12-16: Phase 6 Reminders (rules, storage, scheduler, notifications, UI)
 
 - Done: wall-clock reminders with a zone abstraction (DST gap and fold handled), daily, weekday and weekly
