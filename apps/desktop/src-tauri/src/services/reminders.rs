@@ -244,10 +244,6 @@ impl Services {
 
     /// When the scheduler has to wake up next: the soonest due instant among the reminders that
     /// have not fired yet. `None` when nothing is waiting.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the scheduler uses it in the next change")
-    )]
     pub fn reminders_next_due(&self) -> Result<Option<i64>, AppError> {
         self.read(|conn, _| {
             let waiting: Vec<Stored> = store::list_open(conn)?
@@ -263,10 +259,6 @@ impl Services {
     /// Takes the reminders that are due: marks them as notified (so each fires once) and returns
     /// them, oldest first. A reminder that waited a long time is flagged `late`. Missed
     /// occurrences of a repeating reminder fire once, not once each.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the scheduler uses it in the next change")
-    )]
     pub fn reminders_fire_due(&self) -> Result<Vec<FiredReminder>, AppError> {
         self.write(|tx, moment, _| {
             let zone = self.clock.zone();

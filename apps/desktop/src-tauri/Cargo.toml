@@ -40,6 +40,7 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 # On-device text and barcode recognition (Apple Vision); see D-020.
 objc2-vision = "0.3"
 notify = "8.2.1"
+tauri-plugin-notification = "2"
 
 [lints.rust]
 unsafe_code = "deny" # native macOS code will opt in per module in `native/`

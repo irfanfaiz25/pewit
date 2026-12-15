@@ -147,8 +147,8 @@ translated message; tests added for each. **Status (2026-12-16):** met in code a
 ## Phase 6: Reminders (3-4 days)
 
 - [x] Recurrence subset + next-due computation (unit-tested across DST/time zone changes).
-- [ ] Single-timer scheduler; wake, clock and timezone change handling; missed reminders.
-- [ ] Notification delivery + click routing; snooze from panel.
+- [x] Single-thread scheduler; wake, clock and timezone change handling (30 s tick, D-035); missed reminders fire once.
+- [x] Notification delivery (`tauri-plugin-notification`); click routing is KI-039; snooze from the panel is in the UI step.
 - [ ] Reminder UI on todos/notes and standalone; peek line shows the next reminder.
 - [x] Migration 0004 (`reminders`, per ARCHITECTURE), store, service and `reminders_*` commands; reminders follow a
       todo when it is completed (cleared) or deleted (hidden).

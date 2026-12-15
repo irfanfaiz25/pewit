@@ -325,6 +325,20 @@ change it often.
 - One open reminder per todo, note or doc; a reminder about a todo is hidden while the todo is done or deleted
   and comes back with it (no data is lost).
 
+## D-035: The scheduler looks every 30 seconds, and a notification click only brings Pewit forward (2026-12-16, accepted)
+
+- One thread (`scheduler/`) asks the database what is due: after a change in the app (poke), at the next due
+  time, and at least every 30 s while a reminder is waiting (5 min when idle). A timer that runs while the Mac
+  sleeps stops with it, and the clock or zone can change, so a long timer is never trusted; a reminder is at
+  most about 30 s late after a wake or a zone change, exact otherwise. No system wake or zone observers (they
+  would need `unsafe` AppKit code for a gain of seconds).
+- Delivery is `tauri-plugin-notification` (approved). On macOS it has no click callback and no permission
+  call (`permission_state` is always granted): the system asks the first time a notification is shown, which
+  is the first reminder, never at launch. A click only activates Pewit; the reminder waits in the panel (state
+  `notified`) until it is done or snoozed. Routing a click to the item needs a notification delegate (KI-039).
+- More than three reminders at once (a Mac asleep for days) become three notifications and one summary.
+- Reminders that were due while Pewit was closed fire at startup, once each, marked late.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

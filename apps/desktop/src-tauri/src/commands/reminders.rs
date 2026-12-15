@@ -1,8 +1,14 @@
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
 use crate::domain::model::{NewReminder, Reminder, ReminderPatch, ReminderTarget, SnoozePreset};
+use crate::scheduler::Scheduler;
+
+/// Makes the scheduler look again: a change may have moved the next reminder.
+fn rearm(app: &AppHandle) {
+    app.state::<Scheduler>().poke();
+}
 
 /// Open reminders, soonest first; only those about one todo, note or doc when `target` is given.
 #[tauri::command]
@@ -17,6 +23,7 @@ pub async fn reminders_list(
 pub async fn reminders_create(app: AppHandle, new: NewReminder) -> Result<Reminder, AppError> {
     let reminder = run(&app, move |s| s.reminders_create(new)).await?;
     changed(&app, Entity::Reminder, vec![reminder.id.clone()]);
+    rearm(&app);
     Ok(reminder)
 }
 
@@ -28,6 +35,7 @@ pub async fn reminders_update(
 ) -> Result<Reminder, AppError> {
     let reminder = run(&app, move |s| s.reminders_update(&id, patch)).await?;
     changed(&app, Entity::Reminder, vec![reminder.id.clone()]);
+    rearm(&app);
     Ok(reminder)
 }
 
@@ -39,6 +47,7 @@ pub async fn reminders_snooze(
 ) -> Result<Reminder, AppError> {
     let reminder = run(&app, move |s| s.reminders_snooze(&id, preset)).await?;
     changed(&app, Entity::Reminder, vec![reminder.id.clone()]);
+    rearm(&app);
     Ok(reminder)
 }
 
@@ -48,6 +57,7 @@ pub async fn reminders_done(app: AppHandle, id: String) -> Result<Option<Reminde
     let done = id.clone();
     let next = run(&app, move |s| s.reminders_done(&id)).await?;
     changed(&app, Entity::Reminder, vec![done]);
+    rearm(&app);
     Ok(next)
 }
 
@@ -55,6 +65,7 @@ pub async fn reminders_done(app: AppHandle, id: String) -> Result<Option<Reminde
 pub async fn reminders_delete(app: AppHandle, id: String) -> Result<Reminder, AppError> {
     let reminder = run(&app, move |s| s.reminders_delete(&id)).await?;
     changed(&app, Entity::Reminder, vec![reminder.id.clone()]);
+    rearm(&app);
     Ok(reminder)
 }
 
@@ -62,5 +73,6 @@ pub async fn reminders_delete(app: AppHandle, id: String) -> Result<Reminder, Ap
 pub async fn reminders_restore(app: AppHandle, id: String) -> Result<Reminder, AppError> {
     let reminder = run(&app, move |s| s.reminders_restore(&id)).await?;
     changed(&app, Entity::Reminder, vec![reminder.id.clone()]);
+    rearm(&app);
     Ok(reminder)
 }

@@ -7,6 +7,7 @@ pub mod export;
 pub mod locale;
 pub mod login;
 pub mod notch;
+pub mod notify;
 pub mod ocr;
 pub mod panel_mode;
 pub mod perf;
