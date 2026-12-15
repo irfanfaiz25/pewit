@@ -171,16 +171,43 @@ translated message; tests added for each. **Status (2026-12-16):** met in code a
 
 ## Phase 8: Hardening (4-5 days)
 
-- [ ] E2E suite for core flows (see `TESTING.md`).
-- [ ] Performance pass against the budget in `PRODUCT.md`; fix regressions.
-- [ ] Accessibility audit (keyboard, VoiceOver, contrast, Reduce Motion/Transparency).
-- [ ] Security checklist in `SECURITY.md`; `cargo audit`, `pnpm audit`.
-- [ ] Crash safety: panic hook writes a local log; no data loss on force quit.
-- [ ] EN/ID copy review.
-- [ ] Close the native checks nobody has done yet: full-screen apps, other Desktops, external display, menu bar items
-      beside the notch (KI-003); Paper theme inside the notch (KI-012); a VoiceOver pass (KI-013).
-- [ ] `cargo audit`, `pnpm audit` and a license check in CI (KI-018); reduce CI cost (KI-023).
-- [ ] Sign off every manual checklist in `TESTING.md` (editor, watcher, export, PDF, promote, sticky sizes).
+Ordered by risk: what can lose a user's data or leak something comes first, then what proves the core flows work, then
+speed and access, then polish. One PR per step; each step ends with its docs and checklist updated.
+
+**Step 8.1: Prove the core flows (P1).** The E2E strategy is in D-042: WebDriver does not drive the macOS WebView, and a
+browser test against a fake backend would test the fake, so the flows run against the real logic (real SQLite, real files,
+the same `Services` every command calls) as journeys, and the contract between the page and the native side is tested
+for drift.
+
+- [x] Journeys 1 to 6 of `TESTING.md` (first run, quick add EN and ID, promote and edit a doc, external edit conflict,
+      reminder fire and snooze, export, wipe and import) as one test each in `services/journeys.rs`.
+- [x] Contract test: every command registered in Rust has a caller in `src/lib/ipc`, and every command the page calls
+      exists (a typo or a removed command fails CI instead of failing for the user).
+
+**Step 8.2: Crash safety and security (P0).**
+
+- [ ] Panic hook that writes a local log (no upload), a log folder in the data folder, kept small; shown in About.
+- [ ] Force-quit test: kill the process during writes (docs, database) and check that the next start loses nothing.
+- [ ] `cargo audit`, `pnpm audit` and a license check in CI, as a scheduled and a manual workflow so PRs stay cheap (KI-018, KI-023).
+- [ ] Review of capabilities and CSP against `SECURITY.md`; secret scanning; branch protection on `main` (KI-019).
+
+**Step 8.3: Performance against the budget (P1).**
+
+- [ ] Measure cold start, shortcut to panel, idle CPU, memory footprint idle and with a window open, installer size.
+- [ ] 5,000 todos: the list renders every row today; measure scroll and, if it misses 60 fps, window the list.
+- [ ] Record the numbers in `docs/PERFORMANCE.md` so the next change has something to compare with.
+
+**Step 8.4: Accessibility and copy (P1/P2).**
+
+- [ ] Automated checks on every screen (roles, names, contrast of the tokens, Reduce Motion and Increase Contrast).
+- [ ] VoiceOver pass over the whole app (KI-013) and the keyboard map; fix what it finds.
+- [ ] EN/ID copy review: every string read once by a person; key parity is already tested.
+
+**Step 8.5: Native checks and sign-off (P1, the author).**
+
+- [ ] Full-screen apps, other Desktops, external display, menu bar items beside the notch (KI-003); Paper in the notch
+      (KI-012); display changes (KI-008).
+- [ ] Sign off every manual checklist in `TESTING.md`; fix or log (in `KNOWN_ISSUES.md`) what fails.
 
 **Exit:** all checklists green; zero known P0/P1 bugs.
 

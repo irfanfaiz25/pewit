@@ -8,6 +8,8 @@ mod archive;
 mod backup;
 mod docs;
 mod docs_sync;
+#[cfg(test)]
+mod journeys;
 mod notes;
 mod promote;
 mod reminders;
