@@ -160,7 +160,7 @@ translated message; tests added for each. **Status (2026-12-16):** met in code a
 
 ## Phase 7: Data safety, settings, onboarding (3 days)
 
-- [ ] Export all / import all (JSON + `.md`), with validation and a dry-run summary.
+- [x] Export all / import all (JSON + `.md`), with validation and a dry-run summary (D-039).
 - [x] Daily automatic backup, keep 7, restore from Settings (D-038).
 - [ ] Settings windows (all sections in F9).
 - [ ] 3-step onboarding; mode auto-suggested based on notch presence.

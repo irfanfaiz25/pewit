@@ -301,6 +301,42 @@
         "io": "Pewit tidak bisa menulisnya. Periksa ruang kosong di Mac Anda.",
         "unknown": "Terjadi kesalahan. Silakan coba lagi."
       }
+    },
+    "archive": {
+      "label": "Data Anda",
+      "hint": "Ekspor semuanya ke satu folder: file JSON untuk datanya dan docs Anda sebagai file .md. Impor membaca folder seperti itu kembali. Tidak ada yang ditimpa, dan yang sudah ada tetap.",
+      "export": "Ekspor semuanya…",
+      "import": "Impor…",
+      "exportedTo": "Diekspor ke:",
+      "exportedCounts": "{{todos}} todo, {{notes}} catatan, {{docs}} doc, dan {{reminders}} pengingat.",
+      "docsFailed_one": "{{count}} doc tidak bisa dibaca dan dilewati.",
+      "docsFailed_other": "{{count}} doc tidak bisa dibaca dan dilewati.",
+      "previewTitle": "Ini yang akan terjadi jika diimpor",
+      "previewNote": "Belum ada yang berubah. Sudah ada: dibiarkan. Dilewati: rusak, kekurangan yang dibutuhkan, atau namanya sudah dipakai.",
+      "nothingNew": "Tidak ada yang baru di folder itu.",
+      "confirm": "Impor",
+      "cancel": "Batal",
+      "imported": "Selesai diimpor.",
+      "kind": "Jenis",
+      "added": "Baru",
+      "existing": "Sudah ada",
+      "skipped": "Dilewati",
+      "kinds": {
+        "spaces": "Space",
+        "todos": "Todo",
+        "notes": "Catatan",
+        "docs": "Doc",
+        "reminders": "Pengingat"
+      },
+      "errors": {
+        "not_an_export": "Folder itu bukan ekspor Pewit.",
+        "too_new": "Ekspor itu dibuat oleh Pewit yang lebih baru. Perbarui Pewit dulu.",
+        "unreadable": "File ekspor tidak bisa dibaca.",
+        "io": "Pewit tidak bisa membaca atau menulis di sana. Periksa folder dan ruang kosongnya.",
+        "nothing_to_import": "Pilih folder untuk diimpor dulu.",
+        "storage": "Pewit tidak bisa menyimpannya. Tidak ada yang diubah.",
+        "unknown": "Terjadi kesalahan. Silakan coba lagi."
+      }
     }
   },
   "docs": {

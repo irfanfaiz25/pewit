@@ -382,6 +382,28 @@ change it often.
 - The backups hold the database (Spaces, todos, notes, reminders, settings and the doc index). Docs are the user's own
   `.md` files and are not copied; the export (next step) includes them.
 
+## D-039: Export is a folder; import is a preview, then a merge that never overwrites (2026-12-16, accepted)
+
+- Export makes a new folder `Pewit export <date>` (then `<date> 2`, ...) inside the folder the user picks, never into an
+  existing one: `pewit-export.json` (versioned: `format`, `version`, Spaces including archived ones, todos including done
+  ones, notes, open reminders, the doc index) and `docs/<Space folder>/<name>.md` (the docs as they are, byte for byte).
+  The JSON is written last, so a folder that has it is whole; a failed export removes its folder. A doc that cannot be
+  read is left out and counted, and the user is told.
+- Import reads a folder, refuses a file of another kind or from a newer version as a whole, and checks every record on
+  its own (the same limits as typing it: titles, dates, repeats, plain doc paths). A damaged record is skipped and counted.
+- It is a merge: a record whose id is already here stays as it is ("already here"); a doc whose file name is taken in that
+  Space is skipped, so no file and no row is ever overwritten; a todo, note, doc or reminder needs its Space or its item
+  (in the file or here); one open reminder per item still holds. Ids and times are kept, so export into an empty Pewit and
+  import is lossless (tested, doc text byte for byte, line endings included).
+- The preview and the import are the same code: the work runs in a transaction that the preview undoes, so the preview
+  cannot promise what the import would not do. Doc files are copied last, inside the transaction's lifetime, and removed
+  again if anything fails after them.
+- The folder is chosen in the native dialog and kept natively; the page never sends a path.
+- Not in the export: preferences and shortcuts (they belong to the Mac), deleted items (they are purged after 30 days),
+  and reminders of an item that is done or deleted (hidden with it). Importing into a Pewit that already has items puts
+  imported todos among the existing ones by their saved positions.
+- Needed `NSOpenPanel` (a feature of the `objc2-app-kit` crate that is already a dependency).
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

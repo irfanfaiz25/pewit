@@ -99,6 +99,7 @@ pub fn run() {
         .plugin(native::login::plugin())
         .plugin(tauri_plugin_notification::init())
         .manage(native::perf::Latency::default())
+        .manage(native::archive::PendingImport::default())
         .setup(|app| {
             let handle = app.handle();
             // The notch layout tells whether this Mac has a notch, which decides the panels.
@@ -193,6 +194,10 @@ pub fn run() {
             commands::reminders_delete,
             commands::reminders_restore,
             commands::search,
+            native::archive::archive_export,
+            native::archive::archive_import_preview,
+            native::archive::archive_import_apply,
+            native::archive::archive_import_cancel,
             native::backup::backups_list,
             native::backup::backups_create,
             native::backup::backups_restore,

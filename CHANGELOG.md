@@ -24,6 +24,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Export and import: Settings can export everything to a folder (a JSON file for your data and your docs as plain
+  `.md` files) and import such a folder back. An import first shows what it would do, never overwrites anything, and
+  skips what is damaged instead of stopping.
 - Backups: Pewit saves a copy of your data once a day and keeps the last 7. Settings lists them, has "Back up now",
   and can restore one (after asking; Pewit restarts and keeps what it replaced, so a restore can be undone).
 - Capture: a global shortcut (Control+Option+C by default, changeable in Settings) reads text or a QR code from a

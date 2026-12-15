@@ -4,6 +4,7 @@
 //! works in one transaction, takes the current time from the injected `Clock`, and returns the
 //! changed item, so the UI never has to guess what was saved.
 
+mod archive;
 mod backup;
 mod docs;
 mod docs_sync;
@@ -107,6 +108,24 @@ impl Services {
         let transaction = guard.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let value = work(&transaction, &self.moment(), self.ids.as_ref())?;
         transaction.commit()?;
+        Ok(value)
+    }
+
+    /// Like `write`, but the transaction is undone unless `commit` is set: the same work, with
+    /// the same checks and the same answer, for a preview that must change nothing.
+    fn attempt<T>(
+        &self,
+        commit: bool,
+        work: impl FnOnce(&Transaction<'_>, &Moment, &dyn IdGen) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
+        let mut guard = self.conn.lock().unwrap_or_else(PoisonError::into_inner);
+        let transaction = guard.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let value = work(&transaction, &self.moment(), self.ids.as_ref())?;
+        if commit {
+            transaction.commit()?;
+        } else {
+            transaction.rollback()?;
+        }
         Ok(value)
     }
 
