@@ -13,7 +13,7 @@ use rusqlite::{Connection, TransactionBehavior, params};
 use sha2::{Digest, Sha256};
 
 pub const DB_FILE: &str = "pewit.sqlite3";
-const BACKUP_DIR: &str = "backups";
+pub const BACKUP_DIR: &str = "backups";
 /// How many pre-migration backups are kept.
 const KEEP_BACKUPS: usize = 5;
 /// Soft-deleted items are kept this long (so "undo" works) before they are removed for good.
@@ -48,6 +48,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("migrations/0004_reminders.sql"),
     },
 ];
+
+/// The newest schema version this app knows.
+pub fn supported_version() -> u32 {
+    MIGRATIONS.last().map_or(0, |migration| migration.version)
+}
 
 #[derive(Debug)]
 pub enum DbError {

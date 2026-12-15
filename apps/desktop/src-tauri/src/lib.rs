@@ -55,7 +55,14 @@ fn open_data(
     data_dir: &std::path::Path,
 ) -> Result<std::sync::Arc<services::Services>, Box<dyn std::error::Error>> {
     let clock = std::sync::Arc::new(domain::clock::SystemClock);
-    let connection = store::db::open(data_dir, domain::clock::Clock::now_ms(clock.as_ref()))?;
+    let now_ms = domain::clock::Clock::now_ms(clock.as_ref());
+    // A restore chosen in Settings is applied here, before the database is opened.
+    match store::backup::apply_pending(data_dir, now_ms) {
+        Ok(true) => eprintln!("restored the database from a backup"),
+        Ok(false) => {}
+        Err(error) => eprintln!("a staged restore could not be applied: {error:?}"),
+    }
+    let connection = store::db::open(data_dir, now_ms)?;
     let services = std::sync::Arc::new(services::Services::new(
         connection,
         clock.clone(),
@@ -70,6 +77,8 @@ fn open_data(
         eprintln!("could not create the first Spaces: {error}");
     }
     handle.manage(commands::DataServices(std::sync::Arc::clone(&services)));
+    handle.manage(native::backup::DataDir(data_dir.to_path_buf()));
+    native::backup::start(std::sync::Arc::clone(&services), data_dir.to_path_buf());
     // Reminders that were due while Pewit was closed fire as soon as it starts (once each, marked late).
     handle.manage(scheduler::start(
         std::sync::Arc::clone(&services),
@@ -184,6 +193,9 @@ pub fn run() {
             commands::reminders_delete,
             commands::reminders_restore,
             commands::search,
+            native::backup::backups_list,
+            native::backup::backups_create,
+            native::backup::backups_restore,
             native::capture::capture_text,
             native::capture::capture_auto_copy_get,
             native::capture::capture_auto_copy_set,

@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 7 step 1, backups
+
+- Done: daily database snapshots (keep 7, checked before they count), "Back up now", a list in Settings, and restore
+  through a staged file applied at the next start (the replaced database is kept); hostile ids refused. 340 Rust and
+  488 web tests pass.
+- Decided: D-038. Phase 7 is split in three PRs: backups (this), export/import, then Settings sections, onboarding,
+  docs folder and about (with KI-008).
+- Not verified here: a real restart after a restore.
+- Next: export all / import all with a dry run.
+
 ## 2026-12-16: Phase 5 Capture, production version
 
 - Done: a second global shortcut for capture (default Control+Option+C) that brings the panel up and starts the

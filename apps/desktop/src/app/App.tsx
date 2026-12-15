@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { BackupsSection } from '@/features/settings/BackupsSection';
 import { SettingsSection } from '@/features/settings/SettingsSection';
+import { useBackups } from '@/features/settings/useBackups';
 import { useSettings } from '@/features/settings/useSettings';
+import { tauriBackupsApi } from '@/lib/ipc/backups';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
 import { SUPPORTED_LANGUAGES, type Language } from '@/lib/i18n';
 import { THEME_PREFERENCES, applyTheme, type ThemePreference } from '@/lib/theme';
@@ -29,6 +32,7 @@ export function App() {
   const { t, i18n } = useTranslation();
   const [theme, setTheme] = useState<ThemePreference>('system');
   const settings = useSettings(tauriSettingsApi);
+  const backups = useBackups(tauriBackupsApi);
 
   const changeTheme = (next: ThemePreference) => {
     setTheme(next);
@@ -65,6 +69,7 @@ export function App() {
       </div>
 
       <SettingsSection settings={settings} />
+      <BackupsSection backups={backups} />
     </main>
   );
 }

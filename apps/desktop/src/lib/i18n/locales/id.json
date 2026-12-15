@@ -277,6 +277,30 @@
     "autoCopy": {
       "label": "Salin yang terbaca",
       "hint": "Langsung menaruh teks hasil tangkapan di clipboard. Matikan jika pengelola clipboard menyimpan salinan yang tidak Anda inginkan."
+    },
+    "backups": {
+      "label": "Cadangan",
+      "hint": "Pewit menyimpan salinan data Anda sekali sehari dan menyimpan 7 terakhir. Docs adalah file .md milik Anda, jadi tidak disalin di sini.",
+      "now": "Cadangkan sekarang",
+      "empty": "Belum ada cadangan. Yang pertama dibuat sebentar setelah Pewit dibuka.",
+      "restore": "Pulihkan",
+      "restoreLabel": "Pulihkan cadangan {{when}}",
+      "kind": {
+        "daily": "Cadangan harian",
+        "before_update": "Sebelum pembaruan",
+        "before_restore": "Sebelum pemulihan"
+      },
+      "confirmTitle": "Pulihkan cadangan {{when}}?",
+      "confirmBody": "Pewit akan dibuka ulang. Semua yang dibuat setelah cadangan itu diganti olehnya; data Anda sekarang disimpan sebagai cadangan \"sebelum pemulihan\", jadi bisa dikembalikan.",
+      "confirm": "Pulihkan dan buka ulang",
+      "cancel": "Batal",
+      "restarting": "Memulihkan… Pewit dibuka ulang.",
+      "errors": {
+        "not_found": "Cadangan itu sudah tidak ada.",
+        "unusable": "Cadangan itu rusak atau dari Pewit yang lebih baru, jadi tidak dipakai.",
+        "io": "Pewit tidak bisa menulisnya. Periksa ruang kosong di Mac Anda.",
+        "unknown": "Terjadi kesalahan. Silakan coba lagi."
+      }
     }
   },
   "docs": {
