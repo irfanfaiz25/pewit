@@ -208,7 +208,6 @@ pub fn create(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                 // page itself, so reordering a todo by dragging would never start.
                 .disable_drag_drop_handler()
         })
-        .no_activate(true)
         .build()?;
 
     if let Some(window) = app.get_webview_window(LABEL) {

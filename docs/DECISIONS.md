@@ -540,6 +540,13 @@ change it often.
 - **Not done:** the second copy does not bring the first one's panel forward. macOS already activates the running app when the same app is opened again from the same place.
 - **Proved:** four unit tests, and on a release build a second copy (by `open -n` and by running the binary) quits at once, leaving one process, and a copy started after the first one quits runs normally.
 
+## D-053: Panels are made without `no_activate`, so the Dock shows one Pewit tile (2026-12-15, accepted)
+
+- **Symptom:** the author saw two identical Pewit icons in the Dock with only one Pewit process running; it appeared after quitting (Cmd+Q) and opening again, and earlier as two `exec` icons with `pnpm dev`. It was not two copies (D-052 does not change it).
+- **Cause:** `tauri-nspanel`'s `no_activate(true)` sets the app's activation policy to Prohibited and back to Regular while the panel window is made. Each such flip while the Dock is running leaves an extra tile (it disappears when the Dock restarts, which is why it looked random).
+- **Fix:** the notch and the sticky panel are built without `no_activate`. They stay non-activating (the `nonactivating_panel` style mask, which is what stops a click on a panel from taking the focus from the app you are in), and the app is activated once after launch anyway (`native/panels.rs`, D-045).
+- **Proved:** with a clean Dock, one tile at the first open and one tile after quit and reopen (two before); both panels are on screen and the app is frontmost.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Two Dock tiles for one process (D-053)
+
+- Found by the author (quit with Cmd+Q, open again: two icons, one process). Reproduced, traced to `no_activate(true)` in the panel builders, removed it; one tile now at first open and after quit and reopen.
+- Open: check that the panels still do not take the focus from the app in front (checklist).
+
 ## 2026-12-15: Single instance (D-052)
 
 - Found by the author: two Pewit icons in the Dock. Fixed with a lock file in the data folder (`native/instance.rs`); `rust-version` is now 1.89.
