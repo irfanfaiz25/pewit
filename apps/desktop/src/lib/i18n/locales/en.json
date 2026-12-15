@@ -277,6 +277,30 @@
     "autoCopy": {
       "label": "Copy what is read",
       "hint": "Puts the text of a capture on the clipboard right away. Turn it off if a clipboard manager keeps copies you do not want kept."
+    },
+    "backups": {
+      "label": "Backups",
+      "hint": "Pewit saves a copy of your data once a day and keeps the last 7. Docs are your own .md files, so they are not copied here.",
+      "now": "Back up now",
+      "empty": "No backups yet. The first one is made a little after Pewit starts.",
+      "restore": "Restore",
+      "restoreLabel": "Restore the backup of {{when}}",
+      "kind": {
+        "daily": "Daily backup",
+        "before_update": "Before an update",
+        "before_restore": "Before a restore"
+      },
+      "confirmTitle": "Restore the backup of {{when}}?",
+      "confirmBody": "Pewit restarts. Everything made after that backup is replaced by it; the data you have now is kept as a \"before a restore\" backup, so you can go back.",
+      "confirm": "Restore and restart",
+      "cancel": "Cancel",
+      "restarting": "Restoring… Pewit is restarting.",
+      "errors": {
+        "not_found": "That backup is gone.",
+        "unusable": "That backup is damaged or from a newer Pewit, so it was not used.",
+        "io": "Pewit could not write it. Check the free space on your Mac.",
+        "unknown": "Something went wrong. Please try again."
+      }
     }
   },
   "docs": {

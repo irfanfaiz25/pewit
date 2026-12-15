@@ -367,6 +367,21 @@ change it often.
   startup as well as before each capture.
 - Still open: verifying the Screen Recording grant with a signed build (KI-026) and clipboard -> QR (stretch).
 
+## D-038: Daily snapshots, and a restore that is applied at the next start (2026-12-16, accepted)
+
+- Pewit takes one snapshot of the database per local day (`VACUUM INTO`, a consistent copy while the app runs) a
+  little after launch and re-checks every hour; the newest 7 are kept (by the day in the name). A snapshot is written
+  to a temp name, checked (`integrity_check`, schema not newer than this app) and only then renamed into place.
+  "Back up now" replaces today's snapshot. Backups live in `backups/daily/`; the copy before a migration stays in
+  `backups/` (newest 5) and the database a restore replaced in `backups/restore/` (newest 3).
+- A restore never swaps a database that is open. Settings stages it (the backup is checked and copied to
+  `restore-pending.sqlite3`) and restarts Pewit; the next start applies it before the database is opened, keeping the
+  current database (also a damaged one) in `backups/restore/`. A staged file that fails its check at start is dropped
+  and the current data is left alone. The UI sends an id (folder and name), never a path; anything that is not a name
+  Pewit makes is refused.
+- The backups hold the database (Spaces, todos, notes, reminders, settings and the doc index). Docs are the user's own
+  `.md` files and are not copied; the export (next step) includes them.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

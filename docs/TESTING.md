@@ -156,6 +156,20 @@ link checks, temp file cleanup. By hand (needs Screen Recording; with `pnpm dev`
 - [ ] English and Indonesian screenshots of text, and 10 QR samples (F6 exit criterion).
 - [ ] No file is left in the temp folder `pewit-capture` after a capture, a cancel or a kill during the crosshair and a restart.
 
+## Backups checklist (Phase 7, step 1)
+
+Automated: file names and ids (including hostile ones), once-a-day and keep-7, back up now, listing, stage and apply a
+restore (also with a damaged current database and a damaged or newer backup), the Settings list, confirmation and errors.
+By hand (use `PEWIT_DATA_DIR` on a copy of your data when trying restores):
+
+- [ ] Start Pewit; about 20 seconds later `backups/daily/pewit-daily-<today>.sqlite3` exists, and Settings lists it.
+- [ ] Settings -> Back up now: the list gets today's backup again (not a second one), with a newer time.
+- [ ] Add a todo, then restore the earlier backup: Pewit asks first, restarts, and the todo is gone; a "Before a restore" backup is listed and restoring it brings the todo back.
+- [ ] Cancel at the confirmation: nothing changes. No restart.
+- [ ] Change the Mac's date forward by a day (or wait): a new daily file appears; with 8 days there are still 7.
+- [ ] Put a text file named like a backup in `backups/daily/`, try to restore it: "damaged", the data is untouched.
+- [ ] Docs: the `.md` files are not in the backups (the hint says so).
+
 ## Keyboard and VoiceOver checklist
 
 Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):

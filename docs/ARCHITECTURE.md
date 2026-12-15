@@ -91,6 +91,8 @@ more than the text in the ranking.
 - IDs: UUIDv7 (time-sortable). Times: UTC milliseconds; display in local time zone.
 - Soft delete (`deleted_at`) enables undo; purged after 30 days.
 - Full-text search: FTS5 virtual table over todo titles, notes, doc titles and content.
+- Backups (`store/backup.rs`, D-038): a snapshot per day (keep 7), the copy before a migration, and a staged restore applied at
+  the next start before the database is opened.
 - WAL mode, `foreign_keys=ON`, migrations run at startup inside a transaction, with a backup
   taken before any migration.
 

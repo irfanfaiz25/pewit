@@ -24,6 +24,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Backups: Pewit saves a copy of your data once a day and keeps the last 7. Settings lists them, has "Back up now",
+  and can restore one (after asking; Pewit restarts and keeps what it replaced, so a restore can be undone).
 - Capture: a global shortcut (Control+Option+C by default, changeable in Settings) reads text or a QR code from a
   region of the screen and shows the result in the panel. The result card can save the text as a note, and offers
   Try again after a failure. Settings has a switch for copying what is read to the clipboard automatically.
