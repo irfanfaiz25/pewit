@@ -57,17 +57,14 @@ describe('useWorkspace', () => {
     expect(result.current.counts?.open).toBe(1);
   });
 
-  it('switches to the next Space, and wraps around', async () => {
+  it('switches to another Space and loads its todos', async () => {
     const { api } = fakeApi();
     const { result } = renderHook(() => useWorkspace(api));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    act(() => result.current.cycleSpace());
+    act(() => result.current.selectSpace('b'));
     await waitFor(() => expect(result.current.activeSpace?.id).toBe('b'));
     await waitFor(() => expect(result.current.todos[0]?.id).toBe('todo-b'));
-
-    act(() => result.current.cycleSpace());
-    await waitFor(() => expect(result.current.activeSpace?.id).toBe('a'));
   });
 
   it('reloads when another window changes something', async () => {

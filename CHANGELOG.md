@@ -8,6 +8,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Space menu on the Space pill: switch, create, rename, recolor, reorder, archive and restore Spaces;
+  Cmd+1 to Cmd+9 switch to the first nine.
+- Search in both panels over todos and notes in every Space; a result opens its Space and tab.
 - Notes tab in both panels: add a note with one line, open it to edit (Cmd+Enter saves, Esc cancels),
   pin, delete with undo. Notes belong to the active Space.
 - Real todos: both panels show the todos of the active Space from a local SQLite database, with

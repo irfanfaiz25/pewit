@@ -3,13 +3,14 @@ import type { Space } from '@/lib/ipc/data';
 
 interface SpacePillProps {
   space: Space | null;
-  /** When given, the pill is a button that switches to the next Space. */
+  /** When given, the pill is a button that opens the Space menu. */
   onClick?: () => void;
+  expanded?: boolean;
   tabIndex?: number;
 }
 
 /** The active Space as a colored pill (colors come from DESIGN.md through CSS variables). */
-export function SpacePill({ space, onClick, tabIndex }: SpacePillProps) {
+export function SpacePill({ space, onClick, expanded, tabIndex }: SpacePillProps) {
   const { t } = useTranslation();
   if (!space) return null;
   const style = {
@@ -29,8 +30,10 @@ export function SpacePill({ space, onClick, tabIndex }: SpacePillProps) {
       type="button"
       tabIndex={tabIndex}
       onClick={onClick}
-      aria-label={t('spaces.switch', { name: space.name })}
-      title={t('spaces.switch', { name: space.name })}
+      aria-haspopup="true"
+      aria-expanded={expanded ?? false}
+      aria-label={t('spaces.menu', { name: space.name })}
+      title={t('spaces.menu', { name: space.name })}
       style={style}
       className={className}
     >

@@ -14,6 +14,7 @@ import type { SpacePatch } from './generated/SpacePatch';
 import type { Todo } from './generated/Todo';
 import type { TodoCounts } from './generated/TodoCounts';
 import type { TodoPatch } from './generated/TodoPatch';
+import type { SpaceColor } from './generated/SpaceColor';
 import type { TodoView } from './generated/TodoView';
 
 export type {
@@ -27,6 +28,7 @@ export type {
   ParsedTodo,
   SearchHit,
   Space,
+  SpaceColor,
   SpacePatch,
   Todo,
   TodoCounts,

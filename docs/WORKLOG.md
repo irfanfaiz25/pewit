@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Phase 3 step 2, Spaces and search (same branch and PR #9)
+
+- Done: Space menu (switch, create, rename, recolor, reorder, archive, restore, Cmd+1..9), search view across Spaces.
+  The user asked for all three steps in one PR (#9). 101 UI tests.
+- Next: step 3, menu bar icon, launch at login, configurable shortcut, settings in SQLite (KI-035).
+
 ## 2026-12-15: Phase 3 step 1, Notes tab (branch `feat/spaces-notes`)
 
 - Done: PR #8 merged. Tabs (Todos, Notes; Docs disabled until Phase 4) in both panels, `useNotes`, `NotesSection`,

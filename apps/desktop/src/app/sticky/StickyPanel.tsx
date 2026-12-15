@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NotesSection } from '@/features/notes/NotesSection';
 import { useNotes } from '@/features/notes/useNotes';
+import { SearchView } from '@/features/search/SearchView';
+import { SpaceMenu } from '@/features/spaces/SpaceMenu';
+import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
 import { PanelTabs, type PanelTab } from '@/features/spaces/PanelTabs';
-import { SpacePill } from '@/features/spaces/SpacePill';
 import { TodoSection } from '@/features/todos/TodoSection';
 import { useLocalNow } from '@/features/todos/useLocalNow';
 import { useWorkspace } from '@/features/todos/useWorkspace';
-import { tauriDataApi } from '@/lib/ipc/data';
+import { tauriDataApi, type SearchHit } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
 import { CaptureCard } from '@/app/notch/CaptureCard';
@@ -41,6 +43,13 @@ export function StickyPanel() {
   const now = useLocalNow();
   const notes = useNotes(tauriDataApi, workspace.activeSpace?.id ?? null);
   const [tab, setTab] = useState<PanelTab>('todos');
+  const [searching, setSearching] = useState(false);
+  useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
+  const openHit = (hit: SearchHit) => {
+    workspace.selectSpace(hit.spaceId);
+    setTab(hit.kind === 'todo' ? 'todos' : 'notes');
+    setSearching(false);
+  };
 
   if (!sticky.info) return null;
   const { info } = sticky;
@@ -68,8 +77,19 @@ export function StickyPanel() {
           <span data-tauri-drag-region className="flex-1 self-stretch" />
           <div className="flex items-center gap-1">
             <span className="mr-1">
-              <SpacePill space={workspace.activeSpace} onClick={workspace.cycleSpace} />
+              <SpaceMenu workspace={workspace} api={tauriDataApi} />
             </span>
+            <button
+              type="button"
+              aria-label={t('search.open')}
+              title={t('search.open')}
+              onClick={() => setSearching(true)}
+              className={ICON_BUTTON}
+            >
+              <svg {...ICON_PROPS}>
+                <path d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
+              </svg>
+            </button>
             <button
               type="button"
               aria-label={t('capture.scan')}
@@ -110,6 +130,13 @@ export function StickyPanel() {
         <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-2">
           {showCard ? (
             <CaptureCard capture={capture} />
+          ) : searching ? (
+            <SearchView
+              api={tauriDataApi}
+              spaces={workspace.spaces}
+              onOpen={openHit}
+              onClose={() => setSearching(false)}
+            />
           ) : (
             <>
               {tab === 'notes' ? (

@@ -89,7 +89,32 @@
     "undo": "Urungkan"
   },
   "spaces": {
-    "switch": "Space: {{name}}. Ganti ke yang berikutnya"
+    "title": "Space",
+    "menu": "Space: {{name}}. Buka menu Space",
+    "edit": "Ubah {{name}}",
+    "editTip": "Ubah",
+    "rename": "Ganti nama",
+    "new": "Space baru",
+    "newPlaceholder": "Space baru, tekan Enter",
+    "color": "Warna",
+    "moveUp": "Naikkan {{name}}",
+    "moveDown": "Turunkan {{name}}",
+    "archive": "Arsipkan {{name}}",
+    "archiveTip": "Arsipkan",
+    "archived_one": "{{count}} Space diarsipkan",
+    "archived_other": "{{count}} Space diarsipkan",
+    "restore": "Pulihkan {{name}}",
+    "restoreTip": "Pulihkan",
+    "colors": {
+      "sage": "Hijau sage",
+      "butter": "Kuning",
+      "lilac": "Ungu",
+      "peach": "Persik",
+      "sky": "Biru langit",
+      "rose": "Merah muda",
+      "teal": "Hijau tosca",
+      "stone": "Abu-abu"
+    }
   },
   "errors": {
     "unknown": "Terjadi kesalahan. Coba lagi.",
@@ -151,5 +176,18 @@
     "deleteTip": "Hapus",
     "deleted": "Dihapus “{{title}}”",
     "undo": "Urungkan"
+  },
+  "search": {
+    "open": "Cari",
+    "label": "Cari",
+    "placeholder": "Cari todo dan catatan",
+    "close": "Esc",
+    "count_one": "{{count}} hasil",
+    "count_other": "{{count}} hasil",
+    "empty": "Tidak ada yang ditemukan.",
+    "kind": {
+      "todo": "Todo",
+      "note": "Catatan"
+    }
   }
 }

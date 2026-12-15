@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { NotesSection } from '@/features/notes/NotesSection';
 import { useNotes } from '@/features/notes/useNotes';
 import { PanelTabs, type PanelTab } from '@/features/spaces/PanelTabs';
-import { SpacePill } from '@/features/spaces/SpacePill';
+import { SearchView } from '@/features/search/SearchView';
+import { SpaceMenu } from '@/features/spaces/SpaceMenu';
+import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
 import { formatTime, nextDueToday } from '@/features/todos/due';
 import { TodoSection } from '@/features/todos/TodoSection';
 import { useLocalNow } from '@/features/todos/useLocalNow';
 import { useWorkspace } from '@/features/todos/useWorkspace';
-import { tauriDataApi } from '@/lib/ipc/data';
+import { tauriDataApi, type SearchHit } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { CaptureCard } from './CaptureCard';
@@ -86,6 +88,21 @@ export function NotchPanel() {
   const now = useLocalNow();
   const notes = useNotes(tauriDataApi, workspace.activeSpace?.id ?? null);
   const [tab, setTab] = useState<PanelTab>('todos');
+  const [searching, setSearching] = useState(false);
+  useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
+
+  // Search starts empty each time the panel opens (state reset while rendering, not in an effect).
+  const isOpen = notch.visual === 'expanded';
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (!isOpen) setSearching(false);
+  }
+  const openHit = (hit: SearchHit) => {
+    workspace.selectSpace(hit.spaceId);
+    setTab(hit.kind === 'todo' ? 'todos' : 'notes');
+    setSearching(false);
+  };
 
   // Close the result card when the panel is closed, so it never shows up stale on the next open.
   const previousVisual = useRef(notch.visual);
@@ -230,11 +247,28 @@ export function NotchPanel() {
             <span />
             <Reveal show={expanded} from="right" className="justify-self-end">
               <div className="flex items-center gap-2">
-                <SpacePill
-                  space={workspace.activeSpace}
-                  onClick={workspace.cycleSpace}
+                <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
+                <button
+                  type="button"
                   tabIndex={expanded ? 0 : -1}
-                />
+                  aria-label={t('search.open')}
+                  title={t('search.open')}
+                  onClick={() => setSearching(true)}
+                  className="grid h-7 w-7 place-items-center rounded-md border border-white/15 text-white/70 transition-colors hover:text-white"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
+                  </svg>
+                </button>
                 <button
                   type="button"
                   tabIndex={expanded ? 0 : -1}
@@ -263,6 +297,13 @@ export function NotchPanel() {
           <div className="bg-paper flex min-h-0 flex-1 flex-col px-5 pt-4 pb-4">
             {showCard ? (
               <CaptureCard capture={capture} />
+            ) : searching ? (
+              <SearchView
+                api={tauriDataApi}
+                spaces={workspace.spaces}
+                onOpen={openHit}
+                onClose={() => setSearching(false)}
+              />
             ) : (
               <>
                 {tab === 'notes' ? (

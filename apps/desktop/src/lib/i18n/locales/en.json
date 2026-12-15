@@ -89,7 +89,32 @@
     "undo": "Undo"
   },
   "spaces": {
-    "switch": "Space: {{name}}. Switch to the next one"
+    "title": "Spaces",
+    "menu": "Space: {{name}}. Open the Space menu",
+    "edit": "Edit {{name}}",
+    "editTip": "Edit",
+    "rename": "Rename",
+    "new": "New Space",
+    "newPlaceholder": "New Space, press Enter",
+    "color": "Color",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "archive": "Archive {{name}}",
+    "archiveTip": "Archive",
+    "archived_one": "{{count}} archived Space",
+    "archived_other": "{{count}} archived Spaces",
+    "restore": "Restore {{name}}",
+    "restoreTip": "Restore",
+    "colors": {
+      "sage": "Sage",
+      "butter": "Butter",
+      "lilac": "Lilac",
+      "peach": "Peach",
+      "sky": "Sky",
+      "rose": "Rose",
+      "teal": "Teal",
+      "stone": "Stone"
+    }
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
@@ -151,5 +176,18 @@
     "deleteTip": "Delete",
     "deleted": "Deleted “{{title}}”",
     "undo": "Undo"
+  },
+  "search": {
+    "open": "Search",
+    "label": "Search",
+    "placeholder": "Search todos and notes",
+    "close": "Esc",
+    "count_one": "{{count}} result",
+    "count_other": "{{count}} results",
+    "empty": "Nothing found.",
+    "kind": {
+      "todo": "Todo",
+      "note": "Note"
+    }
   }
 }

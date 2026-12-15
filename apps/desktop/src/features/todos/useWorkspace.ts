@@ -8,7 +8,9 @@ import { visibleTodos } from './due';
 export const UNDO_MS = 6000;
 
 export interface Workspace {
+  /** The Spaces in use, in order. */
   spaces: Space[];
+  archivedSpaces: Space[];
   activeSpace: Space | null;
   todos: Todo[];
   counts: TodoCounts | null;
@@ -17,8 +19,6 @@ export interface Workspace {
   /** The todo that was just deleted and can still be brought back. */
   lastDeleted: Todo | null;
   selectSpace: (id: string) => void;
-  /** Switches to the next Space (a menu comes with Phase 3). */
-  cycleSpace: () => void;
   quickAdd: (text: string) => Promise<boolean>;
   setDone: (todo: Todo, done: boolean) => void;
   remove: (todo: Todo) => void;
@@ -31,7 +31,7 @@ export interface Workspace {
  * actions on them. Reloads whenever anything changes, in this window or another.
  */
 export function useWorkspace(api: DataApi): Workspace {
-  const [spaces, setSpaces] = useState<Space[]>([]);
+  const [allSpaces, setAllSpaces] = useState<Space[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [todos, setTodos] = useState<Todo[]>([]);
   const [counts, setCounts] = useState<TodoCounts | null>(null);
@@ -47,7 +47,8 @@ export function useWorkspace(api: DataApi): Workspace {
   const load = useCallback(async () => {
     const mine = ++request.current;
     try {
-      const nextSpaces = await api.spacesList(false);
+      const everySpace = await api.spacesList(true);
+      const nextSpaces = everySpace.filter((space) => !space.archived);
       const active =
         nextSpaces.find((space) => space.id === activeIdRef.current) ?? nextSpaces[0] ?? null;
       const [nextTodos, nextCounts] = active
@@ -58,7 +59,7 @@ export function useWorkspace(api: DataApi): Workspace {
         : [[], null];
       if (mine !== request.current) return; // a newer load is on its way
       activeIdRef.current = active?.id ?? null;
-      setSpaces(nextSpaces);
+      setAllSpaces(everySpace);
       setActiveId(active?.id ?? null);
       setTodos(nextTodos);
       setCounts(nextCounts);
@@ -95,12 +96,6 @@ export function useWorkspace(api: DataApi): Workspace {
     },
     [load],
   );
-
-  const cycleSpace = useCallback(() => {
-    const index = spaces.findIndex((space) => space.id === activeIdRef.current);
-    const next = spaces[(index + 1) % Math.max(spaces.length, 1)];
-    if (next && next.id !== activeIdRef.current) selectSpace(next.id);
-  }, [spaces, selectSpace]);
 
   const quickAdd = useCallback(
     async (text: string) => {
@@ -162,9 +157,12 @@ export function useWorkspace(api: DataApi): Workspace {
 
   const dismissError = useCallback(() => setError(null), []);
 
+  const spaces = allSpaces.filter((space) => !space.archived);
+  const archivedSpaces = allSpaces.filter((space) => space.archived);
   const activeSpace = spaces.find((space) => space.id === activeId) ?? null;
   return {
     spaces,
+    archivedSpaces,
     activeSpace,
     todos: visibleTodos(todos, nowMs),
     counts,
@@ -172,7 +170,6 @@ export function useWorkspace(api: DataApi): Workspace {
     error,
     lastDeleted,
     selectSpace,
-    cycleSpace,
     quickAdd,
     setDone,
     remove,

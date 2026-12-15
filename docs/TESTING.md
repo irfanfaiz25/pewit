@@ -102,3 +102,10 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 
 - [ ] Notes tab: add a note with Enter; click it, edit title and body, Cmd+Enter saves, Esc cancels.
 - [ ] Pin shows the pin filled; delete shows Undo; a note added in one panel shows in the other.
+
+## Spaces and search checklist
+
+- [ ] Click the Space pill: the menu lists Spaces with Cmd+1..9 hints; Esc closes only the menu.
+- [ ] Create a Space (Enter), rename it, change its color, move it up and down, archive it, restore it.
+- [ ] The last Space cannot be archived (a message explains).
+- [ ] Search icon: type a word from a todo and a note; each result opens the right Space and tab; Esc closes.
