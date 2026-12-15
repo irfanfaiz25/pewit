@@ -40,6 +40,8 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
       development: false,
       dataDir: '/data',
       docsDir: '/docs',
+      logsDir: '/data/logs',
+      crashReports: 0,
     });
   }
   return Promise.resolve(null);

@@ -397,7 +397,11 @@
       "dataDir": "Data folder",
       "docsDir": "Docs folder",
       "failed": "Pewit could not read its details.",
-      "privacy": "Pewit works on this Mac only: no account, no tracking, and no network calls."
+      "privacy": "Pewit works on this Mac only: no account, no tracking, and no network calls.",
+      "logs": "Crash reports",
+      "reports_zero": "None. Pewit writes one here if it ever crashes; it never sends it anywhere.",
+      "reports_one": "{{count}} report. It stays on this Mac; send it only if you choose to.",
+      "reports_other": "{{count}} reports. They stay on this Mac; send one only if you choose to."
     }
   },
   "docs": {

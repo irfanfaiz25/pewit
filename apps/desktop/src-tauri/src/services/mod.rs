@@ -10,6 +10,8 @@ mod docs;
 mod docs_sync;
 #[cfg(test)]
 mod journeys;
+#[cfg(test)]
+mod killtest;
 mod notes;
 mod promote;
 mod reminders;

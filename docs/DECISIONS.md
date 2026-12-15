@@ -448,6 +448,36 @@ change it often.
 - What a journey cannot see (the window, the dialogs, the notch, notifications, VoiceOver, sleep and wake) is covered by
   the manual checklists, which Phase 8 signs off one by one.
 
+## D-043: Crash reports stay on the Mac; force quit is tested by killing; supply chain is checked weekly (2026-12-16, accepted)
+
+- **Crash reports:** a panic hook writes `logs/crash-<time>.log` in the data folder (time, version, thread, message,
+  place, backtrace; the newest 10 are kept) and then lets the normal hook run. Nothing is sent anywhere (SECURITY.md,
+  promise 2). About shows how many there are and where, so the author can look at one or attach it to a bug by choice.
+  The release build aborts on a panic; the hook runs before the abort.
+- **Force quit:** `services/killtest.rs` starts the test binary as a writer that keeps saving a big doc and adding todos,
+  kills it with SIGKILL at 16 different moments, then opens the data as Pewit does at start: the database passes
+  `integrity_check`, every saved todo is there, and the doc is a complete version that is not older than the last save the
+  writer reported. Checked against a deliberate bug (a non-atomic write): the test fails on it.
+- **Supply chain:** a weekly (and on-demand, and on-dependency-change) workflow runs `cargo deny` (RustSec advisories,
+  yanked crates, licenses, sources; the macOS part of the tree) and `pnpm audit`, and checks the licenses of the shipped
+  JavaScript. Allowed licenses are the permissive ones plus MPL-2.0. Two advisories (quick-xml, through Tauri's `plist`,
+  which only reads Pewit's own plists) and the unmaintained `chrono` are ignored with their reasons in `deny.toml` and
+  tracked in KI-040. The vulnerable `time` was updated, which needed `rust-version` 1.88 (the toolchain in use is the
+  latest stable, so this costs nothing).
+- **Window permissions:** `core:default` is no longer given to any window; each has only the named permissions it uses
+  (listening to events; setting its title, closing itself, dragging, where it does so). The CSP lost `asset:` (nothing
+  uses the asset protocol and docs only show embedded images) and gained `form-action 'none'`. A test pins both.
+- **Not done, and why:** Pewit's own commands are callable by every window (Tauri's default). Limiting each window to its
+  own commands (an app manifest plus a permission per command) is a larger change that can only be proved on a real Mac,
+  and a mistake would silently break a window: it is KI-041, to be done with the author's hands-on test. Branch
+  protection and secret scanning change the GitHub repository's settings and wait for the author's yes (KI-019).
+
+## D-044: Move from `chrono` to `jiff` after step 8.5 and before the beta; no branch protection for now (2026-12-16, accepted)
+
+- **`jiff` instead of `chrono`.** `chrono` is unmaintained (RUSTSEC-2026-0543, no vulnerability). The replacement is `jiff`: it is maintained, and it models what Pewit does (a wall-clock date and time turned into an instant, with a time that is skipped or happens twice at a daylight saving change, D-033) instead of leaving that to `domain/zone.rs`. `time` was set aside: it is already in the tree, but it is careful about reading the local time zone from several threads on macOS, which the reminder scheduler does.
+- **When:** after step 8.5, so the date code has stopped moving and the DST, date-parser, journey and force-quit tests are all there to prove nothing changed; before the beta, so the two weeks of daily use test the final code. One PR of its own, no features mixed in, and adding the `jiff` crate needs the author's yes at that time. Sooner only if the weekly audit finds a real vulnerability in `chrono`.
+- **No branch protection on `main` for now.** Everything already goes through a pull request with green CI, only the author and the agent push, and the repository is private (where protection may need a paid plan). It is turned on (PR required, CI required) when another person contributes or the repository becomes public (KI-019). Secret scanning is also left as it is; signing keys and certificates live only in CI secrets (SECURITY.md, release checklist).
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

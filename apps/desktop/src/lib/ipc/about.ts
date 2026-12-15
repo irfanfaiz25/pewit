@@ -7,6 +7,9 @@ export interface About {
   development: boolean;
   dataDir: string;
   docsDir: string;
+  /** Where crash reports are written, and how many there are. They stay on this Mac. */
+  logsDir: string;
+  crashReports: number;
 }
 
 export interface AboutApi {

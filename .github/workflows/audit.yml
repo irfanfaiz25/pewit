@@ -1,0 +1,67 @@
+# Known vulnerabilities, yanked or unmaintained crates, and licenses (SECURITY.md, "Supply chain").
+# It runs on Linux (1x cost) and not on every push: weekly, by hand, and on a pull request that
+# changes a dependency or this check. A failure on the weekly run means something new was found
+# in dependencies that did not change.
+name: Audit
+
+on:
+  schedule:
+    - cron: '17 5 * * 1' # Mondays, 05:17 UTC
+  pull_request:
+    paths:
+      - '**/Cargo.toml'
+      - '**/Cargo.lock'
+      - '**/deny.toml'
+      - '**/package.json'
+      - pnpm-lock.yaml
+      - apps/desktop/scripts/check-licenses.mjs
+      - .github/workflows/audit.yml
+  workflow_dispatch:
+
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    name: Rust (advisories, licenses, sources)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # cargo-deny looks at the macOS part of the dependency tree (see deny.toml), so no macOS runner.
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked
+
+      - name: cargo deny check
+        run: cargo deny --manifest-path apps/desktop/src-tauri/Cargo.toml check
+
+  web:
+    name: JavaScript (audit, licenses)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Everything, development tools included: a compromised build tool is also a risk.
+      - name: pnpm audit
+        run: pnpm audit --audit-level=low
+
+      - name: Licenses of the shipped JavaScript
+        run: node apps/desktop/scripts/check-licenses.mjs

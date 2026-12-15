@@ -186,10 +186,12 @@ for drift.
 
 **Step 8.2: Crash safety and security (P0).**
 
-- [ ] Panic hook that writes a local log (no upload), a log folder in the data folder, kept small; shown in About.
-- [ ] Force-quit test: kill the process during writes (docs, database) and check that the next start loses nothing.
-- [ ] `cargo audit`, `pnpm audit` and a license check in CI, as a scheduled and a manual workflow so PRs stay cheap (KI-018, KI-023).
-- [ ] Review of capabilities and CSP against `SECURITY.md`; secret scanning; branch protection on `main` (KI-019).
+- [x] Panic hook that writes a local log (no upload), a log folder in the data folder, kept small; shown in About (D-043).
+- [x] Force-quit test: kill the process during writes (docs, database) and check that the next start loses nothing (D-043).
+- [x] `cargo deny` (advisories, licenses, sources), `pnpm audit` and a license check of the shipped JavaScript in CI, as a weekly and manual workflow that also runs on dependency changes (KI-018, D-043).
+- [x] Review of capabilities and CSP against `SECURITY.md`, with a test that guards them (D-043).
+- [x] Secret scanning and branch protection on `main` (KI-019): decided to leave them off for now (D-044).
+- [ ] Per-window permissions for Pewit's own commands (KI-041): needs a run on a real Mac to prove no window loses a command.
 
 **Step 8.3: Performance against the budget (P1).**
 
@@ -208,6 +210,8 @@ for drift.
 - [ ] Full-screen apps, other Desktops, external display, menu bar items beside the notch (KI-003); Paper in the notch
       (KI-012); display changes (KI-008).
 - [ ] Sign off every manual checklist in `TESTING.md`; fix or log (in `KNOWN_ISSUES.md`) what fails.
+
+- [ ] Migrate from `chrono` to `jiff` in a PR of its own, after 8.5 and before the beta (D-044, KI-040).
 
 **Exit:** all checklists green; zero known P0/P1 bugs.
 

@@ -252,12 +252,12 @@ impl Services {
         self.write(|tx, moment, _| {
             let deleted =
                 store::get_deleted(tx, id)?.ok_or_else(|| AppError::not_found(Entity::Reminder))?;
-            if let Some(target) = &deleted.target {
-                if store::open_for_target(tx, target, Some(id))?.is_some() {
-                    return Err(AppError::Conflict {
-                        entity: Entity::Reminder,
-                    });
-                }
+            if let Some(target) = &deleted.target
+                && store::open_for_target(tx, target, Some(id))?.is_some()
+            {
+                return Err(AppError::Conflict {
+                    entity: Entity::Reminder,
+                });
             }
             store::set_deleted(tx, id, None, moment.now_ms)?;
             shown(self.clock.zone(), &existing(tx, id)?)
