@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Todos can be edited in place (title, notes, due date and time), reordered with Alt+Up and Alt+Down or by
+  dragging, and shown as Open, Today, Upcoming or Done.
 - Menu bar icon with a menu (show or hide the panel, open the Pewit window, quit), a configurable
   global shortcut (default Control+Option+Space) and a launch-at-login switch in the Pewit window.
   Preferences now live in the local database; the old preferences file is imported once.

@@ -96,6 +96,17 @@ preferences file; Vitest covers the settings section and the shortcut recorder. 
 - [ ] Launch at login: in development it is shown as unavailable; in a release build the switch adds and removes the login item.
 - [ ] With an old `preferences.json` in the data folder, the sticky position and mode are kept and the file becomes `preferences.json.migrated`.
 
+## Todos: views, edit and reorder checklist
+
+Automated: Vitest covers the views, the editor, the reorder helpers and the keyboard move. By hand:
+
+- [ ] Open, Today, Upcoming and Done show the right todos; the Today and Done numbers match.
+- [ ] Click a title: edit title, notes, date and time; Enter saves, Esc cancels; clearing the date also clears the time.
+- [ ] Alt+Up and Alt+Down move a todo and keep the focus on it; VoiceOver says the new position.
+- [ ] Dragging a todo onto another moves it (check in both the notch and the sticky panel).
+- [ ] A change in one panel shows in the other; the order survives a restart.
+- [ ] Todos cannot be reordered in Today, Upcoming and Done, nor can done todos.
+
 ## Data core and todos checklist
 
 Automated: `cargo test` covers the domain (dates EN and ID, ordering, validation), every repository

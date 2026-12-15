@@ -106,7 +106,8 @@
       "save": "Save",
       "open": "Edit {{title}}",
       "openTip": "Edit"
-    }
+    },
+    "moved": "Moved {{title}} to {{position}} of {{total}}"
   },
   "spaces": {
     "title": "Spaces",

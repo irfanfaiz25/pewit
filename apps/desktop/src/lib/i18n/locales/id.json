@@ -106,7 +106,8 @@
       "save": "Simpan",
       "open": "Ubah {{title}}",
       "openTip": "Ubah"
-    }
+    },
+    "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}"
   },
   "spaces": {
     "title": "Space",

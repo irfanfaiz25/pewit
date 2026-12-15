@@ -3,6 +3,7 @@ import type { DataApi, Space, Todo, TodoCounts, UiError } from '@/lib/ipc/data';
 import { toUiError } from '@/lib/ipc/data';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { visibleTodos } from './due';
+import { reordered } from './reorder';
 import type { TodoFields } from './TodoEditor';
 
 /** The lists a Space's todos can be seen as. `open` also keeps what was completed in the last day. */
@@ -30,6 +31,8 @@ export interface Workspace {
   setDone: (todo: Todo, done: boolean) => void;
   /** Saves the edited fields of a todo; resolves true when it was saved. */
   update: (todo: Todo, fields: TodoFields) => Promise<boolean>;
+  /** Puts a todo right after another one (`null` = first); only the Open view can be reordered. */
+  move: (todo: Todo, after: string | null) => void;
   remove: (todo: Todo) => void;
   undoDelete: () => void;
   dismissError: () => void;
@@ -192,6 +195,18 @@ export function useWorkspace(api: DataApi): Workspace {
     [api],
   );
 
+  const move = useCallback(
+    (todo: Todo, after: string | null) => {
+      // Optimistic: the row moves at once; a failure reloads the truth.
+      setTodos((current) => reordered(current, todo.id, after));
+      api.todosMove(todo.id, after ?? undefined).catch((failure: unknown) => {
+        setError(toUiError(failure));
+        void load();
+      });
+    },
+    [api, load],
+  );
+
   const remove = useCallback(
     (todo: Todo) => {
       setTodos((current) => current.filter((item) => item.id !== todo.id));
@@ -238,6 +253,7 @@ export function useWorkspace(api: DataApi): Workspace {
     quickAdd,
     setDone,
     update,
+    move,
     remove,
     undoDelete,
     dismissError,

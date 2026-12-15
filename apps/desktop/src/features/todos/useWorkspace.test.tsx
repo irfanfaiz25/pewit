@@ -181,6 +181,22 @@ describe('useWorkspace', () => {
     expect(result.current.error).toEqual({ code: 'invalid', field: 'title', reason: 'too_long' });
   });
 
+  it('moves a todo at once and tells the backend where it goes', async () => {
+    const second = { ...todo('second', 'a'), position: 2 };
+    const { api } = fakeApi({
+      todosList: vi.fn(() => Promise.resolve([todo('first', 'a'), second])),
+      todosMove: vi.fn(() => Promise.resolve(second)),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const last = result.current.todos[1];
+    if (!last) throw new Error('expected a todo');
+
+    act(() => result.current.move(last, null));
+    expect(result.current.todos.map((item) => item.id)).toEqual(['second', 'first']);
+    expect(api.todosMove).toHaveBeenCalledWith('second', undefined);
+  });
+
   it('asks the backend for the Today and Upcoming views and leaves done todos out', async () => {
     const { api } = fakeApi();
     const { result } = renderHook(() => useWorkspace(api));

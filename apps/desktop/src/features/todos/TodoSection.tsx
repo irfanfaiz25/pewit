@@ -1,9 +1,11 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DataApi } from '@/lib/ipc/data';
 import type { LocalNow } from './due';
 import { QuickAdd } from './QuickAdd';
-import { TodoRow } from './TodoRow';
+import type { Todo } from '@/lib/ipc/data';
+import { moveAfter } from './reorder';
+import { TodoRow, type RowReorder } from './TodoRow';
 import { TodoViews } from './TodoViews';
 import type { Workspace } from './useWorkspace';
 
@@ -24,6 +26,48 @@ const plain = (_index: number, node: ReactNode) => node;
 export function TodoSection({ workspace, api, now, reveal = plain }: TodoSectionProps) {
   const { t } = useTranslation();
   const { todos, counts, lastDeleted } = workspace;
+  const list = useRef<HTMLUListElement>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  // Said to screen readers after a move, since the row itself keeps its label.
+  const [moved, setMoved] = useState('');
+
+  // Only the Open list has the user's own order; the other views are sorted by date.
+  const canReorder = workspace.view === 'open';
+
+  const moveTo = useCallback(
+    (todo: Todo, toIndex: number) => {
+      const after = moveAfter(todos, todo.id, toIndex);
+      if (after === undefined) return false;
+      workspace.move(todo, after);
+      setMoved(t('todos.moved', { title: todo.title, position: toIndex + 1, total: todos.length }));
+      return true;
+    },
+    [todos, workspace, t],
+  );
+
+  const reorderFor = (todo: Todo, index: number): RowReorder | undefined => {
+    if (!canReorder || todo.doneAt !== null) return undefined;
+    return {
+      dragging: draggingId === todo.id,
+      onKeyMove: (direction) => {
+        if (!moveTo(todo, index + direction)) return;
+        // The row is re-inserted by the move, which can drop its focus.
+        requestAnimationFrame(() =>
+          list.current?.querySelector<HTMLElement>(`[data-todo-title="${todo.id}"]`)?.focus(),
+        );
+      },
+      onDragStart: () => setDraggingId(todo.id),
+      onDragOver: (event) => {
+        if (draggingId !== null) event.preventDefault();
+      },
+      onDrop: () => {
+        const dragged = todos.find((item) => item.id === draggingId);
+        setDraggingId(null);
+        if (dragged && dragged.id !== todo.id) moveTo(dragged, index);
+      },
+      onDragEnd: () => setDraggingId(null),
+    };
+  };
 
   return (
     <>
@@ -41,7 +85,7 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
         <TodoViews view={workspace.view} counts={counts} onChange={workspace.selectView} />
       </div>
 
-      <ul className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto">
+      <ul ref={list} className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto">
         {todos.length === 0 && !workspace.loading ? (
           <li className="text-ink-2 px-1 py-3 text-[14px]">{t(`todos.empty.${workspace.view}`)}</li>
         ) : (
@@ -55,12 +99,17 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
                   onToggle={(done) => workspace.setDone(todo, done)}
                   onDelete={() => workspace.remove(todo)}
                   onSave={(fields) => workspace.update(todo, fields)}
+                  reorder={reorderFor(todo, index)}
                 />,
               )}
             </Fragment>
           ))
         )}
       </ul>
+
+      <div role="status" aria-live="polite" className="sr-only">
+        {moved}
+      </div>
 
       {lastDeleted && (
         <div

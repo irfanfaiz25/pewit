@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Todos: views, edit and reorder (branch `feat/todos-edit-reorder-views`)
+
+- Done: views Open, Today, Upcoming and Done (the backend answers Today and Upcoming); inline editor
+  (title, notes, date, time, clear due); reorder with Alt+Up and Alt+Down plus drag, with an
+  aria-live announcement; only the Open list can be reordered. No backend change: the commands
+  `todos_update`, `todos_move` and the views already existed and were tested. 131 UI tests.
+- Not verified by hand: drag and drop inside the real Tauri WebView (tested only in jsdom).
+- Branched from `feat/spaces-notes` because PR #9 was still open.
+- Next: design-system primitives, then the keyboard map and VoiceOver pass.
+
 ## 2026-12-15: Phase 3 step 3, settings, shortcut, menu bar icon, launch at login (same PR #9)
 
 - Done: preferences moved to SQLite (the old `preferences.json` is imported once, then renamed to
