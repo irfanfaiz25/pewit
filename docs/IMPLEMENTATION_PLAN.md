@@ -207,9 +207,9 @@ for drift.
 
 **Step 8.5: Native checks and sign-off (P1, the author).**
 
-- [ ] Full-screen apps, other Desktops, external display, menu bar items beside the notch (KI-003); Paper in the notch
-      (KI-012); display changes (KI-008).
-- [ ] Sign off every manual checklist in `TESTING.md`; fix or log (in `KNOWN_ISSUES.md`) what fails.
+- [x] Full-screen apps, other Desktops, external display, menu bar items beside the notch (KI-003); Paper in the notch
+      (KI-012); display changes (KI-008). Checked by the author, 2026-12-15.
+- [x] Sign off every manual checklist in `TESTING.md`; fix or log (in `KNOWN_ISSUES.md`) what fails. Signed off by the author, 2026-12-15, nothing failed.
 
 - [ ] Migrate from `chrono` to `jiff` in a PR of its own, after 8.5 and before the beta (D-044, KI-040).
 

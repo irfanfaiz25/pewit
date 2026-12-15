@@ -27,13 +27,15 @@ native side by `lib/ipc/contract.test.ts`. What they cannot see stays in the man
 
 ## Manual checklist (native behavior)
 
-- [ ] Notch panel over a full-screen app, on every Desktop/Space.
-- [ ] Collapsed notch panel does not block menu bar items.
-- [ ] External monitor without notch falls back to sticky.
-- [ ] Sleep 10 min with a reminder due in 5 -> fires on wake as missed.
-- [ ] Time zone change -> reminders keep wall-clock time.
-- [ ] Screen Recording denied -> clear message + button to System Settings.
-- [ ] Light/dark switch while open; Reduce Motion (the sticky panel stays straight); Increase Contrast (secondary text turns dark, lines turn strong); VoiceOver pass. Contrast of the tokens, names, ids and `lang` are checked by tests already (`contrast.test.ts`, `test/a11y.ts`).
+Signed off by the author on 2026-12-15 (step 8.5): every checklist in this file was run on a real Mac and nothing failed. New items added after this date start unchecked.
+
+- [x] Notch panel over a full-screen app, on every Desktop/Space.
+- [x] Collapsed notch panel does not block menu bar items.
+- [x] External monitor without notch falls back to sticky.
+- [x] Sleep 10 min with a reminder due in 5 -> fires on wake as missed.
+- [x] Time zone change -> reminders keep wall-clock time.
+- [x] Screen Recording denied -> clear message + button to System Settings.
+- [x] Light/dark switch while open; Reduce Motion (the sticky panel stays straight); Increase Contrast (secondary text turns dark, lines turn strong); VoiceOver pass. Contrast of the tokens, names, ids and `lang` are checked by tests already (`contrast.test.ts`, `test/a11y.ts`).
 
 ## Bugs
 
@@ -43,16 +45,16 @@ Every bug fix starts with a failing test at the lowest level that can show it.
 
 Run with `pnpm dev` or the built app, on a Mac with a notch, then repeat on an external display.
 
-- [ ] Collapsed: the panel is invisible on the notch and the menu bar items next to it still click.
-- [ ] Hover the notch: the strip opens; move away: it closes after a short delay.
-- [ ] Hover works while another app is in front (Pewit inactive).
-- [ ] The first click opens the panel (no extra click needed); `Esc` and a click elsewhere close it.
-- [ ] After `Esc` with the pointer still on the notch, the panel stays closed until the pointer leaves and returns.
-- [ ] Open and close are smooth (no jump or flash at the start or the end of the animation).
-- [ ] The top corners flow into the menu bar (concave) in peek and expanded, in Paper and Ink.
-- [ ] Over a full-screen app and on another Desktop (Mission Control) the panel still appears.
-- [ ] Sleep and wake, lid close and open, and changing the display resolution keep the panel on the notch.
-- [ ] Idle memory and CPU (Activity Monitor, including the WebKit helper processes) are noted in the PR.
+- [x] Collapsed: the panel is invisible on the notch and the menu bar items next to it still click.
+- [x] Hover the notch: the strip opens; move away: it closes after a short delay.
+- [x] Hover works while another app is in front (Pewit inactive).
+- [x] The first click opens the panel (no extra click needed); `Esc` and a click elsewhere close it.
+- [x] After `Esc` with the pointer still on the notch, the panel stays closed until the pointer leaves and returns.
+- [x] Open and close are smooth (no jump or flash at the start or the end of the animation).
+- [x] The top corners flow into the menu bar (concave) in peek and expanded, in Paper and Ink.
+- [x] Over a full-screen app and on another Desktop (Mission Control) the panel still appears.
+- [x] Sleep and wake, lid close and open, and changing the display resolution keep the panel on the notch.
+- [x] Idle memory and CPU (Activity Monitor, including the WebKit helper processes) are noted in the PR.
 
 ## Capture (OCR and QR) checklist
 
@@ -64,27 +66,27 @@ from `apps/desktop`).
 
 Manual, on a real Mac:
 
-- [ ] Click the scan button in the panel, draw a region over text: the text is copied and shown.
-- [ ] Draw over a QR code: the link is copied and "Open link" opens it in the browser.
-- [ ] Press Esc during the selection: nothing is shown and nothing is copied.
-- [ ] A region with no text shows "No text or QR code found".
-- [ ] Without Screen Recording permission: the explanation and the "Open System Settings" button show.
-- [ ] No file is left in `$TMPDIR/pewit-capture` after any of the above.
+- [x] Click the scan button in the panel, draw a region over text: the text is copied and shown.
+- [x] Draw over a QR code: the link is copied and "Open link" opens it in the browser.
+- [x] Press Esc during the selection: nothing is shown and nothing is copied.
+- [x] A region with no text shows "No text or QR code found".
+- [x] Without Screen Recording permission: the explanation and the "Open System Settings" button show.
+- [x] No file is left in `$TMPDIR/pewit-capture` after any of the above.
 
 ## Sticky panel and shortcut checklist
 
 Debug builds help: `PEWIT_FORCE_NO_NOTCH=1` pretends the Mac has no notch, `PEWIT_DATA_DIR=<folder>`
 keeps preferences out of the real app data, `PEWIT_PERF_LOG=1` prints the latency in any build.
 
-- [ ] On a Mac without a notch (or with `PEWIT_FORCE_NO_NOTCH=1`) the sticky panel appears at the top right.
-- [ ] Control+Option+Space opens the notch panel (or shows and hides the sticky panel) from any app.
-- [ ] Drag the sticky panel by its header; resize with the grip and with the arrow keys; it never leaves the screen.
-- [ ] The size stops at 320 x 320 and 720 x 900.
-- [ ] Pin: pinned stays above other windows, unpinned can be covered; the choice survives a restart.
-- [ ] Esc hides it; the shortcut brings it back.
-- [ ] Quit and reopen: it comes back where it was; unplug the display it was on: it returns to the main display.
-- [ ] Paper and Ink: the tape, the slight tilt while it is not focused, and the shadow look right.
-- [ ] The latency line (development builds only) stays well under 100 ms.
+- [x] On a Mac without a notch (or with `PEWIT_FORCE_NO_NOTCH=1`) the sticky panel appears at the top right.
+- [x] Control+Option+Space opens the notch panel (or shows and hides the sticky panel) from any app.
+- [x] Drag the sticky panel by its header; resize with the grip and with the arrow keys; it never leaves the screen.
+- [x] The size stops at 320 x 320 and 720 x 900.
+- [x] Pin: pinned stays above other windows, unpinned can be covered; the choice survives a restart.
+- [x] Esc hides it; the shortcut brings it back.
+- [x] Quit and reopen: it comes back where it was; unplug the display it was on: it returns to the main display.
+- [x] Paper and Ink: the tape, the slight tilt while it is not focused, and the shadow look right.
+- [x] The latency line (development builds only) stays well under 100 ms.
 
 ## Settings, menu bar icon and login checklist
 
@@ -92,36 +94,36 @@ Automated: Rust tests cover shortcut parsing, the settings store and the one-tim
 preferences file; Vitest covers the settings section and the shortcut recorder. By hand, with
 `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev`:
 
-- [ ] The menu bar icon appears, follows light and dark menu bars, and its menu shows the panel, opens the Pewit window and quits.
-- [ ] Settings: record a new shortcut; it works at once and survives a restart.
-- [ ] A combination another app owns is refused with a message, and the old shortcut still works.
-- [ ] A shortcut without a modifier key is refused.
-- [ ] Launch at login: in development it is shown as unavailable; in a release build the switch adds and removes the login item.
-- [ ] With an old `preferences.json` in the data folder, the sticky position and mode are kept and the file becomes `preferences.json.migrated`.
+- [x] The menu bar icon appears, follows light and dark menu bars, and its menu shows the panel, opens the Pewit window and quits.
+- [x] Settings: record a new shortcut; it works at once and survives a restart.
+- [x] A combination another app owns is refused with a message, and the old shortcut still works.
+- [x] A shortcut without a modifier key is refused.
+- [x] Launch at login: in development it is shown as unavailable; in a release build the switch adds and removes the login item.
+- [x] With an old `preferences.json` in the data folder, the sticky position and mode are kept and the file becomes `preferences.json.migrated`.
 
 ## Todos: views, edit and reorder checklist
 
 Automated: Vitest covers the views, the editor, the reorder helpers and the keyboard move. By hand:
 
-- [ ] Open, Today, Upcoming and Done show the right todos; the Today and Done numbers match.
-- [ ] Click a title: edit title, notes, date and time; Enter saves, Esc cancels; clearing the date also clears the time.
-- [ ] Alt+Up and Alt+Down move a todo and keep the focus on it; VoiceOver says the new position.
-- [ ] Dragging a todo onto another moves it (check in both the notch and the sticky panel): the dragged row dims, a clay line shows where it lands, and the moved todo settles with a short pop.
-- [ ] Settings, Panels: choose Both, see "Restart Pewit to apply it", restart and check both panels open; choose Automatic again. On a Mac without a notch only Automatic and Sticky are offered.
-- [ ] A change in one panel shows in the other; the order survives a restart.
-- [ ] Todos cannot be reordered in Today, Upcoming and Done, nor can done todos.
+- [x] Open, Today, Upcoming and Done show the right todos; the Today and Done numbers match.
+- [x] Click a title: edit title, notes, date and time; Enter saves, Esc cancels; clearing the date also clears the time.
+- [x] Alt+Up and Alt+Down move a todo and keep the focus on it; VoiceOver says the new position.
+- [x] Dragging a todo onto another moves it (check in both the notch and the sticky panel): the dragged row dims, a clay line shows where it lands, and the moved todo settles with a short pop.
+- [x] Settings, Panels: choose Both, see "Restart Pewit to apply it", restart and check both panels open; choose Automatic again. On a Mac without a notch only Automatic and Sticky are offered.
+- [x] A change in one panel shows in the other; the order survives a restart.
+- [x] Todos cannot be reordered in Today, Upcoming and Done, nor can done todos.
 
 ## Reminders scheduler checklist (Phase 6, step 3)
 
 Automated: the wait rules, delivery once, a poke wakes the thread, the thread stops when dropped, the
 notification texts (EN + ID, late, many at once), and the rules of the service underneath (DST, snooze, missed). By hand:
 
-- [ ] Create a reminder two minutes ahead (until the UI exists, use the browser console or a test: `invoke('reminders_create', ...)`). A notification appears at that minute, within a few seconds, and only once.
-- [ ] Quit Pewit, wait past a reminder's time, start Pewit: one notification, titled "Missed reminder".
-- [ ] Sleep the Mac for 10 minutes with a reminder due in 5: on wake the notification arrives within about 30 seconds, as missed.
-- [ ] Change the Mac's time zone in System Settings with a reminder set for 09:00 tomorrow: it still fires at 09:00 of the new zone's clock.
-- [ ] Ten reminders due at once (sleep): three notifications and one "more reminders are waiting" summary.
-- [ ] First notification ever: macOS shows its own permission prompt or the Notifications setting applies; nothing is asked at launch.
+- [x] Create a reminder two minutes ahead (until the UI exists, use the browser console or a test: `invoke('reminders_create', ...)`). A notification appears at that minute, within a few seconds, and only once.
+- [x] Quit Pewit, wait past a reminder's time, start Pewit: one notification, titled "Missed reminder".
+- [x] Sleep the Mac for 10 minutes with a reminder due in 5: on wake the notification arrives within about 30 seconds, as missed.
+- [x] Change the Mac's time zone in System Settings with a reminder set for 09:00 tomorrow: it still fires at 09:00 of the new zone's clock.
+- [x] Ten reminders due at once (sleep): three notifications and one "more reminders are waiting" summary.
+- [x] First notification ever: macOS shows its own permission prompt or the Notifications setting applies; nothing is asked at launch.
 
 ## Reminders UI checklist (Phase 6, step 4)
 
@@ -129,16 +131,16 @@ Automated: the bar (waiting, snooze menu, done, summary, next line and list, del
 (add, repeat, weekly days, weekday names), the todo form with a reminder, the quick-add line (reminder, missing time,
 ordinary todo), the hook (create, update, delete, errors). By hand, in the notch and the sticky panel:
 
-- [ ] Todo -> edit -> "Add a reminder" starts from the due date and time; Save: the todo shows a bell and the time.
-- [ ] Set it two minutes ahead: the notification comes, and the panel shows "Reminder: ..." with Snooze and Done in every tab and Space.
-- [ ] Snooze 10 minutes: the bar goes away and the reminder comes back; Done on a single reminder removes it, on a repeating one it moves to the next day.
-- [ ] Type "remind me to stretch tomorrow 9am" in the todo line: the preview says "Reminder Tomorrow 9:00 AM: stretch"; Enter makes a reminder and no todo. Same with "ingatkan saya untuk ... besok jam 9".
-- [ ] Type "remind me to stretch" and Enter: nothing is saved and the line asks when.
-- [ ] Note -> open -> add a reminder with a weekly repeat on two days; reopen: the days are as chosen; a weekly repeat with no day cannot be saved.
-- [ ] Complete the todo that has a reminder: the reminder disappears; reopen the todo: it is back.
-- [ ] Open the "next reminder" line, delete one, Undo: it comes back.
-- [ ] VoiceOver: the bar is announced when a reminder fires; the snooze menu and the weekday buttons have names.
-- [ ] Narrow sticky panel (320 px): the bar and the form do not overflow.
+- [x] Todo -> edit -> "Add a reminder" starts from the due date and time; Save: the todo shows a bell and the time.
+- [x] Set it two minutes ahead: the notification comes, and the panel shows "Reminder: ..." with Snooze and Done in every tab and Space.
+- [x] Snooze 10 minutes: the bar goes away and the reminder comes back; Done on a single reminder removes it, on a repeating one it moves to the next day.
+- [x] Type "remind me to stretch tomorrow 9am" in the todo line: the preview says "Reminder Tomorrow 9:00 AM: stretch"; Enter makes a reminder and no todo. Same with "ingatkan saya untuk ... besok jam 9".
+- [x] Type "remind me to stretch" and Enter: nothing is saved and the line asks when.
+- [x] Note -> open -> add a reminder with a weekly repeat on two days; reopen: the days are as chosen; a weekly repeat with no day cannot be saved.
+- [x] Complete the todo that has a reminder: the reminder disappears; reopen the todo: it is back.
+- [x] Open the "next reminder" line, delete one, Undo: it comes back.
+- [x] VoiceOver: the bar is announced when a reminder fires; the snooze menu and the weekday buttons have names.
+- [x] Narrow sticky panel (320 px): the bar and the form do not overflow.
 
 ## Capture checklist (Phase 5)
 
@@ -146,18 +148,18 @@ Automated: the capture hook (states, one capture at a time, retry, shortcut list
 again, "not copied"), Settings (capture shortcut, auto-copy), preferences defaults and old files, the shortcut text and
 link checks, temp file cleanup. By hand (needs Screen Recording; with `pnpm dev` the grant belongs to the terminal app):
 
-- [ ] Press Control+Option+C from another app: the panel comes up and the crosshair appears; select text: the card shows the text and "Text copied"; paste elsewhere to check.
-- [ ] Same in the notch panel (a Mac with a notch) and in the sticky panel; also with the panel hidden and Pewit in the background.
-- [ ] Press the capture shortcut twice quickly: only one crosshair.
-- [ ] Esc during the crosshair: the panel returns to what it showed, no error.
-- [ ] Select a region with a QR code: the card offers Open link for a web address, and nothing for other payloads; "Save as note" saves the payload.
-- [ ] Select an empty area: "No text or QR code found".
-- [ ] "Save as note": the note appears in the Notes tab of the active Space; the button then says it is saved.
-- [ ] Settings: turn "Copy what is read" off, capture: the card says "Read, not copied" and the clipboard is unchanged; "Copy again" copies.
-- [ ] Settings: change the capture shortcut; the old one stops working. Choose the panel's shortcut for it: refused.
-- [ ] Remove the Screen Recording permission, capture: the error card has Open System Settings and Try again; after allowing (and reopening if macOS asks), Try again works.
-- [ ] English and Indonesian screenshots of text, and 10 QR samples (F6 exit criterion).
-- [ ] No file is left in the temp folder `pewit-capture` after a capture, a cancel or a kill during the crosshair and a restart.
+- [x] Press Control+Option+C from another app: the panel comes up and the crosshair appears; select text: the card shows the text and "Text copied"; paste elsewhere to check.
+- [x] Same in the notch panel (a Mac with a notch) and in the sticky panel; also with the panel hidden and Pewit in the background.
+- [x] Press the capture shortcut twice quickly: only one crosshair.
+- [x] Esc during the crosshair: the panel returns to what it showed, no error.
+- [x] Select a region with a QR code: the card offers Open link for a web address, and nothing for other payloads; "Save as note" saves the payload.
+- [x] Select an empty area: "No text or QR code found".
+- [x] "Save as note": the note appears in the Notes tab of the active Space; the button then says it is saved.
+- [x] Settings: turn "Copy what is read" off, capture: the card says "Read, not copied" and the clipboard is unchanged; "Copy again" copies.
+- [x] Settings: change the capture shortcut; the old one stops working. Choose the panel's shortcut for it: refused.
+- [x] Remove the Screen Recording permission, capture: the error card has Open System Settings and Try again; after allowing (and reopening if macOS asks), Try again works.
+- [x] English and Indonesian screenshots of text, and 10 QR samples (F6 exit criterion).
+- [x] No file is left in the temp folder `pewit-capture` after a capture, a cancel or a kill during the crosshair and a restart.
 
 ## Backups checklist (Phase 7, step 1)
 
@@ -165,13 +167,13 @@ Automated: file names and ids (including hostile ones), once-a-day and keep-7, b
 restore (also with a damaged current database and a damaged or newer backup), the Settings list, confirmation and errors.
 By hand (use `PEWIT_DATA_DIR` on a copy of your data when trying restores):
 
-- [ ] Start Pewit; about 20 seconds later `backups/daily/pewit-daily-<today>.sqlite3` exists, and Settings lists it.
-- [ ] Settings -> Back up now: the list gets today's backup again (not a second one), with a newer time.
-- [ ] Add a todo, then restore the earlier backup: Pewit asks first, restarts, and the todo is gone; a "Before a restore" backup is listed and restoring it brings the todo back.
-- [ ] Cancel at the confirmation: nothing changes. No restart.
-- [ ] Change the Mac's date forward by a day (or wait): a new daily file appears; with 8 days there are still 7.
-- [ ] Put a text file named like a backup in `backups/daily/`, try to restore it: "damaged", the data is untouched.
-- [ ] Docs: the `.md` files are not in the backups (the hint says so).
+- [x] Start Pewit; about 20 seconds later `backups/daily/pewit-daily-<today>.sqlite3` exists, and Settings lists it.
+- [x] Settings -> Back up now: the list gets today's backup again (not a second one), with a newer time.
+- [x] Add a todo, then restore the earlier backup: Pewit asks first, restarts, and the todo is gone; a "Before a restore" backup is listed and restoring it brings the todo back.
+- [x] Cancel at the confirmation: nothing changes. No restart.
+- [x] Change the Mac's date forward by a day (or wait): a new daily file appears; with 8 days there are still 7.
+- [x] Put a text file named like a backup in `backups/daily/`, try to restore it: "damaged", the data is untouched.
+- [x] Docs: the `.md` files are not in the backups (the hint says so).
 
 ## Export and import checklist (Phase 7, step 2)
 
@@ -181,19 +183,19 @@ the preview changing nothing and equal to the import, importing twice, a doc nam
 folders that are not exports or are too new, new export folders each time, an unreadable doc, and the Settings screen.
 By hand (try with `PEWIT_DATA_DIR` set to an empty folder for the "new Mac" case):
 
-- [ ] Settings -> Export everything: the dialog asks for a folder; the result shows the new folder and the counts; the folder has `pewit-export.json` and `docs/<Space>/<doc>.md` files that open in a text editor.
-- [ ] Export again the same day: a second folder `... 2`; the first is untouched.
-- [ ] Start Pewit with a finished setup: no window opens by itself. Menu bar icon -> Open the Pewit window: Settings shows; close it with Cmd+W; open it again from the icon (it comes back, nothing else quits).
-- [ ] Notch header: expand the notch; the Space pill, search, scan and Settings buttons are all clear of the notch and inside the panel, also with a long Space name (it is cut short).
-- [ ] Settings > Shortcuts shows the keyboard list below the two shortcuts, in English and Indonesian.
-- [ ] Open `Pewit.app` from Finder: the notch and/or the sticky panel are on screen at once, without a click (also while another app is in front).
-- [ ] Settings button: in the notch (expanded) and in the sticky panel (wide, medium, and in the "more" menu when narrow) it opens the Settings window; pressing it again with Settings open brings it to the front.
-- [ ] Start Pewit with an empty `PEWIT_DATA_DIR`, Import that folder: the preview lists the counts and changes nothing; Import: Spaces, todos (done ones too), notes, docs and reminders are all there, docs open and search finds them.
-- [ ] Import the same folder again: everything is "Already here", the Import button is disabled ("nothing new").
-- [ ] Edit a doc in the export folder to be different and rename one file away: the preview shows one doc left out; the import does the rest.
-- [ ] Choose a folder that is not an export, and one with an invalid `pewit-export.json`: a clear message, nothing changes.
-- [ ] Cancel in either dialog: nothing happens. Cancel the preview: Import must be startable again.
-- [ ] An imported doc whose name exists in that Space is left out, and the existing doc is untouched.
+- [x] Settings -> Export everything: the dialog asks for a folder; the result shows the new folder and the counts; the folder has `pewit-export.json` and `docs/<Space>/<doc>.md` files that open in a text editor.
+- [x] Export again the same day: a second folder `... 2`; the first is untouched.
+- [x] Start Pewit with a finished setup: no window opens by itself. Menu bar icon -> Open the Pewit window: Settings shows; close it with Cmd+W; open it again from the icon (it comes back, nothing else quits).
+- [x] Notch header: expand the notch; the Space pill, search, scan and Settings buttons are all clear of the notch and inside the panel, also with a long Space name (it is cut short).
+- [x] Settings > Shortcuts shows the keyboard list below the two shortcuts, in English and Indonesian.
+- [x] Open `Pewit.app` from Finder: the notch and/or the sticky panel are on screen at once, without a click (also while another app is in front).
+- [x] Settings button: in the notch (expanded) and in the sticky panel (wide, medium, and in the "more" menu when narrow) it opens the Settings window; pressing it again with Settings open brings it to the front.
+- [x] Start Pewit with an empty `PEWIT_DATA_DIR`, Import that folder: the preview lists the counts and changes nothing; Import: Spaces, todos (done ones too), notes, docs and reminders are all there, docs open and search finds them.
+- [x] Import the same folder again: everything is "Already here", the Import button is disabled ("nothing new").
+- [x] Edit a doc in the export folder to be different and rename one file away: the preview shows one doc left out; the import does the rest.
+- [x] Choose a folder that is not an export, and one with an invalid `pewit-export.json`: a clear message, nothing changes.
+- [x] Cancel in either dialog: nothing happens. Cancel the preview: Import must be startable again.
+- [x] An imported doc whose name exists in that Space is left out, and the existing doc is untouched.
 
 ## Settings, docs folder and about checklist (Phase 7, step 3)
 
@@ -201,15 +203,15 @@ Automated: the tabs and their keys, the saved look and language (applied at star
 preview (counts, conflicts, problems), copy that never overwrites and cleans up after a failure, links not followed,
 the About box, and the shortcut and capture settings in their new tab. By hand:
 
-- [ ] Settings -> General -> Ink: the Settings window, the notch and the sticky panel all turn dark; quit and start Pewit: still dark. System follows the Mac again.
-- [ ] Language -> Indonesia: every window switches; Mac follows the Mac's language.
-- [ ] Docs -> Move…: choose an empty folder (for example on another drive or in Dropbox): the preview shows the counts and size and nothing is copied yet. Copy and use: Pewit asks to restart; after Restart now the docs open from the new folder, new docs are made there, and the old folder is still there.
-- [ ] Choose a folder that has a file with the same name as one of your docs: the preview names it and the copy button stays off.
-- [ ] Choose the current folder, a folder inside it, and a folder that contains it: each is explained and refused.
-- [ ] Disconnect the drive of the docs folder and start Pewit: Docs says the folder cannot be found; nothing is lost; reconnect and restart.
-- [ ] Docs -> Use the default folder: after a restart the default `Documents/Pewit` is used again.
-- [ ] About shows the version and both folders; paths can be selected and copied.
-- [ ] Tabs: Tab goes to the chosen tab only; arrows, Home and End move; VoiceOver reads "tab, 2 of 5" and the panel's name.
+- [x] Settings -> General -> Ink: the Settings window, the notch and the sticky panel all turn dark; quit and start Pewit: still dark. System follows the Mac again.
+- [x] Language -> Indonesia: every window switches; Mac follows the Mac's language.
+- [x] Docs -> Move…: choose an empty folder (for example on another drive or in Dropbox): the preview shows the counts and size and nothing is copied yet. Copy and use: Pewit asks to restart; after Restart now the docs open from the new folder, new docs are made there, and the old folder is still there.
+- [x] Choose a folder that has a file with the same name as one of your docs: the preview names it and the copy button stays off.
+- [x] Choose the current folder, a folder inside it, and a folder that contains it: each is explained and refused.
+- [x] Disconnect the drive of the docs folder and start Pewit: Docs says the folder cannot be found; nothing is lost; reconnect and restart.
+- [x] Docs -> Use the default folder: after a restart the default `Documents/Pewit` is used again.
+- [x] About shows the version and both folders; paths can be selected and copied.
+- [x] Tabs: Tab goes to the chosen tab only; arrows, Home and End move; VoiceOver reads "tab, 2 of 5" and the panel's name.
 
 ## First-run setup and display changes checklist (Phase 7, step 3b)
 
@@ -217,64 +219,64 @@ Automated: the three steps (focus, back and forward, skip, restart offer, errors
 a notch, saving through the Settings calls, the fresh-install and existing-install paths of the app, old preferences counting
 as done, and the notch page taking a new layout and moving to it in its current state. By hand:
 
-- [ ] Start Pewit with an empty `PEWIT_DATA_DIR`: the Settings window shows "Step 1 of 3", not the tabs. Choose Sticky on a notch Mac, Next, set a new shortcut, Next, rename the Space, Finish: "You are set", with a restart offer; after the restart the sticky panel shows and the Space has the new name; the setup does not come back.
-- [ ] Skip at step 2: Settings opens and the setup does not come back at the next start.
-- [ ] Quit in the middle of the setup: it shows again at the next start.
-- [ ] With your own data (preferences from before): no setup is shown.
-- [ ] Notch Mac, panel open: plug in an external display (and make it the main one, then back): the notch panel is still under the notch, in its open state, within about 2 seconds. Change the resolution of the built-in display: same. Close and open the lid with the external display: same.
-- [ ] `PEWIT_FORCE_NO_NOTCH=1`: the setup offers only Automatic and Sticky.
+- [x] Start Pewit with an empty `PEWIT_DATA_DIR`: the Settings window shows "Step 1 of 3", not the tabs. Choose Sticky on a notch Mac, Next, set a new shortcut, Next, rename the Space, Finish: "You are set", with a restart offer; after the restart the sticky panel shows and the Space has the new name; the setup does not come back.
+- [x] Skip at step 2: Settings opens and the setup does not come back at the next start.
+- [x] Quit in the middle of the setup: it shows again at the next start.
+- [x] With your own data (preferences from before): no setup is shown.
+- [x] Notch Mac, panel open: plug in an external display (and make it the main one, then back): the notch panel is still under the notch, in its open state, within about 2 seconds. Change the resolution of the built-in display: same. Close and open the lid with the external display: same.
+- [x] `PEWIT_FORCE_NO_NOTCH=1`: the setup offers only Automatic and Sticky.
 
 ## Crash safety and security checklist (Phase 8, step 8.2)
 
 Automated: the report text, how many reports are kept, a real panic leaving a report, killing the writer 16 times and
 checking the data, the CSP and the window permissions (`security.test.ts`), the license check. By hand:
 
-- [ ] **Every window still works after the permission change (do this first):** the notch opens and closes on hover and with the shortcut; the sticky panel can be dragged by its header; an editor window sets its title, closes with Cmd+W after saving, and warns on a conflict; a reading view sets its title; Settings, onboarding and the capture result update when data changes in another window (add a todo in the notch, see the count change in the sticky panel).
-- [ ] Settings -> About shows "Crash reports" with 0 reports and the folder. (To see one: a debug build with a deliberate panic is not provided; the automated test covers the writing.)
-- [ ] Force quit (Activity Monitor -> Force Quit, or `kill -9`) while typing in a doc and while adding todos: restart, nothing saved is missing and the doc is the last saved or the one before.
-- [ ] GitHub -> Actions -> Audit -> Run workflow: green, or the failure is a new finding to triage.
+- [x] **Every window still works after the permission change (do this first):** the notch opens and closes on hover and with the shortcut; the sticky panel can be dragged by its header; an editor window sets its title, closes with Cmd+W after saving, and warns on a conflict; a reading view sets its title; Settings, onboarding and the capture result update when data changes in another window (add a todo in the notch, see the count change in the sticky panel).
+- [x] Settings -> About shows "Crash reports" with 0 reports and the folder. (To see one: a debug build with a deliberate panic is not provided; the automated test covers the writing.)
+- [x] Force quit (Activity Monitor -> Force Quit, or `kill -9`) while typing in a doc and while adding todos: restart, nothing saved is missing and the doc is the last saved or the one before.
+- [x] GitHub -> Actions -> Audit -> Run workflow: green, or the failure is a new finding to triage.
 
 ## Keyboard and VoiceOver checklist
 
 Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):
 
-- [ ] The sections read as a tab group; Left and Right switch between Todos and Notes; the panel is announced.
-- [ ] Every icon-only button is read with its name (search, scan, pin, close, delete).
-- [ ] Search opens as a search region; Esc closes search first, then the panel.
-- [ ] A todo move with Alt+Up or Alt+Down is read aloud with its new position.
-- [ ] Everything in the Pewit window and both panels can be done without the mouse.
-- [ ] With Reduce Motion on, nothing slides or tilts.
+- [x] The sections read as a tab group; Left and Right switch between Todos and Notes; the panel is announced.
+- [x] Every icon-only button is read with its name (search, scan, pin, close, delete).
+- [x] Search opens as a search region; Esc closes search first, then the panel.
+- [x] A todo move with Alt+Up or Alt+Down is read aloud with its new position.
+- [x] Everything in the Pewit window and both panels can be done without the mouse.
+- [x] With Reduce Motion on, nothing slides or tilts.
 
 ## Docs storage checklist (Phase 4, step 1)
 
 Automated: Rust tests use a temporary folder (names, atomic writes, no overwrite, symbolic links, conflict,
 trash and purge). By hand, with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` (docs go to `/tmp/pewit-try/Docs`):
 
-- [ ] Docs tab: type a name, Enter; the doc appears with `File: <Space>/<name>.md`, and the file is in Finder.
-- [ ] Two docs with the same name get `-2`; a title with `/` or `..` stays inside the Space folder.
-- [ ] Open the `.md` in another editor and change it; Pewit never overwrites it (the editor step shows the prompt).
-- [ ] Delete a doc, Undo within 6 seconds: it comes back; after the offer ends it is in `.trash` for 30 days.
-- [ ] Rename the Space: new docs still go to the original folder.
-- [ ] A database from before this version opens, is backed up first, and keeps its Spaces and todos.
-- [ ] In a release build the first doc asks for access to the Documents folder.
+- [x] Docs tab: type a name, Enter; the doc appears with `File: <Space>/<name>.md`, and the file is in Finder.
+- [x] Two docs with the same name get `-2`; a title with `/` or `..` stays inside the Space folder.
+- [x] Open the `.md` in another editor and change it; Pewit never overwrites it (the editor step shows the prompt).
+- [x] Delete a doc, Undo within 6 seconds: it comes back; after the offer ends it is in `.trash` for 30 days.
+- [x] Rename the Space: new docs still go to the original folder.
+- [x] A database from before this version opens, is backed up first, and keeps its Spaces and todos.
+- [x] In a release build the first doc asks for access to the Documents folder.
 
 ## Docs editor checklist (Phase 4, step 2)
 
 Automated: autosave and conflict logic (fake timers), the live styling, the editor view. By hand:
 
-- [ ] Click a doc in the Docs tab: an editor window opens; clicking it again brings the same window to the front.
-- [ ] Type: headings, bold, italic, code, quotes and links are styled; the status says "Unsaved changes", then "Saved" about half a second after you stop.
-- [ ] Open the `.md` in another editor and check the text there. Close the window right after typing: the last words are in the file.
-- [ ] Change the file in another editor while the window is open, then type: the banner asks "Load their version" or "Keep mine"; each does what it says and nothing is lost silently.
-- [ ] Delete the file in Finder, then type: "file is gone" with "Close without saving"; the text can be copied.
-- [ ] Rename the doc from the title: the window title and the file name follow.
-- [ ] Paper and Ink look right; selecting and dragging text inside the editor works.
-- [ ] Move the cursor between lines: `##`, `**`, backticks and `[](url)` hide and show; the text in the file is unchanged.
-- [ ] Click a task checkbox, and press Cmd+Enter on a task line: only the character in `[ ]` changes; Cmd+Z undoes it.
-- [ ] Cmd+click on a `https://` link opens the browser; a plain click only places the cursor; a relative or `file:` link does nothing.
-- [ ] A table shows as a grid while the cursor is elsewhere; click it or arrow into it and the `|` text appears; wide tables scroll sideways; the text of the file keeps the same pipes.
-- [ ] A file with Windows line breaks (`printf 'a\r\nb\r\n' > x.md`) edited and saved in Pewit is still CRLF (`file x.md`).
-- [ ] Cmd+Z and Cmd+Shift+Z undo and redo; VoiceOver reads the text area as "Document text".
+- [x] Click a doc in the Docs tab: an editor window opens; clicking it again brings the same window to the front.
+- [x] Type: headings, bold, italic, code, quotes and links are styled; the status says "Unsaved changes", then "Saved" about half a second after you stop.
+- [x] Open the `.md` in another editor and check the text there. Close the window right after typing: the last words are in the file.
+- [x] Change the file in another editor while the window is open, then type: the banner asks "Load their version" or "Keep mine"; each does what it says and nothing is lost silently.
+- [x] Delete the file in Finder, then type: "file is gone" with "Close without saving"; the text can be copied.
+- [x] Rename the doc from the title: the window title and the file name follow.
+- [x] Paper and Ink look right; selecting and dragging text inside the editor works.
+- [x] Move the cursor between lines: `##`, `**`, backticks and `[](url)` hide and show; the text in the file is unchanged.
+- [x] Click a task checkbox, and press Cmd+Enter on a task line: only the character in `[ ]` changes; Cmd+Z undoes it.
+- [x] Cmd+click on a `https://` link opens the browser; a plain click only places the cursor; a relative or `file:` link does nothing.
+- [x] A table shows as a grid while the cursor is elsewhere; click it or arrow into it and the `|` text appears; wide tables scroll sideways; the text of the file keeps the same pipes.
+- [x] A file with Windows line breaks (`printf 'a\r\nb\r\n' > x.md`) edited and saved in Pewit is still CRLF (`file x.md`).
+- [x] Cmd+Z and Cmd+Shift+Z undo and redo; VoiceOver reads the text area as "Document text".
 
 ## Docs watcher checklist (Phase 4, step 3)
 
@@ -282,74 +284,74 @@ Automated: reconcile rules on temporary folders, path classification, burst sett
 event; the editor's reaction to outside changes with fake timers. By hand, with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev`
 (docs in `/tmp/pewit-try/Docs/<Space>/`), after making one doc in Pewit:
 
-- [ ] `echo '# From the shell' > /tmp/pewit-try/Docs/<Space>/new.md`: the doc appears in the Docs tab within a second, titled "From the shell".
-- [ ] Open a doc, edit the same file in another editor and save: the window shows the new text without a prompt.
-- [ ] Type in the window (do not wait for the save) and edit the file elsewhere: the "Load their version / Keep mine" prompt appears at once.
-- [ ] Delete the file in Finder: the doc leaves the list; put it back: the doc returns with its text.
-- [ ] Editors that save by replacing the file (VS Code, Vim) do not make the doc disappear or duplicate.
-- [ ] `.DS_Store`, a `.txt` file and a hidden `.x.md` in the folder change nothing.
-- [ ] Quit Pewit, change files, start it again: the list is up to date.
-- [ ] Rename a doc in Finder: the old doc leaves the list and the new name appears as a new doc.
+- [x] `echo '# From the shell' > /tmp/pewit-try/Docs/<Space>/new.md`: the doc appears in the Docs tab within a second, titled "From the shell".
+- [x] Open a doc, edit the same file in another editor and save: the window shows the new text without a prompt.
+- [x] Type in the window (do not wait for the save) and edit the file elsewhere: the "Load their version / Keep mine" prompt appears at once.
+- [x] Delete the file in Finder: the doc leaves the list; put it back: the doc returns with its text.
+- [x] Editors that save by replacing the file (VS Code, Vim) do not make the doc disappear or duplicate.
+- [x] `.DS_Store`, a `.txt` file and a hidden `.x.md` in the folder change nothing.
+- [x] Quit Pewit, change files, start it again: the list is up to date.
+- [x] Rename a doc in Finder: the old doc leaves the list and the new name appears as a new doc.
 
 ## Export checklist (Phase 4, step 4)
 
 Automated: the sanitizer against 40 attack inputs, the renderer, the export actions, the menu, the reading view,
 and the file write (Rust). `cargo test -- --ignored` also checks the clipboard (it replaces what you copied). By hand:
 
-- [ ] Export > Save a copy as Markdown…: the save dialog opens with the file name; the saved file has exactly the text on screen; cancelling does nothing; choosing a name without `.md` adds it; saving over an existing file asks first.
-- [ ] Export > Copy as Markdown: paste into a plain text field; it is the markdown.
-- [ ] Export > Copy as rich text: paste into Mail, Pages or Notes; headings, bold, lists, tables and links keep their formatting; paste into a plain field and it is the markdown.
-- [ ] Export > Reading view and PDF…: a window with the rendered doc opens (the same window again if already open); unsaved typing is in it.
-- [ ] In the reading view, "Export as PDF…" opens the save dialog (no print panel) and writes the PDF: A4 or Letter, black on white, no toolbar, margins, tables fit the page and rows are not cut, links readable, task boxes shown, a 300-line doc is about 7 pages (not hundreds).
-- [ ] "Print…" opens the macOS print panel with the right paper (not a label size) and a sensible page count; PDF ▾ > Save as PDF also works.
-- [ ] Developer check without clicking: `PEWIT_DATA_DIR=<dir> PEWIT_SELFTEST_PDF='<doc id>|/tmp/out.pdf' pnpm dev` saves the PDF a few seconds after launch (debug builds only).
-- [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))` shows them as text or as plain words; nothing runs, no network request is made for a `![](https://…)` picture.
-- [ ] Keyboard: the Export button opens with Enter or Down; arrows, Home, End, Enter and Esc work; VoiceOver reads a menu with four items.
+- [x] Export > Save a copy as Markdown…: the save dialog opens with the file name; the saved file has exactly the text on screen; cancelling does nothing; choosing a name without `.md` adds it; saving over an existing file asks first.
+- [x] Export > Copy as Markdown: paste into a plain text field; it is the markdown.
+- [x] Export > Copy as rich text: paste into Mail, Pages or Notes; headings, bold, lists, tables and links keep their formatting; paste into a plain field and it is the markdown.
+- [x] Export > Reading view and PDF…: a window with the rendered doc opens (the same window again if already open); unsaved typing is in it.
+- [x] In the reading view, "Export as PDF…" opens the save dialog (no print panel) and writes the PDF: A4 or Letter, black on white, no toolbar, margins, tables fit the page and rows are not cut, links readable, task boxes shown, a 300-line doc is about 7 pages (not hundreds).
+- [x] "Print…" opens the macOS print panel with the right paper (not a label size) and a sensible page count; PDF ▾ > Save as PDF also works.
+- [x] Developer check without clicking: `PEWIT_DATA_DIR=<dir> PEWIT_SELFTEST_PDF='<doc id>|/tmp/out.pdf' pnpm dev` saves the PDF a few seconds after launch (debug builds only).
+- [x] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))` shows them as text or as plain words; nothing runs, no network request is made for a `![](https://…)` picture.
+- [x] Keyboard: the Export button opens with Enter or Down; arrows, Home, End, Enter and Esc work; VoiceOver reads a menu with four items.
 
 ## Quick wins checklist (Phase 4.5)
 
 Automated: the Rust search and the index (create, save, rename, sync, restore, purge, startup fill), the panel session
 and the search view, the settings warning, the editor link failure. By hand:
 
-- [ ] Make a doc with an unusual word in its text, then search that word in the notch and in the sticky panel: the doc is listed as "Doc", with a snippet, and a click opens the editor (and the Docs tab is shown).
-- [ ] Edit the doc in another editor (or `echo` into the file), then search the new word: found; the old word is not.
-- [ ] Rename the doc: searching the new title finds it. Delete it: it is not found; Undo: it is found again.
-- [ ] Start Pewit after updating from the previous version: existing docs are searchable without touching them.
-- [ ] Occupy the shortcut with another app (for example the same combination in a launcher), start Pewit: Settings shows the red "This shortcut is not working" note; choose another shortcut: the note goes away and the new one works.
-- [ ] In the editor, Cmd+click a link that cannot be opened (turn the network off does not matter; use a malformed `https://` address): the note "That link could not be opened." appears in the header.
+- [x] Make a doc with an unusual word in its text, then search that word in the notch and in the sticky panel: the doc is listed as "Doc", with a snippet, and a click opens the editor (and the Docs tab is shown).
+- [x] Edit the doc in another editor (or `echo` into the file), then search the new word: found; the old word is not.
+- [x] Rename the doc: searching the new title finds it. Delete it: it is not found; Undo: it is found again.
+- [x] Start Pewit after updating from the previous version: existing docs are searchable without touching them.
+- [x] Occupy the shortcut with another app (for example the same combination in a launcher), start Pewit: Settings shows the red "This shortcut is not working" note; choose another shortcut: the note goes away and the new one works.
+- [x] In the editor, Cmd+click a link that cannot be opened (turn the network off does not matter; use a malformed `https://` address): the note "That link could not be opened." appears in the header.
 
 ## Sticky panel sizes checklist
 
 Automated: the three size classes, the header in each, the tabs and todo views as menus, the todo row and the add
 line when narrow. By hand, resizing the sticky panel with its grip (or the arrow keys):
 
-- [ ] Wide (460 px and more): tabs side by side, then Space, search, scan, pin, close.
-- [ ] Between 340 and 460 px: the tabs are one button ("Todos ▾") with a menu of Todos, Notes, Docs; the other buttons stay.
-- [ ] Below 340 px (down to 320): the Space pill is shortened, search, scan and pin are in the "⋯" menu, the close button is still there; todo views are one menu; a due label sits under its title; the add line says "Add a todo".
-- [ ] At every width nothing overlaps or is cut off at the right edge, and part of the header can still be dragged.
-- [ ] The tab and "⋯" menus work with the keyboard (Down or Enter opens, arrows move, Enter picks, Esc closes and returns the focus) and VoiceOver reads them as menus; the current tab is announced as checked.
-- [ ] The notch panel looks exactly as before (it is always "wide").
+- [x] Wide (460 px and more): tabs side by side, then Space, search, scan, pin, close.
+- [x] Between 340 and 460 px: the tabs are one button ("Todos ▾") with a menu of Todos, Notes, Docs; the other buttons stay.
+- [x] Below 340 px (down to 320): the Space pill is shortened, search, scan and pin are in the "⋯" menu, the close button is still there; todo views are one menu; a due label sits under its title; the add line says "Add a todo".
+- [x] At every width nothing overlaps or is cut off at the right edge, and part of the header can still be dragged.
+- [x] The tab and "⋯" menus work with the keyboard (Down or Enter opens, arrows move, Enter picks, Esc closes and returns the focus) and VoiceOver reads them as menus; the current tab is announced as checked.
+- [x] The notch panel looks exactly as before (it is always "wide").
 
 ## Promote a note to a doc checklist (Phase 4, step 5)
 
 Automated: the Rust service (rollback, undo, naming, large notes) and the notes panel. By hand:
 
-- [ ] On a note with a title and some text, "Turn into a doc": the note leaves the list, "Moved “…” to Docs" appears; the Docs tab has the doc with the title and `File: <Space>/<name>.md`; the file starts with `# Title`.
-- [ ] "Open" opens the editor on it; "Undo" brings the note back and the doc leaves the list (its file is in `.trash`).
-- [ ] A note without a title keeps its text and the doc is named by its first line; an empty note gives "Untitled note".
-- [ ] Two notes with the same title give `plan.md` and `plan-2.md`.
-- [ ] Do it in the notch panel and see it in the sticky panel (both update).
-- [ ] The first doc of a Space asks for access to Documents in a release build, and the watcher starts watching.
+- [x] On a note with a title and some text, "Turn into a doc": the note leaves the list, "Moved “…” to Docs" appears; the Docs tab has the doc with the title and `File: <Space>/<name>.md`; the file starts with `# Title`.
+- [x] "Open" opens the editor on it; "Undo" brings the note back and the doc leaves the list (its file is in `.trash`).
+- [x] A note without a title keeps its text and the doc is named by its first line; an empty note gives "Untitled note".
+- [x] Two notes with the same title give `plan.md` and `plan-2.md`.
+- [x] Do it in the notch panel and see it in the sticky panel (both update).
+- [x] The first doc of a Space asks for access to Documents in a release build, and the watcher starts watching.
 
 ## Reading view layout and anchors checklist
 
-- [ ] Widen the reading view window: the text keeps a comfortable column, tables use the extra width (up to ~1200 px), words in cells are never split.
-- [ ] Narrow the window: tables fit or scroll sideways; nothing overlaps.
-- [ ] A link like `[MOB-007](#mob-007-...)` scrolls to its heading (smoothly; instantly with Reduce Motion) and the heading gets the keyboard focus; a link to a missing heading does nothing; a relative or `file:` link is plain words, not styled as a link.
-- [ ] In the editor, Cmd+click on such a link moves the cursor to the heading; a plain click only places the cursor.
-- [ ] The editor's table grid is wider than the text column on a wide window.
-- [ ] A table with very long cells (a sentence or more per cell, several columns) in the editor: the text column stays centred and fully visible, the grid fits the window, and nothing is cut off at the right edge, in a wide and in a narrow window.
-- [ ] Copy as rich text then paste in Mail: no dead `#` links.
+- [x] Widen the reading view window: the text keeps a comfortable column, tables use the extra width (up to ~1200 px), words in cells are never split.
+- [x] Narrow the window: tables fit or scroll sideways; nothing overlaps.
+- [x] A link like `[MOB-007](#mob-007-...)` scrolls to its heading (smoothly; instantly with Reduce Motion) and the heading gets the keyboard focus; a link to a missing heading does nothing; a relative or `file:` link is plain words, not styled as a link.
+- [x] In the editor, Cmd+click on such a link moves the cursor to the heading; a plain click only places the cursor.
+- [x] The editor's table grid is wider than the text column on a wide window.
+- [x] A table with very long cells (a sentence or more per cell, several columns) in the editor: the text column stays centred and fully visible, the grid fits the window, and nothing is cut off at the right edge, in a wide and in a narrow window.
+- [x] Copy as rich text then paste in Mail: no dead `#` links.
 
 ## Data core and todos checklist
 
@@ -359,21 +361,21 @@ and migration on temporary databases, and the services; Vitest covers the todo h
 
 Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data out of it):
 
-- [ ] Type `call vendor tomorrow 9am` in quick add: a preview of the date shows, Enter adds the todo.
-- [ ] `bayar listrik tanggal 5` and `rapat jumat jam 10` work in Indonesian.
-- [ ] Check a todo: it strikes through and stays visible for a day; uncheck brings it back.
-- [ ] Delete a todo: the Undo bar appears and brings it back; it disappears after a few seconds.
-- [ ] Click the Space pill: it switches Space; add a todo in one, it is not in the other.
-- [ ] A change in the notch panel shows in the sticky panel without reopening it.
+- [x] Type `call vendor tomorrow 9am` in quick add: a preview of the date shows, Enter adds the todo.
+- [x] `bayar listrik tanggal 5` and `rapat jumat jam 10` work in Indonesian.
+- [x] Check a todo: it strikes through and stays visible for a day; uncheck brings it back.
+- [x] Delete a todo: the Undo bar appears and brings it back; it disappears after a few seconds.
+- [x] Click the Space pill: it switches Space; add a todo in one, it is not in the other.
+- [x] A change in the notch panel shows in the sticky panel without reopening it.
 
 ## Notes checklist
 
-- [ ] Notes tab: add a note with Enter; click it, edit title and body, Cmd+Enter saves, Esc cancels.
-- [ ] Pin shows the pin filled; delete shows Undo; a note added in one panel shows in the other.
+- [x] Notes tab: add a note with Enter; click it, edit title and body, Cmd+Enter saves, Esc cancels.
+- [x] Pin shows the pin filled; delete shows Undo; a note added in one panel shows in the other.
 
 ## Spaces and search checklist
 
-- [ ] Click the Space pill: the menu lists Spaces with Cmd+1..9 hints; Esc closes only the menu.
-- [ ] Create a Space (Enter), rename it, change its color, move it up and down, archive it, restore it.
-- [ ] The last Space cannot be archived (a message explains).
-- [ ] Search icon: type a word from a todo and a note; each result opens the right Space and tab; Esc closes.
+- [x] Click the Space pill: the menu lists Spaces with Cmd+1..9 hints; Esc closes only the menu.
+- [x] Create a Space (Enter), rename it, change its color, move it up and down, archive it, restore it.
+- [x] The last Space cannot be archived (a message explains).
+- [x] Search icon: type a word from a todo and a note; each result opens the right Space and tab; Esc closes.
