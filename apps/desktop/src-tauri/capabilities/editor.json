@@ -2,9 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "editor",
   "description": "The editor windows of docs. They may listen to events, keep the window title in step with the doc and close themselves after saving; nothing else.",
-  "windows": [
-    "editor-*"
-  ],
+  "windows": ["editor-*"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",

@@ -448,6 +448,30 @@ change it often.
 - What a journey cannot see (the window, the dialogs, the notch, notifications, VoiceOver, sleep and wake) is covered by
   the manual checklists, which Phase 8 signs off one by one.
 
+## D-043: Crash reports stay on the Mac; force quit is tested by killing; supply chain is checked weekly (2026-12-16, accepted)
+
+- **Crash reports:** a panic hook writes `logs/crash-<time>.log` in the data folder (time, version, thread, message,
+  place, backtrace; the newest 10 are kept) and then lets the normal hook run. Nothing is sent anywhere (SECURITY.md,
+  promise 2). About shows how many there are and where, so the author can look at one or attach it to a bug by choice.
+  The release build aborts on a panic; the hook runs before the abort.
+- **Force quit:** `services/killtest.rs` starts the test binary as a writer that keeps saving a big doc and adding todos,
+  kills it with SIGKILL at 16 different moments, then opens the data as Pewit does at start: the database passes
+  `integrity_check`, every saved todo is there, and the doc is a complete version that is not older than the last save the
+  writer reported. Checked against a deliberate bug (a non-atomic write): the test fails on it.
+- **Supply chain:** a weekly (and on-demand, and on-dependency-change) workflow runs `cargo deny` (RustSec advisories,
+  yanked crates, licenses, sources; the macOS part of the tree) and `pnpm audit`, and checks the licenses of the shipped
+  JavaScript. Allowed licenses are the permissive ones plus MPL-2.0. Two advisories (quick-xml, through Tauri's `plist`,
+  which only reads Pewit's own plists) and the unmaintained `chrono` are ignored with their reasons in `deny.toml` and
+  tracked in KI-040. The vulnerable `time` was updated, which needed `rust-version` 1.88 (the toolchain in use is the
+  latest stable, so this costs nothing).
+- **Window permissions:** `core:default` is no longer given to any window; each has only the named permissions it uses
+  (listening to events; setting its title, closing itself, dragging, where it does so). The CSP lost `asset:` (nothing
+  uses the asset protocol and docs only show embedded images) and gained `form-action 'none'`. A test pins both.
+- **Not done, and why:** Pewit's own commands are callable by every window (Tauri's default). Limiting each window to its
+  own commands (an app manifest plus a permission per command) is a larger change that can only be proved on a real Mac,
+  and a mistake would silently break a window: it is KI-041, to be done with the author's hands-on test. Branch
+  protection and secret scanning change the GitHub repository's settings and wait for the author's yes (KI-019).
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

@@ -219,6 +219,16 @@ as done, and the notch page taking a new layout and moving to it in its current 
 - [ ] Notch Mac, panel open: plug in an external display (and make it the main one, then back): the notch panel is still under the notch, in its open state, within about 2 seconds. Change the resolution of the built-in display: same. Close and open the lid with the external display: same.
 - [ ] `PEWIT_FORCE_NO_NOTCH=1`: the setup offers only Automatic and Sticky.
 
+## Crash safety and security checklist (Phase 8, step 8.2)
+
+Automated: the report text, how many reports are kept, a real panic leaving a report, killing the writer 16 times and
+checking the data, the CSP and the window permissions (`security.test.ts`), the license check. By hand:
+
+- [ ] **Every window still works after the permission change (do this first):** the notch opens and closes on hover and with the shortcut; the sticky panel can be dragged by its header; an editor window sets its title, closes with Cmd+W after saving, and warns on a conflict; a reading view sets its title; Settings, onboarding and the capture result update when data changes in another window (add a todo in the notch, see the count change in the sticky panel).
+- [ ] Settings -> About shows "Crash reports" with 0 reports and the folder. (To see one: a debug build with a deliberate panic is not provided; the automated test covers the writing.)
+- [ ] Force quit (Activity Monitor -> Force Quit, or `kill -9`) while typing in a doc and while adding todos: restart, nothing saved is missing and the doc is the last saved or the one before.
+- [ ] GitHub -> Actions -> Audit -> Run workflow: green, or the failure is a new finding to triage.
+
 ## Keyboard and VoiceOver checklist
 
 Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):

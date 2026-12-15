@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 8 step 8.2, crash safety and security
+
+- Done: crash reports in a local `logs/` folder (shown in About); a force-quit test that kills a writer with SIGKILL 16 times
+  and checks the data (and fails on a deliberate non-atomic write); `time` updated (its fix needed `rust-version` 1.88);
+  `deny.toml`, an Audit workflow and a license check of the shipped JavaScript; window permissions named one by one, CSP
+  tightened, and a test that pins both. 387 Rust and 556 web tests pass.
+- Found: three advisories that cannot be fixed from here (two `quick-xml`, through Tauri; `chrono` unmaintained): listed with
+  reasons in `deny.toml` and KI-040; and that every window can call every command of Pewit (KI-041).
+- Decided: D-043. Waiting for the author: branch protection and secret scanning (settings of the repository), a decision on
+  `chrono`, and the hands-on check that every window still works.
+- Next: 8.3, performance against the budget.
+
 ## 2026-12-16: Phase 8 step 8.1, plan and core-flow journeys
 
 - Done: the Phase 8 plan in order of risk (8.1 to 8.5, with priorities); six journey tests for the core flows against real

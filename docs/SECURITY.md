@@ -4,7 +4,7 @@
 
 1. Your data stays on your Mac. The MVP makes no network requests (except the signed
    update check after release, which sends no personal data).
-2. No telemetry, analytics or crash upload.
+2. No telemetry, analytics or crash upload. If Pewit crashes it writes a report to a folder on your Mac (shown in About); it is never sent, and you decide whether to share it.
 3. Screen captures for OCR/QR are processed on-device and deleted immediately.
 4. Docs are plain files you own; export everything at any time.
 
@@ -18,7 +18,7 @@
 | Corrupt or hostile import file                        | Schema validation, size limits, dry-run summary before writing; import inside a transaction                                                                                               |
 | Data loss (crash, force quit, bad migration)          | SQLite WAL + transactions; atomic file writes; backup before migrations; daily backups                                                                                                    |
 | Leaking screen content                                | Temp captures in app-private dir, deleted in a `finally` path; result kept only if saved                                                                                                  |
-| Supply chain                                          | Lockfiles committed; `cargo audit` + `pnpm audit` in CI; few, well-known deps; Dependabot                                                                                                 |
+| Supply chain                                          | Lockfiles committed; weekly `cargo deny` (advisories, licenses, sources) + `pnpm audit` + license check of the shipped JavaScript (`audit.yml`); few, well-known deps; Dependabot         |
 | Tampered updates                                      | Tauri updater with signature verification; HTTPS only; signing key never in the repo                                                                                                      |
 | Secrets in the repo                                   | `.gitignore` for keys/certs; secret scanning in CI; signing via CI secrets                                                                                                                |
 
@@ -48,10 +48,10 @@ notarized with Developer ID, and re-test the panel after every major macOS relea
 
 ## Release checklist
 
-- [ ] CSP and capabilities reviewed; no unused plugins enabled.
+- [x] CSP and capabilities reviewed; no unused plugins enabled (D-043; pinned by `lib/security.test.ts`).
 - [ ] All file paths validated under allowed roots (tests exist).
 - [ ] Sanitizer tests with known XSS payloads pass.
-- [ ] `cargo audit` and `pnpm audit` clean (or documented exceptions).
+- [x] `cargo deny` and `pnpm audit` clean (or documented exceptions in `deny.toml`, KI-040).
 - [ ] Hardened runtime, Developer ID signing, notarization, stapled ticket.
 - [ ] Updater public key embedded; private key only in CI secrets.
 - [ ] Privacy statement published and matches behavior.

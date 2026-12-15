@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Tighter security: each window gets only the permissions it uses, the content policy no longer allows an unused image
+  source and forbids forms, and a dependency with a known vulnerability (`time`) was updated.
 - Editor: the cursor is always visible when a doc opens (it is drawn by the editor, and the window gives it the focus),
   and a new doc opens with the cursor under its title. Windows line breaks no longer put the start position out of range.
 - Settings: each choice (language, look, panels) has a row of its own with the choices across the full width, instead of
@@ -30,6 +32,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- If Pewit ever crashes it now writes a report to a folder on your Mac (Settings, About shows where and how many).
+  Nothing is sent anywhere.
+- A weekly check of the dependencies for known vulnerabilities and licenses.
 - First-run setup: a new install starts with three short steps (which panels, the shortcut, the name of the first
   Space), each of which can be skipped.
 - Settings is organised in tabs (General, Shortcuts, Docs, Data, About). The look (System, Paper, Ink) and the language

@@ -186,10 +186,12 @@ for drift.
 
 **Step 8.2: Crash safety and security (P0).**
 
-- [ ] Panic hook that writes a local log (no upload), a log folder in the data folder, kept small; shown in About.
-- [ ] Force-quit test: kill the process during writes (docs, database) and check that the next start loses nothing.
-- [ ] `cargo audit`, `pnpm audit` and a license check in CI, as a scheduled and a manual workflow so PRs stay cheap (KI-018, KI-023).
-- [ ] Review of capabilities and CSP against `SECURITY.md`; secret scanning; branch protection on `main` (KI-019).
+- [x] Panic hook that writes a local log (no upload), a log folder in the data folder, kept small; shown in About (D-043).
+- [x] Force-quit test: kill the process during writes (docs, database) and check that the next start loses nothing (D-043).
+- [x] `cargo deny` (advisories, licenses, sources), `pnpm audit` and a license check of the shipped JavaScript in CI, as a weekly and manual workflow that also runs on dependency changes (KI-018, D-043).
+- [x] Review of capabilities and CSP against `SECURITY.md`, with a test that guards them (D-043).
+- [ ] Secret scanning and branch protection on `main` (KI-019): settings of the GitHub repository, waiting for the author's yes.
+- [ ] Per-window permissions for Pewit's own commands (KI-041): needs a run on a real Mac to prove no window loses a command.
 
 **Step 8.3: Performance against the budget (P1).**
 

@@ -2,9 +2,7 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "reader",
   "description": "The reading view of a doc. It may listen to events, set its window title and close itself; printing goes through a command of ours that only accepts reader windows.",
-  "windows": [
-    "reader-*"
-  ],
+  "windows": ["reader-*"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
