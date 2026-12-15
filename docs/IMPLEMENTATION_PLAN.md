@@ -78,6 +78,7 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 - [x] Spaces management (create, rename, color, reorder, archive, `⌘1..9`).
 - [x] Todos: quick add with date parsing, complete, edit, delete + undo toast, reorder, views (Open, Today, Upcoming, Done).
 - [x] Notes: create, edit, pin, delete + undo (step 1). [x] search (FTS, across Spaces); [ ] promote to Doc (stub until Phase 4).
+- [x] Panel mode setting (Automatic, Notch, Sticky, Both; applies at next start, D-026).
 - [x] Menu bar icon + menu; global shortcut (configurable); launch at login; preferences in SQLite (step 3).
 - [x] Keyboard map (`docs/PRODUCT.md`) and VoiceOver labels for everything above (tab pattern, landmarks, list names, move announcements). Manual VoiceOver pass: see `docs/TESTING.md`.
 

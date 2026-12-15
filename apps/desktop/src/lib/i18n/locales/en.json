@@ -234,6 +234,15 @@
       "unavailable": "Not available in development builds.",
       "failed": "macOS did not allow that. Check System Settings, General, Login Items.",
       "unknown": "Something went wrong. Please try again."
+    },
+    "panels": {
+      "label": "Panels",
+      "hint": "Which panels Pewit shows. A change applies the next time Pewit starts.",
+      "restart": "Saved. Restart Pewit to apply it.",
+      "auto": "Automatic",
+      "notch": "Notch",
+      "sticky": "Sticky",
+      "both": "Both"
     }
   }
 }

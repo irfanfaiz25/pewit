@@ -59,6 +59,19 @@ html[data-window='sticky'] body {
   -webkit-user-select: none;
 }
 
+/* A todo that was just moved settles with a short pop (transform only). */
+@keyframes row-landed {
+  0% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.row-landed {
+  animation: row-landed 220ms var(--ease-out);
+}
+
 /* Small, cheap motion helpers (transform, opacity and a 1px gradient only). */
 .strike {
   background-image: linear-gradient(currentColor, currentColor);

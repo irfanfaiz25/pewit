@@ -121,6 +121,8 @@ pub fn run() {
             native::shortcut::shortcut_set,
             native::login::login_state,
             native::login::login_set,
+            native::panel_mode::panel_mode_get,
+            native::panel_mode::panel_mode_set,
             commands::spaces_list,
             commands::spaces_create,
             commands::spaces_update,

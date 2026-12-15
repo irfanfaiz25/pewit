@@ -222,6 +222,14 @@ command names and argument names in one reviewed place. Revisit when `tauri-spec
   nothing, and a debug build never registers itself.
 - The menu bar icon is a template image so macOS tints it for light and dark menu bars.
 
+## D-026: The panel mode applies at the next start (2026-12-16, accepted)
+
+The notch and sticky panels are native windows created once in `setup`. Changing the mode saves it at
+once and the Settings page says a restart is needed (`restart_needed` compares what the saved mode
+would show with what is open). Creating and destroying panels at runtime was rejected: it adds
+window-lifecycle risk (focus, levels, shortcut target) for a setting changed rarely. Revisit if users
+change it often.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

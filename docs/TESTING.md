@@ -103,7 +103,8 @@ Automated: Vitest covers the views, the editor, the reorder helpers and the keyb
 - [ ] Open, Today, Upcoming and Done show the right todos; the Today and Done numbers match.
 - [ ] Click a title: edit title, notes, date and time; Enter saves, Esc cancels; clearing the date also clears the time.
 - [ ] Alt+Up and Alt+Down move a todo and keep the focus on it; VoiceOver says the new position.
-- [ ] Dragging a todo onto another moves it (check in both the notch and the sticky panel).
+- [ ] Dragging a todo onto another moves it (check in both the notch and the sticky panel): the dragged row dims, a clay line shows where it lands, and the moved todo settles with a short pop.
+- [ ] Settings, Panels: choose Both, see "Restart Pewit to apply it", restart and check both panels open; choose Automatic again. On a Mac without a notch only Automatic and Sticky are offered.
 - [ ] A change in one panel shows in the other; the order survives a restart.
 - [ ] Todos cannot be reordered in Today, Upcoming and Done, nor can done todos.
 

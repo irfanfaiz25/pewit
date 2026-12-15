@@ -162,6 +162,12 @@ pub fn effective_panels(mode: PanelMode, has_notch: bool) -> EffectivePanels {
     }
 }
 
+/// Whether the saved mode would show other panels than the ones that are open now. Panels are
+/// created at startup, so a change applies the next time Pewit starts.
+pub fn restart_needed(saved: PanelMode, has_notch: bool, active: EffectivePanels) -> bool {
+    effective_panels(saved, has_notch) != active
+}
+
 /// The panel the global shortcut toggles: the notch when there is one, otherwise the sticky panel.
 pub fn primary_panel(panels: EffectivePanels) -> Option<PrimaryPanel> {
     if panels.notch {
@@ -175,6 +181,23 @@ pub fn primary_panel(panels: EffectivePanels) -> Option<PrimaryPanel> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_restart_is_needed_only_when_the_panels_would_differ() {
+        use super::*;
+        // A Mac with a notch, started in Auto: the notch panel only.
+        let active = effective_panels(PanelMode::Auto, true);
+        assert!(!restart_needed(PanelMode::Auto, true, active));
+        assert!(
+            !restart_needed(PanelMode::Notch, true, active),
+            "same panels"
+        );
+        assert!(restart_needed(PanelMode::Sticky, true, active));
+        assert!(restart_needed(PanelMode::Both, true, active));
+        // Without a notch, Auto already means the sticky panel.
+        let sticky = effective_panels(PanelMode::Auto, false);
+        assert!(!restart_needed(PanelMode::Sticky, false, sticky));
+    }
+
     use super::*;
 
     const SCREEN: ScreenRect = ScreenRect {

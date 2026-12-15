@@ -10,6 +10,10 @@ import { TodoEditor, type TodoFields } from './TodoEditor';
 /** What a row needs to be moved: by keyboard (Alt+Up, Alt+Down) or by dragging. */
 export interface RowReorder {
   dragging: boolean;
+  /** Where the dragged todo would land relative to this row, while the pointer is over it. */
+  dropEdge: 'before' | 'after' | null;
+  /** Just moved: plays a short settle animation. */
+  landed: boolean;
   onKeyMove: (direction: -1 | 1) => void;
   onDragStart: () => void;
   onDragOver: (event: DragEvent) => void;
@@ -64,10 +68,20 @@ export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: Todo
       onDragOver={reorder?.onDragOver}
       onDrop={reorder?.onDrop}
       onDragEnd={reorder?.onDragEnd}
-      className={`group bg-card border-line flex h-12 items-center gap-3 rounded-lg border px-3 ${
-        reorder?.dragging ? 'opacity-50' : ''
-      }`}
+      data-drop-edge={reorder?.dropEdge ?? undefined}
+      data-landed={reorder?.landed ? '' : undefined}
+      className={`group bg-card border-line relative flex h-12 items-center gap-3 rounded-lg border px-3 transition-[opacity,transform] duration-150 ${
+        reorder ? 'cursor-grab active:cursor-grabbing' : ''
+      } ${reorder?.dragging ? 'scale-[0.98] opacity-50' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
     >
+      {reorder?.dropEdge && (
+        <span
+          aria-hidden="true"
+          className={`bg-clay pointer-events-none absolute right-2 left-2 h-0.5 rounded-full ${
+            reorder.dropEdge === 'before' ? '-top-[5px]' : '-bottom-[5px]'
+          }`}
+        />
+      )}
       <Checkbox label={todo.title} checked={done} onChange={onToggle} />
       <button
         type="button"

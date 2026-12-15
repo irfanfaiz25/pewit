@@ -85,6 +85,32 @@ describe('TodoSection reordering', () => {
     expect(move).toHaveBeenCalledWith(workspace.todos[0], 'c');
   });
 
+  it('shows where the dragged todo would land, and clears it when the drag ends', () => {
+    setup();
+    const [a, b, c] = screen.getAllByRole('listitem').filter((row) => row.draggable);
+    if (!a || !b || !c) throw new Error('expected rows');
+    fireEvent.dragStart(a);
+    fireEvent.dragOver(c);
+    expect(c).toHaveAttribute('data-drop-edge', 'after');
+    expect(b).not.toHaveAttribute('data-drop-edge');
+    fireEvent.dragEnd(a);
+    expect(c).not.toHaveAttribute('data-drop-edge');
+
+    fireEvent.dragStart(c);
+    fireEvent.dragOver(a);
+    expect(a).toHaveAttribute('data-drop-edge', 'before');
+    fireEvent.dragEnd(c);
+  });
+
+  it('marks the moved todo as landed for a moment', async () => {
+    setup();
+    screen.getByRole('button', { name: 'Edit a' }).focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    const row = screen.getByRole('button', { name: 'Edit a' }).closest('li');
+    expect(row).toHaveAttribute('data-landed');
+    await waitFor(() => expect(row).not.toHaveAttribute('data-landed'));
+  });
+
   it('cannot be reordered in the other views, or for done todos', async () => {
     const other = setup('today');
     expect(screen.queryAllByRole('listitem').some((row) => row.draggable)).toBe(false);

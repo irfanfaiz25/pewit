@@ -234,6 +234,15 @@
       "unavailable": "Tidak tersedia di build pengembangan.",
       "failed": "macOS tidak mengizinkannya. Cek Pengaturan Sistem, Umum, Item Login.",
       "unknown": "Terjadi kesalahan. Coba lagi."
+    },
+    "panels": {
+      "label": "Panel",
+      "hint": "Panel yang ditampilkan Pewit. Perubahan berlaku saat Pewit dibuka lagi.",
+      "restart": "Tersimpan. Buka ulang Pewit agar berlaku.",
+      "auto": "Otomatis",
+      "notch": "Notch",
+      "sticky": "Sticky",
+      "both": "Keduanya"
     }
   }
 }

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   toSettingsError,
   type LoginState,
+  type PanelMode,
+  type PanelModeState,
   type SettingsApi,
   type SettingsErrorCode,
 } from '@/lib/ipc/settings';
@@ -9,9 +11,11 @@ import {
 export interface Settings {
   shortcut: string | null;
   login: LoginState | null;
+  panelMode: PanelModeState | null;
   error: SettingsErrorCode | null;
   setShortcut: (shortcut: string) => Promise<boolean>;
   setLaunchAtLogin: (enabled: boolean) => Promise<void>;
+  setPanelMode: (mode: PanelMode) => Promise<void>;
   clearError: () => void;
 }
 
@@ -19,15 +23,17 @@ export interface Settings {
 export function useSettings(api: SettingsApi): Settings {
   const [shortcut, setShortcutState] = useState<string | null>(null);
   const [login, setLogin] = useState<LoginState | null>(null);
+  const [panelMode, setPanelModeState] = useState<PanelModeState | null>(null);
   const [error, setError] = useState<SettingsErrorCode | null>(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.shortcutGet(), api.loginState()])
-      .then(([nextShortcut, nextLogin]) => {
+    Promise.all([api.shortcutGet(), api.loginState(), api.panelModeGet()])
+      .then(([nextShortcut, nextLogin, nextPanelMode]) => {
         if (!active) return;
         setShortcutState(nextShortcut);
         setLogin(nextLogin);
+        setPanelModeState(nextPanelMode);
       })
       .catch((failure: unknown) => {
         if (active) setError(toSettingsError(failure));
@@ -63,12 +69,26 @@ export function useSettings(api: SettingsApi): Settings {
     [api],
   );
 
+  const setPanelMode = useCallback(
+    async (mode: PanelMode) => {
+      try {
+        setPanelModeState(await api.panelModeSet(mode));
+        setError(null);
+      } catch (failure) {
+        setError(toSettingsError(failure));
+      }
+    },
+    [api],
+  );
+
   return {
     shortcut,
     login,
+    panelMode,
     error,
     setShortcut,
     setLaunchAtLogin,
+    setPanelMode,
     clearError: useCallback(() => setError(null), []),
   };
 }

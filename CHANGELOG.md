@@ -8,6 +8,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Panels setting (Automatic, Notch, Sticky, Both) in the Pewit window; it is saved at once and applies the
+  next time Pewit starts. Macs without a notch only offer Automatic and Sticky.
+- Dragging a todo now shows a clay insertion line where it will land, dims the dragged row, and the moved
+  todo settles with a short pop (also after Alt+Up or Alt+Down). Reduce Motion shortens it to nothing.
 - The focus ring of quick add, search and the note and todo editors now surrounds the whole box instead of
   the input inside it; the off state of a Switch is easier to see.
 - Keyboard and VoiceOver pass: section tabs follow the WAI-ARIA tabs pattern (arrow keys, Home, End),

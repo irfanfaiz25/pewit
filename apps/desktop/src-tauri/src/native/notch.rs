@@ -167,6 +167,16 @@ fn fallback_rect(screen_x: f64, top: f64, screen_width: f64) -> Rect {
 
 pub struct NotchLayoutState(Mutex<NotchLayout>);
 
+impl NotchLayoutState {
+    /// Whether this Mac has a hardware notch (false when the layout cannot be read).
+    pub fn has_notch(&self) -> bool {
+        self.0
+            .lock()
+            .map(|layout| layout.has_notch)
+            .unwrap_or(false)
+    }
+}
+
 /// Reads the displays and stores the layout. Call from the Tauri `setup` hook (main thread).
 /// Whether the Mac has a notch decides which panels are shown, so this runs before `create`.
 pub fn prepare(app: &AppHandle) -> Result<NotchLayout, Box<dyn std::error::Error>> {

@@ -2,7 +2,7 @@ import { act, render, renderHook, screen, waitFor } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
-import type { SettingsApi } from '@/lib/ipc/settings';
+import type { PanelMode, SettingsApi } from '@/lib/ipc/settings';
 import { SettingsSection } from './SettingsSection';
 import { displayShortcut, shortcutFromKey } from './shortcut';
 import { useSettings } from './useSettings';
@@ -47,6 +47,12 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     shortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),
+    panelModeGet: vi.fn(() =>
+      Promise.resolve({ mode: 'auto' as const, restartNeeded: false, hasNotch: true }),
+    ),
+    panelModeSet: vi.fn((mode: PanelMode) =>
+      Promise.resolve({ mode, restartNeeded: mode !== 'auto', hasNotch: true }),
+    ),
     ...overrides,
   };
 }
@@ -125,5 +131,48 @@ describe('useSettings', () => {
     const { result } = renderHook(() => useSettings(api));
     await act(async () => {});
     expect(result.current.error).toBe('unknown');
+  });
+});
+
+describe('panel mode setting', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows the saved mode and saves a new one, then says a restart is needed', async () => {
+    const api = makeApi();
+    render(<Harness api={api} />);
+    const auto = await screen.findByRole('button', { name: 'Automatic' });
+    expect(auto).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/applies the next time Pewit starts/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Both' }));
+    expect(api.panelModeSet).toHaveBeenCalledWith('both');
+    expect(await screen.findByText('Saved. Restart Pewit to apply it.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('offers only Automatic and Sticky on a Mac without a notch', async () => {
+    const api = makeApi({
+      panelModeGet: vi.fn(() =>
+        Promise.resolve({ mode: 'auto' as const, restartNeeded: false, hasNotch: false }),
+      ),
+    });
+    render(<Harness api={api} />);
+    await screen.findByRole('button', { name: 'Automatic' });
+    expect(screen.getByRole('button', { name: 'Sticky' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Notch' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Both' })).toBeNull();
+  });
+
+  it('keeps the old mode and shows an error when saving fails', async () => {
+    const api = makeApi({ panelModeSet: vi.fn(() => Promise.reject('save_failed')) });
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Sticky' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/./);
+    expect(screen.getByRole('button', { name: 'Automatic' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 });

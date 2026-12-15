@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DataApi } from '@/lib/ipc/data';
 import type { LocalNow } from './due';
@@ -20,6 +20,9 @@ interface TodoSectionProps {
   reveal?: (index: number, node: ReactNode) => ReactNode;
 }
 
+/** How long a moved todo plays its settle animation. */
+const LANDED_MS = 260;
+
 const plain = (_index: number, node: ReactNode) => node;
 
 /** The todos of the active Space, the undo offer and the quick add line. Shared by both panels. */
@@ -28,6 +31,8 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
   const { todos, counts, lastDeleted } = workspace;
   const list = useRef<HTMLUListElement>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  const [landedId, setLandedId] = useState<string | null>(null);
   // Said to screen readers after a move, since the row itself keeps its label.
   const [moved, setMoved] = useState('');
 
@@ -39,16 +44,33 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
       const after = moveAfter(todos, todo.id, toIndex);
       if (after === undefined) return false;
       workspace.move(todo, after);
+      setLandedId(todo.id);
       setMoved(t('todos.moved', { title: todo.title, position: toIndex + 1, total: todos.length }));
       return true;
     },
     [todos, workspace, t],
   );
 
+  // The settle animation is short; clear it so the same todo can land again.
+  useEffect(() => {
+    if (landedId === null) return;
+    const timer = setTimeout(() => setLandedId(null), LANDED_MS);
+    return () => clearTimeout(timer);
+  }, [landedId]);
+
+  const endDrag = () => {
+    setDraggingId(null);
+    setOverId(null);
+  };
+
   const reorderFor = (todo: Todo, index: number): RowReorder | undefined => {
     if (!canReorder || todo.doneAt !== null) return undefined;
+    const draggingIndex = todos.findIndex((item) => item.id === draggingId);
+    const isTarget = draggingId !== null && overId === todo.id && draggingId !== todo.id;
     return {
       dragging: draggingId === todo.id,
+      dropEdge: isTarget ? (draggingIndex < index ? 'after' : 'before') : null,
+      landed: landedId === todo.id,
       onKeyMove: (direction) => {
         if (!moveTo(todo, index + direction)) return;
         // The row is re-inserted by the move, which can drop its focus.
@@ -58,14 +80,16 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
       },
       onDragStart: () => setDraggingId(todo.id),
       onDragOver: (event) => {
-        if (draggingId !== null) event.preventDefault();
+        if (draggingId === null) return;
+        event.preventDefault();
+        if (overId !== todo.id) setOverId(todo.id);
       },
       onDrop: () => {
         const dragged = todos.find((item) => item.id === draggingId);
-        setDraggingId(null);
+        endDrag();
         if (dragged && dragged.id !== todo.id) moveTo(dragged, index);
       },
-      onDragEnd: () => setDraggingId(null),
+      onDragEnd: endDrag,
     };
   };
 

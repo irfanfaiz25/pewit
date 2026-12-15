@@ -14,6 +14,14 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Panel mode setting and drag feedback (same branch and PR #9)
+
+- Done: `panel_mode_get` and `panel_mode_set` (native/panel_mode.rs), a Panels control in Settings with a
+  "restart to apply" note, `restart_needed` in `domain/placement.rs` (tested). Drag feedback: insertion line,
+  dimmed dragged row, settle pop on the moved todo. 151 UI tests.
+- Decided: the mode applies at the next start, not live (D-026).
+- Not verified by eye: the drag animation in the real app.
+
 ## 2026-12-16: Drag to reorder did not start in the real WebView
 
 - Found: on macOS, Tauri's drag-drop handler (on by default) answers every drag over the WebView itself,
