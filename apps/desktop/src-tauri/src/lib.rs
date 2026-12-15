@@ -121,7 +121,7 @@ pub fn run() {
             native::sticky::sticky_set_pinned,
             native::sticky::sticky_hide,
             native::perf::perf_report_visible,
-            native::shortcut::shortcut_get,
+            native::shortcut::shortcut_state,
             native::shortcut::shortcut_set,
             native::login::login_state,
             native::login::login_set,

@@ -25,6 +25,11 @@ export function SettingsSection({ settings }: { settings: Settings }) {
         </div>
         <ShortcutField shortcut={settings.shortcut} onChange={settings.setShortcut} />
       </div>
+      {settings.shortcutActive === false && (
+        <p role="alert" className="text-warning -mt-2 text-[12px]">
+          {t('settings.shortcut.inactive')}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

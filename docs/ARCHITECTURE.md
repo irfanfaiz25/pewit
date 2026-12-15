@@ -82,7 +82,10 @@ schema_migrations(version PK, applied_at)
 **As built in Phase 2** (`store/migrations/0001_init.sql`, the file is the source of truth): STRICT
 tables; `todos` keeps a wall-clock due date as `due_date` (`YYYY-MM-DD`) and `due_time` (`HH:MM`)
 instead of `due_at`, so a time zone change never moves a reminder (D-024); `spaces.archived` is a flag;
-`notes_fts` and `todos_fts` are external-content FTS5 tables kept in sync by triggers.
+`notes_fts` and `todos_fts` are external-content FTS5 tables kept in sync by triggers. `docs_fts` (title, body) is a
+plain FTS5 table whose rows are the `docs.rowid`; the app fills it (create, save, rename, sync, purge) because the
+text lives in the file, and fills missing entries once at startup (`docs_reindex_missing`). Title counts five times
+more than the text in the ranking.
 
 - IDs: UUIDv7 (time-sortable). Times: UTC milliseconds; display in local time zone.
 - Soft delete (`deleted_at`) enables undo; purged after 30 days.

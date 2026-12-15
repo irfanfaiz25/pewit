@@ -10,6 +10,8 @@ import {
 
 export interface Settings {
   shortcut: string | null;
+  /** False when the shortcut could not be registered, so it does nothing right now. Null until known. */
+  shortcutActive: boolean | null;
   login: LoginState | null;
   panelMode: PanelModeState | null;
   error: SettingsErrorCode | null;
@@ -22,16 +24,18 @@ export interface Settings {
 /** The settings the user can change, read from and saved by the native side. */
 export function useSettings(api: SettingsApi): Settings {
   const [shortcut, setShortcutState] = useState<string | null>(null);
+  const [shortcutActive, setShortcutActive] = useState<boolean | null>(null);
   const [login, setLogin] = useState<LoginState | null>(null);
   const [panelMode, setPanelModeState] = useState<PanelModeState | null>(null);
   const [error, setError] = useState<SettingsErrorCode | null>(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.shortcutGet(), api.loginState(), api.panelModeGet()])
+    Promise.all([api.shortcutState(), api.loginState(), api.panelModeGet()])
       .then(([nextShortcut, nextLogin, nextPanelMode]) => {
         if (!active) return;
-        setShortcutState(nextShortcut);
+        setShortcutState(nextShortcut.shortcut);
+        setShortcutActive(nextShortcut.active);
         setLogin(nextLogin);
         setPanelModeState(nextPanelMode);
       })
@@ -47,6 +51,8 @@ export function useSettings(api: SettingsApi): Settings {
     async (next: string) => {
       try {
         setShortcutState(await api.shortcutSet(next));
+        // A shortcut that was saved was registered first, so it works.
+        setShortcutActive(true);
         setError(null);
         return true;
       } catch (failure) {
@@ -83,6 +89,7 @@ export function useSettings(api: SettingsApi): Settings {
 
   return {
     shortcut,
+    shortcutActive,
     login,
     panelMode,
     error,

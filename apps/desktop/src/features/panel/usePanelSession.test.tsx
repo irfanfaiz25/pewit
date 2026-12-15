@@ -19,6 +19,8 @@ function fakeApi() {
     todosList: vi.fn(() => Promise.resolve([])),
     todosCounts: vi.fn(() => Promise.resolve({ today: 0, upcoming: 0, open: 0, done: 0 })),
     notesList: vi.fn(() => Promise.resolve([])),
+    docsList: vi.fn(() => Promise.resolve([])),
+    docsOpen: vi.fn(() => Promise.resolve()),
     onChanged: vi.fn(() => Promise.resolve(() => {})),
   } as unknown as DataApi;
 }
@@ -57,5 +59,38 @@ describe('usePanelSession', () => {
     act(() => result.current.setTab('notes'));
     act(() => result.current.openHit(hit('todo', 'a')));
     expect(result.current.tab).toBe('todos');
+  });
+
+  it('opening a doc result goes to its Space, shows the Docs tab and opens the editor', async () => {
+    const api = fakeApi();
+    const { result } = renderHook(() => usePanelSession(api));
+    await waitFor(() => expect(result.current.workspace.loading).toBe(false));
+    act(() => result.current.setSearching(true));
+
+    act(() => result.current.openHit({ ...hit('doc', 'b'), id: 'doc-7' }));
+    expect(result.current.tab).toBe('docs');
+    expect(result.current.searching).toBe(false);
+    expect(api.docsOpen).toHaveBeenCalledWith('doc-7');
+    await waitFor(() => expect(result.current.workspace.activeSpace?.id).toBe('b'));
+  });
+
+  it('shows why the editor could not be opened, on the Docs tab it switched to', async () => {
+    const api = fakeApi();
+    vi.mocked(api.docsOpen).mockRejectedValueOnce({ code: 'not_found', entity: 'doc' });
+    const { result } = renderHook(() => usePanelSession(api));
+    await waitFor(() => expect(result.current.workspace.loading).toBe(false));
+    act(() => result.current.openHit({ ...hit('doc', 'a'), id: 'gone' }));
+    await waitFor(() =>
+      expect(result.current.docs.error).toEqual({ code: 'not_found', entity: 'doc' }),
+    );
+  });
+
+  it('todo and note results do not open a window', async () => {
+    const api = fakeApi();
+    const { result } = renderHook(() => usePanelSession(api));
+    await waitFor(() => expect(result.current.workspace.loading).toBe(false));
+    act(() => result.current.openHit(hit('todo', 'a')));
+    act(() => result.current.openHit(hit('note', 'a')));
+    expect(api.docsOpen).not.toHaveBeenCalled();
   });
 });

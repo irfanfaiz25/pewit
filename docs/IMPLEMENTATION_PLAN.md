@@ -6,6 +6,25 @@ except where marked as parallel. Tick tasks as they land.
 Risk is front-loaded: the notch panel and the OCR bridge are spiked first because they are the
 only parts that might change the stack.
 
+## Where we are and the order from here (re-planned 2026-12-16)
+
+Phases 0 to 4 are done (Phase 4 in PR #12; its manual checklists in `TESTING.md` are still for a person
+to tick). The rest runs in this order, each step one branch and one PR with its docs updated:
+
+| Step | What                                                                           | Why this order                                                           |
+| ---- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| 1    | **Phase 4.5: quick wins** (docs in search, silent failures, shortcut conflict) | Small, and the first things a user hits                                  |
+| 2    | **Phase 6: Reminders**                                                         | The biggest missing core feature (F7, and the optional reminder of F3)   |
+| 3    | **Phase 5: Capture, production version**                                       | A spike exists; this hardens it                                          |
+| 4    | **Phase 7: Data safety, Settings, onboarding**                                 | Needs the data model settled (reminders), so after step 2                |
+| 5    | **Phase 8: Hardening**                                                         | Audits and end-to-end tests over the finished feature set                |
+| 6    | **Phase 9: Beta and release**                                                  | Two weeks of daily use, signing, updater                                 |
+| ‖    | **Track I: Identity and release prep** (name, license, logo, icon)             | Runs alongside; the name must be settled before the first signed release |
+
+Rules for every step: tests first for the logic, `pnpm check` and `pnpm test` green, the affected docs
+(`PRODUCT`, `ARCHITECTURE`, `TESTING`, `KNOWN_ISSUES`, `CHANGELOG`, `WORKLOG`, decisions) updated in the same
+PR, and anything that cannot be verified without a person at the screen written as a checklist, not claimed.
+
 ## Phase 0: Foundation (2-3 days)
 
 - [x] Install toolchain: Rust stable (`rustup`), Xcode CLT, Node 22 LTS, pnpm.
@@ -93,14 +112,34 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 - [x] Doc list in panel (with when each doc was edited); promote note to doc (one transaction, undoable, D-032).
 - [ ] Stretch: macOS share sheet.
 
+**Status (2026-12-16):** merged (PR #12). Also done there: reading view, PDF straight to a file, adaptive sticky panel.
+
 **Exit:** F5 criteria pass; editing the same file in another editor never loses data. Met in code and tests (file hash on every save, watcher, conflict prompt, atomic writes, no overwrite); the manual checks of `docs/TESTING.md` (editor, watcher, export, reading view) are left to a person at the screen. Open: share sheet (stretch), docs in search (KI-038).
 
-## Phase 5: Capture (2-3 days) (parallel with Phase 4)
+## Phase 4.5: Quick wins (about 2 days)
+
+Small things that are cheap now and noticeable to every user. Branch `feat/quick-wins-search-errors`.
+
+- [x] **Docs in search** (KI-038): FTS5 table for the title and text of docs (migration 0003), kept in step on create,
+      save, rename, sync and purge, and filled for existing docs at startup; search hits of kind `doc` open the editor.
+- [x] **Silent failures** (KI-011): audit the UI for failures that are swallowed (opening a link from the editor, the
+      sticky pin) and show them; no `catch {}` that hides a user-visible failure.
+- [x] **Shortcut conflict visible** (KI-031): Settings says when the shortcut could not be registered (taken by another
+      app) instead of only logging it.
+- [x] Update `KNOWN_ISSUES.md` (close or narrow KI-011, KI-031, KI-038), `TESTING.md`, `CHANGELOG`, `WORKLOG`.
+
+**Exit:** a doc is found by a word from its text in the notch and sticky search; each failure above has a visible,
+translated message; tests added for each. **Status (2026-12-16):** met in code and tests; the manual checks are in
+`TESTING.md` (Phase 4.5 checklist).
+
+## Phase 5: Capture (2-3 days) (after Phase 6; the spike exists)
 
 - [ ] Production version of the OCR/QR bridge with typed errors.
 - [ ] Result card: Copy, Save as note, Open link; auto-copy setting.
 - [ ] Screen Recording permission flow (just-in-time, deep link to System Settings).
 - [ ] Temp file cleanup guaranteed (also on error).
+- [ ] Auto-copy setting, off by default or clearly shown (KI-028); the global shortcut for capture.
+- [ ] Verify with a signed build that the Screen Recording grant survives rebuilds (KI-026).
 - [ ] Stretch: clipboard -> QR.
 
 **Exit:** F6 criteria pass on English and Indonesian sample screenshots and 10 QR samples.
@@ -111,6 +150,10 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 - [ ] Single-timer scheduler; wake, clock and timezone change handling; missed reminders.
 - [ ] Notification delivery + click routing; snooze from panel.
 - [ ] Reminder UI on todos/notes and standalone; peek line shows the next reminder.
+- [ ] Migration 0004 (`reminders`, per ARCHITECTURE); the todo's optional reminder (F3) uses it; reminders follow a todo
+      when it is completed (cleared) or deleted (hidden).
+- [ ] Date parser: "remind me tomorrow 9am" in quick add (EN + ID) sets the reminder.
+- [ ] Notification permission asked at the first reminder, never at launch (AGENTS rule 3).
 
 **Exit:** F7 criteria pass, including sleep/wake and app-restart scenarios.
 
@@ -120,6 +163,8 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 - [ ] Daily automatic backup, keep 7, restore from Settings.
 - [ ] Settings windows (all sections in F9).
 - [ ] 3-step onboarding; mode auto-suggested based on notch presence.
+- [ ] Docs folder setting (move the docs folder, with a dry run and no overwrite); about box with the version.
+- [ ] Notch geometry follows display changes, resolution changes and lid close/open (KI-008).
 
 **Exit:** F8 and F9 criteria pass; export -> wipe -> import round-trip is lossless.
 
@@ -131,8 +176,25 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 - [ ] Security checklist in `SECURITY.md`; `cargo audit`, `pnpm audit`.
 - [ ] Crash safety: panic hook writes a local log; no data loss on force quit.
 - [ ] EN/ID copy review.
+- [ ] Close the native checks nobody has done yet: full-screen apps, other Desktops, external display, menu bar items
+      beside the notch (KI-003); Paper theme inside the notch (KI-012); a VoiceOver pass (KI-013).
+- [ ] `cargo audit`, `pnpm audit` and a license check in CI (KI-018); reduce CI cost (KI-023).
+- [ ] Sign off every manual checklist in `TESTING.md` (editor, watcher, export, PDF, promote, sticky sizes).
 
 **Exit:** all checklists green; zero known P0/P1 bugs.
+
+## Track I: Identity and release prep (parallel, starts now)
+
+Not code-heavy, but it blocks the first signed release: renaming after it would make macOS treat Pewit as another app.
+
+- [ ] **Name:** trademark search and domain for "Pewit" (D-008, KI-017); decide keep or change.
+- [ ] **License:** MIT or AGPL/open-core (open question in `DECISIONS.md`).
+- [ ] **Logo and app icon:** a few options (the lapwing, the notch, a perch), chosen by the author; full icon set
+      (`.icns` and PNG sizes) replacing the Tauri default; menu bar template icon refined to match.
+- [ ] Apple Developer account (needed for signing and notarization, and for a stable Screen Recording grant).
+- [ ] README with screenshots, privacy statement (nothing leaves the Mac), a short landing page (optional).
+
+**Exit:** name, license and icon decided and recorded; Developer ID certificate in hand.
 
 ## Phase 9: Beta and release (2 weeks beta + 2 days release)
 
@@ -149,7 +211,8 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 
 Write the roadmap only after release, using real usage. Candidate backlog (unprioritized):
 context auto-detection (git repo/branch, active app, URL), context-based reminders, MCP server
-for AI agents, AI quick actions, share links, shelf (drag and drop), dev glance (ports, CI, PRs),
+for AI agents, AI quick actions, **share links with view counts** (opt-in per doc, a snapshot sent to a Worker the
+owner controls, aggregate counts only; needs a decision first because it is the first network feature), shelf (drag and drop), dev glance (ports, CI, PRs),
 focus timer + worklog, sync, iOS companion.
 
 ## Estimate

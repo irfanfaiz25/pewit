@@ -37,8 +37,15 @@ export function toSettingsError(error: unknown): SettingsErrorCode {
     : 'unknown';
 }
 
+/** Mirrors `ShortcutStatus` in `src-tauri/src/native/shortcut.rs`. */
+export interface ShortcutStatus {
+  shortcut: string;
+  /** False when the shortcut is not registered (another app uses the combination). */
+  active: boolean;
+}
+
 export interface SettingsApi {
-  shortcutGet(): Promise<string>;
+  shortcutState(): Promise<ShortcutStatus>;
   /** Resolves to the shortcut that was saved. */
   shortcutSet(shortcut: string): Promise<string>;
   loginState(): Promise<LoginState>;
@@ -48,7 +55,7 @@ export interface SettingsApi {
 }
 
 export const tauriSettingsApi: SettingsApi = {
-  shortcutGet: () => invoke<string>('shortcut_get'),
+  shortcutState: () => invoke<ShortcutStatus>('shortcut_state'),
   shortcutSet: (shortcut) => invoke<string>('shortcut_set', { shortcut }),
   loginState: () => invoke<LoginState>('login_state'),
   loginSet: (enabled) => invoke<LoginState>('login_set', { enabled }),

@@ -180,6 +180,18 @@ and the file write (Rust). `cargo test -- --ignored` also checks the clipboard (
 - [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))` shows them as text or as plain words; nothing runs, no network request is made for a `![](https://…)` picture.
 - [ ] Keyboard: the Export button opens with Enter or Down; arrows, Home, End, Enter and Esc work; VoiceOver reads a menu with four items.
 
+## Quick wins checklist (Phase 4.5)
+
+Automated: the Rust search and the index (create, save, rename, sync, restore, purge, startup fill), the panel session
+and the search view, the settings warning, the editor link failure. By hand:
+
+- [ ] Make a doc with an unusual word in its text, then search that word in the notch and in the sticky panel: the doc is listed as "Doc", with a snippet, and a click opens the editor (and the Docs tab is shown).
+- [ ] Edit the doc in another editor (or `echo` into the file), then search the new word: found; the old word is not.
+- [ ] Rename the doc: searching the new title finds it. Delete it: it is not found; Undo: it is found again.
+- [ ] Start Pewit after updating from the previous version: existing docs are searchable without touching them.
+- [ ] Occupy the shortcut with another app (for example the same combination in a launcher), start Pewit: Settings shows the red "This shortcut is not working" note; choose another shortcut: the note goes away and the new one works.
+- [ ] In the editor, Cmd+click a link that cannot be opened (turn the network off does not matter; use a malformed `https://` address): the note "That link could not be opened." appears in the header.
+
 ## Sticky panel sizes checklist
 
 Automated: the three size classes, the header in each, the tabs and todo views as menus, the todo row and the add

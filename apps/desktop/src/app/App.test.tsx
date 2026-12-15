@@ -5,7 +5,9 @@ import i18n from '@/lib/i18n';
 import { App } from './App';
 
 const invoke = vi.fn((command: string): Promise<unknown> => {
-  if (command === 'shortcut_get') return Promise.resolve('Control+Alt+Space');
+  if (command === 'shortcut_state') {
+    return Promise.resolve({ shortcut: 'Control+Alt+Space', active: true });
+  }
   if (command === 'login_state') return Promise.resolve({ enabled: false, available: true });
   return Promise.resolve(null);
 });

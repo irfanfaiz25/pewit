@@ -14,6 +14,8 @@ export interface ExportApi {
   /** Puts formatted text (HTML plus plain text) on the clipboard. */
   copyRichText(html: string, text: string): Promise<boolean>;
   copyText(text: string): Promise<boolean>;
+  /** Opens a web address in the default browser (http and https only; the native side checks). */
+  openLink(url: string): Promise<void>;
   /** Opens the reading view of a doc (from which it can be printed or saved as PDF). */
   openReader(id: string): Promise<void>;
   /** Opens the print panel of the reading view window this is called from. */
@@ -27,6 +29,9 @@ export const tauriExportApi: ExportApi = {
     invoke<string | null>('export_markdown', { suggested, content }),
   copyRichText: (html, text) => invoke<boolean>('copy_rich_text', { html, text }),
   copyText: (text) => invoke<boolean>('copy_text', { value: text }),
+  openLink: async (url) => {
+    await invoke('open_link', { link: url });
+  },
   openReader: async (id) => {
     await invoke('reader_open', { id });
   },

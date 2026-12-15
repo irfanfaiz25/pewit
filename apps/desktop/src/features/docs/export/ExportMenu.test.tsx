@@ -14,6 +14,7 @@ function setup() {
     openReader: vi.fn(() => Promise.resolve()),
     print: vi.fn(() => Promise.resolve()),
     exportPdf: vi.fn(() => Promise.resolve()),
+    openLink: vi.fn(() => Promise.resolve()),
   };
   render(<ExportMenu exporter={exporter} />);
   return exporter;

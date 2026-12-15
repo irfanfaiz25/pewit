@@ -28,6 +28,15 @@ fn note(changed: &mut Vec<String>, id: String) {
     }
 }
 
+/// Puts the text of a doc in the search index, or takes the doc out when its file is not text.
+fn reindex(tx: &Connection, id: &str, title: &str, text: Option<&str>) -> Result<(), AppError> {
+    match text {
+        Some(text) => store::index_put(tx, id, title, text)?,
+        None => store::index_remove(tx, id)?,
+    }
+    Ok(())
+}
+
 impl Services {
     /// Whether any Space has a docs folder yet. Until then Pewit has never touched the docs folder,
     /// and must not (macOS asks for access to Documents at that first touch, not at launch).
@@ -70,6 +79,35 @@ impl Services {
                 }
             }
             Ok(changed)
+        })
+    }
+
+    /// Fills the search index for docs that are not in it yet (docs made before the index existed, or
+    /// whose file could not be read then). Returns how many were added. Run at startup.
+    pub fn docs_reindex_missing(&self) -> Result<usize, AppError> {
+        if !self.docs.root_available() {
+            return Ok(0);
+        }
+        self.write(|tx, _, _| {
+            let mut added = 0;
+            for row in store::unindexed(tx)? {
+                let readable = matches!(
+                    self.docs.len(&row.folder, &row.file_name),
+                    Ok(len) if len <= MAX_DOC_BYTES as u64
+                );
+                let Some(bytes) = readable
+                    .then(|| self.docs.read(&row.folder, &row.file_name).ok())
+                    .flatten()
+                else {
+                    continue;
+                };
+                let Ok(text) = String::from_utf8(bytes) else {
+                    continue;
+                };
+                store::index_put(tx, &row.id, &row.title, &text)?;
+                added += 1;
+            }
+            Ok(added)
         })
     }
 
@@ -144,6 +182,8 @@ impl Services {
             Err(_) => return Ok(None),
         };
         let new_hash = hash(&bytes);
+        // What the search index gets: the text, or nothing for a file that is not text.
+        let text = std::str::from_utf8(&bytes).ok();
 
         if let Some(row) = live {
             let renamed_in_case = row.file_name != file;
@@ -155,6 +195,7 @@ impl Services {
             }
             if row.content_hash != new_hash {
                 store::set_content(tx, &row.id, &new_hash, moment.now_ms)?;
+                reindex(tx, &row.id, &row.title, text)?;
             }
             return Ok(Some(row.id));
         }
@@ -166,15 +207,16 @@ impl Services {
             store::set_deleted(tx, &row.id, None, moment.now_ms)?;
             if row.content_hash != new_hash {
                 store::set_content(tx, &row.id, &new_hash, moment.now_ms)?;
+                reindex(tx, &row.id, &row.title, text)?;
             }
             return Ok(Some(row.id));
         }
 
         // A new file: it becomes a doc, if it is text.
-        let Ok(text) = String::from_utf8(bytes) else {
+        let Some(text) = text else {
             return Ok(None);
         };
-        let title = title_from_file(file, &text, MAX_DOC_TITLE);
+        let title = title_from_file(file, text, MAX_DOC_TITLE);
         if title.is_empty() {
             return Ok(None);
         }
@@ -189,6 +231,7 @@ impl Services {
             folder: folder.to_owned(),
         };
         store::insert(tx, &row)?;
+        store::index_put(tx, &row.id, &row.title, text)?;
         Ok(Some(row.id))
     }
 }

@@ -25,6 +25,7 @@ function setup(text: string | null, overrides: Partial<DocExport> = {}, error = 
     openReader: vi.fn(() => Promise.resolve()),
     print: vi.fn(() => Promise.resolve()),
     exportPdf: vi.fn(() => Promise.resolve()),
+    openLink: vi.fn(() => Promise.resolve()),
     ...overrides,
   };
   const view = render(<ReaderView doc={doc} text={text} error={error} exporter={exporter} />);
