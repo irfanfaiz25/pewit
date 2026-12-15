@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { SettingsSection } from '@/features/settings/SettingsSection';
 import { useSettings } from '@/features/settings/useSettings';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
 import { SUPPORTED_LANGUAGES, type Language } from '@/lib/i18n';
 import { THEME_PREFERENCES, applyTheme, type ThemePreference } from '@/lib/theme';
 
-interface SegmentedProps<T extends string> {
+interface SettingChoiceProps<T extends string> {
   label: string;
   options: readonly T[];
   value: T;
@@ -14,31 +15,12 @@ interface SegmentedProps<T extends string> {
   renderOption: (option: T) => string;
 }
 
-function Segmented<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  renderOption,
-}: SegmentedProps<T>) {
+/** A segmented control with its name shown beside it. */
+function SettingChoice<T extends string>({ label, ...control }: SettingChoiceProps<T>) {
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-2">
+    <div className="flex items-center gap-2">
       <span className="text-ink-2 text-[12px]">{label}</span>
-      <div className="bg-sunken border-line flex gap-0.5 rounded-md border p-0.5">
-        {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={option === value}
-            onClick={() => onChange(option)}
-            className={`h-7 rounded-sm px-3 text-[12px] font-medium transition-colors ${
-              option === value ? 'bg-raised text-ink shadow-sm' : 'text-ink-2 hover:text-ink'
-            }`}
-          >
-            {renderOption(option)}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl label={label} {...control} />
     </div>
   );
 }
@@ -66,14 +48,14 @@ export function App() {
       </header>
 
       <div className="flex flex-wrap items-center gap-6">
-        <Segmented
+        <SettingChoice
           label={t('foundation.themeLabel')}
           options={THEME_PREFERENCES}
           value={theme}
           onChange={changeTheme}
           renderOption={(option) => t(`theme.${option}`)}
         />
-        <Segmented<Language>
+        <SettingChoice<Language>
           label={t('foundation.languageLabel')}
           options={SUPPORTED_LANGUAGES}
           value={i18n.language as Language}

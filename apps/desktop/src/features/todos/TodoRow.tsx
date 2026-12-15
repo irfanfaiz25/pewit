@@ -1,6 +1,7 @@
 import { useState, type DragEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { IconButton } from '@/components/ui/IconButton';
 import { StrikeText } from '@/components/ui/StrikeText';
 import type { Todo } from '@/lib/ipc/data';
 import { formatDue, type LocalNow } from './due';
@@ -89,26 +90,14 @@ export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: Todo
           {due.text}
         </span>
       )}
-      <button
-        type="button"
-        aria-label={t('todos.delete', { title: todo.title })}
-        title={t('todos.deleteTip')}
+      <IconButton
+        icon="close"
+        size="sm"
+        label={t('todos.delete', { title: todo.title })}
+        tip={t('todos.deleteTip')}
+        revealOnHover
         onClick={onDelete}
-        className="text-ink-3 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className="h-3.5 w-3.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M18 6 6 18M6 6l12 12" />
-        </svg>
-      </button>
+      />
     </li>
   );
 }

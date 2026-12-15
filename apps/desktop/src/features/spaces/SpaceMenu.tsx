@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/ui/Icon';
 import { errorMessageKey, type DataApi, type Space, type SpaceColor } from '@/lib/ipc/data';
 import type { Workspace } from '@/features/todos/useWorkspace';
 import { SpacePill } from './SpacePill';
@@ -125,18 +126,7 @@ export function SpaceMenu({ workspace, api, focusable = true }: SpaceMenuProps) 
                     onClick={() => setEditingId(editingId === space.id ? null : space.id)}
                     className={SMALL_BUTTON}
                   >
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      className="h-3.5 w-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4" />
-                    </svg>
+                    <Icon name="edit" size="sm" />
                   </button>
                 </div>
                 {editing?.id === space.id && (

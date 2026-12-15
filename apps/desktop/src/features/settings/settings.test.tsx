@@ -102,7 +102,7 @@ describe('SettingsSection', () => {
     const api = makeApi();
     const user = userEvent.setup();
     render(<Harness api={api} />);
-    const box = await screen.findByRole('checkbox', { name: 'Open Pewit at login' });
+    const box = await screen.findByRole('switch', { name: 'Open Pewit at login' });
     await waitFor(() => expect(box).toBeEnabled());
     await user.click(box);
     expect(api.loginSet).toHaveBeenCalledWith(true);
@@ -115,7 +115,7 @@ describe('SettingsSection', () => {
     });
     render(<Harness api={api} />);
     expect(await screen.findByText('Not available in development builds.')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Open Pewit at login' })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Open Pewit at login' })).toBeDisabled();
   });
 });
 

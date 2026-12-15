@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react';
+
+interface SegmentedControlProps<T extends string> {
+  /** Accessible name of the group. */
+  label: string;
+  options: readonly T[];
+  value: T;
+  onChange: (value: T) => void;
+  renderOption: (option: T) => ReactNode;
+  /** Stretch the options over the whole width. */
+  fill?: boolean;
+}
+
+/** A row of mutually exclusive options (theme, language, todo view). Each is a toggle button. */
+export function SegmentedControl<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  renderOption,
+  fill = false,
+}: SegmentedControlProps<T>) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={`bg-sunken border-line flex gap-0.5 rounded-md border p-0.5 ${fill ? '' : 'w-fit'}`}
+    >
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          aria-pressed={option === value}
+          onClick={() => onChange(option)}
+          className={`h-7 rounded-sm px-3 text-[12px] font-medium transition-colors ${
+            fill ? 'flex-1 px-2' : ''
+          } ${option === value ? 'bg-raised text-ink shadow-sm' : 'text-ink-2 hover:text-ink'}`}
+        >
+          {renderOption(option)}
+        </button>
+      ))}
+    </div>
+  );
+}

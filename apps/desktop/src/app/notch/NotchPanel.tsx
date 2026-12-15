@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconButton } from '@/components/ui/IconButton';
 import { NotesSection } from '@/features/notes/NotesSection';
 import { useNotes } from '@/features/notes/useNotes';
 import { PanelTabs, type PanelTab } from '@/features/spaces/PanelTabs';
@@ -248,48 +249,20 @@ export function NotchPanel() {
             <Reveal show={expanded} from="right" className="justify-self-end">
               <div className="flex items-center gap-2">
                 <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
-                <button
-                  type="button"
+                <IconButton
+                  icon="search"
+                  tone="onDark"
                   tabIndex={expanded ? 0 : -1}
-                  aria-label={t('search.open')}
-                  title={t('search.open')}
+                  label={t('search.open')}
                   onClick={() => setSearching(true)}
-                  className="grid h-7 w-7 place-items-center rounded-md border border-white/15 text-white/70 transition-colors hover:text-white"
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
+                />
+                <IconButton
+                  icon="scan"
+                  tone="onDark"
                   tabIndex={expanded ? 0 : -1}
-                  aria-label={t('capture.scan')}
-                  title={t('capture.scan')}
+                  label={t('capture.scan')}
                   onClick={() => void scan()}
-                  className="grid h-7 w-7 place-items-center rounded-md border border-white/15 text-white/70 transition-colors hover:text-white"
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h8M7 12h10M7 16h6" />
-                  </svg>
-                </button>
+                />
               </div>
             </Reveal>
           </div>

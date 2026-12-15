@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { IconButton } from '@/components/ui/IconButton';
 import type { Note } from '@/lib/ipc/data';
 
 interface NoteRowProps {
@@ -19,20 +20,6 @@ export function firstLine(text: string): string {
       ?.trim() ?? ''
   );
 }
-
-const ICON = {
-  'aria-hidden': true,
-  viewBox: '0 0 24 24',
-  className: 'h-3.5 w-3.5',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 1.5,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-} as const;
-
-const ICON_BUTTON =
-  'text-ink-3 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md transition-opacity';
 
 /** One note: a title and a short preview; a click opens it to edit, Cmd+Enter or leaving saves. */
 export function NoteRow({ note, onSave, onPin, onDelete }: NoteRowProps) {
@@ -115,33 +102,23 @@ export function NoteRow({ note, onSave, onPin, onDelete }: NoteRowProps) {
         <span className="block truncate text-[14px] font-semibold">{heading}</span>
         {preview && <span className="text-ink-2 block truncate text-[12px]">{preview}</span>}
       </button>
-      <button
-        type="button"
-        aria-pressed={note.pinned}
-        aria-label={t(note.pinned ? 'notes.unpin' : 'notes.pin', { title: heading })}
-        title={t(note.pinned ? 'notes.unpinTip' : 'notes.pinTip')}
+      <IconButton
+        icon="pin"
+        size="sm"
+        label={t(note.pinned ? 'notes.unpin' : 'notes.pin', { title: heading })}
+        tip={t(note.pinned ? 'notes.unpinTip' : 'notes.pinTip')}
+        pressed={note.pinned}
+        revealOnHover={!note.pinned}
         onClick={() => onPin(!note.pinned)}
-        className={`${ICON_BUTTON} ${
-          note.pinned
-            ? 'text-clay-text'
-            : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100'
-        }`}
-      >
-        <svg {...ICON} fill={note.pinned ? 'currentColor' : 'none'}>
-          <path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6Z" />
-        </svg>
-      </button>
-      <button
-        type="button"
-        aria-label={t('notes.delete', { title: heading })}
-        title={t('notes.deleteTip')}
+      />
+      <IconButton
+        icon="close"
+        size="sm"
+        label={t('notes.delete', { title: heading })}
+        tip={t('notes.deleteTip')}
+        revealOnHover
         onClick={onDelete}
-        className={`${ICON_BUTTON} opacity-0 group-focus-within:opacity-100 group-hover:opacity-100`}
-      >
-        <svg {...ICON}>
-          <path d="M18 6 6 18M6 6l12 12" />
-        </svg>
-      </button>
+      />
     </li>
   );
 }

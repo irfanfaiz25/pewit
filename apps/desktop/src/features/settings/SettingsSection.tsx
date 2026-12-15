@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Checkbox } from '@/components/ui/Checkbox';
+import { Switch } from '@/components/ui/Switch';
 import type { Settings } from './useSettings';
 import { ShortcutField } from './ShortcutField';
 
@@ -29,7 +29,7 @@ export function SettingsSection({ settings }: { settings: Settings }) {
             {login && !login.available ? t('settings.login.devBuild') : t('settings.login.hint')}
           </p>
         </div>
-        <Checkbox
+        <Switch
           label={t('settings.login.label')}
           checked={login?.enabled ?? false}
           disabled={!login?.available}

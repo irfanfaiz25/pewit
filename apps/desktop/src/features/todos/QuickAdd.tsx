@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { KeyHint } from '@/components/ui/KeyHint';
 import { errorMessageKey, type DataApi, type UiError } from '@/lib/ipc/data';
 import { formatDue, type LocalNow } from './due';
 
@@ -70,7 +71,7 @@ export function QuickAdd({ api, now, error, onSubmit }: QuickAddProps) {
           placeholder={t('todos.addPlaceholder')}
           className="text-ink placeholder:text-ink-2 min-w-0 flex-1 bg-transparent text-[14px] outline-none"
         />
-        <kbd className="bg-sunken text-ink-2 rounded px-1.5 font-mono text-[11px]">↵</kbd>
+        <KeyHint>↵</KeyHint>
       </div>
       <p
         role={error ? 'alert' : 'status'}
