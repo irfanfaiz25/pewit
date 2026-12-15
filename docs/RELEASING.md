@@ -37,9 +37,21 @@ D-048 (license, name, two tracks) and D-049 (versioning).
 pewit` if needed, and turns `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - YYYY-MM-DD`
    (a new empty `Unreleased` above it). Merge it.
 3. Tag the merge commit: `git tag -a vX.Y.Z -m "Pewit X.Y.Z"` and `git push origin vX.Y.Z`.
-4. The release workflow (Phase 9) builds, signs, notarizes and attaches the files to a draft
-   GitHub Release. Read the notes, then publish it.
+4. The `Release` workflow (`.github/workflows/release.yml`) starts on the tag: it checks that the tag is on
+   `main` and equals the app version, runs the tests, builds the DMG, writes its SHA-256 and creates a
+   **draft** GitHub Release (a pre-release for a tag with `-`). Read the notes, then publish it. It can
+   also be started by hand for an existing tag.
 5. Smoke test the downloaded DMG on a clean Mac (`TESTING.md`, release checklist).
+
+## Signing
+
+Until there is an Apple Developer account the DMG is **unsigned**: on first open macOS shows a warning, and the person
+confirms with right click, Open (or System Settings, Privacy and Security, Open Anyway). The
+Screen Recording permission is tied to the code signature (KI-026), so with unsigned builds it may
+be asked again after an update. The workflow signs and notarizes by itself once these repository
+secrets exist: `APPLE_CERTIFICATE` (the Developer ID certificate, base64), `APPLE_CERTIFICATE_PASSWORD`,
+`APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (an app-specific password) and `APPLE_TEAM_ID`.
+The updater needs its own key pair (Tauri's, not Apple's) and is added with the first signed release.
 
 ## Two tracks
 
