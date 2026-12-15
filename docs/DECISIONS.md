@@ -339,6 +339,20 @@ change it often.
 - More than three reminders at once (a Mac asleep for days) become three notifications and one summary.
 - Reminders that were due while Pewit was closed fire at startup, once each, marked late.
 
+## D-036: How reminders are made and seen (2026-12-16, accepted)
+
+- A todo or a note has at most one reminder, edited in the same form as the item (a bell, a date, a time and a
+  repeat); a new one starts from the due date and time of the todo, else the next full hour. Standalone reminders are
+  made from the todo line with "remind me ..." / "ingatkan ..." (a day alone is 09:00, a time alone is today or
+  tomorrow, no time at all is refused with a hint and nothing is saved); they are listed and deleted (with undo)
+  from the list that the "next reminder" line opens.
+- The reminders bar sits above the tabs in both panels, in every Space: a fired reminder is Snooze and Done, never
+  hidden by switching tabs or Spaces. More than two waiting are summarised.
+- The line is read again when Enter is pressed (not trusted from the preview), so a fast typist never gets a todo
+  called "remind me ...".
+- Not in this step: editing a standalone reminder (delete and add again), a reminder on a doc, a Space for a
+  standalone reminder, reminders in search.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

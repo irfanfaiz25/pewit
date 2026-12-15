@@ -24,6 +24,11 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Reminders: set a reminder on a todo or a note (a date, a time, and a repeat: every day, weekdays or chosen days of
+  the week), or type "remind me to call vendor tomorrow 9am" (or "ingatkan ...") in the todo line for a standalone
+  one. A reminder shows a notification at its time; at the top of the panel it waits with Snooze (10 minutes, 1 hour,
+  tomorrow morning) and Done, and one line shows the next reminder and opens the list. Reminders keep the wall-clock
+  time across daylight saving and time zone changes, and ones missed while the Mac slept or Pewit was closed fire once.
 - Search finds docs by their title and their text (in the notch and the sticky panel); a result opens the editor.
 - Settings tells you when the global shortcut is not working because another app uses it, and opening a link from the
   editor tells you when it cannot be opened.

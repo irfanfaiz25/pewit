@@ -149,12 +149,12 @@ translated message; tests added for each. **Status (2026-12-16):** met in code a
 - [x] Recurrence subset + next-due computation (unit-tested across DST/time zone changes).
 - [x] Single-thread scheduler; wake, clock and timezone change handling (30 s tick, D-035); missed reminders fire once.
 - [x] Notification delivery (`tauri-plugin-notification`); click routing is KI-039; snooze from the panel is in the UI step.
-- [ ] Reminder UI on todos/notes and standalone; peek line shows the next reminder.
+- [x] Reminder UI on todos/notes and standalone; peek line shows the next reminder; snooze and done from the panel (D-036).
 - [x] Migration 0004 (`reminders`, per ARCHITECTURE), store, service and `reminders_*` commands; reminders follow a
       todo when it is completed (cleared) or deleted (hidden).
-- [ ] The todo's optional reminder (F3) in the UI uses it.
-- [ ] Date parser: "remind me tomorrow 9am" in quick add (EN + ID) sets the reminder.
-- [ ] Notification permission asked at the first reminder, never at launch (AGENTS rule 3).
+- [x] The todo's optional reminder (F3) in the UI uses it.
+- [x] Date parser: "remind me tomorrow 9am" in quick add (EN + ID) sets the reminder.
+- [x] Notification permission asked at the first reminder, never at launch (AGENTS rule 3; the system prompts on the first notification, D-035).
 
 **Exit:** F7 criteria pass, including sleep/wake and app-restart scenarios.
 

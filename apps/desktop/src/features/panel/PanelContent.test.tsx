@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
+import { fakeReminders } from '@/features/reminders/testing';
 import type { CaptureController } from '@/features/capture/useCapture';
 import type { DataApi } from '@/lib/ipc/data';
 import { PanelContent } from './PanelContent';
@@ -28,6 +29,7 @@ function session(overrides: Partial<PanelSession> = {}): PanelSession {
     },
     notes: { notes: [], loading: false, error: null, lastDeleted: null },
     docs: { docs: [], loading: false, error: null, lastDeleted: null },
+    reminders: fakeReminders(),
     now: { date: '2026-12-16', time: '08:00' },
     tab: 'todos',
     setTab: vi.fn(),
@@ -40,6 +42,7 @@ function session(overrides: Partial<PanelSession> = {}): PanelSession {
 
 const api = {
   todosParse: vi.fn(() => Promise.resolve({ title: '', dueDate: null, dueTime: null })),
+  remindersParse: vi.fn(() => Promise.resolve({ kind: 'not_a_reminder' })),
   search: vi.fn(() => Promise.resolve([])),
 } as unknown as DataApi;
 
