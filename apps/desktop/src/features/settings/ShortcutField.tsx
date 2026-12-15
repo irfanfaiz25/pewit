@@ -4,12 +4,14 @@ import { displayShortcut, shortcutFromKey } from './shortcut';
 
 interface ShortcutFieldProps {
   shortcut: string | null;
+  /** The accessible name of the field: what the shortcut does. */
+  label: string;
   /** Saves the shortcut; resolves true when it was accepted. */
   onChange: (shortcut: string) => Promise<boolean>;
 }
 
 /** Shows the global shortcut; click it, then press the new combination. Esc cancels. */
-export function ShortcutField({ shortcut, onChange }: ShortcutFieldProps) {
+export function ShortcutField({ shortcut, label, onChange }: ShortcutFieldProps) {
   const { t } = useTranslation();
   const [recording, setRecording] = useState(false);
 
@@ -34,7 +36,7 @@ export function ShortcutField({ shortcut, onChange }: ShortcutFieldProps) {
   return (
     <button
       type="button"
-      aria-label={t('settings.shortcut.label')}
+      aria-label={label}
       onClick={() => setRecording(!recording)}
       onBlur={() => setRecording(false)}
       className={`bg-sunken border-line min-w-[160px] rounded-md border px-3 py-1.5 text-center font-mono text-[13px] ${

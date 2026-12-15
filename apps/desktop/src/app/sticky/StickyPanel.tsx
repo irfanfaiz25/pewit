@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
-import { useCapture } from '@/features/capture/useCapture';
+import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext, useMeasuredPanelSize } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
@@ -22,6 +22,7 @@ export function StickyPanel() {
   const session = usePanelSession();
   const { workspace, tab, setTab, setSearching } = session;
   // How much room the panel has, so the header and the lists fold what does not fit.
+  useCaptureShortcut(tauriCaptureApi, () => void capture.start());
   const [card, setCard] = useState<HTMLDivElement | null>(null);
   const size = useMeasuredPanelSize(card);
 

@@ -17,8 +17,10 @@ use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
 use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
 use objc2_foundation::NSString;
 use serde::Serialize;
+use tauri::State;
 
 use super::ocr::{self, OcrError, RecognizedCode};
+use crate::app_state::AppState;
 
 const SCREENCAPTURE: &str = "/usr/sbin/screencapture";
 const SETTINGS_URL: &str =
@@ -42,6 +44,8 @@ pub enum CaptureError {
     UnsafeLink,
     /// A helper program (such as `open`) could not be started.
     OpenFailed,
+    /// A setting could not be saved.
+    SaveFailed,
 }
 
 impl From<OcrError> for CaptureError {
@@ -55,6 +59,8 @@ impl From<OcrError> for CaptureError {
 pub enum Copied {
     Text,
     Code,
+    /// Something was read, but automatic copying is turned off.
+    Skipped,
     Nothing,
 }
 
@@ -140,9 +146,17 @@ fn copy_to_clipboard(value: &str) -> bool {
     pasteboard.setString_forType(&NSString::from_str(value), kind)
 }
 
+/// Removes captures left behind by an earlier crash. Run once at startup, so a screenshot never
+/// outlives the session that made it, even if no capture is started again.
+pub fn sweep_on_start() {
+    if let Ok(dir) = private_dir() {
+        sweep_stale(&dir);
+    }
+}
+
 /// The whole flow. Blocks until the user has selected (or cancelled) and recognition is done,
-/// so run it off the main thread.
-pub fn run_capture() -> Result<CaptureOutcome, CaptureError> {
+/// so run it off the main thread. With `auto_copy` off nothing is written to the clipboard.
+pub fn run_capture(auto_copy: bool) -> Result<CaptureOutcome, CaptureError> {
     if !CGPreflightScreenCaptureAccess() {
         // Shows the system prompt the first time; the user must allow and may need to relaunch.
         CGRequestScreenCaptureAccess();
@@ -166,6 +180,7 @@ pub fn run_capture() -> Result<CaptureOutcome, CaptureError> {
         (Copied::Nothing, None)
     };
     let copied = match to_copy {
+        Some(_) if !auto_copy => Copied::Skipped,
         Some(value) if copy_to_clipboard(&value) => copied,
         _ => Copied::Nothing,
     };
@@ -187,10 +202,31 @@ pub fn is_safe_link(link: &str) -> bool {
 }
 
 #[tauri::command]
-pub async fn capture_text() -> Result<CaptureOutcome, CaptureError> {
-    tauri::async_runtime::spawn_blocking(run_capture)
+pub async fn capture_text(state: State<'_, AppState>) -> Result<CaptureOutcome, CaptureError> {
+    // Read when the capture starts, so a change in Settings applies to the next one.
+    let auto_copy = state.prefs().capture_auto_copy;
+    tauri::async_runtime::spawn_blocking(move || run_capture(auto_copy))
         .await
         .map_err(|_| CaptureError::CaptureFailed)?
+}
+
+/// Whether a capture copies what it read to the clipboard by itself.
+#[tauri::command]
+pub fn capture_auto_copy_get(state: State<'_, AppState>) -> bool {
+    state.prefs().capture_auto_copy
+}
+
+#[tauri::command]
+pub fn capture_auto_copy_set(
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<bool, CaptureError> {
+    let previous = std::mem::replace(&mut state.prefs().capture_auto_copy, enabled);
+    if state.save().is_err() {
+        state.prefs().capture_auto_copy = previous;
+        return Err(CaptureError::SaveFailed);
+    }
+    Ok(enabled)
 }
 
 #[tauri::command]

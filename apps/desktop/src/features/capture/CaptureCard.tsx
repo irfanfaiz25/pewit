@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CaptureController } from './useCapture';
 
@@ -6,12 +7,21 @@ const isWebLink = (value: string) => /^https?:\/\/\S+$/i.test(value);
 
 interface CaptureCardProps {
   capture: CaptureController;
+  /** Saves text as a note in the active Space; resolves true when it was saved. Absent: no button. */
+  onSaveNote?: (text: string) => Promise<boolean>;
 }
 
 /** Result of a screen capture: what was read, what was copied, and the next actions. */
-export function CaptureCard({ capture }: CaptureCardProps) {
+export function CaptureCard({ capture, onSaveNote }: CaptureCardProps) {
   const { t } = useTranslation();
   const { state } = capture;
+  const [note, setNote] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
+
+  const saveNote = async (text: string) => {
+    if (!onSaveNote || note === 'saving' || note === 'saved') return;
+    setNote('saving');
+    setNote((await onSaveNote(text)) ? 'saved' : 'failed');
+  };
 
   if (state.status === 'error') {
     return (
@@ -28,6 +38,15 @@ export function CaptureCard({ capture }: CaptureCardProps) {
               className="bg-clay text-on-clay h-8 rounded-md px-3 text-[12px] font-semibold"
             >
               {t('capture.openSettings')}
+            </button>
+          )}
+          {state.code !== 'unsafe_link' && state.code !== 'open_failed' && (
+            <button
+              type="button"
+              onClick={() => void capture.start()}
+              className="bg-raised border-line text-ink h-8 rounded-md border px-3 text-[12px]"
+            >
+              {t('capture.tryAgain')}
             </button>
           )}
           <button
@@ -87,7 +106,25 @@ export function CaptureCard({ capture }: CaptureCardProps) {
         <p className="text-ink-2 text-[14px]">{t('capture.nothingFound')}</p>
       ) : null}
 
-      <div className="mt-auto flex gap-2">
+      <p role="status" className="text-ink-2 min-h-4 text-[12px]">
+        {note === 'saved'
+          ? t('capture.savedNote')
+          : note === 'failed'
+            ? t('capture.saveNoteFailed')
+            : ''}
+      </p>
+
+      <div className="mt-auto flex flex-wrap gap-2">
+        {copyable && onSaveNote && (
+          <button
+            type="button"
+            disabled={note === 'saving' || note === 'saved'}
+            onClick={() => void saveNote(copyable)}
+            className="bg-clay text-on-clay h-8 rounded-md px-3 text-[12px] font-semibold disabled:opacity-60"
+          >
+            {t('capture.saveNote')}
+          </button>
+        )}
         {copyable && (
           <button
             type="button"

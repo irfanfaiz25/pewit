@@ -12,10 +12,17 @@ export interface Settings {
   shortcut: string | null;
   /** False when the shortcut could not be registered, so it does nothing right now. Null until known. */
   shortcutActive: boolean | null;
+  /** The shortcut that reads the screen, and whether it is working. */
+  captureShortcut: string | null;
+  captureShortcutActive: boolean | null;
+  /** Whether a capture copies what it read by itself. Null until known. */
+  autoCopy: boolean | null;
   login: LoginState | null;
   panelMode: PanelModeState | null;
   error: SettingsErrorCode | null;
   setShortcut: (shortcut: string) => Promise<boolean>;
+  setCaptureShortcut: (shortcut: string) => Promise<boolean>;
+  setAutoCopy: (enabled: boolean) => Promise<void>;
   setLaunchAtLogin: (enabled: boolean) => Promise<void>;
   setPanelMode: (mode: PanelMode) => Promise<void>;
   clearError: () => void;
@@ -25,17 +32,29 @@ export interface Settings {
 export function useSettings(api: SettingsApi): Settings {
   const [shortcut, setShortcutState] = useState<string | null>(null);
   const [shortcutActive, setShortcutActive] = useState<boolean | null>(null);
+  const [captureShortcut, setCaptureShortcutState] = useState<string | null>(null);
+  const [captureShortcutActive, setCaptureShortcutActive] = useState<boolean | null>(null);
+  const [autoCopy, setAutoCopyState] = useState<boolean | null>(null);
   const [login, setLogin] = useState<LoginState | null>(null);
   const [panelMode, setPanelModeState] = useState<PanelModeState | null>(null);
   const [error, setError] = useState<SettingsErrorCode | null>(null);
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.shortcutState(), api.loginState(), api.panelModeGet()])
-      .then(([nextShortcut, nextLogin, nextPanelMode]) => {
+    Promise.all([
+      api.shortcutState(),
+      api.captureShortcutState(),
+      api.autoCopyGet(),
+      api.loginState(),
+      api.panelModeGet(),
+    ])
+      .then(([nextShortcut, nextCapture, nextAutoCopy, nextLogin, nextPanelMode]) => {
         if (!active) return;
         setShortcutState(nextShortcut.shortcut);
         setShortcutActive(nextShortcut.active);
+        setCaptureShortcutState(nextCapture.shortcut);
+        setCaptureShortcutActive(nextCapture.active);
+        setAutoCopyState(nextAutoCopy);
         setLogin(nextLogin);
         setPanelModeState(nextPanelMode);
       })
@@ -58,6 +77,33 @@ export function useSettings(api: SettingsApi): Settings {
       } catch (failure) {
         setError(toSettingsError(failure));
         return false;
+      }
+    },
+    [api],
+  );
+
+  const setCaptureShortcut = useCallback(
+    async (next: string) => {
+      try {
+        setCaptureShortcutState(await api.captureShortcutSet(next));
+        setCaptureShortcutActive(true);
+        setError(null);
+        return true;
+      } catch (failure) {
+        setError(toSettingsError(failure));
+        return false;
+      }
+    },
+    [api],
+  );
+
+  const setAutoCopy = useCallback(
+    async (enabled: boolean) => {
+      try {
+        setAutoCopyState(await api.autoCopySet(enabled));
+        setError(null);
+      } catch (failure) {
+        setError(toSettingsError(failure));
       }
     },
     [api],
@@ -90,10 +136,15 @@ export function useSettings(api: SettingsApi): Settings {
   return {
     shortcut,
     shortcutActive,
+    captureShortcut,
+    captureShortcutActive,
+    autoCopy,
     login,
     panelMode,
     error,
     setShortcut,
+    setCaptureShortcut,
+    setAutoCopy,
     setLaunchAtLogin,
     setPanelMode,
     clearError: useCallback(() => setError(null), []),

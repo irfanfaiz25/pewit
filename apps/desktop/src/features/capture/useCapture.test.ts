@@ -1,7 +1,7 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CaptureApi, CaptureOutcome } from '@/lib/ipc/capture';
-import { useCapture } from './useCapture';
+import { useCapture, useCaptureShortcut } from './useCapture';
 
 const outcome: CaptureOutcome = {
   text: 'Payment failed',
@@ -16,6 +16,7 @@ function api(overrides: Partial<CaptureApi> = {}): CaptureApi {
     copyText: () => Promise.resolve(true),
     openLink: () => Promise.resolve(),
     openScreenRecordingSettings: () => Promise.resolve(),
+    onStartRequested: () => Promise.resolve(() => {}),
     ...overrides,
   };
 }
@@ -96,5 +97,80 @@ describe('useCapture', () => {
 
     act(() => result.current.dismiss());
     expect(result.current.state.status).toBe('idle');
+  });
+});
+
+describe('useCapture while a capture is running', () => {
+  it('ignores a second start instead of opening a second crosshair', async () => {
+    let finish: (value: CaptureOutcome) => void = () => {};
+    const captureText = vi.fn(
+      () =>
+        new Promise<CaptureOutcome>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { result } = renderHook(() => useCapture(api({ captureText })));
+    let first: Promise<string> | undefined;
+    act(() => {
+      first = result.current.start();
+    });
+    let second: string | undefined;
+    await act(async () => {
+      second = await result.current.start();
+    });
+    expect(second).toBe('running');
+    expect(captureText).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      finish(outcome);
+      await first;
+    });
+    expect(result.current.state.status).toBe('done');
+    // After it ends a new capture can start again.
+    await act(async () => {
+      void result.current.start();
+    });
+    expect(captureText).toHaveBeenCalledTimes(2);
+  });
+
+  it('can be tried again after an error', async () => {
+    const captureText = vi
+      .fn<CaptureApi['captureText']>()
+      .mockRejectedValueOnce('permission_denied')
+      .mockResolvedValueOnce(outcome);
+    const { result } = renderHook(() => useCapture(api({ captureText })));
+    await act(async () => {
+      await result.current.start();
+    });
+    expect(result.current.state).toEqual({ status: 'error', code: 'permission_denied' });
+    await act(async () => {
+      await result.current.start();
+    });
+    expect(result.current.state.status).toBe('done');
+  });
+});
+
+describe('useCaptureShortcut', () => {
+  it('calls the latest handler when the shortcut is pressed and stops listening on unmount', async () => {
+    let press: () => void = () => {};
+    const stop = vi.fn();
+    const onStartRequested = vi.fn((callback: () => void) => {
+      press = callback;
+      return Promise.resolve(stop);
+    });
+    const first = vi.fn();
+    const second = vi.fn();
+    const stable = api({ onStartRequested });
+    const { rerender, unmount } = renderHook(({ handler }) => useCaptureShortcut(stable, handler), {
+      initialProps: { handler: first },
+    });
+    await waitFor(() => expect(onStartRequested).toHaveBeenCalledTimes(1));
+    rerender({ handler: second });
+    press();
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(onStartRequested).toHaveBeenCalledTimes(1); // a new handler does not resubscribe
+    unmount();
+    await waitFor(() => expect(stop).toHaveBeenCalled());
   });
 });

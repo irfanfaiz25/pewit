@@ -46,7 +46,8 @@
     "copied": {
       "text": "Teks disalin",
       "code": "Tautan disalin",
-      "nothing": "Tidak ada yang disalin"
+      "nothing": "Tidak ada yang disalin",
+      "skipped": "Terbaca, tidak disalin"
     },
     "nothingFound": "Tidak ada teks atau kode QR di area itu.",
     "codeFound": "Kode QR ditemukan",
@@ -61,9 +62,14 @@
       "capture_failed": "Tangkapan layar gagal. Coba lagi.",
       "recognition_failed": "Teks tidak bisa dibaca. Coba area yang lebih besar.",
       "unsafe_link": "Hanya tautan web yang bisa dibuka.",
-      "open_failed": "Itu tidak bisa dibuka."
+      "open_failed": "Itu tidak bisa dibuka.",
+      "save_failed": "Itu tidak bisa disimpan. Coba lagi."
     },
-    "devHint": "Dijalankan dari terminal? macOS memberi izin ke aplikasi terminal itu (misalnya iTerm atau Terminal), bukan ke Pewit. Izinkan di sana, lalu tutup dan buka lagi terminalnya."
+    "devHint": "Dijalankan dari terminal? macOS memberi izin ke aplikasi terminal itu (misalnya iTerm atau Terminal), bukan ke Pewit. Izinkan di sana, lalu tutup dan buka lagi terminalnya.",
+    "saveNote": "Simpan sebagai catatan",
+    "savedNote": "Disimpan sebagai catatan",
+    "saveNoteFailed": "Catatan tidak bisa disimpan.",
+    "tryAgain": "Coba lagi"
   },
   "sticky": {
     "pin": "Tetap di atas jendela lain",
@@ -263,6 +269,14 @@
       "notch": "Notch",
       "sticky": "Sticky",
       "both": "Keduanya"
+    },
+    "capture": {
+      "label": "Pintasan baca layar",
+      "hint": "Pilih area; teks atau kode QR-nya dibaca di Mac ini."
+    },
+    "autoCopy": {
+      "label": "Salin yang terbaca",
+      "hint": "Langsung menaruh teks hasil tangkapan di clipboard. Matikan jika pengelola clipboard menyimpan salinan yang tidak Anda inginkan."
     }
   },
   "docs": {

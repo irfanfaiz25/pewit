@@ -91,4 +91,65 @@ describe('CaptureCard', () => {
     render(<CaptureCard capture={controller({ status: 'error', code: 'capture_failed' })} />);
     expect(screen.getByRole('alert')).toHaveTextContent('Tangkapan layar gagal');
   });
+
+  const done = (patch: Partial<Extract<CaptureState, { status: 'done' }>['outcome']> = {}) =>
+    controller({
+      status: 'done',
+      outcome: { text: 'Invoice 2041', codes: [], copied: 'text', recognizeMs: 100, ...patch },
+    });
+
+  it('saves the text as a note and says so, once', async () => {
+    const onSaveNote = vi.fn(() => Promise.resolve(true));
+    render(<CaptureCard capture={done()} onSaveNote={onSaveNote} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save as note' }));
+    expect(onSaveNote).toHaveBeenCalledWith('Invoice 2041');
+    expect(await screen.findByText('Saved as a note')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save as note' })).toBeDisabled();
+  });
+
+  it('says when the note could not be saved, and lets the user try again', async () => {
+    const onSaveNote = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    render(<CaptureCard capture={done()} onSaveNote={onSaveNote} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save as note' }));
+    expect(await screen.findByText('The note could not be saved.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save as note' }));
+    expect(await screen.findByText('Saved as a note')).toBeInTheDocument();
+  });
+
+  it('offers to save a QR payload when there is no text, and nothing when nothing was found', () => {
+    const onSaveNote = vi.fn();
+    const { rerender } = render(
+      <CaptureCard
+        capture={done({ text: '', codes: [{ payload: 'WIFI:S:home;', symbology: 'QR' }] })}
+        onSaveNote={onSaveNote}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Save as note' })).toBeInTheDocument();
+    rerender(
+      <CaptureCard capture={done({ text: '', copied: 'nothing' })} onSaveNote={onSaveNote} />,
+    );
+    expect(screen.queryByRole('button', { name: 'Save as note' })).toBeNull();
+  });
+
+  it('says a capture was read but not copied when auto-copy is off', () => {
+    render(<CaptureCard capture={done({ copied: 'skipped' })} />);
+    expect(screen.getByRole('heading', { name: 'Read, not copied' })).toBeInTheDocument();
+    // Copy is still one click away.
+    expect(screen.getByRole('button', { name: 'Copy again' })).toBeInTheDocument();
+  });
+
+  it('offers Try again after a failure, and starts a new capture', async () => {
+    const capture = {
+      ...controller({ status: 'error', code: 'permission_denied' }),
+      start: vi.fn(),
+    };
+    render(<CaptureCard capture={capture} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(capture.start).toHaveBeenCalled();
+  });
+
+  it('has no Try again for a link that cannot be opened', () => {
+    render(<CaptureCard capture={controller({ status: 'error', code: 'unsafe_link' })} />);
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
 });

@@ -137,6 +137,25 @@ ordinary todo), the hook (create, update, delete, errors). By hand, in the notch
 - [ ] VoiceOver: the bar is announced when a reminder fires; the snooze menu and the weekday buttons have names.
 - [ ] Narrow sticky panel (320 px): the bar and the form do not overflow.
 
+## Capture checklist (Phase 5)
+
+Automated: the capture hook (states, one capture at a time, retry, shortcut listener), the card (Save as note, Try
+again, "not copied"), Settings (capture shortcut, auto-copy), preferences defaults and old files, the shortcut text and
+link checks, temp file cleanup. By hand (needs Screen Recording; with `pnpm dev` the grant belongs to the terminal app):
+
+- [ ] Press Control+Option+C from another app: the panel comes up and the crosshair appears; select text: the card shows the text and "Text copied"; paste elsewhere to check.
+- [ ] Same in the notch panel (a Mac with a notch) and in the sticky panel; also with the panel hidden and Pewit in the background.
+- [ ] Press the capture shortcut twice quickly: only one crosshair.
+- [ ] Esc during the crosshair: the panel returns to what it showed, no error.
+- [ ] Select a region with a QR code: the card offers Open link for a web address, and nothing for other payloads; "Save as note" saves the payload.
+- [ ] Select an empty area: "No text or QR code found".
+- [ ] "Save as note": the note appears in the Notes tab of the active Space; the button then says it is saved.
+- [ ] Settings: turn "Copy what is read" off, capture: the card says "Read, not copied" and the clipboard is unchanged; "Copy again" copies.
+- [ ] Settings: change the capture shortcut; the old one stops working. Choose the panel's shortcut for it: refused.
+- [ ] Remove the Screen Recording permission, capture: the error card has Open System Settings and Try again; after allowing (and reopening if macOS asks), Try again works.
+- [ ] English and Indonesian screenshots of text, and 10 QR samples (F6 exit criterion).
+- [ ] No file is left in the temp folder `pewit-capture` after a capture, a cancel or a kill during the crosshair and a restart.
+
 ## Keyboard and VoiceOver checklist
 
 Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):

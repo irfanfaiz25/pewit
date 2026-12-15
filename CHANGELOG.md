@@ -24,6 +24,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Capture: a global shortcut (Control+Option+C by default, changeable in Settings) reads text or a QR code from a
+  region of the screen and shows the result in the panel. The result card can save the text as a note, and offers
+  Try again after a failure. Settings has a switch for copying what is read to the clipboard automatically.
 - Reminders: set a reminder on a todo or a note (a date, a time, and a repeat: every day, weekdays or chosen days of
   the week), or type "remind me to call vendor tomorrow 9am" (or "ingatkan ...") in the todo line for a standalone
   one. A reminder shows a notification at its time; at the top of the panel it waits with Snooze (10 minutes, 1 hour,
