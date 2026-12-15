@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
+import { expectAccessible } from '@/test/a11y';
 import { App } from './App';
 
 /** What the first-run setup answers; a test sets it to false for a fresh install. */
@@ -122,5 +123,30 @@ describe('App (settings window)', () => {
     await renderApp();
     expect(await screen.findByRole('tablist')).toBeInTheDocument();
     expect(screen.queryByText('Step 1 of 3')).toBeNull();
+  });
+
+  describe('accessibility', () => {
+    it.each([
+      ['General', /^Ink$/],
+      ['Shortcuts', /Global shortcut/],
+      ['Docs', /\/docs/],
+      ['Data', /Back up now/],
+      ['About', /Pewit 0\.1\.0/],
+    ])('keeps names, roles and ids on the %s tab', async (tab, ready) => {
+      const user = userEvent.setup();
+      await renderApp();
+      await user.click(await screen.findByRole('tab', { name: tab }));
+      await screen.findAllByText(ready);
+      expectAccessible();
+    });
+
+    it('keeps them in the first-run setup, in English and in Indonesian', async () => {
+      onboardingDone = false;
+      await renderApp();
+      expect(await screen.findByText('Step 1 of 3')).toBeInTheDocument();
+      expectAccessible();
+      await act(() => i18n.changeLanguage('id'));
+      expectAccessible();
+    });
   });
 });

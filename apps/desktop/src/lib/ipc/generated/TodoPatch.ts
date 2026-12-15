@@ -3,4 +3,10 @@
 /**
  * A partial update. Absent fields stay as they are. `clearDue` removes the due date and time.
  */
-export type TodoPatch = { title?: string | null, notes?: string | null, dueDate?: string | null, dueTime?: string | null, clearDue: boolean, };
+export type TodoPatch = {
+  title?: string | null;
+  notes?: string | null;
+  dueDate?: string | null;
+  dueTime?: string | null;
+  clearDue: boolean;
+};

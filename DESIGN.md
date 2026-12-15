@@ -52,17 +52,17 @@ All text/background pairs below meet WCAG AA (4.5:1 body; 3:1 for large text and
 | `bg.card`                                 | `#FBF8F2`                                     | List rows, note cards                |
 | `bg.raised`                               | `#FFFFFF`                                     | Inputs, focused cards, menus         |
 | `ink.primary`                             | `#1C1B19`                                     | Main text                            |
-| `ink.secondary`                           | `#6F6A60`                                     | Meta, labels                         |
+| `ink.secondary`                           | `#6A655B`                                     | Meta, labels                         |
 | `ink.tertiary`                            | `#857F73`                                     | Disabled, decorative                 |
 | `line.subtle`                             | `rgba(28,27,25,0.06)`                         | Dividers                             |
 | `line.default`                            | `rgba(28,27,25,0.10)`                         | Card and input borders               |
 | `line.strong`                             | `rgba(28,27,25,0.18)`                         | Pressed, emphasized                  |
-| `accent.fill`                             | `#D8572A`                                     | Primary button, checked box, due dot |
-| `accent.hover`                            | `#C24A20`                                     | Hover on accent fill                 |
-| `accent.text`                             | `#B8421C`                                     | Accent-colored text                  |
+| `accent.fill`                             | `#C94D24`                                     | Primary button, checked box, due dot |
+| `accent.hover`                            | `#B8421C`                                     | Hover on accent fill                 |
+| `accent.text`                             | `#B33F1A`                                     | Accent-colored text                  |
 | `accent.soft`                             | `#FBE3D8`                                     | Due pill, selected row tint          |
 | `on.accent`                               | `#FFFFFF`                                     | Text/icons on accent fill            |
-| `focus.ring`                              | `#B8421C`                                     | 2px ring, 2px offset                 |
+| `focus.ring`                              | `#B33F1A`                                     | 2px ring, 2px offset                 |
 | `success` / `warning` / `info` / `danger` | `#2F6A3A` / `#9A5B00` / `#25506E` / `#B3261E` | Status text and icons                |
 
 ### Ink (dark)

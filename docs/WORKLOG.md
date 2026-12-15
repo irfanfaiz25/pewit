@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Phase 8 step 8.4, automated accessibility checks
+
+- Done: `styles/contrast.test.ts` (WCAG AA for text, pills and the focus ring in Paper and Ink), `test/a11y.ts` (names, ids, labels, tabs on Settings, setup and sticky panel), Increase Contrast in `tokens.css` (secondary text primary, hairlines strong), Reduce Motion now also stops the sticky tilt (`lib/motion.ts`), and `<html lang>` follows the language shown.
+- Fixed by the checks: Paper `ink.secondary` on the sunken surface (4.25), `accent.text` on `accent.soft` (4.46) and white text on `accent.fill` (3.95) were under 4.5:1. New values: `#6A655B`, `#B33F1A` (also the focus ring), fill `#C94D24`, hover `#B8421C` (`DESIGN.md` updated).
+- Open: VoiceOver pass and the copy review need the author; the notch, editor and reader screens are not covered by the automated checks.
+
 ## 2026-12-15: Panels visible at start again (D-045)
 
 - Found: after D-045 the notch and sticky stayed off screen until a click (app not active). Fixed in `native/panels.rs` (activate and show again after launch).

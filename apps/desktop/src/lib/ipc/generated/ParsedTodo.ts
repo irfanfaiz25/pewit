@@ -3,4 +3,4 @@
 /**
  * What a quick-add line means, before it is saved (for a live preview).
  */
-export type ParsedTodo = { title: string, dueDate: string | null, dueTime: string | null, };
+export type ParsedTodo = { title: string; dueDate: string | null; dueTime: string | null };

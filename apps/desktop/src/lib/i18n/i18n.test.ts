@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectLanguage } from './index';
+import i18n, { detectLanguage } from './index';
 import en from './locales/en.json';
 import id from './locales/id.json';
 
@@ -23,5 +23,12 @@ describe('i18n', () => {
     expect(detectLanguage('en-US')).toBe('en');
     expect(detectLanguage('fr-FR')).toBe('en');
     expect(detectLanguage(undefined)).toBe('en');
+  });
+
+  it('keeps the page language in step with the language shown (for screen readers)', async () => {
+    await i18n.changeLanguage('id');
+    expect(document.documentElement.lang).toBe('id');
+    await i18n.changeLanguage('en');
+    expect(document.documentElement.lang).toBe('en');
   });
 });

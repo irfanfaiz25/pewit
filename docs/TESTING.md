@@ -33,7 +33,7 @@ native side by `lib/ipc/contract.test.ts`. What they cannot see stays in the man
 - [ ] Sleep 10 min with a reminder due in 5 -> fires on wake as missed.
 - [ ] Time zone change -> reminders keep wall-clock time.
 - [ ] Screen Recording denied -> clear message + button to System Settings.
-- [ ] Light/dark switch while open; Reduce Motion; Increase Contrast; VoiceOver pass.
+- [ ] Light/dark switch while open; Reduce Motion (the sticky panel stays straight); Increase Contrast (secondary text turns dark, lines turn strong); VoiceOver pass. Contrast of the tokens, names, ids and `lang` are checked by tests already (`contrast.test.ts`, `test/a11y.ts`).
 
 ## Bugs
 
