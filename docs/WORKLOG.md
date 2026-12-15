@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: 1.0.0-beta.2 released
+
+- Done: tag `v1.0.0-beta.2`; the Release workflow passed (tests, build, seal check); the DMG is a pre-release with a matching SHA-256; the bundle is sealed; a quarantined copy shows "Not Opened" (Apple could not verify), not "damaged" (D-057 works); the cask in the tap is at beta.2 and `brew upgrade` from beta.1 worked (sealed, runs, both panels).
+- Fixed on the way: the release notes took the wrong part of the changelog (the heading was used as a regular expression), and said "right click, Open"; both corrected in the workflow and in the notes of this release. The cask uses `depends_on macos: :sonoma` (the old form is deprecated in Homebrew 7). `postflight` is also deprecated there (`postflight_steps`) but is kept so that older Homebrew still works.
+
 ## 2026-12-16: Version 1.0.0-beta.2 prepared
 
 - Done: the three version files and `Cargo.lock` at `1.0.0-beta.2`; the changelog section groups what is new since beta.1 (ad-hoc seal, copy notice, one Dock tile, one instance, app and menu bar icons).
