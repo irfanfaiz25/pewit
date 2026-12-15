@@ -37,6 +37,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "docs",
         sql: include_str!("migrations/0002_docs.sql"),
     },
+    Migration {
+        version: 3,
+        name: "docs_search",
+        sql: include_str!("migrations/0003_docs_search.sql"),
+    },
 ];
 
 #[derive(Debug)]
@@ -280,7 +285,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 2);
+        assert_eq!(schema_version(&conn).unwrap(), 3);
         for table in [
             "spaces",
             "todos",
@@ -290,6 +295,7 @@ mod tests {
             "notes_fts",
             "docs",
             "doc_folders",
+            "docs_fts",
         ] {
             assert_eq!(count(&conn, table), 0, "{table} should exist and be empty");
         }
@@ -315,7 +321,7 @@ mod tests {
         let dir = temp_dir("reopen");
         drop(open(&dir, 1000).unwrap());
         let conn = open(&dir, 2000).unwrap();
-        assert_eq!(count(&conn, "schema_migrations"), 2);
+        assert_eq!(count(&conn, "schema_migrations"), 3);
         assert!(!dir.join(BACKUP_DIR).exists());
         fs::remove_dir_all(dir).unwrap();
     }
@@ -349,7 +355,7 @@ mod tests {
             migrate(&conn, MIGRATIONS, 0, None),
             Err(DbError::FromTheFuture {
                 found: 99,
-                supported: 2
+                supported: 3
             })
         ));
     }

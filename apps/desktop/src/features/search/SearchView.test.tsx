@@ -65,6 +65,26 @@ describe('SearchView', () => {
     expect(onOpen).toHaveBeenCalledWith(hit);
   });
 
+  it('says what each result is (todo, note or doc) and what can be searched', async () => {
+    const hits: SearchHit[] = [
+      { ...hit, kind: 'todo', id: 't1', title: 'Pay bill' },
+      { ...hit, kind: 'note', id: 'n1', title: 'Groceries' },
+      { ...hit, kind: 'doc', id: 'd1', title: 'Roadmap' },
+    ];
+    const { user } = setup(hits);
+    expect(screen.getByPlaceholderText('Search todos, notes and docs')).toBeInTheDocument();
+    await user.keyboard('a');
+    await settle();
+    for (const [kind, title] of [
+      ['Todo', 'Pay bill'],
+      ['Note', 'Groceries'],
+      ['Doc', 'Roadmap'],
+    ] as const) {
+      const row = screen.getByRole('button', { name: new RegExp(title) });
+      expect(row).toHaveTextContent(kind);
+    }
+  });
+
   it('says so when nothing is found', async () => {
     const { user } = setup([]);
     await user.keyboard('zzz');

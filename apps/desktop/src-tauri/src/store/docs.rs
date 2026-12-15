@@ -204,6 +204,41 @@ pub fn set_deleted(
     Ok(())
 }
 
+/// Puts the title and the text of a doc in the search index, replacing what was there.
+pub fn index_put(conn: &Connection, id: &str, title: &str, body: &str) -> rusqlite::Result<()> {
+    index_remove(conn, id)?;
+    conn.execute(
+        "INSERT INTO docs_fts (rowid, title, body) SELECT rowid, ?2, ?3 FROM docs WHERE id = ?1",
+        params![id, title, body],
+    )?;
+    Ok(())
+}
+
+/// Changes only the title in the index (a rename); nothing happens if the doc is not indexed yet.
+pub fn index_title(conn: &Connection, id: &str, title: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE docs_fts SET title = ?2 WHERE rowid = (SELECT rowid FROM docs WHERE id = ?1)",
+        params![id, title],
+    )?;
+    Ok(())
+}
+
+pub fn index_remove(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "DELETE FROM docs_fts WHERE rowid = (SELECT rowid FROM docs WHERE id = ?1)",
+        [id],
+    )?;
+    Ok(())
+}
+
+/// Live docs that have no entry in the search index yet.
+pub fn unindexed(conn: &Connection) -> rusqlite::Result<Vec<DocRow>> {
+    let mut statement = conn.prepare(&format!(
+        "{SELECT} WHERE d.deleted_at IS NULL AND d.rowid NOT IN (SELECT rowid FROM docs_fts)"
+    ))?;
+    statement.query_map([], from_row)?.collect()
+}
+
 /// The ids of docs that were deleted before `cutoff`.
 pub fn purgeable(conn: &Connection, cutoff: i64) -> rusqlite::Result<Vec<String>> {
     let mut statement =
@@ -212,6 +247,7 @@ pub fn purgeable(conn: &Connection, cutoff: i64) -> rusqlite::Result<Vec<String>
 }
 
 pub fn remove(conn: &Connection, id: &str) -> rusqlite::Result<()> {
+    index_remove(conn, id)?;
     conn.execute("DELETE FROM docs WHERE id = ?1", [id])?;
     Ok(())
 }

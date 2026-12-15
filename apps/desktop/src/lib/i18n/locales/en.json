@@ -213,14 +213,15 @@
   "search": {
     "open": "Search",
     "label": "Search",
-    "placeholder": "Search todos and notes",
+    "placeholder": "Search todos, notes and docs",
     "close": "Esc",
     "count_one": "{{count}} result",
     "count_other": "{{count}} results",
     "empty": "Nothing found.",
     "kind": {
       "todo": "Todo",
-      "note": "Note"
+      "note": "Note",
+      "doc": "Doc"
     }
   },
   "settings": {

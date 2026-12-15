@@ -1,4 +1,4 @@
-//! Full-text search over todos and notes (FTS5), best matches first.
+//! Full-text search over todos, notes and docs (FTS5), best matches first.
 
 use rusqlite::{Connection, params};
 
@@ -19,16 +19,20 @@ pub fn search(
          SELECT 'note', n.id, n.space_id, n.title, snippet(notes_fts, -1, '', '', '…', 10), bm25(notes_fts) AS rank
            FROM notes_fts JOIN notes n ON n.rowid = notes_fts.rowid
           WHERE notes_fts MATCH ?1 AND n.deleted_at IS NULL AND (?2 IS NULL OR n.space_id = ?2)
+         UNION ALL
+         SELECT 'doc', d.id, d.space_id, d.title, snippet(docs_fts, -1, '', '', '…', 10), bm25(docs_fts, 5.0, 1.0) AS rank
+           FROM docs_fts JOIN docs d ON d.rowid = docs_fts.rowid
+          WHERE docs_fts MATCH ?1 AND d.deleted_at IS NULL AND (?2 IS NULL OR d.space_id = ?2)
          ORDER BY rank LIMIT ?3",
     )?;
     statement
         .query_map(params![fts_query, space_id, limit], |row| {
             let kind: String = row.get(0)?;
             Ok(SearchHit {
-                kind: if kind == "note" {
-                    SearchKind::Note
-                } else {
-                    SearchKind::Todo
+                kind: match kind.as_str() {
+                    "note" => SearchKind::Note,
+                    "doc" => SearchKind::Doc,
+                    _ => SearchKind::Todo,
                 },
                 id: row.get(1)?,
                 space_id: row.get(2)?,

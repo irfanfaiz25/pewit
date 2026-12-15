@@ -8,6 +8,13 @@ import { useWorkspace, type Workspace } from '@/features/todos/useWorkspace';
 import type { LocalNow } from '@/features/todos/due';
 import { tauriDataApi, type DataApi, type SearchHit } from '@/lib/ipc/data';
 
+/** The tab a search result of each kind lives in. */
+const TAB_OF_KIND: Record<SearchHit['kind'], PanelTab> = {
+  todo: 'todos',
+  note: 'notes',
+  doc: 'docs',
+};
+
 /** What the notch and the sticky panel share: the data, the tab, search, and the Space hotkeys. */
 export interface PanelSession {
   workspace: Workspace;
@@ -18,7 +25,7 @@ export interface PanelSession {
   setTab: (tab: PanelTab) => void;
   searching: boolean;
   setSearching: (searching: boolean) => void;
-  /** Opens a search result: its Space and its tab, and leaves the search. */
+  /** Opens a search result: its Space and its tab, and leaves the search. A doc opens in the editor. */
   openHit: (hit: SearchHit) => void;
 }
 
@@ -33,13 +40,16 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
   useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
 
   const { selectSpace } = workspace;
+  const { open: openDoc } = docs;
   const openHit = useCallback(
     (hit: SearchHit) => {
       selectSpace(hit.spaceId);
-      setTab(hit.kind === 'todo' ? 'todos' : 'notes');
+      setTab(TAB_OF_KIND[hit.kind]);
       setSearching(false);
+      // The editor is a window of its own; the Docs tab behind it shows a failure to open it.
+      if (hit.kind === 'doc') openDoc({ id: hit.id });
     },
-    [selectSpace],
+    [selectSpace, openDoc],
   );
 
   return { workspace, notes, docs, now, tab, setTab, searching, setSearching, openHit };

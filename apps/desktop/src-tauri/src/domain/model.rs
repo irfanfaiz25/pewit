@@ -303,6 +303,7 @@ pub struct NotePatch {
 pub enum SearchKind {
     Todo,
     Note,
+    Doc,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]

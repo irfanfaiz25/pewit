@@ -144,6 +144,10 @@ pub fn start(app: &AppHandle, root: PathBuf) {
             Ok(_) => {}
             Err(error) => eprintln!("could not catch up with the docs folder: {error}"),
         }
+        // Docs that are not in the search index yet (made before it existed).
+        if let Err(error) = services.docs_reindex_missing() {
+            eprintln!("could not index the docs for search: {error}");
+        }
         ensure(&app);
     });
 }

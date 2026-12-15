@@ -12,7 +12,7 @@ export interface DocsState {
   /** Makes a doc with this title; resolves true when it was created. */
   create: (title: string) => Promise<boolean>;
   /** Opens the editor window of a doc. */
-  open: (doc: Doc) => void;
+  open: (doc: Pick<Doc, 'id'>) => void;
   remove: (doc: Doc) => void;
   undoDelete: () => void;
   dismissError: () => void;
@@ -66,7 +66,7 @@ export function useDocs(api: DataApi, spaceId: string | null): DocsState {
   );
 
   const open = useCallback(
-    (doc: Doc) => {
+    (doc: Pick<Doc, 'id'>) => {
       api.docsOpen(doc.id).catch((failure: unknown) => setError(toUiError(failure)));
     },
     [api],

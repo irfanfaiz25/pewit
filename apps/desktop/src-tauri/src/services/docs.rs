@@ -146,7 +146,9 @@ impl Services {
                         updated_at: moment.now_ms,
                         folder: folder.clone(),
                     };
-                    if let Err(error) = store::insert(tx, &row) {
+                    if let Err(error) = store::insert(tx, &row)
+                        .and_then(|()| store::index_put(tx, &row.id, title, content))
+                    {
                         self.docs.remove(&folder, &file_name);
                         return Err(error.into());
                     }
@@ -201,6 +203,7 @@ impl Services {
             row.content_hash = hash(content.as_bytes());
             row.updated_at = moment.now_ms;
             store::set_content(tx, id, &row.content_hash, moment.now_ms)?;
+            store::index_put(tx, id, &row.title, content)?;
             Ok(doc_of(row))
         })
     }
@@ -230,6 +233,7 @@ impl Services {
             } else {
                 store::set_name(tx, id, &title, &file_name, moment.now_ms)?;
             }
+            store::index_title(tx, id, &title)?;
             row.title = title;
             row.file_name = file_name;
             row.updated_at = moment.now_ms;

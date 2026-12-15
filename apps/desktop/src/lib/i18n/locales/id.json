@@ -213,14 +213,15 @@
   "search": {
     "open": "Cari",
     "label": "Cari",
-    "placeholder": "Cari todo dan catatan",
+    "placeholder": "Cari todo, catatan, dan dokumen",
     "close": "Esc",
     "count_one": "{{count}} hasil",
     "count_other": "{{count}} hasil",
     "empty": "Tidak ada yang ditemukan.",
     "kind": {
       "todo": "Todo",
-      "note": "Catatan"
+      "note": "Catatan",
+      "doc": "Dokumen"
     }
   },
   "settings": {
