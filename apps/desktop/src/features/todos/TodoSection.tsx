@@ -4,6 +4,7 @@ import type { DataApi } from '@/lib/ipc/data';
 import type { LocalNow } from './due';
 import { QuickAdd } from './QuickAdd';
 import { TodoRow } from './TodoRow';
+import { TodoViews } from './TodoViews';
 import type { Workspace } from './useWorkspace';
 
 interface TodoSectionProps {
@@ -36,9 +37,13 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
         </div>,
       )}
 
+      <div className="mt-2">
+        <TodoViews view={workspace.view} counts={counts} onChange={workspace.selectView} />
+      </div>
+
       <ul className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto">
         {todos.length === 0 && !workspace.loading ? (
-          <li className="text-ink-2 px-1 py-3 text-[14px]">{t('todos.empty')}</li>
+          <li className="text-ink-2 px-1 py-3 text-[14px]">{t(`todos.empty.${workspace.view}`)}</li>
         ) : (
           todos.map((todo, index) => (
             <Fragment key={todo.id}>

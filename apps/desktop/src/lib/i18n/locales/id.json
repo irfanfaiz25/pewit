@@ -74,14 +74,26 @@
     "title": "Todo",
     "openCount_one": "{{count}} terbuka",
     "openCount_other": "{{count}} terbuka",
-    "empty": "Belum ada apa-apa. Tambahkan todo pertamamu di bawah.",
+    "empty": {
+      "open": "Belum ada apa-apa. Tambahkan todo pertamamu di bawah.",
+      "today": "Tidak ada yang jatuh tempo hari ini.",
+      "upcoming": "Tidak ada yang akan datang.",
+      "done": "Belum ada yang selesai."
+    },
     "add": "Tambah todo",
     "addPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
     "due": "Tenggat {{when}}",
     "delete": "Hapus {{title}}",
     "deleteTip": "Hapus",
     "deleted": "Dihapus “{{title}}”",
-    "undo": "Urungkan"
+    "undo": "Urungkan",
+    "views": {
+      "label": "Tampilkan",
+      "open": "Aktif",
+      "today": "Hari ini",
+      "upcoming": "Mendatang",
+      "done": "Selesai"
+    }
   },
   "spaces": {
     "title": "Space",

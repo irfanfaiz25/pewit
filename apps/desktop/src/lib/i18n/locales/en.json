@@ -74,14 +74,26 @@
     "title": "Todos",
     "openCount_one": "{{count}} open",
     "openCount_other": "{{count}} open",
-    "empty": "Nothing here yet. Add your first todo below.",
+    "empty": {
+      "open": "Nothing here yet. Add your first todo below.",
+      "today": "Nothing due today.",
+      "upcoming": "Nothing coming up.",
+      "done": "Nothing completed yet."
+    },
     "add": "Add a todo",
     "addPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
     "due": "Due {{when}}",
     "delete": "Delete {{title}}",
     "deleteTip": "Delete",
     "deleted": "Deleted “{{title}}”",
-    "undo": "Undo"
+    "undo": "Undo",
+    "views": {
+      "label": "Show",
+      "open": "Open",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "done": "Done"
+    }
   },
   "spaces": {
     "title": "Spaces",

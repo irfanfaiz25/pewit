@@ -125,6 +125,48 @@ describe('useWorkspace', () => {
     expect(result.current.lastDeleted).toBeNull();
   });
 
+  it('asks the backend for the Today and Upcoming views and leaves done todos out', async () => {
+    const { api } = fakeApi();
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.view).toBe('open');
+
+    act(() => result.current.selectView('today'));
+    await waitFor(() => expect(result.current.view).toBe('today'));
+    await waitFor(() =>
+      expect(api.todosList).toHaveBeenLastCalledWith({
+        spaceId: 'a',
+        view: 'today',
+        includeDone: false,
+      }),
+    );
+
+    act(() => result.current.selectView('upcoming'));
+    await waitFor(() =>
+      expect(api.todosList).toHaveBeenLastCalledWith({
+        spaceId: 'a',
+        view: 'upcoming',
+        includeDone: false,
+      }),
+    );
+  });
+
+  it('shows only completed todos in the Done view, newest first', async () => {
+    const finished = (id: string, doneAt: number | null): Todo => ({ ...todo(id, 'a'), doneAt });
+    const { api } = fakeApi({
+      todosList: vi.fn(() =>
+        Promise.resolve([finished('open', null), finished('old', 1000), finished('new', 2000)]),
+      ),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => result.current.selectView('done'));
+    await waitFor(() =>
+      expect(result.current.todos.map((item) => item.id)).toEqual(['new', 'old']),
+    );
+  });
+
   it('shows an unknown error when loading fails', async () => {
     const { api } = fakeApi({ spacesList: vi.fn(() => Promise.reject(new Error('boom'))) });
     const { result } = renderHook(() => useWorkspace(api));
