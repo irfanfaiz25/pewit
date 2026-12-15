@@ -231,7 +231,8 @@
       "label": "Pintasan global",
       "hint": "Membuka dan menutup panel dari aplikasi mana pun.",
       "recording": "Tekan tombolnya…",
-      "none": "Belum diatur"
+      "none": "Belum diatur",
+      "inactive": "Pintasan ini tidak berfungsi: kemungkinan dipakai aplikasi lain. Pilih yang lain."
     },
     "login": {
       "label": "Buka Pewit saat login",
@@ -311,7 +312,8 @@
       "too_large": "Dokumen ini terlalu besar untuk diekspor.",
       "write_failed": "Berkas tidak bisa disimpan di sana.",
       "failed": "Itu tidak bisa dilakukan.",
-      "copyFailed": "Tidak ada yang tersalin."
+      "copyFailed": "Tidak ada yang tersalin.",
+      "linkFailed": "Link itu tidak bisa dibuka."
     },
     "reader": {
       "print": "Cetak…",

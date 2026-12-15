@@ -231,7 +231,8 @@
       "label": "Global shortcut",
       "hint": "Opens and closes the panel from any app.",
       "recording": "Press the keys…",
-      "none": "Not set"
+      "none": "Not set",
+      "inactive": "This shortcut is not working: another app is probably using it. Choose another one."
     },
     "login": {
       "label": "Open Pewit at login",
@@ -311,7 +312,8 @@
       "too_large": "That doc is too large to export.",
       "write_failed": "The file could not be saved there.",
       "failed": "That could not be done.",
-      "copyFailed": "Nothing was copied."
+      "copyFailed": "Nothing was copied.",
+      "linkFailed": "That link could not be opened."
     },
     "reader": {
       "print": "Print…",

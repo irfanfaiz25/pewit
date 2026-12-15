@@ -14,6 +14,19 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 4.5, quick wins (branch `feat/quick-wins-search-errors`)
+
+- Done: the plan was re-planned (order, Phase 4.5, identity track, known issues folded in). Docs in search: migration 0003
+  (`docs_fts`), index kept on create, save, rename, sync and purge, filled at startup for docs without an entry, search
+  hits of kind `doc` that open the editor. Settings shows an inactive shortcut (`shortcut_state`). The editor link
+  failure is shown. KI-011, KI-031 and KI-038 closed or narrowed. 265 Rust tests, 431 UI tests.
+- Checked on the real app: a copy of a version-2 database migrated to 3 with a backup, and the existing doc was indexed
+  at startup and found by a word from its text (queried with Python's SQLite, the system `sqlite3` has no FTS5).
+- Audit result for silent failures: only the editor link was swallowed; the sticky pin flips back visibly and a failed
+  resize means the panel is gone, so those were left.
+- A name clash found by the compiler: the plugin already has a `ShortcutState`; mine is `ShortcutStatus`.
+- Next: Phase 6, Reminders.
+
 ## 2026-12-16: Sticky panel in a narrow window (same branch and PR #12)
 
 - Found by the author's screenshot at the minimum size (300 px): the header row overflowed, the Space pill covered a tab,

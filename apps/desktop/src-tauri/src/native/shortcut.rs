@@ -83,10 +83,27 @@ pub fn register(app: &AppHandle) {
     app.manage(Current(Mutex::new(registered)));
 }
 
-/// The saved shortcut, as text.
+/// The saved shortcut and whether it is working.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ShortcutStatus {
+    pub shortcut: String,
+    /// False when no shortcut is registered, most often because another app already uses the
+    /// combination. The user is told in Settings instead of finding out by pressing it.
+    pub active: bool,
+}
+
+/// The saved shortcut, and whether a shortcut is registered.
+pub fn state_of(saved: &str, registered: Option<&Shortcut>) -> ShortcutStatus {
+    ShortcutStatus {
+        shortcut: saved.to_owned(),
+        active: registered.is_some(),
+    }
+}
+
 #[tauri::command]
-pub fn shortcut_get(state: State<'_, AppState>) -> String {
-    state.prefs().shortcut.clone()
+pub fn shortcut_state(state: State<'_, AppState>, current: State<'_, Current>) -> ShortcutStatus {
+    let registered = current.0.lock().unwrap_or_else(PoisonError::into_inner);
+    state_of(&state.prefs().shortcut, registered.as_ref())
 }
 
 /// Changes the shortcut. Resolves to the text that was saved.
@@ -140,6 +157,25 @@ fn on_shortcut(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_state_says_whether_the_shortcut_is_working() {
+        let registered = parse("Control+Alt+Space").unwrap();
+        assert_eq!(
+            state_of("Control+Alt+Space", Some(&registered)),
+            ShortcutStatus {
+                shortcut: "Control+Alt+Space".into(),
+                active: true
+            }
+        );
+        assert_eq!(
+            state_of("Control+Alt+Space", None),
+            ShortcutStatus {
+                shortcut: "Control+Alt+Space".into(),
+                active: false
+            }
+        );
+    }
 
     #[test]
     fn the_default_shortcut_is_valid() {

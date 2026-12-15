@@ -11,6 +11,7 @@ function fakeApi(overrides: Partial<ExportApi> = {}) {
     openReader: vi.fn(() => Promise.resolve()),
     print: vi.fn(() => Promise.resolve()),
     exportPdf: vi.fn(() => Promise.resolve<string | null>('/Users/me/Desktop/plan.pdf')),
+    openLink: vi.fn(() => Promise.resolve()),
     ...overrides,
   } satisfies ExportApi;
 }
@@ -116,6 +117,19 @@ describe('useDocExport', () => {
     const failed = setup(fakeApi({ exportPdf: vi.fn(() => Promise.reject('failed')) }));
     await act(async () => failed.result.current.exportPdf());
     expect(failed.result.current.note).toEqual({ kind: 'error', key: 'failed' });
+  });
+
+  it('opens a link from the text, and says so when it cannot be opened', async () => {
+    const api = fakeApi();
+    const { result } = setup(api);
+    await act(async () => result.current.openLink('https://example.com/'));
+    expect(api.openLink).toHaveBeenCalledWith('https://example.com/');
+    expect(result.current.note).toBeNull();
+
+    const failing = fakeApi({ openLink: vi.fn(() => Promise.reject('open_failed')) });
+    const broken = setup(failing);
+    await act(async () => broken.result.current.openLink('https://example.com/'));
+    expect(broken.result.current.note).toEqual({ kind: 'error', key: 'linkFailed' });
   });
 
   it('prints, and reports a failure', async () => {

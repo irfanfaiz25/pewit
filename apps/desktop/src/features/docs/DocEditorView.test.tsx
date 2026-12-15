@@ -30,6 +30,7 @@ const exporterOf = (overrides: Partial<DocExport> = {}): DocExport => ({
   openReader: vi.fn(() => Promise.resolve()),
   print: vi.fn(() => Promise.resolve()),
   exportPdf: vi.fn(() => Promise.resolve()),
+  openLink: vi.fn(() => Promise.resolve()),
   ...overrides,
 });
 
@@ -151,6 +152,11 @@ describe('DocEditorView', () => {
     document.body.innerHTML = '';
     setup({}, exporterOf({ note: { kind: 'error', key: 'write_failed' } }));
     expect(screen.getByRole('alert')).toHaveTextContent('could not be saved there');
+  });
+
+  it('shows that a link could not be opened', () => {
+    setup({}, exporterOf({ note: { kind: 'error', key: 'linkFailed' } }));
+    expect(screen.getByRole('alert')).toHaveTextContent('That link could not be opened.');
   });
 
   it('offers the export menu once the doc is open, and not before', () => {

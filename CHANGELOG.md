@@ -24,6 +24,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Search finds docs by their title and their text (in the notch and the sticky panel); a result opens the editor.
+- Settings tells you when the global shortcut is not working because another app uses it, and opening a link from the
+  editor tells you when it cannot be opened.
 - Turn a note into a doc: a button on each note makes a markdown doc in the same Space (the note's title becomes the
   heading) and removes the note, with "Open" and "Undo" for a few seconds. The Docs list shows when each doc was
   edited.

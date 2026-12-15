@@ -120,16 +120,17 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 
 Small things that are cheap now and noticeable to every user. Branch `feat/quick-wins-search-errors`.
 
-- [ ] **Docs in search** (KI-038): FTS5 table for the title and text of docs (migration 0003), kept in step on create,
+- [x] **Docs in search** (KI-038): FTS5 table for the title and text of docs (migration 0003), kept in step on create,
       save, rename, sync and purge, and filled for existing docs at startup; search hits of kind `doc` open the editor.
-- [ ] **Silent failures** (KI-011): audit the UI for failures that are swallowed (opening a link from the editor, the
+- [x] **Silent failures** (KI-011): audit the UI for failures that are swallowed (opening a link from the editor, the
       sticky pin) and show them; no `catch {}` that hides a user-visible failure.
-- [ ] **Shortcut conflict visible** (KI-031): Settings says when the shortcut could not be registered (taken by another
+- [x] **Shortcut conflict visible** (KI-031): Settings says when the shortcut could not be registered (taken by another
       app) instead of only logging it.
-- [ ] Update `KNOWN_ISSUES.md` (close or narrow KI-011, KI-031, KI-038), `TESTING.md`, `CHANGELOG`, `WORKLOG`.
+- [x] Update `KNOWN_ISSUES.md` (close or narrow KI-011, KI-031, KI-038), `TESTING.md`, `CHANGELOG`, `WORKLOG`.
 
 **Exit:** a doc is found by a word from its text in the notch and sticky search; each failure above has a visible,
-translated message; tests added for each.
+translated message; tests added for each. **Status (2026-12-16):** met in code and tests; the manual checks are in
+`TESTING.md` (Phase 4.5 checklist).
 
 ## Phase 5: Capture (2-3 days) (after Phase 6; the spike exists)
 

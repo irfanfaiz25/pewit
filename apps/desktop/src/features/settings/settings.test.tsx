@@ -43,7 +43,7 @@ describe('shortcut text', () => {
 
 function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
   return {
-    shortcutGet: vi.fn(() => Promise.resolve('Control+Alt+Space')),
+    shortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+Space', active: true })),
     shortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),
@@ -127,7 +127,7 @@ describe('SettingsSection', () => {
 
 describe('useSettings', () => {
   it('reports a failed load as an unknown error', async () => {
-    const api = makeApi({ shortcutGet: vi.fn(() => Promise.reject(new Error('boom'))) });
+    const api = makeApi({ shortcutState: vi.fn(() => Promise.reject(new Error('boom'))) });
     const { result } = renderHook(() => useSettings(api));
     await act(async () => {});
     expect(result.current.error).toBe('unknown');
@@ -174,5 +174,47 @@ describe('panel mode setting', () => {
       'aria-pressed',
       'true',
     );
+  });
+});
+
+describe('a shortcut that is not working', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  const inactive = () =>
+    makeApi({
+      shortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+Space', active: false })),
+    });
+
+  it('is said in Settings, not only in a log', async () => {
+    render(<Harness api={inactive()} />);
+    expect(await screen.findByText(/This shortcut is not working/)).toBeInTheDocument();
+    expect(screen.getByText(/This shortcut is not working/)).toHaveAttribute('role', 'alert');
+  });
+
+  it('says nothing when it works', async () => {
+    render(<Harness api={makeApi()} />);
+    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    await waitFor(() => expect(button).toHaveTextContent('⌃⌥Space'));
+    expect(screen.queryByText(/This shortcut is not working/)).toBeNull();
+  });
+
+  it('goes away once another shortcut is accepted', async () => {
+    const user = userEvent.setup();
+    render(<Harness api={inactive()} />);
+    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    await screen.findByText(/This shortcut is not working/);
+    await user.click(button);
+    await user.keyboard('{Control>}{Alt>}k{/Alt}{/Control}');
+    await waitFor(() => expect(screen.queryByText(/This shortcut is not working/)).toBeNull());
+  });
+
+  it('is known by the hook', async () => {
+    const api = inactive();
+    const { result } = renderHook(() => useSettings(api));
+    expect(result.current.shortcutActive).toBeNull();
+    await act(async () => {});
+    expect(result.current.shortcutActive).toBe(false);
   });
 });

@@ -2,7 +2,6 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useEffect } from 'react';
 import { DocEditorView } from '@/features/docs/DocEditorView';
 import { useDocEditor, type DocEditor } from '@/features/docs/useDocEditor';
-import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { useDocExport } from '@/features/docs/export/useDocExport';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriExportApi } from '@/lib/ipc/export';
@@ -48,8 +47,8 @@ export function EditorWindow({ docId }: { docId: string }) {
       editor={editor}
       exporter={exporter}
       onDiscard={() => void getCurrentWindow().destroy()}
-      // The native side opens only http and https addresses, and checks again.
-      onOpenLink={(url) => void tauriCaptureApi.openLink(url).catch(() => {})}
+      // The native side opens only http and https addresses, and checks again; a failure is shown.
+      onOpenLink={(url) => void exporter.openLink(url)}
     />
   );
 }

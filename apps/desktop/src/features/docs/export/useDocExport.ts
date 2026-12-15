@@ -8,13 +8,15 @@ export const NOTE_MS = 3000;
 /** What the last action did, as a translation key plus its values; shown to the user for a moment. */
 export type ExportNote =
   | { kind: 'ok'; key: 'copiedMarkdown' | 'copiedRichText' | 'saved' | 'savedPdf'; name?: string }
-  | { kind: 'error'; key: ExportErrorCode | 'copyFailed' };
+  | { kind: 'error'; key: ExportErrorCode | 'copyFailed' | 'linkFailed' };
 
 export interface DocExport {
   note: ExportNote | null;
   saveMarkdown: () => Promise<void>;
   copyMarkdown: () => Promise<void>;
   copyRichText: () => Promise<void>;
+  /** Opens a web address from a link in the text; says so when it cannot be opened. */
+  openLink: (url: string) => Promise<void>;
   /** Saves what is on screen to the file first, then opens the reading view. */
   openReader: () => Promise<void>;
   /** Opens the macOS print panel (which also has Save as PDF). */
@@ -102,5 +104,16 @@ export function useDocExport(api: ExportApi, source: DocExportSource): DocExport
     }
   }, [api, say, source]);
 
-  return { note, saveMarkdown, copyMarkdown, copyRichText, openReader, print, exportPdf };
+  const openLink = useCallback(
+    async (url: string) => {
+      try {
+        await api.openLink(url);
+      } catch {
+        say({ kind: 'error', key: 'linkFailed' });
+      }
+    },
+    [api, say],
+  );
+
+  return { note, saveMarkdown, copyMarkdown, copyRichText, openLink, openReader, print, exportPdf };
 }
