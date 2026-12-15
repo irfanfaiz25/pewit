@@ -6,6 +6,14 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Reading view and editor: a wide table now uses the width of the window instead of being squeezed into the text
+  column (words are no longer split in the middle), while the text keeps a comfortable column.
+- Links to a heading of the same doc (`[MOB-007](#mob-007-...)`, as GitHub writes them) now work: they scroll to the
+  heading in the reading view, and Cmd+click goes to it in the editor. Headings get GitHub-style anchors; a link that
+  leads nowhere is shown as plain words, not as a dead link.
+
 ### Added
 
 - Export from the editor (Export menu): save a copy as a `.md` file, copy as Markdown, copy as rich text for

@@ -105,8 +105,8 @@ describe('sanitizeHtml: what is kept', () => {
   });
 
   it('keeps the words of a link whose address is not allowed, as plain text', () => {
-    const root = parse('<a href="other.md">other doc</a><a href="#top">top</a>');
-    expect(root.textContent).toBe('other doctop');
+    const root = parse('<a href="other.md">other doc</a><a href="../up.md">up</a>');
+    expect(root.textContent).toBe('other docup');
     expect(root.querySelector('a[href]')).toBeNull();
   });
 
@@ -132,5 +132,42 @@ describe('sanitizeHtml: what is kept', () => {
 
   it('returns an empty string for nothing', () => {
     expect(sanitizeHtml('')).toBe('');
+  });
+
+  describe('anchors', () => {
+    const doc = '<h2 id="user-content-goals">Goals</h2><p><a href="#goals">see goals</a></p>';
+
+    it('keeps our heading ids and links to them', () => {
+      const root = parse(doc);
+      expect(root.querySelector('h2')?.id).toBe('user-content-goals');
+      const link = root.querySelector('a');
+      expect(link?.getAttribute('href')).toBe('#goals');
+      expect(link?.hasAttribute('rel')).toBe(false);
+    });
+
+    it('drops them when the HTML leaves the page, keeping the words', () => {
+      const root = document.createElement('div');
+      root.innerHTML = sanitizeHtml(doc, { anchors: false });
+      expect(root.querySelector('[id]')).toBeNull();
+      expect(root.querySelector('a[href]')).toBeNull();
+      expect(root.textContent).toBe('Goalssee goals');
+    });
+
+    it('never lets a heading take an id that is not ours', () => {
+      for (const id of ['root', 'location', 'x', 'user-content', 'User-Content-a']) {
+        const root = parse(`<h2 id="${id}">h</h2>`);
+        expect(root.querySelector('[id]')?.id ?? null, id).toBe(null);
+      }
+      expect(parse('<h2 id="user-content-a">h</h2>').querySelector('h2')?.id).toBe(
+        'user-content-a',
+      );
+    });
+
+    it('still refuses a link to a place that is not on this page', () => {
+      const root = parse(
+        '<a href="#a b">x</a><a href="javascript:alert(1)#x">y</a><a href="//evil.example#x">z</a>',
+      );
+      expect(root.querySelector('a[href]')).toBeNull();
+    });
   });
 });

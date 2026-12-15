@@ -65,7 +65,8 @@ export function useDocExport(api: ExportApi, source: DocExportSource): DocExport
   const copyRichText = useCallback(async () => {
     try {
       const text = source.getText();
-      const ok = await api.copyRichText(renderMarkdown(text), text);
+      // Anchors lead nowhere once the text is pasted somewhere else, so they are left out.
+      const ok = await api.copyRichText(renderMarkdown(text, { anchors: false }), text);
       say(ok ? { kind: 'ok', key: 'copiedRichText' } : { kind: 'error', key: 'copyFailed' });
     } catch {
       say({ kind: 'error', key: 'copyFailed' });

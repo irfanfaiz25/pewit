@@ -1,7 +1,7 @@
 import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorState } from '@codemirror/state';
 import { describe, expect, it, vi } from 'vitest';
-import { handleLinkClick, linkAt, safeWebUrl } from './links';
+import { handleLinkClick, jumpToHeading, linkAt, safeWebUrl } from './links';
 import { markdownSupport } from './markdownSupport';
 
 function stateOf(text: string) {
@@ -124,5 +124,49 @@ describe('handleLinkClick', () => {
   it('does nothing off the text or on plain words', () => {
     expect(click(null, { metaKey: true }).handled).toBe(false);
     expect(click(1, { metaKey: true }).handled).toBe(false);
+  });
+});
+
+describe('links to a heading of the same doc', () => {
+  const text = '# Top\n\nsee [part two](#part-two) and [nowhere](#nope)\n\n## Part two\n\nbody\n';
+  const state = stateOf(text);
+
+  function click(at: number, jump: (anchor: string) => boolean) {
+    const open = vi.fn();
+    const preventDefault = vi.fn();
+    const handled = handleLinkClick(
+      { button: 0, metaKey: true, ctrlKey: false, clientX: 0, clientY: 0, preventDefault },
+      { state, posAtCoords: () => at },
+      open,
+      jump,
+    );
+    return { handled, open, preventDefault };
+  }
+
+  it('goes to the heading on Cmd+click, and never opens a window for it', () => {
+    const jump = vi.fn(() => true);
+    const { handled, open, preventDefault } = click(text.indexOf('part two]') + 2, jump);
+    expect(jump).toHaveBeenCalledWith('#part-two');
+    expect(handled).toBe(true);
+    expect(preventDefault).toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('leaves the click alone when no heading has that name', () => {
+    const { handled, preventDefault } = click(text.indexOf('nowhere') + 2, () => false);
+    expect(handled).toBe(false);
+    expect(preventDefault).not.toHaveBeenCalled();
+  });
+
+  it('moves the cursor to the heading line and scrolls it into view', () => {
+    const dispatch = vi.fn();
+    const focus = vi.fn();
+    expect(jumpToHeading({ state, dispatch, focus }, '#part-two')).toBe(true);
+    expect(dispatch).toHaveBeenCalledWith({
+      selection: { anchor: text.indexOf('## Part two') },
+      scrollIntoView: true,
+    });
+    expect(focus).toHaveBeenCalled();
+    expect(jumpToHeading({ state, dispatch, focus }, '#nope')).toBe(false);
   });
 });

@@ -65,7 +65,7 @@ export function ReaderView({ doc, text, error, exporter }: ReaderViewProps) {
         ) : text.trim() === '' ? (
           <p className="text-ink-2 px-6 py-4">{t('export.reader.empty')}</p>
         ) : (
-          <RenderedMarkdown text={text} className="reading mx-auto max-w-[720px] px-6 py-8" />
+          <RenderedMarkdown text={text} className="reading" />
         )}
       </div>
     </main>

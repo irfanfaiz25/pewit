@@ -90,4 +90,46 @@ describe('renderMarkdown', () => {
     const root = parse('# A\n\nfirst\n\n## B\n\nsecond\n');
     expect(root.textContent?.replace(/\s+/g, ' ').trim()).toBe('A first B second');
   });
+
+  describe('anchors', () => {
+    const doc =
+      '| ID |\n|---|\n| [MOB-007](#mob-007-lite-packages-fup-and-unlimited-speed-datatier-dailyquota-fup) |\n\n## MOB-007: LITE packages, FUP and Unlimited speed (`dataTier`, `dailyQuota`, `fup`)\n\ntext\n';
+
+    it('gives headings an id and keeps the link that names it, so the link has a target', () => {
+      const root = parse(doc);
+      const link = root.querySelector('a');
+      const href = link?.getAttribute('href') ?? '';
+      expect(href).toBe('#mob-007-lite-packages-fup-and-unlimited-speed-datatier-dailyquota-fup');
+      expect(root.querySelector(`#user-content-${href.slice(1)}`)?.tagName).toBe('H2');
+    });
+
+    it('numbers repeated headings the way a link to them expects', () => {
+      const root = parse('## Same\n\n## Same\n');
+      expect([...root.querySelectorAll('h2')].map((h) => h.id)).toEqual([
+        'user-content-same',
+        'user-content-same-1',
+      ]);
+    });
+
+    it('leaves a symbol-only heading without an id', () => {
+      expect(parse('# ***\n').querySelector('h1')?.hasAttribute('id')).toBe(false);
+    });
+
+    it('can leave anchors out, for a copy that goes somewhere else', () => {
+      const root = document.createElement('div');
+      root.innerHTML = renderMarkdown(doc, { anchors: false });
+      expect(root.querySelector('[id]')).toBeNull();
+      expect(root.querySelector('a[href]')).toBeNull();
+      expect(root.textContent).toContain('MOB-007');
+    });
+
+    it('cannot be used to take an id of the app, whatever the heading says', () => {
+      const root = parse('# root\n\n# location\n\n# user-content-x\n');
+      expect([...root.querySelectorAll('h1')].map((h) => h.id)).toEqual([
+        'user-content-root',
+        'user-content-location',
+        'user-content-user-content-x',
+      ]);
+    });
+  });
 });

@@ -20,10 +20,14 @@ export const editorTheme = EditorView.theme({
   '.cm-content': {
     caretColor: 'var(--accent-text)',
     padding: '8px 0 64px',
-    maxWidth: '720px',
-    margin: '0 auto',
   },
-  '.cm-line': { padding: '0 24px' },
+  // The text keeps a readable column, centred; a table grid may be wider than it (below).
+  '.cm-line': {
+    padding: '0 24px',
+    maxWidth: '720px',
+    boxSizing: 'border-box',
+    marginInline: 'auto',
+  },
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--accent-text)' },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection':
     { backgroundColor: 'var(--accent-soft)' },
@@ -74,7 +78,12 @@ export const editorTheme = EditorView.theme({
   },
 
   // A table the cursor is not in: a real grid. Wide tables scroll sideways instead of squeezing.
-  '.cm-md-table-wrap': { overflowX: 'auto', margin: '6px 24px' },
+  '.cm-md-table-wrap': {
+    overflowX: 'auto',
+    width: 'max-content',
+    maxWidth: 'calc(100% - 48px)',
+    margin: '6px auto',
+  },
   '.cm-md-table-grid': {
     borderCollapse: 'collapse',
     fontSize: '0.92em',
@@ -86,6 +95,9 @@ export const editorTheme = EditorView.theme({
     padding: '5px 10px',
     verticalAlign: 'top',
     textAlign: 'left',
+    // Words stay whole: a narrow column grows instead of splitting a word.
+    overflowWrap: 'normal',
+    minWidth: '5em',
   },
   '.cm-md-table-grid th': { backgroundColor: 'var(--bg-sunken)', fontWeight: '600' },
   '.cm-md-table-grid .cm-md-align-right': { textAlign: 'right' },

@@ -127,7 +127,25 @@ html[data-window='reader'] body {
 .reading {
   font-size: 15px;
   line-height: 1.7;
-  overflow-wrap: anywhere;
+  /* Room for wide tables; the text itself keeps a readable line length (below). */
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: 32px 24px;
+  /* A long address may break; an ordinary word never does. */
+  overflow-wrap: break-word;
+}
+/* Prose stays in a column of about 75 characters, centred... */
+.reading.reading > :not(table) {
+  max-width: 720px;
+  margin-inline: auto;
+}
+/* ...and a table uses the width it needs, up to the window, and scrolls sideways beyond it. */
+.reading.reading > table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow-x: auto;
 }
 .reading > :first-child {
   margin-top: 0;
@@ -171,9 +189,14 @@ html[data-window='reader'] body {
   list-style: none;
   margin-left: -1.4em;
 }
-.reading a {
+.reading a[href] {
   color: var(--accent-text);
   text-decoration: underline;
+}
+/* A link whose address is not allowed (a file on this Mac, say) is shown as plain words. */
+.reading a:not([href]) {
+  color: inherit;
+  text-decoration: none;
 }
 .reading code {
   font-family: var(--font-mono);
@@ -199,8 +222,6 @@ html[data-window='reader'] body {
 }
 .reading table {
   border-collapse: collapse;
-  display: block;
-  overflow-x: auto;
 }
 .reading th,
 .reading td {
@@ -208,6 +229,10 @@ html[data-window='reader'] body {
   padding: 6px 12px;
   text-align: left;
   vertical-align: top;
+  /* Words stay whole: a narrow column grows instead of splitting "Production" in three. */
+  overflow-wrap: normal;
+  word-break: normal;
+  min-width: 5.5em;
 }
 .reading th {
   background: var(--bg-sunken);
