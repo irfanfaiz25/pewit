@@ -478,6 +478,14 @@ change it often.
 - **When:** after step 8.5, so the date code has stopped moving and the DST, date-parser, journey and force-quit tests are all there to prove nothing changed; before the beta, so the two weeks of daily use test the final code. One PR of its own, no features mixed in, and adding the `jiff` crate needs the author's yes at that time. Sooner only if the weekly audit finds a real vulnerability in `chrono`.
 - **No branch protection on `main` for now.** Everything already goes through a pull request with green CI, only the author and the agent push, and the repository is private (where protection may need a paid plan). It is turned on (PR required, CI required) when another person contributes or the repository becomes public (KI-019). Secret scanning is also left as it is; signing keys and certificates live only in CI secrets (SECURITY.md, release checklist).
 
+## D-045: The Pewit (Settings) window exists only while it is open (2026-12-15, accepted)
+
+- **Why:** idle memory was about 189 MB against a budget of 100 MB. A webview costs 40 to 50 MB, and the Pewit window (first-run setup and Settings) was alive from start though it is rarely used (KI-042).
+- **What:** `tauri.conf.json` has no window at start. `native/main_window.rs` makes the window when it is opened and it is destroyed on close. It opens at start only while the first-run setup is not done, and from the menu bar icon ("Open the Pewit window"). The panels are untouched, so shortcut to panel does not change.
+- **Cost:** the first open of Settings makes a webview (a short wait, not yet measured). Settings does not keep window state between opens.
+- **Not done:** a Settings button inside the notch and sticky panels (there is none today); it needs design and copy (EN + ID) and is a separate change.
+- **Result:** idle about 100 MB with both panels, about 149 MB with Settings open (`PERFORMANCE.md`).
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

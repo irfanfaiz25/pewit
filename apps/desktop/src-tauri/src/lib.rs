@@ -112,10 +112,10 @@ pub fn run() {
             #[cfg(debug_assertions)]
             native::export::selftest(handle);
             native::tray::create(handle, &native::locale::preferred_language());
-            // Launched from a shell, macOS can leave the app hidden; bring the main window up.
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.set_focus();
+            // The Pewit window only exists for the first-run setup and for Settings; it is opened
+            // from the menu bar icon after that.
+            if !app.state::<app_state::AppState>().prefs().onboarded {
+                native::main_window::open(handle);
             }
             Ok(())
         })

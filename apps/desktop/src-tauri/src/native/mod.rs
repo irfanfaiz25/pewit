@@ -12,6 +12,7 @@ pub mod editor;
 pub mod export;
 pub mod locale;
 pub mod login;
+pub mod main_window;
 pub mod notch;
 pub mod notify;
 pub mod ocr;

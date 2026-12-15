@@ -9,29 +9,32 @@ Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit 
 
 Mac: Apple silicon, macOS 26. Build: `pnpm build` (`Pewit.app`).
 
-| Metric                        | Target    | Measured                                      | Status            |
-| ----------------------------- | --------- | --------------------------------------------- | ----------------- |
-| Cold start to first window    | < 1.0 s   | about 0.5 s (upper bound, includes the probe) | pass              |
-| Shortcut to panel visible     | < 100 ms  | not measured (needs a real hotkey run)        | open              |
-| Idle CPU                      | ~0%       | 0.0% on Pewit and all helpers                 | pass              |
-| Memory, idle                  | <= 100 MB | about 189 MB (see below)                      | **fail** (KI-042) |
-| Memory, one window open       | <= 150 MB | not separated, see below                      | open              |
-| Installer size                | < 20 MB   | `Pewit.app` 5.7 MB; DMG not built here        | pass (app)        |
-| List with 5,000 todos, scroll | 60 fps    | median frame 16.7 ms, no jank (Chrome)        | pass              |
+| Metric                        | Target    | Measured                                      | Status              |
+| ----------------------------- | --------- | --------------------------------------------- | ------------------- |
+| Cold start to first window    | < 1.0 s   | about 0.5 s (upper bound, includes the probe) | pass                |
+| Shortcut to panel visible     | < 100 ms  | not measured (needs a real hotkey run)        | open                |
+| Idle CPU                      | ~0%       | 0.0% on Pewit and all helpers                 | pass                |
+| Memory, idle                  | <= 100 MB | about 100 MB, both panels alive (after D-045) | pass (at the limit) |
+| Memory, one window open       | <= 150 MB | about 149 MB (Settings open, both panels)     | pass (at the limit) |
+| Installer size                | < 20 MB   | `Pewit.app` 5.7 MB; DMG not built here        | pass (app)          |
+| List with 5,000 todos, scroll | 60 fps    | median frame 16.7 ms, no jank (Chrome)        | pass                |
 
-### Memory breakdown (idle, 3 windows alive)
+### Memory breakdown
+
+Before (D-045): the Settings window existed from start, 189 MB idle.
+
+After, idle, notch and sticky panels alive:
 
 | Process                | Footprint        |
 | ---------------------- | ---------------- |
 | pewit                  | 25 MB            |
-| WebKit GPU             | 17 MB            |
+| WebKit GPU             | 13 MB            |
 | WebKit Networking      | 6 MB             |
-| WebKit WebContent (x3) | 50 + 41 + 50 MB  |
-| **Total**              | **about 189 MB** |
+| WebKit WebContent (x2) | 24 + 32 MB       |
+| **Total**              | **about 100 MB** |
 
-Three webviews (main, notch, sticky) are alive right after start, one WebContent process each.
-That is the cause. The KI-001 number (about 75 MB, notch only) was taken before the sticky and
-main windows existed at start.
+Opening Settings adds one WebContent process of about 49 MB (about 149 MB total); closing it gives
+the memory back. Settings is made when it is opened (D-045). With one panel only, idle is about 70 MB.
 
 ## 5,000 todos (Chrome headless, release bundle, not WebKit)
 
