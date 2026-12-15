@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Step 8.4 closed
+
+- Done: the author did the VoiceOver pass and signed off the EN/ID copy; step 8.4 is complete.
+- Decided: step 8.5 (native checks and sign-off on a real Mac) is done later, by the author.
+
 ## 2026-12-15: Shortcut reference and the notch header
 
 - Done: Settings > Shortcuts now lists every keyboard shortcut (`features/settings/KeyboardMap.tsx`, one list in `keyList.ts`, EN + ID); `PRODUCT.md` keyboard map updated from the code.

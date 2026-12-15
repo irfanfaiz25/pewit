@@ -202,8 +202,8 @@ for drift.
 **Step 8.4: Accessibility and copy (P1/P2).**
 
 - [x] Automated checks on every screen (roles, names, contrast of the tokens, Reduce Motion and Increase Contrast). Covered: Settings (every tab), first-run setup, sticky panel (every tab, EN and ID), token contrast in both themes. Not covered by a test: the notch (needs its layout), editor and reader windows; they use the same components and stay on the VoiceOver pass.
-- [ ] VoiceOver pass over the whole app (KI-013) and the keyboard map; fix what it finds.
-- [ ] EN/ID copy review: every string read once by a person; key parity is already tested.
+- [x] VoiceOver pass over the whole app (KI-013) and the keyboard map; fix what it finds. Done by the author, 2026-12-15; the keyboard list is also in Settings > Shortcuts.
+- [x] EN/ID copy review: every string read once by a person; key parity is already tested. Signed off by the author, 2026-12-15.
 
 **Step 8.5: Native checks and sign-off (P1, the author).**
 
