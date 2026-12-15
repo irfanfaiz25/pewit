@@ -60,9 +60,10 @@ brew upgrade --cask pewit   # when there is a new version
    file next to it (`shasum -a 256 -c <file>.sha256`).
 2. Open the DMG and drag Pewit to Applications.
 3. Pewit is **not yet signed with an Apple Developer ID** (D-050), so macOS blocks the first launch of a
-   file downloaded in a browser. Right click Pewit in Applications, choose **Open**, then **Open** again. If
-   macOS only offers "Move to Bin", go to System Settings, Privacy and Security, and choose **Open Anyway**.
-   (The command and Homebrew do not need this step.)
+   file downloaded in a browser ("Pewit" Not Opened). Open System Settings, Privacy and Security, scroll to the
+   message about Pewit and choose **Open Anyway**. (The command and Homebrew do not need this step.)
+   Version 1.0.0-beta.1 shows "damaged and can't be opened" instead when downloaded in a browser: use the command or
+   Homebrew for it, or install a newer version.
 
 Then press **Control+Option+Space** from any app to open the panel. Esc closes it.
 

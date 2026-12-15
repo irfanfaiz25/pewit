@@ -574,6 +574,12 @@ change it often.
 - **Also decided:** `docs/PRIVACY.md` is the long form of the privacy promises; it is updated in the same change as anything that touches the network (the updater, and later the MCP server).
 - **Rejected:** shipping 1.0 unsigned for developers only (it keeps the permission problem and weakens the acceptance criteria); a self-signed certificate (Gatekeeper still refuses it, and its effect on the permission is untested).
 
+## D-057: Unsigned builds are still sealed with an ad-hoc signature (2026-12-16, accepted)
+
+- **Found by the author's request to test the install paths:** a copy of `1.0.0-beta.1` with the quarantine flag (what a browser download has) showed "Pewit is damaged and can't be opened. You should move it to the Trash", with no way around it. The bundle's signature was broken (`code has no resources but signature indicates they must be present`): the Tauri build only left the linker's signature on the executable. The install command and Homebrew did not show it because a file downloaded by curl or the cask has no quarantine flag.
+- **Fix:** an unsigned build is built with `APPLE_SIGNING_IDENTITY=-`, an ad-hoc signature that seals the whole bundle (`codesign --verify --deep --strict` passes). A quarantined copy then shows the normal "Not Opened" window with Open Anyway in Privacy and Security. The release workflow checks the seal of every DMG it builds.
+- **Not changed:** this is still not a Developer ID signature; D-056 stands (1.0 is signed and notarized). Beta 1's DMG stays as it is (the README says to use the command or Homebrew for it); `beta.2` has the fix.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
