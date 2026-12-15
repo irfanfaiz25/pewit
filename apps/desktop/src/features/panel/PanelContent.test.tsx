@@ -1,0 +1,93 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import i18n from '@/lib/i18n';
+import type { CaptureController } from '@/features/capture/useCapture';
+import type { DataApi } from '@/lib/ipc/data';
+import { PanelContent } from './PanelContent';
+import type { PanelSession } from './usePanelSession';
+
+const controller = (state: CaptureController['state']): CaptureController => ({
+  state,
+  start: vi.fn(),
+  dismiss: vi.fn(),
+  copy: vi.fn(),
+  openLink: vi.fn(),
+  openSettings: vi.fn(),
+});
+
+function session(overrides: Partial<PanelSession> = {}): PanelSession {
+  return {
+    workspace: {
+      todos: [],
+      counts: { today: 0, upcoming: 0, open: 0, done: 0 },
+      view: 'open',
+      spaces: [],
+      loading: false,
+      error: null,
+      lastDeleted: null,
+    },
+    notes: { notes: [], loading: false, error: null, lastDeleted: null },
+    now: { date: '2026-12-16', time: '08:00' },
+    tab: 'todos',
+    setTab: vi.fn(),
+    searching: false,
+    setSearching: vi.fn(),
+    openHit: vi.fn(),
+    ...overrides,
+  } as unknown as PanelSession;
+}
+
+const api = {
+  todosParse: vi.fn(() => Promise.resolve({ title: '', dueDate: null, dueTime: null })),
+  search: vi.fn(() => Promise.resolve([])),
+} as unknown as DataApi;
+
+const idle = controller({ status: 'idle' });
+
+describe('PanelContent', () => {
+  it('shows the todos in a tab panel named by the active tab', async () => {
+    await i18n.changeLanguage('en');
+    render(<PanelContent session={session()} capture={idle} api={api} />);
+    const panel = screen.getByRole('tabpanel');
+    expect(panel).toHaveAttribute('aria-labelledby', 'panel-tab-todos');
+    expect(screen.getByRole('list', { name: 'Todos' })).toBeInTheDocument();
+  });
+
+  it('shows the notes on the notes tab', async () => {
+    await i18n.changeLanguage('en');
+    render(<PanelContent session={session({ tab: 'notes' })} capture={idle} api={api} />);
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'panel-tab-notes');
+    expect(screen.getByRole('list', { name: 'Notes' })).toBeInTheDocument();
+  });
+
+  it('shows the footer only under the tab content', async () => {
+    await i18n.changeLanguage('en');
+    const { rerender } = render(
+      <PanelContent session={session()} capture={idle} api={api} footer={<p>timings</p>} />,
+    );
+    expect(screen.getByText('timings')).toBeInTheDocument();
+    rerender(
+      <PanelContent
+        session={session({ searching: true })}
+        capture={idle}
+        api={api}
+        footer={<p>timings</p>}
+      />,
+    );
+    expect(screen.queryByText('timings')).toBeNull();
+    expect(screen.getByRole('search')).toBeInTheDocument();
+  });
+
+  it('puts a capture result before search and tabs', async () => {
+    await i18n.changeLanguage('en');
+    render(
+      <PanelContent
+        session={session({ searching: true })}
+        capture={controller({ status: 'error', code: 'no_permission' } as never)}
+        api={api}
+      />,
+    );
+    expect(screen.queryByRole('search')).toBeNull();
+    expect(screen.queryByRole('tabpanel')).toBeNull();
+  });
+});

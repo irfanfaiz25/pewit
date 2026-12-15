@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import type { TodoCounts } from '@/lib/ipc/data';
-import { TODO_VIEWS, type TodoListView } from './useWorkspace';
+import { TODO_VIEWS, type TodoListView } from './todoListing';
 
 interface TodoViewsProps {
   view: TodoListView;

@@ -1,21 +1,14 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { NotesSection } from '@/features/notes/NotesSection';
-import { useNotes } from '@/features/notes/useNotes';
-import { SearchView } from '@/features/search/SearchView';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
-import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
-import { PanelTabs, tabId, tabPanelId, type PanelTab } from '@/features/spaces/PanelTabs';
-import { TodoSection } from '@/features/todos/TodoSection';
-import { useLocalNow } from '@/features/todos/useLocalNow';
-import { useWorkspace } from '@/features/todos/useWorkspace';
-import { tauriDataApi, type SearchHit } from '@/lib/ipc/data';
+import { useCapture } from '@/features/capture/useCapture';
+import { PanelContent } from '@/features/panel/PanelContent';
+import { usePanelSession } from '@/features/panel/usePanelSession';
+import { PanelTabs } from '@/features/spaces/PanelTabs';
+import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
-import { CaptureCard } from '@/app/notch/CaptureCard';
-import { useCapture } from '@/app/notch/useCapture';
 import { useSticky } from './useSticky';
 
 /**
@@ -27,21 +20,11 @@ export function StickyPanel() {
   const { t } = useTranslation();
   const sticky = useSticky(tauriStickyApi);
   const capture = useCapture(tauriCaptureApi);
-  const workspace = useWorkspace(tauriDataApi);
-  const now = useLocalNow();
-  const notes = useNotes(tauriDataApi, workspace.activeSpace?.id ?? null);
-  const [tab, setTab] = useState<PanelTab>('todos');
-  const [searching, setSearching] = useState(false);
-  useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
-  const openHit = (hit: SearchHit) => {
-    workspace.selectSpace(hit.spaceId);
-    setTab(hit.kind === 'todo' ? 'todos' : 'notes');
-    setSearching(false);
-  };
+  const session = usePanelSession();
+  const { workspace, tab, setTab, setSearching } = session;
 
   if (!sticky.info) return null;
   const { info } = sticky;
-  const showCard = capture.state.status === 'done' || capture.state.status === 'error';
   // Straight while in use (focused or being resized), crooked while it just sits there.
   const tilt = sticky.focused || sticky.resizing ? 0 : -1.2;
 
@@ -84,31 +67,7 @@ export function StickyPanel() {
         </header>
 
         <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-2">
-          {showCard ? (
-            <CaptureCard capture={capture} />
-          ) : searching ? (
-            <SearchView
-              api={tauriDataApi}
-              spaces={workspace.spaces}
-              onOpen={openHit}
-              onClose={() => setSearching(false)}
-            />
-          ) : (
-            <>
-              <div
-                role="tabpanel"
-                id={tabPanelId(tab)}
-                aria-labelledby={tabId(tab)}
-                className="flex min-h-0 flex-1 flex-col"
-              >
-                {tab === 'notes' ? (
-                  <NotesSection state={notes} />
-                ) : (
-                  <TodoSection workspace={workspace} api={tauriDataApi} now={now} />
-                )}
-              </div>
-            </>
-          )}
+          <PanelContent session={session} capture={capture} />
         </div>
 
         <footer className="flex shrink-0 items-center justify-between px-4 pt-1 pb-2">

@@ -1,0 +1,66 @@
+import type { ReactNode } from 'react';
+import { CaptureCard } from '@/features/capture/CaptureCard';
+import type { CaptureController } from '@/features/capture/useCapture';
+import { NotesSection } from '@/features/notes/NotesSection';
+import { SearchView } from '@/features/search/SearchView';
+import { tabId, tabPanelId } from '@/features/spaces/PanelTabs';
+import { TodoSection } from '@/features/todos/TodoSection';
+import { tauriDataApi, type DataApi } from '@/lib/ipc/data';
+import type { PanelSession } from './usePanelSession';
+
+interface PanelContentProps {
+  session: PanelSession;
+  capture: CaptureController;
+  api?: DataApi;
+  /**
+   * Lets a panel animate each part in (`index` is its place in the stagger). The default shows
+   * the part as it is.
+   */
+  reveal?: (index: number, node: ReactNode) => ReactNode;
+  /** Shown under the todos or notes only (for example development timings). */
+  footer?: ReactNode;
+}
+
+/**
+ * What a panel shows under its header: the capture result when there is one, otherwise the
+ * search, otherwise the todos or the notes. One place, so a new tab (Docs) is added once.
+ */
+export function PanelContent({
+  session,
+  capture,
+  api = tauriDataApi,
+  reveal,
+  footer,
+}: PanelContentProps) {
+  const { workspace, notes, now, tab, searching, setSearching, openHit } = session;
+  const showCard = capture.state.status === 'done' || capture.state.status === 'error';
+
+  if (showCard) return <CaptureCard capture={capture} />;
+  if (searching) {
+    return (
+      <SearchView
+        api={api}
+        spaces={workspace.spaces}
+        onOpen={openHit}
+        onClose={() => setSearching(false)}
+      />
+    );
+  }
+  return (
+    <>
+      <div
+        role="tabpanel"
+        id={tabPanelId(tab)}
+        aria-labelledby={tabId(tab)}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        {tab === 'notes' ? (
+          <NotesSection state={notes} reveal={reveal} />
+        ) : (
+          <TodoSection workspace={workspace} api={api} now={now} reveal={reveal} />
+        )}
+      </div>
+      {footer}
+    </>
+  );
+}

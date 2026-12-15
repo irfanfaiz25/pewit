@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { toUiError, type DataApi, type Note, type UiError } from '@/lib/ipc/data';
-import { UNDO_MS } from '@/features/todos/useWorkspace';
+import { UNDO_MS } from '@/features/data/undo';
 
 export interface NotesState {
   notes: Note[];
