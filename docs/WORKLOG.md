@@ -18,7 +18,9 @@ Entry format:
 
 - Done: hidden marks on inactive lines (atomic, so the cursor jumps over them), task checkboxes and
   Cmd+Enter, table style, strikethrough, Cmd+click on http(s) links through the existing native
-  `open_link`. No new package. 231 UI tests; looked at in a browser in Ink.
+  `open_link`. No new package. 238 UI tests (styling with and without the cursor on a line, task toggling,
+  link safety, the editor in jsdom). Not looked at on screen after this change: the browser tool was
+  unavailable.
 - Found by the tests: `markdown()` alone is plain CommonMark; tables, tasks, strikethrough and bare addresses
   need the GFM base (`markdownSupport.ts`). Without it the real editor would not have styled them.
 - Not verified by hand: real clicks and Cmd+click in the Tauri window (checklist in `docs/TESTING.md`).
