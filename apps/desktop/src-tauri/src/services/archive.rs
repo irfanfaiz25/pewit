@@ -1,0 +1,829 @@
+//! Export everything and import it back.
+//!
+//! Export reads the database in one go and writes a new folder. Import runs the same code for a
+//! preview and for the real thing: it works in a transaction and, for a preview, undoes it, so the
+//! preview cannot say anything the import would not do. Import never overwrites: a record whose id
+//! is already here stays as it is, and a doc whose file name is taken is skipped.
+
+use std::cell::RefCell;
+use std::collections::HashSet;
+use std::path::Path;
+
+use rusqlite::Connection;
+
+use super::{Moment, Services};
+use crate::domain::archive::{
+    self, ArchiveError, Checked, DocRecord, ExportFile, ExportResult, ImportSummary, KindSummary,
+    ReminderRecord,
+};
+use crate::domain::docpath::unique;
+use crate::domain::error::AppError;
+use crate::domain::model::{ReminderTarget, TargetKind, TodoView};
+use crate::domain::validation::MAX_DOC_BYTES;
+use crate::store::archive::{self as files, DocFile, Table};
+use crate::store::docfiles::hash;
+use crate::store::docs::{self as docs_store, DocRow};
+use crate::store::reminders::{self as reminders_store, Stored};
+use crate::store::{notes, spaces, todos};
+
+fn storage(_: AppError) -> ArchiveError {
+    ArchiveError::Storage
+}
+
+fn count(items: usize) -> u32 {
+    u32::try_from(items).unwrap_or(u32::MAX)
+}
+
+fn record_of(stored: &Stored) -> ReminderRecord {
+    ReminderRecord {
+        id: stored.id.clone(),
+        target_kind: stored.target.as_ref().map(|target| target.kind),
+        target_id: stored.target.as_ref().map(|target| target.id.clone()),
+        title: stored.own_title.clone(),
+        date: stored.date.clone(),
+        time: stored.time.clone(),
+        repeat: stored.repeat,
+        repeat_days: stored.repeat_days,
+        snoozed_until: stored.snoozed_until,
+        notified_at: stored.notified_at,
+        created_at: stored.created_at,
+        updated_at: stored.updated_at,
+    }
+}
+
+fn table_of(kind: TargetKind) -> Table {
+    match kind {
+        TargetKind::Todo => Table::Todos,
+        TargetKind::Note => Table::Notes,
+        TargetKind::Doc => Table::Docs,
+    }
+}
+
+impl Services {
+    /// Writes everything to a new folder inside `parent` and says what is in it.
+    pub fn export_all(&self, parent: &Path) -> Result<ExportResult, ArchiveError> {
+        let (file, rows, label) = self
+            .read(|conn, moment| {
+                let file = ExportFile {
+                    format: archive::FORMAT.to_owned(),
+                    version: archive::VERSION,
+                    exported_at: moment.now_ms,
+                    app_version: env!("CARGO_PKG_VERSION").to_owned(),
+                    spaces: spaces::list(conn, true)?,
+                    todos: todos::list(conn, None, TodoView::All, true, &moment.today())?,
+                    notes: notes::list(conn, None)?,
+                    reminders: reminders_store::list_open(conn)?
+                        .iter()
+                        .map(record_of)
+                        .collect(),
+                    docs: Vec::new(),
+                };
+                Ok((file, docs_store::list(conn, None)?, moment.today()))
+            })
+            .map_err(storage)?;
+
+        // The text of each doc. One that cannot be read is left out and counted, not allowed to
+        // stop the rest of the export.
+        let mut file = file;
+        let mut copies = Vec::new();
+        let mut failed = 0;
+        for row in rows {
+            match self.docs.read(&row.folder, &row.file_name) {
+                Ok(bytes)
+                    if bytes.len() <= MAX_DOC_BYTES && std::str::from_utf8(&bytes).is_ok() =>
+                {
+                    file.docs.push(DocRecord {
+                        id: row.id,
+                        space_id: row.space_id,
+                        title: row.title,
+                        folder: row.folder.clone(),
+                        file: row.file_name.clone(),
+                        created_at: row.created_at,
+                        updated_at: row.updated_at,
+                    });
+                    copies.push(DocFile {
+                        folder: row.folder,
+                        file: row.file_name,
+                        bytes,
+                    });
+                }
+                _ => failed += 1,
+            }
+        }
+
+        let json = serde_json::to_vec_pretty(&file).map_err(|_| ArchiveError::Io)?;
+        let folder = files::write_export(parent, &label, &json, &copies).map_err(|error| {
+            eprintln!("could not write the export: {error}");
+            ArchiveError::Io
+        })?;
+        Ok(ExportResult {
+            path: folder.to_string_lossy().into_owned(),
+            spaces: count(file.spaces.len()),
+            todos: count(file.todos.len()),
+            notes: count(file.notes.len()),
+            reminders: count(file.reminders.len()),
+            docs: count(file.docs.len()),
+            docs_failed: failed,
+        })
+    }
+
+    /// Reads the export in `source`. With `apply` false nothing is changed: it says what an
+    /// import would do.
+    pub fn import_from(&self, source: &Path, apply: bool) -> Result<ImportSummary, ArchiveError> {
+        let checked = archive::parse(&files::read_export(source)?)?;
+        // Files copied so far, to be removed again if the import fails after them.
+        let created: RefCell<Vec<(String, String)>> = RefCell::default();
+        let result = self.attempt(apply, |tx, moment, _| {
+            self.import_records(tx, moment, source, &checked, apply, &created)
+        });
+        if result.is_err() {
+            for (folder, file) in created.borrow().iter() {
+                self.docs.remove(folder, file);
+            }
+        }
+        result.map_err(storage)
+    }
+
+    fn import_records(
+        &self,
+        tx: &Connection,
+        moment: &Moment,
+        source: &Path,
+        checked: &Checked,
+        apply: bool,
+        created: &RefCell<Vec<(String, String)>>,
+    ) -> Result<ImportSummary, AppError> {
+        let mut summary = ImportSummary {
+            exported_at: checked.exported_at,
+            ..ImportSummary::default()
+        };
+        summary.spaces.skipped = checked.invalid.spaces;
+        summary.todos.skipped = checked.invalid.todos;
+        summary.notes.skipped = checked.invalid.notes;
+        summary.reminders.skipped = checked.invalid.reminders;
+        summary.docs.skipped = checked.invalid.docs;
+
+        for space in &checked.spaces {
+            if files::id_taken(tx, Table::Spaces, &space.id)? {
+                summary.spaces.existing += 1;
+                continue;
+            }
+            spaces::insert(tx, space)?;
+            if space.archived {
+                spaces::set_archived(tx, &space.id, Some(space.updated_at), space.updated_at)?;
+            }
+            summary.spaces.added += 1;
+        }
+
+        for todo in &checked.todos {
+            let outcome = if files::id_taken(tx, Table::Todos, &todo.id)? {
+                Outcome::Existing
+            } else if !files::id_taken(tx, Table::Spaces, &todo.space_id)? {
+                Outcome::Skipped
+            } else {
+                todos::insert(tx, todo)?;
+                Outcome::Added
+            };
+            outcome.add_to(&mut summary.todos);
+        }
+
+        for note in &checked.notes {
+            let outcome = if files::id_taken(tx, Table::Notes, &note.id)? {
+                Outcome::Existing
+            } else if !files::id_taken(tx, Table::Spaces, &note.space_id)? {
+                Outcome::Skipped
+            } else {
+                notes::insert(tx, note)?;
+                Outcome::Added
+            };
+            outcome.add_to(&mut summary.notes);
+        }
+
+        let mut planned: Vec<(String, String, String)> = Vec::new();
+        for doc in &checked.docs {
+            let outcome = self.import_doc(tx, source, doc, &mut planned)?;
+            outcome.add_to(&mut summary.docs);
+        }
+
+        // Last: a reminder needs the todo, note or doc it is about.
+        for reminder in &checked.reminders {
+            let outcome = import_reminder(tx, reminder)?;
+            outcome.add_to(&mut summary.reminders);
+        }
+
+        if apply {
+            for (folder, file, text) in &planned {
+                self.docs.ensure_folder(folder).map_err(AppError::storage)?;
+                self.docs
+                    .create_new(folder, file, text.as_bytes())
+                    .map_err(AppError::storage)?;
+                created.borrow_mut().push((folder.clone(), file.clone()));
+            }
+        }
+        let _ = moment;
+        Ok(summary)
+    }
+
+    /// Plans one doc: its row now, its file after the database work is done.
+    fn import_doc(
+        &self,
+        tx: &Connection,
+        source: &Path,
+        doc: &DocRecord,
+        planned: &mut Vec<(String, String, String)>,
+    ) -> Result<Outcome, AppError> {
+        if files::id_taken(tx, Table::Docs, &doc.id)? {
+            return Ok(Outcome::Existing);
+        }
+        if !files::id_taken(tx, Table::Spaces, &doc.space_id)? {
+            return Ok(Outcome::Skipped);
+        }
+        let Some(text) = files::read_doc(source, &doc.folder, &doc.file) else {
+            return Ok(Outcome::Skipped);
+        };
+        // The Space keeps the folder it has; a Space without one gets the export's (or the
+        // nearest free name).
+        let folder = match docs_store::folder_of(tx, &doc.space_id)? {
+            Some(folder) => folder,
+            None => {
+                let taken: HashSet<String> = docs_store::folder_names(tx)?.into_iter().collect();
+                let folder = unique(&doc.folder, " ", |name| {
+                    taken.contains(&name.to_lowercase())
+                });
+                docs_store::set_folder(tx, &doc.space_id, &folder)?;
+                folder
+            }
+        };
+        let lower = doc.file.to_lowercase();
+        let live: HashSet<String> = docs_store::file_names(tx, &doc.space_id)?
+            .into_iter()
+            .collect();
+        if live.contains(&lower) || self.docs.exists(&folder, &doc.file) {
+            return Ok(Outcome::Skipped);
+        }
+        let row = DocRow {
+            id: doc.id.clone(),
+            space_id: doc.space_id.clone(),
+            title: doc.title.clone(),
+            file_name: doc.file.clone(),
+            content_hash: hash(text.as_bytes()),
+            created_at: doc.created_at,
+            updated_at: doc.updated_at,
+            folder: folder.clone(),
+        };
+        docs_store::insert(tx, &row)?;
+        docs_store::index_put(tx, &row.id, &row.title, &text)?;
+        planned.push((folder, doc.file.clone(), text));
+        Ok(Outcome::Added)
+    }
+}
+
+fn import_reminder(tx: &Connection, reminder: &ReminderRecord) -> Result<Outcome, AppError> {
+    if files::id_taken(tx, Table::Reminders, &reminder.id)? {
+        return Ok(Outcome::Existing);
+    }
+    let target = match (reminder.target_kind, &reminder.target_id) {
+        (Some(kind), Some(id)) => {
+            if !files::id_taken(tx, table_of(kind), id)? {
+                return Ok(Outcome::Skipped);
+            }
+            let target = ReminderTarget {
+                kind,
+                id: id.clone(),
+            };
+            // One open reminder per item: the one already here wins.
+            if reminders_store::open_for_target(tx, &target, None)?.is_some() {
+                return Ok(Outcome::Skipped);
+            }
+            Some(target)
+        }
+        _ => None,
+    };
+    reminders_store::insert(
+        tx,
+        &Stored {
+            id: reminder.id.clone(),
+            target,
+            own_title: reminder.title.clone(),
+            title: reminder.title.clone(),
+            space_id: None,
+            date: reminder.date.clone(),
+            time: reminder.time.clone(),
+            repeat: reminder.repeat,
+            repeat_days: reminder.repeat_days,
+            snoozed_until: reminder.snoozed_until,
+            notified_at: reminder.notified_at,
+            created_at: reminder.created_at,
+            updated_at: reminder.updated_at,
+        },
+    )?;
+    Ok(Outcome::Added)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Outcome {
+    Added,
+    Existing,
+    Skipped,
+}
+
+impl Outcome {
+    fn add_to(self, kind: &mut KindSummary) {
+        match self {
+            Self::Added => kind.added += 1,
+            Self::Existing => kind.existing += 1,
+            Self::Skipped => kind.skipped += 1,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::PathBuf;
+    use std::sync::Arc;
+
+    use chrono::NaiveDate;
+
+    use super::*;
+    use crate::domain::clock::testing::FixedClock;
+    use crate::domain::model::{
+        NewNote, NewReminder, NewSpace, NewTodo, ReminderTarget, RepeatKind, TargetKind,
+    };
+    use crate::services::{IdGen, Services};
+    use crate::store::docfiles::testing::TempDocs;
+
+    /// "a-1", "a-2", ... so a second database never makes the same ids as the first.
+    struct Ids(&'static str, std::sync::atomic::AtomicU32);
+
+    impl IdGen for Ids {
+        fn new_id(&self) -> String {
+            let n = self.1.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            format!("{}-{n}", self.0)
+        }
+    }
+
+    struct Side {
+        services: Services,
+        _docs: TempDocs,
+    }
+
+    fn side(prefix: &'static str) -> Side {
+        let clock = Arc::new(FixedClock::at(
+            NaiveDate::from_ymd_opt(2026, 12, 16)
+                .unwrap()
+                .and_hms_opt(10, 0, 0)
+                .unwrap(),
+        ));
+        let docs = TempDocs::new();
+        let services = Services::new(
+            crate::store::db::open_in_memory().unwrap(),
+            clock,
+            Arc::new(Ids(prefix, 0.into())),
+            docs.files.clone(),
+        );
+        Side {
+            services,
+            _docs: docs,
+        }
+    }
+
+    fn temp_parent(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "pewit-archive-{name}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// Spaces, todos (one done, one dated), a pinned note, two docs, and two reminders.
+    fn fill(source: &Services) -> String {
+        let work = source
+            .spaces_create(NewSpace {
+                name: "Work".into(),
+                color: None,
+            })
+            .unwrap();
+        let home = source
+            .spaces_create(NewSpace {
+                name: "Home".into(),
+                color: None,
+            })
+            .unwrap();
+        source.spaces_set_archived(&home.id, true).unwrap();
+        let rent = source
+            .todos_create(NewTodo {
+                space_id: work.id.clone(),
+                title: "Pay rent".into(),
+                notes: Some("line one\nline two".into()),
+                due_date: Some("2026-12-20".into()),
+                due_time: Some("09:00".into()),
+            })
+            .unwrap();
+        let done = source
+            .todos_create(NewTodo {
+                space_id: work.id.clone(),
+                title: "Done thing".into(),
+                notes: None,
+                due_date: None,
+                due_time: None,
+            })
+            .unwrap();
+        source.todos_set_done(&done.id, true).unwrap();
+        let note = source
+            .notes_create(NewNote {
+                space_id: work.id.clone(),
+                title: Some("Ideas".into()),
+                body: Some("café ☕".into()),
+            })
+            .unwrap();
+        source.notes_set_pinned(&note.id, true).unwrap();
+        source
+            .docs_create(crate::domain::model::NewDoc {
+                space_id: work.id.clone(),
+                title: "Plan".into(),
+                content: Some("# Plan\n\nWith **bold** and ünïcode.\r\n".into()),
+            })
+            .unwrap();
+        source
+            .docs_create(crate::domain::model::NewDoc {
+                space_id: home.id.clone(),
+                title: "Recipes".into(),
+                content: None,
+            })
+            .unwrap();
+        source
+            .reminders_create(NewReminder {
+                target: Some(ReminderTarget {
+                    kind: TargetKind::Todo,
+                    id: rent.id.clone(),
+                }),
+                title: None,
+                date: "2026-12-20".into(),
+                time: "08:30".into(),
+                repeat: RepeatKind::None,
+                repeat_days: 0,
+            })
+            .unwrap();
+        source
+            .reminders_create(NewReminder {
+                target: None,
+                title: Some("Gym".into()),
+                date: "2026-12-17".into(),
+                time: "18:00".into(),
+                repeat: RepeatKind::Weekly,
+                repeat_days: 0b000_0101,
+            })
+            .unwrap();
+        work.id
+    }
+
+    fn find_export(parent: &PathBuf) -> PathBuf {
+        fs::read_dir(parent)
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap()
+            .path()
+    }
+
+    #[test]
+    fn export_then_import_into_an_empty_pewit_loses_nothing() {
+        let source = side("a");
+        fill(&source.services);
+        let parent = temp_parent("roundtrip");
+        let result = source.services.export_all(&parent).unwrap();
+        assert_eq!(
+            (
+                result.spaces,
+                result.todos,
+                result.notes,
+                result.reminders,
+                result.docs
+            ),
+            (2, 2, 1, 2, 2)
+        );
+        assert_eq!(result.docs_failed, 0);
+
+        let target = side("b");
+        let summary = target
+            .services
+            .import_from(&find_export(&parent), true)
+            .unwrap();
+        assert_eq!(
+            summary.spaces,
+            KindSummary {
+                added: 2,
+                existing: 0,
+                skipped: 0
+            }
+        );
+        assert_eq!(summary.todos.added, 2);
+        assert_eq!(summary.notes.added, 1);
+        assert_eq!(summary.docs.added, 2);
+        assert_eq!(summary.reminders.added, 2);
+
+        let s = &source.services;
+        let t = &target.services;
+        assert_eq!(s.spaces_list(true).unwrap(), t.spaces_list(true).unwrap());
+        let all = TodoQueryAll;
+        assert_eq!(all.of(s), all.of(t));
+        assert_eq!(s.notes_list(None).unwrap(), t.notes_list(None).unwrap());
+        assert_eq!(
+            s.reminders_list(None).unwrap(),
+            t.reminders_list(None).unwrap()
+        );
+        let (docs_s, docs_t) = (s.docs_list(None).unwrap(), t.docs_list(None).unwrap());
+        assert_eq!(docs_s.len(), 2);
+        for doc in &docs_s {
+            let copy = docs_t.iter().find(|d| d.id == doc.id).expect("same id");
+            assert_eq!(copy.title, doc.title);
+            assert_eq!(copy.path, doc.path);
+            let (a, b) = (s.docs_read(&doc.id).unwrap(), t.docs_read(&doc.id).unwrap());
+            assert_eq!(a.content, b.content, "byte for byte, line endings included");
+            assert_eq!(a.doc.content_hash, b.doc.content_hash);
+        }
+        // The imported docs are found by search too.
+        assert!(!t.search("bold", None).unwrap().is_empty());
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    /// The todos of every Space, done ones included.
+    struct TodoQueryAll;
+
+    impl TodoQueryAll {
+        fn of(&self, services: &Services) -> Vec<crate::domain::model::Todo> {
+            services
+                .todos_list(&crate::domain::model::TodoQuery {
+                    space_id: None,
+                    view: TodoView::All,
+                    include_done: true,
+                })
+                .unwrap()
+        }
+    }
+
+    #[test]
+    fn a_preview_says_what_the_import_does_and_changes_nothing() {
+        let source = side("a");
+        fill(&source.services);
+        let parent = temp_parent("preview");
+        source.services.export_all(&parent).unwrap();
+        let export = find_export(&parent);
+
+        let target = side("b");
+        let preview = target.services.import_from(&export, false).unwrap();
+        assert_eq!(preview.docs.added, 2);
+        assert!(target.services.spaces_list(true).unwrap().is_empty());
+        assert!(target.services.docs_list(None).unwrap().is_empty());
+        assert!(
+            !target.services.docs_in_use().unwrap(),
+            "not even a folder row was left"
+        );
+        assert!(!target._docs.files.root().exists(), "no file was written");
+
+        let real = target.services.import_from(&export, true).unwrap();
+        assert_eq!(
+            preview, real,
+            "the preview and the import are one code path"
+        );
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn importing_twice_adds_nothing_the_second_time() {
+        let source = side("a");
+        fill(&source.services);
+        let parent = temp_parent("twice");
+        source.services.export_all(&parent).unwrap();
+        let export = find_export(&parent);
+        let target = side("b");
+        target.services.import_from(&export, true).unwrap();
+        let again = target.services.import_from(&export, true).unwrap();
+        assert_eq!(
+            again.spaces,
+            KindSummary {
+                added: 0,
+                existing: 2,
+                skipped: 0
+            }
+        );
+        assert_eq!(again.todos.existing, 2);
+        assert_eq!(
+            again.docs,
+            KindSummary {
+                added: 0,
+                existing: 2,
+                skipped: 0
+            }
+        );
+        assert_eq!(again.reminders.existing, 2);
+        // Importing into the database it came from changes nothing either.
+        let back = source.services.import_from(&export, true).unwrap();
+        assert_eq!(
+            back.todos.added + back.notes.added + back.docs.added + back.reminders.added,
+            0
+        );
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn an_import_never_overwrites_a_doc_with_the_same_name() {
+        let source = side("a");
+        let space = fill(&source.services);
+        let parent = temp_parent("clash");
+        source.services.export_all(&parent).unwrap();
+        let export = find_export(&parent);
+
+        // The other Pewit has the same Space, and already has its own "Plan".
+        let target = side("b");
+        let theirs = target.services.import_from(&export, true).unwrap();
+        assert_eq!(theirs.docs.added, 2);
+        let mine = target
+            .services
+            .docs_list(Some(&space))
+            .unwrap()
+            .into_iter()
+            .next()
+            .unwrap();
+        // A new export of the source, where its doc has another id but the same name.
+        source.services.docs_delete(&mine.id).unwrap();
+        let again = source
+            .services
+            .docs_create(crate::domain::model::NewDoc {
+                space_id: space,
+                title: "Plan".into(),
+                content: Some("# Different\n".into()),
+            })
+            .unwrap();
+        let parent2 = temp_parent("clash2");
+        source.services.export_all(&parent2).unwrap();
+        let summary = target
+            .services
+            .import_from(&find_export(&parent2), true)
+            .unwrap();
+        assert_eq!(
+            summary.docs.skipped, 1,
+            "its file name is taken in that Space"
+        );
+        assert!(target.services.docs_get(&again.id).is_err());
+        assert!(
+            target
+                .services
+                .docs_read(&mine.id)
+                .unwrap()
+                .content
+                .starts_with("# Plan")
+        );
+        fs::remove_dir_all(parent).unwrap();
+        fs::remove_dir_all(parent2).unwrap();
+    }
+
+    #[test]
+    fn a_missing_doc_file_and_a_record_without_its_space_are_skipped_not_fatal() {
+        let source = side("a");
+        fill(&source.services);
+        let parent = temp_parent("broken");
+        source.services.export_all(&parent).unwrap();
+        let export = find_export(&parent);
+        fs::remove_dir_all(export.join("docs").join("Home")).unwrap();
+        // A todo of a Space that is not in the file.
+        let json_path = export.join("pewit-export.json");
+        let mut json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&json_path).unwrap()).unwrap();
+        json["todos"][0]["spaceId"] = serde_json::json!("nowhere");
+        fs::write(&json_path, json.to_string()).unwrap();
+
+        let target = side("b");
+        let summary = target.services.import_from(&export, true).unwrap();
+        assert_eq!(
+            summary.docs,
+            KindSummary {
+                added: 1,
+                existing: 0,
+                skipped: 1
+            }
+        );
+        assert_eq!(
+            summary.todos,
+            KindSummary {
+                added: 1,
+                existing: 0,
+                skipped: 1
+            }
+        );
+        assert_eq!(summary.spaces.added, 2);
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn a_reminder_is_not_imported_when_the_item_already_has_one() {
+        let source = side("a");
+        fill(&source.services);
+        let parent = temp_parent("rem");
+        source.services.export_all(&parent).unwrap();
+        let export = find_export(&parent);
+        let target = side("b");
+        target.services.import_from(&export, true).unwrap();
+        let rent = target
+            .services
+            .reminders_list(None)
+            .unwrap()
+            .into_iter()
+            .find(|r| r.target.is_some())
+            .unwrap();
+        // Replace it (gone for good, so its id is free) with another one for the same todo.
+        target
+            .services
+            .write(|tx, _, _| {
+                tx.execute("DELETE FROM reminders WHERE id = ?1", [&rent.id])?;
+                Ok(())
+            })
+            .unwrap();
+        target
+            .services
+            .reminders_create(NewReminder {
+                target: rent.target.clone(),
+                title: None,
+                date: "2026-12-30".into(),
+                time: "10:00".into(),
+                repeat: RepeatKind::None,
+                repeat_days: 0,
+            })
+            .unwrap();
+        let summary = target.services.import_from(&export, true).unwrap();
+        assert_eq!(summary.reminders.skipped, 1);
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn what_is_not_an_export_is_refused_and_nothing_changes() {
+        let target = side("b");
+        let parent = temp_parent("refuse");
+        assert_eq!(
+            target.services.import_from(&parent, false),
+            Err(ArchiveError::NotAnExport)
+        );
+        fs::write(parent.join("pewit-export.json"), b"{ nope").unwrap();
+        assert_eq!(
+            target.services.import_from(&parent, true),
+            Err(ArchiveError::Unreadable)
+        );
+        fs::write(
+            parent.join("pewit-export.json"),
+            br#"{"format":"pewit-export","version":9}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            target.services.import_from(&parent, true),
+            Err(ArchiveError::TooNew)
+        );
+        assert_eq!(
+            target.services.import_from(&parent.join("missing"), true),
+            Err(ArchiveError::NotAnExport)
+        );
+        assert!(target.services.spaces_list(true).unwrap().is_empty());
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn exports_go_to_a_new_folder_every_time_and_never_into_an_old_one() {
+        let source = side("a");
+        fill(&source.services);
+        let parent = temp_parent("names");
+        let first = source.services.export_all(&parent).unwrap();
+        let second = source.services.export_all(&parent).unwrap();
+        assert_ne!(first.path, second.path);
+        assert!(first.path.ends_with("Pewit export 2026-12-16"));
+        assert!(second.path.ends_with("Pewit export 2026-12-16 2"));
+        assert_eq!(
+            source.services.export_all(&parent.join("not-there")),
+            Err(ArchiveError::Io)
+        );
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn a_doc_that_cannot_be_read_is_counted_and_the_rest_is_still_exported() {
+        let source = side("a");
+        fill(&source.services);
+        let doc = source
+            .services
+            .docs_list(None)
+            .unwrap()
+            .into_iter()
+            .next()
+            .unwrap();
+        let (folder, file) = doc.path.split_once('/').unwrap();
+        fs::remove_file(source._docs.files.path(folder, file).unwrap()).unwrap();
+        let parent = temp_parent("lost");
+        let result = source.services.export_all(&parent).unwrap();
+        assert_eq!((result.docs, result.docs_failed), (1, 1));
+        assert_eq!(result.todos, 2);
+        fs::remove_dir_all(parent).unwrap();
+    }
+}

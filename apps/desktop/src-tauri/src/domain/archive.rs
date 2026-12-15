@@ -1,0 +1,447 @@
+//! The export file: what it holds, and the checks an import applies to it. Pure: no files, no
+//! database.
+//!
+//! An export is a folder with `pewit-export.json` and, next to it, `docs/<Space folder>/<name>.md`
+//! (the docs are copied as they are, so they open in any editor). The JSON is versioned. A file
+//! of another kind or from a newer Pewit is refused as a whole; inside a good file each record is
+//! checked on its own, so one damaged record is skipped and counted instead of losing the rest.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use ts_rs::TS;
+
+use super::docpath::is_plain_component;
+use super::model::{Note, RepeatKind, Space, TargetKind, Todo};
+use super::reminders::{parse_when, repeat_from_parts};
+use super::validation;
+
+pub const FORMAT: &str = "pewit-export";
+pub const VERSION: u32 = 1;
+pub const FILE_NAME: &str = "pewit-export.json";
+pub const DOCS_DIR: &str = "docs";
+/// The largest export file read (the docs are not in it).
+pub const MAX_JSON_BYTES: u64 = 100 * 1024 * 1024;
+const MAX_ID: usize = 64;
+
+/// A reminder as stored (only open ones are exported).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReminderRecord {
+    pub id: String,
+    pub target_kind: Option<TargetKind>,
+    pub target_id: Option<String>,
+    pub title: String,
+    pub date: String,
+    pub time: String,
+    pub repeat: RepeatKind,
+    pub repeat_days: u8,
+    pub snoozed_until: Option<i64>,
+    pub notified_at: Option<i64>,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+/// A doc: its index entry. The text is the `.md` file at `folder/file` under `docs/`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DocRecord {
+    pub id: String,
+    pub space_id: String,
+    pub title: String,
+    pub folder: String,
+    pub file: String,
+    pub created_at: i64,
+    pub updated_at: i64,
+}
+
+/// What is written to `pewit-export.json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExportFile {
+    pub format: String,
+    pub version: u32,
+    pub exported_at: i64,
+    pub app_version: String,
+    pub spaces: Vec<Space>,
+    pub todos: Vec<Todo>,
+    pub notes: Vec<Note>,
+    pub reminders: Vec<ReminderRecord>,
+    pub docs: Vec<DocRecord>,
+}
+
+/// The same file before its records are read one by one.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawFile {
+    format: String,
+    version: u32,
+    #[serde(default)]
+    exported_at: i64,
+    #[serde(default)]
+    spaces: Vec<Value>,
+    #[serde(default)]
+    todos: Vec<Value>,
+    #[serde(default)]
+    notes: Vec<Value>,
+    #[serde(default)]
+    reminders: Vec<Value>,
+    #[serde(default)]
+    docs: Vec<Value>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ArchiveError {
+    /// The folder has no Pewit export in it.
+    NotAnExport,
+    /// Written by a newer version of Pewit.
+    TooNew,
+    /// The file could not be read as JSON, or is too big.
+    Unreadable,
+    /// A file or folder could not be read or written.
+    Io,
+    /// There is nothing waiting to be imported (the preview was not made, or was cancelled).
+    NothingToImport,
+    /// The database refused.
+    Storage,
+}
+
+/// The records that passed their checks, and how many did not.
+#[derive(Debug, Default)]
+pub struct Checked {
+    pub exported_at: i64,
+    pub spaces: Vec<Space>,
+    pub todos: Vec<Todo>,
+    pub notes: Vec<Note>,
+    pub reminders: Vec<ReminderRecord>,
+    pub docs: Vec<DocRecord>,
+    pub invalid: Invalid,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Invalid {
+    pub spaces: u32,
+    pub todos: u32,
+    pub notes: u32,
+    pub reminders: u32,
+    pub docs: u32,
+}
+
+fn good_id(id: &str) -> bool {
+    !id.is_empty() && id.chars().count() <= MAX_ID && !id.chars().any(char::is_control)
+}
+
+/// Keeps the records that are valid and cleaned (titles in one line and so on). Records with an
+/// id that an earlier record in the file already used are dropped as well.
+fn keep<T, R>(values: Vec<Value>, check: impl Fn(R) -> Option<(String, T)>, bad: &mut u32) -> Vec<T>
+where
+    R: serde::de::DeserializeOwned,
+{
+    let mut seen = std::collections::HashSet::new();
+    let mut kept = Vec::new();
+    for value in values {
+        let checked = serde_json::from_value::<R>(value).ok().and_then(&check);
+        match checked {
+            Some((id, record)) if seen.insert(id.clone()) => kept.push(record),
+            _ => *bad += 1,
+        }
+    }
+    kept
+}
+
+fn space(mut space: Space) -> Option<(String, Space)> {
+    if !good_id(&space.id) {
+        return None;
+    }
+    space.name = validation::space_name(&space.name).ok()?;
+    Some((space.id.clone(), space))
+}
+
+fn todo(mut todo: Todo) -> Option<(String, Todo)> {
+    if !good_id(&todo.id) || !good_id(&todo.space_id) {
+        return None;
+    }
+    todo.title = validation::todo_title(&todo.title).ok()?;
+    todo.notes = validation::todo_notes(&todo.notes).ok()?;
+    match (&todo.due_date, &todo.due_time) {
+        (Some(date), time) => {
+            let (date, time) = validation::due(date, time.as_deref()).ok()?;
+            todo.due_date = Some(date);
+            todo.due_time = time;
+        }
+        (None, None) => {}
+        (None, Some(_)) => return None,
+    }
+    Some((todo.id.clone(), todo))
+}
+
+fn note(mut note: Note) -> Option<(String, Note)> {
+    if !good_id(&note.id) || !good_id(&note.space_id) {
+        return None;
+    }
+    note.title = validation::note_title(&note.title).ok()?;
+    note.body = validation::note_body(&note.body).ok()?;
+    Some((note.id.clone(), note))
+}
+
+fn reminder(mut reminder: ReminderRecord) -> Option<(String, ReminderRecord)> {
+    if !good_id(&reminder.id) {
+        return None;
+    }
+    repeat_from_parts(reminder.repeat, reminder.repeat_days).ok()?;
+    let (date, time) = validation::reminder_when(&reminder.date, &reminder.time).ok()?;
+    parse_when(&date, &time)?;
+    reminder.date = date;
+    reminder.time = time;
+    match (&reminder.target_kind, &reminder.target_id) {
+        (None, None) => reminder.title = validation::reminder_title(&reminder.title).ok()?,
+        (Some(_), Some(id)) if good_id(id) => reminder.title = String::new(),
+        _ => return None,
+    }
+    Some((reminder.id.clone(), reminder))
+}
+
+fn doc(mut doc: DocRecord) -> Option<(String, DocRecord)> {
+    let markdown = doc.file.len() > 3 && doc.file.to_ascii_lowercase().ends_with(".md");
+    if !good_id(&doc.id)
+        || !good_id(&doc.space_id)
+        || !is_plain_component(&doc.folder)
+        || doc.folder.starts_with('.')
+        || !is_plain_component(&doc.file)
+        || !markdown
+    {
+        return None;
+    }
+    doc.title = validation::doc_title(&doc.title).ok()?;
+    Some((doc.id.clone(), doc))
+}
+
+/// Reads the JSON of an export and checks every record.
+pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
+    let raw: RawFile = serde_json::from_str(text).map_err(|error| {
+        // A file that is JSON but not an export is "not an export", not "unreadable".
+        if error.is_data() {
+            ArchiveError::NotAnExport
+        } else {
+            ArchiveError::Unreadable
+        }
+    })?;
+    if raw.format != FORMAT {
+        return Err(ArchiveError::NotAnExport);
+    }
+    if raw.version > VERSION {
+        return Err(ArchiveError::TooNew);
+    }
+    if raw.version == 0 {
+        return Err(ArchiveError::NotAnExport);
+    }
+    let mut invalid = Invalid::default();
+    let spaces = keep(raw.spaces, space, &mut invalid.spaces);
+    let todos = keep(raw.todos, todo, &mut invalid.todos);
+    let notes = keep(raw.notes, note, &mut invalid.notes);
+    let reminders = keep(raw.reminders, reminder, &mut invalid.reminders);
+    let docs = keep(raw.docs, doc, &mut invalid.docs);
+    Ok(Checked {
+        exported_at: raw.exported_at,
+        spaces,
+        todos,
+        notes,
+        reminders,
+        docs,
+        invalid,
+    })
+}
+
+/// How one kind of record fared in an import.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct KindSummary {
+    /// New: added (or, in a preview, would be added).
+    pub added: u32,
+    /// Already here with the same id: left as they are.
+    pub existing: u32,
+    /// Not imported: damaged, something they need is missing, or the name is taken.
+    pub skipped: u32,
+}
+
+/// What an import did, or in a preview what it would do.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ImportSummary {
+    pub spaces: KindSummary,
+    pub todos: KindSummary,
+    pub notes: KindSummary,
+    pub reminders: KindSummary,
+    pub docs: KindSummary,
+    /// When the export was made, in UTC milliseconds (0 when it does not say).
+    #[ts(type = "number")]
+    pub exported_at: i64,
+}
+
+/// What an export wrote.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ExportResult {
+    /// The folder that was made.
+    pub path: String,
+    pub spaces: u32,
+    pub todos: u32,
+    pub notes: u32,
+    pub reminders: u32,
+    pub docs: u32,
+    /// Docs whose file could not be copied (gone, or not text): left out of the export, and the
+    /// user is told.
+    pub docs_failed: u32,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn file(extra: Value) -> String {
+        let mut base = json!({
+            "format": FORMAT, "version": 1, "exportedAt": 5, "appVersion": "0.1.0",
+            "spaces": [], "todos": [], "notes": [], "reminders": [], "docs": []
+        });
+        for (key, value) in extra.as_object().cloned().unwrap_or_default() {
+            base[key] = value;
+        }
+        base.to_string()
+    }
+
+    fn space(id: &str) -> Value {
+        json!({"id": id, "name": "Work", "color": "sage", "position": 1024, "archived": false, "createdAt": 1, "updatedAt": 2})
+    }
+
+    fn todo(id: &str, space_id: &str) -> Value {
+        json!({"id": id, "spaceId": space_id, "title": " Pay  rent ", "notes": "a\nb", "doneAt": null,
+               "dueDate": "2026-12-20", "dueTime": "9:00", "position": 1024, "createdAt": 1, "updatedAt": 2})
+    }
+
+    #[test]
+    fn a_good_file_is_read_and_its_records_are_cleaned() {
+        let text = file(json!({"spaces": [space("s1")], "todos": [todo("t1", "s1")]}));
+        let checked = parse(&text).unwrap();
+        assert_eq!(checked.exported_at, 5);
+        assert_eq!(checked.spaces.len(), 1);
+        assert_eq!(checked.todos[0].title, "Pay rent");
+        assert_eq!(checked.todos[0].due_time.as_deref(), Some("09:00"));
+        assert_eq!(checked.invalid, Invalid::default());
+    }
+
+    #[test]
+    fn other_files_and_newer_versions_are_refused_as_a_whole() {
+        assert_eq!(parse("{ not json").unwrap_err(), ArchiveError::Unreadable);
+        assert_eq!(parse("[]").unwrap_err(), ArchiveError::NotAnExport);
+        assert_eq!(parse("{}").unwrap_err(), ArchiveError::NotAnExport);
+        assert_eq!(
+            parse(&json!({"format": "something-else", "version": 1}).to_string()).unwrap_err(),
+            ArchiveError::NotAnExport
+        );
+        assert_eq!(
+            parse(&json!({"format": FORMAT, "version": 2}).to_string()).unwrap_err(),
+            ArchiveError::TooNew
+        );
+        assert_eq!(
+            parse(&json!({"format": FORMAT, "version": 0}).to_string()).unwrap_err(),
+            ArchiveError::NotAnExport
+        );
+    }
+
+    #[test]
+    fn a_damaged_record_is_skipped_and_counted_and_the_rest_are_kept() {
+        let mut bad_date = todo("t2", "s1");
+        bad_date["dueDate"] = json!("2026-13-40");
+        let mut no_title = todo("t3", "s1");
+        no_title["title"] = json!("   ");
+        let text = file(json!({
+            "spaces": [space("s1"), {"id": "s2"}, space("s1")],
+            "todos": [todo("t1", "s1"), bad_date, no_title, "nonsense", todo("t1", "s1")],
+        }));
+        let checked = parse(&text).unwrap();
+        assert_eq!(checked.spaces.len(), 1);
+        assert_eq!(
+            checked.invalid.spaces, 2,
+            "a record without fields, and a repeated id"
+        );
+        assert_eq!(checked.todos.len(), 1);
+        assert_eq!(checked.invalid.todos, 4);
+    }
+
+    #[test]
+    fn ids_must_be_plain() {
+        let mut long = space("x");
+        long["id"] = json!("x".repeat(65));
+        let mut control = space("y");
+        control["id"] = json!("a\nb");
+        let text = file(json!({"spaces": [long, control, space("")]}));
+        let checked = parse(&text).unwrap();
+        assert!(checked.spaces.is_empty());
+        assert_eq!(checked.invalid.spaces, 3);
+    }
+
+    #[test]
+    fn reminders_are_checked_for_their_time_repeat_and_target() {
+        let good = json!({"id": "r1", "targetKind": null, "targetId": null, "title": "call", "date": "2026-12-17", "time": "09:00",
+                          "repeat": "none", "repeatDays": 0, "snoozedUntil": null, "notifiedAt": null, "createdAt": 1, "updatedAt": 2});
+        let variant = |id: &str, key: &str, value: Value| {
+            let mut copy = good.clone();
+            copy["id"] = json!(id);
+            copy[key] = value;
+            copy
+        };
+        let mut linked = variant("r4", "targetKind", json!("todo"));
+        linked["targetId"] = json!("t1");
+        linked["title"] = json!("ignored");
+        let reminders = vec![
+            good.clone(),
+            variant("r2", "repeat", json!("weekly")),
+            variant("r3", "targetKind", json!("todo")),
+            linked,
+            variant("r5", "title", json!("")),
+            variant("r6", "repeat", json!("yearly")),
+        ];
+        let checked = parse(&file(json!({ "reminders": reminders }))).unwrap();
+        let ids: Vec<&str> = checked.reminders.iter().map(|r| r.id.as_str()).collect();
+        assert_eq!(ids, ["r1", "r4"]);
+        assert_eq!(
+            checked.reminders[1].title, "",
+            "a linked reminder shows its target's title"
+        );
+        assert_eq!(checked.invalid.reminders, 4);
+    }
+
+    #[test]
+    fn docs_must_point_at_plain_markdown_files() {
+        let doc = |id: &str, folder: &str, file: &str| json!({"id": id, "spaceId": "s1", "title": "Plan", "folder": folder, "file": file, "createdAt": 1, "updatedAt": 2});
+        let checked = parse(&file(json!({"docs": [
+            doc("d1", "Work", "plan.md"),
+            doc("d2", "..", "plan.md"),
+            doc("d3", "Work", "../x.md"),
+            doc("d4", "Work/sub", "plan.md"),
+            doc("d5", "Work", "plan.txt"),
+            doc("d6", ".trash", "plan.md"),
+            doc("d7", "Work", ".md"),
+            doc("d8", "Work", "PLAN.MD"),
+        ]})))
+        .unwrap();
+        let ids: Vec<&str> = checked.docs.iter().map(|d| d.id.as_str()).collect();
+        assert_eq!(ids, ["d1", "d8"]);
+        assert_eq!(checked.invalid.docs, 6);
+    }
+
+    #[test]
+    fn a_record_with_too_long_text_is_skipped() {
+        let mut long = todo("t1", "s1");
+        long["title"] = json!("x".repeat(validation::MAX_TODO_TITLE + 1));
+        let checked = parse(&file(json!({"todos": [long]}))).unwrap();
+        assert!(checked.todos.is_empty());
+        assert_eq!(checked.invalid.todos, 1);
+    }
+}
