@@ -1,14 +1,13 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
-import { IconButton } from '@/components/ui/IconButton';
-import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { useCapture } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
+import { PanelSizeContext, useMeasuredPanelSize } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
-import { PanelTabs } from '@/features/spaces/PanelTabs';
-import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
+import { StickyHeader } from './StickyHeader';
 import { useSticky } from './useSticky';
 
 /**
@@ -22,6 +21,9 @@ export function StickyPanel() {
   const capture = useCapture(tauriCaptureApi);
   const session = usePanelSession();
   const { workspace, tab, setTab, setSearching } = session;
+  // How much room the panel has, so the header and the lists fold what does not fit.
+  const [card, setCard] = useState<HTMLDivElement | null>(null);
+  const size = useMeasuredPanelSize(card);
 
   if (!sticky.info) return null;
   const { info } = sticky;
@@ -31,6 +33,7 @@ export function StickyPanel() {
   return (
     <div className="fixed inset-0 p-3">
       <div
+        ref={setCard}
         className="bg-paper text-ink border-line relative flex h-full flex-col rounded-xl border"
         style={{ transform: `rotate(${tilt}deg)`, transition: 'transform var(--motion-base)' }}
       >
@@ -40,35 +43,25 @@ export function StickyPanel() {
           style={{ background: 'var(--pill-butter-bg)' }}
         />
 
-        <header
-          data-tauri-drag-region
-          className="flex shrink-0 cursor-grab items-center justify-between px-4 pt-4 pb-2 active:cursor-grabbing"
-        >
-          <PanelTabs active={tab} onChange={setTab} inactiveClass="text-ink-2" />
-          <span data-tauri-drag-region className="flex-1 self-stretch" />
-          <div className="flex items-center gap-1">
-            <span className="mr-1">
-              <SpaceMenu workspace={workspace} api={tauriDataApi} />
-            </span>
-            <IconButton icon="search" label={t('search.open')} onClick={() => setSearching(true)} />
-            <IconButton
-              icon="scan"
-              label={t('capture.scan')}
-              onClick={() => void capture.start()}
-            />
-            <IconButton
-              icon="pin"
-              label={info.pinned ? t('sticky.unpin') : t('sticky.pin')}
-              pressed={info.pinned}
-              onClick={sticky.togglePinned}
-            />
-            <IconButton icon="close" label={t('sticky.hide')} onClick={sticky.hide} />
-          </div>
-        </header>
+        <PanelSizeContext.Provider value={size}>
+          <StickyHeader
+            size={size}
+            tab={tab}
+            onTab={setTab}
+            workspace={workspace}
+            pinned={info.pinned}
+            onSearch={() => setSearching(true)}
+            onScan={() => void capture.start()}
+            onTogglePin={sticky.togglePinned}
+            onHide={sticky.hide}
+          />
+        </PanelSizeContext.Provider>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-2">
-          <PanelContent session={session} capture={capture} />
-        </div>
+        <PanelSizeContext.Provider value={size}>
+          <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-2">
+            <PanelContent session={session} capture={capture} />
+          </div>
+        </PanelSizeContext.Provider>
 
         <footer className="flex shrink-0 items-center justify-between px-4 pt-1 pb-2">
           <span className="text-ink-3 font-mono text-[10px]">

@@ -1,6 +1,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyHint } from '@/components/ui/KeyHint';
+import { usePanelSize } from '@/features/panel/panelSize';
 import { errorMessageKey } from '@/lib/ipc/data';
 import { NoteRow } from './NoteRow';
 import type { NotesState } from './useNotes';
@@ -16,6 +17,7 @@ const plain = (_index: number, node: ReactNode) => node;
 /** The notes of the active Space, the undo offer and a line to add a note. Shared by both panels. */
 export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
   const { t } = useTranslation();
+  const narrow = usePanelSize() === 'narrow';
   const { notes, error, lastDeleted, lastPromoted } = state;
   const [text, setText] = useState('');
 
@@ -123,10 +125,10 @@ export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
                   }
                 }}
                 aria-label={t('notes.add')}
-                placeholder={t('notes.addPlaceholder')}
+                placeholder={t(narrow ? 'notes.addPlaceholderShort' : 'notes.addPlaceholder')}
                 className="text-ink placeholder:text-ink-2 min-w-0 flex-1 bg-transparent text-[14px] outline-none"
               />
-              <KeyHint>↵</KeyHint>
+              {!narrow && <KeyHint>↵</KeyHint>}
             </div>
             <p
               role={error ? 'alert' : 'status'}

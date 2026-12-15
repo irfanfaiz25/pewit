@@ -14,6 +14,20 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Sticky panel in a narrow window (same branch and PR #12)
+
+- Found by the author's screenshot at the minimum size (300 px): the header row overflowed, the Space pill covered a tab,
+  the pin and close buttons were cut off, "Done" was clipped and a count wrapped.
+- Done: three size classes measured with a `ResizeObserver` (`features/panel/panelSize.ts`, 460 and 340 px) given to
+  the components through a context that is "wide" by default, so the notch is untouched; `DropdownMenu` primitive
+  (ExportMenu now uses it); `StickyHeader` (tabs menu, "more" menu, the close button never folded away);
+  `TodoViews` as a menu, todo row with the due label under the title, short add-line hints, shorter Space pill;
+  minimum width 300 to 320. Layout looked at in headless Chrome at 320, 380 and 520 px with the real components.
+  421 UI tests.
+- Chose a context over CSS container queries so the folding is testable and the accessible structure changes with it
+  (a menu is not the same element as four buttons).
+- Not looked at: the real window with the real tilt and shadow.
+
 ## 2026-12-16: Phase 4 step 5, promote a note and the doc list (same branch and PR #12)
 
 - Done: `domain/promote.rs` (title and text of the doc), `services/promote.rs` (`notes_promote`, `notes_unpromote`, one

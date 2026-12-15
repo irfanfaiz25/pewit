@@ -69,7 +69,8 @@
     "pin": "Keep on top of other windows",
     "unpin": "Let other windows cover it",
     "hide": "Hide (Esc)",
-    "resize": "Resize: drag, or use the arrow keys"
+    "resize": "Resize: drag, or use the arrow keys",
+    "more": "More actions"
   },
   "todos": {
     "title": "Todos",
@@ -108,7 +109,8 @@
       "open": "Edit {{title}}",
       "openTip": "Edit"
     },
-    "moved": "Moved {{title}} to {{position}} of {{total}}"
+    "moved": "Moved {{title}} to {{position}} of {{total}}",
+    "addPlaceholderShort": "Add a todo"
   },
   "spaces": {
     "title": "Spaces",
@@ -205,7 +207,8 @@
     "promote": "Turn {{title}} into a doc",
     "promoteTip": "Turn into a doc",
     "promoted": "Moved “{{title}}” to Docs",
-    "openDoc": "Open"
+    "openDoc": "Open",
+    "addPlaceholderShort": "Add a note"
   },
   "search": {
     "open": "Search",

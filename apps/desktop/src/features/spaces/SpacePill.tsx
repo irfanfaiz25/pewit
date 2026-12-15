@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { usePanelSize } from '@/features/panel/panelSize';
 import type { Space } from '@/lib/ipc/data';
 
 interface SpacePillProps {
@@ -12,12 +13,13 @@ interface SpacePillProps {
 /** The active Space as a colored pill (colors come from DESIGN.md through CSS variables). */
 export function SpacePill({ space, onClick, expanded, tabIndex }: SpacePillProps) {
   const { t } = useTranslation();
+  const narrow = usePanelSize() === 'narrow';
   if (!space) return null;
   const style = {
     background: `var(--pill-${space.color}-bg)`,
     color: `var(--pill-${space.color}-fg)`,
   };
-  const className = 'max-w-[140px] truncate rounded-full px-2.5 py-0.5 text-[11px] font-semibold';
+  const className = `${narrow ? 'max-w-[84px]' : 'max-w-[140px]'} truncate rounded-full px-2.5 py-0.5 text-[11px] font-semibold`;
   if (!onClick) {
     return (
       <span style={style} className={className}>

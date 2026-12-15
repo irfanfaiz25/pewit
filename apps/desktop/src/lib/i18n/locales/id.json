@@ -69,7 +69,8 @@
     "pin": "Tetap di atas jendela lain",
     "unpin": "Biarkan jendela lain menutupinya",
     "hide": "Sembunyikan (Esc)",
-    "resize": "Ubah ukuran: seret, atau pakai tombol panah"
+    "resize": "Ubah ukuran: seret, atau pakai tombol panah",
+    "more": "Aksi lainnya"
   },
   "todos": {
     "title": "Todo",
@@ -108,7 +109,8 @@
       "open": "Ubah {{title}}",
       "openTip": "Ubah"
     },
-    "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}"
+    "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}",
+    "addPlaceholderShort": "Tambah todo"
   },
   "spaces": {
     "title": "Space",
@@ -205,7 +207,8 @@
     "promote": "Jadikan {{title}} dokumen",
     "promoteTip": "Jadikan dokumen",
     "promoted": "“{{title}}” dipindah ke Dokumen",
-    "openDoc": "Buka"
+    "openDoc": "Buka",
+    "addPlaceholderShort": "Tambah catatan"
   },
   "search": {
     "open": "Cari",

@@ -46,4 +46,45 @@ describe('PanelTabs', () => {
     await userEvent.keyboard('{End}');
     expect(tab('Docs')).toHaveFocus();
   });
+
+  describe('compact', () => {
+    function Compact({ start = 'todos' as PanelTab }) {
+      const [tab, setTab] = useState<PanelTab>(start);
+      return (
+        <>
+          <PanelTabs active={tab} onChange={setTab} inactiveClass="text-ink-2" compact />
+          <div role="tabpanel" id={tabPanelId(tab)} aria-labelledby={tabId(tab)}>
+            panel
+          </div>
+        </>
+      );
+    }
+
+    it('is one button with the current tab that opens a menu of the three', async () => {
+      render(<Compact />);
+      expect(screen.queryByRole('tablist')).toBeNull();
+      const button = screen.getByRole('button', { name: 'Sections' });
+      expect(button).toHaveTextContent('Todos');
+      await userEvent.click(button);
+      expect(
+        screen.getAllByRole('menuitemradio').map((item) => item.getAttribute('aria-checked')),
+      ).toEqual(['true', 'false', 'false']);
+    });
+
+    it('switches the tab from the menu, and the button follows', async () => {
+      render(<Compact />);
+      await userEvent.click(screen.getByRole('button', { name: 'Sections' }));
+      await userEvent.click(screen.getByRole('menuitemradio', { name: 'Docs' }));
+      expect(screen.getByRole('button', { name: 'Sections' })).toHaveTextContent('Docs');
+    });
+
+    it('keeps the panel named by the button, as it is by a selected tab', () => {
+      render(<Compact start="notes" />);
+      const labelled = screen.getByRole('tabpanel').getAttribute('aria-labelledby');
+      expect(labelled).toBe(tabId('notes'));
+      expect(document.getElementById(labelled ?? '')).toBe(
+        screen.getByRole('button', { name: 'Sections' }),
+      );
+    });
+  });
 });

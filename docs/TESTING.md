@@ -76,7 +76,7 @@ keeps preferences out of the real app data, `PEWIT_PERF_LOG=1` prints the latenc
 - [ ] On a Mac without a notch (or with `PEWIT_FORCE_NO_NOTCH=1`) the sticky panel appears at the top right.
 - [ ] Control+Option+Space opens the notch panel (or shows and hides the sticky panel) from any app.
 - [ ] Drag the sticky panel by its header; resize with the grip and with the arrow keys; it never leaves the screen.
-- [ ] The size stops at 300 x 320 and 720 x 900.
+- [ ] The size stops at 320 x 320 and 720 x 900.
 - [ ] Pin: pinned stays above other windows, unpinned can be covered; the choice survives a restart.
 - [ ] Esc hides it; the shortcut brings it back.
 - [ ] Quit and reopen: it comes back where it was; unplug the display it was on: it returns to the main display.
@@ -179,6 +179,18 @@ and the file write (Rust). `cargo test -- --ignored` also checks the clipboard (
 - [ ] Developer check without clicking: `PEWIT_DATA_DIR=<dir> PEWIT_SELFTEST_PDF='<doc id>|/tmp/out.pdf' pnpm dev` saves the PDF a few seconds after launch (debug builds only).
 - [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))` shows them as text or as plain words; nothing runs, no network request is made for a `![](https://…)` picture.
 - [ ] Keyboard: the Export button opens with Enter or Down; arrows, Home, End, Enter and Esc work; VoiceOver reads a menu with four items.
+
+## Sticky panel sizes checklist
+
+Automated: the three size classes, the header in each, the tabs and todo views as menus, the todo row and the add
+line when narrow. By hand, resizing the sticky panel with its grip (or the arrow keys):
+
+- [ ] Wide (460 px and more): tabs side by side, then Space, search, scan, pin, close.
+- [ ] Between 340 and 460 px: the tabs are one button ("Todos ▾") with a menu of Todos, Notes, Docs; the other buttons stay.
+- [ ] Below 340 px (down to 320): the Space pill is shortened, search, scan and pin are in the "⋯" menu, the close button is still there; todo views are one menu; a due label sits under its title; the add line says "Add a todo".
+- [ ] At every width nothing overlaps or is cut off at the right edge, and part of the header can still be dragged.
+- [ ] The tab and "⋯" menus work with the keyboard (Down or Enter opens, arrows move, Enter picks, Esc closes and returns the focus) and VoiceOver reads them as menus; the current tab is announced as checked.
+- [ ] The notch panel looks exactly as before (it is always "wide").
 
 ## Promote a note to a doc checklist (Phase 4, step 5)
 

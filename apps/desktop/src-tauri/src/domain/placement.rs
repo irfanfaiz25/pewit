@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub const MIN_WIDTH: f64 = 300.0;
+pub const MIN_WIDTH: f64 = 320.0;
 pub const MIN_HEIGHT: f64 = 320.0;
 pub const MAX_WIDTH: f64 = 720.0;
 pub const MAX_HEIGHT: f64 = 900.0;

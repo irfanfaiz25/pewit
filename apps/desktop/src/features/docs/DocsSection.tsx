@@ -2,6 +2,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
 import { KeyHint } from '@/components/ui/KeyHint';
+import { usePanelSize } from '@/features/panel/panelSize';
 import { errorMessageKey } from '@/lib/ipc/data';
 import { ago } from './edited';
 import { useNowMs } from './useNowMs';
@@ -18,6 +19,7 @@ const plain = (_index: number, node: ReactNode) => node;
 /** The docs of the active Space, the undo offer and a line to start a new doc. Shared by both panels. */
 export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
   const { t, i18n } = useTranslation();
+  const narrow = usePanelSize() === 'narrow';
   const { docs, error, lastDeleted } = state;
   const now = useNowMs();
   const [title, setTitle] = useState('');
@@ -115,7 +117,7 @@ export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
                 placeholder={t('docs.addPlaceholder')}
                 className="text-ink placeholder:text-ink-2 min-w-0 flex-1 bg-transparent text-[14px] outline-none"
               />
-              <KeyHint>↵</KeyHint>
+              {!narrow && <KeyHint>↵</KeyHint>}
             </div>
             <p
               role={error ? 'alert' : 'status'}

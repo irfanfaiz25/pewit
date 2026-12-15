@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyHint } from '@/components/ui/KeyHint';
 import { errorMessageKey, type DataApi, type UiError } from '@/lib/ipc/data';
+import { usePanelSize } from '@/features/panel/panelSize';
 import { formatDue, type LocalNow } from './due';
 
 const PREVIEW_DEBOUNCE_MS = 150;
@@ -20,6 +21,7 @@ interface QuickAddProps {
  */
 export function QuickAdd({ api, now, error, onSubmit }: QuickAddProps) {
   const { t, i18n } = useTranslation();
+  const narrow = usePanelSize() === 'narrow';
   const [text, setText] = useState('');
   const [preview, setPreview] = useState<string | null>(null);
   const latest = useRef(0);
@@ -68,10 +70,10 @@ export function QuickAdd({ api, now, error, onSubmit }: QuickAddProps) {
             }
           }}
           aria-label={t('todos.add')}
-          placeholder={t('todos.addPlaceholder')}
+          placeholder={t(narrow ? 'todos.addPlaceholderShort' : 'todos.addPlaceholder')}
           className="text-ink placeholder:text-ink-2 min-w-0 flex-1 bg-transparent text-[14px] outline-none"
         />
-        <KeyHint>↵</KeyHint>
+        {!narrow && <KeyHint>↵</KeyHint>}
       </div>
       <p
         role={error ? 'alert' : 'status'}

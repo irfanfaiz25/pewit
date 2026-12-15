@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Todo } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
+import { PanelSizeContext } from '@/features/panel/panelSize';
 import { TodoRow } from './TodoRow';
 
 const todo: Todo = {
@@ -73,5 +74,46 @@ describe('TodoRow editing', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
+  });
+
+  describe('in a narrow panel', () => {
+    function narrow() {
+      void i18n.changeLanguage('en');
+      render(
+        <PanelSizeContext.Provider value="narrow">
+          <ul>
+            <TodoRow
+              todo={todo}
+              now={now}
+              onToggle={() => {}}
+              onDelete={() => {}}
+              onSave={() => Promise.resolve(true)}
+            />
+          </ul>
+        </PanelSizeContext.Provider>,
+      );
+    }
+
+    it('puts the due label under the title, in the same column', () => {
+      narrow();
+      const title = screen.getByRole('button', { name: 'Edit Call vendor' });
+      const column = title.parentElement as HTMLElement;
+      expect(column.className).toContain('flex-col');
+      expect(column.querySelector('span.rounded-full')).not.toBeNull();
+      expect(title.className).toContain('w-full');
+    });
+
+    it('lets the row grow in height instead of squeezing the title', () => {
+      narrow();
+      const row = screen.getByRole('listitem');
+      expect(row.className).toContain('min-h-12');
+      expect(row.className).not.toMatch(/(^|\s)h-12(\s|$)/);
+    });
+
+    it('still opens the editor from the title', async () => {
+      narrow();
+      await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
+      expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
+    });
   });
 });

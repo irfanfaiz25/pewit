@@ -8,6 +8,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Sticky panel in a narrow window: the header no longer overflows (the close and pin buttons were cut off). It folds
+  with the room it has: below 460 px the tabs become one menu button, below 340 px search, scan and pin move into a
+  "more" menu (the Space and the close button always stay); todo views become one menu, the due label goes under the
+  title, and the add line gets a short hint. The smallest window is now 320 px wide.
 - Editor: a very wide table no longer pushes the text out of the window. The text area stays as wide as the
   window, the text keeps its centred column, and the table grid fits the window (words stay whole).
 - PDF export: "Export as PDF…" in the reading view saves a PDF straight to a file (no print panel), on A4 or US Letter
