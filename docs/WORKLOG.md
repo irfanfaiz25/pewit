@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Public README (beta)
+
+- Done: README rewritten for users (what it does, privacy, install without a signature, license); the developer instructions moved to `docs/DEVELOPMENT.md`.
+- Corrected: D-048 had made the Mac App Store sound like a variant build; D-011 means it needs a native rewrite of the notch layer, so it is a later, separate project (D-048 and `RELEASING.md` fixed).
+- Open: screenshots and the logo.
+
 ## 2026-12-15: Release workflow and name check (D-050)
 
 - Done: `.github/workflows/release.yml` builds the DMG from a `vX.Y.Z` tag, checks the tag against the app version, writes the SHA-256 and creates a draft GitHub Release with the changelog notes; it signs once the Apple secrets exist. First name and domain check recorded.

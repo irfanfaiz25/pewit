@@ -71,7 +71,7 @@ The notch panel needs a transparent WebView (rounded shape on top of the menu ba
 Tauri requires the `macos-private-api` feature; `tauri-nspanel` also uses a private selector to
 keep the panel non-activating. Apple rejects private API in the Mac App Store, so Pewit ships as
 a Developer ID signed and notarized DMG with in-app updates. **Revisit if:** we ever want the Mac
-App Store; the notch layer would then need a native (SwiftUI) rewrite.
+App Store; the notch layer would then need a native (SwiftUI) rewrite (D-048 keeps that as a later, separate project).
 
 ## D-012: Notch panel design from the Phase 1 spike (2026-12-14, accepted)
 
@@ -506,7 +506,8 @@ change it often.
 
 - **License: Apache-2.0.** The source is open from the start. A strong copyleft license (GPL, AGPL) does not fit the Mac App Store terms, and the author plans an App Store release, so it is not used. Apache-2.0 over MIT: the same freedom to use and sell, plus a patent grant and an explicit statement that the name is not licensed. `LICENSE`, `NOTICE`, and the `license` fields of `Cargo.toml` and `package.json` say so.
 - **The brand is not licensed.** The name "Pewit", the logo and the app icon stay with the project (`TRADEMARKS.md`): forks are welcome under another name and icon. This is how a paid App Store build is protected from a copy of the code, since the license cannot do it. The name itself still depends on the trademark and domain check (D-008, KI-017).
-- **Two tracks:** the direct release first (signed and notarized DMG on GitHub Releases, with the updater), the Mac App Store later as a variant build (App Sandbox, no updater). Known obstacles to check before paying for the App Store path: App Sandbox (the user-chosen docs folder needs security-scoped bookmarks; backups and exports go through system dialogs), the private API flag used for the transparent notch window (`macOSPrivateApi`), and Screen Recording and global shortcuts under the sandbox. The direct track does not wait for the answer.
+- **Direct release first:** a DMG on GitHub Releases (signed and notarized once the Apple account exists, with the updater).
+- **Mac App Store is a separate, later project, not a variant build** (corrected the same day; D-011 already said so). The notch layer uses Tauri's `macos-private-api` and a `tauri-nspanel` private selector, which Apple rejects, so the App Store needs that layer rewritten natively (SwiftUI/AppKit with public API) and the App Sandbox adopted (the user-chosen docs folder needs security-scoped bookmarks; backups and exports go through system dialogs; Screen Recording and global shortcuts to be checked under the sandbox). It is decided after the direct release has users; nothing in the direct track depends on it.
 - **Rejected:** AGPL or open-core now (it blocks the App Store path and needs every contributor to sign a CLA); MIT (no patent grant, nothing about the name); closed source first (it loses the early feedback of open source and does not make an App Store release easier).
 
 ## D-049: Semantic Versioning, one app version, `vX.Y.Z` tags and GitHub Releases (2026-12-15, accepted)

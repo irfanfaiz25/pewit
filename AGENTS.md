@@ -29,6 +29,7 @@ It holds todos, notes, markdown docs, a screen text/QR reader and reminders, gro
 | `docs/KNOWN_ISSUES.md`        | You find a problem you will not fix now, or pick what to fix     |
 | `docs/ENGINEERING.md`         | You need the detailed standards behind the rules below           |
 | `docs/RELEASING.md`           | You cut a release or change a version number                     |
+| `docs/DEVELOPMENT.md`         | You run, test or build the app from source                       |
 
 ## Stack
 
