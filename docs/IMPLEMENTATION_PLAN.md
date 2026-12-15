@@ -195,9 +195,9 @@ for drift.
 
 **Step 8.3: Performance against the budget (P1).**
 
-- [ ] Measure cold start, shortcut to panel, idle CPU, memory footprint idle and with a window open, installer size.
-- [ ] 5,000 todos: the list renders every row today; measure scroll and, if it misses 60 fps, window the list.
-- [ ] Record the numbers in `docs/PERFORMANCE.md` so the next change has something to compare with.
+- [x] Measure cold start, shortcut to panel, idle CPU, memory footprint idle and with a window open, installer size. Done except shortcut latency and memory with one window; idle memory misses the budget (KI-042).
+- [x] 5,000 todos: scroll holds 60 fps without windowing; mount about 0.65 s (see `PERFORMANCE.md`).
+- [x] Record the numbers in `docs/PERFORMANCE.md` so the next change has something to compare with.
 
 **Step 8.4: Accessibility and copy (P1/P2).**
 

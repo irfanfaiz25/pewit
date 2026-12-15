@@ -23,6 +23,41 @@ function daysBetween(from: string, to: string): number {
   return Math.round((parse(to) - parse(from)) / DAY_MS);
 }
 
+/**
+ * Making an `Intl` formatter is slow (tens of microseconds), and a list of thousands of todos asks
+ * for the same few formatters thousands of times. One is made per language and shape, and kept.
+ */
+const formatters = new Map<string, Intl.DateTimeFormat | Intl.RelativeTimeFormat>();
+
+function formatter<T extends Intl.DateTimeFormat | Intl.RelativeTimeFormat>(
+  key: string,
+  make: () => T,
+): T {
+  let found = formatters.get(key);
+  if (!found) {
+    found = make();
+    formatters.set(key, found);
+  }
+  return found as T;
+}
+
+const dateFormat = (language: string, shape: 'weekday' | 'day' | 'time') =>
+  formatter(`${language}|${shape}`, () => {
+    const options: Intl.DateTimeFormatOptions =
+      shape === 'weekday'
+        ? { weekday: 'short', timeZone: 'UTC' }
+        : shape === 'day'
+          ? { day: 'numeric', month: 'short', timeZone: 'UTC' }
+          : { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' };
+    return new Intl.DateTimeFormat(language, options);
+  });
+
+const relativeFormat = (language: string) =>
+  formatter(
+    `${language}|relative`,
+    () => new Intl.RelativeTimeFormat(language, { numeric: 'auto' }),
+  );
+
 export interface DueLabel {
   text: string;
   /** True when the due date or time has passed and the todo is still open. */
@@ -58,29 +93,21 @@ export function formatDue(
 
   let day: string;
   if (ahead >= -1 && ahead <= 1) {
-    day = capitalize(
-      new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(ahead, 'day'),
-    );
+    day = capitalize(relativeFormat(language).format(ahead, 'day'));
   } else if (ahead > 1 && ahead < 7) {
     const [year = 0, month = 1, d = 1] = dueDate.split('-').map(Number);
     day = capitalize(
-      new Intl.DateTimeFormat(language, { weekday: 'short', timeZone: 'UTC' }).format(
-        new Date(Date.UTC(year, month - 1, d)),
-      ),
+      dateFormat(language, 'weekday').format(new Date(Date.UTC(year, month - 1, d))),
     );
   } else {
     const [year = 0, month = 1, d = 1] = dueDate.split('-').map(Number);
-    day = new Intl.DateTimeFormat(language, {
-      day: 'numeric',
-      month: 'short',
-      timeZone: 'UTC',
-    }).format(new Date(Date.UTC(year, month - 1, d)));
+    day = dateFormat(language, 'day').format(new Date(Date.UTC(year, month - 1, d)));
   }
 
   let text = day;
   if (dueTime) {
     const [hour = 0, minute = 0] = dueTime.split(':').map(Number);
-    text += ` ${new Intl.DateTimeFormat(language, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, 0, 1, hour, minute)))}`;
+    text += ` ${dateFormat(language, 'time').format(new Date(Date.UTC(2000, 0, 1, hour, minute)))}`;
   }
   const overdue = ahead < 0 || (ahead === 0 && dueTime !== null && dueTime < now.time);
   return { text, overdue };
@@ -89,11 +116,7 @@ export function formatDue(
 /** A time of day (`HH:MM`) in the user's language: "9:00 AM" or "09.00". */
 export function formatTime(time: string, language: string): string {
   const [hour = 0, minute = 0] = time.split(':').map(Number);
-  return new Intl.DateTimeFormat(language, {
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(2000, 0, 1, hour, minute)));
+  return dateFormat(language, 'time').format(new Date(Date.UTC(2000, 0, 1, hour, minute)));
 }
 
 /** How long a completed todo stays in the list before it is tucked away. */
