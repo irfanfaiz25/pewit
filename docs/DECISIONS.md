@@ -318,7 +318,7 @@ change it often.
 
 ## D-034: A fired reminder waits for the user; missed ones fire once (2026-12-16, accepted)
 
-- Firing marks the reminder *notified*; it stays in the list (attention banner) until the user marks it done or
+- Firing marks the reminder _notified_; it stays in the list (attention banner) until the user marks it done or
   snoozes it (10 minutes, 1 hour, tomorrow 09:00). Done on a repeating reminder moves it to its next time after
   now, so a Mac that slept for days gets one notification, not one per missed day.
 - A reminder that fires more than 2 minutes after its time is marked late (for the wording of the notification).
