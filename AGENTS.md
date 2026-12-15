@@ -28,6 +28,7 @@ It holds todos, notes, markdown docs, a screen text/QR reader and reminders, gro
 | `docs/WORKLOG.md`             | You want to know what was done lately, or you finish a session   |
 | `docs/KNOWN_ISSUES.md`        | You find a problem you will not fix now, or pick what to fix     |
 | `docs/ENGINEERING.md`         | You need the detailed standards behind the rules below           |
+| `docs/RELEASING.md`           | You cut a release or change a version number                     |
 
 ## Stack
 

@@ -502,7 +502,20 @@ change it often.
 - **Proof it did not change behaviour:** the existing date-parser, recurrence, reminder, DST and journey tests pass as they were written. Two things the guards caught and fixed: `ISOWeekDate` equality includes the weekday (so "next friday" needs the year and week only, `civil::iso_week`), and the strict civil types turn an impossible date into `None` instead of a panic. New tests compare a real zone database (New York) with the hand-built DST test zone at every edge (gap, fold, the hours around them).
 - **Not changed:** stored text is still `YYYY-MM-DD` and `HH:MM`, instants are still UTC milliseconds, no migration of data.
 
+## D-048: Apache-2.0 with a separate brand; direct release first, Mac App Store later (2026-12-15, accepted)
+
+- **License: Apache-2.0.** The source is open from the start. A strong copyleft license (GPL, AGPL) does not fit the Mac App Store terms, and the author plans an App Store release, so it is not used. Apache-2.0 over MIT: the same freedom to use and sell, plus a patent grant and an explicit statement that the name is not licensed. `LICENSE`, `NOTICE`, and the `license` fields of `Cargo.toml` and `package.json` say so.
+- **The brand is not licensed.** The name "Pewit", the logo and the app icon stay with the project (`TRADEMARKS.md`): forks are welcome under another name and icon. This is how a paid App Store build is protected from a copy of the code, since the license cannot do it. The name itself still depends on the trademark and domain check (D-008, KI-017).
+- **Two tracks:** the direct release first (signed and notarized DMG on GitHub Releases, with the updater), the Mac App Store later as a variant build (App Sandbox, no updater). Known obstacles to check before paying for the App Store path: App Sandbox (the user-chosen docs folder needs security-scoped bookmarks; backups and exports go through system dialogs), the private API flag used for the transparent notch window (`macOSPrivateApi`), and Screen Recording and global shortcuts under the sandbox. The direct track does not wait for the answer.
+- **Rejected:** AGPL or open-core now (it blocks the App Store path and needs every contributor to sign a CLA); MIT (no patent grant, nothing about the name); closed source first (it loses the early feedback of open source and does not make an App Store release easier).
+
+## D-049: Semantic Versioning, one app version, `vX.Y.Z` tags and GitHub Releases (2026-12-15, accepted)
+
+- **SemVer** (`MAJOR.MINOR.PATCH`) with one version for the whole app, kept equal in `package.json`, `tauri.conf.json` and `Cargo.toml` (a test checks it). Pre-releases are `1.0.0-beta.N` and `1.0.0-rc.N`; the first release is `1.0.0`.
+- **Every release is a tag `vX.Y.Z` on `main` and a GitHub Release** with the changelog section as its notes, the signed and notarized DMG with its SHA-256, and the updater files. Betas are marked pre-release so they never become "latest", and the updater feed only reads stable releases.
+- **Changelog:** `CHANGELOG.md` (Keep a Changelog) is the source of the release notes; entries are added in the PR of the change, and the release PR turns `Unreleased` into the version.
+- The steps are in `docs/RELEASING.md`.
+
 ## Open
 
-- License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.
 - Trademark search and domain purchase for Pewit (D-008).

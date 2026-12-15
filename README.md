@@ -96,4 +96,5 @@ Manual native checklist (what CI cannot test) is in `docs/TESTING.md`. Known gap
 
 ## License
 
-To be decided before the first public release (see `docs/DECISIONS.md`).
+The code is licensed under the [Apache License 2.0](LICENSE). The name "Pewit", the logo and the app icon
+are not part of that license; see [TRADEMARKS.md](TRADEMARKS.md).
