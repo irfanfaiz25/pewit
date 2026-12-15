@@ -109,6 +109,7 @@ pub fn run() {
                 native::sticky::create(handle)?;
             }
             native::shortcut::register(handle);
+            native::capture::sweep_on_start();
             #[cfg(debug_assertions)]
             native::export::selftest(handle);
             native::tray::create(handle, &native::locale::preferred_language());
@@ -131,6 +132,8 @@ pub fn run() {
             native::perf::perf_report_visible,
             native::shortcut::shortcut_state,
             native::shortcut::shortcut_set,
+            native::shortcut::capture_shortcut_state,
+            native::shortcut::capture_shortcut_set,
             native::login::login_state,
             native::login::login_set,
             native::panel_mode::panel_mode_get,
@@ -182,6 +185,8 @@ pub fn run() {
             commands::reminders_restore,
             commands::search,
             native::capture::capture_text,
+            native::capture::capture_auto_copy_get,
+            native::capture::capture_auto_copy_set,
             native::capture::copy_text,
             native::capture::open_link,
             native::capture::open_screen_recording_settings

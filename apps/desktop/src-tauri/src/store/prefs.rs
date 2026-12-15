@@ -30,6 +30,13 @@ fn default_shortcut() -> String {
     DEFAULT_SHORTCUT.to_owned()
 }
 
+/// The default global shortcut for reading text and QR codes from the screen: Control+Option+C.
+pub const DEFAULT_CAPTURE_SHORTCUT: &str = "Control+Alt+C";
+
+fn default_capture_shortcut() -> String {
+    DEFAULT_CAPTURE_SHORTCUT.to_owned()
+}
+
 /// Remembered state of the sticky panel.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StickyPrefs {
@@ -60,6 +67,12 @@ pub struct Prefs {
     /// The global shortcut that opens and closes the panel, for example `Control+Alt+Space`.
     #[serde(default = "default_shortcut")]
     pub shortcut: String,
+    /// The global shortcut that reads text or a QR code from a region of the screen.
+    #[serde(default = "default_capture_shortcut")]
+    pub capture_shortcut: String,
+    /// Copy what a capture read to the clipboard right away (KI-028: it can be turned off).
+    #[serde(default = "default_true")]
+    pub capture_auto_copy: bool,
 }
 
 impl Default for Prefs {
@@ -69,6 +82,8 @@ impl Default for Prefs {
             mode: PanelMode::default(),
             sticky: StickyPrefs::default(),
             shortcut: default_shortcut(),
+            capture_shortcut: default_capture_shortcut(),
+            capture_auto_copy: true,
         }
     }
 }
@@ -123,6 +138,21 @@ mod tests {
         let prefs = Prefs::default();
         assert!(prefs.sticky.pinned);
         assert_eq!(prefs.mode, PanelMode::Auto);
+    }
+
+    #[test]
+    fn a_capture_copies_automatically_with_its_own_shortcut_until_told_otherwise() {
+        let prefs = Prefs::default();
+        assert!(prefs.capture_auto_copy);
+        assert_eq!(prefs.capture_shortcut, "Control+Alt+C");
+        assert_ne!(prefs.capture_shortcut, prefs.shortcut);
+        // Preferences saved before Phase 5 have neither field.
+        assert_eq!(
+            parse(r#"{"version": 1, "shortcut": "Control+Alt+Space"}"#),
+            Some(prefs)
+        );
+        let off = parse(r#"{"version": 1, "capture_auto_copy": false}"#).unwrap();
+        assert!(!off.capture_auto_copy);
     }
 
     #[test]
