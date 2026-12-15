@@ -472,6 +472,12 @@ change it often.
   and a mistake would silently break a window: it is KI-041, to be done with the author's hands-on test. Branch
   protection and secret scanning change the GitHub repository's settings and wait for the author's yes (KI-019).
 
+## D-044: Move from `chrono` to `jiff` after step 8.5 and before the beta; no branch protection for now (2026-12-16, accepted)
+
+- **`jiff` instead of `chrono`.** `chrono` is unmaintained (RUSTSEC-2026-0543, no vulnerability). The replacement is `jiff`: it is maintained, and it models what Pewit does (a wall-clock date and time turned into an instant, with a time that is skipped or happens twice at a daylight saving change, D-033) instead of leaving that to `domain/zone.rs`. `time` was set aside: it is already in the tree, but it is careful about reading the local time zone from several threads on macOS, which the reminder scheduler does.
+- **When:** after step 8.5, so the date code has stopped moving and the DST, date-parser, journey and force-quit tests are all there to prove nothing changed; before the beta, so the two weeks of daily use test the final code. One PR of its own, no features mixed in, and adding the `jiff` crate needs the author's yes at that time. Sooner only if the weekly audit finds a real vulnerability in `chrono`.
+- **No branch protection on `main` for now.** Everything already goes through a pull request with green CI, only the author and the agent push, and the repository is private (where protection may need a paid plan). It is turned on (PR required, CI required) when another person contributes or the repository becomes public (KI-019). Secret scanning is also left as it is; signing keys and certificates live only in CI secrets (SECURITY.md, release checklist).
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

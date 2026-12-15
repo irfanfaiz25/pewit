@@ -190,7 +190,7 @@ for drift.
 - [x] Force-quit test: kill the process during writes (docs, database) and check that the next start loses nothing (D-043).
 - [x] `cargo deny` (advisories, licenses, sources), `pnpm audit` and a license check of the shipped JavaScript in CI, as a weekly and manual workflow that also runs on dependency changes (KI-018, D-043).
 - [x] Review of capabilities and CSP against `SECURITY.md`, with a test that guards them (D-043).
-- [ ] Secret scanning and branch protection on `main` (KI-019): settings of the GitHub repository, waiting for the author's yes.
+- [x] Secret scanning and branch protection on `main` (KI-019): decided to leave them off for now (D-044).
 - [ ] Per-window permissions for Pewit's own commands (KI-041): needs a run on a real Mac to prove no window loses a command.
 
 **Step 8.3: Performance against the budget (P1).**
@@ -210,6 +210,8 @@ for drift.
 - [ ] Full-screen apps, other Desktops, external display, menu bar items beside the notch (KI-003); Paper in the notch
       (KI-012); display changes (KI-008).
 - [ ] Sign off every manual checklist in `TESTING.md`; fix or log (in `KNOWN_ISSUES.md`) what fails.
+
+- [ ] Migrate from `chrono` to `jiff` in a PR of its own, after 8.5 and before the beta (D-044, KI-040).
 
 **Exit:** all checklists green; zero known P0/P1 bugs.
 

@@ -22,8 +22,8 @@ Entry format:
   tightened, and a test that pins both. 387 Rust and 556 web tests pass.
 - Found: three advisories that cannot be fixed from here (two `quick-xml`, through Tauri; `chrono` unmaintained): listed with
   reasons in `deny.toml` and KI-040; and that every window can call every command of Pewit (KI-041).
-- Decided: D-043. Waiting for the author: branch protection and secret scanning (settings of the repository), a decision on
-  `chrono`, and the hands-on check that every window still works.
+- Decided: D-043. Decided afterwards (D-044): `jiff` replaces `chrono` after 8.5 and before the beta; branch protection and secret scanning
+  stay off for now. The author checked every window by hand.
 - Next: 8.3, performance against the budget.
 
 ## 2026-12-16: Phase 8 step 8.1, plan and core-flow journeys
