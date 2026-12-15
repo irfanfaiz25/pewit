@@ -15,6 +15,9 @@ directory or the real docs folder.
 
 ## Core E2E flows
 
+Automated as journeys in `services/journeys.rs` (flows 1 to 6; D-042) and guarded against drift between the page and the
+native side by `lib/ipc/contract.test.ts`. What they cannot see stays in the manual checklists below.
+
 1. First run: onboarding -> create Space -> add todo -> complete -> undo.
 2. Quick add with natural date (EN and ID) -> appears in Today/Upcoming correctly.
 3. Note -> promote to doc -> edit -> file exists on disk with the same content.

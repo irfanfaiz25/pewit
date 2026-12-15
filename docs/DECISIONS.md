@@ -432,6 +432,22 @@ change it often.
   and sent to the notch page, which moves the window in its current state. Plugging a display in or out, a new resolution
   and the lid are all just a different layout. Cost: a few screen reads every 2 seconds, only while the notch panel exists.
 
+## D-042: E2E means journeys on the real logic, plus a contract test; real windows stay on the manual checklists (2026-12-16, accepted)
+
+- `tauri-driver` (WebDriver) does not drive the macOS WebView, and a browser test (Playwright) against a stand-in for the
+  native side would test the stand-in, which has to copy the Rust rules and so drifts from them. Neither is worth a new
+  dependency here.
+- The core flows of `TESTING.md` run as journeys in `services/journeys.rs`: one test per flow, doing what a person does in
+  order, against real SQLite, a real docs folder and the `Services` that every IPC command calls (a clock that can be
+  moved for dates and reminders). Flows: first run and todo undo; quick add in English and Indonesian into Today and
+  Upcoming; note to doc, edit, file on disk, and back; an external edit that is refused instead of overwritten; a reminder
+  that fires, waits, is snoozed and is done; export, wipe, import.
+- `lib/ipc/contract.test.ts` keeps the two lists of commands equal: everything the page calls is registered in Rust, and
+  everything registered is called by the page (or listed with a reason). It found `app_info`, a Phase 0 command nobody
+  called, which was removed.
+- What a journey cannot see (the window, the dialogs, the notch, notifications, VoiceOver, sleep and wake) is covered by
+  the manual checklists, which Phase 8 signs off one by one.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

@@ -14,6 +14,15 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 8 step 8.1, plan and core-flow journeys
+
+- Done: the Phase 8 plan in order of risk (8.1 to 8.5, with priorities); six journey tests for the core flows against real
+  SQLite, files and `Services`; a contract test that keeps the command names of the page and of Rust equal; removed the dead
+  `app_info` command it found. 381 Rust and 540 web tests pass.
+- Decided: D-042 (what E2E means here, and why no WebDriver or Playwright).
+- Next: 8.2, crash safety (panic hook with a local log, force-quit test) and security (audits in CI, capabilities and CSP
+  review).
+
 ## 2026-12-16: Phase 7 step 3b, first-run setup and KI-008
 
 - Done: the three-step setup (panels, shortcut, first Space; skippable; marked done once; old preferences count as done),
