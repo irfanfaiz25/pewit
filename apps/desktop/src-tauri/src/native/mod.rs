@@ -2,8 +2,11 @@
 
 pub mod capture;
 pub mod locale;
+pub mod login;
 pub mod notch;
 pub mod ocr;
+pub mod panel_mode;
 pub mod perf;
 pub mod shortcut;
 pub mod sticky;
+pub mod tray;

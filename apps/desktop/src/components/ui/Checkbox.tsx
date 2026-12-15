@@ -5,6 +5,7 @@ interface CheckboxProps {
   onChange: (next: boolean) => void;
   /** Accessible name; the visible label lives next to the checkbox. */
   label: string;
+  disabled?: boolean;
 }
 
 /**
@@ -12,7 +13,7 @@ interface CheckboxProps {
  * and a single ring pings outward. Everything is transform, opacity or a stroke offset, and it
  * collapses to instant with Reduce Motion (see index.css).
  */
-export function Checkbox({ checked, onChange, label }: CheckboxProps) {
+export function Checkbox({ checked, onChange, label, disabled = false }: CheckboxProps) {
   const [ping, setPing] = useState(false);
 
   return (
@@ -21,12 +22,13 @@ export function Checkbox({ checked, onChange, label }: CheckboxProps) {
       role="checkbox"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={() => {
         if (!checked) setPing(true);
         onChange(!checked);
       }}
       style={{ transition: 'transform 120ms ease-out, border-color 160ms ease-out' }}
-      className={`relative grid h-[18px] w-[18px] shrink-0 place-items-center rounded-sm border-[1.5px] active:scale-90 ${
+      className={`relative grid h-[18px] w-[18px] shrink-0 place-items-center rounded-sm border-[1.5px] active:scale-90 disabled:opacity-40 ${
         checked ? 'border-clay' : 'border-ink-2'
       }`}
     >

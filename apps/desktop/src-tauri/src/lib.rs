@@ -52,7 +52,7 @@ fn exit_with_parent() {
 fn open_data(
     handle: &tauri::AppHandle,
     data_dir: &std::path::Path,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<std::sync::Arc<services::Services>, Box<dyn std::error::Error>> {
     let clock = std::sync::Arc::new(domain::clock::SystemClock);
     let connection = store::db::open(data_dir, domain::clock::Clock::now_ms(clock.as_ref()))?;
     let services = std::sync::Arc::new(services::Services::new(
@@ -67,8 +67,8 @@ fn open_data(
     if let Err(error) = services.ensure_default_spaces(&native::locale::preferred_language()) {
         eprintln!("could not create the first Spaces: {error}");
     }
-    handle.manage(commands::DataServices(services));
-    Ok(())
+    handle.manage(commands::DataServices(std::sync::Arc::clone(&services)));
+    Ok(services)
 }
 
 pub fn run() {
@@ -78,13 +78,16 @@ pub fn run() {
     let result = tauri::Builder::default()
         .plugin(tauri_nspanel::init())
         .plugin(native::shortcut::plugin())
+        .plugin(native::login::plugin())
         .manage(native::perf::Latency::default())
         .setup(|app| {
             let handle = app.handle();
             // The notch layout tells whether this Mac has a notch, which decides the panels.
             let layout = native::notch::prepare(handle)?;
             let data_dir = app_state::data_dir(handle)?;
-            let state = app_state::AppState::new(&data_dir, |prefs| {
+            // The preferences live in the database, so it is opened first.
+            let services = open_data(handle, &data_dir)?;
+            let state = app_state::AppState::new(services, &data_dir, |prefs| {
                 domain::placement::effective_panels(prefs.mode, layout.has_notch)
             });
             let panels = state.panels;
@@ -95,8 +98,8 @@ pub fn run() {
             if panels.sticky {
                 native::sticky::create(handle)?;
             }
-            open_data(handle, &data_dir)?;
             native::shortcut::register(handle);
+            native::tray::create(handle, &native::locale::preferred_language());
             // Launched from a shell, macOS can leave the app hidden; bring the main window up.
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
@@ -114,6 +117,12 @@ pub fn run() {
             native::sticky::sticky_set_pinned,
             native::sticky::sticky_hide,
             native::perf::perf_report_visible,
+            native::shortcut::shortcut_get,
+            native::shortcut::shortcut_set,
+            native::login::login_state,
+            native::login::login_set,
+            native::panel_mode::panel_mode_get,
+            native::panel_mode::panel_mode_set,
             commands::spaces_list,
             commands::spaces_create,
             commands::spaces_update,

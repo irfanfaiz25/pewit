@@ -4,13 +4,8 @@
     "tagline": "A quiet place for the small things of work."
   },
   "foundation": {
-    "badge": "Phase 0 foundation",
     "themeLabel": "Theme",
-    "languageLabel": "Language",
-    "pillsTitle": "Space colors",
-    "sampleTitle": "Today",
-    "sampleTodo": "Review intern PR: checkout form",
-    "sampleDue": "4:00 PM"
+    "languageLabel": "Language"
   },
   "theme": {
     "system": "System",
@@ -35,7 +30,8 @@
     "tabs": {
       "todos": "Todos",
       "notes": "Notes",
-      "docs": "Docs"
+      "docs": "Docs",
+      "label": "Sections"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -79,17 +75,68 @@
     "title": "Todos",
     "openCount_one": "{{count}} open",
     "openCount_other": "{{count}} open",
-    "empty": "Nothing here yet. Add your first todo below.",
+    "empty": {
+      "open": "Nothing here yet. Add your first todo below.",
+      "today": "Nothing due today.",
+      "upcoming": "Nothing coming up.",
+      "done": "Nothing completed yet."
+    },
     "add": "Add a todo",
     "addPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
     "due": "Due {{when}}",
     "delete": "Delete {{title}}",
     "deleteTip": "Delete",
     "deleted": "Deleted “{{title}}”",
-    "undo": "Undo"
+    "undo": "Undo",
+    "views": {
+      "label": "Show",
+      "open": "Open",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "done": "Done"
+    },
+    "edit": {
+      "title": "Title",
+      "notes": "Notes",
+      "notesPlaceholder": "Notes (optional)",
+      "date": "Due date",
+      "time": "Due time",
+      "clearDue": "Clear due date",
+      "hint": "Enter saves, Esc cancels",
+      "cancel": "Cancel",
+      "save": "Save",
+      "open": "Edit {{title}}",
+      "openTip": "Edit"
+    },
+    "moved": "Moved {{title}} to {{position}} of {{total}}"
   },
   "spaces": {
-    "switch": "Space: {{name}}. Switch to the next one"
+    "title": "Spaces",
+    "menu": "Space: {{name}}. Open the Space menu",
+    "edit": "Edit {{name}}",
+    "editTip": "Edit",
+    "rename": "Rename",
+    "new": "New Space",
+    "newPlaceholder": "New Space, press Enter",
+    "color": "Color",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "archive": "Archive {{name}}",
+    "archiveTip": "Archive",
+    "archived_one": "{{count}} archived Space",
+    "archived_other": "{{count}} archived Spaces",
+    "restore": "Restore {{name}}",
+    "restoreTip": "Restore",
+    "colors": {
+      "sage": "Sage",
+      "butter": "Butter",
+      "lilac": "Lilac",
+      "peach": "Peach",
+      "sky": "Sky",
+      "rose": "Rose",
+      "teal": "Teal",
+      "stone": "Stone"
+    }
   },
   "errors": {
     "unknown": "Something went wrong. Please try again.",
@@ -127,6 +174,75 @@
       "position": {
         "invalid": "That item cannot be moved there."
       }
+    }
+  },
+  "notes": {
+    "title": "Notes",
+    "count_one": "{{count}} note",
+    "count_other": "{{count}} notes",
+    "empty": "No notes yet. Add one below.",
+    "untitled": "Untitled note",
+    "add": "Add a note",
+    "addPlaceholder": "Add a note. Press Enter to save",
+    "titleLabel": "Title",
+    "bodyLabel": "Note",
+    "bodyPlaceholder": "Write your note",
+    "saveHint": "⌘↵ to save, Esc to cancel",
+    "done": "Done",
+    "edit": "Edit {{title}}",
+    "pin": "Pin {{title}}",
+    "unpin": "Unpin {{title}}",
+    "pinTip": "Pin",
+    "unpinTip": "Unpin",
+    "delete": "Delete {{title}}",
+    "deleteTip": "Delete",
+    "deleted": "Deleted “{{title}}”",
+    "undo": "Undo"
+  },
+  "search": {
+    "open": "Search",
+    "label": "Search",
+    "placeholder": "Search todos and notes",
+    "close": "Esc",
+    "count_one": "{{count}} result",
+    "count_other": "{{count}} results",
+    "empty": "Nothing found.",
+    "kind": {
+      "todo": "Todo",
+      "note": "Note"
+    }
+  },
+  "settings": {
+    "badge": "Settings",
+    "title": "Preferences",
+    "shortcut": {
+      "label": "Global shortcut",
+      "hint": "Opens and closes the panel from any app.",
+      "recording": "Press the keys…",
+      "none": "Not set"
+    },
+    "login": {
+      "label": "Open Pewit at login",
+      "hint": "Starts Pewit quietly when you log in.",
+      "devBuild": "Not available in development builds."
+    },
+    "errors": {
+      "invalid": "That is not a shortcut.",
+      "needs_modifier": "Add Control, Option, Shift or Command.",
+      "taken": "Another app already uses that combination.",
+      "save_failed": "Pewit could not save it. Try again.",
+      "unavailable": "Not available in development builds.",
+      "failed": "macOS did not allow that. Check System Settings, General, Login Items.",
+      "unknown": "Something went wrong. Please try again."
+    },
+    "panels": {
+      "label": "Panels",
+      "hint": "Which panels Pewit shows. A change applies the next time Pewit starts.",
+      "restart": "Saved. Restart Pewit to apply it.",
+      "auto": "Automatic",
+      "notch": "Notch",
+      "sticky": "Sticky",
+      "both": "Both"
     }
   }
 }

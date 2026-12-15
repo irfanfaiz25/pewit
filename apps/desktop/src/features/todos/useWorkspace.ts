@@ -1,30 +1,62 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DataApi, Space, Todo, TodoCounts, UiError } from '@/lib/ipc/data';
 import { toUiError } from '@/lib/ipc/data';
+import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { visibleTodos } from './due';
+import { reordered } from './reorder';
+import type { TodoFields } from './TodoEditor';
+
+/** The lists a Space's todos can be seen as. `open` also keeps what was completed in the last day. */
+export const TODO_VIEWS = ['open', 'today', 'upcoming', 'done'] as const;
+export type TodoListView = (typeof TODO_VIEWS)[number];
 
 /** How long the "deleted, undo?" offer stays. */
 export const UNDO_MS = 6000;
-/** Events that arrive together (several windows, several changes) cause one reload. */
-const RELOAD_DEBOUNCE_MS = 30;
 
 export interface Workspace {
+  /** The Spaces in use, in order. */
   spaces: Space[];
+  archivedSpaces: Space[];
   activeSpace: Space | null;
   todos: Todo[];
   counts: TodoCounts | null;
+  view: TodoListView;
   loading: boolean;
   error: UiError | null;
   /** The todo that was just deleted and can still be brought back. */
   lastDeleted: Todo | null;
   selectSpace: (id: string) => void;
-  /** Switches to the next Space (a menu comes with Phase 3). */
-  cycleSpace: () => void;
+  selectView: (view: TodoListView) => void;
   quickAdd: (text: string) => Promise<boolean>;
   setDone: (todo: Todo, done: boolean) => void;
+  /** Saves the edited fields of a todo; resolves true when it was saved. */
+  update: (todo: Todo, fields: TodoFields) => Promise<boolean>;
+  /** Puts a todo right after another one (`null` = first); only the Open view can be reordered. */
+  move: (todo: Todo, after: string | null) => void;
   remove: (todo: Todo) => void;
   undoDelete: () => void;
   dismissError: () => void;
+}
+
+/** What to ask the backend for, so each view is answered by the database and not by the screen. */
+function listOptions(spaceId: string, view: TodoListView) {
+  switch (view) {
+    case 'today':
+    case 'upcoming':
+      return { spaceId, view, includeDone: false };
+    default:
+      return { spaceId, view: 'all' as const, includeDone: true };
+  }
+}
+
+/** The todos to show for a view; `open` hides what was completed more than a day ago. */
+export function shownTodos(todos: Todo[], view: TodoListView, nowMs: number): Todo[] {
+  if (view === 'done') {
+    return todos
+      .filter((todo) => todo.doneAt !== null)
+      .sort((a, b) => (b.doneAt ?? 0) - (a.doneAt ?? 0));
+  }
+  return visibleTodos(todos, nowMs);
 }
 
 /**
@@ -32,7 +64,7 @@ export interface Workspace {
  * actions on them. Reloads whenever anything changes, in this window or another.
  */
 export function useWorkspace(api: DataApi): Workspace {
-  const [spaces, setSpaces] = useState<Space[]>([]);
+  const [allSpaces, setAllSpaces] = useState<Space[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [todos, setTodos] = useState<Todo[]>([]);
   const [counts, setCounts] = useState<TodoCounts | null>(null);
@@ -41,25 +73,29 @@ export function useWorkspace(api: DataApi): Workspace {
   const [lastDeleted, setLastDeleted] = useState<Todo | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  const [view, setView] = useState<TodoListView>('open');
+
   const activeIdRef = useRef<string | null>(null);
+  const viewRef = useRef<TodoListView>('open');
   const request = useRef(0);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const load = useCallback(async () => {
     const mine = ++request.current;
     try {
-      const nextSpaces = await api.spacesList(false);
+      const everySpace = await api.spacesList(true);
+      const nextSpaces = everySpace.filter((space) => !space.archived);
       const active =
         nextSpaces.find((space) => space.id === activeIdRef.current) ?? nextSpaces[0] ?? null;
       const [nextTodos, nextCounts] = active
         ? await Promise.all([
-            api.todosList({ spaceId: active.id, view: 'all', includeDone: true }),
+            api.todosList(listOptions(active.id, viewRef.current)),
             api.todosCounts(active.id),
           ])
         : [[], null];
       if (mine !== request.current) return; // a newer load is on its way
       activeIdRef.current = active?.id ?? null;
-      setSpaces(nextSpaces);
+      setAllSpaces(everySpace);
       setActiveId(active?.id ?? null);
       setTodos(nextTodos);
       setCounts(nextCounts);
@@ -83,25 +119,8 @@ export function useWorkspace(api: DataApi): Workspace {
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    void api
-      .onChanged(() => {
-        clearTimeout(timer);
-        timer = setTimeout(() => void load(), RELOAD_DEBOUNCE_MS);
-      })
-      .then((stop) => {
-        if (active) unlisten = stop;
-        else stop();
-      });
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      unlisten?.();
-    };
-  }, [api, load]);
+  const reload = useCallback(() => void load(), [load]);
+  useReloadOnChange(api, reload);
 
   useEffect(() => () => clearTimeout(undoTimer.current), []);
 
@@ -114,11 +133,14 @@ export function useWorkspace(api: DataApi): Workspace {
     [load],
   );
 
-  const cycleSpace = useCallback(() => {
-    const index = spaces.findIndex((space) => space.id === activeIdRef.current);
-    const next = spaces[(index + 1) % Math.max(spaces.length, 1)];
-    if (next && next.id !== activeIdRef.current) selectSpace(next.id);
-  }, [spaces, selectSpace]);
+  const selectView = useCallback(
+    (next: TodoListView) => {
+      viewRef.current = next;
+      setView(next);
+      void load();
+    },
+    [load],
+  );
 
   const quickAdd = useCallback(
     async (text: string) => {
@@ -145,6 +167,39 @@ export function useWorkspace(api: DataApi): Workspace {
         ),
       );
       api.todosSetDone(todo.id, done).catch((failure: unknown) => {
+        setError(toUiError(failure));
+        void load();
+      });
+    },
+    [api, load],
+  );
+
+  const update = useCallback(
+    async (todo: Todo, fields: TodoFields) => {
+      try {
+        const dueDate = fields.dueDate || null;
+        await api.todosUpdate(todo.id, {
+          title: fields.title,
+          notes: fields.notes,
+          clearDue: dueDate === null,
+          dueDate,
+          dueTime: dueDate ? fields.dueTime || null : null,
+        });
+        setError(null);
+        return true;
+      } catch (failure) {
+        setError(toUiError(failure));
+        return false;
+      }
+    },
+    [api],
+  );
+
+  const move = useCallback(
+    (todo: Todo, after: string | null) => {
+      // Optimistic: the row moves at once; a failure reloads the truth.
+      setTodos((current) => reordered(current, todo.id, after));
+      api.todosMove(todo.id, after ?? undefined).catch((failure: unknown) => {
         setError(toUiError(failure));
         void load();
       });
@@ -180,19 +235,25 @@ export function useWorkspace(api: DataApi): Workspace {
 
   const dismissError = useCallback(() => setError(null), []);
 
+  const spaces = allSpaces.filter((space) => !space.archived);
+  const archivedSpaces = allSpaces.filter((space) => space.archived);
   const activeSpace = spaces.find((space) => space.id === activeId) ?? null;
   return {
     spaces,
+    archivedSpaces,
     activeSpace,
-    todos: visibleTodos(todos, nowMs),
+    todos: shownTodos(todos, view, nowMs),
     counts,
+    view,
     loading,
     error,
     lastDeleted,
     selectSpace,
-    cycleSpace,
+    selectView,
     quickAdd,
     setDone,
+    update,
+    move,
     remove,
     undoDelete,
     dismissError,

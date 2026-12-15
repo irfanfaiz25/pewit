@@ -1,18 +1,23 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SpacePill } from '@/features/spaces/SpacePill';
+import { IconButton } from '@/components/ui/IconButton';
+import { NotesSection } from '@/features/notes/NotesSection';
+import { useNotes } from '@/features/notes/useNotes';
+import { PanelTabs, tabId, tabPanelId, type PanelTab } from '@/features/spaces/PanelTabs';
+import { SearchView } from '@/features/search/SearchView';
+import { SpaceMenu } from '@/features/spaces/SpaceMenu';
+import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
 import { formatTime, nextDueToday } from '@/features/todos/due';
 import { TodoSection } from '@/features/todos/TodoSection';
 import { useLocalNow } from '@/features/todos/useLocalNow';
 import { useWorkspace } from '@/features/todos/useWorkspace';
-import { tauriDataApi } from '@/lib/ipc/data';
+import { tauriDataApi, type SearchHit } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { CaptureCard } from './CaptureCard';
 import { useCapture } from './useCapture';
 import { useNotch } from './useNotch';
 
-const TABS = ['todos', 'notes', 'docs'] as const;
 const STAGGER_MS = 35;
 const REVEAL_DELAY_MS = 80;
 
@@ -56,6 +61,13 @@ function Reveal({ show, index = 0, from = 'below', children, className }: Reveal
   );
 }
 
+/** Animates a part of the sheet in while the sheet is open (see `Reveal`). */
+const revealWhen = (show: boolean) => (index: number, node: ReactNode) => (
+  <Reveal show={show} index={index}>
+    {node}
+  </Reveal>
+);
+
 /** Width of the visible black body for a state (the window frames of peek and expanded add the ears). */
 function bodyWidth(layout: NotchLayout, state: NotchState): number {
   return state === 'collapsed' ? layout.collapsed.width : layout[state].width - 2 * layout.ear;
@@ -75,6 +87,23 @@ export function NotchPanel() {
   const { layout, visual, windowState } = notch;
   const workspace = useWorkspace(tauriDataApi);
   const now = useLocalNow();
+  const notes = useNotes(tauriDataApi, workspace.activeSpace?.id ?? null);
+  const [tab, setTab] = useState<PanelTab>('todos');
+  const [searching, setSearching] = useState(false);
+  useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
+
+  // Search starts empty each time the panel opens (state reset while rendering, not in an effect).
+  const isOpen = notch.visual === 'expanded';
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (!isOpen) setSearching(false);
+  }
+  const openHit = (hit: SearchHit) => {
+    workspace.selectSpace(hit.spaceId);
+    setTab(hit.kind === 'todo' ? 'todos' : 'notes');
+    setSearching(false);
+  };
 
   // Close the result card when the panel is closed, so it never shows up stale on the next open.
   const previousVisual = useRef(notch.visual);
@@ -209,50 +238,31 @@ export function NotchPanel() {
             }}
           >
             <Reveal show={expanded} from="left">
-              <div className="flex gap-4 text-[13px]">
-                {TABS.map((tab, index) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    tabIndex={expanded ? 0 : -1}
-                    className={`leading-[26px] ${
-                      index === 0 ? 'border-clay border-b-2 font-semibold' : 'text-white/55'
-                    }`}
-                  >
-                    {t(`notch.tabs.${tab}`)}
-                  </button>
-                ))}
-              </div>
+              <PanelTabs
+                active={tab}
+                onChange={setTab}
+                focusable={expanded}
+                inactiveClass="text-white/55"
+              />
             </Reveal>
             <span />
             <Reveal show={expanded} from="right" className="justify-self-end">
               <div className="flex items-center gap-2">
-                <SpacePill
-                  space={workspace.activeSpace}
-                  onClick={workspace.cycleSpace}
+                <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
+                <IconButton
+                  icon="search"
+                  tone="onDark"
                   tabIndex={expanded ? 0 : -1}
+                  label={t('search.open')}
+                  onClick={() => setSearching(true)}
                 />
-                <button
-                  type="button"
+                <IconButton
+                  icon="scan"
+                  tone="onDark"
                   tabIndex={expanded ? 0 : -1}
-                  aria-label={t('capture.scan')}
-                  title={t('capture.scan')}
+                  label={t('capture.scan')}
                   onClick={() => void scan()}
-                  className="grid h-7 w-7 place-items-center rounded-md border border-white/15 text-white/70 transition-colors hover:text-white"
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    className="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h8M7 12h10M7 16h6" />
-                  </svg>
-                </button>
+                />
               </div>
             </Reveal>
           </div>
@@ -260,18 +270,32 @@ export function NotchPanel() {
           <div className="bg-paper flex min-h-0 flex-1 flex-col px-5 pt-4 pb-4">
             {showCard ? (
               <CaptureCard capture={capture} />
+            ) : searching ? (
+              <SearchView
+                api={tauriDataApi}
+                spaces={workspace.spaces}
+                onOpen={openHit}
+                onClose={() => setSearching(false)}
+              />
             ) : (
               <>
-                <TodoSection
-                  workspace={workspace}
-                  api={tauriDataApi}
-                  now={now}
-                  reveal={(index, node) => (
-                    <Reveal show={expanded} index={index}>
-                      {node}
-                    </Reveal>
+                <div
+                  role="tabpanel"
+                  id={tabPanelId(tab)}
+                  aria-labelledby={tabId(tab)}
+                  className="flex min-h-0 flex-1 flex-col"
+                >
+                  {tab === 'notes' ? (
+                    <NotesSection state={notes} reveal={revealWhen(expanded)} />
+                  ) : (
+                    <TodoSection
+                      workspace={workspace}
+                      api={tauriDataApi}
+                      now={now}
+                      reveal={revealWhen(expanded)}
+                    />
                   )}
-                />
+                </div>
                 {import.meta.env.DEV && (
                   <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
                     {notch.lastResizeMs === null

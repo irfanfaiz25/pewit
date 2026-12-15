@@ -4,13 +4,8 @@
     "tagline": "Tempat tenang untuk hal-hal kecil dalam pekerjaan."
   },
   "foundation": {
-    "badge": "Fondasi Fase 0",
     "themeLabel": "Tema",
-    "languageLabel": "Bahasa",
-    "pillsTitle": "Warna Space",
-    "sampleTitle": "Hari ini",
-    "sampleTodo": "Review PR intern: form checkout",
-    "sampleDue": "16.00"
+    "languageLabel": "Bahasa"
   },
   "theme": {
     "system": "Sistem",
@@ -35,7 +30,8 @@
     "tabs": {
       "todos": "Todo",
       "notes": "Catatan",
-      "docs": "Dokumen"
+      "docs": "Dokumen",
+      "label": "Bagian"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -79,17 +75,68 @@
     "title": "Todo",
     "openCount_one": "{{count}} terbuka",
     "openCount_other": "{{count}} terbuka",
-    "empty": "Belum ada apa-apa. Tambahkan todo pertamamu di bawah.",
+    "empty": {
+      "open": "Belum ada apa-apa. Tambahkan todo pertamamu di bawah.",
+      "today": "Tidak ada yang jatuh tempo hari ini.",
+      "upcoming": "Tidak ada yang akan datang.",
+      "done": "Belum ada yang selesai."
+    },
     "add": "Tambah todo",
     "addPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
     "due": "Tenggat {{when}}",
     "delete": "Hapus {{title}}",
     "deleteTip": "Hapus",
     "deleted": "Dihapus “{{title}}”",
-    "undo": "Urungkan"
+    "undo": "Urungkan",
+    "views": {
+      "label": "Tampilkan",
+      "open": "Aktif",
+      "today": "Hari ini",
+      "upcoming": "Mendatang",
+      "done": "Selesai"
+    },
+    "edit": {
+      "title": "Judul",
+      "notes": "Catatan",
+      "notesPlaceholder": "Catatan (opsional)",
+      "date": "Tanggal jatuh tempo",
+      "time": "Jam jatuh tempo",
+      "clearDue": "Hapus jatuh tempo",
+      "hint": "Enter menyimpan, Esc membatalkan",
+      "cancel": "Batal",
+      "save": "Simpan",
+      "open": "Ubah {{title}}",
+      "openTip": "Ubah"
+    },
+    "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}"
   },
   "spaces": {
-    "switch": "Space: {{name}}. Ganti ke yang berikutnya"
+    "title": "Space",
+    "menu": "Space: {{name}}. Buka menu Space",
+    "edit": "Ubah {{name}}",
+    "editTip": "Ubah",
+    "rename": "Ganti nama",
+    "new": "Space baru",
+    "newPlaceholder": "Space baru, tekan Enter",
+    "color": "Warna",
+    "moveUp": "Naikkan {{name}}",
+    "moveDown": "Turunkan {{name}}",
+    "archive": "Arsipkan {{name}}",
+    "archiveTip": "Arsipkan",
+    "archived_one": "{{count}} Space diarsipkan",
+    "archived_other": "{{count}} Space diarsipkan",
+    "restore": "Pulihkan {{name}}",
+    "restoreTip": "Pulihkan",
+    "colors": {
+      "sage": "Hijau sage",
+      "butter": "Kuning",
+      "lilac": "Ungu",
+      "peach": "Persik",
+      "sky": "Biru langit",
+      "rose": "Merah muda",
+      "teal": "Hijau tosca",
+      "stone": "Abu-abu"
+    }
   },
   "errors": {
     "unknown": "Terjadi kesalahan. Coba lagi.",
@@ -127,6 +174,75 @@
       "position": {
         "invalid": "Item itu tidak bisa dipindah ke sana."
       }
+    }
+  },
+  "notes": {
+    "title": "Catatan",
+    "count_one": "{{count}} catatan",
+    "count_other": "{{count}} catatan",
+    "empty": "Belum ada catatan. Tambahkan di bawah.",
+    "untitled": "Catatan tanpa judul",
+    "add": "Tambah catatan",
+    "addPlaceholder": "Tambah catatan. Tekan Enter untuk menyimpan",
+    "titleLabel": "Judul",
+    "bodyLabel": "Catatan",
+    "bodyPlaceholder": "Tulis catatanmu",
+    "saveHint": "⌘↵ untuk simpan, Esc untuk batal",
+    "done": "Selesai",
+    "edit": "Ubah {{title}}",
+    "pin": "Sematkan {{title}}",
+    "unpin": "Lepas sematan {{title}}",
+    "pinTip": "Sematkan",
+    "unpinTip": "Lepas sematan",
+    "delete": "Hapus {{title}}",
+    "deleteTip": "Hapus",
+    "deleted": "Dihapus “{{title}}”",
+    "undo": "Urungkan"
+  },
+  "search": {
+    "open": "Cari",
+    "label": "Cari",
+    "placeholder": "Cari todo dan catatan",
+    "close": "Esc",
+    "count_one": "{{count}} hasil",
+    "count_other": "{{count}} hasil",
+    "empty": "Tidak ada yang ditemukan.",
+    "kind": {
+      "todo": "Todo",
+      "note": "Catatan"
+    }
+  },
+  "settings": {
+    "badge": "Pengaturan",
+    "title": "Preferensi",
+    "shortcut": {
+      "label": "Pintasan global",
+      "hint": "Membuka dan menutup panel dari aplikasi mana pun.",
+      "recording": "Tekan tombolnya…",
+      "none": "Belum diatur"
+    },
+    "login": {
+      "label": "Buka Pewit saat login",
+      "hint": "Menjalankan Pewit diam-diam saat kamu login.",
+      "devBuild": "Tidak tersedia di build pengembangan."
+    },
+    "errors": {
+      "invalid": "Itu bukan pintasan.",
+      "needs_modifier": "Tambahkan Control, Option, Shift, atau Command.",
+      "taken": "Aplikasi lain sudah memakai kombinasi itu.",
+      "save_failed": "Pewit tidak bisa menyimpannya. Coba lagi.",
+      "unavailable": "Tidak tersedia di build pengembangan.",
+      "failed": "macOS tidak mengizinkannya. Cek Pengaturan Sistem, Umum, Item Login.",
+      "unknown": "Terjadi kesalahan. Coba lagi."
+    },
+    "panels": {
+      "label": "Panel",
+      "hint": "Panel yang ditampilkan Pewit. Perubahan berlaku saat Pewit dibuka lagi.",
+      "restart": "Tersimpan. Buka ulang Pewit agar berlaku.",
+      "auto": "Otomatis",
+      "notch": "Notch",
+      "sticky": "Sticky",
+      "both": "Keduanya"
     }
   }
 }

@@ -14,6 +14,68 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Panel mode setting and drag feedback (same branch and PR #9)
+
+- Done: `panel_mode_get` and `panel_mode_set` (native/panel_mode.rs), a Panels control in Settings with a
+  "restart to apply" note, `restart_needed` in `domain/placement.rs` (tested). Drag feedback: insertion line,
+  dimmed dragged row, settle pop on the moved todo. 151 UI tests.
+- Decided: the mode applies at the next start, not live (D-026).
+- Not verified by eye: the drag animation in the real app.
+
+## 2026-12-16: Drag to reorder did not start in the real WebView
+
+- Found: on macOS, Tauri's drag-drop handler (on by default) answers every drag over the WebView itself,
+  so the page never receives its own drag events (wry `dragging_entered` returns Copy without asking
+  WebKit). The jsdom test could not show this. Fix: `disable_drag_drop_handler()` on the notch and sticky
+  panels (Pewit takes no file drops). Alt+Up and Alt+Down reorder was never affected.
+- Needs a manual check in the real app; if drag still fails, switch to pointer-event dragging.
+
+## 2026-12-16: Primitives, keyboard map and VoiceOver (same branch and PR #9)
+
+- Done: all of Phase 3 now goes in one PR (#9; #10 was folded into it). Primitives `Icon`, `IconButton`,
+  `SegmentedControl`, `Switch`, `KeyHint` replace copied markup in both panels, notes, todos, spaces and
+  settings. `useEscape` replaces the `role="presentation"` workaround in search and the Space menu.
+  Tabs follow the ARIA tabs pattern with tab panels; lists and the search landmark are named.
+  Keyboard map written in `docs/PRODUCT.md`. 146 UI tests.
+- Not verified: a real VoiceOver run (checklist in `docs/TESTING.md`).
+- Next: manual checks, then mark PR #9 ready.
+
+## 2026-12-16: Todos: views, edit and reorder (branch `feat/todos-edit-reorder-views`)
+
+- Done: views Open, Today, Upcoming and Done (the backend answers Today and Upcoming); inline editor
+  (title, notes, date, time, clear due); reorder with Alt+Up and Alt+Down plus drag, with an
+  aria-live announcement; only the Open list can be reordered. No backend change: the commands
+  `todos_update`, `todos_move` and the views already existed and were tested. 131 UI tests.
+- Not verified by hand: drag and drop inside the real Tauri WebView (tested only in jsdom).
+- Branched from `feat/spaces-notes` because PR #9 was still open.
+- Next: design-system primitives, then the keyboard map and VoiceOver pass.
+
+## 2026-12-15: Phase 3 step 3, settings, shortcut, menu bar icon, launch at login (same PR #9)
+
+- Done: preferences moved to SQLite (the old `preferences.json` is imported once, then renamed to
+  `preferences.json.migrated`); configurable global shortcut (new one registered before the old one is
+  released, so a refused combination keeps the old one); launch at login through
+  `tauri-plugin-autostart` (never registered by a debug build); menu bar template icon with show or
+  hide, open window and quit; settings section in the Pewit window. 109 UI tests, 167 Rust tests.
+- Found: the earlier `beforeDevCommand` failure was a leftover Vite server on port 1420; a clean run
+  starts and creates the database.
+- Decided: default shortcut Control+Option+Space because Option+Space belongs to the ChatGPT app.
+- Not verified by hand: clicking the menu bar icon and recording a new shortcut in the live app;
+  login item needs a release build.
+- Next: mark PR #9 ready after the manual checks below.
+
+## 2026-12-15: Phase 3 step 2, Spaces and search (same branch and PR #9)
+
+- Done: Space menu (switch, create, rename, recolor, reorder, archive, restore, Cmd+1..9), search view across Spaces.
+  The user asked for all three steps in one PR (#9). 101 UI tests.
+- Next: step 3, menu bar icon, launch at login, configurable shortcut, settings in SQLite (KI-035).
+
+## 2026-12-15: Phase 3 step 1, Notes tab (branch `feat/spaces-notes`)
+
+- Done: PR #8 merged. Tabs (Todos, Notes; Docs disabled until Phase 4) in both panels, `useNotes`, `NotesSection`,
+  `NoteRow`, shared `useReloadOnChange`. 85 UI tests.
+- Next: step 2 Space management (create, rename, color, order, archive) and search; step 3 menu bar icon, settings in SQLite.
+
 ## 2026-12-15: Data core and real todos (branch `feat/data-core`)
 
 - Done: SQLite store (migrations, backup, soft delete, FTS5), pure domain (validation, ordering, EN and

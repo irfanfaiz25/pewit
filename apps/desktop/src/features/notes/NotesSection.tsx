@@ -1,0 +1,116 @@
+import { Fragment, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { KeyHint } from '@/components/ui/KeyHint';
+import { errorMessageKey } from '@/lib/ipc/data';
+import { NoteRow } from './NoteRow';
+import type { NotesState } from './useNotes';
+
+interface NotesSectionProps {
+  state: NotesState;
+  /** Lets a panel animate each part in; the default shows the part as it is. */
+  reveal?: (index: number, node: ReactNode) => ReactNode;
+}
+
+const plain = (_index: number, node: ReactNode) => node;
+
+/** The notes of the active Space, the undo offer and a line to add a note. Shared by both panels. */
+export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
+  const { t } = useTranslation();
+  const { notes, error, lastDeleted } = state;
+  const [text, setText] = useState('');
+
+  const submit = async () => {
+    const line = text.trim();
+    if (!line) return;
+    if (await state.create(line)) setText('');
+  };
+
+  return (
+    <>
+      {reveal(
+        1,
+        <div className="flex items-end justify-between">
+          <h2 className="font-serif text-[28px] leading-8 italic">{t('notes.title')}</h2>
+          <span className="text-ink-2 pb-1 font-mono text-[11px]">
+            {t('notes.count', { count: notes.length })}
+          </span>
+        </div>,
+      )}
+
+      <ul
+        aria-label={t('notes.title')}
+        className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto"
+      >
+        {notes.length === 0 && !state.loading ? (
+          <li className="text-ink-2 px-1 py-3 text-[14px]">{t('notes.empty')}</li>
+        ) : (
+          notes.map((note, index) => (
+            <Fragment key={note.id}>
+              {reveal(
+                2 + Math.min(index, 4),
+                <NoteRow
+                  note={note}
+                  onSave={(fields) => state.save(note, fields)}
+                  onPin={(pinned) => state.setPinned(note, pinned)}
+                  onDelete={() => state.remove(note)}
+                />,
+              )}
+            </Fragment>
+          ))
+        )}
+      </ul>
+
+      {lastDeleted && (
+        <div
+          role="status"
+          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
+        >
+          <span className="truncate">
+            {t('notes.deleted', { title: lastDeleted.title || t('notes.untitled') })}
+          </span>
+          <button
+            type="button"
+            onClick={state.undoDelete}
+            className="text-clay-text ml-3 shrink-0 font-semibold"
+          >
+            {t('notes.undo')}
+          </button>
+        </div>
+      )}
+
+      <div className="mt-auto pt-2">
+        {reveal(
+          7,
+          <div>
+            <div className="field bg-raised border-line flex h-11 items-center gap-2 rounded-lg border px-4">
+              <span aria-hidden="true" className="text-clay-text text-[18px] leading-none">
+                +
+              </span>
+              <input
+                value={text}
+                maxLength={200}
+                onChange={(event) => setText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    void submit();
+                  }
+                }}
+                aria-label={t('notes.add')}
+                placeholder={t('notes.addPlaceholder')}
+                className="text-ink placeholder:text-ink-2 min-w-0 flex-1 bg-transparent text-[14px] outline-none"
+              />
+              <KeyHint>↵</KeyHint>
+            </div>
+            <p
+              role={error ? 'alert' : 'status'}
+              className="text-warning mt-1.5 min-h-4 px-1 font-mono text-[11px]"
+            >
+              {error ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') }) : ''}
+            </p>
+          </div>,
+        )}
+      </div>
+    </>
+  );
+}

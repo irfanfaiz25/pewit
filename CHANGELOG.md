@@ -8,6 +8,24 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Panels setting (Automatic, Notch, Sticky, Both) in the Pewit window; it is saved at once and applies the
+  next time Pewit starts. Macs without a notch only offer Automatic and Sticky.
+- Dragging a todo now shows a clay insertion line where it will land, dims the dragged row, and the moved
+  todo settles with a short pop (also after Alt+Up or Alt+Down). Reduce Motion shortens it to nothing.
+- The focus ring of quick add, search and the note and todo editors now surrounds the whole box instead of
+  the input inside it; the off state of a Switch is easier to see.
+- Keyboard and VoiceOver pass: section tabs follow the WAI-ARIA tabs pattern (arrow keys, Home, End),
+  tab panels, a search landmark, named todo and note lists, and a spoken position after a move.
+- Todos can be edited in place (title, notes, due date and time), reordered with Alt+Up and Alt+Down or by
+  dragging, and shown as Open, Today, Upcoming or Done.
+- Menu bar icon with a menu (show or hide the panel, open the Pewit window, quit), a configurable
+  global shortcut (default Control+Option+Space) and a launch-at-login switch in the Pewit window.
+  Preferences now live in the local database; the old preferences file is imported once.
+- Space menu on the Space pill: switch, create, rename, recolor, reorder, archive and restore Spaces;
+  Cmd+1 to Cmd+9 switch to the first nine.
+- Search in both panels over todos and notes in every Space; a result opens its Space and tab.
+- Notes tab in both panels: add a note with one line, open it to edit (Cmd+Enter saves, Esc cancels),
+  pin, delete with undo. Notes belong to the active Space.
 - Real todos: both panels show the todos of the active Space from a local SQLite database, with
   quick add ("call vendor tomorrow 9am", also in Indonesian), complete, delete with undo, a Space
   pill that switches Space, and a count and next due time in the peek strip. Data stays on the Mac.

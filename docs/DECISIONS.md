@@ -211,6 +211,25 @@ command names and argument names in one reviewed place. Revisit when `tauri-spec
 - Search is FTS5 over an external-content table; user text is sanitized into a safe query.
 - Quick add understands EN and ID dates ("besok jam 9", "due friday") in `domain/dates.rs`.
 
+## D-025: Preferences in SQLite, shortcut and login item (2026-12-15, accepted)
+
+- Preferences live in the `settings` table of the app database. `preferences.json` is read once to
+  import, then renamed to `preferences.json.migrated`; it is never written again.
+- The default global shortcut is Control+Option+Space, because Option+Space belongs to the ChatGPT
+  desktop app. It is configurable; a new shortcut is registered before the old one is released, and a
+  shortcut needs at least one modifier.
+- Launch at login uses `tauri-plugin-autostart` (LaunchAgent). The system holds the truth, Pewit stores
+  nothing, and a debug build never registers itself.
+- The menu bar icon is a template image so macOS tints it for light and dark menu bars.
+
+## D-026: The panel mode applies at the next start (2026-12-16, accepted)
+
+The notch and sticky panels are native windows created once in `setup`. Changing the mode saves it at
+once and the Settings page says a restart is needed (`restart_needed` compares what the saved mode
+would show with what is open). Creating and destroying panels at runtime was rejected: it adds
+window-lifecycle risk (focus, levels, shortcut target) for a setting changed rarely. Revisit if users
+change it often.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

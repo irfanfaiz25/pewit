@@ -83,6 +83,42 @@ keeps preferences out of the real app data, `PEWIT_PERF_LOG=1` prints the latenc
 - [ ] Paper and Ink: the tape, the slight tilt while it is not focused, and the shadow look right.
 - [ ] The latency line (development builds only) stays well under 100 ms.
 
+## Settings, menu bar icon and login checklist
+
+Automated: Rust tests cover shortcut parsing, the settings store and the one-time import of the old
+preferences file; Vitest covers the settings section and the shortcut recorder. By hand, with
+`PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev`:
+
+- [ ] The menu bar icon appears, follows light and dark menu bars, and its menu shows the panel, opens the Pewit window and quits.
+- [ ] Settings: record a new shortcut; it works at once and survives a restart.
+- [ ] A combination another app owns is refused with a message, and the old shortcut still works.
+- [ ] A shortcut without a modifier key is refused.
+- [ ] Launch at login: in development it is shown as unavailable; in a release build the switch adds and removes the login item.
+- [ ] With an old `preferences.json` in the data folder, the sticky position and mode are kept and the file becomes `preferences.json.migrated`.
+
+## Todos: views, edit and reorder checklist
+
+Automated: Vitest covers the views, the editor, the reorder helpers and the keyboard move. By hand:
+
+- [ ] Open, Today, Upcoming and Done show the right todos; the Today and Done numbers match.
+- [ ] Click a title: edit title, notes, date and time; Enter saves, Esc cancels; clearing the date also clears the time.
+- [ ] Alt+Up and Alt+Down move a todo and keep the focus on it; VoiceOver says the new position.
+- [ ] Dragging a todo onto another moves it (check in both the notch and the sticky panel): the dragged row dims, a clay line shows where it lands, and the moved todo settles with a short pop.
+- [ ] Settings, Panels: choose Both, see "Restart Pewit to apply it", restart and check both panels open; choose Automatic again. On a Mac without a notch only Automatic and Sticky are offered.
+- [ ] A change in one panel shows in the other; the order survives a restart.
+- [ ] Todos cannot be reordered in Today, Upcoming and Done, nor can done todos.
+
+## Keyboard and VoiceOver checklist
+
+Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):
+
+- [ ] The sections read as a tab group; Left and Right switch between Todos and Notes; the panel is announced.
+- [ ] Every icon-only button is read with its name (search, scan, pin, close, delete).
+- [ ] Search opens as a search region; Esc closes search first, then the panel.
+- [ ] A todo move with Alt+Up or Alt+Down is read aloud with its new position.
+- [ ] Everything in the Pewit window and both panels can be done without the mouse.
+- [ ] With Reduce Motion on, nothing slides or tilts.
+
 ## Data core and todos checklist
 
 Automated: `cargo test` covers the domain (dates EN and ID, ordering, validation), every repository
@@ -97,3 +133,15 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] Delete a todo: the Undo bar appears and brings it back; it disappears after a few seconds.
 - [ ] Click the Space pill: it switches Space; add a todo in one, it is not in the other.
 - [ ] A change in the notch panel shows in the sticky panel without reopening it.
+
+## Notes checklist
+
+- [ ] Notes tab: add a note with Enter; click it, edit title and body, Cmd+Enter saves, Esc cancels.
+- [ ] Pin shows the pin filled; delete shows Undo; a note added in one panel shows in the other.
+
+## Spaces and search checklist
+
+- [ ] Click the Space pill: the menu lists Spaces with Cmd+1..9 hints; Esc closes only the menu.
+- [ ] Create a Space (Enter), rename it, change its color, move it up and down, archive it, restore it.
+- [ ] The last Space cannot be archived (a message explains).
+- [ ] Search icon: type a word from a todo and a note; each result opens the right Space and tab; Esc closes.

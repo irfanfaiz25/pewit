@@ -23,6 +23,21 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * A text field drawn as a box (quick add, search, an open editor). The ring goes around the box
+ * while its bare input is focused, not around the input inside it. Buttons inside the box keep
+ * their own ring. This must stay outside Tailwind's layers: utilities such as outline-none lose
+ * to an unlayered :focus-visible rule.
+ */
+.field:has(input:focus-visible, textarea:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.field input:focus-visible,
+.field textarea:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -42,6 +57,19 @@ html[data-window='sticky'] body {
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* A todo that was just moved settles with a short pop (transform only). */
+@keyframes row-landed {
+  0% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.row-landed {
+  animation: row-landed 220ms var(--ease-out);
 }
 
 /* Small, cheap motion helpers (transform, opacity and a 1px gradient only). */

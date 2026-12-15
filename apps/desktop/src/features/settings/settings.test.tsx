@@ -1,0 +1,178 @@
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/lib/i18n';
+import type { PanelMode, SettingsApi } from '@/lib/ipc/settings';
+import { SettingsSection } from './SettingsSection';
+import { displayShortcut, shortcutFromKey } from './shortcut';
+import { useSettings } from './useSettings';
+
+const key = (
+  code: string,
+  mods: Partial<Record<'ctrlKey' | 'altKey' | 'shiftKey' | 'metaKey', boolean>> = {},
+) => ({
+  code,
+  ctrlKey: false,
+  altKey: false,
+  shiftKey: false,
+  metaKey: false,
+  ...mods,
+});
+
+describe('shortcut text', () => {
+  it('writes modifiers in a fixed order, then the key', () => {
+    expect(shortcutFromKey(key('Space', { altKey: true, ctrlKey: true }))).toBe(
+      'Control+Alt+Space',
+    );
+    expect(shortcutFromKey(key('KeyK', { metaKey: true, shiftKey: true }))).toBe('Shift+Command+K');
+    expect(shortcutFromKey(key('Digit5', { ctrlKey: true }))).toBe('Control+5');
+    expect(shortcutFromKey(key('F6', { altKey: true }))).toBe('Alt+F6');
+  });
+
+  it('waits while only modifiers are held', () => {
+    expect(shortcutFromKey(key('ControlLeft', { ctrlKey: true }))).toBeNull();
+    expect(shortcutFromKey(key('MetaRight', { metaKey: true }))).toBeNull();
+    expect(shortcutFromKey(key('CapsLock'))).toBeNull();
+  });
+
+  it('shows the Mac symbols', () => {
+    expect(displayShortcut('Control+Alt+Space')).toBe('⌃⌥Space');
+    expect(displayShortcut('Shift+Command+ArrowUp')).toBe('⇧⌘↑');
+  });
+});
+
+function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
+  return {
+    shortcutGet: vi.fn(() => Promise.resolve('Control+Alt+Space')),
+    shortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
+    loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
+    loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),
+    panelModeGet: vi.fn(() =>
+      Promise.resolve({ mode: 'auto' as const, restartNeeded: false, hasNotch: true }),
+    ),
+    panelModeSet: vi.fn((mode: PanelMode) =>
+      Promise.resolve({ mode, restartNeeded: mode !== 'auto', hasNotch: true }),
+    ),
+    ...overrides,
+  };
+}
+
+function Harness({ api }: { api: SettingsApi }) {
+  return <SettingsSection settings={useSettings(api)} />;
+}
+
+describe('SettingsSection', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('records a new shortcut and saves it', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} />);
+    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    await waitFor(() => expect(button).toHaveTextContent('⌃⌥Space'));
+
+    await user.click(button);
+    expect(button).toHaveTextContent('Press the keys…');
+    await user.keyboard('{Control>}{Shift>}k{/Shift}{/Control}');
+    expect(api.shortcutSet).toHaveBeenCalledWith('Control+Shift+K');
+    await waitFor(() => expect(button).toHaveTextContent('⌃⇧K'));
+  });
+
+  it('cancels with Escape without saving', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} />);
+    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    await user.click(button);
+    await user.keyboard('{Escape}');
+    expect(api.shortcutSet).not.toHaveBeenCalled();
+    await waitFor(() => expect(button).toHaveTextContent('⌃⌥Space'));
+  });
+
+  it('explains why a shortcut was refused and keeps the old one', async () => {
+    const api = makeApi({ shortcutSet: vi.fn(() => Promise.reject('taken')) });
+    const user = userEvent.setup();
+    render(<Harness api={api} />);
+    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    await user.click(button);
+    await user.keyboard('{Control>}j{/Control}');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Another app already uses that combination.',
+    );
+    expect(button).toHaveTextContent('⌃⌥Space');
+  });
+
+  it('turns launch at login on', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} />);
+    const box = await screen.findByRole('switch', { name: 'Open Pewit at login' });
+    await waitFor(() => expect(box).toBeEnabled());
+    await user.click(box);
+    expect(api.loginSet).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(box).toHaveAttribute('aria-checked', 'true'));
+  });
+
+  it('disables launch at login in a development build', async () => {
+    const api = makeApi({
+      loginState: vi.fn(() => Promise.resolve({ enabled: false, available: false })),
+    });
+    render(<Harness api={api} />);
+    expect(await screen.findByText('Not available in development builds.')).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Open Pewit at login' })).toBeDisabled();
+  });
+});
+
+describe('useSettings', () => {
+  it('reports a failed load as an unknown error', async () => {
+    const api = makeApi({ shortcutGet: vi.fn(() => Promise.reject(new Error('boom'))) });
+    const { result } = renderHook(() => useSettings(api));
+    await act(async () => {});
+    expect(result.current.error).toBe('unknown');
+  });
+});
+
+describe('panel mode setting', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows the saved mode and saves a new one, then says a restart is needed', async () => {
+    const api = makeApi();
+    render(<Harness api={api} />);
+    const auto = await screen.findByRole('button', { name: 'Automatic' });
+    expect(auto).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText(/applies the next time Pewit starts/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Both' }));
+    expect(api.panelModeSet).toHaveBeenCalledWith('both');
+    expect(await screen.findByText('Saved. Restart Pewit to apply it.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('offers only Automatic and Sticky on a Mac without a notch', async () => {
+    const api = makeApi({
+      panelModeGet: vi.fn(() =>
+        Promise.resolve({ mode: 'auto' as const, restartNeeded: false, hasNotch: false }),
+      ),
+    });
+    render(<Harness api={api} />);
+    await screen.findByRole('button', { name: 'Automatic' });
+    expect(screen.getByRole('button', { name: 'Sticky' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Notch' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Both' })).toBeNull();
+  });
+
+  it('keeps the old mode and shows an error when saving fails', async () => {
+    const api = makeApi({ panelModeSet: vi.fn(() => Promise.reject('save_failed')) });
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Sticky' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/./);
+    expect(screen.getByRole('button', { name: 'Automatic' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+});

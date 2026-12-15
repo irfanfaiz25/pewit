@@ -1,0 +1,40 @@
+import type { SVGProps } from 'react';
+
+/** The icons the app uses (Lucide style: 24 grid, stroke 1.5, `currentColor`). Add new ones here. */
+const PATHS = {
+  search: 'm21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z',
+  scan: 'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h8M7 12h10M7 16h6',
+  close: 'M18 6 6 18M6 6l12 12',
+  edit: 'M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4',
+  pin: 'M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1Z',
+  resize: 'M21 15 15 21M21 8 8 21',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
+  name: IconName;
+  /** `md` is 16px (lists), `sm` is 14px (dense meta). */
+  size?: 'sm' | 'md';
+}
+
+const SIZE = { sm: 'h-3.5 w-3.5', md: 'h-4 w-4' } as const;
+
+/** A decorative icon. The control that holds it carries the accessible name. */
+export function Icon({ name, size = 'md', className, ...rest }: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className ?? SIZE[size]}
+      {...rest}
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
