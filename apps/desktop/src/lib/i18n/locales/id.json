@@ -282,6 +282,8 @@
       "keepMine": "Pakai punya saya"
     },
     "missing": "Berkas ini dihapus atau dipindah. Teksmu masih di sini; salin sebelum menutup.",
-    "discard": "Tutup tanpa menyimpan"
+    "discard": "Tutup tanpa menyimpan",
+    "task": "Tandai tugas selesai atau belum",
+    "linkHint": "Cmd+klik untuk membuka"
   }
 }

@@ -282,6 +282,8 @@
       "keepMine": "Keep mine"
     },
     "missing": "This file was deleted or moved. Your text is still here; copy it before closing.",
-    "discard": "Close without saving"
+    "discard": "Close without saving",
+    "task": "Mark task done or not done",
+    "linkHint": "Cmd+click to open"
   }
 }

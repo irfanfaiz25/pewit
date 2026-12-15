@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Editor polish (same branch and PR #12)
+
+- Done: hidden marks on inactive lines (atomic, so the cursor jumps over them), task checkboxes and
+  Cmd+Enter, table style, strikethrough, Cmd+click on http(s) links through the existing native
+  `open_link`. No new package. 231 UI tests; looked at in a browser in Ink.
+- Found by the tests: `markdown()` alone is plain CommonMark; tables, tasks, strikethrough and bare addresses
+  need the GFM base (`markdownSupport.ts`). Without it the real editor would not have styled them.
+- Not verified by hand: real clicks and Cmd+click in the Tauri window (checklist in `docs/TESTING.md`).
+- Next: step 3, the file watcher (`notify` crate, approval asked).
+
 ## 2026-12-16: Phase 4 step 2, the editor (same branch and PR #12)
 
 - Done: CodeMirror 6 (five packages, approved), `liveMarkdown` decorations and theme from tokens,

@@ -64,4 +64,22 @@ export const editorTheme = EditorView.theme({
   '.cm-md-link': { color: 'var(--accent-text)' },
   '.cm-md-url': { color: 'var(--ink-2)', textDecoration: 'underline' },
   '.cm-md-syntax': { color: 'var(--ink-3)' },
+  '.cm-md-strike': { textDecoration: 'line-through', color: 'var(--ink-2)' },
+
+  // Tables stay plain text: a fixed-width face keeps the columns in line.
+  '.cm-md-table': { fontFamily: 'var(--font-mono)', fontSize: '0.9em' },
+  '.cm-md-table-head': {
+    fontWeight: '600',
+    borderBottom: '1px solid var(--line-strong)',
+  },
+
+  // Task lists: the box replaces `[ ]` / `[x]`; a done task is dimmed.
+  '.cm-md-checkbox': {
+    accentColor: 'var(--accent-fill)',
+    margin: '0 0.5em 0 0',
+    verticalAlign: '-0.1em',
+    cursor: 'pointer',
+  },
+  '.cm-md-task-done': { color: 'var(--ink-2)' },
+  '.cm-md-task-done .cm-md-checkbox': { opacity: '0.8' },
 });

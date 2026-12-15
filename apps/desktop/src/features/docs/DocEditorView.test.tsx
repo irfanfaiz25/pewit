@@ -37,8 +37,9 @@ function setup(overrides: Partial<DocEditor> = {}) {
     ...overrides,
   };
   const onDiscard = vi.fn();
-  render(<DocEditorView editor={editor} onDiscard={onDiscard} />);
-  return { editor, onDiscard };
+  const onOpenLink = vi.fn();
+  render(<DocEditorView editor={editor} onDiscard={onDiscard} onOpenLink={onOpenLink} />);
+  return { editor, onDiscard, onOpenLink };
 }
 
 describe('DocEditorView', () => {

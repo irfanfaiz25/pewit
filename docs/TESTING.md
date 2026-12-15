@@ -143,6 +143,10 @@ Automated: autosave and conflict logic (fake timers), the live styling, the edit
 - [ ] Delete the file in Finder, then type: "file is gone" with "Close without saving"; the text can be copied.
 - [ ] Rename the doc from the title: the window title and the file name follow.
 - [ ] Paper and Ink look right; selecting and dragging text inside the editor works.
+- [ ] Move the cursor between lines: `##`, `**`, backticks and `[](url)` hide and show; the text in the file is unchanged.
+- [ ] Click a task checkbox, and press Cmd+Enter on a task line: only the character in `[ ]` changes; Cmd+Z undoes it.
+- [ ] Cmd+click on a `https://` link opens the browser; a plain click only places the cursor; a relative or `file:` link does nothing.
+- [ ] A table keeps its columns in line and the file keeps the same pipes.
 - [ ] Cmd+Z and Cmd+Shift+Z undo and redo; VoiceOver reads the text area as "Document text".
 
 ## Data core and todos checklist

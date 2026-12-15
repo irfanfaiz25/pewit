@@ -8,10 +8,12 @@ interface DocEditorViewProps {
   editor: DocEditor;
   /** Closes the window without saving; offered when saving cannot go on. */
   onDiscard: () => void;
+  /** Opens a web address in the browser (Cmd+click on a link). */
+  onOpenLink: (url: string) => void;
 }
 
 /** The editor of one doc: its title and file, the save state, a prompt when saving is blocked, and the text. */
-export function DocEditorView({ editor, onDiscard }: DocEditorViewProps) {
+export function DocEditorView({ editor, onDiscard, onOpenLink }: DocEditorViewProps) {
   const { t } = useTranslation();
   const { doc, status, phase } = editor;
   const [title, setTitle] = useState<string | null>(null);
@@ -125,6 +127,9 @@ export function DocEditorView({ editor, onDiscard }: DocEditorViewProps) {
             initialText={editor.initialText}
             onChange={editor.onChange}
             label={t('editor.text')}
+            taskLabel={t('editor.task')}
+            linkHint={t('editor.linkHint')}
+            onOpenLink={onOpenLink}
           />
         )}
       </div>

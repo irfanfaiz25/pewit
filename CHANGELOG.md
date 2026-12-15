@@ -8,6 +8,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Docs editor polish: markdown marks (`#`, `**`, backticks, link addresses, `>`) are hidden on lines the cursor
+  is not in and come back under it; `- [ ]` and `- [x]` show clickable checkboxes (Cmd+Enter ticks the task on
+  the cursor's line); tables use a fixed-width face with dimmed pipes; strikethrough is styled; Cmd+click opens
+  a web link (http and https only). The text of the file is never changed by the styling.
 - Docs editor: open a doc from the Docs tab in its own window, with markdown shown as you write (headings,
   bold, italic, code, quotes, links), autosave half a second after you stop typing, and a prompt when the
   file was changed by another app ("Load their version" or "Keep mine").
