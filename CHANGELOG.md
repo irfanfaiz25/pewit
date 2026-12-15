@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Editor: a very wide table no longer pushes the text out of the window. The text area stays as wide as the
+  window, the text keeps its centred column, and the table grid fits the window (words stay whole).
 - PDF export: "Export as PDF…" in the reading view saves a PDF straight to a file (no print panel), on A4 or US Letter
   with proper margins. Before, the print panel could offer hundreds of tiny pages when no printer was set up.
 - Reading view and editor: a wide table now uses the width of the window instead of being squeezed into the text

@@ -187,6 +187,7 @@ and the file write (Rust). `cargo test -- --ignored` also checks the clipboard (
 - [ ] A link like `[MOB-007](#mob-007-...)` scrolls to its heading (smoothly; instantly with Reduce Motion) and the heading gets the keyboard focus; a link to a missing heading does nothing; a relative or `file:` link is plain words, not styled as a link.
 - [ ] In the editor, Cmd+click on such a link moves the cursor to the heading; a plain click only places the cursor.
 - [ ] The editor's table grid is wider than the text column on a wide window.
+- [ ] A table with very long cells (a sentence or more per cell, several columns) in the editor: the text column stays centred and fully visible, the grid fits the window, and nothing is cut off at the right edge, in a wide and in a narrow window.
 - [ ] Copy as rich text then paste in Mail: no dead `#` links.
 
 ## Data core and todos checklist

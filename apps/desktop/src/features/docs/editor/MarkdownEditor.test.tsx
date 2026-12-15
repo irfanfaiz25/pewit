@@ -212,4 +212,27 @@ describe('MarkdownEditor', () => {
       expect(change('one\r\ntwo')).toBe('Xone\r\ntwo');
     });
   });
+
+  describe('layout guards (jsdom has no layout, so the rules themselves are checked)', () => {
+    const rules = () =>
+      [...document.querySelectorAll('style')].map((style) => style.textContent ?? '').join('\n');
+    const props = {
+      taskLabel: 'Mark task',
+      linkHint: 'Cmd+click',
+      onOpenLink: () => {},
+      label: 'Document text',
+    };
+
+    it('keeps the text area as wide as the window, however wide a table is', () => {
+      render(<MarkdownEditor initialText="x" onChange={() => {}} {...props} />);
+      // Without these a wide table widens the whole text area and the centred column leaves the window.
+      expect(rules()).toMatch(/\.cm-content[^{]*\{[^}]*width:\s*100%/);
+      expect(rules()).toMatch(/\.cm-content[^{]*\{[^}]*min-width:\s*0/);
+    });
+
+    it('keeps whole words in table cells even though the text area wraps anywhere', () => {
+      render(<MarkdownEditor initialText="x" onChange={() => {}} {...props} />);
+      expect(rules()).toMatch(/\.cm-md-table-grid td[^{]*\{[^}]*word-break:\s*normal/);
+    });
+  });
 });

@@ -14,6 +14,17 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Editor text pushed out of the window by a wide table (same branch and PR #12)
+
+- Found by the author's screenshot, reproduced in headless Chrome with long table cells: the table grid is as wide as
+  its text (`width: max-content`), which widened the whole CodeMirror text area, so the centred 720 px column
+  drifted to the right, out of the window, and the grid ran off the edge. My earlier check used short cells, so it
+  did not show.
+- Fix: the text area is `width: 100%; min-width: 0`, and table cells set `word-break: normal` (the text area breaks
+  words anywhere, which split "Website" and "Recommended"). Looked at again at 700 and 1100 px. A test now guards the
+  rules, since jsdom has no layout.
+- Lesson: check layout with the author's real worst case (long cells), not a tidy sample.
+
 ## 2026-12-16: Reading view fixes and direct PDF (same branch and PR #12)
 
 - Done: tables use the window width and keep whole words (reading view and editor grid); heading anchors (GitHub

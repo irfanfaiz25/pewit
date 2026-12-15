@@ -20,6 +20,11 @@ export const editorTheme = EditorView.theme({
   '.cm-content': {
     caretColor: 'var(--accent-text)',
     padding: '8px 0 64px',
+    // As wide as the window and no wider. Without this a wide table (which is as wide as its
+    // text) widens the whole text area, and the centred column drifts out of the window.
+    width: '100%',
+    minWidth: '0',
+    flexShrink: '1',
   },
   // The text keeps a readable column, centred; a table grid may be wider than it (below).
   '.cm-line': {
@@ -96,7 +101,9 @@ export const editorTheme = EditorView.theme({
     verticalAlign: 'top',
     textAlign: 'left',
     // Words stay whole: a narrow column grows instead of splitting a word.
+    // The text area breaks words anywhere to wrap long lines; a table cell must not.
     overflowWrap: 'normal',
+    wordBreak: 'normal',
     minWidth: '5em',
   },
   '.cm-md-table-grid th': { backgroundColor: 'var(--bg-sunken)', fontWeight: '600' },
