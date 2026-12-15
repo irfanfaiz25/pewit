@@ -4,6 +4,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { KeyHint } from '@/components/ui/KeyHint';
 import { errorMessageKey } from '@/lib/ipc/data';
 import { ago } from './edited';
+import { useNowMs } from './useNowMs';
 import type { DocsState } from './useDocs';
 
 interface DocsSectionProps {
@@ -18,7 +19,7 @@ const plain = (_index: number, node: ReactNode) => node;
 export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
   const { t, i18n } = useTranslation();
   const { docs, error, lastDeleted } = state;
-  const now = Date.now();
+  const now = useNowMs();
   const [title, setTitle] = useState('');
 
   const submit = async () => {
