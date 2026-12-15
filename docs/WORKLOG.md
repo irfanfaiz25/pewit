@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Install by command (D-055)
+
+- Done: `scripts/install.sh` and its test (8 checks, a fake release), `scripts/make-cask.sh`, README install section, `RELEASING.md`. The repository audit before going public found no secrets.
+- Open: make the repository public, protect `main`, create the tap, first real run of the command (the author decides, see D-055).
+
 ## 2026-12-15: Copy notice after a scan (D-054)
 
 - Done: `copyNotice` (one rule for both panels), the notch strip shows the notice, a native toast (`native/toast.rs`) for the sticky panel and Macs without a notch, `sticky_show`, ACL and tests (Rust 403, web 611).

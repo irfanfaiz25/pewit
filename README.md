@@ -35,13 +35,36 @@ Details: [docs/SECURITY.md](docs/SECURITY.md).
 
 Requires macOS 14 (Sonoma) or later, Apple silicon.
 
-1. Download `Pewit_<version>_aarch64.dmg` from the [Releases](https://github.com/irfanfaiz25/pewit/releases)
-   page, and check it against the `.sha256` file next to it (`shasum -a 256 -c <file>.sha256`).
+**With one command** (Terminal):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/irfanfaiz25/pewit/main/scripts/install.sh | bash
+```
+
+It downloads the DMG from the [Releases](https://github.com/irfanfaiz25/pewit/releases) page, checks
+its SHA-256 (and stops if it differs), copies Pewit to Applications and opens it. Running it again
+updates Pewit. Options go after `bash -s --`: `--version 1.0.0-beta.1` for a given version,
+`--dir "$HOME/Applications"` for another folder, `--uninstall` to remove the app (your data stays).
+Read the [script](scripts/install.sh) first if you like; it is short.
+
+**With Homebrew:**
+
+```sh
+brew install --cask irfanfaiz25/pewit/pewit
+brew upgrade --cask pewit   # when there is a new version
+```
+
+**By hand:**
+
+1. Download `Pewit_<version>_aarch64.dmg` from the Releases page, and check it against the `.sha256`
+   file next to it (`shasum -a 256 -c <file>.sha256`).
 2. Open the DMG and drag Pewit to Applications.
-3. Pewit is **not yet signed with an Apple Developer ID** (D-050), so macOS blocks the first launch.
-   Right click Pewit in Applications, choose **Open**, then **Open** again. If macOS only offers
-   "Move to Bin", go to System Settings, Privacy and Security, and choose **Open Anyway**.
-4. Press **Control+Option+Space** from any app to open the panel. Esc closes it.
+3. Pewit is **not yet signed with an Apple Developer ID** (D-050), so macOS blocks the first launch of a
+   file downloaded in a browser. Right click Pewit in Applications, choose **Open**, then **Open** again. If
+   macOS only offers "Move to Bin", go to System Settings, Privacy and Security, and choose **Open Anyway**.
+   (The command and Homebrew do not need this step.)
+
+Then press **Control+Option+Space** from any app to open the panel. Esc closes it.
 
 Because the app is unsigned, macOS may ask for the Screen Recording permission again after an update.
 
