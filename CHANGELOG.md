@@ -8,6 +8,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- A second Pewit icon no longer shows in the Dock after quitting and opening Pewit again.
+
+### Fixed
+
 - Opening Pewit a second time no longer starts a second copy (two Dock icons, a taken shortcut, double reminders): the new copy quits at once.
 
 ### Added

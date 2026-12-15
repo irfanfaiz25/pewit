@@ -276,7 +276,6 @@ pub fn create(app: &AppHandle, layout: NotchLayout) -> Result<(), Box<dyn std::e
                 // page itself, so reordering a todo by dragging would never start.
                 .disable_drag_drop_handler()
         })
-        .no_activate(true)
         .build()?;
 
     let events = NotchPanelEvents::new();
