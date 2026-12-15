@@ -1,7 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Minimal capability for the main window. Add permissions only when a feature needs them.",
-  "windows": ["main", "notch"],
-  "permissions": ["core:default"]
+  "description": "Minimal capability for the main (Settings) window and the notch panel: they may listen to the events of the native side, and nothing else beyond our own commands.",
+  "windows": [
+    "main",
+    "notch"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
 }

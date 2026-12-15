@@ -26,8 +26,8 @@
 
 ```
 default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
-img-src 'self' data: asset:; connect-src ipc: http://ipc.localhost; object-src 'none';
-base-uri 'none'; frame-src 'none'
+img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none';
+base-uri 'none'; frame-src 'none'; form-action 'none'
 ```
 
 ## macOS permissions

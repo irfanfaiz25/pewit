@@ -1,7 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "sticky",
-  "description": "The sticky panel. It may start a window drag from its header; nothing else beyond the defaults.",
-  "windows": ["sticky"],
-  "permissions": ["core:default", "core:window:allow-start-dragging"]
+  "description": "The sticky panel. It may listen to events and start a window drag from its header; nothing else.",
+  "windows": [
+    "sticky"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging"
+  ]
 }
