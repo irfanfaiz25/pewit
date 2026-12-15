@@ -220,7 +220,7 @@ for drift.
 Not code-heavy, but it blocks the first signed release: renaming after it would make macOS treat Pewit as another app.
 
 - [ ] **Name:** trademark search and domain for "Pewit" (D-008, KI-017); decide keep or change.
-- [ ] **License:** MIT or AGPL/open-core (open question in `DECISIONS.md`).
+- [x] **License:** Apache-2.0, brand kept apart (D-048). `LICENSE`, `NOTICE`, `TRADEMARKS.md` are in the repository.
 - [ ] **Logo and app icon:** a few options (the lapwing, the notch, a perch), chosen by the author; full icon set
       (`.icns` and PNG sizes) replacing the Tauri default; menu bar template icon refined to match.
 - [ ] Apple Developer account (needed for signing and notarization, and for a stable Screen Recording grant).
@@ -235,7 +235,7 @@ Not code-heavy, but it blocks the first signed release: renaming after it would 
 - [ ] Apple Developer account; Developer ID signing + notarization in CI.
 - [ ] Signed updater feed (GitHub Releases); DMG with drag-to-Applications.
 - [ ] README, CHANGELOG, privacy statement, landing page (optional).
-- [ ] Tag `v1.0.0`.
+- [ ] Tag `v1.0.0` (versioning and release steps: `docs/RELEASING.md`, D-049).
 
 **Exit:** release acceptance in `PRODUCT.md` met.
 

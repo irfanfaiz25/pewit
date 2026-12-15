@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: License, brand and versioning (D-048, D-049)
+
+- Decided: Apache-2.0 with the name and logo kept apart; direct release first, Mac App Store later; SemVer with `vX.Y.Z` tags and GitHub Releases (beta `1.0.0-beta.N`).
+- Done: `LICENSE`, `NOTICE`, `TRADEMARKS.md`, license fields, `docs/RELEASING.md`, a test that keeps the three version numbers equal.
+- Open: the App Store feasibility check (sandbox, private API); the trademark and domain check for the name (D-008).
+
 ## 2026-12-15: `chrono` replaced by `jiff` (D-047)
 
 - Done: `domain/civil.rs` over `jiff`'s civil types; zone, clock, date parser, recurrence, reminders, validation, backups and services moved over; `chrono` and its audit exception removed (`cargo deny` clean). 393 Rust tests pass (6 new, including real-zone DST checks against New York).
