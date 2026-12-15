@@ -10,6 +10,7 @@ pub mod docs_folder;
 pub mod docs_watch;
 pub mod editor;
 pub mod export;
+pub mod instance;
 pub mod locale;
 pub mod login;
 pub mod main_window;

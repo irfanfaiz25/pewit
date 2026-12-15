@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Opening Pewit a second time no longer starts a second copy (two Dock icons, a taken shortcut, double reminders): the new copy quits at once.
+
 ### Added
 
 - The Pewit app icon (a lapwing on a paper tile) and a matching menu bar icon (a bold silhouette that stays readable at menu bar size), instead of the default ones.
