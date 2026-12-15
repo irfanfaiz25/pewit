@@ -82,3 +82,18 @@ keeps preferences out of the real app data, `PEWIT_PERF_LOG=1` prints the latenc
 - [ ] Quit and reopen: it comes back where it was; unplug the display it was on: it returns to the main display.
 - [ ] Paper and Ink: the tape, the slight tilt while it is not focused, and the shadow look right.
 - [ ] The latency line (development builds only) stays well under 100 ms.
+
+## Data core and todos checklist
+
+Automated: `cargo test` covers the domain (dates EN and ID, ordering, validation), every repository
+and migration on temporary databases, and the services; Vitest covers the todo hooks and panels.
+`cargo test` also regenerates `src/lib/ipc/generated/`; commit any change.
+
+Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data out of it):
+
+- [ ] Type `call vendor tomorrow 9am` in quick add: a preview of the date shows, Enter adds the todo.
+- [ ] `bayar listrik tanggal 5` and `rapat jumat jam 10` work in Indonesian.
+- [ ] Check a todo: it strikes through and stays visible for a day; uncheck brings it back.
+- [ ] Delete a todo: the Undo bar appears and brings it back; it disappears after a few seconds.
+- [ ] Click the Space pill: it switches Space; add a todo in one, it is not in the other.
+- [ ] A change in the notch panel shows in the sticky panel without reopening it.

@@ -1,3 +1,10 @@
 //! Business rules that know nothing about AppKit, Tauri or the file system. Pure and unit tested.
 
+pub mod clock;
+pub mod dates;
+pub mod error;
+pub mod model;
+pub mod ordering;
 pub mod placement;
+pub mod search;
+pub mod validation;

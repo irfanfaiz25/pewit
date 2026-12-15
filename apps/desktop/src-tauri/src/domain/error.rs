@@ -1,0 +1,93 @@
+//! The one error type that crosses the IPC boundary.
+//!
+//! It carries a stable code and the field involved, never free text, so the UI can show a
+//! translated, friendly message (`errors.*` in the i18n files) and nothing private leaks.
+
+use std::fmt;
+
+use serde::Serialize;
+use ts_rs::TS;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Entity {
+    Space,
+    Todo,
+    Note,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Field {
+    Name,
+    Title,
+    Notes,
+    Body,
+    Query,
+    Due,
+    Space,
+    Position,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Reason {
+    Empty,
+    TooLong,
+    /// Not a value the field accepts (a bad date, an unknown color).
+    Invalid,
+    /// The last remaining Space cannot be archived.
+    LastOne,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "code", rename_all = "snake_case")]
+#[ts(export)]
+pub enum AppError {
+    NotFound {
+        entity: Entity,
+    },
+    Invalid {
+        field: Field,
+        reason: Reason,
+    },
+    /// The database failed. Details go to the log, not to the UI.
+    Storage,
+}
+
+impl AppError {
+    pub fn invalid(field: Field, reason: Reason) -> Self {
+        Self::Invalid { field, reason }
+    }
+
+    pub fn not_found(entity: Entity) -> Self {
+        Self::NotFound { entity }
+    }
+
+    /// Logs the details and returns the opaque storage error.
+    pub fn storage(error: impl fmt::Display) -> Self {
+        eprintln!("storage error: {error}");
+        Self::Storage
+    }
+}
+
+impl fmt::Display for AppError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::NotFound { entity } => write!(f, "{entity:?} not found"),
+            Self::Invalid { field, reason } => write!(f, "invalid {field:?}: {reason:?}"),
+            Self::Storage => write!(f, "storage error"),
+        }
+    }
+}
+
+impl std::error::Error for AppError {}
+
+impl From<rusqlite::Error> for AppError {
+    fn from(error: rusqlite::Error) -> Self {
+        Self::storage(error)
+    }
+}

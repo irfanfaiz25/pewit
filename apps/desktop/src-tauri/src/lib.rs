@@ -4,8 +4,10 @@
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
 mod app_state;
+mod commands;
 mod domain;
 mod native;
+mod services;
 mod store;
 
 use serde::Serialize;
@@ -46,6 +48,29 @@ fn exit_with_parent() {
     });
 }
 
+/// Opens the database, brings it up to date, and prepares the first run.
+fn open_data(
+    handle: &tauri::AppHandle,
+    data_dir: &std::path::Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let clock = std::sync::Arc::new(domain::clock::SystemClock);
+    let connection = store::db::open(data_dir, domain::clock::Clock::now_ms(clock.as_ref()))?;
+    let services = std::sync::Arc::new(services::Services::new(
+        connection,
+        clock,
+        std::sync::Arc::new(services::UuidV7),
+    ));
+    // Housekeeping must never stop the app from starting.
+    if let Err(error) = services.purge_deleted() {
+        eprintln!("could not purge old deleted items: {error}");
+    }
+    if let Err(error) = services.ensure_default_spaces(&native::locale::preferred_language()) {
+        eprintln!("could not create the first Spaces: {error}");
+    }
+    handle.manage(commands::DataServices(services));
+    Ok(())
+}
+
 pub fn run() {
     #[cfg(debug_assertions)]
     exit_with_parent();
@@ -70,6 +95,7 @@ pub fn run() {
             if panels.sticky {
                 native::sticky::create(handle)?;
             }
+            open_data(handle, &data_dir)?;
             native::shortcut::register(handle);
             // Launched from a shell, macOS can leave the app hidden; bring the main window up.
             if let Some(window) = app.get_webview_window("main") {
@@ -88,6 +114,28 @@ pub fn run() {
             native::sticky::sticky_set_pinned,
             native::sticky::sticky_hide,
             native::perf::perf_report_visible,
+            commands::spaces_list,
+            commands::spaces_create,
+            commands::spaces_update,
+            commands::spaces_move,
+            commands::spaces_set_archived,
+            commands::todos_list,
+            commands::todos_counts,
+            commands::todos_parse,
+            commands::todos_create,
+            commands::todos_quick_add,
+            commands::todos_update,
+            commands::todos_set_done,
+            commands::todos_delete,
+            commands::todos_restore,
+            commands::todos_move,
+            commands::notes_list,
+            commands::notes_create,
+            commands::notes_update,
+            commands::notes_set_pinned,
+            commands::notes_delete,
+            commands::notes_restore,
+            commands::search,
             native::capture::capture_text,
             native::capture::copy_text,
             native::capture::open_link,

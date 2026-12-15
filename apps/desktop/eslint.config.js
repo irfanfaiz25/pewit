@@ -4,7 +4,15 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'src-tauri/target', 'src-tauri/gen', 'src-tauri/icons'] },
+  {
+    ignores: [
+      'dist',
+      'src-tauri/target',
+      'src-tauri/gen',
+      'src-tauri/icons',
+      'src/lib/ipc/generated',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   jsxA11y.flatConfigs.recommended,

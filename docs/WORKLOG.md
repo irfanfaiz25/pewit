@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Data core and real todos (branch `feat/data-core`)
+
+- Done: SQLite store (migrations, backup, soft delete, FTS5), pure domain (validation, ordering, EN and
+  ID date parser), services with injected clock and ids, async typed commands, `items:changed`, TS types
+  from Rust, shared `TodoSection` and `SpacePill`, both panels on real data. 155 Rust and 77 UI tests;
+  the dev app starts and creates `pewit.sqlite3` with the default Spaces.
+- Decided: D-023 (ts-rs instead of tauri-specta), D-024 (data layer rules).
+- Changed docs: ARCHITECTURE, IMPLEMENTATION_PLAN (Phase 2 done), DECISIONS, KNOWN_ISSUES (KI-036, KI-037), TESTING, README, CHANGELOG.
+- Next: Phase 3 (Space management, notes UI, search UI, settings in SQLite); the author clicks through todos (KI-036).
+
 ## 2026-12-15: Sticky panel and global shortcut (branch `feat/sticky-spike`)
 
 - Merged PR #6 (capture) after the user confirmed scan works; its macOS run passed in 1 min 12 s,

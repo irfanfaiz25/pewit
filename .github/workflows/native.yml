@@ -49,6 +49,10 @@ jobs:
       - name: Rust tests
         run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 
+      # `cargo test` rewrites the TypeScript types of the IPC boundary; they must be committed.
+      - name: IPC types are up to date
+        run: git diff --exit-code -- apps/desktop/src/lib/ipc/generated
+
       # The unsigned app bundle is the slowest step; build it on main and on demand only.
       - uses: pnpm/action-setup@v6
         if: github.event_name != 'pull_request'

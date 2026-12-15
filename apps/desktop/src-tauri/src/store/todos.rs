@@ -1,0 +1,175 @@
+//! SQL for todos. No rules here (those are in `services`); only reading and writing rows.
+
+use rusqlite::{Connection, OptionalExtension, Row, params};
+
+use crate::domain::model::{Todo, TodoCounts, TodoView};
+
+const COLUMNS: &str =
+    "id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at";
+
+fn from_row(row: &Row<'_>) -> rusqlite::Result<Todo> {
+    Ok(Todo {
+        id: row.get(0)?,
+        space_id: row.get(1)?,
+        title: row.get(2)?,
+        notes: row.get(3)?,
+        done_at: row.get(4)?,
+        due_date: row.get(5)?,
+        due_time: row.get(6)?,
+        position: row.get(7)?,
+        created_at: row.get(8)?,
+        updated_at: row.get(9)?,
+    })
+}
+
+pub fn insert(conn: &Connection, todo: &Todo) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO todos (id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![
+            todo.id, todo.space_id, todo.title, todo.notes, todo.done_at, todo.due_date,
+            todo.due_time, todo.position, todo.created_at, todo.updated_at
+        ],
+    )?;
+    Ok(())
+}
+
+/// A todo that has not been deleted.
+pub fn get(conn: &Connection, id: &str) -> rusqlite::Result<Option<Todo>> {
+    conn.query_row(
+        &format!("SELECT {COLUMNS} FROM todos WHERE id = ?1 AND deleted_at IS NULL"),
+        [id],
+        from_row,
+    )
+    .optional()
+}
+
+/// A todo that was deleted and can still be restored.
+pub fn get_deleted(conn: &Connection, id: &str) -> rusqlite::Result<Option<Todo>> {
+    conn.query_row(
+        &format!("SELECT {COLUMNS} FROM todos WHERE id = ?1 AND deleted_at IS NOT NULL"),
+        [id],
+        from_row,
+    )
+    .optional()
+}
+
+pub fn list(
+    conn: &Connection,
+    space_id: Option<&str>,
+    view: TodoView,
+    include_done: bool,
+    today: &str,
+) -> rusqlite::Result<Vec<Todo>> {
+    let (filter, order) = match view {
+        TodoView::Today => (
+            "due_date IS NOT NULL AND due_date <= ?2",
+            "done_at IS NOT NULL, due_date, due_time IS NULL, due_time, position, done_at DESC",
+        ),
+        TodoView::Upcoming => (
+            "due_date IS NOT NULL AND due_date > ?2",
+            "done_at IS NOT NULL, due_date, due_time IS NULL, due_time, position, done_at DESC",
+        ),
+        // `?2` is unused here; SQLite accepts the unused parameter.
+        TodoView::All => (
+            "?2 IS NOT NULL",
+            "done_at IS NOT NULL, position, done_at DESC",
+        ),
+    };
+    let mut statement = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM todos
+         WHERE deleted_at IS NULL AND (?1 IS NULL OR space_id = ?1)
+           AND ({filter}) AND (?3 OR done_at IS NULL)
+         ORDER BY {order}"
+    ))?;
+    statement
+        .query_map(params![space_id, today, include_done], from_row)?
+        .collect()
+}
+
+pub fn counts(
+    conn: &Connection,
+    space_id: Option<&str>,
+    today: &str,
+) -> rusqlite::Result<TodoCounts> {
+    conn.query_row(
+        "SELECT
+             COALESCE(SUM(done_at IS NULL AND due_date IS NOT NULL AND due_date <= ?2), 0),
+             COALESCE(SUM(done_at IS NULL AND due_date IS NOT NULL AND due_date > ?2), 0),
+             COALESCE(SUM(done_at IS NULL), 0),
+             COALESCE(SUM(done_at IS NOT NULL), 0)
+         FROM todos WHERE deleted_at IS NULL AND (?1 IS NULL OR space_id = ?1)",
+        params![space_id, today],
+        |row| {
+            Ok(TodoCounts {
+                today: row.get(0)?,
+                upcoming: row.get(1)?,
+                open: row.get(2)?,
+                done: row.get(3)?,
+            })
+        },
+    )
+}
+
+pub fn update_fields(conn: &Connection, todo: &Todo) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todos SET title = ?2, notes = ?3, due_date = ?4, due_time = ?5, updated_at = ?6 WHERE id = ?1",
+        params![todo.id, todo.title, todo.notes, todo.due_date, todo.due_time, todo.updated_at],
+    )?;
+    Ok(())
+}
+
+pub fn set_done(
+    conn: &Connection,
+    id: &str,
+    done_at: Option<i64>,
+    now: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todos SET done_at = ?2, updated_at = ?3 WHERE id = ?1",
+        params![id, done_at, now],
+    )?;
+    Ok(())
+}
+
+pub fn set_deleted(
+    conn: &Connection,
+    id: &str,
+    deleted_at: Option<i64>,
+    now: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todos SET deleted_at = ?2, updated_at = ?3 WHERE id = ?1",
+        params![id, deleted_at, now],
+    )?;
+    Ok(())
+}
+
+pub fn set_position(conn: &Connection, id: &str, position: i64, now: i64) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todos SET position = ?2, updated_at = ?3 WHERE id = ?1",
+        params![id, position, now],
+    )?;
+    Ok(())
+}
+
+/// `(id, position)` of the todos of one Space that are not deleted, in order.
+pub fn positions_in_space(
+    conn: &Connection,
+    space_id: &str,
+) -> rusqlite::Result<Vec<(String, i64)>> {
+    let mut statement = conn.prepare(
+        "SELECT id, position FROM todos WHERE space_id = ?1 AND deleted_at IS NULL ORDER BY position, created_at",
+    )?;
+    statement
+        .query_map([space_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect()
+}
+
+pub fn max_position(conn: &Connection, space_id: &str) -> rusqlite::Result<Option<i64>> {
+    conn.query_row(
+        "SELECT MAX(position) FROM todos WHERE space_id = ?1 AND deleted_at IS NULL",
+        [space_id],
+        |row| row.get(0),
+    )
+}

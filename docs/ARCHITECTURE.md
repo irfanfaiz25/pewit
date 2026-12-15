@@ -67,6 +67,11 @@ settings(key PK, value JSON)
 schema_migrations(version PK, applied_at)
 ```
 
+**As built in Phase 2** (`store/migrations/0001_init.sql`, the file is the source of truth): STRICT
+tables; `todos` keeps a wall-clock due date as `due_date` (`YYYY-MM-DD`) and `due_time` (`HH:MM`)
+instead of `due_at`, so a time zone change never moves a reminder (D-024); `spaces.archived` is a flag;
+`notes_fts` and `todos_fts` are external-content FTS5 tables kept in sync by triggers.
+
 - IDs: UUIDv7 (time-sortable). Times: UTC milliseconds; display in local time zone.
 - Soft delete (`deleted_at`) enables undo; purged after 30 days.
 - Full-text search: FTS5 virtual table over todo titles, notes, doc titles and content.
@@ -99,9 +104,14 @@ schema_migrations(version PK, applied_at)
 ## IPC contract
 
 - Commands are named `<area>_<verb>`: `todos_create`, `todos_list`, `reminders_snooze`.
-- Inputs and outputs are Rust structs with `serde` + `specta`; TS bindings are generated into
-  `src/lib/ipc/bindings.ts` (never edited by hand).
-- Errors: `AppError { code, message_key, details? }`; UI maps `message_key` to i18n.
+- Inputs and outputs are Rust structs with `serde` + `ts-rs` (D-023). `cargo test` writes their
+  TypeScript types to `src/lib/ipc/generated/` (never edited by hand; CI fails if they are not
+  committed). `src/lib/ipc/data.ts` is the hand-written typed client the UI uses (`DataApi`).
+- Commands are thin and async: they run the service on `spawn_blocking`, and the service owns the
+  transaction, the injected `Clock` and `IdGen`. After a change the backend emits `items:changed`
+  so every window reloads.
+- Errors: `AppError` is `not_found { entity }`, `invalid { field, reason }` or `storage`. The UI maps
+  them to i18n keys (`errors.invalid.<field>.<reason>`); storage details are never sent to the UI.
 
 ## Key dependencies (planned)
 

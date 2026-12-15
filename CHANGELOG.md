@@ -8,6 +8,11 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Real todos: both panels show the todos of the active Space from a local SQLite database, with
+  quick add ("call vendor tomorrow 9am", also in Indonesian), complete, delete with undo, a Space
+  pill that switches Space, and a count and next due time in the peek strip. Data stays on the Mac.
+- Data core: spaces, todos and notes with ordering, soft delete, full-text search, versioned
+  migrations with a backup before each one, and typed commands with a change event.
 - Project foundation: Tauri v2, React 19 and TypeScript app shell, Paper and Ink design tokens,
   English and Indonesian strings, lint, format and test tooling, CI.
 - Notch panel spike: a native panel on the hardware notch with collapsed, peek and expanded

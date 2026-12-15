@@ -4,6 +4,30 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { StickyPanel } from './StickyPanel';
 
+const SPACE = {
+  id: 's1',
+  name: 'Work',
+  color: 'sage',
+  position: 1,
+  archived: false,
+  createdAt: 0,
+  updatedAt: 0,
+};
+const todos = [
+  {
+    id: 't1',
+    spaceId: 's1',
+    title: 'Review intern PR: checkout form',
+    notes: '',
+    doneAt: null,
+    dueDate: null,
+    dueTime: null,
+    position: 1,
+    createdAt: 0,
+    updatedAt: 0,
+  },
+];
+
 const invoke = vi.fn((command: string): Promise<unknown> => {
   if (command === 'sticky_state') {
     return Promise.resolve({
@@ -16,7 +40,18 @@ const invoke = vi.fn((command: string): Promise<unknown> => {
       maxHeight: 900,
     });
   }
-  return Promise.resolve(null);
+  switch (command) {
+    case 'spaces_list':
+      return Promise.resolve([SPACE]);
+    case 'todos_list':
+      return Promise.resolve(todos);
+    case 'todos_counts':
+      return Promise.resolve({ today: 0, upcoming: 0, open: todos.length, done: 0 });
+    case 'todos_set_done':
+      return Promise.resolve(todos[0]);
+    default:
+      return Promise.resolve(null);
+  }
 });
 
 vi.mock('@tauri-apps/api/core', () => ({
@@ -41,7 +76,7 @@ describe('StickyPanel', () => {
     const user = userEvent.setup();
     await renderPanel();
 
-    expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Todos' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Let other windows cover it' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -50,18 +85,22 @@ describe('StickyPanel', () => {
     expect(invoke).toHaveBeenCalledWith('sticky_hide');
   });
 
-  it('checks a todo and updates the count', async () => {
+  it('shows the real todos of the active Space and completes one', async () => {
     const user = userEvent.setup();
     await renderPanel();
-    expect(screen.getByText('2 left')).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    expect(screen.getByText('1 open')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Space: Work/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: 'Review intern PR: checkout form' }));
-    expect(screen.getByText('1 left')).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith('todos_set_done');
   });
 
   it('lies a little crooked when it is not focused and straightens when it is', async () => {
     await renderPanel();
-    const sheet = screen.getByRole('heading', { name: 'Today' }).closest('div[style]');
+    const sheet = screen.getByRole('heading', { name: 'Todos' }).closest('div[style]');
     expect(sheet).toHaveStyle({ transform: 'rotate(0deg)' });
 
     act(() => {
