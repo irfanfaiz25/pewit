@@ -133,7 +133,7 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 ## 5. Spacing, radius, elevation
 
 - 4px grid. `space.1`=4, `2`=8, `3`=12, `4`=16, `5`=20, `6`=24, `8`=32.
-- Notch panel: 560 wide, padding 20; black strip 40 tall. Sticky: 300 to 360 wide, padding 16.
+- Notch panel: 560 wide, padding 20; black strip 40 tall. Sticky: 320 to 360 wide, padding 16 (it folds into menus below 460 and 340 px; see `StickyHeader`).
 - Row height: 48 (comfortable default) / 40 (compact). Row gap 8 in cards, 2 in compact.
 - Radius: `sm`=6 (checkbox 6), `md`=10 (buttons, inputs), `lg`=12 (cards), `xl`=18 (sticky),
   `sheet`=22 (notch panel, bottom corners only), `pill`=999.
@@ -167,7 +167,7 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 
 ## 7. Sticky panel
 
-Paper or Ink sheet in a transparent window. Default 360 x 480 (limits 300 x 320 to 720 x 900,
+Paper or Ink sheet in a transparent window. Default 360 x 480 (limits 320 x 320 to 720 x 900,
 enforced by Rust), first placed at the top right of the screen with a 24 pt margin. A strip of
 tape (butter) sits on top and the sheet lies 1.2 degrees crooked while it is not in use; it
 straightens while the panel is focused or being resized (the transition respects Reduce Motion). The
