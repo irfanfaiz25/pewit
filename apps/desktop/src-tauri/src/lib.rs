@@ -91,6 +91,19 @@ pub fn run() {
             // The notch layout tells whether this Mac has a notch, which decides the panels.
             let layout = native::notch::prepare(handle)?;
             let data_dir = app_state::data_dir(handle)?;
+            // One Pewit per data folder: a second copy would share the database, the shortcut and
+            // the reminders (D-052). A lock that cannot be taken for another reason is only logged.
+            std::fs::create_dir_all(&data_dir)?;
+            match native::instance::acquire(&data_dir) {
+                Ok(native::instance::Instance::Only(lock)) => {
+                    app.manage(lock);
+                }
+                Ok(native::instance::Instance::Taken) => {
+                    eprintln!("Pewit is already running; this copy quits.");
+                    std::process::exit(0);
+                }
+                Err(error) => eprintln!("could not lock the data folder: {error}"),
+            }
             // From here on a panic leaves a report in the data folder (never sent anywhere).
             native::crashlog::install(data_dir.clone());
             // The preferences live in the database, so it is opened first.

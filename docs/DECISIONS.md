@@ -531,6 +531,15 @@ change it often.
 - **Brand, not code:** the artwork and the icons are not under the Apache-2.0 license (D-048, `TRADEMARKS.md`).
 - **Later:** a hand-drawn vector version would give crisper small sizes and a Dock/Finder 16 px variant; the file names stay the same.
 
+## D-052: One Pewit per data folder, by a lock file (2026-12-15, accepted)
+
+- **Why:** the author saw two Pewit icons in the Dock. Nothing stopped a second copy (the DMG one and a build, or `open -n`): both would open the same database, fight over the global shortcut (the second one reports it as taken) and fire each reminder twice.
+- **How:** at start, before the database is opened, Pewit takes a lock on `pewit.lock` in its data folder (`native/instance.rs`, `File::try_lock` from the standard library: no new dependency). If another copy holds it, the new copy says so on stderr and quits at once. The system frees the lock when the process ends in any way (quit, crash, force quit), so there is nothing stale to clean up. If the lock cannot be taken for another reason (a read-only folder) Pewit only logs it and starts.
+- **Scope:** per data folder, so a development build with its own `PEWIT_DATA_DIR` still runs beside the real app, while a development build on the real folder and the installed app exclude each other (which protects the data).
+- **Needs Rust 1.89** (`File::try_lock` is stable from there): `rust-version` is raised from 1.88; CI uses the stable toolchain.
+- **Not done:** the second copy does not bring the first one's panel forward. macOS already activates the running app when the same app is opened again from the same place.
+- **Proved:** four unit tests, and on a release build a second copy (by `open -n` and by running the binary) quits at once, leaving one process, and a copy started after the first one quits runs normally.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

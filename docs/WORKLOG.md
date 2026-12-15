@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Single instance (D-052)
+
+- Found by the author: two Pewit icons in the Dock. Fixed with a lock file in the data folder (`native/instance.rs`); `rust-version` is now 1.89.
+- Open: PR #32 (menu bar icon) was merged while its Native check was still queued (a slow macOS runner, KI-020); check the result on main.
+
 ## 2026-12-15: Menu bar icon made bolder
 
 - Found by the author: the menu bar lapwing looked thin and small next to other icons. Fixed: no legs, closed gaps, thicker, filling the width (`make_icons.py`, `tray.png`); the app icon is unchanged.
