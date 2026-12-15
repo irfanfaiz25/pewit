@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { RemindersState } from '@/features/reminders/useReminders';
 import type { DataApi } from '@/lib/ipc/data';
 import type { LocalNow } from './due';
 import { QuickAdd } from './QuickAdd';
@@ -11,6 +12,7 @@ import type { Workspace } from './useWorkspace';
 
 interface TodoSectionProps {
   workspace: Workspace;
+  reminders: RemindersState;
   api: DataApi;
   now: LocalNow;
   /**
@@ -26,7 +28,7 @@ const LANDED_MS = 260;
 const plain = (_index: number, node: ReactNode) => node;
 
 /** The todos of the active Space, the undo offer and the quick add line. Shared by both panels. */
-export function TodoSection({ workspace, api, now, reveal = plain }: TodoSectionProps) {
+export function TodoSection({ workspace, reminders, api, now, reveal = plain }: TodoSectionProps) {
   const { t } = useTranslation();
   const { todos, counts, lastDeleted } = workspace;
   const list = useRef<HTMLUListElement>(null);
@@ -123,10 +125,14 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
                 2 + Math.min(index, 4),
                 <TodoRow
                   todo={todo}
+                  reminder={reminders.forTarget('todo', todo.id)}
                   now={now}
                   onToggle={(done) => workspace.setDone(todo, done)}
                   onDelete={() => workspace.remove(todo)}
-                  onSave={(fields) => workspace.update(todo, fields)}
+                  onSave={async (fields, draft) =>
+                    (await workspace.update(todo, fields)) &&
+                    (await reminders.saveFor({ kind: 'todo', id: todo.id }, draft))
+                  }
                   reorder={reorderFor(todo, index)}
                 />,
               )}
@@ -158,7 +164,13 @@ export function TodoSection({ workspace, api, now, reveal = plain }: TodoSection
       <div className="mt-auto pt-2">
         {reveal(
           7,
-          <QuickAdd api={api} now={now} error={workspace.error} onSubmit={workspace.quickAdd} />,
+          <QuickAdd
+            api={api}
+            now={now}
+            error={workspace.error ?? reminders.error}
+            onSubmit={workspace.quickAdd}
+            onReminder={reminders.quickAdd}
+          />,
         )}
       </div>
     </>

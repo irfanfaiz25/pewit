@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Todo } from '@/lib/ipc/data';
+import { ReminderField } from '@/features/reminders/ReminderField';
+import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
+import type { Reminder, Todo } from '@/lib/ipc/data';
+import type { LocalNow } from './due';
 
 /** What the editor hands back. An empty date means "no due date". */
 export interface TodoFields {
@@ -12,8 +15,11 @@ export interface TodoFields {
 
 interface TodoEditorProps {
   todo: Todo;
-  /** Saves the edit; resolves true when it was saved. */
-  onSave: (fields: TodoFields) => Promise<boolean>;
+  /** The reminder of this todo, if it has one. */
+  reminder: Reminder | null;
+  now: LocalNow;
+  /** Saves the edit and the reminder (`null` = none); resolves true when it was saved. */
+  onSave: (fields: TodoFields, reminder: ReminderDraft | null) => Promise<boolean>;
   onCancel: () => void;
 }
 
@@ -21,7 +27,7 @@ const FIELD =
   'bg-sunken text-ink border-line focus-visible:border-clay h-7 rounded-md border px-2 text-[12px] outline-none disabled:opacity-50';
 
 /** The open form of a todo: title, notes, and a due date with an optional time. */
-export function TodoEditor({ todo, onSave, onCancel }: TodoEditorProps) {
+export function TodoEditor({ todo, reminder, now, onSave, onCancel }: TodoEditorProps) {
   const { t } = useTranslation();
   const [fields, setFields] = useState<TodoFields>({
     title: todo.title,
@@ -29,22 +35,26 @@ export function TodoEditor({ todo, onSave, onCancel }: TodoEditorProps) {
     dueDate: todo.dueDate ?? '',
     dueTime: todo.dueTime ?? '',
   });
+  const [draft, setDraft] = useState<ReminderDraft | null>(reminder ? draftOf(reminder) : null);
   const [saving, setSaving] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => titleInput.current?.focus(), []);
 
   const set = (patch: Partial<TodoFields>) => setFields((current) => ({ ...current, ...patch }));
-  const canSave = fields.title.trim() !== '' && !saving;
+  const canSave = fields.title.trim() !== '' && (!draft || isComplete(draft)) && !saving;
 
   const save = async () => {
     if (!canSave) return;
     setSaving(true);
-    const saved = await onSave({
-      ...fields,
-      // A time only means something on a date.
-      dueTime: fields.dueDate ? fields.dueTime : '',
-    });
+    const saved = await onSave(
+      {
+        ...fields,
+        // A time only means something on a date.
+        dueTime: fields.dueDate ? fields.dueTime : '',
+      },
+      draft,
+    );
     if (!saved) setSaving(false);
   };
 
@@ -113,6 +123,13 @@ export function TodoEditor({ todo, onSave, onCancel }: TodoEditorProps) {
           </button>
         )}
       </div>
+      <ReminderField
+        draft={draft}
+        onChange={setDraft}
+        now={now}
+        due={{ date: fields.dueDate || null, time: fields.dueTime || null }}
+        onKeyDown={onKeyDown}
+      />
       <div className="flex items-center justify-between">
         <span className="text-ink-3 font-mono text-[10px]">{t('todos.edit.hint')}</span>
         <span className="flex gap-3 text-[12px]">

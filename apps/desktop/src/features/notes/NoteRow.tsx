@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
-import type { Note } from '@/lib/ipc/data';
+import { ReminderField } from '@/features/reminders/ReminderField';
+import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
+import type { LocalNow } from '@/features/todos/due';
+import type { Note, Reminder } from '@/lib/ipc/data';
 
 interface NoteRowProps {
   note: Note;
-  /** Saves the edit; resolves true when it was saved. */
-  onSave: (fields: { title: string; body: string }) => Promise<boolean>;
+  /** The reminder of this note, if it has one. */
+  reminder?: Reminder;
+  now: LocalNow;
+  /** Saves the edit and the reminder (`null` = none); resolves true when it was saved. */
+  onSave: (
+    fields: { title: string; body: string },
+    reminder: ReminderDraft | null,
+  ) => Promise<boolean>;
   onPin: (pinned: boolean) => void;
   onDelete: () => void;
   /** Turns the note into a doc. */
@@ -24,11 +33,12 @@ export function firstLine(text: string): string {
 }
 
 /** One note: a title and a short preview; a click opens it to edit, Cmd+Enter or leaving saves. */
-export function NoteRow({ note, onSave, onPin, onDelete, onPromote }: NoteRowProps) {
+export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromote }: NoteRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
+  const [draft, setDraft] = useState<ReminderDraft | null>(null);
   const titleInput = useRef<HTMLInputElement>(null);
 
   // Opening a note puts the cursor in it.
@@ -42,10 +52,12 @@ export function NoteRow({ note, onSave, onPin, onDelete, onPromote }: NoteRowPro
   const open = () => {
     setTitle(note.title);
     setBody(note.body);
+    setDraft(reminder ? draftOf(reminder) : null);
     setEditing(true);
   };
   const finish = async () => {
-    if (await onSave({ title, body })) setEditing(false);
+    if (draft && !isComplete(draft)) return;
+    if (await onSave({ title, body }, draft)) setEditing(false);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -79,6 +91,7 @@ export function NoteRow({ note, onSave, onPin, onDelete, onPromote }: NoteRowPro
           rows={4}
           className="text-ink placeholder:text-ink-3 resize-none bg-transparent text-[13px] outline-none"
         />
+        <ReminderField draft={draft} onChange={setDraft} now={now} onKeyDown={onKeyDown} />
         <div className="flex items-center justify-between">
           <span className="text-ink-3 font-mono text-[10px]">{t('notes.saveHint')}</span>
           <button

@@ -2,12 +2,16 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyHint } from '@/components/ui/KeyHint';
 import { usePanelSize } from '@/features/panel/panelSize';
+import type { RemindersState } from '@/features/reminders/useReminders';
+import type { LocalNow } from '@/features/todos/due';
 import { errorMessageKey } from '@/lib/ipc/data';
 import { NoteRow } from './NoteRow';
 import type { NotesState } from './useNotes';
 
 interface NotesSectionProps {
   state: NotesState;
+  reminders: RemindersState;
+  now: LocalNow;
   /** Lets a panel animate each part in; the default shows the part as it is. */
   reveal?: (index: number, node: ReactNode) => ReactNode;
 }
@@ -15,11 +19,12 @@ interface NotesSectionProps {
 const plain = (_index: number, node: ReactNode) => node;
 
 /** The notes of the active Space, the undo offer and a line to add a note. Shared by both panels. */
-export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
+export function NotesSection({ state, reminders, now, reveal = plain }: NotesSectionProps) {
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   const { notes, error, lastDeleted, lastPromoted } = state;
   const [text, setText] = useState('');
+  const shownError = error ?? reminders.error;
 
   const submit = async () => {
     const line = text.trim();
@@ -52,7 +57,12 @@ export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
                 2 + Math.min(index, 4),
                 <NoteRow
                   note={note}
-                  onSave={(fields) => state.save(note, fields)}
+                  reminder={reminders.forTarget('note', note.id)}
+                  now={now}
+                  onSave={async (fields, draft) =>
+                    (await state.save(note, fields)) &&
+                    (await reminders.saveFor({ kind: 'note', id: note.id }, draft))
+                  }
                   onPin={(pinned) => state.setPinned(note, pinned)}
                   onDelete={() => state.remove(note)}
                   onPromote={() => state.promote(note)}
@@ -134,7 +144,9 @@ export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
               role={error ? 'alert' : 'status'}
               className="text-warning mt-1.5 min-h-4 px-1 font-mono text-[11px]"
             >
-              {error ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') }) : ''}
+              {shownError
+                ? t(errorMessageKey(shownError), { defaultValue: t('errors.unknown') })
+                : ''}
             </p>
           </div>,
         )}

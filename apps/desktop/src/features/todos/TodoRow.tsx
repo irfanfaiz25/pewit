@@ -1,9 +1,11 @@
 import { useState, type DragEvent, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/Checkbox';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { StrikeText } from '@/components/ui/StrikeText';
-import type { Todo } from '@/lib/ipc/data';
+import type { ReminderDraft } from '@/features/reminders/draft';
+import type { Reminder, Todo } from '@/lib/ipc/data';
 import { usePanelSize } from '@/features/panel/panelSize';
 import { formatDue, type LocalNow } from './due';
 import { TodoEditor, type TodoFields } from './TodoEditor';
@@ -24,17 +26,27 @@ export interface RowReorder {
 
 interface TodoRowProps {
   todo: Todo;
+  /** The reminder of this todo, if it has one. */
+  reminder?: Reminder;
   now: LocalNow;
   onToggle: (done: boolean) => void;
   onDelete: () => void;
-  /** Saves an edit; resolves true when it was saved. */
-  onSave: (fields: TodoFields) => Promise<boolean>;
+  /** Saves an edit and the reminder; resolves true when it was saved. */
+  onSave: (fields: TodoFields, reminder: ReminderDraft | null) => Promise<boolean>;
   /** Absent when the list cannot be reordered (other views) or the todo is done. */
   reorder?: RowReorder;
 }
 
 /** One todo: checkbox, title (a click opens it to edit) that gets struck through, due label, and a delete button on hover. */
-export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: TodoRowProps) {
+export function TodoRow({
+  todo,
+  reminder,
+  now,
+  onToggle,
+  onDelete,
+  onSave,
+  reorder,
+}: TodoRowProps) {
   const { t, i18n } = useTranslation();
   const [editing, setEditing] = useState(false);
   const narrow = usePanelSize() === 'narrow';
@@ -63,6 +75,23 @@ export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: Todo
       <StrikeText done={done}>{todo.title}</StrikeText>
     </button>
   );
+  const reminderLabel =
+    !done && reminder
+      ? formatDue(reminder.date, reminder.time, now, i18n.language)?.text
+      : undefined;
+  const sameMoment =
+    reminder !== undefined && reminder.date === todo.dueDate && reminder.time === todo.dueTime;
+  const reminderChip = reminderLabel && (
+    <span
+      title={t('reminders.on', { when: reminderLabel })}
+      className="text-ink-2 flex shrink-0 items-center gap-1 font-mono text-[11px]"
+    >
+      <Icon name="bell" size="sm" />
+      <span className="sr-only">{t('reminders.on', { when: reminderLabel })}</span>
+      {/* The same moment as the due label: the bell alone says it. */}
+      {sameMoment ? null : <span aria-hidden="true">{reminderLabel}</span>}
+    </span>
+  );
   const duePill = due && (
     <span
       className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] ${
@@ -77,9 +106,11 @@ export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: Todo
     return (
       <TodoEditor
         todo={todo}
+        reminder={reminder ?? null}
+        now={now}
         onCancel={() => setEditing(false)}
-        onSave={async (fields) => {
-          const saved = await onSave(fields);
+        onSave={async (fields, draft) => {
+          const saved = await onSave(fields, draft);
           if (saved) setEditing(false);
           return saved;
         }}
@@ -115,12 +146,16 @@ export function TodoRow({ todo, now, onToggle, onDelete, onSave, reorder }: Todo
         // Little room: the due label goes under the title instead of squeezing it.
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           {titleButton}
-          {duePill}
+          <div className="flex flex-wrap items-center gap-2">
+            {duePill}
+            {reminderChip}
+          </div>
         </div>
       ) : (
         <>
           {titleButton}
           {duePill}
+          {reminderChip}
         </>
       )}
       <IconButton

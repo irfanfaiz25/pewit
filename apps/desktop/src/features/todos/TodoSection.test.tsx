@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { DataApi, Todo } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
+import { fakeReminders } from '@/features/reminders/testing';
 import { TodoSection } from './TodoSection';
 import type { TodoListView } from './todoListing';
 import type { Workspace } from './useWorkspace';
@@ -40,10 +41,12 @@ function setup(view: TodoListView = 'open', todos = [item('a'), item('b'), item(
   } as unknown as Workspace;
   const api = {
     todosParse: vi.fn(() => Promise.resolve({ title: '', dueDate: null, dueTime: null })),
+    remindersParse: vi.fn(() => Promise.resolve({ kind: 'not_a_reminder' })),
   };
   render(
     <TodoSection
       workspace={workspace}
+      reminders={fakeReminders()}
       api={api as unknown as DataApi}
       now={{ date: '2026-12-16', time: '08:00' }}
     />,

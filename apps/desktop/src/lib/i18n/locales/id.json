@@ -147,7 +147,8 @@
       "space": "Space itu sudah tidak ada.",
       "todo": "Todo itu sudah tidak ada.",
       "note": "Catatan itu sudah tidak ada.",
-      "doc": "Dokumen itu sudah tidak ada."
+      "doc": "Dokumen itu sudah tidak ada.",
+      "reminder": "Pengingat itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -157,7 +158,8 @@
       },
       "title": {
         "empty": "Tulis sesuatu dulu.",
-        "too_long": "Terlalu panjang."
+        "too_long": "Terlalu panjang.",
+        "invalid": "Judul itu tidak bisa diubah."
       },
       "notes": {
         "too_long": "Catatannya terlalu panjang."
@@ -169,17 +171,22 @@
         "too_long": "Pencariannya terlalu panjang."
       },
       "due": {
-        "invalid": "Tanggal atau jam itu tidak valid."
+        "invalid": "Tanggal atau jam itu tidak valid.",
+        "empty": "Sebutkan kapan Anda ingin diingatkan."
       },
       "space": {
         "last_one": "Kamu butuh minimal satu Space."
       },
       "position": {
         "invalid": "Item itu tidak bisa dipindah ke sana."
+      },
+      "repeat": {
+        "invalid": "Pilih minimal satu hari untuk pengulangan mingguan."
       }
     },
     "conflict": {
-      "doc": "Dokumen itu diubah di aplikasi lain. Muat ulang untuk melihat teks barunya."
+      "doc": "Dokumen itu diubah di aplikasi lain. Muat ulang untuk melihat teks barunya.",
+      "reminder": "Item itu sudah punya pengingat."
     }
   },
   "notes": {
@@ -321,6 +328,52 @@
       "empty": "Dokumen ini kosong.",
       "title": "Tampilan baca",
       "exportPdf": "Ekspor sebagai PDF…"
+    }
+  },
+  "reminders": {
+    "title": "Pengingat",
+    "listLabel": "Pengingat mendatang",
+    "next": "Pengingat berikutnya: {{title}}, {{when}}",
+    "nextShort": "{{title}} · {{when}}",
+    "showAll": "Tampilkan semua pengingat",
+    "hideAll": "Sembunyikan pengingat",
+    "waiting": "Pengingat: {{title}}",
+    "waitingMore_one": "dan {{count}} lagi menunggu",
+    "waitingMore_other": "dan {{count}} lagi menunggu",
+    "done": "Selesai",
+    "doneLabel": "Tandai {{title}} selesai",
+    "snooze": "Tunda",
+    "snoozeLabel": "Tunda {{title}}",
+    "presets": {
+      "ten_minutes": "10 menit",
+      "one_hour": "1 jam",
+      "tomorrow": "Besok pagi"
+    },
+    "delete": "Hapus pengingat {{title}}",
+    "deleteTip": "Hapus pengingat",
+    "deleted": "Pengingat “{{title}}” dihapus",
+    "undo": "Urungkan",
+    "untitled": "(tanpa judul)",
+    "empty": "Tidak ada pengingat.",
+    "field": {
+      "add": "Tambah pengingat",
+      "remove": "Hapus pengingat",
+      "date": "Tanggal pengingat",
+      "time": "Jam pengingat",
+      "repeat": "Ulangi",
+      "days": "Ulangi pada",
+      "label": "Pengingat"
+    },
+    "repeat": {
+      "none": "Tidak berulang",
+      "daily": "Setiap hari",
+      "weekdays": "Hari kerja",
+      "weekly": "Mingguan"
+    },
+    "on": "Pengingat {{when}}",
+    "quick": {
+      "preview": "Pengingat {{when}}: {{title}}",
+      "needsTime": "Sebutkan kapan, misalnya: ingatkan besok jam 9"
     }
   }
 }

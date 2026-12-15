@@ -16,6 +16,7 @@ pub enum Entity {
     Todo,
     Note,
     Doc,
+    Reminder,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -30,6 +31,7 @@ pub enum Field {
     Due,
     Space,
     Position,
+    Repeat,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

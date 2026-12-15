@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataApi, Doc, Note } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
+import { fakeReminders } from '@/features/reminders/testing';
 import { NotesSection } from './NotesSection';
 import { useNotes } from './useNotes';
 
@@ -44,7 +45,13 @@ function makeApi(initial: Note[]) {
 
 function Harness({ api }: { api: DataApi }) {
   const state = useNotes(api, 's1');
-  return <NotesSection state={state} />;
+  return (
+    <NotesSection
+      state={state}
+      reminders={fakeReminders()}
+      now={{ date: '2026-12-16', time: '08:00' }}
+    />
+  );
 }
 
 async function renderNotes(api: DataApi) {

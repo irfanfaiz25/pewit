@@ -8,5 +8,8 @@ pub mod model;
 pub mod ordering;
 pub mod placement;
 pub mod promote;
+pub mod recurrence;
+pub mod reminders;
 pub mod search;
 pub mod validation;
+pub mod zone;

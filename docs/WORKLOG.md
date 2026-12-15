@@ -14,6 +14,21 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 6 Reminders (rules, storage, scheduler, notifications, UI)
+
+- Done: wall-clock reminders with a zone abstraction (DST gap and fold handled), daily, weekday and weekly
+  repeats, snooze presets, migration 0004, store, service and `reminders_*` commands; a scheduler thread (30 s
+  safety tick, poked by changes) with `tauri-plugin-notification`; quick-add "remind me ..." in English and
+  Indonesian; the UI: a reminders bar (waiting reminders with Snooze and Done, next-reminder line and list), a
+  reminder field in the todo and note forms, a bell on todo rows. 324 Rust tests and 466 web tests pass.
+- Decided: wall-clock time, not an instant (D-033); a fired reminder waits for the user and missed ones fire once
+  (D-034); 30 s tick and a click only brings the app forward (D-035); how reminders are made and seen (D-036).
+- Changed docs: ARCHITECTURE (data model, reminders engine), IMPLEMENTATION_PLAN (Phase 6 ticked), TESTING (two
+  checklists), KNOWN_ISSUES (KI-039), CHANGELOG, DECISIONS.
+- Not verified here: notifications on a real Mac (permission prompt, sleep and wake, time zone change); the
+  checklists in TESTING.md are for the author.
+- Next: the author runs the Phase 6 checklists; then Phase 5 (Capture, production version).
+
 ## 2026-12-16: Phase 4.5, quick wins (branch `feat/quick-wins-search-errors`)
 
 - Done: the plan was re-planned (order, Phase 4.5, identity track, known issues folded in). Docs in search: migration 0003

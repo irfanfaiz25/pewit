@@ -147,7 +147,8 @@
       "space": "That Space no longer exists.",
       "todo": "That todo no longer exists.",
       "note": "That note no longer exists.",
-      "doc": "That doc no longer exists."
+      "doc": "That doc no longer exists.",
+      "reminder": "That reminder no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -157,7 +158,8 @@
       },
       "title": {
         "empty": "Write something first.",
-        "too_long": "That is too long."
+        "too_long": "That is too long.",
+        "invalid": "That title cannot be changed."
       },
       "notes": {
         "too_long": "The notes are too long."
@@ -169,17 +171,22 @@
         "too_long": "That search is too long."
       },
       "due": {
-        "invalid": "That date or time is not valid."
+        "invalid": "That date or time is not valid.",
+        "empty": "Say when it should remind you."
       },
       "space": {
         "last_one": "You need at least one Space."
       },
       "position": {
         "invalid": "That item cannot be moved there."
+      },
+      "repeat": {
+        "invalid": "Choose at least one day for a weekly repeat."
       }
     },
     "conflict": {
-      "doc": "That doc was changed in another app. Reload it to see the new text."
+      "doc": "That doc was changed in another app. Reload it to see the new text.",
+      "reminder": "That item already has a reminder."
     }
   },
   "notes": {
@@ -321,6 +328,52 @@
       "empty": "This doc is empty.",
       "title": "Reading view",
       "exportPdf": "Export as PDF…"
+    }
+  },
+  "reminders": {
+    "title": "Reminders",
+    "listLabel": "Upcoming reminders",
+    "next": "Next reminder: {{title}}, {{when}}",
+    "nextShort": "{{title}} · {{when}}",
+    "showAll": "Show all reminders",
+    "hideAll": "Hide reminders",
+    "waiting": "Reminder: {{title}}",
+    "waitingMore_one": "and {{count}} more waiting",
+    "waitingMore_other": "and {{count}} more waiting",
+    "done": "Done",
+    "doneLabel": "Mark {{title}} done",
+    "snooze": "Snooze",
+    "snoozeLabel": "Snooze {{title}}",
+    "presets": {
+      "ten_minutes": "10 minutes",
+      "one_hour": "1 hour",
+      "tomorrow": "Tomorrow morning"
+    },
+    "delete": "Delete reminder {{title}}",
+    "deleteTip": "Delete reminder",
+    "deleted": "Deleted reminder “{{title}}”",
+    "undo": "Undo",
+    "untitled": "(untitled)",
+    "empty": "No reminders.",
+    "field": {
+      "add": "Add a reminder",
+      "remove": "Remove reminder",
+      "date": "Reminder date",
+      "time": "Reminder time",
+      "repeat": "Repeat",
+      "days": "Repeat on",
+      "label": "Reminder"
+    },
+    "repeat": {
+      "none": "Does not repeat",
+      "daily": "Every day",
+      "weekdays": "Weekdays",
+      "weekly": "Weekly"
+    },
+    "on": "Reminder {{when}}",
+    "quick": {
+      "preview": "Reminder {{when}}: {{title}}",
+      "needsTime": "Say when, for example: remind me tomorrow 9am"
     }
   }
 }

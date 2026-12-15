@@ -1,13 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { PanelSizeContext, type PanelSize } from '@/features/panel/panelSize';
-import type { DataApi } from '@/lib/ipc/data';
+import type { DataApi, ReminderLine } from '@/lib/ipc/data';
 import { QuickAdd } from './QuickAdd';
 
 function setup(size: PanelSize) {
   const api = {
     todosParse: vi.fn(() => Promise.resolve({ title: '', dueDate: null, dueTime: null })),
+    remindersParse: vi.fn(() => Promise.resolve({ kind: 'not_a_reminder' })),
   } as unknown as DataApi;
   render(
     <PanelSizeContext.Provider value={size}>
@@ -16,6 +18,7 @@ function setup(size: PanelSize) {
         now={{ date: '2026-12-16', time: '08:00' }}
         error={null}
         onSubmit={() => Promise.resolve(true)}
+        onReminder={() => Promise.resolve(true)}
       />
     </PanelSizeContext.Provider>,
   );
@@ -45,5 +48,64 @@ describe('QuickAdd by panel size', () => {
       'Add a todo',
     );
     expect(document.querySelector('kbd')).toBeNull();
+  });
+});
+
+describe('QuickAdd reminders', () => {
+  function setupLine(line: ReminderLine) {
+    void i18n.changeLanguage('en');
+    const api = {
+      todosParse: vi.fn(() => Promise.resolve({ title: '', dueDate: null, dueTime: null })),
+      remindersParse: vi.fn(() => Promise.resolve(line)),
+    } as unknown as DataApi;
+    const onSubmit = vi.fn(() => Promise.resolve(true));
+    const onReminder = vi.fn(() => Promise.resolve(true));
+    render(
+      <QuickAdd
+        api={api}
+        now={{ date: '2026-12-16', time: '08:00' }}
+        error={null}
+        onSubmit={onSubmit}
+        onReminder={onReminder}
+      />,
+    );
+    return { onSubmit, onReminder };
+  }
+
+  const input = () => screen.getByRole('textbox', { name: 'Add a todo' });
+
+  it('previews a reminder line and saves it as a reminder, not a todo', async () => {
+    const { onSubmit, onReminder } = setupLine({
+      kind: 'reminder',
+      title: 'call vendor',
+      date: '2026-12-17',
+      time: '09:00',
+    });
+    await userEvent.type(input(), 'remind me to call vendor tomorrow 9am');
+    expect(await screen.findByText('Reminder Tomorrow 9:00 AM: call vendor')).toBeInTheDocument();
+    await userEvent.type(input(), '{Enter}');
+    await waitFor(() =>
+      expect(onReminder).toHaveBeenCalledWith('remind me to call vendor tomorrow 9am'),
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+    await waitFor(() => expect(input()).toHaveValue(''));
+  });
+
+  it('does not save a reminder line that says no time, and says what is missing', async () => {
+    const { onSubmit, onReminder } = setupLine({ kind: 'needs_time' });
+    await userEvent.type(input(), 'remind me to call vendor{Enter}');
+    expect(
+      await screen.findByText('Say when, for example: remind me tomorrow 9am'),
+    ).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onReminder).not.toHaveBeenCalled();
+    expect(input()).toHaveValue('remind me to call vendor');
+  });
+
+  it('saves an ordinary line as a todo', async () => {
+    const { onSubmit, onReminder } = setupLine({ kind: 'not_a_reminder' });
+    await userEvent.type(input(), 'call vendor{Enter}');
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('call vendor'));
+    expect(onReminder).not.toHaveBeenCalled();
   });
 });

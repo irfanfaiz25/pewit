@@ -3,6 +3,7 @@ import { CaptureCard } from '@/features/capture/CaptureCard';
 import type { CaptureController } from '@/features/capture/useCapture';
 import { DocsSection } from '@/features/docs/DocsSection';
 import { NotesSection } from '@/features/notes/NotesSection';
+import { RemindersBar } from '@/features/reminders/RemindersBar';
 import { SearchView } from '@/features/search/SearchView';
 import { tabId, tabPanelId } from '@/features/spaces/PanelTabs';
 import { TodoSection } from '@/features/todos/TodoSection';
@@ -33,7 +34,7 @@ export function PanelContent({
   reveal,
   footer,
 }: PanelContentProps) {
-  const { workspace, notes, docs, now, tab, searching, setSearching, openHit } = session;
+  const { workspace, notes, docs, reminders, now, tab, searching, setSearching, openHit } = session;
   const showCard = capture.state.status === 'done' || capture.state.status === 'error';
 
   if (showCard) return <CaptureCard capture={capture} />;
@@ -49,6 +50,7 @@ export function PanelContent({
   }
   return (
     <>
+      <RemindersBar reminders={reminders} now={now} />
       <div
         role="tabpanel"
         id={tabPanelId(tab)}
@@ -56,11 +58,17 @@ export function PanelContent({
         className="flex min-h-0 flex-1 flex-col"
       >
         {tab === 'notes' ? (
-          <NotesSection state={notes} reveal={reveal} />
+          <NotesSection state={notes} reminders={reminders} now={now} reveal={reveal} />
         ) : tab === 'docs' ? (
           <DocsSection state={docs} reveal={reveal} />
         ) : (
-          <TodoSection workspace={workspace} api={api} now={now} reveal={reveal} />
+          <TodoSection
+            workspace={workspace}
+            reminders={reminders}
+            api={api}
+            now={now}
+            reveal={reveal}
+          />
         )}
       </div>
       {footer}

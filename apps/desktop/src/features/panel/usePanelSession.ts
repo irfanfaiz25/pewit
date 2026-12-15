@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useDocs, type DocsState } from '@/features/docs/useDocs';
 import { useNotes, type NotesState } from '@/features/notes/useNotes';
+import { useReminders, type RemindersState } from '@/features/reminders/useReminders';
 import type { PanelTab } from '@/features/spaces/PanelTabs';
 import { useSpaceHotkeys } from '@/features/spaces/useSpaceHotkeys';
 import { useLocalNow } from '@/features/todos/useLocalNow';
@@ -20,6 +21,7 @@ export interface PanelSession {
   workspace: Workspace;
   notes: NotesState;
   docs: DocsState;
+  reminders: RemindersState;
   now: LocalNow;
   tab: PanelTab;
   setTab: (tab: PanelTab) => void;
@@ -32,6 +34,7 @@ export interface PanelSession {
 /** The state of one panel window. Each window has its own session, so tabs are not shared. */
 export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
   const workspace = useWorkspace(api);
+  const reminders = useReminders(api);
   const now = useLocalNow();
   const notes = useNotes(api, workspace.activeSpace?.id ?? null);
   const docs = useDocs(api, workspace.activeSpace?.id ?? null);
@@ -52,5 +55,5 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
     [selectSpace, openDoc],
   );
 
-  return { workspace, notes, docs, now, tab, setTab, searching, setSearching, openHit };
+  return { workspace, notes, docs, reminders, now, tab, setTab, searching, setSearching, openHit };
 }

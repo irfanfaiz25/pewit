@@ -108,6 +108,35 @@ Automated: Vitest covers the views, the editor, the reorder helpers and the keyb
 - [ ] A change in one panel shows in the other; the order survives a restart.
 - [ ] Todos cannot be reordered in Today, Upcoming and Done, nor can done todos.
 
+## Reminders scheduler checklist (Phase 6, step 3)
+
+Automated: the wait rules, delivery once, a poke wakes the thread, the thread stops when dropped, the
+notification texts (EN + ID, late, many at once), and the rules of the service underneath (DST, snooze, missed). By hand:
+
+- [ ] Create a reminder two minutes ahead (until the UI exists, use the browser console or a test: `invoke('reminders_create', ...)`). A notification appears at that minute, within a few seconds, and only once.
+- [ ] Quit Pewit, wait past a reminder's time, start Pewit: one notification, titled "Missed reminder".
+- [ ] Sleep the Mac for 10 minutes with a reminder due in 5: on wake the notification arrives within about 30 seconds, as missed.
+- [ ] Change the Mac's time zone in System Settings with a reminder set for 09:00 tomorrow: it still fires at 09:00 of the new zone's clock.
+- [ ] Ten reminders due at once (sleep): three notifications and one "more reminders are waiting" summary.
+- [ ] First notification ever: macOS shows its own permission prompt or the Notifications setting applies; nothing is asked at launch.
+
+## Reminders UI checklist (Phase 6, step 4)
+
+Automated: the bar (waiting, snooze menu, done, summary, next line and list, delete and undo, EN + ID), the field
+(add, repeat, weekly days, weekday names), the todo form with a reminder, the quick-add line (reminder, missing time,
+ordinary todo), the hook (create, update, delete, errors). By hand, in the notch and the sticky panel:
+
+- [ ] Todo -> edit -> "Add a reminder" starts from the due date and time; Save: the todo shows a bell and the time.
+- [ ] Set it two minutes ahead: the notification comes, and the panel shows "Reminder: ..." with Snooze and Done in every tab and Space.
+- [ ] Snooze 10 minutes: the bar goes away and the reminder comes back; Done on a single reminder removes it, on a repeating one it moves to the next day.
+- [ ] Type "remind me to stretch tomorrow 9am" in the todo line: the preview says "Reminder Tomorrow 9:00 AM: stretch"; Enter makes a reminder and no todo. Same with "ingatkan saya untuk ... besok jam 9".
+- [ ] Type "remind me to stretch" and Enter: nothing is saved and the line asks when.
+- [ ] Note -> open -> add a reminder with a weekly repeat on two days; reopen: the days are as chosen; a weekly repeat with no day cannot be saved.
+- [ ] Complete the todo that has a reminder: the reminder disappears; reopen the todo: it is back.
+- [ ] Open the "next reminder" line, delete one, Undo: it comes back.
+- [ ] VoiceOver: the bar is announced when a reminder fires; the snooze menu and the weekday buttons have names.
+- [ ] Narrow sticky panel (320 px): the bar and the form do not overflow.
+
 ## Keyboard and VoiceOver checklist
 
 Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):

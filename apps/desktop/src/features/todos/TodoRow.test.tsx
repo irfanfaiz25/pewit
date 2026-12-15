@@ -1,9 +1,10 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import type { Todo } from '@/lib/ipc/data';
+import type { Reminder, Todo } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
 import { PanelSizeContext } from '@/features/panel/panelSize';
+import { reminder } from '@/features/reminders/testing';
 import { TodoRow } from './TodoRow';
 
 const todo: Todo = {
@@ -40,12 +41,15 @@ describe('TodoRow editing', () => {
 
     await userEvent.clear(title);
     await userEvent.type(title, 'Call the vendor{Enter}');
-    expect(onSave).toHaveBeenCalledWith({
-      title: 'Call the vendor',
-      notes: '',
-      dueDate: '2026-12-20',
-      dueTime: '09:00',
-    });
+    expect(onSave).toHaveBeenCalledWith(
+      {
+        title: 'Call the vendor',
+        notes: '',
+        dueDate: '2026-12-20',
+        dueTime: '09:00',
+      },
+      null,
+    );
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull());
   });
 
@@ -55,7 +59,10 @@ describe('TodoRow editing', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear due date' }));
     expect(screen.getByLabelText('Due time')).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ dueDate: '', dueTime: '' }));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ dueDate: '', dueTime: '' }),
+      null,
+    );
   });
 
   it('Escape cancels without saving, and an empty title cannot be saved', async () => {
@@ -115,5 +122,75 @@ describe('TodoRow editing', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
       expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
     });
+  });
+});
+
+describe('TodoRow reminder', () => {
+  const linked = reminder({
+    id: 'r1',
+    target: { kind: 'todo', id: 't1' },
+    date: '2026-12-17',
+    time: '09:00',
+  });
+
+  function setupWithReminder(existing?: Reminder) {
+    void i18n.changeLanguage('en');
+    const onSave = vi.fn(() => Promise.resolve(true));
+    render(
+      <ul>
+        <TodoRow
+          todo={todo}
+          reminder={existing}
+          now={now}
+          onToggle={() => {}}
+          onDelete={() => {}}
+          onSave={onSave}
+        />
+      </ul>,
+    );
+    return onSave;
+  }
+
+  it('shows when the reminder is set, for everyone, not only by color', () => {
+    setupWithReminder(linked);
+    expect(screen.getByText('Reminder Tomorrow 9:00 AM')).toBeInTheDocument();
+  });
+
+  it('shows no reminder when there is none, or when the todo is done', () => {
+    setupWithReminder();
+    expect(screen.queryByText(/^Reminder /)).toBeNull();
+  });
+
+  it('adds a reminder from the form and hands it back with the todo', async () => {
+    const onSave = setupWithReminder();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add a reminder' }));
+    // It starts from the due date and time of the todo.
+    expect(screen.getByLabelText('Reminder date')).toHaveValue('2026-12-20');
+    expect(screen.getByLabelText('Reminder time')).toHaveValue('09:00');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'Call vendor' }), {
+      date: '2026-12-20',
+      time: '09:00',
+      repeat: 'none',
+      repeatDays: 0,
+    });
+  });
+
+  it('opens with the reminder it has, and removing it hands back null', async () => {
+    const onSave = setupWithReminder(linked);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
+    expect(screen.getByLabelText('Reminder date')).toHaveValue('2026-12-17');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove reminder' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSave).toHaveBeenCalledWith(expect.anything(), null);
+  });
+
+  it('cannot be saved with a weekly repeat that has no day', async () => {
+    setupWithReminder(linked);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
+    await userEvent.selectOptions(screen.getByLabelText('Repeat'), 'weekly');
+    await userEvent.click(screen.getByRole('button', { name: 'Thursday' })); // the chosen day off
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

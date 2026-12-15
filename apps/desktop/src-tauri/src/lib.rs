@@ -7,6 +7,7 @@ mod app_state;
 mod commands;
 mod domain;
 mod native;
+mod scheduler;
 mod services;
 mod store;
 
@@ -57,7 +58,7 @@ fn open_data(
     let connection = store::db::open(data_dir, domain::clock::Clock::now_ms(clock.as_ref()))?;
     let services = std::sync::Arc::new(services::Services::new(
         connection,
-        clock,
+        clock.clone(),
         std::sync::Arc::new(services::UuidV7),
         store::docfiles::DocFiles::new(app_state::docs_root(data_dir)),
     ));
@@ -69,6 +70,12 @@ fn open_data(
         eprintln!("could not create the first Spaces: {error}");
     }
     handle.manage(commands::DataServices(std::sync::Arc::clone(&services)));
+    // Reminders that were due while Pewit was closed fire as soon as it starts (once each, marked late).
+    handle.manage(scheduler::start(
+        std::sync::Arc::clone(&services),
+        clock,
+        std::sync::Arc::new(native::notify::SystemNotifier::new(handle.clone())),
+    ));
     native::docs_watch::start(handle, app_state::docs_root(data_dir));
     Ok(services)
 }
@@ -81,6 +88,7 @@ pub fn run() {
         .plugin(tauri_nspanel::init())
         .plugin(native::shortcut::plugin())
         .plugin(native::login::plugin())
+        .plugin(tauri_plugin_notification::init())
         .manage(native::perf::Latency::default())
         .setup(|app| {
             let handle = app.handle();
@@ -163,6 +171,15 @@ pub fn run() {
             commands::notes_unpromote,
             commands::notes_delete,
             commands::notes_restore,
+            commands::reminders_list,
+            commands::reminders_parse,
+            commands::reminders_quick_add,
+            commands::reminders_create,
+            commands::reminders_update,
+            commands::reminders_snooze,
+            commands::reminders_done,
+            commands::reminders_delete,
+            commands::reminders_restore,
             commands::search,
             native::capture::capture_text,
             native::capture::copy_text,

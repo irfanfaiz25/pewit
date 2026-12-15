@@ -73,8 +73,9 @@ spaces(id TEXT PK, name, color, position, archived_at, created_at, updated_at)
 todos(id PK, space_id FK, title, notes, done_at, due_at, position, created_at, updated_at, deleted_at)
 notes(id PK, space_id FK, body, pinned, created_at, updated_at, deleted_at)
 docs(id PK, space_id FK, title, rel_path UNIQUE, content_hash, created_at, updated_at, deleted_at)
-reminders(id PK, target_type, target_id NULL, title, fire_at, rrule NULL, snoozed_until NULL,
-          last_fired_at NULL, created_at, updated_at, deleted_at)
+reminders(id PK, target_kind NULL, target_id NULL, title, fire_date, fire_time, repeat, repeat_days,
+          snoozed_until NULL, notified_at NULL, done_at NULL, created_at, updated_at, deleted_at)
+          -- wall-clock date + time (like todo due dates); the instant is computed (D-033)
 settings(key PK, value JSON)
 schema_migrations(version PK, applied_at)
 ```
@@ -123,7 +124,12 @@ more than the text in the ranking.
 
 - Keeps only the **next** due reminder in a single timer; recomputed on any reminder change.
 - Listens for wake-from-sleep and clock/timezone changes, then recomputes and fires missed ones.
-- Recurrence uses a minimal RRULE subset (DAILY, WEEKLY with BYDAY) in `domain/`.
+- A reminder stores the wall-clock time the user asked for; `domain/zone.rs` turns it into an instant
+  (a time the clocks skip fires when they jump, one that happens twice fires the first time).
+- Recurrence (`domain/recurrence.rs`): none, daily, weekdays, weekly on chosen days. No RRULE parser.
+- Life: scheduled -> notified (waits for the user) -> done; snooze goes back to scheduled; done on a repeating
+  reminder moves it to its next time after now, so missed occurrences fire once, not once each (D-034).
+- A reminder about a todo, note or doc is hidden while its target is deleted (or the todo is done).
 - Delivery via `tauri-plugin-notification`; click routes to the item.
 
 ## Capture (OCR / QR)

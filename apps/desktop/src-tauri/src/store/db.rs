@@ -42,6 +42,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "docs_search",
         sql: include_str!("migrations/0003_docs_search.sql"),
     },
+    Migration {
+        version: 4,
+        name: "reminders",
+        sql: include_str!("migrations/0004_reminders.sql"),
+    },
 ];
 
 #[derive(Debug)]
@@ -237,7 +242,19 @@ pub fn purge_deleted(conn: &Connection, now_ms: i64) -> rusqlite::Result<usize> 
         "DELETE FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?1",
         [cutoff],
     )?;
-    Ok(todos + notes)
+    let reminders = conn.execute(
+        "DELETE FROM reminders WHERE deleted_at IS NOT NULL AND deleted_at < ?1",
+        [cutoff],
+    )?;
+    // A reminder whose todo or note is gone for good can never be shown again.
+    let orphans = conn.execute(
+        "DELETE FROM reminders WHERE
+            (target_kind = 'todo' AND NOT EXISTS (SELECT 1 FROM todos WHERE id = target_id))
+         OR (target_kind = 'note' AND NOT EXISTS (SELECT 1 FROM notes WHERE id = target_id))
+         OR (target_kind = 'doc'  AND NOT EXISTS (SELECT 1 FROM docs  WHERE id = target_id))",
+        [],
+    )?;
+    Ok(todos + notes + reminders + orphans)
 }
 
 /// The newest applied schema version (0 for a database without migrations).
@@ -285,7 +302,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 3);
+        assert_eq!(schema_version(&conn).unwrap(), 4);
         for table in [
             "spaces",
             "todos",
@@ -296,6 +313,7 @@ mod tests {
             "docs",
             "doc_folders",
             "docs_fts",
+            "reminders",
         ] {
             assert_eq!(count(&conn, table), 0, "{table} should exist and be empty");
         }
@@ -321,7 +339,7 @@ mod tests {
         let dir = temp_dir("reopen");
         drop(open(&dir, 1000).unwrap());
         let conn = open(&dir, 2000).unwrap();
-        assert_eq!(count(&conn, "schema_migrations"), 3);
+        assert_eq!(count(&conn, "schema_migrations"), 4);
         assert!(!dir.join(BACKUP_DIR).exists());
         fs::remove_dir_all(dir).unwrap();
     }
@@ -351,12 +369,10 @@ mod tests {
             [],
         )
         .unwrap();
+        let supported = MIGRATIONS.last().map_or(0, |migration| migration.version);
         assert!(matches!(
             migrate(&conn, MIGRATIONS, 0, None),
-            Err(DbError::FromTheFuture {
-                found: 99,
-                supported: 3
-            })
+            Err(DbError::FromTheFuture { found: 99, supported: s }) if s == supported
         ));
     }
 

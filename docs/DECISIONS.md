@@ -306,6 +306,53 @@ change it often.
   is named by its first line; an empty note is "Untitled note". The text is otherwise untouched.
 - Undo (a few seconds, with "Open") restores the note and sends the doc to the trash as one step.
 
+## D-033: Reminders keep wall-clock time, not an instant (2026-12-16, accepted)
+
+- A reminder stores `fire_date` + `fire_time` as local text, like todo due dates, plus a repeat. The instant is
+  worked out when needed (`domain/zone.rs`), so "every day at 9:00" stays 9:00 across daylight saving time and
+  when the Mac changes time zone; the scheduler only has to recompute on a zone change.
+- A time the clocks skip fires at the jump; a time that happens twice fires the first time. Never skipped, never twice.
+- Alternative rejected: storing a UTC instant plus an RRULE (what ARCHITECTURE first said): it drifts by an hour
+  across DST and needs a full recurrence library and a time zone database for a few simple repeats.
+- Repeats: none, daily, weekdays, weekly on chosen days. Monthly or custom intervals are later, if asked.
+
+## D-034: A fired reminder waits for the user; missed ones fire once (2026-12-16, accepted)
+
+- Firing marks the reminder _notified_; it stays in the list (attention banner) until the user marks it done or
+  snoozes it (10 minutes, 1 hour, tomorrow 09:00). Done on a repeating reminder moves it to its next time after
+  now, so a Mac that slept for days gets one notification, not one per missed day.
+- A reminder that fires more than 2 minutes after its time is marked late (for the wording of the notification).
+- One open reminder per todo, note or doc; a reminder about a todo is hidden while the todo is done or deleted
+  and comes back with it (no data is lost).
+
+## D-035: The scheduler looks every 30 seconds, and a notification click only brings Pewit forward (2026-12-16, accepted)
+
+- One thread (`scheduler/`) asks the database what is due: after a change in the app (poke), at the next due
+  time, and at least every 30 s while a reminder is waiting (5 min when idle). A timer that runs while the Mac
+  sleeps stops with it, and the clock or zone can change, so a long timer is never trusted; a reminder is at
+  most about 30 s late after a wake or a zone change, exact otherwise. No system wake or zone observers (they
+  would need `unsafe` AppKit code for a gain of seconds).
+- Delivery is `tauri-plugin-notification` (approved). On macOS it has no click callback and no permission
+  call (`permission_state` is always granted): the system asks the first time a notification is shown, which
+  is the first reminder, never at launch. A click only activates Pewit; the reminder waits in the panel (state
+  `notified`) until it is done or snoozed. Routing a click to the item needs a notification delegate (KI-039).
+- More than three reminders at once (a Mac asleep for days) become three notifications and one summary.
+- Reminders that were due while Pewit was closed fire at startup, once each, marked late.
+
+## D-036: How reminders are made and seen (2026-12-16, accepted)
+
+- A todo or a note has at most one reminder, edited in the same form as the item (a bell, a date, a time and a
+  repeat); a new one starts from the due date and time of the todo, else the next full hour. Standalone reminders are
+  made from the todo line with "remind me ..." / "ingatkan ..." (a day alone is 09:00, a time alone is today or
+  tomorrow, no time at all is refused with a hint and nothing is saved); they are listed and deleted (with undo)
+  from the list that the "next reminder" line opens.
+- The reminders bar sits above the tabs in both panels, in every Space: a fired reminder is Snooze and Done, never
+  hidden by switching tabs or Spaces. More than two waiting are summarised.
+- The line is read again when Enter is pressed (not trusted from the preview), so a fast typist never gets a todo
+  called "remind me ...".
+- Not in this step: editing a standalone reminder (delete and add again), a reminder on a doc, a Space for a
+  standalone reminder, reminders in search.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

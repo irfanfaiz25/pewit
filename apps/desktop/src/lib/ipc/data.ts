@@ -15,6 +15,15 @@ import type { ParsedTodo } from './generated/ParsedTodo';
 import type { SearchHit } from './generated/SearchHit';
 import type { Space } from './generated/Space';
 import type { SpacePatch } from './generated/SpacePatch';
+import type { NewReminder } from './generated/NewReminder';
+import type { Reminder } from './generated/Reminder';
+import type { ReminderLine } from './generated/ReminderLine';
+import type { ReminderPatch } from './generated/ReminderPatch';
+import type { ReminderState } from './generated/ReminderState';
+import type { ReminderTarget } from './generated/ReminderTarget';
+import type { RepeatKind } from './generated/RepeatKind';
+import type { SnoozePreset } from './generated/SnoozePreset';
+import type { TargetKind } from './generated/TargetKind';
 import type { Todo } from './generated/Todo';
 import type { TodoCounts } from './generated/TodoCounts';
 import type { TodoPatch } from './generated/TodoPatch';
@@ -29,12 +38,21 @@ export type {
   NewDoc,
   PromotedNote,
   NewNote,
+  NewReminder,
   NewSpace,
   NewTodo,
   Note,
   NotePatch,
   ParsedTodo,
+  Reminder,
+  ReminderLine,
+  ReminderPatch,
+  ReminderState,
+  ReminderTarget,
+  RepeatKind,
   SearchHit,
+  SnoozePreset,
+  TargetKind,
   Space,
   SpaceColor,
   SpacePatch,
@@ -95,6 +113,19 @@ export interface DataApi {
   docsDelete(id: string): Promise<Doc>;
   docsRestore(id: string): Promise<Doc>;
 
+  /** Open reminders, soonest first; only those about one todo, note or doc when `target` is given. */
+  remindersList(target?: ReminderTarget): Promise<Reminder[]>;
+  /** Reads a quick-add line as "remind me ..."; saves nothing. */
+  remindersParse(text: string): Promise<ReminderLine>;
+  remindersQuickAdd(text: string): Promise<Reminder>;
+  remindersCreate(reminder: NewReminder): Promise<Reminder>;
+  remindersUpdate(id: string, patch: ReminderPatch): Promise<Reminder>;
+  remindersSnooze(id: string, preset: SnoozePreset): Promise<Reminder>;
+  /** A repeating reminder moves to its next time and is returned; a single one finishes (`null`). */
+  remindersDone(id: string): Promise<Reminder | null>;
+  remindersDelete(id: string): Promise<Reminder>;
+  remindersRestore(id: string): Promise<Reminder>;
+
   search(query: string, spaceId?: string): Promise<SearchHit[]>;
 
   /** Called after any change, in every window. Returns an unsubscribe function. */
@@ -137,6 +168,16 @@ export const tauriDataApi: DataApi = {
   docsRename: (id, title) => invoke('docs_rename', { id, title }),
   docsDelete: (id) => invoke('docs_delete', { id }),
   docsRestore: (id) => invoke('docs_restore', { id }),
+
+  remindersList: (target) => invoke('reminders_list', { target: target ?? null }),
+  remindersParse: (text) => invoke('reminders_parse', { text }),
+  remindersQuickAdd: (text) => invoke('reminders_quick_add', { text }),
+  remindersCreate: (reminder) => invoke('reminders_create', { new: reminder }),
+  remindersUpdate: (id, patch) => invoke('reminders_update', { id, patch }),
+  remindersSnooze: (id, preset) => invoke('reminders_snooze', { id, preset }),
+  remindersDone: (id) => invoke('reminders_done', { id }),
+  remindersDelete: (id) => invoke('reminders_delete', { id }),
+  remindersRestore: (id) => invoke('reminders_restore', { id }),
 
   search: (query, spaceId) => invoke('search', { query, spaceId: spaceId ?? null }),
 

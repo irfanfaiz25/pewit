@@ -1,0 +1,191 @@
+//! Tells the user that reminders fired: a macOS notification, and an event so open panels can show
+//! them. Nothing is asked of the user at launch: the system shows its own permission prompt (or
+//! the Notifications settings apply) the first time a notification is sent, which is the first
+//! reminder (AGENTS rule 3).
+//!
+//! The notification plugin has no click callback on macOS (D-035): a click only brings Pewit to the
+//! front. The reminder itself waits in the panel until it is done or snoozed.
+
+use tauri::{AppHandle, Emitter};
+use tauri_plugin_notification::NotificationExt;
+
+use crate::commands::changed;
+use crate::domain::error::Entity;
+use crate::domain::model::FiredReminder;
+use crate::scheduler::Notifier;
+
+/// Sent to every window when reminders fire (the payload is a list of `FiredReminder`).
+const REMINDERS_FIRED: &str = "reminders:fired";
+/// More than this at once (the Mac was asleep for days) become one summary notification.
+const MAX_SEPARATE: usize = 3;
+
+/// One notification: a title and a body.
+#[derive(Debug, PartialEq, Eq)]
+struct Message {
+    title: &'static str,
+    body: String,
+}
+
+struct Words {
+    reminder: &'static str,
+    missed: &'static str,
+    untitled: &'static str,
+    many_title: &'static str,
+}
+
+fn words(language: &str) -> Words {
+    if language.starts_with("id") {
+        Words {
+            reminder: "Pengingat",
+            missed: "Pengingat terlewat",
+            untitled: "(tanpa judul)",
+            many_title: "Beberapa pengingat",
+        }
+    } else {
+        Words {
+            reminder: "Reminder",
+            missed: "Missed reminder",
+            untitled: "(untitled)",
+            many_title: "Several reminders",
+        }
+    }
+}
+
+fn many_body(language: &str, count: usize) -> String {
+    if language.starts_with("id") {
+        format!("{count} pengingat lagi menunggu di Pewit")
+    } else {
+        format!("{count} more reminders are waiting in Pewit")
+    }
+}
+
+/// The notifications for what fired: one each for the first few, then a single summary.
+fn messages(language: &str, fired: &[FiredReminder]) -> Vec<Message> {
+    let words = words(language);
+    let mut messages: Vec<Message> = fired
+        .iter()
+        .take(MAX_SEPARATE)
+        .map(|item| Message {
+            title: if item.late {
+                words.missed
+            } else {
+                words.reminder
+            },
+            body: if item.reminder.title.is_empty() {
+                words.untitled.to_owned()
+            } else {
+                item.reminder.title.clone()
+            },
+        })
+        .collect();
+    if fired.len() > MAX_SEPARATE {
+        messages.push(Message {
+            title: words.many_title,
+            body: many_body(language, fired.len() - MAX_SEPARATE),
+        });
+    }
+    messages
+}
+
+pub struct SystemNotifier {
+    app: AppHandle,
+}
+
+impl SystemNotifier {
+    pub fn new(app: AppHandle) -> Self {
+        Self { app }
+    }
+}
+
+impl Notifier for SystemNotifier {
+    fn deliver(&self, fired: &[FiredReminder]) {
+        // Windows first, so the panel shows what fired even if the notification is blocked.
+        changed(
+            &self.app,
+            Entity::Reminder,
+            fired.iter().map(|item| item.reminder.id.clone()).collect(),
+        );
+        let _ = self.app.emit(REMINDERS_FIRED, fired);
+        let language = super::locale::preferred_language();
+        for message in messages(&language, fired) {
+            let shown = self
+                .app
+                .notification()
+                .builder()
+                .title(message.title)
+                .body(message.body)
+                .show();
+            if let Err(error) = shown {
+                eprintln!("could not show a reminder notification: {error}");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::model::{Reminder, ReminderState, RepeatKind};
+
+    fn fired(title: &str, late: bool) -> FiredReminder {
+        FiredReminder {
+            late,
+            reminder: Reminder {
+                id: title.into(),
+                target: None,
+                title: title.into(),
+                space_id: None,
+                date: "2026-12-16".into(),
+                time: "09:00".into(),
+                repeat: RepeatKind::None,
+                repeat_days: 0,
+                due_at: 0,
+                state: ReminderState::Notified,
+                created_at: 0,
+                updated_at: 0,
+            },
+        }
+    }
+
+    #[test]
+    fn one_reminder_is_one_notification_in_the_language_of_the_user() {
+        let english = messages("en-US", &[fired("call vendor", false)]);
+        assert_eq!(
+            english,
+            [Message {
+                title: "Reminder",
+                body: "call vendor".into()
+            }]
+        );
+        let indonesian = messages("id-ID", &[fired("telepon vendor", false)]);
+        assert_eq!(indonesian[0].title, "Pengingat");
+    }
+
+    #[test]
+    fn a_late_reminder_says_it_was_missed_and_an_empty_title_is_covered() {
+        let items = [fired("", true)];
+        let english = messages("en", &items);
+        assert_eq!(english[0].title, "Missed reminder");
+        assert_eq!(english[0].body, "(untitled)");
+        assert_eq!(messages("id", &items)[0].title, "Pengingat terlewat");
+    }
+
+    #[test]
+    fn many_at_once_become_a_few_and_a_summary() {
+        let many: Vec<FiredReminder> = (0..10).map(|n| fired(&format!("r{n}"), true)).collect();
+        let shown = messages("en", &many);
+        assert_eq!(shown.len(), MAX_SEPARATE + 1);
+        assert_eq!(shown[0].body, "r0");
+        assert_eq!(shown[MAX_SEPARATE].title, "Several reminders");
+        assert_eq!(
+            shown[MAX_SEPARATE].body,
+            "7 more reminders are waiting in Pewit"
+        );
+        assert_eq!(
+            messages("en", &many[..MAX_SEPARATE]).len(),
+            MAX_SEPARATE,
+            "no summary for three"
+        );
+        assert!(messages("en", &[]).is_empty());
+    }
+}

@@ -5,6 +5,7 @@ pub mod docfiles;
 pub mod docs;
 pub mod notes;
 pub mod prefs;
+pub mod reminders;
 pub mod search;
 pub mod settings;
 pub mod spaces;
