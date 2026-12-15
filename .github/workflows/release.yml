@@ -4,8 +4,10 @@
 # matches the app version, builds the DMG, writes its SHA-256, takes the notes from CHANGELOG.md and
 # creates a DRAFT release (a pre-release when the tag has a `-`). A person reads it and publishes it.
 #
-# Signing and notarization are switched on by the Apple secrets below. Until the secrets exist the
-# DMG is unsigned (macOS asks to confirm on first open).
+# Signing and notarization are switched on by the six Apple secrets below (docs/RELEASING.md, D-056):
+# all six set means a signed, notarized build that is checked before it is released; none set means
+# an unsigned build, allowed only for a beta (a tag with a `-`). A stable tag without signing, or
+# a half set of secrets, stops the workflow before anything is built.
 name: Release
 
 on:
@@ -63,6 +65,33 @@ jobs:
             [ "$found" = "$version" ] || { echo "::error::tag $TAG but the app version is $app / $tauri / $cargo"; exit 1; }
           done
 
+      - name: Signing preflight
+        run: |
+          names=(APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID)
+          set_count=0
+          missing=()
+          for name in "${names[@]}"; do
+            if [ -n "${!name:-}" ]; then set_count=$((set_count + 1)); else missing+=("$name"); fi
+          done
+          if [ "$set_count" -eq 6 ]; then
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+            echo "Apple signing is set up: the build is signed, notarized and checked."
+          elif [ "$set_count" -eq 0 ]; then
+            case "$TAG" in
+              *-*)
+                echo "SIGNED=false" >> "$GITHUB_ENV"
+                echo "::warning::No Apple secrets: this beta is built unsigned."
+                ;;
+              *)
+                echo "::error::$TAG is a stable release and must be signed and notarized (D-056). Set the six Apple secrets (docs/RELEASING.md), or tag it as a beta."
+                exit 1
+                ;;
+            esac
+          else
+            echo "::error::Apple signing is half set up; missing: ${missing[*]}. Set all six or none."
+            exit 1
+          fi
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
@@ -87,13 +116,16 @@ jobs:
 
       - name: Build the DMG (signed and notarized when the Apple secrets exist)
         run: |
-          if [ -n "$APPLE_CERTIFICATE" ]; then
-            echo "Signing and notarizing."
-          else
-            echo "::warning::No Apple secrets: the DMG is unsigned."
+          if [ "$SIGNED" != "true" ]; then
             unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_SIGNING_IDENTITY APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
           fi
           pnpm --filter desktop tauri build --bundles dmg
+
+      # A signed release is only a release when it passes the same checks a person would make:
+      # Developer ID, hardened runtime, accepted by Gatekeeper as notarized, ticket stapled.
+      - name: Check the signature
+        if: env.SIGNED == 'true'
+        run: bash scripts/check-signing.sh apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
 
       - name: Checksum
         run: |
@@ -110,6 +142,16 @@ jobs:
             [ -s notes.md ] && break
           done
           [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
+          {
+            echo
+            if [ "$SIGNED" = "true" ]; then
+              echo "Signed with an Apple Developer ID and notarized by Apple."
+            else
+              echo "This build is not signed with an Apple Developer ID. Install it with the command in the README (no warning), or on first open right click Pewit and choose Open."
+            fi
+            echo
+            echo "SHA-256 is in the \`.sha256\` file next to the DMG."
+          } >> notes.md
           cat notes.md
 
       - name: Draft release

@@ -232,7 +232,7 @@ Not code-heavy, but it blocks the first signed release: renaming after it would 
 
 - [ ] Author dogfoods daily for 2 weeks; log issues as GitHub issues.
 - [ ] Choose final name, icon and license (`DECISIONS.md`).
-- [ ] Apple Developer account; Developer ID signing + notarization in CI.
+- [ ] Apple Developer account (bought about the second week of the beta, D-056); then set the six secrets: signing and notarization in CI are ready (`release.yml` preflight, `scripts/check-signing.sh`) and a stable tag is refused without them.
 - [ ] DMG on GitHub Releases from a tag: done (`release.yml`, unsigned until the Apple account exists). Signed updater feed: later (D-050).
 - [ ] README, CHANGELOG, privacy statement, landing page (optional).
 - [ ] Tag `v1.0.0` (versioning and release steps: `docs/RELEASING.md`, D-049).

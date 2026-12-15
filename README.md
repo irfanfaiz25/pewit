@@ -29,7 +29,7 @@ Pewit works on your Mac only. It makes **no network calls**, has **no accounts, 
 no telemetry**, and a crash report stays in a folder on your Mac. Your data is a SQLite file and
 plain `.md` files you can open with any app. Screen Recording permission is asked only when you
 first read text from the screen, and the picture is deleted right after it is read.
-Details: [docs/SECURITY.md](docs/SECURITY.md).
+Details, and how to check it yourself: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Install
 
@@ -80,7 +80,7 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): `pnpm install`, then `pnpm dev`.
   [engineering standards](docs/ENGINEERING.md), [agent and contributor guide](AGENTS.md)
 - [Implementation plan](docs/IMPLEMENTATION_PLAN.md), [worklog](docs/WORKLOG.md),
   [decisions](docs/DECISIONS.md), [known issues](docs/KNOWN_ISSUES.md), [changelog](CHANGELOG.md)
-- [Security and privacy](docs/SECURITY.md)
+- [Privacy](docs/PRIVACY.md) and [security](docs/SECURITY.md)
 
 ## License
 

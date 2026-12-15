@@ -2,6 +2,8 @@
 
 ## Promises to users
 
+The long form, with where each thing is stored and how to check it, is [PRIVACY.md](PRIVACY.md).
+
 1. Your data stays on your Mac. The MVP makes no network requests (except the signed
    update check after release, which sends no personal data).
 2. No telemetry, analytics or crash upload. If Pewit crashes it writes a report to a folder on your Mac (shown in About); it is never sent, and you decide whether to share it.

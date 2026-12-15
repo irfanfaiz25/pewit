@@ -60,12 +60,47 @@ Both need the repository, and so the releases, to be public.
 
 ## Signing
 
-Until there is an Apple Developer account the DMG is **unsigned**: on first open macOS shows a warning, and the person
-confirms with right click, Open (or System Settings, Privacy and Security, Open Anyway). The
-Screen Recording permission is tied to the code signature (KI-026), so with unsigned builds it may
-be asked again after an update. The workflow signs and notarizes by itself once these repository
-secrets exist: `APPLE_CERTIFICATE` (the Developer ID certificate, base64), `APPLE_CERTIFICATE_PASSWORD`,
-`APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD` (an app-specific password) and `APPLE_TEAM_ID`.
+**Until the Apple account exists** (the betas, D-050) the DMG is unsigned: on first open macOS shows a warning for a
+file downloaded in a browser, and the person confirms with right click, Open (or System Settings, Privacy and
+Security, Open Anyway). The install command and Homebrew do not show it. The Screen Recording permission is tied to
+the code signature (KI-026), so with unsigned builds it may be asked again after an update.
+
+**`1.0.0` is signed and notarized** (D-056). The `Release` workflow enforces it:
+
+| Secrets       | Tag with a `-` (beta) | Tag without (stable) |
+| ------------- | --------------------- | -------------------- |
+| none          | builds unsigned       | **refused**          |
+| all six       | signed and notarized  | signed and notarized |
+| some, not all | **refused**           | **refused**          |
+
+A signed build is checked by `scripts/check-signing.sh` (Developer ID, hardened runtime, Gatekeeper accepts it as
+notarized, ticket stapled) before the release is made, and the release notes say whether it is signed. Run the
+same script on a downloaded DMG: `scripts/check-signing.sh Pewit_X.Y.Z_aarch64.dmg`.
+
+### Setting it up (the author, once)
+
+1. **Enroll** in the Apple Developer Program as an individual (US$99 a year) at developer.apple.com/programs. The
+   approval can take a few days, so do it about the second week of the beta.
+2. **Certificate:** in Xcode, Settings, Accounts, Manage Certificates, add **Developer ID Application**
+   (or create it at developer.apple.com, Certificates). In Keychain Access export it with its private key as a
+   `.p12` file with a password.
+3. **App-specific password** for notarization: appleid.apple.com, Sign-In and Security, App-Specific Passwords.
+4. **Team ID:** developer.apple.com, Membership details.
+5. **Repository secrets** (Settings, Secrets and variables, Actions), exactly these six names:
+
+   | Secret                       | Value                                                                                       |
+   | ---------------------------- | ------------------------------------------------------------------------------------------- |
+   | `APPLE_CERTIFICATE`          | the `.p12` file as base64: `base64 -i cert.p12 \| pbcopy`                                   |
+   | `APPLE_CERTIFICATE_PASSWORD` | the password of the `.p12`                                                                  |
+   | `APPLE_SIGNING_IDENTITY`     | `Developer ID Application: Your Name (TEAMID)` (`security find-identity -v -p codesigning`) |
+   | `APPLE_ID`                   | the Apple ID email                                                                          |
+   | `APPLE_PASSWORD`             | the app-specific password                                                                   |
+   | `APPLE_TEAM_ID`              | the Team ID                                                                                 |
+
+6. **Try it on a beta:** push a tag such as `v1.0.0-beta.N`; the log must say "Apple signing is set up", the check
+   step must pass, and the DMG must open on a clean Mac with no warning. Delete the `.p12` file from the Mac
+   afterwards (keep it in a password manager).
+
 The updater needs its own key pair (Tauri's, not Apple's) and is added with the first signed release.
 
 ## Two tracks
