@@ -11,6 +11,8 @@ export interface DocsState {
   lastDeleted: Doc | null;
   /** Makes a doc with this title; resolves true when it was created. */
   create: (title: string) => Promise<boolean>;
+  /** Opens the editor window of a doc. */
+  open: (doc: Doc) => void;
   remove: (doc: Doc) => void;
   undoDelete: () => void;
   dismissError: () => void;
@@ -63,6 +65,13 @@ export function useDocs(api: DataApi, spaceId: string | null): DocsState {
     [api, spaceId],
   );
 
+  const open = useCallback(
+    (doc: Doc) => {
+      api.docsOpen(doc.id).catch((failure: unknown) => setError(toUiError(failure)));
+    },
+    [api],
+  );
+
   const remove = useCallback(
     (doc: Doc) => {
       setDocs((current) => current.filter((item) => item.id !== doc.id));
@@ -92,6 +101,7 @@ export function useDocs(api: DataApi, spaceId: string | null): DocsState {
     error,
     lastDeleted: undo.offered,
     create,
+    open,
     remove,
     undoDelete,
     dismissError,

@@ -1,6 +1,7 @@
 //! Everything that talks to macOS directly. This is the only place `unsafe` may appear.
 
 pub mod capture;
+pub mod editor;
 pub mod locale;
 pub mod login;
 pub mod notch;

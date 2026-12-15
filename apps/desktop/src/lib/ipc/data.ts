@@ -79,6 +79,8 @@ export interface DataApi {
   notesRestore(id: string): Promise<Note>;
 
   docsList(spaceId?: string): Promise<Doc[]>;
+  /** Opens the editor window of a doc (or brings it to the front). */
+  docsOpen(id: string): Promise<void>;
   docsCreate(doc: NewDoc): Promise<Doc>;
   docsRead(id: string): Promise<DocContent>;
   /** `expectedHash` is the hash from the last read or save; a different file makes it fail. */
@@ -120,6 +122,7 @@ export const tauriDataApi: DataApi = {
   notesRestore: (id) => invoke('notes_restore', { id }),
 
   docsList: (spaceId) => invoke('docs_list', { spaceId: spaceId ?? null }),
+  docsOpen: (id) => invoke('editor_open', { id }),
   docsCreate: (doc) => invoke('docs_create', { new: doc }),
   docsRead: (id) => invoke('docs_read', { id }),
   docsSave: (id, content, expectedHash) => invoke('docs_save', { id, content, expectedHash }),

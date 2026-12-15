@@ -260,6 +260,28 @@
     "deleteTip": "Hapus",
     "deleted": "“{{title}}” dihapus",
     "undo": "Urungkan",
-    "path": "Berkas: {{path}}"
+    "path": "Berkas: {{path}}",
+    "open": "Buka {{title}}",
+    "openTip": "Buka di editor"
+  },
+  "editor": {
+    "title": "Judul",
+    "text": "Teks dokumen",
+    "opening": "Membuka…",
+    "status": {
+      "saved": "Tersimpan",
+      "dirty": "Perubahan belum tersimpan",
+      "saving": "Menyimpan…",
+      "conflict": "Belum tersimpan: diubah di tempat lain",
+      "missing": "Belum tersimpan: berkas hilang",
+      "error": "Belum tersimpan"
+    },
+    "conflict": {
+      "message": "Dokumen ini diubah di aplikasi lain. Pilih teks mana yang dipakai.",
+      "reload": "Pakai versi mereka",
+      "keepMine": "Pakai punya saya"
+    },
+    "missing": "Berkas ini dihapus atau dipindah. Teksmu masih di sini; salin sebelum menutup.",
+    "discard": "Tutup tanpa menyimpan"
   }
 }

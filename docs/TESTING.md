@@ -132,6 +132,19 @@ trash and purge). By hand, with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` (docs g
 - [ ] A database from before this version opens, is backed up first, and keeps its Spaces and todos.
 - [ ] In a release build the first doc asks for access to the Documents folder.
 
+## Docs editor checklist (Phase 4, step 2)
+
+Automated: autosave and conflict logic (fake timers), the live styling, the editor view. By hand:
+
+- [ ] Click a doc in the Docs tab: an editor window opens; clicking it again brings the same window to the front.
+- [ ] Type: headings, bold, italic, code, quotes and links are styled; the status says "Unsaved changes", then "Saved" about half a second after you stop.
+- [ ] Open the `.md` in another editor and check the text there. Close the window right after typing: the last words are in the file.
+- [ ] Change the file in another editor while the window is open, then type: the banner asks "Load their version" or "Keep mine"; each does what it says and nothing is lost silently.
+- [ ] Delete the file in Finder, then type: "file is gone" with "Close without saving"; the text can be copied.
+- [ ] Rename the doc from the title: the window title and the file name follow.
+- [ ] Paper and Ink look right; selecting and dragging text inside the editor works.
+- [ ] Cmd+Z and Cmd+Shift+Z undo and redo; VoiceOver reads the text area as "Document text".
+
 ## Data core and todos checklist
 
 Automated: `cargo test` covers the domain (dates EN and ID, ordering, validation), every repository

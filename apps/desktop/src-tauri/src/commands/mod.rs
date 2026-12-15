@@ -24,7 +24,7 @@ pub struct DataServices(pub Arc<Services>);
 const ITEMS_CHANGED: &str = "items:changed";
 
 /// Runs `work` on a worker thread (SQLite must not block the main thread).
-async fn run<T, F>(app: &AppHandle, work: F) -> Result<T, AppError>
+pub(crate) async fn run<T, F>(app: &AppHandle, work: F) -> Result<T, AppError>
 where
     T: Send + 'static,
     F: FnOnce(&Services) -> Result<T, AppError> + Send + 'static,

@@ -124,6 +124,7 @@ pub fn run() {
             native::login::login_set,
             native::panel_mode::panel_mode_get,
             native::panel_mode::panel_mode_set,
+            native::editor::editor_open,
             commands::docs_list,
             commands::docs_create,
             commands::docs_read,

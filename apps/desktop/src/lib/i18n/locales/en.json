@@ -260,6 +260,28 @@
     "deleteTip": "Delete",
     "deleted": "Deleted “{{title}}”",
     "undo": "Undo",
-    "path": "File: {{path}}"
+    "path": "File: {{path}}",
+    "open": "Open {{title}}",
+    "openTip": "Open in the editor"
+  },
+  "editor": {
+    "title": "Title",
+    "text": "Document text",
+    "opening": "Opening…",
+    "status": {
+      "saved": "Saved",
+      "dirty": "Unsaved changes",
+      "saving": "Saving…",
+      "conflict": "Not saved: changed elsewhere",
+      "missing": "Not saved: file is gone",
+      "error": "Not saved"
+    },
+    "conflict": {
+      "message": "This doc was changed in another app. Choose which text to keep.",
+      "reload": "Load their version",
+      "keepMine": "Keep mine"
+    },
+    "missing": "This file was deleted or moved. Your text is still here; copy it before closing.",
+    "discard": "Close without saving"
   }
 }

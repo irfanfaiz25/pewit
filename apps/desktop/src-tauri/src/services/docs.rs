@@ -94,6 +94,11 @@ impl Services {
         })
     }
 
+    /// The index entry of one doc (no file access).
+    pub fn docs_get(&self, id: &str) -> Result<Doc, AppError> {
+        self.read(|conn, _| existing(conn, id).map(doc_of))
+    }
+
     /// Creates the file and its index row. Without `content` the doc starts with its title as a
     /// heading.
     pub fn docs_create(&self, new: NewDoc) -> Result<Doc, AppError> {
@@ -403,6 +408,19 @@ mod tests {
         );
         assert!(services.docs_list(None).unwrap().is_empty());
         assert!(!temp.files.root().exists());
+    }
+
+    #[test]
+    fn one_doc_can_be_looked_up_without_reading_its_file() {
+        let (services, _, temp) = docs_fixture();
+        let work = space(&services, "Work");
+        let doc = services.docs_create(new(&work, "Plan")).unwrap();
+        std::fs::remove_file(temp.files.root().join("Work/plan.md")).unwrap();
+        assert_eq!(services.docs_get(&doc.id).unwrap().title, "Plan");
+        assert_eq!(
+            services.docs_get("ghost"),
+            Err(AppError::not_found(Entity::Doc))
+        );
     }
 
     #[test]

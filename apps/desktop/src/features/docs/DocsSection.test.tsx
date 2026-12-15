@@ -23,6 +23,7 @@ function setup(overrides: Partial<DocsState> = {}) {
     error: null,
     lastDeleted: null,
     create: vi.fn(() => Promise.resolve(true)),
+    open: vi.fn(),
     remove: vi.fn(),
     undoDelete: vi.fn(),
     dismissError: vi.fn(),
@@ -69,6 +70,12 @@ describe('DocsSection', () => {
     const state = setup();
     await userEvent.type(screen.getByRole('textbox', { name: 'New doc' }), '   {Enter}');
     expect(state.create).not.toHaveBeenCalled();
+  });
+
+  it('opens a doc in the editor from its title', async () => {
+    const state = setup({ docs: [doc('plan', 'Plan')] });
+    await userEvent.click(screen.getByRole('button', { name: 'Open Plan' }));
+    expect(state.open).toHaveBeenCalledWith(expect.objectContaining({ id: 'plan' }));
   });
 
   it('deletes a doc and offers undo', async () => {

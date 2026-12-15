@@ -46,12 +46,18 @@ export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
               {reveal(
                 2 + Math.min(index, 4),
                 <li className="group bg-card border-line flex items-center gap-2 rounded-lg border px-3 py-2.5">
-                  <span className="min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onClick={() => state.open(doc)}
+                    aria-label={t('docs.open', { title: doc.title })}
+                    title={t('docs.openTip')}
+                    className="min-w-0 flex-1 text-left"
+                  >
                     <span className="block truncate text-[14px] font-semibold">{doc.title}</span>
                     <span className="text-ink-2 block truncate font-mono text-[11px]">
                       {t('docs.path', { path: doc.path })}
                     </span>
-                  </span>
+                  </button>
                   <IconButton
                     icon="close"
                     size="sm"

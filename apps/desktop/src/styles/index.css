@@ -72,6 +72,12 @@ html[data-window='sticky'] body {
   animation: row-landed 220ms var(--ease-out);
 }
 
+/* The editor is a normal window: opaque, and its text can be selected. */
+html[data-window='editor'],
+html[data-window='editor'] body {
+  overflow: hidden;
+}
+
 /* Small, cheap motion helpers (transform, opacity and a 1px gradient only). */
 .strike {
   background-image: linear-gradient(currentColor, currentColor);

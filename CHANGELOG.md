@@ -8,6 +8,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Docs editor: open a doc from the Docs tab in its own window, with markdown shown as you write (headings,
+  bold, italic, code, quotes, links), autosave half a second after you stop typing, and a prompt when the
+  file was changed by another app ("Load their version" or "Keep mine").
 - Docs tab in both panels: create a markdown doc with a name, see the docs of the Space with their file
   path, delete with undo. Docs are plain `.md` files in `~/Documents/Pewit/<Space>/`; writes are atomic
   and an existing file is never overwritten. The editor comes next.

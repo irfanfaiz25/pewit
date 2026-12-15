@@ -87,7 +87,7 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 ## Phase 4: Docs (4-5 days) (can run parallel to Phase 5)
 
 - [x] Docs folder setup + per-Space sub-folders; atomic writes (step 1: storage, commands, Docs tab with list, create, delete + undo).
-- [ ] Editor window: CodeMirror 6 markdown, live styling, autosave (debounced 500 ms).
+- [x] Editor window: CodeMirror 6 markdown, live styling, autosave (debounced 500 ms) (step 2; conflict prompt included, the file watcher is step 3).
 - [ ] File watcher + external-change conflict prompt.
 - [ ] Export `.md`, PDF, copy as Markdown / rich text; sanitized rendering.
 - [ ] Doc list in panel; promote note to doc.

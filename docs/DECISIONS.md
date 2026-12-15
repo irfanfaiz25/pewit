@@ -244,6 +244,18 @@ change it often.
 - The docs folder is created with the first doc, so macOS asks for access to Documents then, not at
   launch (AGENTS rule 3). Alternative rejected: a folder inside app data (not visible to the user).
 
+## D-028: The Docs editor (2026-12-16, accepted)
+
+- CodeMirror 6 (`@codemirror/state`, `view`, `commands`, `lang-markdown`, `language`; approved by the
+  author). No other package: live styling is our own decoration plugin over the markdown syntax tree,
+  coloured only with design tokens.
+- One normal window per doc (`editor-<id>`, `editor_open` brings an open one to the front), with its own
+  capability (`editor.json`: set title, destroy). The window closes only after a final save.
+- Autosave 500 ms after the last change, one save at a time, each quoting the hash of the last read or
+  save. A `Conflict` pauses saving and asks: "Load their version" or "Keep mine". A missing file keeps
+  the text on screen with "Close without saving". Errors retry on the next change.
+- The editor owns the text (not React state); the page re-mounts it only when the text is replaced.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

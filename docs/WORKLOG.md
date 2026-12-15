@@ -14,6 +14,19 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 4 step 2, the editor (same branch and PR #12)
+
+- Done: CodeMirror 6 (five packages, approved), `liveMarkdown` decorations and theme from tokens,
+  `useDocEditor` (500 ms autosave, one save at a time, conflict, missing, error, flush on close),
+  `DocEditorView` (title rename, status, conflict prompt), editor window (`editor_open`, `editor.json`
+  capability), Docs rows open the editor. 204 Rust, 211 UI tests; looked at in a browser in Ink with the
+  conflict banner.
+- Found by a test: Escape in the title field still renamed (the blur after it used the old value). Fixed.
+- Not verified by hand: the real window opening, close-after-save, and the conflict with another editor
+  (checklist in `docs/TESTING.md`); the dev binary cannot be driven by the computer tools.
+- Decided: D-028.
+- Next: step 3, the file watcher (so edits from other editors appear without a conflict first).
+
 ## 2026-12-16: Phase 4 step 1, docs storage and the Docs tab (branch `feat/docs-storage`)
 
 - Done: PR #11 merged. Migration 0002 (`docs`, `doc_folders`), `domain/docpath.rs`, `store/docfiles.rs`
