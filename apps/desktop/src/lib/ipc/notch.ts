@@ -26,6 +26,8 @@ export interface NotchApi {
   setState(state: NotchState): Promise<void>;
   /** Native pointer tracking: `true` on enter, `false` on exit. Returns an unsubscribe function. */
   onPointer(callback: (inside: boolean) => void): Promise<() => void>;
+  /** The displays changed and so did the layout (KI-008). Returns an unsubscribe function. */
+  onLayoutChanged(callback: (layout: NotchLayout) => void): Promise<() => void>;
   /** The global shortcut was pressed: open the panel if it is closed, close it if it is open. */
   onToggle(callback: () => void): Promise<() => void>;
   /** Reports that the panel was painted after the shortcut; resolves with the latency in ms. */
@@ -38,6 +40,8 @@ export const tauriNotchApi: NotchApi = {
     await invoke('notch_set_state', { state });
   },
   onPointer: (callback) => listen<boolean>('notch://pointer', (event) => callback(event.payload)),
+  onLayoutChanged: (callback) =>
+    listen<NotchLayout>('notch://layout', (event) => callback(event.payload)),
   onToggle: (callback) => listen('panel://toggle', callback),
   reportVisible: () => reportVisible('notch'),
 };

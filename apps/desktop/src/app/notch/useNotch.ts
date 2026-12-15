@@ -68,6 +68,31 @@ export function useNotch(api: NotchApi): NotchController {
     };
   }, [api]);
 
+  // The displays changed (plugged in or out, another resolution, the lid): take the new layout and
+  // put the native window where it belongs in its current state.
+  const windowStateRef = useRef<NotchState>('collapsed');
+  useEffect(() => {
+    windowStateRef.current = windowState;
+  }, [windowState]);
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let active = true;
+    void api
+      .onLayoutChanged((value) => {
+        if (!active) return;
+        setLayout(value);
+        void api.setState(windowStateRef.current);
+      })
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [api]);
+
   // Native hover tracking (works while the app is inactive, unlike WebView mouse events).
   useEffect(() => {
     let unlisten: (() => void) | undefined;

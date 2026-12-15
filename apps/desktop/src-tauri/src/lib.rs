@@ -121,6 +121,7 @@ pub fn run() {
             app.manage(state);
             if panels.notch {
                 native::notch::create(handle, layout)?;
+                native::notch::watch_displays(handle);
             }
             if panels.sticky {
                 native::sticky::create(handle)?;
