@@ -91,6 +91,8 @@ more than the text in the ranking.
 - IDs: UUIDv7 (time-sortable). Times: UTC milliseconds; display in local time zone.
 - Soft delete (`deleted_at`) enables undo; purged after 30 days.
 - Full-text search: FTS5 virtual table over todo titles, notes, doc titles and content.
+- Preferences also hold the theme, the language and the docs folder (`store/prefs.rs`); the docs folder is read from the
+  database before the services exist (D-040). Moving it is `store/docmove.rs` (plan, verified copy) + `native/docs_folder.rs`.
 - Export/import (`domain/archive.rs`, `services/archive.rs`, `store/archive.rs`, D-039): a versioned JSON plus the `.md` docs;
   import is a transaction that a preview undoes, so both share one code path.
 - Backups (`store/backup.rs`, D-038): a snapshot per day (keep 7), the copy before a migration, and a staged restore applied at

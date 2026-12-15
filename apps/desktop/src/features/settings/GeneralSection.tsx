@@ -1,69 +1,63 @@
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Switch } from '@/components/ui/Switch';
+import { LANGUAGE_PREFERENCES } from '@/lib/ipc/appearance';
 import { PANEL_MODES, type PanelMode } from '@/lib/ipc/settings';
+import { THEME_PREFERENCES } from '@/lib/theme';
+import type { AppearanceSettings } from './useAppearance';
 import type { Settings } from './useSettings';
-import { ShortcutField } from './ShortcutField';
 
-/** The settings of the app: the global shortcut and launching at login. */
-export function SettingsSection({ settings }: { settings: Settings }) {
+interface GeneralSectionProps {
+  settings: Settings;
+  appearance: AppearanceSettings;
+}
+
+/** Language, look, which panels to show, and opening at login. */
+export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
   const { t } = useTranslation();
   const { login, panelMode, error } = settings;
   // Without a notch there is nothing to choose between: the sticky panel is the only one.
   const modes: readonly PanelMode[] = panelMode?.hasNotch ? PANEL_MODES : ['auto', 'sticky'];
+  const current = appearance.appearance;
 
   return (
-    <section aria-labelledby="settings-title" className="flex flex-col gap-4">
-      <h2 id="settings-title" className="font-serif text-[28px] leading-8 italic">
-        {t('settings.title')}
-      </h2>
+    <section aria-label={t('settings.tabs.general')} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[14px] font-medium">{t('settings.language.label')}</p>
+          <p className="text-ink-2 text-[12px]">{t('settings.language.hint')}</p>
+        </div>
+        {current && (
+          <SegmentedControl
+            label={t('settings.language.label')}
+            options={LANGUAGE_PREFERENCES}
+            value={current.language}
+            onChange={(language) => void appearance.change({ language })}
+            renderOption={(language) => t(`settings.language.${language}`)}
+          />
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[14px] font-medium">{t('settings.shortcut.label')}</p>
-          <p className="text-ink-2 text-[12px]">{t('settings.shortcut.hint')}</p>
+          <p className="text-[14px] font-medium">{t('settings.theme.label')}</p>
+          <p className="text-ink-2 text-[12px]">{t('settings.theme.hint')}</p>
         </div>
-        <ShortcutField
-          shortcut={settings.shortcut}
-          label={t('settings.shortcut.label')}
-          onChange={settings.setShortcut}
-        />
+        {current && (
+          <SegmentedControl
+            label={t('settings.theme.label')}
+            options={THEME_PREFERENCES}
+            value={current.theme}
+            onChange={(theme) => void appearance.change({ theme })}
+            renderOption={(theme) => t(`theme.${theme}`)}
+          />
+        )}
       </div>
-      {settings.shortcutActive === false && (
+      {appearance.failed && (
         <p role="alert" className="text-warning -mt-2 text-[12px]">
-          {t('settings.shortcut.inactive')}
+          {t('settings.appearanceFailed')}
         </p>
       )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[14px] font-medium">{t('settings.capture.label')}</p>
-          <p className="text-ink-2 text-[12px]">{t('settings.capture.hint')}</p>
-        </div>
-        <ShortcutField
-          shortcut={settings.captureShortcut}
-          label={t('settings.capture.label')}
-          onChange={settings.setCaptureShortcut}
-        />
-      </div>
-      {settings.captureShortcutActive === false && (
-        <p role="alert" className="text-warning -mt-2 text-[12px]">
-          {t('settings.shortcut.inactive')}
-        </p>
-      )}
-
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[14px] font-medium">{t('settings.autoCopy.label')}</p>
-          <p className="text-ink-2 text-[12px]">{t('settings.autoCopy.hint')}</p>
-        </div>
-        <Switch
-          label={t('settings.autoCopy.label')}
-          checked={settings.autoCopy ?? true}
-          disabled={settings.autoCopy === null}
-          onChange={(enabled) => void settings.setAutoCopy(enabled)}
-        />
-      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

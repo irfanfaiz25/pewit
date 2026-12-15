@@ -187,6 +187,22 @@ By hand (try with `PEWIT_DATA_DIR` set to an empty folder for the "new Mac" case
 - [ ] Cancel in either dialog: nothing happens. Cancel the preview: Import must be startable again.
 - [ ] An imported doc whose name exists in that Space is left out, and the existing doc is untouched.
 
+## Settings, docs folder and about checklist (Phase 7, step 3)
+
+Automated: the tabs and their keys, the saved look and language (applied at start, following other windows), the docs folder
+preview (counts, conflicts, problems), copy that never overwrites and cleans up after a failure, links not followed,
+the About box, and the shortcut and capture settings in their new tab. By hand:
+
+- [ ] Settings -> General -> Ink: the Settings window, the notch and the sticky panel all turn dark; quit and start Pewit: still dark. System follows the Mac again.
+- [ ] Language -> Indonesia: every window switches; Mac follows the Mac's language.
+- [ ] Docs -> Move…: choose an empty folder (for example on another drive or in Dropbox): the preview shows the counts and size and nothing is copied yet. Copy and use: Pewit asks to restart; after Restart now the docs open from the new folder, new docs are made there, and the old folder is still there.
+- [ ] Choose a folder that has a file with the same name as one of your docs: the preview names it and the copy button stays off.
+- [ ] Choose the current folder, a folder inside it, and a folder that contains it: each is explained and refused.
+- [ ] Disconnect the drive of the docs folder and start Pewit: Docs says the folder cannot be found; nothing is lost; reconnect and restart.
+- [ ] Docs -> Use the default folder: after a restart the default `Documents/Pewit` is used again.
+- [ ] About shows the version and both folders; paths can be selected and copied.
+- [ ] Tabs: Tab goes to the chosen tab only; arrows, Home and End move; VoiceOver reads "tab, 2 of 5" and the panel's name.
+
 ## Keyboard and VoiceOver checklist
 
 Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):

@@ -404,6 +404,20 @@ change it often.
   imported todos among the existing ones by their saved positions.
 - Needed `NSOpenPanel` (a feature of the `objc2-app-kit` crate that is already a dependency).
 
+## D-040: Settings in tabs; look and language saved for every window; the docs folder moves by copy, applied at the next start (2026-12-16, accepted)
+
+- Settings is five tabs (General, Shortcuts, Docs, Data, About) with the arrow keys, Home and End as in the WAI-ARIA tabs
+  pattern. Language (Mac, English, Indonesia) and look (System, Paper, Ink) are saved in the preferences and applied by
+  every window (notch, sticky, editor, reader, Settings) at start and when any window changes them; before this they were
+  forgotten at each launch and only touched the Settings window.
+- Moving the docs folder is: choose a folder (native dialog), a preview that copies nothing (counts, size, and the files
+  that exist there already), then copy, verify each file (size and hash), save the choice, and use it from the next start
+  (the docs index and watcher belong to the folder they started with, so no hot swap). The copy never overwrites: any file
+  already at the new place blocks the move; a failed copy removes what it made. The old folder is never touched or deleted.
+  A folder inside the current one (or containing it, or a link) is refused. "Use the default folder" goes back at the next
+  start without copying. The choice is read straight from the database before Pewit starts, as the docs are needed first.
+- About shows the version, whether it is a development build, and the two folders; it says Pewit makes no network calls.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

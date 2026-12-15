@@ -337,6 +337,67 @@
         "storage": "Pewit tidak bisa menyimpannya. Tidak ada yang diubah.",
         "unknown": "Terjadi kesalahan. Silakan coba lagi."
       }
+    },
+    "tabs": {
+      "general": "Umum",
+      "shortcuts": "Pintasan",
+      "docs": "Docs",
+      "data": "Data",
+      "about": "Tentang"
+    },
+    "language": {
+      "label": "Bahasa",
+      "hint": "Dipakai di semua jendela Pewit.",
+      "auto": "Mac",
+      "en": "English",
+      "id": "Indonesia"
+    },
+    "theme": {
+      "label": "Tampilan",
+      "hint": "Paper terang, Ink gelap, Sistem mengikuti Mac Anda."
+    },
+    "appearanceFailed": "Pewit tidak bisa menyimpannya. Coba lagi.",
+    "docsFolder": {
+      "label": "Folder docs",
+      "hint": "File .md docs Anda ada di sini, satu folder per Space. Memindahkan menyalin semuanya ke folder baru dulu; tidak ada yang ditimpa dan folder lama dibiarkan.",
+      "default": "Ini folder bawaan.",
+      "missing": "Folder ini tidak ditemukan (apakah drive-nya terhubung?). Docs tidak bisa dibuka sampai folder kembali.",
+      "move": "Pindahkan…",
+      "useDefault": "Pakai folder bawaan",
+      "planTitle": "Ini yang akan terjadi jika dipindahkan",
+      "planCounts": "{{files}} file di {{folders}} folder ({{size}}) akan disalin.",
+      "planNote": "Belum ada yang disalin. Setelah disalin, Pewit memakai folder baru mulai dibuka berikutnya.",
+      "conflicts_one": "{{count}} file sudah ada di sana dan akan tertimpa, jadi tidak ada yang bisa dipindahkan:",
+      "conflicts_other": "{{count}} file sudah ada di sana dan akan tertimpa, jadi tidak ada yang bisa dipindahkan:",
+      "problems": {
+        "same_folder": "Itu folder tempat docs berada sekarang.",
+        "inside_current": "Folder itu ada di dalam folder docs saat ini. Pilih yang di luarnya.",
+        "contains_current": "Folder docs saat ini ada di dalam folder itu. Pilih yang lain.",
+        "not_a_folder": "Itu bukan folder yang bisa dipakai Pewit.",
+        "not_writable": "Pewit tidak diizinkan menulis di folder itu."
+      },
+      "confirm": "Salin dan pakai folder ini",
+      "cancel": "Batal",
+      "restartTitle": "Folder docs akan berubah",
+      "restartBody": "Buka ulang Pewit untuk memakainya. Folder lama dibiarkan; Anda bisa menghapusnya sendiri setelah memeriksa yang baru.",
+      "restart": "Buka ulang sekarang",
+      "errors": {
+        "nothing_to_move": "Pilih folder dulu.",
+        "blocked": "Folder itu berubah sejak diperiksa. Pilih lagi.",
+        "copy_failed": "Penyalinan gagal, jadi tidak ada yang diubah. Periksa ruang kosong lalu coba lagi.",
+        "save_failed": "Pewit tidak bisa menyimpan pengaturan. Coba lagi.",
+        "failed": "Pewit tidak bisa memeriksa folder itu.",
+        "unknown": "Terjadi kesalahan. Silakan coba lagi."
+      }
+    },
+    "about": {
+      "label": "Tentang Pewit",
+      "version": "Versi",
+      "development": "build pengembangan",
+      "dataDir": "Folder data",
+      "docsDir": "Folder docs",
+      "failed": "Pewit tidak bisa membaca detailnya.",
+      "privacy": "Pewit hanya bekerja di Mac ini: tanpa akun, tanpa pelacakan, dan tanpa panggilan jaringan."
     }
   },
   "docs": {

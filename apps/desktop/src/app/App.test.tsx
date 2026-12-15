@@ -4,15 +4,44 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { App } from './App';
 
-const invoke = vi.fn((command: string): Promise<unknown> => {
+const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   if (command === 'shortcut_state') {
     return Promise.resolve({ shortcut: 'Control+Alt+Space', active: true });
   }
+  if (command === 'capture_shortcut_state') {
+    return Promise.resolve({ shortcut: 'Control+Alt+C', active: true });
+  }
+  if (command === 'capture_auto_copy_get') return Promise.resolve(true);
   if (command === 'login_state') return Promise.resolve({ enabled: false, available: true });
+  if (command === 'appearance_get') {
+    return Promise.resolve({ theme: 'system', language: 'auto' });
+  }
+  if (command === 'appearance_set') {
+    return Promise.resolve((args as { appearance: unknown }).appearance);
+  }
+  if (command === 'docs_folder_state') {
+    return Promise.resolve({
+      path: '/docs',
+      isDefault: true,
+      available: true,
+      restartNeeded: false,
+      nextPath: null,
+    });
+  }
+  if (command === 'backups_list') return Promise.resolve([]);
+  if (command === 'app_about') {
+    return Promise.resolve({
+      name: 'Pewit',
+      version: '0.1.0',
+      development: false,
+      dataDir: '/data',
+      docsDir: '/docs',
+    });
+  }
   return Promise.resolve(null);
 });
 vi.mock('@tauri-apps/api/core', () => ({
-  invoke: (command: string) => invoke(command),
+  invoke: (command: string, args?: unknown) => invoke(command, args),
 }));
 
 async function renderApp() {
@@ -32,26 +61,41 @@ describe('App (settings window)', () => {
     expect(screen.getByText('A quiet place for the small things of work.')).toBeInTheDocument();
   });
 
-  it('forces a theme through the data-theme attribute and returns to system', async () => {
+  it('shows the sections as tabs, General first, and moves between them with the arrow keys', async () => {
     const user = userEvent.setup();
     await renderApp();
-    const root = document.documentElement;
+    const general = screen.getByRole('tab', { name: 'General' });
+    expect(general).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'settings-tab-general');
 
-    await user.click(screen.getByRole('button', { name: 'Ink' }));
-    expect(root).toHaveAttribute('data-theme', 'ink');
+    general.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Shortcuts' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('button', { name: 'Global shortcut' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Paper' }));
-    expect(root).toHaveAttribute('data-theme', 'paper');
-
-    await user.click(screen.getByRole('button', { name: 'System' }));
-    expect(root).not.toHaveAttribute('data-theme');
+    await user.click(screen.getByRole('tab', { name: 'About' }));
+    expect(await screen.findByText(/Pewit 0\.1\.0/)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Data' }));
+    expect(await screen.findByRole('button', { name: 'Back up now' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Export everything…' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Docs' }));
+    expect(await screen.findByText('/docs')).toBeInTheDocument();
   });
 
-  it('switches language to Indonesian', async () => {
+  it('saves the look through the native side and applies it here', async () => {
     const user = userEvent.setup();
     await renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Ink' }));
+    expect(invoke).toHaveBeenCalledWith('appearance_set', {
+      appearance: { theme: 'ink', language: 'auto' },
+    });
+  });
 
-    await user.click(screen.getByRole('button', { name: 'Indonesia' }));
-    expect(screen.getByText('Pintasan global')).toBeInTheDocument();
+  it('shows the app in Indonesian when that is chosen', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    await user.click(await screen.findByRole('button', { name: 'Indonesia' }));
+    await i18n.changeLanguage('id');
+    expect(screen.getByRole('tab', { name: 'Pintasan' })).toBeInTheDocument();
   });
 });

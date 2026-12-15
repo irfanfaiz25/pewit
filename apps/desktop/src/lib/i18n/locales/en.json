@@ -337,6 +337,67 @@
         "storage": "Pewit could not save that. Nothing was changed.",
         "unknown": "Something went wrong. Please try again."
       }
+    },
+    "tabs": {
+      "general": "General",
+      "shortcuts": "Shortcuts",
+      "docs": "Docs",
+      "data": "Data",
+      "about": "About"
+    },
+    "language": {
+      "label": "Language",
+      "hint": "Used in every Pewit window.",
+      "auto": "Mac",
+      "en": "English",
+      "id": "Indonesia"
+    },
+    "theme": {
+      "label": "Look",
+      "hint": "Paper is light, Ink is dark, System follows your Mac."
+    },
+    "appearanceFailed": "Pewit could not save that. Try again.",
+    "docsFolder": {
+      "label": "Docs folder",
+      "hint": "The .md files of your docs live here, one folder per Space. Moving them copies everything to the new folder first; nothing is overwritten and the old folder stays as it is.",
+      "default": "This is the default folder.",
+      "missing": "This folder cannot be found (is the drive connected?). Docs cannot be opened until it is back.",
+      "move": "Move…",
+      "useDefault": "Use the default folder",
+      "planTitle": "This is what moving would do",
+      "planCounts": "{{files}} files in {{folders}} folders ({{size}}) would be copied.",
+      "planNote": "Nothing has been copied yet. After the copy Pewit uses the new folder from its next start.",
+      "conflicts_one": "{{count}} file already exists there and would be overwritten, so nothing can be moved:",
+      "conflicts_other": "{{count}} files already exist there and would be overwritten, so nothing can be moved:",
+      "problems": {
+        "same_folder": "That is the folder the docs are in already.",
+        "inside_current": "That folder is inside the current docs folder. Choose one outside it.",
+        "contains_current": "The current docs folder is inside that folder. Choose another one.",
+        "not_a_folder": "That is not a folder Pewit can use.",
+        "not_writable": "Pewit is not allowed to write in that folder."
+      },
+      "confirm": "Copy and use this folder",
+      "cancel": "Cancel",
+      "restartTitle": "The docs folder will change",
+      "restartBody": "Restart Pewit to use it. The old folder is left as it is; you can delete it yourself once you have checked the new one.",
+      "restart": "Restart now",
+      "errors": {
+        "nothing_to_move": "Choose a folder first.",
+        "blocked": "That folder changed since it was checked. Choose it again.",
+        "copy_failed": "The copy did not work, so nothing was changed. Check the free space and try again.",
+        "save_failed": "Pewit could not save the setting. Try again.",
+        "failed": "Pewit could not look at that folder.",
+        "unknown": "Something went wrong. Please try again."
+      }
+    },
+    "about": {
+      "label": "About Pewit",
+      "version": "Version",
+      "development": "development build",
+      "dataDir": "Data folder",
+      "docsDir": "Docs folder",
+      "failed": "Pewit could not read its details.",
+      "privacy": "Pewit works on this Mac only: no account, no tracking, and no network calls."
     }
   },
   "docs": {

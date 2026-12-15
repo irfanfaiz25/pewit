@@ -14,6 +14,15 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 7 step 3a, Settings tabs, docs folder, appearance, about
+
+- Done: Settings split into five tabs; look and language saved and applied in every window; the docs folder move (preview,
+  verified copy that never overwrites, applied at the next start) and "use the default"; an About box; `app_restart`.
+  375 Rust and 516 web tests pass.
+- Decided: D-040.
+- Not verified here: the real folder dialog, a restart onto a moved folder, and the look in the notch and sticky windows.
+- Next: step 3b, the 3-step onboarding and KI-008 (notch geometry follows display changes).
+
 ## 2026-12-16: Phase 7 step 2, export and import
 
 - Done: export everything to a new folder (JSON + the docs as `.md`), import with record-by-record validation, a

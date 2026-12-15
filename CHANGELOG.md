@@ -24,6 +24,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Settings is organised in tabs (General, Shortcuts, Docs, Data, About). The look (System, Paper, Ink) and the language
+  (Mac, English, Indonesia) are now remembered and applied in every window. The docs folder can be moved: Settings
+  shows what would be copied first, never overwrites, keeps the old folder, and switches at the next start. There is an
+  About box with the version and where your data is.
 - Export and import: Settings can export everything to a folder (a JSON file for your data and your docs as plain
   `.md` files) and import such a folder back. An import first shows what it would do, never overwrites anything, and
   skips what is damaged instead of stopping.

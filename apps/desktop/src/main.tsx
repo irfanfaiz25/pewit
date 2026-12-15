@@ -6,6 +6,8 @@ import { ReaderWindow } from '@/app/reader/ReaderWindow';
 import { NotchPanel } from '@/app/notch/NotchPanel';
 import { StickyPanel } from '@/app/sticky/StickyPanel';
 import '@/lib/i18n';
+import { useAppearanceSync } from '@/features/settings/useAppearance';
+import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import '@/styles/index.css';
 
 const container = document.getElementById('root');
@@ -20,6 +22,8 @@ const docId = params.get('doc');
 document.documentElement.dataset.window = windowName;
 
 function Root() {
+  // Every window shows the look and the language chosen in Settings.
+  useAppearanceSync(tauriAppearanceApi);
   if (windowName === 'notch') return <NotchPanel />;
   if (windowName === 'sticky') return <StickyPanel />;
   if (windowName === 'editor' && docId) return <EditorWindow docId={docId} />;

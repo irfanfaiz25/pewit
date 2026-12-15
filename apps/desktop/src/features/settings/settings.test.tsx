@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { PanelMode, SettingsApi } from '@/lib/ipc/settings';
-import { SettingsSection } from './SettingsSection';
+import type { Appearance, AppearanceApi } from '@/lib/ipc/appearance';
+import { GeneralSection } from './GeneralSection';
+import { ShortcutsSection } from './ShortcutsSection';
+import { useAppearanceSettings } from './useAppearance';
 import { displayShortcut, shortcutFromKey } from './shortcut';
 import { useSettings } from './useSettings';
 
@@ -61,11 +64,35 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
   };
 }
 
-function Harness({ api }: { api: SettingsApi }) {
-  return <SettingsSection settings={useSettings(api)} />;
+function makeAppearanceApi(initial: Appearance = { theme: 'system', language: 'auto' }) {
+  return {
+    get: vi.fn(() => Promise.resolve(initial)),
+    set: vi.fn((next: Appearance) => Promise.resolve(next)),
+    onChanged: vi.fn(() => Promise.resolve(() => {})),
+  } satisfies AppearanceApi;
 }
 
-describe('SettingsSection', () => {
+/** The two settings tabs; `only` shows one of them (they share one error line each). */
+function Harness({
+  api,
+  appearanceApi = makeAppearanceApi(),
+  only,
+}: {
+  api: SettingsApi;
+  appearanceApi?: AppearanceApi;
+  only?: 'shortcuts' | 'general';
+}) {
+  const settings = useSettings(api);
+  const appearance = useAppearanceSettings(appearanceApi);
+  return (
+    <>
+      {only !== 'general' && <ShortcutsSection settings={settings} />}
+      {only !== 'shortcuts' && <GeneralSection settings={settings} appearance={appearance} />}
+    </>
+  );
+}
+
+describe('settings sections', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
   });
@@ -98,7 +125,7 @@ describe('SettingsSection', () => {
   it('explains why a shortcut was refused and keeps the old one', async () => {
     const api = makeApi({ shortcutSet: vi.fn(() => Promise.reject('taken')) });
     const user = userEvent.setup();
-    render(<Harness api={api} />);
+    render(<Harness api={api} only="shortcuts" />);
     const button = await screen.findByRole('button', { name: 'Global shortcut' });
     await user.click(button);
     await user.keyboard('{Control>}j{/Control}');
@@ -171,7 +198,7 @@ describe('panel mode setting', () => {
 
   it('keeps the old mode and shows an error when saving fails', async () => {
     const api = makeApi({ panelModeSet: vi.fn(() => Promise.reject('save_failed')) });
-    render(<Harness api={api} />);
+    render(<Harness api={api} only="general" />);
     await userEvent.click(await screen.findByRole('button', { name: 'Sticky' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/./);
     expect(screen.getByRole('button', { name: 'Automatic' })).toHaveAttribute(
@@ -264,5 +291,42 @@ describe('capture settings', () => {
     });
     render(<Harness api={api} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('This shortcut is not working');
+  });
+});
+
+describe('appearance settings', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows the saved look and language and saves a change', async () => {
+    const appearanceApi = makeAppearanceApi({ theme: 'ink', language: 'id' });
+    render(<Harness api={makeApi()} appearanceApi={appearanceApi} />);
+    const ink = await screen.findByRole('button', { name: 'Ink' });
+    expect(ink).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Indonesia' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Paper' }));
+    expect(appearanceApi.set).toHaveBeenCalledWith({ theme: 'paper', language: 'id' });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Paper' })).toHaveAttribute('aria-pressed', 'true'),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'English' }));
+    expect(appearanceApi.set).toHaveBeenLastCalledWith({ theme: 'paper', language: 'en' });
+  });
+
+  it('keeps the old choice and says so when it cannot be saved', async () => {
+    const appearanceApi = {
+      ...makeAppearanceApi(),
+      set: vi.fn(() => Promise.reject('save_failed')),
+    };
+    render(<Harness api={makeApi()} appearanceApi={appearanceApi} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Ink' }));
+    expect(await screen.findByText('Pewit could not save that. Try again.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
