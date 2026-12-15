@@ -3,8 +3,9 @@
 
 use chrono::{Duration, NaiveDateTime, NaiveTime};
 
+use super::dates::parse_quick_add;
 use super::error::{AppError, Field, Reason};
-use super::model::{RepeatKind, SnoozePreset};
+use super::model::{ReminderLine, RepeatKind, SnoozePreset};
 use super::recurrence::{Repeat, WeekdaySet, next_occurrence};
 use super::zone::{Zone, instant_of};
 
@@ -14,6 +15,78 @@ pub const LATE_AFTER_MS: i64 = 2 * 60 * 1000;
 
 /// "Tomorrow" in the snooze menu.
 const TOMORROW_AT: (u32, u32) = (9, 0);
+
+/// When a reminder has a day but no time ("remind me tomorrow").
+const DEFAULT_TIME: (u32, u32) = (9, 0);
+
+/// The words that start a reminder line, longest first, with the title used when only the
+/// time is said ("remind me tomorrow 9am").
+const PREFIXES: [(&str, &str); 9] = [
+    ("ingatkan saya untuk", "Pengingat"),
+    ("ingatkan aku untuk", "Pengingat"),
+    ("ingatkan saya", "Pengingat"),
+    ("ingatkan aku", "Pengingat"),
+    ("ingatkan", "Pengingat"),
+    ("remind me to", "Reminder"),
+    ("remind me", "Reminder"),
+    ("remind", "Reminder"),
+    ("reminder", "Reminder"),
+];
+
+/// The text after a reminder prefix and the title to use when the text has none. The prefix must
+/// be a whole word ("reminders" and "remindme" are ordinary todos).
+fn strip_prefix(text: &str) -> Option<(&str, &'static str)> {
+    let lower = text.to_lowercase();
+    PREFIXES.iter().find_map(|(prefix, fallback)| {
+        let rest = lower.strip_prefix(prefix)?;
+        // Lowercasing can change byte lengths; only slice when it did not.
+        let boundary = rest.is_empty() || rest.starts_with(char::is_whitespace);
+        (boundary && text.len() == lower.len()).then(|| (&text[prefix.len()..], *fallback))
+    })
+}
+
+/// Reads a quick-add line as a reminder: "remind me to call vendor tomorrow 9am". A day without a
+/// time is 09:00; a time without a day is today, or tomorrow when it has passed.
+pub fn parse_line(text: &str, now: NaiveDateTime) -> ReminderLine {
+    let Some((rest, fallback)) = strip_prefix(text.trim()) else {
+        return ReminderLine::NotAReminder;
+    };
+    let mut parsed = parse_quick_add(rest, now);
+    if parsed.date.is_none() && parsed.time.is_none() {
+        // "remind me tomorrow 9am" has no words left for a title, and the date parser then gives
+        // the whole line back as the title. Give it the plain title to keep, and read again.
+        let again = parse_quick_add(&format!("{fallback} {rest}"), now);
+        if again.date.is_some() || again.time.is_some() {
+            parsed = again;
+        }
+    }
+    let (date, time) = match (parsed.date, parsed.time) {
+        (None, None) => return ReminderLine::NeedsTime,
+        (Some(date), Some(time)) => (date, time),
+        (Some(date), None) => (
+            date,
+            NaiveTime::from_hms_opt(DEFAULT_TIME.0, DEFAULT_TIME.1, 0).unwrap_or_default(),
+        ),
+        (None, Some(time)) => {
+            let today = now.date();
+            let day = if today.and_time(time) > now {
+                today
+            } else {
+                today.succ_opt().unwrap_or(today)
+            };
+            (day, time)
+        }
+    };
+    ReminderLine::Reminder {
+        title: if parsed.title.is_empty() {
+            fallback.to_owned()
+        } else {
+            parsed.title
+        },
+        date: date.format("%Y-%m-%d").to_string(),
+        time: time.format("%H:%M").to_string(),
+    }
+}
 
 /// The repeat the user chose, checked: only a weekly repeat has days, and it needs at least one.
 pub fn repeat_from_parts(kind: RepeatKind, days: u8) -> Result<Repeat, AppError> {
@@ -83,6 +156,75 @@ mod tests {
             .unwrap()
             .and_hms_opt(h, min, 0)
             .unwrap()
+    }
+
+    fn line(text: &str) -> ReminderLine {
+        parse_line(text, at(2026, 12, 16, 10, 0)) // Wednesday
+    }
+
+    fn reminder(title: &str, date: &str, time: &str) -> ReminderLine {
+        ReminderLine::Reminder {
+            title: title.into(),
+            date: date.into(),
+            time: time.into(),
+        }
+    }
+
+    #[test]
+    fn a_reminder_line_gives_a_title_a_day_and_a_time() {
+        assert_eq!(
+            line("remind me to call vendor tomorrow 9am"),
+            reminder("call vendor", "2026-12-17", "09:00")
+        );
+        assert_eq!(
+            line("Remind me tomorrow 9am"),
+            reminder("Reminder", "2026-12-17", "09:00"),
+            "no words: a plain title"
+        );
+        assert_eq!(
+            line("ingatkan saya untuk telepon vendor besok jam 9"),
+            reminder("telepon vendor", "2026-12-17", "09:00")
+        );
+        assert_eq!(
+            line("ingatkan besok 14:30"),
+            reminder("Pengingat", "2026-12-17", "14:30")
+        );
+    }
+
+    #[test]
+    fn a_missing_part_is_filled_in_sensibly() {
+        assert_eq!(
+            line("remind me to stretch tomorrow"),
+            reminder("stretch", "2026-12-17", "09:00"),
+            "a day alone is 09:00"
+        );
+        assert_eq!(
+            line("remind me to stretch at 3pm"),
+            reminder("stretch", "2026-12-16", "15:00"),
+            "a time still ahead is today"
+        );
+        assert_eq!(
+            line("remind me to stretch at 8am"),
+            reminder("stretch", "2026-12-17", "08:00"),
+            "a time that has passed is tomorrow"
+        );
+    }
+
+    #[test]
+    fn other_lines_are_left_alone_and_a_reminder_needs_a_time() {
+        assert_eq!(line("call vendor tomorrow 9am"), ReminderLine::NotAReminder);
+        assert_eq!(
+            line("reminders app review tomorrow"),
+            ReminderLine::NotAReminder
+        );
+        assert_eq!(line("remindme tomorrow"), ReminderLine::NotAReminder);
+        assert_eq!(line(""), ReminderLine::NotAReminder);
+        assert_eq!(line("remind me to call vendor"), ReminderLine::NeedsTime);
+        assert_eq!(line("remind me"), ReminderLine::NeedsTime);
+        assert_eq!(
+            line("  REMIND me to X friday 8am").clone(),
+            reminder("X", "2026-12-18", "08:00")
+        );
     }
 
     #[test]

@@ -172,6 +172,8 @@ pub fn run() {
             commands::notes_delete,
             commands::notes_restore,
             commands::reminders_list,
+            commands::reminders_parse,
+            commands::reminders_quick_add,
             commands::reminders_create,
             commands::reminders_update,
             commands::reminders_snooze,

@@ -486,6 +486,24 @@ pub enum SnoozePreset {
     Tomorrow,
 }
 
+/// What a quick-add line means when it starts with "remind me ..." (or "ingatkan ...").
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum ReminderLine {
+    /// An ordinary todo line.
+    NotAReminder,
+    /// It asks for a reminder but says no day or time.
+    NeedsTime,
+    Reminder {
+        title: String,
+        /// `YYYY-MM-DD`.
+        date: String,
+        /// `HH:MM`.
+        time: String,
+    },
+}
+
 /// A reminder that just fired.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]

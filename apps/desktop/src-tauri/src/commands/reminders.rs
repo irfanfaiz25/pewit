@@ -2,7 +2,9 @@ use tauri::{AppHandle, Manager};
 
 use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
-use crate::domain::model::{NewReminder, Reminder, ReminderPatch, ReminderTarget, SnoozePreset};
+use crate::domain::model::{
+    NewReminder, Reminder, ReminderLine, ReminderPatch, ReminderTarget, SnoozePreset,
+};
 use crate::scheduler::Scheduler;
 
 /// Makes the scheduler look again: a change may have moved the next reminder.
@@ -72,6 +74,21 @@ pub async fn reminders_delete(app: AppHandle, id: String) -> Result<Reminder, Ap
 #[tauri::command]
 pub async fn reminders_restore(app: AppHandle, id: String) -> Result<Reminder, AppError> {
     let reminder = run(&app, move |s| s.reminders_restore(&id)).await?;
+    changed(&app, Entity::Reminder, vec![reminder.id.clone()]);
+    rearm(&app);
+    Ok(reminder)
+}
+
+/// Reads a quick-add line as a reminder, without saving anything (for the live preview).
+#[tauri::command]
+pub async fn reminders_parse(app: AppHandle, text: String) -> Result<ReminderLine, AppError> {
+    run(&app, move |s| s.reminders_parse(&text)).await
+}
+
+/// "remind me to call vendor tomorrow 9am" as a standalone reminder.
+#[tauri::command]
+pub async fn reminders_quick_add(app: AppHandle, text: String) -> Result<Reminder, AppError> {
+    let reminder = run(&app, move |s| s.reminders_quick_add(&text)).await?;
     changed(&app, Entity::Reminder, vec![reminder.id.clone()]);
     rearm(&app);
     Ok(reminder)

@@ -4,10 +4,11 @@
 use super::Services;
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{
-    FiredReminder, NewReminder, Reminder, ReminderPatch, ReminderState, ReminderTarget, RepeatKind,
-    SnoozePreset, TargetKind,
+    FiredReminder, NewReminder, Reminder, ReminderLine, ReminderPatch, ReminderState,
+    ReminderTarget, RepeatKind, SnoozePreset, TargetKind,
 };
 use crate::domain::recurrence::Repeat;
+use crate::domain::reminders::parse_line;
 use crate::domain::reminders::{
     LATE_AFTER_MS, due_at, next_when, parse_when, repeat_from_parts, snooze_until,
 };
@@ -75,6 +76,27 @@ impl Services {
                 .collect();
             Ok(views(self.clock.zone(), &rows))
         })
+    }
+
+    /// What a quick-add line would become if it is a reminder, without saving anything.
+    pub fn reminders_parse(&self, text: &str) -> Result<ReminderLine, AppError> {
+        self.read(|_, moment| Ok(parse_line(text, moment.local_minute())))
+    }
+
+    /// "remind me to call vendor tomorrow 9am" as a standalone reminder.
+    pub fn reminders_quick_add(&self, text: &str) -> Result<Reminder, AppError> {
+        match self.reminders_parse(text)? {
+            ReminderLine::Reminder { title, date, time } => self.reminders_create(NewReminder {
+                target: None,
+                title: Some(title),
+                date,
+                time,
+                repeat: RepeatKind::None,
+                repeat_days: 0,
+            }),
+            ReminderLine::NeedsTime => Err(AppError::invalid(Field::Due, Reason::Empty)),
+            ReminderLine::NotAReminder => Err(AppError::invalid(Field::Title, Reason::Invalid)),
+        }
     }
 
     pub fn reminders_create(&self, new: NewReminder) -> Result<Reminder, AppError> {
@@ -365,6 +387,32 @@ mod tests {
             [soon.id.as_str(), late.id.as_str()]
         );
         assert_eq!(soon.due_at % 86_400_000, (11 * 60 + 30) * 60_000);
+    }
+
+    #[test]
+    fn a_quick_add_line_makes_a_standalone_reminder() {
+        let (services, _, _) = setup();
+        let reminder = services
+            .reminders_quick_add("remind me to call vendor tomorrow 9am")
+            .unwrap();
+        assert_eq!(reminder.title, "call vendor");
+        assert_eq!(
+            (reminder.date.as_str(), reminder.time.as_str()),
+            ("2026-12-17", "09:00")
+        );
+        assert_eq!(
+            services.reminders_quick_add("remind me to call vendor"),
+            Err(AppError::invalid(Field::Due, Reason::Empty))
+        );
+        assert_eq!(
+            services.reminders_quick_add("call vendor"),
+            Err(AppError::invalid(Field::Title, Reason::Invalid))
+        );
+        assert_eq!(services.reminders_list(None).unwrap().len(), 1);
+        assert!(matches!(
+            services.reminders_parse("remind me tomorrow 9am").unwrap(),
+            ReminderLine::Reminder { .. }
+        ));
     }
 
     #[test]
