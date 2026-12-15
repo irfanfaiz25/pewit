@@ -79,18 +79,28 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general, shortcuts, appearance (system/light/dark for sticky), docs folder,
   backups, language (EN/ID), about.
 
-## Keyboard map (Phase 3)
+## Keyboard map
 
-| Keys                   | Where               | Does                                                            |
-| ---------------------- | ------------------- | --------------------------------------------------------------- |
-| Control+Option+Space   | Anywhere (settable) | Open or close the panel                                         |
-| Esc                    | Panel               | Close search, the Space menu or an editor first, then the panel |
-| Cmd+1 to Cmd+9         | Panel               | Switch to the Space in that place                               |
-| Left, Right, Home, End | Section tabs        | Move between Todos and Notes and select                         |
-| Enter                  | Quick add, title    | Add the todo, or save the edit                                  |
-| Cmd+Enter              | Note or todo editor | Save                                                            |
-| Alt+Up, Alt+Down       | A todo title        | Move the todo up or down (Open list only)                       |
-| Tab, Shift+Tab         | Everywhere          | Move through controls in reading order                          |
+Also shown to the user in Settings > Shortcuts (`features/settings/keyList.ts` is the one list; this
+table copies it). The two global shortcuts are set in the same tab.
+
+| Keys                     | Where               | Does                                         |
+| ------------------------ | ------------------- | -------------------------------------------- |
+| Control+Option+Space     | Anywhere (settable) | Open or close the panel                      |
+| Control+Option+C         | Anywhere (settable) | Read text or a QR code from the screen       |
+| Esc                      | Panel               | Close search or a menu first, then the panel |
+| Cmd+1 to Cmd+9           | Panel               | Switch to the Space in that place            |
+| Left, Right, Home, End   | Section tabs        | Switch between Todos, Notes and Docs         |
+| Tab, Shift+Tab           | Everywhere          | Move through controls in reading order       |
+| Enter                    | Quick add, a title  | Add the todo, or save the title              |
+| Cmd+Enter                | Todo or note editor | Save the edit                                |
+| Esc                      | Todo or note editor | Give up the edit                             |
+| Option+Up, Option+Down   | A todo              | Move the todo up or down (Open list only)    |
+| Cmd+Enter                | Doc editor          | Tick or untick the task on the line          |
+| Cmd+click                | Doc editor          | Open a link                                  |
+| Enter, Esc               | Doc title           | Save the title, or give it up                |
+| Up, Down, Home, End, Esc | Menus               | Move through the items, close the menu       |
+| Left, Right, Home, End   | Settings tabs       | Switch between the tabs                      |
 
 Every pointer action has a keyboard path. Icon-only buttons have an accessible name and a tooltip;
 lists are named; a todo move is announced ("Moved X to 2 of 5").

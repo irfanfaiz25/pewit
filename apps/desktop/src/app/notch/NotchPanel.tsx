@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
 import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
+import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { PanelTabs } from '@/features/spaces/PanelTabs';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
@@ -221,7 +222,8 @@ export function NotchPanel() {
             className="grid shrink-0 items-center px-5 text-white"
             style={{
               height: layout.collapsed.height + 2,
-              gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
+              // `minmax(0, 1fr)`: a wide side may never push the gap away from the notch.
+              gridTemplateColumns: `minmax(0, 1fr) ${layout.collapsed.width}px minmax(0, 1fr)`,
             }}
           >
             <Reveal show={expanded} from="left">
@@ -234,8 +236,11 @@ export function NotchPanel() {
             </Reveal>
             <span />
             <Reveal show={expanded} from="right" className="justify-self-end">
-              <div className="flex items-center gap-2">
-                <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
+              <div className="flex items-center gap-1.5">
+                {/* The Space name is cut short here, so it never reaches the notch. */}
+                <PanelSizeContext.Provider value="narrow">
+                  <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
+                </PanelSizeContext.Provider>
                 <IconButton
                   icon="search"
                   tone="onDark"

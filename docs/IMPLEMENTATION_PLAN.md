@@ -47,7 +47,7 @@ builds (3 MB) and launches. CI is green on the first push (macOS runner, about 3
   does not block menu bar clicks when collapsed.
   Done on the author's Mac (MacBook Pro with notch, macOS 26): panel sits exactly on the notch
   (221 x 38 pt) at window level 26; native hover peeks (420 x 40) even while Pewit is inactive;
-  the first click expands (560 x 440); Esc and click-away collapse; native resize takes about 1 ms.
+  the first click expands (560 x 440 at the time; 640 x 440 since 8.4); Esc and click-away collapse; native resize takes about 1 ms.
   **Still to verify by hand (KI-003):** over a full-screen app, on another Desktop, on an external
   display, and that menu bar items beside the notch stay clickable when collapsed.
 - [x] **Sticky spike**: floating, draggable, resizable, remembers position (D-021).

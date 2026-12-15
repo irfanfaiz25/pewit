@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/Switch';
 import type { Settings } from './useSettings';
+import { KeyboardMap } from './KeyboardMap';
 import { ShortcutField } from './ShortcutField';
 
 /** The two global shortcuts and whether a capture copies what it read. */
@@ -60,6 +61,7 @@ export function ShortcutsSection({ settings }: { settings: Settings }) {
       <p role={error ? 'alert' : 'status'} className="text-warning min-h-4 font-mono text-[11px]">
         {error ? t(`settings.errors.${error}`) : ''}
       </p>
+      <KeyboardMap />
     </section>
   );
 }

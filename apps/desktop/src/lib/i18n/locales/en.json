@@ -403,6 +403,47 @@
       "reports_zero": "None. Pewit writes one here if it ever crashes; it never sends it anywhere.",
       "reports_one": "{{count}} report. It stays on this Mac; send it only if you choose to.",
       "reports_other": "{{count}} reports. They stay on this Mac; send one only if you choose to."
+    },
+    "keys": {
+      "title": "Keyboard",
+      "hint": "Everything in Pewit can be done with the keyboard. The two global shortcuts above are the ones you can change.",
+      "groups": {
+        "panel": "The panel",
+        "todos": "Todos",
+        "notes": "Notes",
+        "docs": "Docs",
+        "menus": "Menus",
+        "settings": "This window"
+      },
+      "panel": {
+        "escape": "Close search or a menu first, then the panel",
+        "space": "Switch to the Space in that place",
+        "section": "Switch between Todos, Notes and Docs",
+        "controls": "Move to the next or previous control"
+      },
+      "todos": {
+        "add": "Add the todo, or save its title",
+        "save": "Save the edit",
+        "cancel": "Give up the edit",
+        "move": "Move the todo up or down (Open list)"
+      },
+      "notes": {
+        "save": "Save the note",
+        "cancel": "Give up the edit"
+      },
+      "docs": {
+        "task": "Tick or untick the task on the line",
+        "link": "Open a link from the editor",
+        "title": "Save the title",
+        "titleCancel": "Give up the title"
+      },
+      "menus": {
+        "move": "Move through the items",
+        "close": "Close the menu"
+      },
+      "settings": {
+        "tabs": "Switch between the tabs"
+      }
     }
   },
   "docs": {

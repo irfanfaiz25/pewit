@@ -28,7 +28,9 @@ const PEEK_EXTRA_HEIGHT: f64 = 2.0;
 /// Radius of the concave top corners ("ears") that blend the panel into the menu bar. The window
 /// of the peek and expanded states is this much wider than the visible body on each side.
 const EAR: f64 = 14.0;
-const EXPANDED_WIDTH: f64 = 560.0;
+// Each side of the notch holds the tabs on the left and the Space, search, scan and Settings on
+// the right; 640 leaves the right side room for them (it was clipped at 560).
+const EXPANDED_WIDTH: f64 = 640.0;
 const EXPANDED_HEIGHT: f64 = 440.0;
 /// Size used on Macs without a notch (sticky mode will replace this later).
 const FALLBACK_NOTCH: (f64, f64) = (200.0, 32.0);
