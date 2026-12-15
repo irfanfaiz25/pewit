@@ -170,6 +170,23 @@ By hand (use `PEWIT_DATA_DIR` on a copy of your data when trying restores):
 - [ ] Put a text file named like a backup in `backups/daily/`, try to restore it: "damaged", the data is untouched.
 - [ ] Docs: the `.md` files are not in the backups (the hint says so).
 
+## Export and import checklist (Phase 7, step 2)
+
+Automated: the checks of every record kind (damaged, too long, hostile doc paths, repeated ids), the round trip into an
+empty Pewit (all kinds, archived Space, done and dated todos, pinned note, docs byte for byte, both reminders, search),
+the preview changing nothing and equal to the import, importing twice, a doc name that is taken, a missing doc file,
+folders that are not exports or are too new, new export folders each time, an unreadable doc, and the Settings screen.
+By hand (try with `PEWIT_DATA_DIR` set to an empty folder for the "new Mac" case):
+
+- [ ] Settings -> Export everything: the dialog asks for a folder; the result shows the new folder and the counts; the folder has `pewit-export.json` and `docs/<Space>/<doc>.md` files that open in a text editor.
+- [ ] Export again the same day: a second folder `... 2`; the first is untouched.
+- [ ] Start Pewit with an empty `PEWIT_DATA_DIR`, Import that folder: the preview lists the counts and changes nothing; Import: Spaces, todos (done ones too), notes, docs and reminders are all there, docs open and search finds them.
+- [ ] Import the same folder again: everything is "Already here", the Import button is disabled ("nothing new").
+- [ ] Edit a doc in the export folder to be different and rename one file away: the preview shows one doc left out; the import does the rest.
+- [ ] Choose a folder that is not an export, and one with an invalid `pewit-export.json`: a clear message, nothing changes.
+- [ ] Cancel in either dialog: nothing happens. Cancel the preview: Import must be startable again.
+- [ ] An imported doc whose name exists in that Space is left out, and the existing doc is untouched.
+
 ## Keyboard and VoiceOver checklist
 
 Automated: tests for the tabs, Escape handling, and the primitives. By hand, with VoiceOver on (Cmd+F5):

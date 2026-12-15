@@ -14,6 +14,15 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 7 step 2, export and import
+
+- Done: export everything to a new folder (JSON + the docs as `.md`), import with record-by-record validation, a
+  preview that is the same code as the import (undone), merge without overwriting, native folder dialogs, and the
+  Settings section. 360 Rust and 499 web tests pass, including the lossless round trip.
+- Decided: D-039.
+- Not verified here: the real folder dialogs and a round trip with the author's own data (checklist in TESTING.md).
+- Next: Phase 7 step 3, the Settings sections (F9), onboarding, docs folder setting and about box, with KI-008.
+
 ## 2026-12-16: Phase 7 step 1, backups
 
 - Done: daily database snapshots (keep 7, checked before they count), "Back up now", a list in Settings, and restore

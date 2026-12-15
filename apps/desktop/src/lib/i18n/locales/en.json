@@ -301,6 +301,42 @@
         "io": "Pewit could not write it. Check the free space on your Mac.",
         "unknown": "Something went wrong. Please try again."
       }
+    },
+    "archive": {
+      "label": "Your data",
+      "hint": "Export everything to a folder: a JSON file for the data and your docs as .md files. Import reads such a folder back. Nothing is overwritten, and what is already here stays.",
+      "export": "Export everything…",
+      "import": "Import…",
+      "exportedTo": "Exported to:",
+      "exportedCounts": "{{todos}} todos, {{notes}} notes, {{docs}} docs and {{reminders}} reminders.",
+      "docsFailed_one": "{{count}} doc could not be read and was left out.",
+      "docsFailed_other": "{{count}} docs could not be read and were left out.",
+      "previewTitle": "This is what importing would do",
+      "previewNote": "Nothing has changed yet. Already here: left as it is. Left out: damaged, missing what it needs, or its name is taken.",
+      "nothingNew": "There is nothing new in that folder.",
+      "confirm": "Import",
+      "cancel": "Cancel",
+      "imported": "Imported.",
+      "kind": "Kind",
+      "added": "New",
+      "existing": "Already here",
+      "skipped": "Left out",
+      "kinds": {
+        "spaces": "Spaces",
+        "todos": "Todos",
+        "notes": "Notes",
+        "docs": "Docs",
+        "reminders": "Reminders"
+      },
+      "errors": {
+        "not_an_export": "That folder is not a Pewit export.",
+        "too_new": "That export was made by a newer Pewit. Update Pewit first.",
+        "unreadable": "The export file could not be read.",
+        "io": "Pewit could not read or write there. Check the folder and the free space.",
+        "nothing_to_import": "Choose a folder to import first.",
+        "storage": "Pewit could not save that. Nothing was changed.",
+        "unknown": "Something went wrong. Please try again."
+      }
     }
   },
   "docs": {
