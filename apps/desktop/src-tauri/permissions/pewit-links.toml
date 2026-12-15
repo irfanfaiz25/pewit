@@ -1,0 +1,7 @@
+[[set]]
+identifier = "pewit-links"
+description = "Copying text and opening a link in the browser."
+permissions = [
+  "allow-copy-text",
+  "allow-open-link",
+]

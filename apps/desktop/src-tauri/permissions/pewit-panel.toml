@@ -1,0 +1,7 @@
+[[set]]
+identifier = "pewit-panel"
+description = "What every panel does: report that it is visible and open Settings."
+permissions = [
+  "allow-perf-report-visible",
+  "allow-settings-open",
+]

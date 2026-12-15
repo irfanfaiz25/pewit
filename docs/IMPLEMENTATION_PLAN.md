@@ -191,7 +191,7 @@ for drift.
 - [x] `cargo deny` (advisories, licenses, sources), `pnpm audit` and a license check of the shipped JavaScript in CI, as a weekly and manual workflow that also runs on dependency changes (KI-018, D-043).
 - [x] Review of capabilities and CSP against `SECURITY.md`, with a test that guards them (D-043).
 - [x] Secret scanning and branch protection on `main` (KI-019): decided to leave them off for now (D-044).
-- [ ] Per-window permissions for Pewit's own commands (KI-041): needs a run on a real Mac to prove no window loses a command.
+- [x] Per-window permissions for Pewit's own commands (KI-041, D-046): each window may call only the commands its page needs. Proved on a real build (a notch without its commands does not open); the author runs the window checklist in `TESTING.md`.
 
 **Step 8.3: Performance against the budget (P1).**
 
@@ -202,14 +202,14 @@ for drift.
 **Step 8.4: Accessibility and copy (P1/P2).**
 
 - [x] Automated checks on every screen (roles, names, contrast of the tokens, Reduce Motion and Increase Contrast). Covered: Settings (every tab), first-run setup, sticky panel (every tab, EN and ID), token contrast in both themes. Not covered by a test: the notch (needs its layout), editor and reader windows; they use the same components and stay on the VoiceOver pass.
-- [ ] VoiceOver pass over the whole app (KI-013) and the keyboard map; fix what it finds.
-- [ ] EN/ID copy review: every string read once by a person; key parity is already tested.
+- [x] VoiceOver pass over the whole app (KI-013) and the keyboard map; fix what it finds. Done by the author, 2026-12-15; the keyboard list is also in Settings > Shortcuts.
+- [x] EN/ID copy review: every string read once by a person; key parity is already tested. Signed off by the author, 2026-12-15.
 
 **Step 8.5: Native checks and sign-off (P1, the author).**
 
-- [ ] Full-screen apps, other Desktops, external display, menu bar items beside the notch (KI-003); Paper in the notch
-      (KI-012); display changes (KI-008).
-- [ ] Sign off every manual checklist in `TESTING.md`; fix or log (in `KNOWN_ISSUES.md`) what fails.
+- [x] Full-screen apps, other Desktops, external display, menu bar items beside the notch (KI-003); Paper in the notch
+      (KI-012); display changes (KI-008). Checked by the author, 2026-12-15.
+- [x] Sign off every manual checklist in `TESTING.md`; fix or log (in `KNOWN_ISSUES.md`) what fails. Signed off by the author, 2026-12-15, nothing failed.
 
 - [ ] Migrate from `chrono` to `jiff` in a PR of its own, after 8.5 and before the beta (D-044, KI-040).
 

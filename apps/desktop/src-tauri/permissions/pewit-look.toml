@@ -1,0 +1,6 @@
+[[set]]
+identifier = "pewit-look"
+description = "Reading the look and the language, so every window follows Settings."
+permissions = [
+  "allow-appearance-get",
+]

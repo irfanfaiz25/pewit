@@ -1,0 +1,12 @@
+[[set]]
+identifier = "pewit-docs"
+description = "Reading, writing and listing docs, for the panels."
+permissions = [
+  "allow-docs-list",
+  "allow-docs-create",
+  "allow-docs-read",
+  "allow-docs-save",
+  "allow-docs-rename",
+  "allow-docs-delete",
+  "allow-docs-restore",
+]

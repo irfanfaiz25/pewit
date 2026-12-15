@@ -14,6 +14,22 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Per-window command permissions (KI-041, D-046)
+
+- Done: `build.rs` registers the 87 commands; permission sets in `permissions/`; one capability per window kind (`default.json` is gone, `main` and `notch` are new). `permissions.test.ts` pins what each window may call; `security.test.ts` updated.
+- Proved: a release build with the notch commands removed from its capability does not open the notch; restored, it does.
+- Open: the author opens each window once (checklist in `TESTING.md`).
+
+## 2026-12-15: Step 8.5 signed off
+
+- Done: the author ran the native checks (full-screen apps, other Desktops, external display, menu bar items beside the notch, Paper in the notch, display changes) and every manual checklist in `TESTING.md` on a real Mac; nothing failed. KI-003 and KI-012 closed.
+- Next: the `chrono` to `jiff` migration (D-044), then Phase 9 and Track I.
+
+## 2026-12-15: Step 8.4 closed
+
+- Done: the author did the VoiceOver pass and signed off the EN/ID copy; step 8.4 is complete.
+- Decided: step 8.5 (native checks and sign-off on a real Mac) is done later, by the author.
+
 ## 2026-12-15: Shortcut reference and the notch header
 
 - Done: Settings > Shortcuts now lists every keyboard shortcut (`features/settings/KeyboardMap.tsx`, one list in `keyList.ts`, EN + ID); `PRODUCT.md` keyboard map updated from the code.

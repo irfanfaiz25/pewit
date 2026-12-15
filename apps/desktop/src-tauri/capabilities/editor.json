@@ -1,12 +1,19 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "editor",
-  "description": "The editor windows of docs. They may listen to events, keep the window title in step with the doc and close themselves after saving; nothing else.",
+  "description": "The editor window of a doc: read, save and rename it, export it, and go to its reading view.",
   "windows": ["editor-*"],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "core:window:allow-set-title",
-    "core:window:allow-destroy"
+    "core:window:allow-destroy",
+    "allow-docs-read",
+    "allow-docs-save",
+    "allow-docs-rename",
+    "pewit-doc-export",
+    "pewit-links",
+    "allow-reader-open",
+    "pewit-look"
   ]
 }

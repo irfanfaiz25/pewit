@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The Pewit window: Settings and the first-run setup. It changes settings and reads or renames the Spaces; it has no todos, notes or docs.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "pewit-settings",
+    "pewit-look",
+    "allow-spaces-list",
+    "allow-spaces-update"
+  ]
+}

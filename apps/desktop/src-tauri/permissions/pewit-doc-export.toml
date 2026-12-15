@@ -1,0 +1,9 @@
+[[set]]
+identifier = "pewit-doc-export"
+description = "Exporting, copying and printing a doc, for the editor and the reading view."
+permissions = [
+  "allow-export-markdown",
+  "allow-copy-rich-text",
+  "allow-reader-print",
+  "allow-export-pdf",
+]

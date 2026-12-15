@@ -1,0 +1,7 @@
+[[set]]
+identifier = "pewit-notch"
+description = "The notch panel's own window control."
+permissions = [
+  "allow-notch-layout",
+  "allow-notch-set-state",
+]

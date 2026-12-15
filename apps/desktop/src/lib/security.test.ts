@@ -78,8 +78,9 @@ describe('what each window may ask of the system', () => {
 
   it('has one capability per kind of window, for known windows only', () => {
     expect(capabilities.map((c) => c.identifier).sort()).toEqual([
-      'default',
       'editor',
+      'main',
+      'notch',
       'reader',
       'sticky',
     ]);
@@ -91,13 +92,16 @@ describe('what each window may ask of the system', () => {
     for (const capability of capabilities) {
       for (const permission of capability.permissions) {
         expect(permission, capability.identifier).not.toMatch(/:default$/);
-        expect(permission, capability.identifier).toMatch(/^core:(event|window):allow-[a-z-]+$/);
+        // Plain permissions of the window, or Pewit's own commands (see `ipc/permissions.test.ts`).
+        expect(permission, capability.identifier).toMatch(
+          /^(core:(event|window):allow-[a-z-]+|pewit-[a-z-]+|allow-[a-z-]+)$/,
+        );
       }
     }
   });
 
   it('lets no window send events to others, or touch other windows beyond its own title, drag and close', () => {
-    const all = capabilities.flatMap((c) => c.permissions);
+    const all = capabilities.flatMap((c) => c.permissions).filter((p) => p.startsWith('core:'));
     const allowed = new Set([
       'core:event:allow-listen',
       'core:event:allow-unlisten',
@@ -110,9 +114,11 @@ describe('what each window may ask of the system', () => {
 
   it('gives only the editor and reader the right to close themselves, and only the sticky panel to drag', () => {
     const by = Object.fromEntries(capabilities.map((c) => [c.identifier, c.permissions]));
-    expect(by.default).not.toContain('core:window:allow-destroy');
+    expect(by.main).not.toContain('core:window:allow-destroy');
+    expect(by.notch).not.toContain('core:window:allow-destroy');
     expect(by.sticky).not.toContain('core:window:allow-destroy');
-    expect(by.default).not.toContain('core:window:allow-start-dragging');
+    expect(by.main).not.toContain('core:window:allow-start-dragging');
+    expect(by.notch).not.toContain('core:window:allow-start-dragging');
     expect(by.editor).not.toContain('core:window:allow-start-dragging');
   });
 
