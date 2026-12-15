@@ -1,28 +1,64 @@
-//! State shared by commands and native code: where preferences live, what they currently say, and
-//! which panels are active on this Mac.
+//! State shared by commands and native code: the preferences (kept in the database), what they
+//! currently say, and which panels are active on this Mac.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use tauri::{AppHandle, Manager};
 
+use crate::domain::error::AppError;
 use crate::domain::placement::EffectivePanels;
+use crate::services::Services;
 use crate::store::prefs::{self, Prefs};
 
 pub struct AppState {
     prefs: Mutex<Prefs>,
-    prefs_path: PathBuf,
+    services: Arc<Services>,
     pub panels: EffectivePanels,
 }
 
+/// The stored preferences; on the first run after an update, the ones of the old JSON file (which
+/// are then copied into the database). A broken value is reported and replaced by the defaults.
+fn load_prefs(services: &Services, data_dir: &Path) -> Prefs {
+    match services.settings_get(prefs::KEY) {
+        Ok(Some(text)) => prefs::parse(&text).unwrap_or_else(|| {
+            eprintln!("the stored preferences cannot be read; using the defaults");
+            Prefs::default()
+        }),
+        Ok(None) => {
+            let legacy = data_dir.join(prefs::FILE_NAME);
+            match prefs::load_legacy(&legacy) {
+                Some(imported) => {
+                    // Retire the file only once the copy is safely stored.
+                    if services
+                        .settings_set(prefs::KEY, &prefs::to_json(&imported))
+                        .is_ok()
+                    {
+                        prefs::retire_legacy(&legacy);
+                    }
+                    imported
+                }
+                None => Prefs::default(),
+            }
+        }
+        Err(error) => {
+            eprintln!("could not read the preferences: {error}");
+            Prefs::default()
+        }
+    }
+}
+
 impl AppState {
-    pub fn new(data_dir: &Path, panels_for: impl FnOnce(&Prefs) -> EffectivePanels) -> Self {
-        let prefs_path = data_dir.join(prefs::FILE_NAME);
-        let loaded = prefs::load(&prefs_path);
+    pub fn new(
+        services: Arc<Services>,
+        data_dir: &Path,
+        panels_for: impl FnOnce(&Prefs) -> EffectivePanels,
+    ) -> Self {
+        let loaded = load_prefs(&services, data_dir);
         let panels = panels_for(&loaded);
         Self {
             prefs: Mutex::new(loaded),
-            prefs_path,
+            services,
             panels,
         }
     }
@@ -33,10 +69,11 @@ impl AppState {
         self.prefs.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Writes the current preferences to disk. Failures are reported, never fatal.
-    pub fn save(&self) -> std::io::Result<()> {
+    /// Stores the current preferences. Failures are reported, never fatal.
+    pub fn save(&self) -> Result<(), AppError> {
         let snapshot = self.prefs().clone();
-        prefs::save(&self.prefs_path, &snapshot)
+        self.services
+            .settings_set(prefs::KEY, &prefs::to_json(&snapshot))
     }
 }
 
@@ -48,4 +85,64 @@ pub fn data_dir(app: &AppHandle) -> Result<PathBuf, tauri::Error> {
         return Ok(PathBuf::from(dir));
     }
     app.path().app_data_dir()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::domain::placement::PanelMode;
+    use crate::services::testing::fixture;
+
+    fn dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("pewit-state-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_fresh_install_gets_the_defaults() {
+        let (services, _) = fixture();
+        let dir = dir("fresh");
+        assert_eq!(load_prefs(&services, &dir), Prefs::default());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn saved_preferences_are_loaded_next_time() {
+        let (services, _) = fixture();
+        let dir = dir("saved");
+        let services = Arc::new(services);
+        let stored = Prefs {
+            mode: PanelMode::Both,
+            ..Prefs::default()
+        };
+        services
+            .settings_set(prefs::KEY, &prefs::to_json(&stored))
+            .unwrap();
+        assert_eq!(load_prefs(&services, &dir), stored);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_old_json_file_is_imported_once() {
+        let (services, _) = fixture();
+        let dir = dir("legacy");
+        let legacy = dir.join(prefs::FILE_NAME);
+        std::fs::write(&legacy, r#"{"version": 1, "mode": "sticky"}"#).unwrap();
+
+        assert_eq!(load_prefs(&services, &dir).mode, PanelMode::Sticky);
+        assert!(!legacy.exists(), "the file is retired after the import");
+        // The next start reads the database, not the file.
+        assert_eq!(load_prefs(&services, &dir).mode, PanelMode::Sticky);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_broken_stored_value_falls_back_to_the_defaults() {
+        let (services, _) = fixture();
+        let dir = dir("broken");
+        services.settings_set(prefs::KEY, "{ nope").unwrap();
+        assert_eq!(load_prefs(&services, &dir), Prefs::default());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

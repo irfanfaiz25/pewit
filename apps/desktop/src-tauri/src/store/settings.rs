@@ -1,13 +1,4 @@
-//! Small key-value settings; the value is JSON text. (The sticky panel and panel mode still live in
-//! `preferences.json` until the settings window arrives, see docs/KNOWN_ISSUES.md KI-035.)
-
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the settings window (Phase 7) is the first user; remove this when it lands"
-    )
-)]
+//! Small key-value settings; the value is JSON text (the preferences are stored here).
 
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -27,6 +18,7 @@ pub fn set(conn: &Connection, key: &str, value: &str) -> rusqlite::Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
 pub fn remove(conn: &Connection, key: &str) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM settings WHERE key = ?1", [key])?;
     Ok(())

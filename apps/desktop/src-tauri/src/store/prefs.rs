@@ -1,17 +1,21 @@
-//! User preferences stored as one small JSON file in the app data folder.
+//! User preferences: the panel mode and the sticky panel. They are stored as one versioned JSON
+//! value in the `settings` table (key `preferences`).
 //!
-//! The file is versioned, written atomically (temp file, flush, rename) so a crash can never leave
-//! half a file, and a file that cannot be read is moved aside as `.bak` instead of being lost.
+//! Before Phase 3 they lived in `preferences.json`. `load` still reads that file once, so an
+//! existing install keeps its settings; a file that cannot be read is moved aside as `.bak`
+//! instead of being lost.
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::{self, Write};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
 use crate::domain::placement::{PanelMode, Placement};
 
+/// The `settings` key the preferences are stored under.
+pub const KEY: &str = "preferences";
+/// The file of earlier versions.
 pub const FILE_NAME: &str = "preferences.json";
 const CURRENT_VERSION: u32 = 1;
 
@@ -58,34 +62,33 @@ impl Default for Prefs {
     }
 }
 
-/// Reads the preferences. A missing file gives the defaults; a broken or newer file is moved to
-/// `<name>.bak` (so nothing is lost) and the defaults are used.
-pub fn load(path: &Path) -> Prefs {
-    let Ok(text) = fs::read_to_string(path) else {
-        return Prefs::default();
-    };
-    match serde_json::from_str::<Prefs>(&text) {
-        Ok(prefs) if prefs.version == CURRENT_VERSION => prefs,
-        _ => {
-            let _ = fs::rename(path, path.with_extension("json.bak"));
-            Prefs::default()
-        }
-    }
+/// Reads stored JSON. `None` when it is broken or from a newer version, so nothing is guessed.
+pub fn parse(text: &str) -> Option<Prefs> {
+    serde_json::from_str::<Prefs>(text)
+        .ok()
+        .filter(|prefs| prefs.version == CURRENT_VERSION)
 }
 
-/// Writes the preferences atomically.
-pub fn save(path: &Path, prefs: &Prefs) -> io::Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)?;
+/// The JSON to store.
+pub fn to_json(prefs: &Prefs) -> String {
+    // Plain data with string keys cannot fail to serialize; the fallback keeps this panic-free.
+    serde_json::to_string(prefs).unwrap_or_else(|_| "{}".to_owned())
+}
+
+/// Reads the file of earlier versions. A missing file gives `None`; a broken or newer file is moved
+/// to `<name>.bak` (so nothing is lost) and gives `None` too.
+pub fn load_legacy(path: &Path) -> Option<Prefs> {
+    let text = fs::read_to_string(path).ok()?;
+    let parsed = parse(&text);
+    if parsed.is_none() {
+        let _ = fs::rename(path, path.with_extension("json.bak"));
     }
-    let temp = path.with_extension("json.tmp");
-    let json = serde_json::to_vec_pretty(prefs).map_err(io::Error::other)?;
-    {
-        let mut file = fs::File::create(&temp)?;
-        file.write_all(&json)?;
-        file.sync_all()?;
-    }
-    fs::rename(&temp, path)
+    parsed
+}
+
+/// Marks the legacy file as imported, so it is never read again.
+pub fn retire_legacy(path: &Path) {
+    let _ = fs::rename(path, path.with_extension("json.migrated"));
 }
 
 #[cfg(test)]
@@ -105,19 +108,14 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_file_gives_the_defaults() {
-        let dir = temp_dir("missing");
-        let prefs = load(&dir.join(FILE_NAME));
-        assert_eq!(prefs, Prefs::default());
+    fn defaults_are_a_pinned_sticky_panel_and_automatic_mode() {
+        let prefs = Prefs::default();
         assert!(prefs.sticky.pinned);
         assert_eq!(prefs.mode, PanelMode::Auto);
-        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
-    fn saved_preferences_load_back_unchanged() {
-        let dir = temp_dir("roundtrip");
-        let path = dir.join(FILE_NAME);
+    fn stored_preferences_read_back_unchanged() {
         let mut prefs = Prefs {
             mode: PanelMode::Both,
             ..Prefs::default()
@@ -132,56 +130,45 @@ mod tests {
                 height: 480.0,
             },
         );
-        save(&path, &prefs).unwrap();
-        assert_eq!(load(&path), prefs);
-        assert!(
-            !path.with_extension("json.tmp").exists(),
-            "temp file is renamed away"
-        );
+        assert_eq!(parse(&to_json(&prefs)), Some(prefs));
+    }
+
+    #[test]
+    fn broken_or_newer_json_is_refused() {
+        assert_eq!(parse("{ this is not json"), None);
+        assert_eq!(parse(r#"{"version": 99, "mode": "both"}"#), None);
+    }
+
+    #[test]
+    fn missing_fields_fall_back_to_defaults() {
+        let prefs = parse(r#"{"version": 1}"#).unwrap();
+        assert_eq!(prefs, Prefs::default());
+    }
+
+    #[test]
+    fn a_legacy_file_is_read_and_can_be_retired() {
+        let dir = temp_dir("legacy");
+        let path = dir.join(FILE_NAME);
+        fs::write(&path, r#"{"version": 1, "mode": "sticky"}"#).unwrap();
+        assert_eq!(load_legacy(&path).unwrap().mode, PanelMode::Sticky);
+        retire_legacy(&path);
+        assert!(!path.exists());
+        assert!(path.with_extension("json.migrated").is_file());
+        assert_eq!(load_legacy(&path), None);
         fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
-    fn saving_creates_the_folder() {
-        let dir = temp_dir("mkdir");
-        let path = dir.join("nested/deeper").join(FILE_NAME);
-        save(&path, &Prefs::default()).unwrap();
-        assert!(path.is_file());
-        fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn a_broken_file_is_kept_as_a_backup_and_defaults_are_used() {
+    fn a_broken_legacy_file_is_kept_as_a_backup() {
         let dir = temp_dir("broken");
         let path = dir.join(FILE_NAME);
         fs::write(&path, "{ this is not json").unwrap();
-        assert_eq!(load(&path), Prefs::default());
+        assert_eq!(load_legacy(&path), None);
         assert!(!path.exists());
         assert_eq!(
             fs::read_to_string(path.with_extension("json.bak")).unwrap(),
             "{ this is not json"
         );
-        fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn a_file_from_a_newer_version_is_not_overwritten() {
-        let dir = temp_dir("newer");
-        let path = dir.join(FILE_NAME);
-        fs::write(&path, r#"{"version": 99, "mode": "both"}"#).unwrap();
-        assert_eq!(load(&path), Prefs::default());
-        assert!(path.with_extension("json.bak").is_file());
-        fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn missing_fields_fall_back_to_defaults() {
-        let dir = temp_dir("partial");
-        let path = dir.join(FILE_NAME);
-        fs::write(&path, r#"{"version": 1}"#).unwrap();
-        let prefs = load(&path);
-        assert_eq!(prefs.mode, PanelMode::Auto);
-        assert!(prefs.sticky.pinned);
         fs::remove_dir_all(dir).unwrap();
     }
 }

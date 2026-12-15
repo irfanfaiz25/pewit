@@ -6,6 +6,7 @@
 
 mod notes;
 mod search;
+mod settings;
 mod spaces;
 mod todos;
 
