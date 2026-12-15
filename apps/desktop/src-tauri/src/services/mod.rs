@@ -8,6 +8,7 @@ mod docs;
 mod docs_sync;
 mod notes;
 mod promote;
+mod reminders;
 mod search;
 mod settings;
 mod spaces;

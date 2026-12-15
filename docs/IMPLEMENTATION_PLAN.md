@@ -146,12 +146,13 @@ translated message; tests added for each. **Status (2026-12-16):** met in code a
 
 ## Phase 6: Reminders (3-4 days)
 
-- [ ] Recurrence subset + next-due computation (unit-tested across DST/time zone changes).
+- [x] Recurrence subset + next-due computation (unit-tested across DST/time zone changes).
 - [ ] Single-timer scheduler; wake, clock and timezone change handling; missed reminders.
 - [ ] Notification delivery + click routing; snooze from panel.
 - [ ] Reminder UI on todos/notes and standalone; peek line shows the next reminder.
-- [ ] Migration 0004 (`reminders`, per ARCHITECTURE); the todo's optional reminder (F3) uses it; reminders follow a todo
-      when it is completed (cleared) or deleted (hidden).
+- [x] Migration 0004 (`reminders`, per ARCHITECTURE), store, service and `reminders_*` commands; reminders follow a
+      todo when it is completed (cleared) or deleted (hidden).
+- [ ] The todo's optional reminder (F3) in the UI uses it.
 - [ ] Date parser: "remind me tomorrow 9am" in quick add (EN + ID) sets the reminder.
 - [ ] Notification permission asked at the first reminder, never at launch (AGENTS rule 3).
 

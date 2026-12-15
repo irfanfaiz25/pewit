@@ -10,6 +10,7 @@ pub const MAX_TODO_TITLE: usize = 500;
 pub const MAX_TODO_NOTES: usize = 20_000;
 pub const MAX_NOTE_TITLE: usize = 200;
 pub const MAX_NOTE_BODY: usize = 200_000;
+pub const MAX_REMINDER_TITLE: usize = 200;
 pub const MAX_QUERY: usize = 200;
 pub const MAX_DOC_TITLE: usize = 200;
 /// The largest doc Pewit opens: bigger files are not notes, and would freeze the editor.
@@ -83,6 +84,18 @@ pub fn due(date: &str, time: Option<&str>) -> Result<(String, Option<String>), A
         None => None,
     };
     Ok((parsed.format("%Y-%m-%d").to_string(), time))
+}
+
+/// The title of a standalone reminder.
+pub fn reminder_title(raw: &str) -> Result<String, AppError> {
+    required_line(raw, MAX_REMINDER_TITLE, Field::Title)
+}
+
+/// When a reminder fires: a date and a time, both required, in normal form.
+pub fn reminder_when(date: &str, time: &str) -> Result<(String, String), AppError> {
+    let (date, time) = due(date, Some(time))?;
+    let time = time.ok_or_else(|| AppError::invalid(Field::Due, Reason::Invalid))?;
+    Ok((date, time))
 }
 
 pub fn search_query(raw: &str) -> Result<String, AppError> {

@@ -5,6 +5,7 @@
 
 mod docs;
 mod notes;
+mod reminders;
 mod search;
 mod spaces;
 mod todos;
@@ -42,6 +43,7 @@ pub(crate) fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
 
 pub use docs::*;
 pub use notes::*;
+pub use reminders::*;
 pub use search::*;
 pub use spaces::*;
 pub use todos::*;

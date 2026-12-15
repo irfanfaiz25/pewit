@@ -306,6 +306,25 @@ change it often.
   is named by its first line; an empty note is "Untitled note". The text is otherwise untouched.
 - Undo (a few seconds, with "Open") restores the note and sends the doc to the trash as one step.
 
+## D-033: Reminders keep wall-clock time, not an instant (2026-12-16, accepted)
+
+- A reminder stores `fire_date` + `fire_time` as local text, like todo due dates, plus a repeat. The instant is
+  worked out when needed (`domain/zone.rs`), so "every day at 9:00" stays 9:00 across daylight saving time and
+  when the Mac changes time zone; the scheduler only has to recompute on a zone change.
+- A time the clocks skip fires at the jump; a time that happens twice fires the first time. Never skipped, never twice.
+- Alternative rejected: storing a UTC instant plus an RRULE (what ARCHITECTURE first said): it drifts by an hour
+  across DST and needs a full recurrence library and a time zone database for a few simple repeats.
+- Repeats: none, daily, weekdays, weekly on chosen days. Monthly or custom intervals are later, if asked.
+
+## D-034: A fired reminder waits for the user; missed ones fire once (2026-12-16, accepted)
+
+- Firing marks the reminder *notified*; it stays in the list (attention banner) until the user marks it done or
+  snoozes it (10 minutes, 1 hour, tomorrow 09:00). Done on a repeating reminder moves it to its next time after
+  now, so a Mac that slept for days gets one notification, not one per missed day.
+- A reminder that fires more than 2 minutes after its time is marked late (for the wording of the notification).
+- One open reminder per todo, note or doc; a reminder about a todo is hidden while the todo is done or deleted
+  and comes back with it (no data is lost).
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

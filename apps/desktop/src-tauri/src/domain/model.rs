@@ -317,6 +317,185 @@ pub struct SearchHit {
     pub snippet: String,
 }
 
+/// What a reminder is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TargetKind {
+    Todo,
+    Note,
+    Doc,
+}
+
+impl TargetKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Todo => "todo",
+            Self::Note => "note",
+            Self::Doc => "doc",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "todo" => Some(Self::Todo),
+            "note" => Some(Self::Note),
+            "doc" => Some(Self::Doc),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ReminderTarget {
+    pub kind: TargetKind,
+    pub id: String,
+}
+
+/// How a reminder comes again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum RepeatKind {
+    None,
+    Daily,
+    /// Monday to Friday.
+    Weekdays,
+    /// On the days in `repeatDays`.
+    Weekly,
+}
+
+impl RepeatKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Daily => "daily",
+            Self::Weekdays => "weekdays",
+            Self::Weekly => "weekly",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "none" => Some(Self::None),
+            "daily" => Some(Self::Daily),
+            "weekdays" => Some(Self::Weekdays),
+            "weekly" => Some(Self::Weekly),
+            _ => None,
+        }
+    }
+}
+
+/// Where a reminder is in its life.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ReminderState {
+    /// Waiting for its time.
+    Scheduled,
+    /// It fired and waits for the user to snooze it or mark it done.
+    Notified,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Reminder {
+    pub id: String,
+    /// `null` for a standalone reminder.
+    pub target: Option<ReminderTarget>,
+    /// Its own title when standalone, the title of the todo, note or doc when linked.
+    pub title: String,
+    /// The Space of the target; `null` for a standalone reminder.
+    pub space_id: Option<String>,
+    /// `YYYY-MM-DD`, local calendar date of the next time it fires.
+    pub date: String,
+    /// `HH:MM`, local wall clock.
+    pub time: String,
+    pub repeat: RepeatKind,
+    /// Days of the week of a weekly repeat: bit 0 is Monday, bit 6 is Sunday; 0 otherwise.
+    pub repeat_days: u8,
+    /// When the next notification is due (a snooze counts), in UTC milliseconds.
+    #[ts(type = "number")]
+    pub due_at: i64,
+    pub state: ReminderState,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NewReminder {
+    /// Leave out for a standalone reminder.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub target: Option<ReminderTarget>,
+    /// Required for a standalone reminder, ignored for a linked one.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub title: Option<String>,
+    pub date: String,
+    pub time: String,
+    #[serde(default = "RepeatKind::none")]
+    pub repeat: RepeatKind,
+    #[serde(default)]
+    pub repeat_days: u8,
+}
+
+impl RepeatKind {
+    fn none() -> Self {
+        Self::None
+    }
+}
+
+/// Fields to change; a field left out stays as it is. Changing when it fires or how it repeats
+/// cancels a snooze and arms it again.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ReminderPatch {
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub title: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub date: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub time: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub repeat: Option<RepeatKind>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub repeat_days: Option<u8>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum SnoozePreset {
+    TenMinutes,
+    OneHour,
+    /// Tomorrow at 09:00, local time.
+    Tomorrow,
+}
+
+/// A reminder that just fired.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct FiredReminder {
+    pub reminder: Reminder,
+    /// It fired well after its time (the Mac was asleep or Pewit was closed).
+    pub late: bool,
+}
+
 /// Sent to every window after a change (the `items:changed` event), so lists can refresh.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "camelCase")]

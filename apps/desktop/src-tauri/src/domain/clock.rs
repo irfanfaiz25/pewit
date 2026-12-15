@@ -2,11 +2,15 @@
 
 use chrono::{Local, NaiveDateTime, Utc};
 
+use super::zone::{SystemZone, Zone};
+
 pub trait Clock: Send + Sync {
     /// UTC milliseconds since the Unix epoch (for created, updated and deleted times).
     fn now_ms(&self) -> i64;
     /// The wall clock where the user is (for "today" and due dates).
     fn local_now(&self) -> NaiveDateTime;
+    /// The time zone of the user, to turn a wall-clock time into an instant and back.
+    fn zone(&self) -> &dyn Zone;
 }
 
 pub struct SystemClock;
@@ -18,6 +22,10 @@ impl Clock for SystemClock {
 
     fn local_now(&self) -> NaiveDateTime {
         Local::now().naive_local()
+    }
+
+    fn zone(&self) -> &dyn Zone {
+        &SystemZone
     }
 }
 
@@ -51,6 +59,11 @@ pub mod testing {
 
         fn local_now(&self) -> NaiveDateTime {
             *self.0.lock().unwrap()
+        }
+
+        /// The test clock reads UTC as the wall clock, so its zone is UTC.
+        fn zone(&self) -> &dyn Zone {
+            &crate::domain::zone::testing::FixedZone(0)
         }
     }
 }
