@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Phase 8 step 8.3, performance against the budget
+
+- Done: measured the release build and wrote `docs/PERFORMANCE.md`; cached `Intl` formatters in `features/todos/due.ts` (toggle at 1,000 rows about 15% faster).
+- Found: idle memory about 189 MB vs 100 MB budget (three webviews alive at start), logged as KI-042. Scroll at 5,000 todos is 60 fps, no windowing needed.
+- Open: shortcut-to-panel latency and memory with one window need a real-Mac run; list numbers came from Chrome, not WebKit.
+
 ## 2026-12-16: Phase 8 step 8.2, crash safety and security
 
 - Done: crash reports in a local `logs/` folder (shown in About); a force-quit test that kills a writer with SIGKILL 16 times
