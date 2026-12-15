@@ -220,8 +220,8 @@ Lucide, 16px in lists, 14px in dense meta, stroke 1.5, `currentColor`. Icon-only
 always have a tooltip and an accessible label.
 
 **App icon:** a lapwing (black and white, one clay-orange crest feather) on a Paper tile, on the macOS icon grid
-(`apps/desktop/branding/`, D-051). **Menu bar icon:** the same bird as a black silhouette with transparency (a template
-image), 44 px, so macOS colors it for light and dark bars.
+(`apps/desktop/branding/`, D-051). **Menu bar icon:** the same bird, bold and without legs, as a black silhouette with transparency (a template
+image), 44 px, so macOS colors it for light and dark bars and it stays readable at 18 pt.
 
 ## 11. Copy and voice
 

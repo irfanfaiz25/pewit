@@ -70,23 +70,27 @@ canvas = Image.alpha_composite(canvas, layer)
 canvas.save(f"{out}/icon-master.png")
 
 # --- menu bar template: the bird as a black silhouette with alpha -------------------------
+# Bold and without legs: at 18 pt thin legs and a thin crest turn into specks, so the legs are cut
+# off, the gaps are closed and the shape is thickened. It then fills the width of the icon.
 g = np.asarray(src.crop((200, 150, 830, 850))).astype(float)
 lum = (g * np.array([0.299, 0.587, 0.114])).sum(axis=-1)
 bgl = float((bg * np.array([0.299, 0.587, 0.114])).sum())
 red = (g[..., 0] - g[..., 2]) > 60  # the clay crest
 dark = lum < bgl - 70
 sil = (dark | red).astype(np.uint8) * 255
-sil_img = Image.fromarray(sil, "L").filter(ImageFilter.MaxFilter(5))  # thicken so it survives at 22 pt
+sil[505:, :] = 0  # below this row of the crop are the legs
+sil_img = Image.fromarray(sil, "L").filter(ImageFilter.MaxFilter(41)).filter(ImageFilter.MinFilter(41))
+sil_img = sil_img.filter(ImageFilter.MaxFilter(11))
 bbox = sil_img.getbbox()
 sil_img = sil_img.crop(bbox)
 side = max(sil_img.size)
 square = Image.new("L", (side, side), 0)
 square.paste(sil_img, ((side - sil_img.width) // 2, (side - sil_img.height) // 2))
-for px in (44, 88):
-    s = square.resize((px - 4, px - 4), Image.LANCZOS)
-    c = Image.new("L", (px, px), 0)
-    c.paste(s, (2, 2))
-    rgba = Image.new("RGBA", (px, px), (0, 0, 0, 255))
-    rgba.putalpha(c)
-    rgba.save(f"{out}/tray{'' if px == 44 else '@2x'}.png")
+px = 44
+s = square.resize((px - 2, px - 2), Image.LANCZOS)
+c = Image.new("L", (px, px), 0)
+c.paste(s, (1, 1))
+rgba = Image.new("RGBA", (px, px), (0, 0, 0, 255))
+rgba.putalpha(c)
+rgba.save(f"{out}/tray.png")
 print("bg", bg_rgb, "bbox", bbox)
