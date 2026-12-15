@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Phase 3 step 1, Notes tab (branch `feat/spaces-notes`)
+
+- Done: PR #8 merged. Tabs (Todos, Notes; Docs disabled until Phase 4) in both panels, `useNotes`, `NotesSection`,
+  `NoteRow`, shared `useReloadOnChange`. 85 UI tests.
+- Next: step 2 Space management (create, rename, color, order, archive) and search; step 3 menu bar icon, settings in SQLite.
+
 ## 2026-12-15: Data core and real todos (branch `feat/data-core`)
 
 - Done: SQLite store (migrations, backup, soft delete, FTS5), pure domain (validation, ordering, EN and

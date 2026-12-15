@@ -97,3 +97,8 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] Delete a todo: the Undo bar appears and brings it back; it disappears after a few seconds.
 - [ ] Click the Space pill: it switches Space; add a todo in one, it is not in the other.
 - [ ] A change in the notch panel shows in the sticky panel without reopening it.
+
+## Notes checklist
+
+- [ ] Notes tab: add a note with Enter; click it, edit title and body, Cmd+Enter saves, Esc cancels.
+- [ ] Pin shows the pin filled; delete shows Undo; a note added in one panel shows in the other.

@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Notes tab in both panels: add a note with one line, open it to edit (Cmd+Enter saves, Esc cancels),
+  pin, delete with undo. Notes belong to the active Space.
 - Real todos: both panels show the todos of the active Space from a local SQLite database, with
   quick add ("call vendor tomorrow 9am", also in Indonesian), complete, delete with undo, a Space
   pill that switches Space, and a count and next due time in the peek strip. Data stays on the Mac.
