@@ -56,6 +56,6 @@ The updater needs its own key pair (Tauri's, not Apple's) and is added with the 
 ## Two tracks
 
 - **Direct (first):** the open source repository, the DMG on GitHub Releases, the updater.
-- **Mac App Store (later):** a variant of the same code, built with the App Sandbox and without the
-  updater, under the same version number. It is only started after the feasibility check in D-048
-  says the notch panel passes review; the direct track does not wait for it.
+- **Mac App Store (a later, separate project):** it needs the notch layer rewritten without private
+  API and the App Sandbox adopted (D-011, D-048). If it happens it gets its own plan and, probably,
+  its own version line; the direct track does not wait for it.
