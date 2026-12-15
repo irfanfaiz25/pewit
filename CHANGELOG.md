@@ -8,6 +8,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Editor: the cursor is always visible when a doc opens (it is drawn by the editor, and the window gives it the focus),
+  and a new doc opens with the cursor under its title. Windows line breaks no longer put the start position out of range.
+- Settings: each choice (language, look, panels) has a row of its own with the choices across the full width, instead of
+  wrapping under its name.
 - The notch panel now follows display changes: plugging a display in or out, changing the resolution and closing or
   opening the lid no longer leave it in the wrong place (it used to be placed once at start).
 - Sticky panel in a narrow window: the header no longer overflows (the close and pin buttons were cut off). It folds

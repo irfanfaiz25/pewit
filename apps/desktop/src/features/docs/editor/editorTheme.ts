@@ -33,7 +33,11 @@ export const editorTheme = EditorView.theme({
     boxSizing: 'border-box',
     marginInline: 'auto',
   },
-  '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--accent-text)' },
+  '.cm-cursor, .cm-dropCursor': {
+    borderLeftColor: 'var(--accent-text)',
+    borderLeftWidth: '2px',
+    marginLeft: '-1px',
+  },
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection':
     { backgroundColor: 'var(--accent-soft)' },
 

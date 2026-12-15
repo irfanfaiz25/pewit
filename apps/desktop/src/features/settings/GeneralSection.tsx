@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Switch } from '@/components/ui/Switch';
@@ -12,6 +13,27 @@ interface GeneralSectionProps {
   appearance: AppearanceSettings;
 }
 
+/** A setting with a few choices: its name and hint, then the choices on a row of their own. */
+function ChoiceRow({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <p className="text-[14px] font-medium">{label}</p>
+        <p className="text-ink-2 text-[12px]">{hint}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 /** Language, look, which panels to show, and opening at login. */
 export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
   const { t } = useTranslation();
@@ -22,13 +44,10 @@ export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
 
   return (
     <section aria-label={t('settings.tabs.general')} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[14px] font-medium">{t('settings.language.label')}</p>
-          <p className="text-ink-2 text-[12px]">{t('settings.language.hint')}</p>
-        </div>
+      <ChoiceRow label={t('settings.language.label')} hint={t('settings.language.hint')}>
         {current && (
           <SegmentedControl
+            fill
             label={t('settings.language.label')}
             options={LANGUAGE_PREFERENCES}
             value={current.language}
@@ -36,15 +55,12 @@ export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
             renderOption={(language) => t(`settings.language.${language}`)}
           />
         )}
-      </div>
+      </ChoiceRow>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[14px] font-medium">{t('settings.theme.label')}</p>
-          <p className="text-ink-2 text-[12px]">{t('settings.theme.hint')}</p>
-        </div>
+      <ChoiceRow label={t('settings.theme.label')} hint={t('settings.theme.hint')}>
         {current && (
           <SegmentedControl
+            fill
             label={t('settings.theme.label')}
             options={THEME_PREFERENCES}
             value={current.theme}
@@ -52,22 +68,20 @@ export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
             renderOption={(theme) => t(`theme.${theme}`)}
           />
         )}
-      </div>
+      </ChoiceRow>
       {appearance.failed && (
         <p role="alert" className="text-warning -mt-2 text-[12px]">
           {t('settings.appearanceFailed')}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[14px] font-medium">{t('settings.panels.label')}</p>
-          <p className="text-ink-2 text-[12px]">
-            {panelMode?.restartNeeded ? t('settings.panels.restart') : t('settings.panels.hint')}
-          </p>
-        </div>
+      <ChoiceRow
+        label={t('settings.panels.label')}
+        hint={panelMode?.restartNeeded ? t('settings.panels.restart') : t('settings.panels.hint')}
+      >
         {panelMode && (
           <SegmentedControl
+            fill
             label={t('settings.panels.label')}
             options={modes}
             value={panelMode.mode}
@@ -75,7 +89,7 @@ export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
             renderOption={(mode) => t(`settings.panels.${mode}`)}
           />
         )}
-      </div>
+      </ChoiceRow>
 
       <div className="flex items-center justify-between gap-3">
         <div>
