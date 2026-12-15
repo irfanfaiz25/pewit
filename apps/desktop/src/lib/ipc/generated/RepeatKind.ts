@@ -3,4 +3,4 @@
 /**
  * How a reminder comes again.
  */
-export type RepeatKind = 'none' | 'daily' | 'weekdays' | 'weekly';
+export type RepeatKind = "none" | "daily" | "weekdays" | "weekly";

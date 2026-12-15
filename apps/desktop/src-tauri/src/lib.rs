@@ -208,7 +208,22 @@ pub fn run() {
             native::capture::open_link,
             native::capture::open_screen_recording_settings
         ])
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!());
+
+    let result = result.map(|app| {
+        app.run(|handle, event| {
+            if matches!(event, tauri::RunEvent::Ready) {
+                // macOS ignores an activation made while the app is still finishing its launch, so
+                // it is asked a moment later.
+                let handle = handle.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                    let again = handle.clone();
+                    let _ = handle.run_on_main_thread(move || native::panels::reveal(&again));
+                });
+            }
+        });
+    });
 
     if let Err(error) = result {
         eprintln!("Pewit failed to start: {error}");

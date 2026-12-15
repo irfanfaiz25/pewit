@@ -18,6 +18,7 @@ pub mod notify;
 pub mod ocr;
 pub mod onboarding;
 pub mod panel_mode;
+pub mod panels;
 pub mod perf;
 pub mod shortcut;
 pub mod sticky;

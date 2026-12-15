@@ -184,6 +184,7 @@ By hand (try with `PEWIT_DATA_DIR` set to an empty folder for the "new Mac" case
 - [ ] Settings -> Export everything: the dialog asks for a folder; the result shows the new folder and the counts; the folder has `pewit-export.json` and `docs/<Space>/<doc>.md` files that open in a text editor.
 - [ ] Export again the same day: a second folder `... 2`; the first is untouched.
 - [ ] Start Pewit with a finished setup: no window opens by itself. Menu bar icon -> Open the Pewit window: Settings shows; close it with Cmd+W; open it again from the icon (it comes back, nothing else quits).
+- [ ] Open `Pewit.app` from Finder: the notch and/or the sticky panel are on screen at once, without a click (also while another app is in front).
 - [ ] Settings button: in the notch (expanded) and in the sticky panel (wide, medium, and in the "more" menu when narrow) it opens the Settings window; pressing it again with Settings open brings it to the front.
 - [ ] Start Pewit with an empty `PEWIT_DATA_DIR`, Import that folder: the preview lists the counts and changes nothing; Import: Spaces, todos (done ones too), notes, docs and reminders are all there, docs open and search finds them.
 - [ ] Import the same folder again: everything is "Already here", the Import button is disabled ("nothing new").

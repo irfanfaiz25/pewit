@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Panels visible at start again (D-045)
+
+- Found: after D-045 the notch and sticky stayed off screen until a click (app not active). Fixed in `native/panels.rs` (activate and show again after launch).
+- Open: the author should confirm on a real Mac, also on a Mac without a notch.
+
 ## 2026-12-15: Settings button in the panels
 
 - Done: `settings_open` command and an "Open Settings" button (new `settings` icon, EN + ID) in the notch and the sticky header; tests for the header and the panel.

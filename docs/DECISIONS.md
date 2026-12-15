@@ -483,6 +483,7 @@ change it often.
 - **Why:** idle memory was about 189 MB against a budget of 100 MB. A webview costs 40 to 50 MB, and the Pewit window (first-run setup and Settings) was alive from start though it is rarely used (KI-042).
 - **What:** `tauri.conf.json` has no window at start. `native/main_window.rs` makes the window when it is opened and it is destroyed on close. It opens at start only while the first-run setup is not done, and from the menu bar icon ("Open the Pewit window"). The panels are untouched, so shortcut to panel does not change.
 - **Cost:** the first open of Settings makes a webview (a short wait, not yet measured). Settings does not keep window state between opens.
+- **Panels on screen at start:** with no ordinary window the app is not active after launch and macOS keeps the panels off screen until the first click. `native/panels.rs` activates the app and shows the panels again 300 ms after `Ready` (earlier is ignored by macOS). Checked with the window list of the release build (4 launches out of 4).
 - **Settings button:** the notch and the sticky panel each have an "Open Settings" button (`settings_open` command; in the narrow sticky panel it is in the "more" menu). The panels are alive from start, so nothing has to be opened first to see them.
 - **Result:** idle about 100 MB with both panels, about 149 MB with Settings open (`PERFORMANCE.md`).
 

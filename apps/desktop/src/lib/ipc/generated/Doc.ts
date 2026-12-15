@@ -5,15 +5,8 @@
  * only indexes it. `content_hash` is the SHA-256 of the file as Pewit last saw it, and is what a
  * save has to quote to prove nothing else changed the file meanwhile.
  */
-export type Doc = {
-  id: string;
-  spaceId: string;
-  title: string;
-  /**
-   * Where it is, relative to the docs folder (for example `Work/plan.md`), to show to the user.
-   */
-  path: string;
-  contentHash: string;
-  createdAt: number;
-  updatedAt: number;
-};
+export type Doc = { id: string, spaceId: string, title: string, 
+/**
+ * Where it is, relative to the docs folder (for example `Work/plan.md`), to show to the user.
+ */
+path: string, contentHash: string, createdAt: number, updatedAt: number, };
