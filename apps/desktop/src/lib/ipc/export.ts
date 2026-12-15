@@ -1,0 +1,34 @@
+import { invoke } from '@tauri-apps/api/core';
+
+/** The codes of `ExportError` in `src-tauri/src/native/export.rs`; anything else is `failed`. */
+export type ExportErrorCode = 'too_large' | 'write_failed' | 'failed';
+
+export function toExportError(error: unknown): ExportErrorCode {
+  return error === 'too_large' || error === 'write_failed' ? error : 'failed';
+}
+
+/** Getting a doc out of Pewit. Nothing here changes the doc. */
+export interface ExportApi {
+  /** Asks where to save, then writes a `.md` copy. Resolves to the path, or null if cancelled. */
+  saveMarkdown(suggestedName: string, content: string): Promise<string | null>;
+  /** Puts formatted text (HTML plus plain text) on the clipboard. */
+  copyRichText(html: string, text: string): Promise<boolean>;
+  copyText(text: string): Promise<boolean>;
+  /** Opens the reading view of a doc (from which it can be printed or saved as PDF). */
+  openReader(id: string): Promise<void>;
+  /** Opens the print panel of the reading view window this is called from. */
+  print(): Promise<void>;
+}
+
+export const tauriExportApi: ExportApi = {
+  saveMarkdown: (suggested, content) =>
+    invoke<string | null>('export_markdown', { suggested, content }),
+  copyRichText: (html, text) => invoke<boolean>('copy_rich_text', { html, text }),
+  copyText: (text) => invoke<boolean>('copy_text', { value: text }),
+  openReader: async (id) => {
+    await invoke('reader_open', { id });
+  },
+  print: async () => {
+    await invoke('reader_print');
+  },
+};

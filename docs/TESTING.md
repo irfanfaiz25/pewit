@@ -165,6 +165,19 @@ event; the editor's reaction to outside changes with fake timers. By hand, with 
 - [ ] Quit Pewit, change files, start it again: the list is up to date.
 - [ ] Rename a doc in Finder: the old doc leaves the list and the new name appears as a new doc.
 
+## Export checklist (Phase 4, step 4)
+
+Automated: the sanitizer against 40 attack inputs, the renderer, the export actions, the menu, the reading view,
+and the file write (Rust). `cargo test -- --ignored` also checks the clipboard (it replaces what you copied). By hand:
+
+- [ ] Export > Save a copy as Markdown…: the save dialog opens with the file name; the saved file has exactly the text on screen; cancelling does nothing; choosing a name without `.md` adds it; saving over an existing file asks first.
+- [ ] Export > Copy as Markdown: paste into a plain text field; it is the markdown.
+- [ ] Export > Copy as rich text: paste into Mail, Pages or Notes; headings, bold, lists, tables and links keep their formatting; paste into a plain field and it is the markdown.
+- [ ] Export > Reading view and PDF…: a window with the rendered doc opens (the same window again if already open); unsaved typing is in it.
+- [ ] In the reading view, "Print or save as PDF…" opens the macOS print panel; PDF > Save as PDF gives a clean page: black on white, no toolbar, margins, tables and code not cut mid-row, links readable.
+- [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))` shows them as text or as plain words; nothing runs, no network request is made for a `![](https://…)` picture.
+- [ ] Keyboard: the Export button opens with Enter or Down; arrows, Home, End, Enter and Esc work; VoiceOver reads a menu with four items.
+
 ## Data core and todos checklist
 
 Automated: `cargo test` covers the domain (dates EN and ID, ordering, validation), every repository

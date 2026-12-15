@@ -285,5 +285,29 @@
     "discard": "Close without saving",
     "task": "Mark task done or not done",
     "linkHint": "Cmd+click to open"
+  },
+  "export": {
+    "menu": "Export",
+    "saveMarkdown": "Save a copy as Markdown…",
+    "copyMarkdown": "Copy as Markdown",
+    "copyRichText": "Copy as rich text",
+    "openReader": "Reading view and PDF…",
+    "notes": {
+      "copiedMarkdown": "Copied as Markdown",
+      "copiedRichText": "Copied as rich text",
+      "saved": "Saved {{name}}"
+    },
+    "errors": {
+      "too_large": "That doc is too large to export.",
+      "write_failed": "The file could not be saved there.",
+      "failed": "That could not be done.",
+      "copyFailed": "Nothing was copied."
+    },
+    "reader": {
+      "print": "Print or save as PDF…",
+      "loading": "Opening…",
+      "empty": "This doc is empty.",
+      "title": "Reading view"
+    }
   }
 }

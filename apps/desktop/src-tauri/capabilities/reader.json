@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "reader",
+  "description": "The reading view of a doc. It may set its window title and close itself; printing goes through a command of ours that only accepts reader windows.",
+  "windows": ["reader-*"],
+  "permissions": ["core:default", "core:window:allow-set-title", "core:window:allow-destroy"]
+}

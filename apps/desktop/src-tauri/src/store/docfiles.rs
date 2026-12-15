@@ -252,6 +252,20 @@ fn write_temp(target: &Path, bytes: &[u8]) -> io::Result<PathBuf> {
     Ok(temp)
 }
 
+/// Writes a file the user chose the place of (an export): through a temp file next to it, so the
+/// old file is never left half written. The save dialog has already asked about replacing it.
+pub fn replace_file(target: &Path, bytes: &[u8]) -> io::Result<()> {
+    if fs::symlink_metadata(target).is_ok_and(|meta| meta.is_dir()) {
+        return Err(io::Error::new(io::ErrorKind::IsADirectory, "a folder"));
+    }
+    let temp = write_temp(target, bytes)?;
+    if let Err(error) = fs::rename(&temp, target) {
+        let _ = fs::remove_file(&temp);
+        return Err(error);
+    }
+    sync_dir(target.parent())
+}
+
 /// Flushes a folder, so a rename in it survives a power cut.
 fn sync_dir(dir: Option<&Path>) -> io::Result<()> {
     match dir {
@@ -402,6 +416,22 @@ mod tests {
         )
         .unwrap();
         assert!(docs.files.write_atomic("Linked", "x.md", b"x").is_err());
+    }
+
+    #[test]
+    fn an_export_replaces_the_file_whole_and_leaves_nothing_behind() {
+        let docs = TempDocs::new();
+        fs::create_dir_all(docs.files.root()).unwrap();
+        let target = docs.files.root().join("copy.md");
+        replace_file(&target, b"one").unwrap();
+        replace_file(&target, b"two").unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"two");
+        assert_eq!(names(docs.files.root()), ["copy.md"]);
+        assert!(
+            replace_file(docs.files.root(), b"x").is_err(),
+            "not onto a folder"
+        );
+        assert!(replace_file(&docs.files.root().join("missing").join("x.md"), b"x").is_err());
     }
 
     #[test]

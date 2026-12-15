@@ -285,5 +285,29 @@
     "discard": "Tutup tanpa menyimpan",
     "task": "Tandai tugas selesai atau belum",
     "linkHint": "Cmd+klik untuk membuka"
+  },
+  "export": {
+    "menu": "Ekspor",
+    "saveMarkdown": "Simpan salinan sebagai Markdown…",
+    "copyMarkdown": "Salin sebagai Markdown",
+    "copyRichText": "Salin sebagai teks kaya",
+    "openReader": "Tampilan baca dan PDF…",
+    "notes": {
+      "copiedMarkdown": "Disalin sebagai Markdown",
+      "copiedRichText": "Disalin sebagai teks kaya",
+      "saved": "{{name}} tersimpan"
+    },
+    "errors": {
+      "too_large": "Dokumen ini terlalu besar untuk diekspor.",
+      "write_failed": "Berkas tidak bisa disimpan di sana.",
+      "failed": "Itu tidak bisa dilakukan.",
+      "copyFailed": "Tidak ada yang tersalin."
+    },
+    "reader": {
+      "print": "Cetak atau simpan sebagai PDF…",
+      "loading": "Membuka…",
+      "empty": "Dokumen ini kosong.",
+      "title": "Tampilan baca"
+    }
   }
 }

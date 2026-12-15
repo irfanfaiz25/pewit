@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessageKey } from '@/lib/ipc/data';
 import { MarkdownEditor } from './editor/MarkdownEditor';
+import { ExportMenu } from './export/ExportMenu';
+import type { DocExport } from './export/useDocExport';
 import type { DocEditor } from './useDocEditor';
 
 interface DocEditorViewProps {
@@ -10,10 +12,12 @@ interface DocEditorViewProps {
   onDiscard: () => void;
   /** Opens a web address in the browser (Cmd+click on a link). */
   onOpenLink: (url: string) => void;
+  /** Taking the doc out of Pewit: save a copy, copy as Markdown or rich text, reading view and PDF. */
+  exporter: DocExport;
 }
 
 /** The editor of one doc: its title and file, the save state, a prompt when saving is blocked, and the text. */
-export function DocEditorView({ editor, onDiscard, onOpenLink }: DocEditorViewProps) {
+export function DocEditorView({ editor, onDiscard, onOpenLink, exporter }: DocEditorViewProps) {
   const { t } = useTranslation();
   const { doc, status, phase } = editor;
   const [title, setTitle] = useState<string | null>(null);
@@ -60,15 +64,30 @@ export function DocEditorView({ editor, onDiscard, onOpenLink }: DocEditorViewPr
             </p>
           )}
         </div>
-        <p
-          role="status"
-          aria-live="polite"
-          className={`shrink-0 font-mono text-[11px] ${
-            status === 'saved' || status === 'saving' ? 'text-ink-2' : 'text-warning'
-          }`}
-        >
-          {phase === 'ready' ? t(`editor.status.${status}`) : ''}
-        </p>
+        <div className="flex shrink-0 items-center gap-3">
+          {exporter.note && (
+            <p
+              role={exporter.note.kind === 'error' ? 'alert' : 'status'}
+              className={`font-mono text-[11px] ${
+                exporter.note.kind === 'error' ? 'text-warning' : 'text-ink-2'
+              }`}
+            >
+              {exporter.note.kind === 'error'
+                ? t(`export.errors.${exporter.note.key}`)
+                : t(`export.notes.${exporter.note.key}`, { name: exporter.note.name })}
+            </p>
+          )}
+          <ExportMenu exporter={exporter} disabled={phase !== 'ready'} />
+          <p
+            role="status"
+            aria-live="polite"
+            className={`shrink-0 font-mono text-[11px] ${
+              status === 'saved' || status === 'saving' ? 'text-ink-2' : 'text-warning'
+            }`}
+          >
+            {phase === 'ready' ? t(`editor.status.${status}`) : ''}
+          </p>
+        </div>
       </header>
 
       {status === 'conflict' && (

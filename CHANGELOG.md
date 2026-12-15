@@ -8,6 +8,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Export from the editor (Export menu): save a copy as a `.md` file, copy as Markdown, copy as rich text for
+  Mail, Pages or Docs, and a reading view window with "Print or save as PDF". Rendering never shows raw HTML
+  from a doc and removes anything that could run or load from the network.
 - Docs follow the files: a markdown file edited, added, renamed or deleted by another app shows up in the Docs
   list within a moment, and an open editor window loads the new text (or asks which text to keep when you
   have unsaved changes). Pewit never changes your files to do this.

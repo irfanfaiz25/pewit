@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
 import { EditorWindow } from '@/app/editor/EditorWindow';
+import { ReaderWindow } from '@/app/reader/ReaderWindow';
 import { NotchPanel } from '@/app/notch/NotchPanel';
 import { StickyPanel } from '@/app/sticky/StickyPanel';
 import '@/lib/i18n';
@@ -22,6 +23,7 @@ function Root() {
   if (windowName === 'notch') return <NotchPanel />;
   if (windowName === 'sticky') return <StickyPanel />;
   if (windowName === 'editor' && docId) return <EditorWindow docId={docId} />;
+  if (windowName === 'reader' && docId) return <ReaderWindow docId={docId} />;
   return <App />;
 }
 

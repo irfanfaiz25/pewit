@@ -3,6 +3,7 @@
 pub mod capture;
 pub mod docs_watch;
 pub mod editor;
+pub mod export;
 pub mod locale;
 pub mod login;
 pub mod notch;

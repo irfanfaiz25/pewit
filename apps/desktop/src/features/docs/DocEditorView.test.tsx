@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { Doc } from '@/lib/ipc/data';
 import { DocEditorView } from './DocEditorView';
+import type { DocExport } from './export/useDocExport';
 import type { DocEditor, SaveStatus } from './useDocEditor';
 
 beforeAll(() => {
@@ -21,7 +22,17 @@ const doc: Doc = {
   updatedAt: 0,
 };
 
-function setup(overrides: Partial<DocEditor> = {}) {
+const exporterOf = (overrides: Partial<DocExport> = {}): DocExport => ({
+  note: null,
+  saveMarkdown: vi.fn(() => Promise.resolve()),
+  copyMarkdown: vi.fn(() => Promise.resolve()),
+  copyRichText: vi.fn(() => Promise.resolve()),
+  openReader: vi.fn(() => Promise.resolve()),
+  print: vi.fn(() => Promise.resolve()),
+  ...overrides,
+});
+
+function setup(overrides: Partial<DocEditor> = {}, exporter = exporterOf()) {
   const editor: DocEditor = {
     phase: 'ready',
     doc,
@@ -30,6 +41,7 @@ function setup(overrides: Partial<DocEditor> = {}) {
     status: 'saved' as SaveStatus,
     error: null,
     onChange: vi.fn(),
+    getText: () => '# Plan',
     flush: vi.fn(() => Promise.resolve()),
     reload: vi.fn(() => Promise.resolve()),
     keepMine: vi.fn(() => Promise.resolve()),
@@ -38,8 +50,15 @@ function setup(overrides: Partial<DocEditor> = {}) {
   };
   const onDiscard = vi.fn();
   const onOpenLink = vi.fn();
-  render(<DocEditorView editor={editor} onDiscard={onDiscard} onOpenLink={onOpenLink} />);
-  return { editor, onDiscard, onOpenLink };
+  render(
+    <DocEditorView
+      editor={editor}
+      onDiscard={onDiscard}
+      onOpenLink={onOpenLink}
+      exporter={exporter}
+    />,
+  );
+  return { editor, onDiscard, onOpenLink, exporter };
 }
 
 describe('DocEditorView', () => {
@@ -123,5 +142,21 @@ describe('DocEditorView', () => {
     const { editor } = setup();
     expect(editor.version).toBe(1);
     expect(screen.getAllByRole('textbox', { name: 'Document text' })).toHaveLength(1);
+  });
+
+  it('shows what an export did, in words, and an error as an alert', () => {
+    setup({}, exporterOf({ note: { kind: 'ok', key: 'saved', name: 'plan.md' } }));
+    expect(screen.getByText('Saved plan.md')).toBeInTheDocument();
+    document.body.innerHTML = '';
+    setup({}, exporterOf({ note: { kind: 'error', key: 'write_failed' } }));
+    expect(screen.getByRole('alert')).toHaveTextContent('could not be saved there');
+  });
+
+  it('offers the export menu once the doc is open, and not before', () => {
+    setup();
+    expect(screen.getByRole('button', { name: 'Export' })).toBeEnabled();
+    document.body.innerHTML = '';
+    setup({ phase: 'loading', doc: null });
+    expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
   });
 });

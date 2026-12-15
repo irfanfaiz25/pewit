@@ -27,6 +27,8 @@ export interface DocEditor {
   status: SaveStatus;
   error: UiError | null;
   onChange: (text: string) => void;
+  /** The text as it is on screen right now (saved or not). */
+  getText: () => string;
   /** Saves now and resolves when nothing is left to save (or saving is blocked). */
   flush: () => Promise<void>;
   /** After a conflict: drop what is on screen and show the file as it is now. */
@@ -170,6 +172,8 @@ export function useDocEditor(api: DataApi, id: string): DocEditor {
     [schedule, setStatus],
   );
 
+  const getText = useCallback(() => textRef.current, []);
+
   const flush = useCallback(async () => {
     clearTimeout(timer.current);
     timer.current = undefined;
@@ -299,6 +303,7 @@ export function useDocEditor(api: DataApi, id: string): DocEditor {
     status,
     error,
     onChange,
+    getText,
     flush,
     reload,
     keepMine,

@@ -269,6 +269,20 @@ change it often.
 - Nothing starts, and nothing is read, until some Space has a docs folder: macOS asks for Documents access
   at the first doc, never at launch.
 
+## D-030: Export and the reading view (2026-12-16, accepted)
+
+- `markdown-it` (raw HTML off, bare addresses linked, task lists as disabled checkboxes) then DOMPurify
+  (approved by the author, plus `@types/markdown-it` for development). One module renders, one sanitizes,
+  one component (`RenderedMarkdown`) puts HTML on a page, so rule 4 of AGENTS.md has a single place to audit.
+- Allowed in rendered output: structure, tables, code, web and mail links (`rel=noopener noreferrer`, no
+  `target`), disabled checkboxes, small embedded images (`data:` PNG, JPEG, GIF, WebP). Everything that would
+  fetch or run something is removed; a picture from the network is shown as its description.
+- Export menu in the editor: save a copy as `.md` (system save dialog, atomic write), copy as Markdown, copy as
+  rich text (HTML + plain text on the pasteboard), and the reading view. The reading view is a normal window;
+  its "Print or save as PDF" opens the macOS print panel (PDF is "Save as PDF" there). No PDF library, no
+  hidden window, no network.
+- The exported or copied text is what is on screen (even if not yet saved); the reading view first saves it.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

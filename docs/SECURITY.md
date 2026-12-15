@@ -10,17 +10,17 @@
 
 ## Threat model (MVP)
 
-| Threat                                                | Mitigation                                                                                                                         |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Malicious markdown/HTML in a doc (XSS in the WebView) | DOMPurify on all rendered HTML; strict CSP; no `dangerouslySetInnerHTML` outside the sanitizer                                     |
-| WebView gaining wide system access                    | Tauri capabilities per window, minimal allowlist; no shell plugin; FS access only via Rust commands scoped to app data + docs root |
-| Path traversal via doc names / import files           | Slugify names; resolve and verify every path stays under docs root; reject symlinks out of root (`store/docfiles.rs`, tested)      |
-| Corrupt or hostile import file                        | Schema validation, size limits, dry-run summary before writing; import inside a transaction                                        |
-| Data loss (crash, force quit, bad migration)          | SQLite WAL + transactions; atomic file writes; backup before migrations; daily backups                                             |
-| Leaking screen content                                | Temp captures in app-private dir, deleted in a `finally` path; result kept only if saved                                           |
-| Supply chain                                          | Lockfiles committed; `cargo audit` + `pnpm audit` in CI; few, well-known deps; Dependabot                                          |
-| Tampered updates                                      | Tauri updater with signature verification; HTTPS only; signing key never in the repo                                               |
-| Secrets in the repo                                   | `.gitignore` for keys/certs; secret scanning in CI; signing via CI secrets                                                         |
+| Threat                                                | Mitigation                                                                                                                                                                                |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Malicious markdown/HTML in a doc (XSS in the WebView) | `markdown-it` with raw HTML off, then DOMPurify (`features/docs/render/sanitize.ts`, 40 attack cases tested); strict CSP; the only `dangerouslySetInnerHTML` is in `RenderedMarkdown.tsx` |
+| WebView gaining wide system access                    | Tauri capabilities per window, minimal allowlist; no shell plugin; FS access only via Rust commands scoped to app data + docs root                                                        |
+| Path traversal via doc names / import files           | Slugify names; resolve and verify every path stays under docs root; reject symlinks out of root (`store/docfiles.rs`, tested)                                                             |
+| Corrupt or hostile import file                        | Schema validation, size limits, dry-run summary before writing; import inside a transaction                                                                                               |
+| Data loss (crash, force quit, bad migration)          | SQLite WAL + transactions; atomic file writes; backup before migrations; daily backups                                                                                                    |
+| Leaking screen content                                | Temp captures in app-private dir, deleted in a `finally` path; result kept only if saved                                                                                                  |
+| Supply chain                                          | Lockfiles committed; `cargo audit` + `pnpm audit` in CI; few, well-known deps; Dependabot                                                                                                 |
+| Tampered updates                                      | Tauri updater with signature verification; HTTPS only; signing key never in the repo                                                                                                      |
+| Secrets in the repo                                   | `.gitignore` for keys/certs; secret scanning in CI; signing via CI secrets                                                                                                                |
 
 ## Content Security Policy (baseline)
 

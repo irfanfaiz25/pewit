@@ -89,7 +89,7 @@ Left for Phase 3: Space management UI, notes UI, search UI, settings migration (
 - [x] Docs folder setup + per-Space sub-folders; atomic writes (step 1: storage, commands, Docs tab with list, create, delete + undo).
 - [x] Editor window: CodeMirror 6 markdown, live styling, autosave (debounced 500 ms) (step 2; conflict prompt included, the file watcher is step 3).
 - [x] File watcher + external-change conflict prompt (step 3: `notify`, index reconcile, editor reloads or asks).
-- [ ] Export `.md`, PDF, copy as Markdown / rich text; sanitized rendering.
+- [x] Export `.md`, PDF, copy as Markdown / rich text; sanitized rendering (step 4: Export menu in the editor, reading view window, `markdown-it` + DOMPurify).
 - [ ] Doc list in panel; promote note to doc.
 - [ ] Stretch: macOS share sheet.
 

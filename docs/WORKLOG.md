@@ -14,6 +14,20 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 4 step 4, export and the reading view (same branch and PR #12)
+
+- Done: `markdown-it` + DOMPurify (approved) in `features/docs/render` (renderer, sanitizer, the one
+  `RenderedMarkdown` component); Export menu in the editor (save a copy as `.md` through NSSavePanel with an
+  atomic write, copy as Markdown, copy as rich text through the pasteboard as HTML + text, reading view); the
+  reading view window (`reader_open`, `reader.json`, print CSS, `reader_print` for the macOS print panel,
+  where PDF is "Save as PDF"). 235 Rust tests, 348 UI tests.
+- Checked for real: the rich text really puts `HTML` and `utf8` on the macOS pasteboard (ignored test, which also
+  replaced my clipboard). The sanitizer is tested with 40 attack inputs.
+- Not checked by hand: the save dialog, the print panel and the PDF, which need a person at the screen
+  (checklist in `docs/TESTING.md`).
+- Decided: D-030.
+- Next: promote a note to a doc, and the doc list polish in the panels; then the Phase 4 exit check.
+
 ## 2026-12-16: Phase 4 step 3, the file watcher (same branch and PR #12)
 
 - Done: `notify` 8 (approved), `native/docs_watch.rs` (events settle 300 ms, bursts over 50 files become a
