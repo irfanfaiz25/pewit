@@ -47,6 +47,11 @@ export function AboutSection({ api }: { api: AboutApi }) {
           </dd>
           <dt className="text-ink-2">{t('settings.about.dataDir')}</dt>
           <dd className="font-mono break-all select-text">{about.dataDir}</dd>
+          <dt className="text-ink-2">{t('settings.about.logs')}</dt>
+          <dd className="select-text">
+            <span>{t('settings.about.reports', { count: about.crashReports })}</span>
+            <span className="text-ink-2 block font-mono break-all">{about.logsDir}</span>
+          </dd>
           <dt className="text-ink-2">{t('settings.about.docsDir')}</dt>
           <dd className="font-mono break-all select-text">{about.docsDir}</dd>
         </dl>

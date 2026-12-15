@@ -91,6 +91,8 @@ pub fn run() {
             // The notch layout tells whether this Mac has a notch, which decides the panels.
             let layout = native::notch::prepare(handle)?;
             let data_dir = app_state::data_dir(handle)?;
+            // From here on a panic leaves a report in the data folder (never sent anywhere).
+            native::crashlog::install(data_dir.clone());
             // The preferences live in the database, so it is opened first.
             let services = open_data(handle, &data_dir)?;
             let state = app_state::AppState::new(services, &data_dir, |prefs| {

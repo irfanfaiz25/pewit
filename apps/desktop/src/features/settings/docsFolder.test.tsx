@@ -161,6 +161,8 @@ describe('AboutSection', () => {
           development: true,
           dataDir: '/data',
           docsDir: '/docs',
+          logsDir: '/data/logs',
+          crashReports: 2,
         }),
       ),
     };
@@ -168,7 +170,33 @@ describe('AboutSection', () => {
     expect(await screen.findByText(/Pewit 0\.1\.0/)).toHaveTextContent('development build');
     expect(screen.getByText('/data')).toBeInTheDocument();
     expect(screen.getByText('/docs')).toBeInTheDocument();
+    expect(screen.getByText('/data/logs')).toBeInTheDocument();
+    expect(screen.getByText(/2 reports\./)).toBeInTheDocument();
     expect(screen.getByText(/no network calls/)).toBeInTheDocument();
+  });
+
+  it('says there are no crash reports, in the singular and in Indonesian', async () => {
+    const about = (crashReports: number) => ({
+      about: () =>
+        Promise.resolve({
+          name: 'Pewit',
+          version: '0.1.0',
+          development: false,
+          dataDir: '/data',
+          docsDir: '/docs',
+          logsDir: '/data/logs',
+          crashReports,
+        }),
+    });
+    const { unmount } = render(<AboutSection api={about(0)} />);
+    expect(await screen.findByText(/^None\./)).toBeInTheDocument();
+    unmount();
+    const one = render(<AboutSection api={about(1)} />);
+    expect(await screen.findByText(/^1 report\./)).toBeInTheDocument();
+    one.unmount();
+    await i18n.changeLanguage('id');
+    render(<AboutSection api={about(0)} />);
+    expect(await screen.findByText(/^Tidak ada\./)).toBeInTheDocument();
   });
 
   it('says when the details cannot be read', async () => {

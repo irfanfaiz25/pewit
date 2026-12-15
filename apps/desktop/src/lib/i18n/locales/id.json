@@ -397,7 +397,11 @@
       "dataDir": "Folder data",
       "docsDir": "Folder docs",
       "failed": "Pewit tidak bisa membaca detailnya.",
-      "privacy": "Pewit hanya bekerja di Mac ini: tanpa akun, tanpa pelacakan, dan tanpa panggilan jaringan."
+      "privacy": "Pewit hanya bekerja di Mac ini: tanpa akun, tanpa pelacakan, dan tanpa panggilan jaringan.",
+      "logs": "Laporan crash",
+      "reports_zero": "Tidak ada. Pewit menulis satu di sini jika pernah crash; tidak pernah dikirim ke mana pun.",
+      "reports_one": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau.",
+      "reports_other": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau."
     }
   },
   "docs": {

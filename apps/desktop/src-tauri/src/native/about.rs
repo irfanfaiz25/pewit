@@ -16,6 +16,9 @@ pub struct About {
     /// Where the database and its backups are.
     pub data_dir: String,
     pub docs_dir: String,
+    /// Where crash reports are written, and how many there are. They stay on this Mac.
+    pub logs_dir: String,
+    pub crash_reports: usize,
 }
 
 #[tauri::command]
@@ -26,6 +29,12 @@ pub fn app_about(dir: State<'_, DataDir>, docs: State<'_, ActiveDocsRoot>) -> Ab
         development: cfg!(debug_assertions),
         data_dir: dir.0.to_string_lossy().into_owned(),
         docs_dir: docs.0.to_string_lossy().into_owned(),
+        logs_dir: dir
+            .0
+            .join(super::crashlog::LOG_DIR)
+            .to_string_lossy()
+            .into_owned(),
+        crash_reports: super::crashlog::count(&dir.0),
     }
 }
 
