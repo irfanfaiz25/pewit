@@ -247,10 +247,11 @@ html[data-window='reader'] body {
   max-width: 100%;
 }
 
-/* Printing and PDF: black on white, no toolbar, page margins, nothing cut in the middle. */
+/* Printing and PDF: black on white, no toolbar, page margins, nothing cut in the middle. The page
+   is laid out at the width of the paper (less the margins), so wide things must shrink to it. */
 @media print {
   @page {
-    margin: 18mm;
+    margin: 16mm;
   }
   html[data-window='reader'],
   html[data-window='reader'] body {
@@ -258,6 +259,7 @@ html[data-window='reader'] body {
     color: #000 !important;
     overflow: visible;
     height: auto;
+    width: auto;
   }
   .no-print {
     display: none !important;
@@ -265,28 +267,51 @@ html[data-window='reader'] body {
   .reading-scroll {
     overflow: visible !important;
   }
-  .reading {
+  .reading.reading {
     max-width: none;
     padding: 0;
-    font-size: 11.5pt;
+    margin: 0;
+    font-size: 11pt;
     color: #000;
   }
-  .reading a {
+  .reading.reading > :not(table) {
+    max-width: none;
+    margin-inline: 0;
+  }
+  .reading.reading > table {
+    display: table;
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+    table-layout: auto;
+    font-size: 9.5pt;
+  }
+  .reading th,
+  .reading td {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .reading a[href] {
     color: #000;
   }
-  .reading pre,
+  .reading pre {
+    white-space: pre-wrap;
+  }
+  /* Nothing is cut in the middle: a table row, a quote, a picture. A code block may run over a page,
+     as it can be longer than one. (The old name is the one WebKit's printing honors for rows.) */
   .reading blockquote,
   .reading tr,
   .reading img {
     break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .reading thead {
+    display: table-header-group;
   }
   .reading h1,
   .reading h2,
   .reading h3 {
     break-after: avoid;
-  }
-  .reading table {
-    display: table;
   }
   .reading code,
   .reading pre,

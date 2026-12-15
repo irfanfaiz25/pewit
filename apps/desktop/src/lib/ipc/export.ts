@@ -18,6 +18,8 @@ export interface ExportApi {
   openReader(id: string): Promise<void>;
   /** Opens the print panel of the reading view window this is called from. */
   print(): Promise<void>;
+  /** Asks where to save, then saves the reading view as a PDF. Resolves to the path, or null if cancelled. */
+  exportPdf(suggestedName: string): Promise<string | null>;
 }
 
 export const tauriExportApi: ExportApi = {
@@ -31,4 +33,5 @@ export const tauriExportApi: ExportApi = {
   print: async () => {
     await invoke('reader_print');
   },
+  exportPdf: (suggested) => invoke<string | null>('export_pdf', { suggested }),
 };

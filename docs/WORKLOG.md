@@ -14,6 +14,19 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Reading view fixes and direct PDF (same branch and PR #12)
+
+- Done: tables use the window width and keep whole words (reading view and editor grid); heading anchors (GitHub
+  slugs, `user-content-` ids, only ours survive the sanitizer), working `#section` links in the reading view and
+  Cmd+click in the editor, no link styling on dead links; "Export as PDF…" straight to a file and "Print…" with an
+  explicit paper size (D-031). 236 Rust tests, 375+ UI tests.
+- Found by looking at the real thing: the author's 160-page print preview was a 60 x 40 mm paper from a missing
+  printer, not a layout problem; the PDF of the author's own doc is now 7 A4 pages, which I looked at page by page.
+  A debug-only self-test hook (`PEWIT_SELFTEST_PDF`) made that possible without clicking.
+- Mistake of mine, again: I stopped a test instance by name (`pkill`) and it also ended the author's dev app. Now
+  only by the PID I started.
+- Not checked by hand: the save dialog and the print panel themselves.
+
 ## 2026-12-16: Phase 4 step 4, export and the reading view (same branch and PR #12)
 
 - Done: `markdown-it` + DOMPurify (approved) in `features/docs/render` (renderer, sanitizer, the one

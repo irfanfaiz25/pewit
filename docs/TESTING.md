@@ -174,9 +174,20 @@ and the file write (Rust). `cargo test -- --ignored` also checks the clipboard (
 - [ ] Export > Copy as Markdown: paste into a plain text field; it is the markdown.
 - [ ] Export > Copy as rich text: paste into Mail, Pages or Notes; headings, bold, lists, tables and links keep their formatting; paste into a plain field and it is the markdown.
 - [ ] Export > Reading view and PDF…: a window with the rendered doc opens (the same window again if already open); unsaved typing is in it.
-- [ ] In the reading view, "Print or save as PDF…" opens the macOS print panel; PDF > Save as PDF gives a clean page: black on white, no toolbar, margins, tables and code not cut mid-row, links readable.
+- [ ] In the reading view, "Export as PDF…" opens the save dialog (no print panel) and writes the PDF: A4 or Letter, black on white, no toolbar, margins, tables fit the page and rows are not cut, links readable, task boxes shown, a 300-line doc is about 7 pages (not hundreds).
+- [ ] "Print…" opens the macOS print panel with the right paper (not a label size) and a sensible page count; PDF ▾ > Save as PDF also works.
+- [ ] Developer check without clicking: `PEWIT_DATA_DIR=<dir> PEWIT_SELFTEST_PDF='<doc id>|/tmp/out.pdf' pnpm dev` saves the PDF a few seconds after launch (debug builds only).
 - [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))` shows them as text or as plain words; nothing runs, no network request is made for a `![](https://…)` picture.
 - [ ] Keyboard: the Export button opens with Enter or Down; arrows, Home, End, Enter and Esc work; VoiceOver reads a menu with four items.
+
+## Reading view layout and anchors checklist
+
+- [ ] Widen the reading view window: the text keeps a comfortable column, tables use the extra width (up to ~1200 px), words in cells are never split.
+- [ ] Narrow the window: tables fit or scroll sideways; nothing overlaps.
+- [ ] A link like `[MOB-007](#mob-007-...)` scrolls to its heading (smoothly; instantly with Reduce Motion) and the heading gets the keyboard focus; a link to a missing heading does nothing; a relative or `file:` link is plain words, not styled as a link.
+- [ ] In the editor, Cmd+click on such a link moves the cursor to the heading; a plain click only places the cursor.
+- [ ] The editor's table grid is wider than the text column on a wide window.
+- [ ] Copy as rich text then paste in Mail: no dead `#` links.
 
 ## Data core and todos checklist
 

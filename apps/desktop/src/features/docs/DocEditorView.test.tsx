@@ -29,6 +29,7 @@ const exporterOf = (overrides: Partial<DocExport> = {}): DocExport => ({
   copyRichText: vi.fn(() => Promise.resolve()),
   openReader: vi.fn(() => Promise.resolve()),
   print: vi.fn(() => Promise.resolve()),
+  exportPdf: vi.fn(() => Promise.resolve()),
   ...overrides,
 });
 

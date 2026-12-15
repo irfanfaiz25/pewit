@@ -101,6 +101,8 @@ pub fn run() {
                 native::sticky::create(handle)?;
             }
             native::shortcut::register(handle);
+            #[cfg(debug_assertions)]
+            native::export::selftest(handle);
             native::tray::create(handle, &native::locale::preferred_language());
             // Launched from a shell, macOS can leave the app hidden; bring the main window up.
             if let Some(window) = app.get_webview_window("main") {
@@ -130,6 +132,7 @@ pub fn run() {
             native::export::export_markdown,
             native::export::copy_rich_text,
             native::export::reader_print,
+            native::export::export_pdf,
             commands::docs_list,
             commands::docs_create,
             commands::docs_read,

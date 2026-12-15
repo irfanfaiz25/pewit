@@ -10,6 +10,7 @@ function fakeApi(overrides: Partial<ExportApi> = {}) {
     copyText: vi.fn(() => Promise.resolve(true)),
     openReader: vi.fn(() => Promise.resolve()),
     print: vi.fn(() => Promise.resolve()),
+    exportPdf: vi.fn(() => Promise.resolve<string | null>('/Users/me/Desktop/plan.pdf')),
     ...overrides,
   } satisfies ExportApi;
 }
@@ -98,6 +99,23 @@ describe('useDocExport', () => {
     await act(async () => result.current.openReader());
     expect(order).toEqual(['flush', 'open']);
     expect(api.openReader).toHaveBeenCalledWith('d1');
+  });
+
+  it('saves a PDF with the file name, and says where', async () => {
+    const api = fakeApi({ exportPdf: vi.fn(() => Promise.resolve('/Users/me/Desktop/plan.pdf')) });
+    const { result } = setup(api);
+    await act(async () => result.current.exportPdf());
+    expect(api.exportPdf).toHaveBeenCalledWith('plan.md');
+    expect(result.current.note).toEqual({ kind: 'ok', key: 'savedPdf', name: 'plan.pdf' });
+  });
+
+  it('says nothing when the PDF dialog was cancelled, and why a PDF failed', async () => {
+    const cancelled = setup(fakeApi({ exportPdf: vi.fn(() => Promise.resolve(null)) }));
+    await act(async () => cancelled.result.current.exportPdf());
+    expect(cancelled.result.current.note).toBeNull();
+    const failed = setup(fakeApi({ exportPdf: vi.fn(() => Promise.reject('failed')) }));
+    await act(async () => failed.result.current.exportPdf());
+    expect(failed.result.current.note).toEqual({ kind: 'error', key: 'failed' });
   });
 
   it('prints, and reports a failure', async () => {

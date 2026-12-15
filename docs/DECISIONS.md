@@ -283,6 +283,21 @@ change it often.
   hidden window, no network.
 - The exported or copied text is what is on screen (even if not yet saved); the reading view first saves it.
 
+## D-031: PDF export without the print panel (2026-12-16, accepted)
+
+- "Export as PDF…" in the reading view asks where to save (system save dialog) and writes the PDF with a
+  print operation of the page's web view set to "save to file" (no print panel). It is written next to the
+  target first and moved into place only when it is a finished PDF, so an old file is never half replaced.
+  "Print…" keeps the macOS print panel, with the same page setup.
+- Found with the author's own doc: the print panel offered 160 pages for a 7-page doc. Cause: the paper size
+  was taken from the default printer, and with no printer it was 60 x 40 mm. The paper is now set on purpose
+  (A4 where the metric system is used, US Letter elsewhere) and the page is laid out at the width of the paper
+  with the margins given by `@page` (16 mm), with zero margin in the print setup so the two never disagree
+  (when they did, lines were sliced through at the page seams).
+- Development check: `PEWIT_SELFTEST_PDF='<doc id>|/path/out.pdf'` (debug builds only) opens the reading view of
+  that doc and saves its PDF a few seconds after launch, so the real output can be looked at (page count,
+  pages as images) without clicking.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

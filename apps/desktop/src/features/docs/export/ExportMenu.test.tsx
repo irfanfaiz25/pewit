@@ -13,6 +13,7 @@ function setup() {
     copyRichText: vi.fn(() => Promise.resolve()),
     openReader: vi.fn(() => Promise.resolve()),
     print: vi.fn(() => Promise.resolve()),
+    exportPdf: vi.fn(() => Promise.resolve()),
   };
   render(<ExportMenu exporter={exporter} />);
   return exporter;

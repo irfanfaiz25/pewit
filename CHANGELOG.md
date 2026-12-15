@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- PDF export: "Export as PDF…" in the reading view saves a PDF straight to a file (no print panel), on A4 or US Letter
+  with proper margins. Before, the print panel could offer hundreds of tiny pages when no printer was set up.
 - Reading view and editor: a wide table now uses the width of the window instead of being squeezed into the text
   column (words are no longer split in the middle), while the text keeps a comfortable column.
 - Links to a heading of the same doc (`[MOB-007](#mob-007-...)`, as GitHub writes them) now work: they scroll to the

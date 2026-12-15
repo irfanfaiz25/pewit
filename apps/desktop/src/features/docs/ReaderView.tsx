@@ -49,9 +49,17 @@ export function ReaderView({ doc, text, error, exporter }: ReaderViewProps) {
           type="button"
           disabled={text === null}
           onClick={() => void exporter.print()}
-          className="bg-clay text-on-clay h-7 rounded-md px-3 text-[12px] font-semibold disabled:opacity-40"
+          className="text-ink-2 hover:text-ink h-7 rounded-md px-2 text-[12px] font-medium disabled:opacity-40"
         >
           {t('export.reader.print')}
+        </button>
+        <button
+          type="button"
+          disabled={text === null}
+          onClick={() => void exporter.exportPdf()}
+          className="bg-clay text-on-clay h-7 rounded-md px-3 text-[12px] font-semibold disabled:opacity-40"
+        >
+          {t('export.reader.exportPdf')}
         </button>
       </header>
 

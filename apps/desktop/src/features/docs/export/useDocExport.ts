@@ -7,7 +7,7 @@ export const NOTE_MS = 3000;
 
 /** What the last action did, as a translation key plus its values; shown to the user for a moment. */
 export type ExportNote =
-  | { kind: 'ok'; key: 'copiedMarkdown' | 'copiedRichText' | 'saved'; name?: string }
+  | { kind: 'ok'; key: 'copiedMarkdown' | 'copiedRichText' | 'saved' | 'savedPdf'; name?: string }
   | { kind: 'error'; key: ExportErrorCode | 'copyFailed' };
 
 export interface DocExport {
@@ -17,7 +17,10 @@ export interface DocExport {
   copyRichText: () => Promise<void>;
   /** Saves what is on screen to the file first, then opens the reading view. */
   openReader: () => Promise<void>;
+  /** Opens the macOS print panel (which also has Save as PDF). */
   print: () => Promise<void>;
+  /** Asks where to save, then saves a PDF of the page without any print panel. */
+  exportPdf: () => Promise<void>;
 }
 
 interface DocExportSource {
@@ -90,5 +93,14 @@ export function useDocExport(api: ExportApi, source: DocExportSource): DocExport
     }
   }, [api, say]);
 
-  return { note, saveMarkdown, copyMarkdown, copyRichText, openReader, print };
+  const exportPdf = useCallback(async () => {
+    try {
+      const path = await api.exportPdf(source.fileName);
+      if (path) say({ kind: 'ok', key: 'savedPdf', name: baseName(path) });
+    } catch (failure) {
+      say({ kind: 'error', key: toExportError(failure) });
+    }
+  }, [api, say, source]);
+
+  return { note, saveMarkdown, copyMarkdown, copyRichText, openReader, print, exportPdf };
 }

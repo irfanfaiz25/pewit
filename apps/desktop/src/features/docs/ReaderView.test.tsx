@@ -24,6 +24,7 @@ function setup(text: string | null, overrides: Partial<DocExport> = {}, error = 
     copyRichText: vi.fn(() => Promise.resolve()),
     openReader: vi.fn(() => Promise.resolve()),
     print: vi.fn(() => Promise.resolve()),
+    exportPdf: vi.fn(() => Promise.resolve()),
     ...overrides,
   };
   const view = render(<ReaderView doc={doc} text={text} error={error} exporter={exporter} />);
@@ -53,9 +54,11 @@ describe('ReaderView', () => {
     expect(container.querySelector('article')?.className).toContain('reading');
   });
 
-  it('prints, and copies as rich text, from the toolbar', async () => {
+  it('saves a PDF, prints, and copies as rich text, from the toolbar', async () => {
     const { exporter } = setup('text');
-    await userEvent.click(screen.getByRole('button', { name: 'Print or save as PDF…' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Export as PDF…' }));
+    expect(exporter.exportPdf).toHaveBeenCalledOnce();
+    await userEvent.click(screen.getByRole('button', { name: 'Print…' }));
     expect(exporter.print).toHaveBeenCalledOnce();
     await userEvent.click(screen.getByRole('button', { name: 'Copy as rich text' }));
     expect(exporter.copyRichText).toHaveBeenCalledOnce();
@@ -64,7 +67,8 @@ describe('ReaderView', () => {
   it('says it is opening, says an empty doc is empty, and cannot print before there is text', () => {
     setup(null);
     expect(screen.getByText('Opening…')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Print or save as PDF…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Export as PDF…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Print…' })).toBeDisabled();
     document.body.innerHTML = '';
     setup('  \n');
     expect(screen.getByText('This doc is empty.')).toBeInTheDocument();

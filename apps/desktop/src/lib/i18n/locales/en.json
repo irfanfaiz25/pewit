@@ -295,7 +295,8 @@
     "notes": {
       "copiedMarkdown": "Copied as Markdown",
       "copiedRichText": "Copied as rich text",
-      "saved": "Saved {{name}}"
+      "saved": "Saved {{name}}",
+      "savedPdf": "Saved {{name}}"
     },
     "errors": {
       "too_large": "That doc is too large to export.",
@@ -304,10 +305,11 @@
       "copyFailed": "Nothing was copied."
     },
     "reader": {
-      "print": "Print or save as PDF…",
+      "print": "Print…",
       "loading": "Opening…",
       "empty": "This doc is empty.",
-      "title": "Reading view"
+      "title": "Reading view",
+      "exportPdf": "Export as PDF…"
     }
   }
 }
