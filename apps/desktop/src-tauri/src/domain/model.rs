@@ -1,0 +1,331 @@
+//! The data the app is about, as it crosses the IPC boundary.
+//!
+//! These types are serialized to the UI (camelCase) and exported to TypeScript by `ts-rs`; running
+//! `cargo test` rewrites `src/lib/ipc/generated/*.ts`, and CI fails if they changed without being
+//! committed. Times are UTC milliseconds; due dates are wall-clock text (`2026-12-17`, `09:00`).
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::error::Entity;
+
+/// One of the eight Space colors from DESIGN.md.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum SpaceColor {
+    Sage,
+    Butter,
+    Lilac,
+    Peach,
+    Sky,
+    Rose,
+    Teal,
+    #[default]
+    Stone,
+}
+
+impl SpaceColor {
+    pub const ALL: [Self; 8] = [
+        Self::Sage,
+        Self::Butter,
+        Self::Lilac,
+        Self::Peach,
+        Self::Sky,
+        Self::Rose,
+        Self::Teal,
+        Self::Stone,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Sage => "sage",
+            Self::Butter => "butter",
+            Self::Lilac => "lilac",
+            Self::Peach => "peach",
+            Self::Sky => "sky",
+            Self::Rose => "rose",
+            Self::Teal => "teal",
+            Self::Stone => "stone",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|color| color.as_str() == value)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Space {
+    pub id: String,
+    pub name: String,
+    pub color: SpaceColor,
+    #[ts(type = "number")]
+    pub position: i64,
+    pub archived: bool,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NewSpace {
+    pub name: String,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub color: Option<SpaceColor>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SpacePatch {
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub name: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub color: Option<SpaceColor>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Todo {
+    pub id: String,
+    pub space_id: String,
+    pub title: String,
+    pub notes: String,
+    /// When it was completed; `null` while open.
+    #[ts(type = "number | null")]
+    pub done_at: Option<i64>,
+    /// `YYYY-MM-DD`.
+    pub due_date: Option<String>,
+    /// `HH:MM`, only together with a due date.
+    pub due_time: Option<String>,
+    #[ts(type = "number")]
+    pub position: i64,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NewTodo {
+    pub space_id: String,
+    pub title: String,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub notes: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub due_date: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub due_time: Option<String>,
+}
+
+/// A partial update. Absent fields stay as they are. `clearDue` removes the due date and time.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoPatch {
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub title: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub notes: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub due_date: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub due_time: Option<String>,
+    #[serde(default)]
+    pub clear_due: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TodoView {
+    /// Open items due today or earlier.
+    Today,
+    /// Open items due after today.
+    Upcoming,
+    /// Everything, in the user's own order.
+    All,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoQuery {
+    /// One Space, or all of them when absent.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub space_id: Option<String>,
+    pub view: TodoView,
+    #[serde(default)]
+    pub include_done: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoCounts {
+    #[ts(type = "number")]
+    pub today: i64,
+    #[ts(type = "number")]
+    pub upcoming: i64,
+    /// Open items.
+    #[ts(type = "number")]
+    pub open: i64,
+    #[ts(type = "number")]
+    pub done: i64,
+}
+
+/// What a quick-add line means, before it is saved (for a live preview).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ParsedTodo {
+    pub title: String,
+    pub due_date: Option<String>,
+    pub due_time: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct Note {
+    pub id: String,
+    pub space_id: String,
+    pub title: String,
+    pub body: String,
+    pub pinned: bool,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NewNote {
+    pub space_id: String,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub title: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub body: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NotePatch {
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub title: Option<String>,
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub body: Option<String>,
+    /// Move the note to another Space.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub space_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum SearchKind {
+    Todo,
+    Note,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SearchHit {
+    pub kind: SearchKind,
+    pub id: String,
+    pub space_id: String,
+    pub title: String,
+    pub snippet: String,
+}
+
+/// Sent to every window after a change (the `items:changed` event), so lists can refresh.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ItemsChanged {
+    pub entity: Entity,
+    pub ids: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn colors_round_trip_through_their_names() {
+        for color in SpaceColor::ALL {
+            assert_eq!(SpaceColor::parse(color.as_str()), Some(color));
+        }
+        assert_eq!(SpaceColor::parse("purple"), None);
+        assert_eq!(SpaceColor::parse("Sage"), None, "names are lowercase");
+    }
+
+    #[test]
+    fn the_ui_sends_camel_case_and_may_leave_fields_out() {
+        let patch: TodoPatch =
+            serde_json::from_str(r#"{"dueDate":"2026-12-17","clearDue":false}"#).unwrap();
+        assert_eq!(patch.due_date.as_deref(), Some("2026-12-17"));
+        assert_eq!(patch.title, None);
+        let empty: TodoPatch = serde_json::from_str("{}").unwrap();
+        assert_eq!(empty, TodoPatch::default());
+        let new: NewTodo = serde_json::from_str(r#"{"spaceId":"s","title":"x"}"#).unwrap();
+        assert_eq!(new.due_time, None);
+    }
+
+    #[test]
+    fn what_goes_to_the_ui_is_camel_case() {
+        let todo = Todo {
+            id: "t".into(),
+            space_id: "s".into(),
+            title: "x".into(),
+            notes: String::new(),
+            done_at: None,
+            due_date: Some("2026-12-17".into()),
+            due_time: None,
+            position: 1024,
+            created_at: 1,
+            updated_at: 2,
+        };
+        let json = serde_json::to_value(&todo).unwrap();
+        assert_eq!(json["spaceId"], "s");
+        assert_eq!(json["dueDate"], "2026-12-17");
+        assert!(json["doneAt"].is_null());
+        assert_eq!(json["createdAt"], 1);
+    }
+
+    #[test]
+    fn unknown_fields_in_a_request_are_ignored_but_wrong_types_are_refused() {
+        assert!(serde_json::from_str::<NewSpace>(r#"{"name":"A","extra":1}"#).is_ok());
+        assert!(serde_json::from_str::<NewSpace>(r#"{"name":5}"#).is_err());
+        assert!(serde_json::from_str::<NewSpace>(r#"{"name":"A","color":"purple"}"#).is_err());
+    }
+}

@@ -5,8 +5,8 @@
 Todos, notes, markdown docs, a screen text/QR reader and reminders, grouped by Spaces,
 one shortcut away. Local-first, private, light.
 
-**Status:** early development (Phase 1). The notch panel works as a spike; the real features
-come next. See `docs/WORKLOG.md` for the latest and `docs/IMPLEMENTATION_PLAN.md` for the plan.
+**Status:** early development (Phase 2 done). The panels show real todos with quick add; notes,
+Spaces management and reminders come next. See `docs/WORKLOG.md` for the latest and `docs/IMPLEMENTATION_PLAN.md` for the plan.
 
 ## Run and test it
 
@@ -28,7 +28,9 @@ What to try, with the app running:
 1. Move the pointer onto the notch at the top center of the screen: a strip slides out
    (hover peek).
 2. Click it: the panel opens. Press `Esc` or click anywhere else to close it.
-3. A second window, "Pewit", is the Phase 0 foundation page: switch Theme (System, Paper, Ink)
+3. Type a todo in the bar at the bottom (try `call vendor tomorrow 9am`) and press Enter. Data is
+   stored in a local SQLite file; `PEWIT_DATA_DIR=<folder>` (debug builds) keeps it elsewhere.
+4. A second window, "Pewit", is the Phase 0 foundation page: switch Theme (System, Paper, Ink)
    and Language (English, Indonesia) to check the design tokens and translations.
 
 The sticky note (a floating panel you can drag, resize and pin) is shown automatically on a Mac without

@@ -1,0 +1,564 @@
+//! The SQLite database: opening it, versioned migrations, backups and clean-up.
+//!
+//! Rules (see docs/ENGINEERING.md, section 11): migrations are append-only and transactional; a
+//! shipped migration is protected by a checksum; before pending migrations run on an existing
+//! database a backup is taken; a database written by a newer app is never touched.
+
+use std::fmt;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use rusqlite::{Connection, TransactionBehavior, params};
+use sha2::{Digest, Sha256};
+
+pub const DB_FILE: &str = "pewit.sqlite3";
+const BACKUP_DIR: &str = "backups";
+/// How many pre-migration backups are kept.
+const KEEP_BACKUPS: usize = 5;
+/// Soft-deleted items are kept this long (so "undo" works) before they are removed for good.
+pub const PURGE_AFTER_MS: i64 = 30 * 24 * 60 * 60 * 1000;
+
+pub struct Migration {
+    pub version: u32,
+    pub name: &'static str,
+    pub sql: &'static str,
+}
+
+/// Every migration, in order. Append only: never edit or remove an entry that has shipped.
+pub const MIGRATIONS: &[Migration] = &[Migration {
+    version: 1,
+    name: "init",
+    sql: include_str!("migrations/0001_init.sql"),
+}];
+
+#[derive(Debug)]
+pub enum DbError {
+    Sqlite(rusqlite::Error),
+    Io(io::Error),
+    /// A migration that was applied earlier no longer matches the one in this app.
+    ChecksumMismatch {
+        version: u32,
+    },
+    /// The database was written by a newer version of Pewit.
+    FromTheFuture {
+        found: u32,
+        supported: u32,
+    },
+}
+
+impl fmt::Display for DbError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Sqlite(error) => write!(f, "database error: {error}"),
+            Self::Io(error) => write!(f, "file error: {error}"),
+            Self::ChecksumMismatch { version } => {
+                write!(f, "migration {version} was changed after it was applied")
+            }
+            Self::FromTheFuture { found, supported } => write!(
+                f,
+                "the database is from a newer version (schema {found}, this app supports {supported})"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for DbError {}
+
+impl From<rusqlite::Error> for DbError {
+    fn from(error: rusqlite::Error) -> Self {
+        Self::Sqlite(error)
+    }
+}
+
+impl From<io::Error> for DbError {
+    fn from(error: io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+
+fn checksum(sql: &str) -> String {
+    // Line endings must not change the checksum (a checkout on another OS).
+    let normalized = sql.replace("\r\n", "\n");
+    let digest = Sha256::digest(normalized.as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn configure(conn: &Connection) -> rusqlite::Result<()> {
+    conn.busy_timeout(std::time::Duration::from_secs(5))?;
+    // WAL for crash safety and concurrent readers; NORMAL is safe with WAL.
+    conn.pragma_update(None, "journal_mode", "WAL")?;
+    conn.pragma_update(None, "synchronous", "NORMAL")?;
+    conn.pragma_update(None, "foreign_keys", "ON")?;
+    conn.pragma_update(None, "trusted_schema", "OFF")?;
+    Ok(())
+}
+
+/// Opens (and creates if needed) the database file, then brings it up to date.
+pub fn open(data_dir: &Path, now_ms: i64) -> Result<Connection, DbError> {
+    fs::create_dir_all(data_dir)?;
+    let conn = Connection::open(data_dir.join(DB_FILE))?;
+    configure(&conn)?;
+    migrate(&conn, MIGRATIONS, now_ms, Some(&data_dir.join(BACKUP_DIR)))?;
+    Ok(conn)
+}
+
+/// A fresh in-memory database with every migration applied (tests).
+#[cfg(test)]
+pub fn open_in_memory() -> Result<Connection, DbError> {
+    let conn = Connection::open_in_memory()?;
+    configure(&conn)?;
+    migrate(&conn, MIGRATIONS, 0, None)?;
+    Ok(conn)
+}
+
+/// Applies the migrations that are not applied yet, each in its own transaction.
+///
+/// `backup_dir` is where a copy of an existing database is stored before pending migrations run.
+pub fn migrate(
+    conn: &Connection,
+    migrations: &[Migration],
+    now_ms: i64,
+    backup_dir: Option<&Path>,
+) -> Result<(), DbError> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS schema_migrations (
+            version    INTEGER PRIMARY KEY NOT NULL,
+            name       TEXT NOT NULL,
+            checksum   TEXT NOT NULL,
+            applied_at INTEGER NOT NULL
+        ) STRICT;",
+    )?;
+
+    let supported = migrations.iter().map(|m| m.version).max().unwrap_or(0);
+    let applied: Vec<(u32, String)> = {
+        let mut statement =
+            conn.prepare("SELECT version, checksum FROM schema_migrations ORDER BY version")?;
+        let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+        rows.collect::<Result<_, _>>()?
+    };
+
+    let newest_applied = applied.last().map_or(0, |(version, _)| *version);
+    if newest_applied > supported {
+        return Err(DbError::FromTheFuture {
+            found: newest_applied,
+            supported,
+        });
+    }
+    for (version, stored) in &applied {
+        let known = migrations.iter().find(|m| m.version == *version);
+        if known.is_none_or(|m| checksum(m.sql) != *stored) {
+            return Err(DbError::ChecksumMismatch { version: *version });
+        }
+    }
+
+    let pending: Vec<&Migration> = migrations
+        .iter()
+        .filter(|m| m.version > newest_applied)
+        .collect();
+    if pending.is_empty() {
+        return Ok(());
+    }
+
+    // An existing database is copied first, so a bad migration can never cost data.
+    if newest_applied > 0
+        && let Some(dir) = backup_dir
+    {
+        backup_to(conn, dir, &format!("before-v{supported}"), now_ms)?;
+    }
+
+    for migration in pending {
+        let transaction =
+            rusqlite::Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+        transaction.execute_batch(migration.sql)?;
+        transaction.execute(
+            "INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (?1, ?2, ?3, ?4)",
+            params![migration.version, migration.name, checksum(migration.sql), now_ms],
+        )?;
+        transaction.commit()?;
+    }
+    Ok(())
+}
+
+/// Copies the database into `dir` (a consistent snapshot, also while the app is running) and
+/// keeps only the newest few backups.
+pub fn backup_to(
+    conn: &Connection,
+    dir: &Path,
+    label: &str,
+    now_ms: i64,
+) -> Result<PathBuf, DbError> {
+    fs::create_dir_all(dir)?;
+    let target = dir.join(format!("pewit-{label}-{now_ms}.sqlite3"));
+    conn.execute("VACUUM INTO ?1", [target.to_string_lossy().as_ref()])?;
+    prune_backups(dir, KEEP_BACKUPS)?;
+    Ok(target)
+}
+
+/// Removes the oldest `pewit-*.sqlite3` files so at most `keep` remain.
+pub fn prune_backups(dir: &Path, keep: usize) -> io::Result<()> {
+    let mut files: Vec<(std::time::SystemTime, PathBuf)> = fs::read_dir(dir)?
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            name.starts_with("pewit-") && name.ends_with(".sqlite3")
+        })
+        .filter_map(|entry| Some((entry.metadata().ok()?.modified().ok()?, entry.path())))
+        .collect();
+    files.sort();
+    let excess = files.len().saturating_sub(keep);
+    for (_, path) in files.into_iter().take(excess) {
+        let _ = fs::remove_file(path);
+    }
+    Ok(())
+}
+
+/// Removes items that were deleted before `now_ms - PURGE_AFTER_MS`. Returns how many rows went.
+pub fn purge_deleted(conn: &Connection, now_ms: i64) -> rusqlite::Result<usize> {
+    let cutoff = now_ms - PURGE_AFTER_MS;
+    let todos = conn.execute(
+        "DELETE FROM todos WHERE deleted_at IS NOT NULL AND deleted_at < ?1",
+        [cutoff],
+    )?;
+    let notes = conn.execute(
+        "DELETE FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?1",
+        [cutoff],
+    )?;
+    Ok(todos + notes)
+}
+
+/// The newest applied schema version (0 for a database without migrations).
+#[cfg(test)]
+pub fn schema_version(conn: &Connection) -> rusqlite::Result<u32> {
+    use rusqlite::OptionalExtension;
+    conn.query_row("SELECT MAX(version) FROM schema_migrations", [], |row| {
+        row.get::<_, Option<u32>>(0)
+    })
+    .optional()
+    .map(|value| value.flatten().unwrap_or(0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "pewit-db-{name}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn count(conn: &Connection, table: &str) -> i64 {
+        conn.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
+            row.get(0)
+        })
+        .unwrap()
+    }
+
+    fn insert_space(conn: &Connection) {
+        conn.execute(
+            "INSERT INTO spaces (id, name, color, position, created_at, updated_at) VALUES ('s1', 'Work', 'sage', 1024, 0, 0)",
+            [],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn a_new_database_gets_every_migration() {
+        let conn = open_in_memory().unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), 1);
+        for table in [
+            "spaces",
+            "todos",
+            "notes",
+            "settings",
+            "todos_fts",
+            "notes_fts",
+        ] {
+            assert_eq!(count(&conn, table), 0, "{table} should exist and be empty");
+        }
+    }
+
+    #[test]
+    fn opening_a_file_uses_wal_and_foreign_keys() {
+        let dir = temp_dir("pragmas");
+        let conn = open(&dir, 1000).unwrap();
+        let mode: String = conn
+            .pragma_query_value(None, "journal_mode", |r| r.get(0))
+            .unwrap();
+        let foreign_keys: i64 = conn
+            .pragma_query_value(None, "foreign_keys", |r| r.get(0))
+            .unwrap();
+        assert_eq!(mode, "wal");
+        assert_eq!(foreign_keys, 1);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn reopening_does_not_apply_or_back_up_anything_again() {
+        let dir = temp_dir("reopen");
+        drop(open(&dir, 1000).unwrap());
+        let conn = open(&dir, 2000).unwrap();
+        assert_eq!(count(&conn, "schema_migrations"), 1);
+        assert!(!dir.join(BACKUP_DIR).exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn an_edited_migration_is_detected() {
+        let conn = open_in_memory().unwrap();
+        conn.execute("UPDATE schema_migrations SET checksum = 'tampered'", [])
+            .unwrap();
+        assert!(matches!(
+            migrate(&conn, MIGRATIONS, 0, None),
+            Err(DbError::ChecksumMismatch { version: 1 })
+        ));
+    }
+
+    #[test]
+    fn line_endings_do_not_change_the_checksum() {
+        assert_eq!(checksum("a\nb\n"), checksum("a\r\nb\r\n"));
+        assert_ne!(checksum("a\nb\n"), checksum("a\nc\n"));
+    }
+
+    #[test]
+    fn a_database_from_a_newer_app_is_refused() {
+        let conn = open_in_memory().unwrap();
+        conn.execute(
+            "INSERT INTO schema_migrations (version, name, checksum, applied_at) VALUES (99, 'x', 'x', 0)",
+            [],
+        )
+        .unwrap();
+        assert!(matches!(
+            migrate(&conn, MIGRATIONS, 0, None),
+            Err(DbError::FromTheFuture {
+                found: 99,
+                supported: 1
+            })
+        ));
+    }
+
+    const FIRST: Migration = Migration {
+        version: 1,
+        name: "one",
+        sql: "CREATE TABLE a (id INTEGER PRIMARY KEY) STRICT;",
+    };
+    const SECOND: Migration = Migration {
+        version: 2,
+        name: "two",
+        sql: "CREATE TABLE b (id INTEGER PRIMARY KEY) STRICT;",
+    };
+    const BROKEN: Migration = Migration {
+        version: 3,
+        name: "three",
+        sql: "CREATE TABLE c (id INTEGER PRIMARY KEY) STRICT; THIS IS NOT SQL;",
+    };
+
+    #[test]
+    fn an_existing_database_is_backed_up_before_new_migrations() {
+        let dir = temp_dir("backup");
+        let backups = dir.join("backups");
+        let conn = Connection::open(dir.join("x.sqlite3")).unwrap();
+        migrate(&conn, &[FIRST], 10, Some(&backups)).unwrap();
+        assert!(!backups.exists(), "a brand new database needs no backup");
+
+        conn.execute("INSERT INTO a (id) VALUES (7)", []).unwrap();
+        migrate(&conn, &[FIRST, SECOND], 20, Some(&backups)).unwrap();
+
+        let backup = backups.join("pewit-before-v2-20.sqlite3");
+        let copy = Connection::open(&backup).unwrap();
+        assert_eq!(count(&copy, "a"), 1, "the backup has the data from before");
+        assert_eq!(schema_version(&copy).unwrap(), 1, "and the old schema");
+        assert_eq!(schema_version(&conn).unwrap(), 2);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_failing_migration_changes_nothing_and_the_backup_exists() {
+        let dir = temp_dir("failing");
+        let backups = dir.join("backups");
+        let conn = Connection::open(dir.join("x.sqlite3")).unwrap();
+        migrate(&conn, &[FIRST], 10, Some(&backups)).unwrap();
+
+        let result = migrate(&conn, &[FIRST, SECOND, BROKEN], 30, Some(&backups));
+        assert!(matches!(result, Err(DbError::Sqlite(_))));
+        // The migration that worked before the broken one stays; the broken one left no trace.
+        assert_eq!(schema_version(&conn).unwrap(), 2);
+        let tables: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE name = 'c'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(tables, 0);
+        assert!(backups.join("pewit-before-v3-30.sqlite3").exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn only_the_newest_backups_are_kept() {
+        let dir = temp_dir("prune");
+        for index in 0..8 {
+            fs::write(dir.join(format!("pewit-x-{index}.sqlite3")), b"x").unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(15));
+        }
+        fs::write(dir.join("notes.txt"), b"keep me").unwrap();
+        prune_backups(&dir, 5).unwrap();
+        let left = fs::read_dir(&dir).unwrap().count();
+        assert_eq!(left, 6, "5 backups and the unrelated file");
+        assert!(dir.join("notes.txt").exists());
+        assert!(
+            dir.join("pewit-x-7.sqlite3").exists(),
+            "the newest one survives"
+        );
+        assert!(
+            !dir.join("pewit-x-0.sqlite3").exists(),
+            "the oldest one is gone"
+        );
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn foreign_keys_and_checks_are_enforced() {
+        let conn = open_in_memory().unwrap();
+        let orphan = conn.execute(
+            "INSERT INTO todos (id, space_id, title, position, created_at, updated_at) VALUES ('t', 'nope', 'x', 1, 0, 0)",
+            [],
+        );
+        assert!(orphan.is_err(), "a todo needs an existing space");
+
+        insert_space(&conn);
+        let time_without_date = conn.execute(
+            "INSERT INTO todos (id, space_id, title, due_time, position, created_at, updated_at) VALUES ('t', 's1', 'x', '09:00', 1, 0, 0)",
+            [],
+        );
+        assert!(time_without_date.is_err(), "a due time needs a due date");
+
+        let wrong_type = conn.execute(
+            "INSERT INTO todos (id, space_id, title, position, created_at, updated_at) VALUES ('t', 's1', 'x', 'first', 0, 0)",
+            [],
+        );
+        assert!(wrong_type.is_err(), "STRICT tables reject the wrong type");
+    }
+
+    #[test]
+    fn a_space_with_items_cannot_be_deleted() {
+        let conn = open_in_memory().unwrap();
+        insert_space(&conn);
+        conn.execute(
+            "INSERT INTO todos (id, space_id, title, position, created_at, updated_at) VALUES ('t', 's1', 'x', 1, 0, 0)",
+            [],
+        )
+        .unwrap();
+        assert!(
+            conn.execute("DELETE FROM spaces WHERE id = 's1'", [])
+                .is_err()
+        );
+    }
+
+    fn search_titles(conn: &Connection, query: &str) -> Vec<String> {
+        let mut statement = conn
+            .prepare(
+                "SELECT t.title FROM todos_fts JOIN todos t ON t.rowid = todos_fts.rowid
+                 WHERE todos_fts MATCH ?1 AND t.deleted_at IS NULL ORDER BY t.position",
+            )
+            .unwrap();
+        statement
+            .query_map([query], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    }
+
+    #[test]
+    fn the_search_index_follows_inserts_updates_and_deletes() {
+        let conn = open_in_memory().unwrap();
+        insert_space(&conn);
+        conn.execute(
+            "INSERT INTO todos (id, space_id, title, notes, position, created_at, updated_at) VALUES ('t', 's1', 'Review checkout form', 'for the intern', 1, 0, 0)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(search_titles(&conn, "checkout"), ["Review checkout form"]);
+        assert_eq!(search_titles(&conn, "intern"), ["Review checkout form"]);
+
+        conn.execute(
+            "UPDATE todos SET title = 'Pay electricity bill' WHERE id = 't'",
+            [],
+        )
+        .unwrap();
+        assert!(
+            search_titles(&conn, "checkout").is_empty(),
+            "the old text is gone"
+        );
+        assert_eq!(
+            search_titles(&conn, "electricity"),
+            ["Pay electricity bill"]
+        );
+
+        conn.execute("UPDATE todos SET deleted_at = 5 WHERE id = 't'", [])
+            .unwrap();
+        assert!(
+            search_titles(&conn, "electricity").is_empty(),
+            "soft-deleted items are hidden"
+        );
+
+        conn.execute("DELETE FROM todos WHERE id = 't'", [])
+            .unwrap();
+        let rows: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM todos_fts WHERE todos_fts MATCH 'electricity'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(rows, 0, "a hard delete also leaves the index");
+    }
+
+    #[test]
+    fn the_search_ignores_accents() {
+        let conn = open_in_memory().unwrap();
+        insert_space(&conn);
+        conn.execute(
+            "INSERT INTO todos (id, space_id, title, position, created_at, updated_at) VALUES ('t', 's1', 'Café meeting', 1, 0, 0)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(search_titles(&conn, "cafe"), ["Café meeting"]);
+    }
+
+    #[test]
+    fn purge_removes_only_items_deleted_long_ago() {
+        let conn = open_in_memory().unwrap();
+        insert_space(&conn);
+        let now = PURGE_AFTER_MS * 2;
+        for (id, deleted_at) in [
+            ("old", Some(1)),
+            ("recent", Some(now - 1000)),
+            ("alive", None),
+        ] {
+            conn.execute(
+                "INSERT INTO todos (id, space_id, title, position, created_at, updated_at, deleted_at) VALUES (?1, 's1', 'x', 1, 0, 0, ?2)",
+                params![id, deleted_at],
+            )
+            .unwrap();
+        }
+        assert_eq!(purge_deleted(&conn, now).unwrap(), 1);
+        let left: Vec<String> = conn
+            .prepare("SELECT id FROM todos ORDER BY id")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(left, ["alive", "recent"]);
+    }
+}

@@ -39,12 +39,8 @@
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
-    "peekNext": "4:00 PM",
     "leftCount_one": "{{count}} left",
     "leftCount_other": "{{count}} left",
-    "todoTwo": "Explain /bookings response to the mobile team",
-    "todoDone": "Pull latest staging, branch for payment fix",
-    "inputPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
     "resizeMs": "window resize {{ms}} ms",
     "open": "Open Pewit",
     "shortcutMs": "shortcut to open {{ms}} ms"
@@ -78,5 +74,59 @@
     "unpin": "Let other windows cover it",
     "hide": "Hide (Esc)",
     "resize": "Resize: drag, or use the arrow keys"
+  },
+  "todos": {
+    "title": "Todos",
+    "openCount_one": "{{count}} open",
+    "openCount_other": "{{count}} open",
+    "empty": "Nothing here yet. Add your first todo below.",
+    "add": "Add a todo",
+    "addPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
+    "due": "Due {{when}}",
+    "delete": "Delete {{title}}",
+    "deleteTip": "Delete",
+    "deleted": "Deleted “{{title}}”",
+    "undo": "Undo"
+  },
+  "spaces": {
+    "switch": "Space: {{name}}. Switch to the next one"
+  },
+  "errors": {
+    "unknown": "Something went wrong. Please try again.",
+    "storage": "Pewit could not save that. Please try again.",
+    "not_found": {
+      "space": "That Space no longer exists.",
+      "todo": "That todo no longer exists.",
+      "note": "That note no longer exists."
+    },
+    "invalid": {
+      "generic": "That is not valid.",
+      "name": {
+        "empty": "Give it a name.",
+        "too_long": "That name is too long."
+      },
+      "title": {
+        "empty": "Write something first.",
+        "too_long": "That is too long."
+      },
+      "notes": {
+        "too_long": "The notes are too long."
+      },
+      "body": {
+        "too_long": "The note is too long."
+      },
+      "query": {
+        "too_long": "That search is too long."
+      },
+      "due": {
+        "invalid": "That date or time is not valid."
+      },
+      "space": {
+        "last_one": "You need at least one Space."
+      },
+      "position": {
+        "invalid": "That item cannot be moved there."
+      }
+    }
   }
 }

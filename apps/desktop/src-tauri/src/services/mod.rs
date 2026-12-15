@@ -1,0 +1,136 @@
+//! The use cases of the app: validate, apply the rules, and talk to the store.
+//!
+//! Commands call these; these call `domain` (pure rules) and `store` (SQL). Every public method
+//! works in one transaction, takes the current time from the injected `Clock`, and returns the
+//! changed item, so the UI never has to guess what was saved.
+
+mod notes;
+mod search;
+mod spaces;
+mod todos;
+
+use std::sync::{Arc, Mutex, PoisonError};
+
+use chrono::{NaiveDateTime, Timelike};
+use rusqlite::{Connection, Transaction, TransactionBehavior};
+
+use crate::domain::clock::Clock;
+use crate::domain::error::AppError;
+use crate::store::db;
+
+pub trait IdGen: Send + Sync {
+    fn new_id(&self) -> String;
+}
+
+/// UUID version 7: unique and sortable by creation time.
+pub struct UuidV7;
+
+impl IdGen for UuidV7 {
+    fn new_id(&self) -> String {
+        uuid::Uuid::now_v7().to_string()
+    }
+}
+
+/// Facts about "now" for one operation, so a single call sees one consistent moment.
+pub struct Moment {
+    pub now_ms: i64,
+    pub local: NaiveDateTime,
+}
+
+impl Moment {
+    /// `YYYY-MM-DD` of the user's today.
+    pub fn today(&self) -> String {
+        self.local.format("%Y-%m-%d").to_string()
+    }
+
+    /// The local time without seconds, for a stable preview.
+    pub fn local_minute(&self) -> NaiveDateTime {
+        self.local
+            .with_second(0)
+            .and_then(|t| t.with_nanosecond(0))
+            .unwrap_or(self.local)
+    }
+}
+
+pub struct Services {
+    conn: Mutex<Connection>,
+    clock: Arc<dyn Clock>,
+    ids: Arc<dyn IdGen>,
+}
+
+impl Services {
+    pub fn new(conn: Connection, clock: Arc<dyn Clock>, ids: Arc<dyn IdGen>) -> Self {
+        Self {
+            conn: Mutex::new(conn),
+            clock,
+            ids,
+        }
+    }
+
+    fn moment(&self) -> Moment {
+        Moment {
+            now_ms: self.clock.now_ms(),
+            local: self.clock.local_now(),
+        }
+    }
+
+    /// Runs read-only work. A poisoned lock only means another thread panicked; the connection
+    /// itself is fine.
+    fn read<T>(
+        &self,
+        work: impl FnOnce(&Connection, &Moment) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
+        let guard = self.conn.lock().unwrap_or_else(PoisonError::into_inner);
+        work(&guard, &self.moment())
+    }
+
+    /// Runs work in a transaction that is committed only when the work succeeds.
+    fn write<T>(
+        &self,
+        work: impl FnOnce(&Transaction<'_>, &Moment, &dyn IdGen) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
+        let mut guard = self.conn.lock().unwrap_or_else(PoisonError::into_inner);
+        let transaction = guard.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let value = work(&transaction, &self.moment(), self.ids.as_ref())?;
+        transaction.commit()?;
+        Ok(value)
+    }
+
+    /// Removes items deleted more than 30 days ago. Run once at startup.
+    pub fn purge_deleted(&self) -> Result<usize, AppError> {
+        self.write(|tx, moment, _| Ok(db::purge_deleted(tx, moment.now_ms)?))
+    }
+}
+
+#[cfg(test)]
+pub mod testing {
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    use chrono::NaiveDate;
+
+    use super::*;
+    use crate::domain::clock::testing::FixedClock;
+
+    /// "id-1", "id-2", ... so tests can name what they create.
+    #[derive(Default)]
+    pub struct SeqIds(AtomicU32);
+
+    impl IdGen for SeqIds {
+        fn new_id(&self) -> String {
+            format!("id-{}", self.0.fetch_add(1, Ordering::SeqCst) + 1)
+        }
+    }
+
+    /// Wednesday 16 December 2026, 10:00, an empty database, and the clock to move.
+    pub fn fixture() -> (Services, Arc<FixedClock>) {
+        let clock = Arc::new(FixedClock::at(
+            NaiveDate::from_ymd_opt(2026, 12, 16)
+                .unwrap()
+                .and_hms_opt(10, 0, 0)
+                .unwrap(),
+        ));
+        let conn = crate::store::db::open_in_memory().unwrap();
+        let services = Services::new(conn, clock.clone(), Arc::new(SeqIds::default()));
+        (services, clock)
+    }
+}

@@ -1,0 +1,137 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { DataApi, Space, Todo } from '@/lib/ipc/data';
+import { useWorkspace } from './useWorkspace';
+
+const space = (id: string): Space => ({
+  id,
+  name: id,
+  color: 'sage',
+  position: 1,
+  archived: false,
+  createdAt: 0,
+  updatedAt: 0,
+});
+
+const todo = (id: string, spaceId: string): Todo => ({
+  id,
+  spaceId,
+  title: id,
+  notes: '',
+  doneAt: null,
+  dueDate: null,
+  dueTime: null,
+  position: 1,
+  createdAt: 0,
+  updatedAt: 0,
+});
+
+function fakeApi(overrides: Partial<DataApi> = {}) {
+  let emit: () => void = () => {};
+  const api = {
+    spacesList: vi.fn(() => Promise.resolve([space('a'), space('b')])),
+    todosList: vi.fn(({ spaceId }: { spaceId?: string }) =>
+      Promise.resolve([todo(`todo-${spaceId}`, spaceId ?? '')]),
+    ),
+    todosCounts: vi.fn(() => Promise.resolve({ today: 1, upcoming: 0, open: 1, done: 0 })),
+    todosQuickAdd: vi.fn(() => Promise.resolve(todo('new', 'a'))),
+    todosSetDone: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+    todosDelete: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+    todosRestore: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+    onChanged: vi.fn((callback: () => void) => {
+      emit = callback;
+      return Promise.resolve(() => {});
+    }),
+    ...overrides,
+  } as unknown as DataApi;
+  return { api, emit: () => emit() };
+}
+
+describe('useWorkspace', () => {
+  it('loads the first Space with its todos and counts', async () => {
+    const { api } = fakeApi();
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.activeSpace?.id).toBe('a');
+    expect(result.current.todos.map((item) => item.id)).toEqual(['todo-a']);
+    expect(result.current.counts?.open).toBe(1);
+  });
+
+  it('switches to the next Space, and wraps around', async () => {
+    const { api } = fakeApi();
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => result.current.cycleSpace());
+    await waitFor(() => expect(result.current.activeSpace?.id).toBe('b'));
+    await waitFor(() => expect(result.current.todos[0]?.id).toBe('todo-b'));
+
+    act(() => result.current.cycleSpace());
+    await waitFor(() => expect(result.current.activeSpace?.id).toBe('a'));
+  });
+
+  it('reloads when another window changes something', async () => {
+    const { api, emit } = fakeApi();
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const before = vi.mocked(api.spacesList).mock.calls.length;
+
+    emit();
+    await waitFor(() =>
+      expect(vi.mocked(api.spacesList).mock.calls.length).toBeGreaterThan(before),
+    );
+  });
+
+  it('quick add sends the line to the active Space and reports success', async () => {
+    const { api } = fakeApi();
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.quickAdd('call vendor tomorrow');
+    });
+    expect(ok).toBe(true);
+    expect(api.todosQuickAdd).toHaveBeenCalledWith('a', 'call vendor tomorrow');
+  });
+
+  it('keeps the error and returns false when quick add fails', async () => {
+    const { api } = fakeApi({
+      todosQuickAdd: vi.fn(() =>
+        Promise.reject({ code: 'invalid', field: 'title', reason: 'empty' }),
+      ),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.quickAdd('x');
+    });
+    expect(ok).toBe(false);
+    expect(result.current.error).toEqual({ code: 'invalid', field: 'title', reason: 'empty' });
+  });
+
+  it('deletes with an undo offer that restores the todo', async () => {
+    const { api } = fakeApi();
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    act(() => result.current.remove(item));
+    expect(result.current.todos).toHaveLength(0);
+    await waitFor(() => expect(result.current.lastDeleted?.id).toBe(item.id));
+
+    act(() => result.current.undoDelete());
+    expect(api.todosRestore).toHaveBeenCalledWith(item.id);
+    expect(result.current.lastDeleted).toBeNull();
+  });
+
+  it('shows an unknown error when loading fails', async () => {
+    const { api } = fakeApi({ spacesList: vi.fn(() => Promise.reject(new Error('boom'))) });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.error).toEqual({ code: 'unknown' }));
+    expect(result.current.loading).toBe(false);
+  });
+});

@@ -1,0 +1,83 @@
+import { Fragment, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { DataApi } from '@/lib/ipc/data';
+import type { LocalNow } from './due';
+import { QuickAdd } from './QuickAdd';
+import { TodoRow } from './TodoRow';
+import type { Workspace } from './useWorkspace';
+
+interface TodoSectionProps {
+  workspace: Workspace;
+  api: DataApi;
+  now: LocalNow;
+  /**
+   * Lets a panel animate each part in (`index` is its place in the stagger). The default shows the
+   * part as it is.
+   */
+  reveal?: (index: number, node: ReactNode) => ReactNode;
+}
+
+const plain = (_index: number, node: ReactNode) => node;
+
+/** The todos of the active Space, the undo offer and the quick add line. Shared by both panels. */
+export function TodoSection({ workspace, api, now, reveal = plain }: TodoSectionProps) {
+  const { t } = useTranslation();
+  const { todos, counts, lastDeleted } = workspace;
+
+  return (
+    <>
+      {reveal(
+        1,
+        <div className="flex items-end justify-between">
+          <h2 className="font-serif text-[28px] leading-8 italic">{t('todos.title')}</h2>
+          <span className="text-ink-2 pb-1 font-mono text-[11px]">
+            {t('todos.openCount', { count: counts?.open ?? 0 })}
+          </span>
+        </div>,
+      )}
+
+      <ul className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto">
+        {todos.length === 0 && !workspace.loading ? (
+          <li className="text-ink-2 px-1 py-3 text-[14px]">{t('todos.empty')}</li>
+        ) : (
+          todos.map((todo, index) => (
+            <Fragment key={todo.id}>
+              {reveal(
+                2 + Math.min(index, 4),
+                <TodoRow
+                  todo={todo}
+                  now={now}
+                  onToggle={(done) => workspace.setDone(todo, done)}
+                  onDelete={() => workspace.remove(todo)}
+                />,
+              )}
+            </Fragment>
+          ))
+        )}
+      </ul>
+
+      {lastDeleted && (
+        <div
+          role="status"
+          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
+        >
+          <span className="truncate">{t('todos.deleted', { title: lastDeleted.title })}</span>
+          <button
+            type="button"
+            onClick={workspace.undoDelete}
+            className="text-clay-text ml-3 shrink-0 font-semibold"
+          >
+            {t('todos.undo')}
+          </button>
+        </div>
+      )}
+
+      <div className="mt-auto pt-2">
+        {reveal(
+          7,
+          <QuickAdd api={api} now={now} error={workspace.error} onSubmit={workspace.quickAdd} />,
+        )}
+      </div>
+    </>
+  );
+}

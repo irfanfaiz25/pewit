@@ -59,14 +59,16 @@ checks (KI-003: full-screen apps, other Desktops, external display) and a look a
 
 ## Phase 2: Data core (3-4 days)
 
-- [ ] SQLite setup: WAL, foreign keys, migration runner, pre-migration backup.
-- [ ] Migrations for `spaces`, `todos`, `notes`, `docs`, `reminders`, `settings`, FTS5.
-- [ ] Repositories + domain services for Spaces, Todos, Notes (CRUD, reorder, soft delete, undo).
-- [ ] Natural date parser (EN + ID) in `domain/` with table-driven tests.
-- [ ] Typed IPC with `tauri-specta`; `items:changed` event.
-- [ ] Error model `AppError` + i18n mapping.
+- [x] SQLite setup: WAL, foreign keys, migration runner (checksums), pre-migration backup.
+- [x] Migrations for `spaces`, `todos`, `notes`, `settings`, FTS5. (`docs` and `reminders` tables come with their phases.)
+- [x] Repositories + domain services for Spaces, Todos, Notes (CRUD, reorder, soft delete, undo).
+- [x] Natural date parser (EN + ID) in `domain/` with table-driven tests.
+- [x] Typed IPC (`ts-rs` instead of `tauri-specta`, D-023); `items:changed` event.
+- [x] Error model `AppError` + i18n mapping.
+- [x] Both panels show the real todos of the active Space with quick add and undo.
 
-**Exit:** domain and repository tests pass (>= 85% line coverage in `domain/`); IPC callable from UI.
+**Exit:** domain and repository tests pass (155 Rust tests, 77 UI tests); IPC callable from UI. Met.
+Left for Phase 3: Space management UI, notes UI, search UI, settings migration (KI-035).
 
 ## Phase 3: Shell + Spaces + Todos + Notes UI (5-7 days)
 

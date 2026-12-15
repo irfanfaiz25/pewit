@@ -1,0 +1,98 @@
+//! SQL for notes. No rules here (those are in `services`); only reading and writing rows.
+
+use rusqlite::{Connection, OptionalExtension, Row, params};
+
+use crate::domain::model::Note;
+
+const COLUMNS: &str = "id, space_id, title, body, pinned, created_at, updated_at";
+
+fn from_row(row: &Row<'_>) -> rusqlite::Result<Note> {
+    Ok(Note {
+        id: row.get(0)?,
+        space_id: row.get(1)?,
+        title: row.get(2)?,
+        body: row.get(3)?,
+        pinned: row.get::<_, i64>(4)? != 0,
+        created_at: row.get(5)?,
+        updated_at: row.get(6)?,
+    })
+}
+
+pub fn insert(conn: &Connection, note: &Note) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO notes (id, space_id, title, body, pinned, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            note.id,
+            note.space_id,
+            note.title,
+            note.body,
+            note.pinned,
+            note.created_at,
+            note.updated_at
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn get(conn: &Connection, id: &str) -> rusqlite::Result<Option<Note>> {
+    conn.query_row(
+        &format!("SELECT {COLUMNS} FROM notes WHERE id = ?1 AND deleted_at IS NULL"),
+        [id],
+        from_row,
+    )
+    .optional()
+}
+
+pub fn get_deleted(conn: &Connection, id: &str) -> rusqlite::Result<Option<Note>> {
+    conn.query_row(
+        &format!("SELECT {COLUMNS} FROM notes WHERE id = ?1 AND deleted_at IS NOT NULL"),
+        [id],
+        from_row,
+    )
+    .optional()
+}
+
+/// Pinned notes first, then the most recently changed.
+pub fn list(conn: &Connection, space_id: Option<&str>) -> rusqlite::Result<Vec<Note>> {
+    let mut statement = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM notes WHERE deleted_at IS NULL AND (?1 IS NULL OR space_id = ?1)
+         ORDER BY pinned DESC, updated_at DESC, created_at DESC"
+    ))?;
+    statement.query_map([space_id], from_row)?.collect()
+}
+
+pub fn update_fields(conn: &Connection, note: &Note) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE notes SET space_id = ?2, title = ?3, body = ?4, updated_at = ?5 WHERE id = ?1",
+        params![
+            note.id,
+            note.space_id,
+            note.title,
+            note.body,
+            note.updated_at
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn set_pinned(conn: &Connection, id: &str, pinned: bool, now: i64) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE notes SET pinned = ?2, updated_at = ?3 WHERE id = ?1",
+        params![id, pinned, now],
+    )?;
+    Ok(())
+}
+
+pub fn set_deleted(
+    conn: &Connection,
+    id: &str,
+    deleted_at: Option<i64>,
+    now: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE notes SET deleted_at = ?2, updated_at = ?3 WHERE id = ?1",
+        params![id, deleted_at, now],
+    )?;
+    Ok(())
+}

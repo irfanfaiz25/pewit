@@ -1,7 +1,11 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SampleTodoRow } from '@/features/todos/SampleTodoRow';
-import { SAMPLE_TODO_IDS, useSampleTodos } from '@/features/todos/useSampleTodos';
+import { SpacePill } from '@/features/spaces/SpacePill';
+import { formatTime, nextDueToday } from '@/features/todos/due';
+import { TodoSection } from '@/features/todos/TodoSection';
+import { useLocalNow } from '@/features/todos/useLocalNow';
+import { useWorkspace } from '@/features/todos/useWorkspace';
+import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { CaptureCard } from './CaptureCard';
@@ -65,11 +69,12 @@ function bodyWidth(layout: NotchLayout, state: NotchState): number {
  * happens per frame, which keeps hover and open smooth.
  */
 export function NotchPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const notch = useNotch(tauriNotchApi);
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
-  const todos = useSampleTodos();
+  const workspace = useWorkspace(tauriDataApi);
+  const now = useLocalNow();
 
   // Close the result card when the panel is closed, so it never shows up stale on the next open.
   const previousVisual = useRef(notch.visual);
@@ -129,7 +134,8 @@ export function NotchPanel() {
     transition: `left ${motion}, opacity 160ms ease-out, transform ${motion}`,
   });
 
-  const leftCount = todos.left;
+  const dueToday = workspace.counts?.today ?? 0;
+  const nextDue = nextDueToday(workspace.todos, now);
 
   return (
     <div className="fixed inset-0">
@@ -170,15 +176,17 @@ export function NotchPanel() {
         >
           <Reveal show={peek} from="left">
             <span className="font-medium text-white/90">
-              {t('notch.peekCount', { count: leftCount })}
+              {t('notch.peekCount', { count: dueToday })}
             </span>
           </Reveal>
           <span />
           <Reveal show={peek} from="right" index={1} className="justify-self-end">
-            <span className="text-clay-text flex items-center gap-1.5 font-mono">
-              <span className="bg-clay soft-pulse h-1.5 w-1.5 rounded-full" />
-              {t('notch.peekNext')}
-            </span>
+            {nextDue?.dueTime ? (
+              <span className="text-clay-text flex items-center gap-1.5 font-mono">
+                <span className="bg-clay soft-pulse h-1.5 w-1.5 rounded-full" />
+                {formatTime(nextDue.dueTime, i18n.language)}
+              </span>
+            ) : null}
           </Reveal>
         </div>
 
@@ -219,12 +227,11 @@ export function NotchPanel() {
             <span />
             <Reveal show={expanded} from="right" className="justify-self-end">
               <div className="flex items-center gap-2">
-                <span
-                  style={{ background: 'var(--pill-sage-bg)', color: 'var(--pill-sage-fg)' }}
-                  className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                >
-                  {t('pill.sage')}
-                </span>
+                <SpacePill
+                  space={workspace.activeSpace}
+                  onClick={workspace.cycleSpace}
+                  tabIndex={expanded ? 0 : -1}
+                />
                 <button
                   type="button"
                   tabIndex={expanded ? 0 : -1}
@@ -255,39 +262,26 @@ export function NotchPanel() {
               <CaptureCard capture={capture} />
             ) : (
               <>
-                <Reveal show={expanded} index={1} className="flex items-end justify-between">
-                  <h2 className="font-serif text-[28px] leading-8 italic">
-                    {t('foundation.sampleTitle')}
-                  </h2>
-                  <span className="text-ink-2 pb-1 font-mono text-[11px]">
-                    {t('notch.leftCount', { count: leftCount })}
-                  </span>
-                </Reveal>
-
-                <ul className="mt-3 flex flex-col gap-2">
-                  {SAMPLE_TODO_IDS.map((id, index) => (
-                    <Reveal key={id} show={expanded} index={2 + index}>
-                      <SampleTodoRow id={id} done={todos.done[id]} onToggle={todos.toggle(id)} />
+                <TodoSection
+                  workspace={workspace}
+                  api={tauriDataApi}
+                  now={now}
+                  reveal={(index, node) => (
+                    <Reveal show={expanded} index={index}>
+                      {node}
                     </Reveal>
-                  ))}
-                </ul>
-
-                <Reveal show={expanded} index={5} className="mt-auto">
-                  <div className="bg-raised border-line flex h-11 items-center gap-2 rounded-lg border px-4">
-                    <span className="text-clay-text text-[18px] leading-none">+</span>
-                    <span className="text-ink-2 flex-1 text-[14px]">
-                      {t('notch.inputPlaceholder')}
-                    </span>
-                    <kbd className="bg-sunken text-ink-2 rounded px-1.5 font-mono text-[11px]">
-                      Esc
-                    </kbd>
-                  </div>
-                  <p className="text-ink-3 mt-2 text-right font-mono text-[10px]">
+                  )}
+                />
+                {import.meta.env.DEV && (
+                  <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
                     {notch.lastResizeMs === null
                       ? ''
                       : t('notch.resizeMs', { ms: notch.lastResizeMs })}
+                    {notch.shortcutMs !== null
+                      ? `  ${t('notch.shortcutMs', { ms: notch.shortcutMs })}`
+                      : ''}
                   </p>
-                </Reveal>
+                )}
               </>
             )}
           </div>

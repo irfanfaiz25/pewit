@@ -39,12 +39,8 @@
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
-    "peekNext": "16.00",
     "leftCount_one": "{{count}} lagi",
     "leftCount_other": "{{count}} lagi",
-    "todoTwo": "Jelaskan response /bookings ke tim mobile",
-    "todoDone": "Pull staging terbaru, buat branch untuk fix payment",
-    "inputPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
     "resizeMs": "resize window {{ms}} ms",
     "open": "Buka Pewit",
     "shortcutMs": "shortcut ke terbuka {{ms}} ms"
@@ -78,5 +74,59 @@
     "unpin": "Biarkan jendela lain menutupinya",
     "hide": "Sembunyikan (Esc)",
     "resize": "Ubah ukuran: seret, atau pakai tombol panah"
+  },
+  "todos": {
+    "title": "Todo",
+    "openCount_one": "{{count}} terbuka",
+    "openCount_other": "{{count}} terbuka",
+    "empty": "Belum ada apa-apa. Tambahkan todo pertamamu di bawah.",
+    "add": "Tambah todo",
+    "addPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
+    "due": "Tenggat {{when}}",
+    "delete": "Hapus {{title}}",
+    "deleteTip": "Hapus",
+    "deleted": "Dihapus “{{title}}”",
+    "undo": "Urungkan"
+  },
+  "spaces": {
+    "switch": "Space: {{name}}. Ganti ke yang berikutnya"
+  },
+  "errors": {
+    "unknown": "Terjadi kesalahan. Coba lagi.",
+    "storage": "Pewit tidak bisa menyimpannya. Coba lagi.",
+    "not_found": {
+      "space": "Space itu sudah tidak ada.",
+      "todo": "Todo itu sudah tidak ada.",
+      "note": "Catatan itu sudah tidak ada."
+    },
+    "invalid": {
+      "generic": "Itu tidak valid.",
+      "name": {
+        "empty": "Beri nama dulu.",
+        "too_long": "Namanya terlalu panjang."
+      },
+      "title": {
+        "empty": "Tulis sesuatu dulu.",
+        "too_long": "Terlalu panjang."
+      },
+      "notes": {
+        "too_long": "Catatannya terlalu panjang."
+      },
+      "body": {
+        "too_long": "Catatannya terlalu panjang."
+      },
+      "query": {
+        "too_long": "Pencariannya terlalu panjang."
+      },
+      "due": {
+        "invalid": "Tanggal atau jam itu tidak valid."
+      },
+      "space": {
+        "last_one": "Kamu butuh minimal satu Space."
+      },
+      "position": {
+        "invalid": "Item itu tidak bisa dipindah ke sana."
+      }
+    }
   }
 }

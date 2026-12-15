@@ -192,6 +192,25 @@ memory footprint about 75 MB (panel only) and 106 MB (with a window), see D-015.
 native SwiftUI rewrite, so D-002 stands. Remaining before Phase 2 feels safe: the manual native checks
 (KI-003) and a visual check of the sticky panel (KI-033).
 
+## D-023: ts-rs for the IPC types instead of tauri-specta (2026-12-15, accepted)
+
+`tauri-specta` (release candidate) conflicted with the `specta` version Tauri needed and pulled the
+Tauri dependency set to versions that need a newer Rust. `ts-rs` is small, stable and does one job:
+`cargo test` writes the TypeScript types of the DTOs into `src/lib/ipc/generated/`, and CI checks they
+are committed. The client functions are written by hand in `src/lib/ipc/data.ts`, which also keeps the
+command names and argument names in one reviewed place. Revisit when `tauri-specta` is stable.
+
+## D-024: Data layer rules (2026-12-15, accepted)
+
+- Layers: commands (thin, async, `spawn_blocking`) -> services (use cases, one transaction per call,
+  injected `Clock` and `IdGen`) -> `domain/` (pure) + `store/` (SQL only).
+- SQLite: STRICT tables, WAL, foreign keys on, append-only migrations with SHA-256 checksums, a
+  `VACUUM INTO` backup (keep 5) before migrating, soft delete with a 30-day purge.
+- Order is an integer position with gaps; a move renumbers the list only when a gap is used up.
+- Due dates are wall-clock (`due_date`, `due_time`), not UTC instants (see ARCHITECTURE).
+- Search is FTS5 over an external-content table; user text is sanitized into a safe query.
+- Quick add understands EN and ID dates ("besok jam 9", "due friday") in `domain/dates.rs`.
+
 ## Open
 
 - License: MIT (max adoption) vs AGPL/open-core (protects a paid version). Decide before going public.

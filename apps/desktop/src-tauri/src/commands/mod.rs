@@ -1,0 +1,45 @@
+//! The IPC commands: thin handlers that run a use case from `services` off the main thread and tell
+//! every window what changed. No rules and no SQL here.
+//!
+//! Naming: `<area>_<verb>`. Errors are `AppError` (a stable code, never free text).
+
+mod notes;
+mod search;
+mod spaces;
+mod todos;
+
+use std::sync::Arc;
+
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::domain::error::{AppError, Entity};
+use crate::domain::model::ItemsChanged;
+use crate::services::Services;
+
+/// The use cases, shared by all commands. Managed by Tauri.
+pub struct DataServices(pub Arc<Services>);
+
+/// Event sent to all windows after any change.
+const ITEMS_CHANGED: &str = "items:changed";
+
+/// Runs `work` on a worker thread (SQLite must not block the main thread).
+async fn run<T, F>(app: &AppHandle, work: F) -> Result<T, AppError>
+where
+    T: Send + 'static,
+    F: FnOnce(&Services) -> Result<T, AppError> + Send + 'static,
+{
+    let services = Arc::clone(&app.state::<DataServices>().0);
+    tauri::async_runtime::spawn_blocking(move || work(&services))
+        .await
+        .map_err(AppError::storage)?
+}
+
+/// Tells every window that these items changed, so lists can reload.
+fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
+    let _ = app.emit(ITEMS_CHANGED, ItemsChanged { entity, ids });
+}
+
+pub use notes::*;
+pub use search::*;
+pub use spaces::*;
+pub use todos::*;

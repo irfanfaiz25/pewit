@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { SampleTodoRow } from '@/features/todos/SampleTodoRow';
-import { SAMPLE_TODO_IDS, useSampleTodos } from '@/features/todos/useSampleTodos';
+import { SpacePill } from '@/features/spaces/SpacePill';
+import { TodoSection } from '@/features/todos/TodoSection';
+import { useLocalNow } from '@/features/todos/useLocalNow';
+import { useWorkspace } from '@/features/todos/useWorkspace';
+import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
 import { CaptureCard } from '@/app/notch/CaptureCard';
@@ -30,7 +33,8 @@ export function StickyPanel() {
   const { t } = useTranslation();
   const sticky = useSticky(tauriStickyApi);
   const capture = useCapture(tauriCaptureApi);
-  const todos = useSampleTodos();
+  const workspace = useWorkspace(tauriDataApi);
+  const now = useLocalNow();
 
   if (!sticky.info) return null;
   const { info } = sticky;
@@ -54,15 +58,10 @@ export function StickyPanel() {
           data-tauri-drag-region
           className="flex shrink-0 cursor-grab items-center justify-between px-4 pt-4 pb-2 active:cursor-grabbing"
         >
-          <h1 data-tauri-drag-region className="font-serif text-[24px] leading-7 italic">
-            {t('foundation.sampleTitle')}
-          </h1>
+          <span data-tauri-drag-region className="flex-1 self-stretch" />
           <div className="flex items-center gap-1">
-            <span
-              style={{ background: 'var(--pill-sage-bg)', color: 'var(--pill-sage-fg)' }}
-              className="mr-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-            >
-              {t('pill.sage')}
+            <span className="mr-1">
+              <SpacePill space={workspace.activeSpace} onClick={workspace.cycleSpace} />
             </span>
             <button
               type="button"
@@ -105,21 +104,7 @@ export function StickyPanel() {
           {showCard ? (
             <CaptureCard capture={capture} />
           ) : (
-            <>
-              <div className="text-ink-2 px-1 pb-2 font-mono text-[11px]">
-                {t('notch.leftCount', { count: todos.left })}
-              </div>
-              <ul className="flex flex-col gap-2">
-                {SAMPLE_TODO_IDS.map((id) => (
-                  <SampleTodoRow
-                    key={id}
-                    id={id}
-                    done={todos.done[id]}
-                    onToggle={todos.toggle(id)}
-                  />
-                ))}
-              </ul>
-            </>
+            <TodoSection workspace={workspace} api={tauriDataApi} now={now} />
           )}
         </div>
 
