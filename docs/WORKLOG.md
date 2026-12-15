@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-15: Version 1.0.0-beta.1 prepared
+
+- Done: the three version files and `Cargo.lock` at `1.0.0-beta.1`; `CHANGELOG.md` has the `[1.0.0-beta.1]` section. A local release build makes `Pewit_1.0.0-beta.1_aarch64.dmg` (3.1 MB).
+- Next: tag `v1.0.0-beta.1` on main (the first real run of the release workflow), read the draft release, publish it as a pre-release.
+
 ## 2026-12-15: Public README (beta)
 
 - Done: README rewritten for users (what it does, privacy, install without a signature, license); the developer instructions moved to `docs/DEVELOPMENT.md`.
