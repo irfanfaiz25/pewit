@@ -9,15 +9,15 @@ Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit 
 
 Mac: Apple silicon, macOS 26. Build: `pnpm build` (`Pewit.app`).
 
-| Metric                        | Target    | Measured                                      | Status              |
-| ----------------------------- | --------- | --------------------------------------------- | ------------------- |
-| Cold start to first window    | < 1.0 s   | about 0.5 s (upper bound, includes the probe) | pass                |
-| Shortcut to panel visible     | < 100 ms  | not measured (needs a real hotkey run)        | open                |
-| Idle CPU                      | ~0%       | 0.0% on Pewit and all helpers                 | pass                |
-| Memory, idle                  | <= 100 MB | about 100 MB, both panels alive (after D-045) | pass (at the limit) |
-| Memory, one window open       | <= 150 MB | about 149 MB (Settings open, both panels)     | pass (at the limit) |
-| Installer size                | < 20 MB   | `Pewit.app` 5.7 MB; DMG not built here        | pass (app)          |
-| List with 5,000 todos, scroll | 60 fps    | median frame 16.7 ms, no jank (Chrome)        | pass                |
+| Metric                        | Target    | Measured                                                      | Status              |
+| ----------------------------- | --------- | ------------------------------------------------------------- | ------------------- |
+| Cold start to first window    | < 1.0 s   | about 0.5 s (upper bound, includes the probe)                 | pass                |
+| Shortcut to panel visible     | < 100 ms  | 15 / 18 / 26 ms (min / median / max), dev build, author's Mac | pass                |
+| Idle CPU                      | ~0%       | 0.0% on Pewit and all helpers                                 | pass                |
+| Memory, idle                  | <= 100 MB | about 100 MB, both panels alive (after D-045)                 | pass (at the limit) |
+| Memory, one window open       | <= 150 MB | about 149 MB (Settings open, both panels)                     | pass (at the limit) |
+| Installer size                | < 20 MB   | DMG 3.1 MB (`Pewit.app` 5.8 MB), unsigned                     | pass                |
+| List with 5,000 todos, scroll | 60 fps    | median frame 16.7 ms, no jank (Chrome)                        | pass                |
 
 ### Memory breakdown
 
