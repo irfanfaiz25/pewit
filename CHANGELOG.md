@@ -6,9 +6,11 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
+## [1.0.0-beta.2] - 2026-12-16
 
-- A copy of Pewit downloaded in a browser no longer shows "damaged and can't be opened" (the bundle is now sealed with an ad-hoc signature); it shows the usual window with Open Anyway in System Settings.
+### Added
+
+- The Pewit app icon (a lapwing on a paper tile) and a matching menu bar icon (a bold silhouette that stays readable at menu bar size), instead of the default ones.
 
 ### Changed
 
@@ -16,15 +18,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- A copy of Pewit downloaded in a browser no longer shows "damaged and can't be opened" (the bundle is now sealed with an ad-hoc signature); it shows the usual window with Open Anyway in System Settings.
 - A second Pewit icon no longer shows in the Dock after quitting and opening Pewit again.
-
-### Fixed
-
 - Opening Pewit a second time no longer starts a second copy (two Dock icons, a taken shortcut, double reminders): the new copy quits at once.
-
-### Added
-
-- The Pewit app icon (a lapwing on a paper tile) and a matching menu bar icon (a bold silhouette that stays readable at menu bar size), instead of the default ones.
 
 ## [1.0.0-beta.1] - 2026-12-15
 
