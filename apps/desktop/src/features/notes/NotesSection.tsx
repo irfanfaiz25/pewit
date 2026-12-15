@@ -82,7 +82,7 @@ export function NotesSection({ state, reveal = plain }: NotesSectionProps) {
         {reveal(
           7,
           <div>
-            <div className="bg-raised border-line flex h-11 items-center gap-2 rounded-lg border px-4">
+            <div className="field bg-raised border-line flex h-11 items-center gap-2 rounded-lg border px-4">
               <span aria-hidden="true" className="text-clay-text text-[18px] leading-none">
                 +
               </span>

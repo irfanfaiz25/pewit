@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- The focus ring of quick add, search and the note and todo editors now surrounds the whole box instead of
+  the input inside it; the off state of a Switch is easier to see.
 - Keyboard and VoiceOver pass: section tabs follow the WAI-ARIA tabs pattern (arrow keys, Home, End),
   tab panels, a search landmark, named todo and note lists, and a spoken position after a move.
 - Todos can be edited in place (title, notes, due date and time), reordered with Alt+Up and Alt+Down or by

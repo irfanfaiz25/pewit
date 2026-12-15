@@ -31,7 +31,7 @@ export function SearchView({ api, spaces, onOpen, onClose }: SearchViewProps) {
       aria-label={t('search.label')}
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="bg-raised border-line flex h-11 shrink-0 items-center gap-2 rounded-lg border px-4">
+      <div className="field bg-raised border-line flex h-11 shrink-0 items-center gap-2 rounded-lg border px-4">
         <input
           ref={input}
           type="search"

@@ -59,7 +59,7 @@ export function TodoEditor({ todo, onSave, onCancel }: TodoEditorProps) {
   };
 
   return (
-    <li className="bg-card border-line flex flex-col gap-2 rounded-lg border p-3">
+    <li className="field bg-card border-line flex flex-col gap-2 rounded-lg border p-3">
       <input
         ref={titleInput}
         value={fields.title}

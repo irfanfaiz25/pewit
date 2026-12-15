@@ -229,6 +229,6 @@ always have a tooltip and an accessible label.
 
 ## 12. Accessibility checklist
 
-Keyboard path for every action; visible 2px focus ring; VoiceOver labels and roles; AA contrast
+Keyboard path for every action; visible 2px focus ring (around the whole box for a text field drawn as a box, never around the bare input inside it: use the `field` class); VoiceOver labels and roles; AA contrast
 in both themes (pills included); hit target at least 24px; honors Reduce Motion and
 Increase Contrast (switch to `line.strong` borders and `ink.primary` for secondary text).

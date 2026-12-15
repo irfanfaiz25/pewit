@@ -23,6 +23,21 @@ body {
   outline-offset: 2px;
 }
 
+/*
+ * A text field drawn as a box (quick add, search, an open editor). The ring goes around the box
+ * while its bare input is focused, not around the input inside it. Buttons inside the box keep
+ * their own ring. This must stay outside Tailwind's layers: utilities such as outline-none lose
+ * to an unlayered :focus-visible rule.
+ */
+.field:has(input:focus-visible, textarea:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.field input:focus-visible,
+.field textarea:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
