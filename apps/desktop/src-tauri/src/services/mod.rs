@@ -16,6 +16,8 @@ mod killtest;
 mod notes;
 mod promote;
 mod reminders;
+#[cfg(test)]
+mod scale;
 mod search;
 mod series;
 mod settings;

@@ -11,8 +11,9 @@ use super::Services;
 use super::testing::docs_fixture;
 use crate::domain::error::{AppError, Entity};
 use crate::domain::model::{
-    NewNote, NewReminder, NewSpace, NewTodo, ReminderState, ReminderTarget, RepeatKind,
-    SnoozePreset, TargetKind, Todo, TodoQuery, TodoView,
+    NewNote, NewReminder, NewSpace, NewTaskLine, NewTodo, ReminderState, ReminderTarget,
+    RepeatKind, SeriesRule, SnoozePreset, TargetKind, Todo, TodoBulk, TodoQuery, TodoView,
+    TrashKind,
 };
 use crate::store::docfiles::testing::TempDocs;
 
@@ -407,4 +408,201 @@ fn export_wipe_import_gives_the_same_data_and_search_still_works() {
     );
     assert_eq!(fresh.search("unique-needle", None).unwrap().len(), 1);
     fs::remove_dir_all(parent).unwrap();
+}
+
+fn space(services: &Services, name: &str) -> String {
+    services
+        .spaces_create(NewSpace {
+            name: name.into(),
+            color: None,
+        })
+        .unwrap()
+        .id
+}
+
+/// Flow 7 (beta.6): paste a list -> see what it would make -> add it as tasks, or as one task with
+/// steps -> undo removes them.
+#[test]
+fn a_pasted_list_becomes_tasks_or_one_task_with_steps() {
+    let (services, _, _docs) = services();
+    let work = space(&services, "Work");
+
+    let preview = services
+        .todos_parse_paste("1. Call vendor tomorrow 9am\n2. Send invoice\n- [x] Book room\n")
+        .unwrap();
+    let texts: Vec<&str> = preview
+        .lines
+        .iter()
+        .map(|line| line.text.as_str())
+        .collect();
+    assert_eq!(
+        texts,
+        ["Call vendor tomorrow 9am", "Send invoice", "Book room"]
+    );
+    assert_eq!(preview.lines[0].title, "Call vendor");
+    assert_eq!(preview.lines[0].due_date.as_deref(), Some("2026-12-17"));
+    assert!(preview.lines[2].done, "a ticked line is offered, not taken");
+
+    // "3 tasks", the ticked one left out by the person.
+    let made = services
+        .todos_create_many(
+            &work,
+            preview
+                .lines
+                .iter()
+                .filter(|line| !line.done)
+                .map(|line| NewTaskLine {
+                    text: line.text.clone(),
+                    steps: Vec::new(),
+                })
+                .collect(),
+            Some(false),
+        )
+        .unwrap();
+    assert_eq!(titles(&made), ["Call vendor", "Send invoice"]);
+    assert_eq!(made[0].due_time.as_deref(), Some("09:00"));
+    assert_eq!(
+        titles(&todos(&services, TodoView::All, false)),
+        ["Call vendor", "Send invoice"]
+    );
+
+    // The undo deletes them all at once; they wait in Recently deleted.
+    services
+        .todos_bulk(TodoBulk::Delete {
+            ids: made.iter().map(|todo| todo.id.clone()).collect(),
+        })
+        .unwrap();
+    assert!(todos(&services, TodoView::All, true).is_empty());
+    assert_eq!(services.trash_list().unwrap().len(), 2);
+
+    // "1 task with N steps": the first line is the task, the rest its steps.
+    let one = services
+        .todos_create_many(
+            &work,
+            vec![NewTaskLine {
+                text: "Release beta friday".into(),
+                steps: vec!["Changelog".into(), "Tag".into()],
+            }],
+            Some(false),
+        )
+        .unwrap();
+    assert_eq!(titles(&one), ["Release beta"]);
+    let steps = services.steps_list(&one[0].id).unwrap();
+    assert_eq!(
+        steps
+            .iter()
+            .map(|step| step.title.as_str())
+            .collect::<Vec<_>>(),
+        ["Changelog", "Tag"]
+    );
+}
+
+/// Flow 8 (beta.6): a task on 1, 4 and 8 January -> only the next shows, "1/3" -> completing it
+/// brings the next -> the last one ends the series -> history keeps the done ones.
+#[test]
+fn a_repeat_on_one_four_and_eight_shows_only_the_next_date() {
+    let (services, _, _docs) = services();
+    let home = space(&services, "Home");
+    let todo = services
+        .todos_create(NewTodo {
+            space_id: home.clone(),
+            title: "Water the plants".into(),
+            notes: None,
+            due_date: None,
+            due_time: None,
+        })
+        .unwrap();
+    let rule = SeriesRule::Dates {
+        dates: vec![
+            "2027-01-01".into(),
+            "2027-01-04".into(),
+            "2027-01-08".into(),
+        ],
+    };
+    let first = services.todos_set_repeat(&todo.id, Some(rule)).unwrap();
+    assert_eq!(first.due_date.as_deref(), Some("2027-01-01"));
+
+    let badge = |id: &str| {
+        services
+            .series_badges(Some(&home))
+            .unwrap()
+            .into_iter()
+            .find(|badge| badge.todo_id == id)
+            .map(|badge| (badge.index, badge.total))
+    };
+    assert_eq!(badge(&first.id), Some((Some(1), Some(3))));
+
+    let mut current = first;
+    for (date, index) in [("2027-01-04", 2), ("2027-01-08", 3)] {
+        services.todos_set_done(&current.id, true).unwrap();
+        let open = todos(&services, TodoView::All, false);
+        assert_eq!(open.len(), 1, "only the next occurrence is a todo");
+        current = open[0].clone();
+        assert_eq!(current.due_date.as_deref(), Some(date));
+        assert_eq!(current.title, "Water the plants");
+        assert_eq!(badge(&current.id), Some((Some(index), Some(3))));
+    }
+
+    // The last one: nothing new, and the three done ones are in the history.
+    services.todos_set_done(&current.id, true).unwrap();
+    assert!(todos(&services, TodoView::All, false).is_empty());
+    assert_eq!(todos(&services, TodoView::All, true).len(), 3);
+}
+
+/// Flow 9 (beta.6): select many -> delete them -> Recently deleted -> restore them; a purge after
+/// 30 days takes what was not restored.
+#[test]
+fn select_and_delete_many_then_restore_them_from_recently_deleted() {
+    let (services, clock, _docs) = services();
+    let work = space(&services, "Work");
+    let ids: Vec<String> = ["a", "b", "c", "d"]
+        .iter()
+        .map(|title| {
+            services
+                .todos_create(NewTodo {
+                    space_id: work.clone(),
+                    title: (*title).into(),
+                    notes: None,
+                    due_date: None,
+                    due_time: None,
+                })
+                .unwrap()
+                .id
+        })
+        .collect();
+
+    // Select a, b and c, delete: one undo puts them back where they stood.
+    let before = services
+        .todos_bulk(TodoBulk::Delete {
+            ids: ids[..3].to_vec(),
+        })
+        .unwrap();
+    assert_eq!(before.len(), 3);
+    assert_eq!(titles(&todos(&services, TodoView::All, false)), ["d"]);
+    services
+        .todos_bulk(TodoBulk::Restore {
+            ids: ids[..3].to_vec(),
+        })
+        .unwrap();
+    assert_eq!(
+        titles(&todos(&services, TodoView::All, false)),
+        ["a", "b", "c", "d"]
+    );
+
+    // Delete again, the undo is gone: Recently deleted lists them and restores one.
+    services
+        .todos_bulk(TodoBulk::Delete {
+            ids: ids[..3].to_vec(),
+        })
+        .unwrap();
+    let trash = services.trash_list().unwrap();
+    assert_eq!(trash.len(), 3);
+    services.trash_restore(TrashKind::Todo, &ids[1]).unwrap();
+    assert_eq!(titles(&todos(&services, TodoView::All, false)), ["b", "d"]);
+
+    // 31 days on, the daily purge takes the two left; the restored one stays.
+    clock.advance(days(31));
+    services.purge_deleted().unwrap();
+    assert!(services.trash_list().unwrap().is_empty());
+    assert_eq!(titles(&todos(&services, TodoView::All, false)), ["b", "d"]);
 }
