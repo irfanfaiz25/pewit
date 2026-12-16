@@ -116,6 +116,10 @@ more than the text in the ranking.
   `native/island_panel.rs`, a native panel without a web view; timers, hover, click), and `native/screen_watch.rs`
   (locked, asleep, hidden). In the notch page, `app/notch/useIsland.ts` and `IslandView.tsx`; the shape is the notch
   panel's `island` state.
+- Long lists (D-074): `features/todos/pagedList.ts` mounts a list 50 rows at a time and `MoreRows.tsx` adds the next
+  page as its end scrolls near (an `IntersectionObserver` on the list) or on a click; keyboard moves past the end
+  mount the next page first. A row's hover actions (star, postpone, menu) are made on its first pointer or focus,
+  then kept. The data still comes in full from Rust; only the DOM is paged.
 - Repeat series (D-072): `domain/series.rs` (pure date logic: the dates of a rule, next after a date, index and
   total); `services/series.rs` makes the next occurrence on completion (`advance`), removes it on undo (`retract`) and
   keeps a series' deletion in step with its open todo (`follow_delete`), called from the todo services in the same

@@ -402,6 +402,14 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10J checklist (beta.6)
+
+- [ ] Memory: `pnpm tauri build --debug --bundles app`, a temp `PEWIT_DATA_DIR` seeded with 5,000 todos, then `scripts/measure-memory.sh <Pewit.app> <dir> 25` for Auto and Both. Compare with `PERFORMANCE.md` (Beta.6). Never point it at your own data.
+- [ ] 5,000 todos: scroll to the end (pages of 50 appear without a jump), sort by each order and press Cmd+A, then complete all and Undo: each step feels instant and scrolling stays at 60 fps (Quartz Debug or by eye).
+- [ ] Keyboard only: the arrow keys past row 50 bring the next page and keep moving; Tab reaches "Show N more todos". VoiceOver reads the row's star, postpone and menu once the row has focus.
+- [ ] Unpinned sticky over a full-screen app (journey): full-screen Safari, Cmd+Tab to Pewit: the sticky shows on top and takes typing; click Safari: it falls behind. Pinned: stays on top in both.
+- [ ] Release: `pnpm check`, `pnpm test` and `pnpm build` green; the DMG opens and starts; after merge, `chore(release): 1.0.0-beta.6` and the tag (`RELEASING.md`).
+
 ## Phase 10I checklist (beta.6)
 
 - [ ] Notch Mac, Notch mode: scan text with the shortcut. The notch grows into the island with a soft spring: a check, "Text copied", the first words. It shrinks back after about 2 s. Activity Monitor, Pewit: CPU is back near 0 % a second later, and the island runs smoothly (Quartz Debug or by eye at 60 fps).

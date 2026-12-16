@@ -44,6 +44,8 @@ All notable changes to Pewit are documented here. The format follows
 - The add line follows the list instead of sitting at the bottom of the panel, and the empty strip under it is gone; the due date and bell line up on every row.
 - An unpinned sticky panel no longer drops behind a full-screen app when you switch to Pewit with Cmd+Tab or the Dock; it falls behind only when you click another app.
 - Clicking Pewit in the Dock brings back a hidden, closed or collapsed sticky panel (or opens the notch).
+- Long lists use far less memory: a list of 5,000 todos took about 1.2 GB per panel and now adds about 15 to 20 MB. Rows are shown 50 at a time (more appear as you scroll, or with "Show N more todos"), and a row's buttons are made when you first point at it or reach it by keyboard.
+- Selecting more than 1,000 todos (Cmd+A on a long list) and changing them at once no longer fails; up to 10,000 change in one step with one Undo.
 
 ### Changed
 

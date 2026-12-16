@@ -511,12 +511,13 @@ Exit: every toast and reminder appears in the island in both panel modes, idle C
 
 #### 10J: Hardening and release
 
-- [ ] **Performance budget** (`PRODUCT.md`): measure idle, one window, the editor open and three popped notes, with
+- [x] **Performance budget** (`PRODUCT.md`): measure idle, one window, the editor open and three popped notes, with
       5,000 todos (sort and select at 60 fps). The idle and one-window targets stay **100 MB / 150 MB** (D-062);
       a breach is fixed or brought back as a decision with numbers, not by raising the target quietly.
-- [ ] Journeys tests: "paste a list into tasks", "repeat on 1, 4, 8", "select and delete, then restore",
-      "unpinned sticky over a full-screen app".
-- [ ] Docs in the same PR: `PRODUCT` (features), `ARCHITECTURE` (migration, windows), `DESIGN` (colours, island,
+      Done: 1.2 GB per panel fixed (D-074); Both mode with 5,000 todos and popped notes brought back (KI-044, KI-045).
+- [x] Journeys tests: "paste a list into tasks", "repeat on 1, 4, 8", "select and delete, then restore",
+      "unpinned sticky over a full-screen app" (`services/journeys.rs`; the last one is manual, `TESTING.md` 10J).
+- [x] Docs in the same PR: `PRODUCT` (features), `ARCHITECTURE` (migration, windows), `DESIGN` (colours, island,
       collapse), `TESTING` checklists, `KNOWN_ISSUES`, `ROADMAP` (cards to Done), `CHANGELOG`, `WORKLOG`, decisions.
 - [ ] `pnpm check`, `pnpm test`, the bundle build green; the PR, then `chore(release): 1.0.0-beta.6`.
 

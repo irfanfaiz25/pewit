@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10J, hardening: the budget, journeys and docs (D-074)
+
+- Done:
+  - Measured memory with 5,000 todos (`scripts/measure-memory.sh`, a temp data dir): each panel took about 1.2 GB.
+  - Fixed it: lists mount 50 rows at a time (`pagedList.ts`, `MoreRows.tsx`, "Show N more todos") and a row's actions are made on first pointer or focus. Auto with 5,000 todos is now 75 MB idle.
+  - Bulk limit 1,000 to 10,000, so Cmd+A on a long list works (amends D-065).
+  - Journey tests in `services/journeys.rs` (paste a list, repeat on 1, 4, 8, delete many then restore), a 5,000-todo scale test (`services/scale.rs`) and sort timing in `sort.test.ts`.
+  - Docs: PERFORMANCE (Beta.6), ARCHITECTURE, CHANGELOG, KNOWN_ISSUES (KI-044, KI-045), ROADMAP, TESTING (10J), the plan.
+- Decided: D-074.
+- Open: Both mode with 5,000 todos (124 to 143 MB idle, 162 to 165 with a window) and popped notes (+46 MB each) are above budget, brought back to the author.
+- Next: the beta.6 PR, then `chore(release): 1.0.0-beta.6` after merge.
+
 ## 2026-12-16: Phase 10I, the notch as an island (D-073)
 
 - Done:

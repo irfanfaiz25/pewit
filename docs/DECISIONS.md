@@ -649,7 +649,7 @@ change it often.
 ## D-065: Managing tasks: one bulk command, the star, sorts in the UI, Recently deleted (2026-12-16, accepted)
 
 - **The star means important now.** Since 9B the row's star icon meant "up next" for the check-in. The feedback asks for a star like a favourite, so the star becomes `todos.starred` (`S`, the row button, a filled accent star) and "up next" moves to a **sun** icon, shown on the row only while it is on, and to the row menu (Up next / Blocked as checkboxes). The check-in is unchanged.
-- **One command for changes to many todos:** `todos_bulk` takes an action (`setDone`, `setStarred`, `delete`, `restore`, `move`, `place`) in one transaction and returns the todos **as they were before**, which is exactly what the undo needs. A todo that is gone or already in that state is skipped, so a list a moment out of date never fails the whole change. One row's "Move to…" uses the same path, so there is one way to move and one way to undo it (`place` puts back the Space and position). The plan's `todos_update` with `space_id` was not built for that reason. At most 1,000 todos per change.
+- **One command for changes to many todos:** `todos_bulk` takes an action (`setDone`, `setStarred`, `delete`, `restore`, `move`, `place`) in one transaction and returns the todos **as they were before**, which is exactly what the undo needs. A todo that is gone or already in that state is skipped, so a list a moment out of date never fails the whole change. One row's "Move to…" uses the same path, so there is one way to move and one way to undo it (`place` puts back the Space and position). The plan's `todos_update` with `space_id` was not built for that reason. At most 10,000 todos per change (raised from 1,000 by D-074).
 - **A move takes the series along** (`todo_series.space_id`), so the next occurrence of a repeating task lands in the new Space. Archived Spaces cannot receive todos.
 - **Sorting is done by the UI**, because A to Z must follow the user's language (`Intl.Collator`, numeric) and the lists are small; Rust only **remembers** the choice per Space and view (`todo_sorts` in the settings table, at most 500 entries, a damaged value counts as none). Completed todos stay below open ones in every sort. Dragging and `Alt`+arrows are off while sorted or filtered, since a manual move would land somewhere the user cannot see.
 - **"Starred only" is a filter for the session**, not remembered: a filter that survives a restart hides todos without the user remembering why.
@@ -746,6 +746,21 @@ change it often.
   - Showing the island and a notification both: the same alert twice.
   - A second queue in the page: two sources of truth for what shows next.
   - Done and Snooze as native buttons: more AppKit code without a test, for an action one click away.
+
+## D-074: Long lists mount a page at a time; the beta.6 budget (2026-12-16, accepted, budget breaches open)
+
+- **The finding:** with 5,000 todos each panel's WebContent took about **1.2 GB** (2,577 MB in total with three popped notes). The cost was linear, about 0.24 MB a row per panel: about 120 KB for the row's hover actions (star, postpone, the Radix menu) and about 60 KB for the rest. `content-visibility` gave about 10 % and was dropped.
+- **The fix, without a dependency:**
+  - A list mounts **50 rows at a time** (`pagedList.ts`). The next page comes as the end scrolls within 400 px (an `IntersectionObserver`), with the "Show N more todos" button (keyboard and VoiceOver), or when the arrow keys move past the last row. The page count starts again when the Space, view, sort or starred filter changes.
+  - A row's actions are made on its **first pointer or focus** and then kept, so an open menu is never removed.
+  - The data still loads in full from Rust (2 ms for 5,000 in release), so counts, sorting, Cmd+A and search are unchanged.
+- **The bulk limit** goes from 1,000 to **10,000** (amends D-065): Cmd+A on a list of more than 1,000 made the change fail. 5,000 todos complete and undo in about 28 ms (`services/scale.rs`).
+- **Measured** (debug bundle with the production page, footprint summed over Pewit and its WebKit helpers, `scripts/measure-memory.sh`; `PERFORMANCE.md`):
+  - Auto (one panel, the default), 5,000 todos, idle: **75 MB** (budget 100). Without todos: 61 MB.
+  - Both panels, no todos: 98 to 103 MB. With 5,000 todos: **124 to 143 MB** (budget 100), and **162 to 165 MB** with one window open (budget 150).
+  - Three popped notes: 242 MB, about **46 MB per window** against the 25 MB of D-071.
+- **Open, for the author to decide** (not raised quietly): the Both-mode numbers with 5,000 todos, and popped notes above D-071's 25 MB. D-071's fallback is to draw pinned notes inside the sticky. Each web view has a floor of about 32 MB, so a popped note cannot get to 25 MB as a window.
+- **Rejected:** a virtual list library (a dependency, and variable row heights with steps and dates); `content-visibility` alone (10 %); fetching pages from Rust (counts, sort and Cmd+A would need the full list anyway).
 
 ## Open
 

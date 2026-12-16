@@ -30,7 +30,7 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 | R-005 | The sticky panel shows at every start, even when you hid it            | Remember its visibility; in "Both" the shortcut follows the last panel                            | S    | 2×3÷1 | Done (9A)            | KI-034, 9A |
 | R-006 | A daily standup (yesterday, today, blockers) is written by hand        | **Check-in**: scheduled, built from your todos, editable, Copy                                    | L    | 3×3÷3 | Planned              | 9B         |
 | R-007 | Updating means the terminal or a new download                          | In-app updater with its own key, opt-in, stable and beta channels                                 | M    | 3×3÷2 | Built, needs the key | 9C, D-061  |
-| R-017 | The first beta feedback (16 items): window bugs, managing tasks, notes | Phase 10: smart paste, steps, note colours and editor, pop-out notes, repeat series, notch island | L    | 3×3÷3 | Planned              | 10, D-062  |
+| R-017 | The first beta feedback (16 items): window bugs, managing tasks, notes | Phase 10: smart paste, steps, note colours and editor, pop-out notes, repeat series, notch island | L    | 3×3÷3 | Built (beta.6)       | 10, D-062  |
 
 ## Next: up to 1.0
 
