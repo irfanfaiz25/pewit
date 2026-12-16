@@ -3,4 +3,4 @@
 /**
  * What a reminder is about.
  */
-export type TargetKind = 'todo' | 'note' | 'doc';
+export type TargetKind = "todo" | "note" | "doc";

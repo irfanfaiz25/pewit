@@ -275,22 +275,22 @@ Goal: a scheduled summary built from your own data, ready to copy. The first tem
 engine serves a weekly review and an end-of-day log. General, so every user sets their own days, time, Spaces and
 sections. Local only: sharing is Copy (D-003).
 
-- [ ] **Decision first** (D-0xx): the model below, the names, and what "done since the last check-in" means.
-- [ ] **Data** (append-only migration `0005_checkins.sql`, rule 12):
+- [x] **Decision first** (D-0xx): the model below, the names, and what "done since the last check-in" means.
+- [x] **Data** (append-only migration `0005_checkins.sql`, rule 12):
       `checkin_templates` (name, days of the week, time, Spaces, sections, format) and `checkins` (template, period
       start and end, the final text, created at); todos get `up_next` and `blocked` flags.
-- [ ] **Domain** (`domain/checkin.rs`, pure, tested): the period (from the end of the last check-in of the template,
+- [x] **Domain** (`domain/checkin.rs`, pure, tested): the period (from the end of the last check-in of the template,
       so Monday covers Friday and the weekend; the first one covers the last working day); sections
       _Done_ (todos completed in the period), _Plan_ (due today, overdue, and `up_next`), _Blockers_ (`blocked` todos),
       _Notes_ (free text); formats plain text, Markdown and Slack. Tests for DST days, an empty period, many Spaces,
       both languages.
-- [ ] **Scheduling:** the reminder scheduler fires the template at its time on its days (missed while asleep: once, marked
+- [x] **Scheduling:** the reminder scheduler fires the template at its time on its days (missed while asleep: once, marked
       late, like reminders). The notification opens the draft.
-- [ ] **UI:** a draft card in the panel (sections editable, Copy with the chosen format, Save); a history list; templates
+- [x] **UI:** a draft card in the panel (sections editable, Copy with the chosen format, Save); a history list; templates
       in Settings (a "Daily standup Mon to Thu 09:00" preset, one click to start). Up next and Blocked as row actions.
       EN and ID strings, keyboard path, VoiceOver names, Reduce Motion.
-- [ ] **Saved check-ins** go to history, and optionally to a doc per check-in in a Space you choose (`Standups/2026-12-17.md`).
-- [ ] Commands thin, rights per window (D-046), contract test, journeys test ("Monday standup covers Friday").
+- [~] **Saved check-ins** go to history (done); the optional doc per check-in is not (KI-043), and optionally to a doc per check-in in a Space you choose (`Standups/2026-12-17.md`).
+- [x] Commands thin, rights per window (D-046), contract test, journeys test ("Monday standup covers Friday").
 
 Exit: beta.4 published; the author uses the standup for a week of Mondays to Thursdays; findings in `UX_REVIEW.md`.
 

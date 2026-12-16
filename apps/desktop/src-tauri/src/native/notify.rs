@@ -10,12 +10,15 @@ use tauri::{AppHandle, Emitter};
 use tauri_plugin_notification::NotificationExt;
 
 use crate::commands::changed;
+use crate::domain::checkin::Checkin;
 use crate::domain::error::Entity;
 use crate::domain::model::FiredReminder;
 use crate::scheduler::Notifier;
 
 /// Sent to every window when reminders fire (the payload is a list of `FiredReminder`).
 const REMINDERS_FIRED: &str = "reminders:fired";
+/// Sent to every window when check-in drafts are made (the payload is a list of `Checkin`).
+const CHECKINS_READY: &str = "checkins:ready";
 /// More than this at once (the Mac was asleep for days) become one summary notification.
 const MAX_SEPARATE: usize = 3;
 
@@ -97,7 +100,43 @@ impl SystemNotifier {
     }
 }
 
+fn checkin_message(language: &str, made: &[Checkin]) -> Message {
+    let indonesian = language.starts_with("id");
+    let title = if indonesian {
+        "Check-in siap"
+    } else {
+        "Check-in ready"
+    };
+    let body = match made {
+        [one] if !one.template_name.is_empty() => one.template_name.clone(),
+        [_] => title.to_owned(),
+        many if indonesian => format!("{} check-in menunggu di Pewit", many.len()),
+        many => format!("{} check-ins are waiting in Pewit", many.len()),
+    };
+    Message { title, body }
+}
+
 impl Notifier for SystemNotifier {
+    fn checkins_ready(&self, made: &[Checkin]) {
+        changed(
+            &self.app,
+            Entity::Checkin,
+            made.iter().map(|item| item.id.clone()).collect(),
+        );
+        let _ = self.app.emit(CHECKINS_READY, made);
+        let message = checkin_message(&super::locale::preferred_language(), made);
+        let shown = self
+            .app
+            .notification()
+            .builder()
+            .title(message.title)
+            .body(message.body)
+            .show();
+        if let Err(error) = shown {
+            eprintln!("could not show a check-in notification: {error}");
+        }
+    }
+
     fn deliver(&self, fired: &[FiredReminder]) {
         // Windows first, so the panel shows what fired even if the notification is blocked.
         changed(

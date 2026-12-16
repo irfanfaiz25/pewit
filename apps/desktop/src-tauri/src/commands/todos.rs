@@ -100,6 +100,19 @@ pub async fn todos_carry_over(
     Ok(moved)
 }
 
+/// Marks a todo "up next" or "blocked" (or clears the mark) for the check-in.
+#[tauri::command]
+pub async fn todos_set_flags(
+    app: AppHandle,
+    id: String,
+    up_next: Option<bool>,
+    blocked: Option<bool>,
+) -> Result<Todo, AppError> {
+    let todo = run(&app, move |s| s.todos_set_flags(&id, up_next, blocked)).await?;
+    changed(&app, Entity::Todo, vec![todo.id.clone()]);
+    Ok(todo)
+}
+
 #[tauri::command]
 pub async fn todos_set_done(app: AppHandle, id: String, done: bool) -> Result<Todo, AppError> {
     let todo = run(&app, move |s| s.todos_set_done(&id, done)).await?;

@@ -31,6 +31,8 @@ interface TodoRowProps {
   now: LocalNow;
   onToggle: (done: boolean) => void;
   onDelete: () => void;
+  /** Marks the todo up next or blocked (the check-in reads both); absent for a todo that is done. */
+  onFlag?: (flag: 'upNext' | 'blocked', on: boolean) => void;
   /** Pushes the todo to tomorrow or next Monday; absent for a todo that is done. */
   onPostpone?: (preset: Postpone) => void;
   /** Saves an edit and the reminder; resolves true when it was saved. */
@@ -47,6 +49,7 @@ export function TodoRow({
   onToggle,
   onDelete,
   onPostpone,
+  onFlag,
   onSave,
   reorder,
 }: TodoRowProps) {
@@ -172,6 +175,30 @@ export function TodoRow({
           {titleButton}
           {duePill}
           {reminderChip}
+        </>
+      )}
+      {onFlag && !done && (
+        <>
+          <IconButton
+            icon="star"
+            size="sm"
+            label={t(todo.upNext ? 'todos.flag.upNextOff' : 'todos.flag.upNextOn', {
+              title: todo.title,
+            })}
+            pressed={todo.upNext}
+            revealOnHover={!todo.upNext}
+            onClick={() => onFlag('upNext', !todo.upNext)}
+          />
+          <IconButton
+            icon="blocked"
+            size="sm"
+            label={t(todo.blocked ? 'todos.flag.blockedOff' : 'todos.flag.blockedOn', {
+              title: todo.title,
+            })}
+            pressed={todo.blocked}
+            revealOnHover={!todo.blocked}
+            onClick={() => onFlag('blocked', !todo.blocked)}
+          />
         </>
       )}
       {onPostpone && !done && (

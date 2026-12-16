@@ -108,6 +108,12 @@ pub struct Todo {
     pub due_date: Option<String>,
     /// `HH:MM`, only together with a due date.
     pub due_time: Option<String>,
+    /// Planned for today (the Plan section of a check-in).
+    #[serde(default)]
+    pub up_next: bool,
+    /// Waiting on something (the Blockers section of a check-in).
+    #[serde(default)]
+    pub blocked: bool,
     #[ts(type = "number")]
     pub position: i64,
     #[ts(type = "number")]
@@ -564,6 +570,8 @@ mod tests {
             done_at: None,
             due_date: Some("2026-12-17".into()),
             due_time: None,
+            up_next: false,
+            blocked: false,
             position: 1024,
             created_at: 1,
             updated_at: 2,

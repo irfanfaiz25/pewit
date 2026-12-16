@@ -31,7 +31,8 @@
       "todos": "Todo",
       "notes": "Catatan",
       "docs": "Dokumen",
-      "label": "Bagian"
+      "label": "Bagian",
+      "checkin": "Check-in"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -130,6 +131,12 @@
       "action": "Pindahkan ke hari ini",
       "done_one": "{{count}} todo dipindah ke hari ini",
       "done_other": "{{count}} todo dipindah ke hari ini"
+    },
+    "flag": {
+      "upNextOn": "Tandai “{{title}}” sebagai berikutnya",
+      "upNextOff": "Hapus “{{title}}” dari berikutnya",
+      "blockedOn": "Tandai “{{title}}” sebagai terhambat",
+      "blockedOff": "Tandai “{{title}}” tidak terhambat"
     }
   },
   "spaces": {
@@ -168,7 +175,8 @@
       "todo": "Todo itu sudah tidak ada.",
       "note": "Catatan itu sudah tidak ada.",
       "doc": "Dokumen itu sudah tidak ada.",
-      "reminder": "Pengingat itu sudah tidak ada."
+      "reminder": "Pengingat itu sudah tidak ada.",
+      "checkin": "Check-in itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -358,7 +366,8 @@
       "shortcuts": "Pintasan",
       "docs": "Docs",
       "data": "Data",
-      "about": "Tentang"
+      "about": "Tentang",
+      "checkin": "Check-in"
     },
     "language": {
       "label": "Bahasa",
@@ -462,6 +471,19 @@
     "todoReminder": {
       "label": "Ingatkan pada jam todo",
       "hint": "Todo yang punya jam, seperti “telepon vendor besok jam 9”, juga memberi notifikasi pada jam itu. Bisa dimatikan untuk satu todo sebelum ditambahkan."
+    },
+    "checkin": {
+      "hint": "Check-in adalah ringkasan yang disiapkan Pewit pada hari dan jam pilihan Anda, dari todo yang selesai dan yang jatuh tempo. Anda menyuntingnya lalu menyalinnya. Tidak ada yang dikirim ke mana pun.",
+      "none": "Belum ada check-in.",
+      "presetName": "Standup harian",
+      "addStandup": "Tambah standup harian (Sen sampai Kam, 09.00)",
+      "name": "Nama",
+      "enabled": "Nyalakan atau matikan {{name}}",
+      "days": "Hari",
+      "time": "Jam",
+      "sections": "Bagian",
+      "format": "Format saat menyalin",
+      "delete": "Hapus {{name}}"
     }
   },
   "docs": {
@@ -611,5 +633,35 @@
       "later": "Nanti",
       "start": "Mulai pakai Pewit"
     }
+  },
+  "checkin": {
+    "title": "Check-in",
+    "late": "dibuat terlambat",
+    "section": {
+      "done": "Selesai",
+      "plan": "Rencana",
+      "blockers": "Hambatan",
+      "notes": "Catatan"
+    },
+    "linesHint": "Satu butir per baris",
+    "notesHint": "Hal lain yang ingin disampaikan",
+    "format": {
+      "label": "Salin sebagai",
+      "text": "Teks",
+      "markdown": "Markdown",
+      "slack": "Slack"
+    },
+    "copy": "Salin",
+    "save": "Simpan",
+    "discard": "Buang",
+    "copied": "Tersalin",
+    "copyFailed": "Tidak bisa menyalin. Pilih teksnya dan salin sendiri.",
+    "history": "Riwayat",
+    "now": "Check-in sekarang: {{name}}",
+    "empty": "Belum ada check-in. Buat di Pengaturan, misalnya standup harian dari todo yang selesai dan yang jatuh tempo.",
+    "openSettings": "Buka Pengaturan",
+    "ready": "{{name}} siap",
+    "readyMany": "{{count}} check-in siap",
+    "open": "Buka"
   }
 }

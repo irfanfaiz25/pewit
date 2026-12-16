@@ -16,6 +16,8 @@ const item = (id: string, doneAt: number | null = null): Todo => ({
   doneAt,
   dueDate: null,
   dueTime: null,
+  upNext: false,
+  blocked: false,
   position: 1,
   createdAt: 0,
   updatedAt: 0,

@@ -29,6 +29,10 @@ permissions = [
   "allow-backups-restore",
   "allow-capture-auto-copy-get",
   "allow-capture-auto-copy-set",
+  "allow-checkin-templates-list",
+  "allow-checkin-templates-create",
+  "allow-checkin-templates-update",
+  "allow-checkin-templates-delete",
   "allow-todo-time-reminder-get",
   "allow-todo-time-reminder-set",
 ]

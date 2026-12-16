@@ -598,6 +598,14 @@ change it often.
 - **Not done: clicking a reminder notification (KI-039).** It needs an own `UNUserNotificationCenter` delegate, which means a new dependency (rule 11, needs the author's yes) and can only be verified with a notification from a signed build. It stays open and is asked again before 9E.
 - **Why:** U-001 was the only S1 of the first UX review: a time that never rings loses trust.
 
+## D-060: Check-in model (2026-12-16, accepted)
+
+- **Decision:** a **template** (name, days of the week, local time, Spaces, sections, copy format) makes a **check-in** draft at its time on its days. The draft is the user's own data: **Done** (todos completed since the end of the template's last _saved_ check-in, so Monday covers Friday and the weekend; the first one looks back to the start of the last day the template runs on, never more than 14 days), **Plan** (open, not blocked todos that are due today, overdue or marked _up next_), **Blockers** (todos marked _blocked_) and **Notes** (free text). Lines are plain text the user edits; the Space is added to a line only when more than one Space contributes.
+- **Flow:** the scheduler makes the draft once per occurrence (a missed one once, marked late, like reminders), a notification says it is ready, a banner and the Check-in tab hold it until it is saved or discarded; a newer draft replaces one nobody dealt with. Copy writes Text, Markdown or Slack to the clipboard. Saving stores the text in the history and moves the start of the next period. Nothing leaves the Mac by itself (D-003); sharing is Copy.
+- **Data (migration 0005, append-only):** `checkin_templates`, `checkins`, and `up_next` / `blocked` on `todos`. A template without Spaces means all Spaces. Templates are managed in Settings; the panels only read them (least privilege, D-046).
+- **Not in v1:** saving a check-in as a doc per day (`Standups/2026-12-17.md`) and including check-ins in the export (KI-043); more templates than the preset (R-016); a template per Space picker in Settings (it takes all Spaces for now).
+- **Rejected:** "since yesterday" as the period (Monday would miss the weekend and a skipped day would lose work); asking the user to tick items one by one (the point is a draft that is almost right).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

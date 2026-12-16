@@ -3,18 +3,12 @@
 /**
  * What a quick-add line means when it starts with "remind me ..." (or "ingatkan ...").
  */
-export type ReminderLine =
-  | { kind: 'not_a_reminder' }
-  | { kind: 'needs_time' }
-  | {
-      kind: 'reminder';
-      title: string;
-      /**
-       * `YYYY-MM-DD`.
-       */
-      date: string;
-      /**
-       * `HH:MM`.
-       */
-      time: string;
-    };
+export type ReminderLine = { "kind": "not_a_reminder" } | { "kind": "needs_time" } | { "kind": "reminder", title: string, 
+/**
+ * `YYYY-MM-DD`.
+ */
+date: string, 
+/**
+ * `HH:MM`.
+ */
+time: string, };

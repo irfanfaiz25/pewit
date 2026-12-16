@@ -19,6 +19,8 @@ export interface TodoActions {
   lastDeleted: Todo | null;
   quickAdd: (text: string, remind?: boolean) => Promise<boolean>;
   setDone: (todo: Todo, done: boolean) => void;
+  /** Marks a todo as up next or blocked, or clears the mark. */
+  setFlag: (todo: Todo, flag: 'upNext' | 'blocked', on: boolean) => void;
   /** Pushes a todo to tomorrow or next Monday. */
   postpone: (todo: Todo, preset: Postpone) => void;
   /** Moves the overdue todos of the active Space to today; resolves to how many moved. */
@@ -76,6 +78,16 @@ export function useTodoActions({
         ),
       );
       api.todosSetDone(todo.id, done).catch(failed);
+    },
+    [api, setTodos, failed],
+  );
+
+  const setFlag = useCallback(
+    (todo: Todo, flag: 'upNext' | 'blocked', on: boolean) => {
+      setTodos((current) =>
+        current.map((item) => (item.id === todo.id ? { ...item, [flag]: on } : item)),
+      );
+      api.todosSetFlags(todo.id, { [flag]: on }).catch(failed);
     },
     [api, setTodos, failed],
   );
@@ -150,6 +162,7 @@ export function useTodoActions({
     lastDeleted: undo.offered,
     quickAdd,
     setDone,
+    setFlag,
     postpone,
     carryOver,
     update,

@@ -82,6 +82,8 @@ impl Services {
                 done_at: None,
                 due_date,
                 due_time,
+                up_next: false,
+                blocked: false,
                 position,
                 created_at: moment.now_ms,
                 updated_at: moment.now_ms,
@@ -212,6 +214,23 @@ impl Services {
                 .iter()
                 .map(|id| self.move_due(tx, moment, ids, id, &today))
                 .collect()
+        })
+    }
+
+    /// Sets the "up next" and "blocked" flags the check-in reads; a flag left out stays as it is.
+    pub fn todos_set_flags(
+        &self,
+        id: &str,
+        up_next: Option<bool>,
+        blocked: Option<bool>,
+    ) -> Result<Todo, AppError> {
+        self.write(|tx, moment, _| {
+            let mut todo = existing(tx, id)?;
+            todo.up_next = up_next.unwrap_or(todo.up_next);
+            todo.blocked = blocked.unwrap_or(todo.blocked);
+            todo.updated_at = moment.now_ms;
+            store::set_flags(tx, &todo)?;
+            Ok(todo)
         })
     }
 

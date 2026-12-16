@@ -147,6 +147,7 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
                   onToggle={(done) => workspace.setDone(todo, done)}
                   onDelete={() => workspace.remove(todo)}
                   onPostpone={(preset) => workspace.postpone(todo, preset)}
+                  onFlag={(flag, on) => workspace.setFlag(todo, flag, on)}
                   onSave={async (fields, draft) =>
                     (await workspace.update(todo, fields)) &&
                     (await reminders.saveFor({ kind: 'todo', id: todo.id }, draft))

@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 9B, Check-in v1 (D-060)
+
+- Done: migration 0005 (templates, check-ins, `up_next` and `blocked` on todos); `domain/checkin.rs` (occurrences with daylight saving time, first period, sections, Text, Markdown and Slack in EN and ID); `services/checkins.rs`; scheduler makes drafts and notifies; Check-in tab with editable draft, Copy, Save, history, banner; Settings tab with the standup preset and an editor; star and block buttons on todo rows; the notch panel also on Macs without a notch.
+- Decided: the model (D-060). Not done: a doc per check-in, export of check-ins (KI-043).
+- Tests: Rust 442, Vitest 629 pass; `pnpm check` clean. Not yet run by hand on the Mac.
+- Next: 9C, the in-app updater (needs a yes for `tauri-plugin-updater`, rule 11).
+
 ## 2026-12-16: Phase 9A, beta polish (D-059)
 
 - Done: a todo with a time makes a reminder (bell in the quick add preview, setting, edits follow); move to tomorrow or next Monday (row button, Alt+Right, Alt+Shift+Right) and "Move N overdue to today"; a slimmer notch peek; the sticky panel remembers if it was hidden and Both mode follows the panel used last; KI-014 and KI-037 closed as stale.

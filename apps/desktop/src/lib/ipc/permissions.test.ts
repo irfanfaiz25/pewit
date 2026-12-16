@@ -90,6 +90,7 @@ const DATA = [
     'quick_add',
     'restore',
     'set_done',
+    'set_flags',
     'update',
   ].map((c) => `todos_${c}`),
   ...['create', 'delete', 'list', 'promote', 'restore', 'set_pinned', 'unpromote', 'update'].map(
@@ -99,6 +100,8 @@ const DATA = [
     (c) => `reminders_${c}`,
   ),
   'search',
+  'checkin_templates_list',
+  ...['discard', 'overview', 'render', 'save', 'start', 'update_draft'].map((c) => `checkins_${c}`),
 ];
 const DOCS = ['create', 'delete', 'list', 'read', 'rename', 'restore', 'save'].map(
   (c) => `docs_${c}`,
@@ -117,6 +120,10 @@ const SETTINGS = [
   'backups_restore',
   'capture_auto_copy_get',
   'capture_auto_copy_set',
+  'checkin_templates_create',
+  'checkin_templates_delete',
+  'checkin_templates_list',
+  'checkin_templates_update',
   'todo_time_reminder_get',
   'todo_time_reminder_set',
   'capture_shortcut_set',

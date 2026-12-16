@@ -16,6 +16,8 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     return Promise.resolve({ shortcut: 'Control+Alt+C', active: true });
   }
   if (command === 'capture_auto_copy_get') return Promise.resolve(true);
+  if (command === 'todo_time_reminder_get') return Promise.resolve(true);
+  if (command === 'checkin_templates_list') return Promise.resolve([]);
   if (command === 'onboarding_done') return Promise.resolve(onboardingDone);
   if (command === 'login_state') return Promise.resolve({ enabled: false, available: true });
   if (command === 'appearance_get') {
@@ -77,6 +79,9 @@ describe('App (settings window)', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'settings-tab-general');
 
     general.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Check-in' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('button', { name: /Add a daily standup/ })).toBeInTheDocument();
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Shortcuts' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('button', { name: 'Global shortcut' })).toBeInTheDocument();

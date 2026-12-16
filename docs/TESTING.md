@@ -401,3 +401,12 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] Hide the sticky panel, quit and start Pewit: it stays hidden; the shortcut shows it. In Both mode, use the sticky panel, then press the shortcut: it toggles the sticky panel.
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
+
+## Phase 9B checklist (beta.4)
+
+- [ ] Settings, Check-in: add the daily standup; set it to a minute from now (turn on all days); the notification "Check-in ready" appears and the panel shows the banner and the Check-in tab with a draft.
+- [ ] Complete a todo, mark another "up next" (star) and another "blocked": the draft shows them under Done, Plan and Blockers.
+- [ ] Edit lines, press Copy in each format and paste into a chat: the text matches; Save moves it to History; a new check-in starts after the saved one.
+- [ ] On a Monday the Done list covers Thursday to now (or Friday to now for Tuesday to Friday templates); after sleeping through the time the draft is made once and says it was late.
+- [ ] Indonesian: headings are Selesai, Rencana, Hambatan, Catatan.
+- [ ] VoiceOver reads the sections, the format buttons and the star and block buttons by name; keyboard only works end to end.

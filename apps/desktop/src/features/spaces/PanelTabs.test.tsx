@@ -38,13 +38,15 @@ describe('PanelTabs', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(tab('Docs')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
+    expect(tab('Check-in')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
     expect(tab('Todos')).toHaveFocus();
     await userEvent.keyboard('{ArrowLeft}');
-    expect(tab('Docs')).toHaveFocus();
+    expect(tab('Check-in')).toHaveFocus();
     await userEvent.keyboard('{Home}');
     expect(tab('Todos')).toHaveFocus();
     await userEvent.keyboard('{End}');
-    expect(tab('Docs')).toHaveFocus();
+    expect(tab('Check-in')).toHaveFocus();
   });
 
   describe('compact', () => {
@@ -60,7 +62,7 @@ describe('PanelTabs', () => {
       );
     }
 
-    it('is one button with the current tab that opens a menu of the three', async () => {
+    it('is one button with the current tab that opens a menu of the four', async () => {
       render(<Compact />);
       expect(screen.queryByRole('tablist')).toBeNull();
       const button = screen.getByRole('button', { name: 'Sections' });
@@ -68,7 +70,7 @@ describe('PanelTabs', () => {
       await userEvent.click(button);
       expect(
         screen.getAllByRole('menuitemradio').map((item) => item.getAttribute('aria-checked')),
-      ).toEqual(['true', 'false', 'false']);
+      ).toEqual(['true', 'false', 'false', 'false']);
     });
 
     it('switches the tab from the menu, and the button follows', async () => {

@@ -31,7 +31,8 @@
       "todos": "Todos",
       "notes": "Notes",
       "docs": "Docs",
-      "label": "Sections"
+      "label": "Sections",
+      "checkin": "Check-in"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -130,6 +131,12 @@
       "action": "Move to today",
       "done_one": "Moved {{count}} todo to today",
       "done_other": "Moved {{count}} todos to today"
+    },
+    "flag": {
+      "upNextOn": "Mark “{{title}}” as up next",
+      "upNextOff": "Remove “{{title}}” from up next",
+      "blockedOn": "Mark “{{title}}” as blocked",
+      "blockedOff": "Mark “{{title}}” as not blocked"
     }
   },
   "spaces": {
@@ -168,7 +175,8 @@
       "todo": "That todo no longer exists.",
       "note": "That note no longer exists.",
       "doc": "That doc no longer exists.",
-      "reminder": "That reminder no longer exists."
+      "reminder": "That reminder no longer exists.",
+      "checkin": "That check-in no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -358,7 +366,8 @@
       "shortcuts": "Shortcuts",
       "docs": "Docs",
       "data": "Data",
-      "about": "About"
+      "about": "About",
+      "checkin": "Check-in"
     },
     "language": {
       "label": "Language",
@@ -462,6 +471,19 @@
     "todoReminder": {
       "label": "Remind me at a todo's time",
       "hint": "A todo with a time, like “call vendor tomorrow 9am”, also notifies you then. You can turn it off for one todo before adding it."
+    },
+    "checkin": {
+      "hint": "A check-in is a summary Pewit drafts for you on the days and time you choose, from the todos you completed and what is due. You edit it, then copy it. Nothing is sent anywhere.",
+      "none": "No check-in yet.",
+      "presetName": "Daily standup",
+      "addStandup": "Add a daily standup (Mon to Thu, 09:00)",
+      "name": "Name",
+      "enabled": "Turn {{name}} on or off",
+      "days": "Days",
+      "time": "Time",
+      "sections": "Sections",
+      "format": "Format when copying",
+      "delete": "Delete {{name}}"
     }
   },
   "docs": {
@@ -611,5 +633,35 @@
       "later": "Later",
       "start": "Start using Pewit"
     }
+  },
+  "checkin": {
+    "title": "Check-in",
+    "late": "made late",
+    "section": {
+      "done": "Done",
+      "plan": "Plan",
+      "blockers": "Blockers",
+      "notes": "Notes"
+    },
+    "linesHint": "One item per line",
+    "notesHint": "Anything else to say",
+    "format": {
+      "label": "Copy as",
+      "text": "Text",
+      "markdown": "Markdown",
+      "slack": "Slack"
+    },
+    "copy": "Copy",
+    "save": "Save",
+    "discard": "Discard",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Select the text and copy it by hand.",
+    "history": "History",
+    "now": "Check in now: {{name}}",
+    "empty": "No check-in yet. Make one in Settings, for example a daily standup built from what you completed and what is due.",
+    "openSettings": "Open Settings",
+    "ready": "{{name}} is ready",
+    "readyMany": "{{count}} check-ins are ready",
+    "open": "Open"
   }
 }

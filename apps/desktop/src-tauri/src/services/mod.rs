@@ -6,6 +6,7 @@
 
 mod archive;
 mod backup;
+mod checkins;
 mod docs;
 mod docs_sync;
 #[cfg(test)]

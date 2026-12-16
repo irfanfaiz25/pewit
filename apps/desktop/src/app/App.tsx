@@ -5,6 +5,7 @@ import { useOnboarding } from '@/features/onboarding/useOnboarding';
 import { AboutSection } from '@/features/settings/AboutSection';
 import { ArchiveSection } from '@/features/settings/ArchiveSection';
 import { BackupsSection } from '@/features/settings/BackupsSection';
+import { CheckinSettingsSection } from '@/features/settings/CheckinSettingsSection';
 import { DocsFolderSection } from '@/features/settings/DocsFolderSection';
 import { GeneralSection } from '@/features/settings/GeneralSection';
 import { SettingsTabs, type SettingsTab } from '@/features/settings/SettingsTabs';
@@ -12,6 +13,7 @@ import { ShortcutsSection } from '@/features/settings/ShortcutsSection';
 import { useAppearanceSettings } from '@/features/settings/useAppearance';
 import { useArchive } from '@/features/settings/useArchive';
 import { useBackups } from '@/features/settings/useBackups';
+import { useCheckinTemplates } from '@/features/settings/useCheckinTemplates';
 import { useDocsFolder } from '@/features/settings/useDocsFolder';
 import { useSettings } from '@/features/settings/useSettings';
 import { tauriAboutApi } from '@/lib/ipc/about';
@@ -33,6 +35,7 @@ export function App() {
   const settings = useSettings(tauriSettingsApi);
   const appearance = useAppearanceSettings(tauriAppearanceApi);
   const docsFolder = useDocsFolder(tauriDocsFolderApi);
+  const checkinTemplates = useCheckinTemplates(tauriDataApi);
   const backups = useBackups(tauriBackupsApi);
   const archive = useArchive(tauriArchiveApi);
 
@@ -60,6 +63,7 @@ export function App() {
       ) : (
         <SettingsTabs active={tab} onChange={setTab}>
           {tab === 'general' && <GeneralSection settings={settings} appearance={appearance} />}
+          {tab === 'checkin' && <CheckinSettingsSection checkins={checkinTemplates} />}
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
           {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
           {tab === 'data' && (
