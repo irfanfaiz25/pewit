@@ -33,6 +33,10 @@ permissions = [
   "allow-checkin-templates-create",
   "allow-checkin-templates-update",
   "allow-checkin-templates-delete",
+  "allow-updater-state",
+  "allow-updater-set",
+  "allow-updater-check",
+  "allow-updater-install",
   "allow-todo-time-reminder-get",
   "allow-todo-time-reminder-set",
 ]

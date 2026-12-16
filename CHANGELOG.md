@@ -13,6 +13,8 @@ All notable changes to Pewit are documented here. The format follows
 
 - Check-in: a daily standup (or any summary) drafted on the days and time you choose from the todos you completed, what is due and what you marked up next or blocked. Edit it, copy it as Text, Markdown or Slack, and keep it in the history. Set it up in Settings, Check-in.
 
+- Updates from inside Pewit: Settings, About has "Check for updates" (notes, then "Install and restart"), an optional daily check (off by default) and a Stable or Beta channel. The download is checked against Pewit's own key first. This is the only network request Pewit makes.
+
 ### Changed
 
 - A Mac without a notch can now choose the Notch panel too (Settings, Panels): it is drawn as a small pill at the top center of the screen. Automatic still uses the sticky panel there.

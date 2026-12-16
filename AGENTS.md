@@ -77,8 +77,8 @@ pnpm build             # production .app / .dmg
 
 ## Rules
 
-1. **Local-first, no network.** The MVP makes zero network calls. Adding one (sync, share link,
-   updater excepted) needs an entry in `docs/DECISIONS.md` first.
+1. **Local-first, no network.** The only network request is the opt-in update check (D-061), made
+   from Rust. Adding another (sync, share link) needs an entry in `docs/DECISIONS.md` first.
 2. **No telemetry or analytics**, ever, without explicit opt-in and a decision entry.
 3. **Least privilege.** Tauri capabilities list only what a window needs. macOS permissions
    (Screen Recording, Notifications) are requested at the moment of first use, never at launch.

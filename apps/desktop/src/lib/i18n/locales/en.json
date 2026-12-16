@@ -421,7 +421,7 @@
       "dataDir": "Data folder",
       "docsDir": "Docs folder",
       "failed": "Pewit could not read its details.",
-      "privacy": "Pewit works on this Mac only: no account, no tracking, and no network calls.",
+      "privacy": "Pewit works on this Mac and has no account or tracking. Its only network request is the update check, and only when you ask for it or switch the daily check on.",
       "logs": "Crash reports",
       "reports_zero": "None. Pewit writes one here if it ever crashes; it never sends it anywhere.",
       "reports_one": "{{count}} report. It stays on this Mac; send it only if you choose to.",
@@ -484,6 +484,35 @@
       "sections": "Sections",
       "format": "Format when copying",
       "delete": "Delete {{name}}"
+    },
+    "updates": {
+      "label": "Updates",
+      "hint": "Pewit asks GitHub for a small version file only when you check, or once a day if you turn that on. Nothing is installed until you say so.",
+      "notConfigured": "This build cannot update itself. Install a release from GitHub or Homebrew.",
+      "check": "Check for updates",
+      "checking": "Checking…",
+      "upToDate": "Pewit is up to date.",
+      "lastChecked": "Last checked {{when}}.",
+      "available": "Pewit {{version}} is available",
+      "install": "Install and restart",
+      "installing": "Installing…",
+      "auto": {
+        "label": "Check once a day",
+        "hint": "Tells you with a notification when a new version exists. It never installs by itself."
+      },
+      "channel": {
+        "label": "Channel",
+        "stable": "Stable",
+        "beta": "Beta"
+      },
+      "errors": {
+        "not_configured": "This build cannot update itself.",
+        "network": "Pewit could not reach the update server. Try again later.",
+        "signature": "The download did not match Pewit's key, so it was not installed.",
+        "nothing_to_install": "Check for updates first.",
+        "failed": "The update did not work. Your current version is untouched.",
+        "storage": "Pewit could not save this setting."
+      }
     }
   },
   "docs": {

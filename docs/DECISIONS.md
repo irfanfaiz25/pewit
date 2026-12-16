@@ -606,6 +606,17 @@ change it often.
 - **Not in v1:** saving a check-in as a doc per day (`Standups/2026-12-17.md`) and including check-ins in the export (KI-043); more templates than the preset (R-016); a template per Space picker in Settings (it takes all Spaces for now).
 - **Rejected:** "since yesterday" as the period (Monday would miss the weekend and a skipped day would lose work); asking the user to tick items one by one (the point is a draft that is almost right).
 
+## D-061: In-app updater (2026-12-16, accepted)
+
+- **Decision:** Pewit can update itself with `tauri-plugin-updater`, used as a library from Rust (`native/updater.rs`); the plugin is **not registered**, so no window gets a new capability and the content security policy stays `ipc:` only. The author approved the dependency and this network call.
+- **The only network request Pewit makes:** a plain GET of one small JSON file from GitHub Releases (`https://github.com/irfanfaiz25/pewit/releases/download/updater-feed/latest.json`, or `latest-beta.json`). It carries no data about the user or the Mac beyond what any HTTPS request has (IP address, user agent). It happens only when the user presses "Check for updates" or has switched on "Check once a day" (**off by default**; asking in onboarding is left to 9D). The daily check only tells with a notification, once per version.
+- **Nothing installs by itself.** The flow is check, show version and notes, "Install and restart". The download is verified against Pewit's own public key (`src-tauri/updater.pub`, compiled in) by the plugin before anything is replaced; a bad signature leaves the app untouched. A build whose key is still the placeholder shows "cannot update itself" and never makes a request.
+- **Channels:** Stable (releases only) and Beta (all published versions). A beta build defaults to Beta, a release to Stable; the user can switch. Two feed files because a pre-release is never "latest" on GitHub.
+- **Feed:** a rolling release tagged `updater-feed` holds `latest.json` and `latest-beta.json`. They are written by `.github/workflows/update-feed.yml` when a person **publishes** the release (the release workflow only drafts), after the archive's signature is checked with minisign against the repository's public key. A release built without the updater key is skipped. `scripts/make-update-feed.sh` builds the JSON (tested by `scripts/make-update-feed.test.sh`).
+- **Keys:** the author generates a Tauri key pair (not Apple's) and keeps the private key outside the repository: a password manager as the real backup, `~/.ssh` (mode 600, with a password) as a local copy, and the GitHub secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Losing it means installed copies cannot update and need a manual install. `scripts/set-updater-key.sh` writes only the public key into the repo and refuses anything else.
+- **Known limit:** the app replaces itself in place. Until it is Developer ID signed (9E), macOS may ask for Screen Recording again after an update (KI-026). A copy installed by Homebrew is updated in place too; `brew upgrade` still works.
+- **Rejected:** the JavaScript plugin from the webview (needs `connect-src` for GitHub and a capability on a window); checking at every start (a request on each launch); installing without asking; `releases/latest/download` as the feed (a beta is never latest).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

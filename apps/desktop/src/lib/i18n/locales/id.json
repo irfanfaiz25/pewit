@@ -421,7 +421,7 @@
       "dataDir": "Folder data",
       "docsDir": "Folder docs",
       "failed": "Pewit tidak bisa membaca detailnya.",
-      "privacy": "Pewit hanya bekerja di Mac ini: tanpa akun, tanpa pelacakan, dan tanpa panggilan jaringan.",
+      "privacy": "Pewit bekerja di Mac ini, tanpa akun dan tanpa pelacakan. Satu-satunya permintaan jaringannya adalah pemeriksaan pembaruan, dan hanya saat Anda memintanya atau mengaktifkan pemeriksaan harian.",
       "logs": "Laporan crash",
       "reports_zero": "Tidak ada. Pewit menulis satu di sini jika pernah crash; tidak pernah dikirim ke mana pun.",
       "reports_one": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau.",
@@ -484,6 +484,35 @@
       "sections": "Bagian",
       "format": "Format saat menyalin",
       "delete": "Hapus {{name}}"
+    },
+    "updates": {
+      "label": "Pembaruan",
+      "hint": "Pewit hanya meminta berkas versi kecil dari GitHub saat Anda memeriksa, atau sekali sehari jika Anda mengaktifkannya. Tidak ada yang dipasang sebelum Anda setuju.",
+      "notConfigured": "Build ini tidak bisa memperbarui dirinya. Pasang rilis dari GitHub atau Homebrew.",
+      "check": "Periksa pembaruan",
+      "checking": "Memeriksa…",
+      "upToDate": "Pewit sudah yang terbaru.",
+      "lastChecked": "Terakhir diperiksa {{when}}.",
+      "available": "Pewit {{version}} tersedia",
+      "install": "Pasang dan mulai ulang",
+      "installing": "Memasang…",
+      "auto": {
+        "label": "Periksa sekali sehari",
+        "hint": "Memberi tahu lewat notifikasi saat ada versi baru. Tidak pernah memasang sendiri."
+      },
+      "channel": {
+        "label": "Kanal",
+        "stable": "Stabil",
+        "beta": "Beta"
+      },
+      "errors": {
+        "not_configured": "Build ini tidak bisa memperbarui dirinya.",
+        "network": "Pewit tidak bisa menjangkau server pembaruan. Coba lagi nanti.",
+        "signature": "Unduhan tidak cocok dengan kunci Pewit, jadi tidak dipasang.",
+        "nothing_to_install": "Periksa pembaruan dulu.",
+        "failed": "Pembaruan gagal. Versi Anda saat ini tidak berubah.",
+        "storage": "Pewit tidak bisa menyimpan pengaturan ini."
+      }
     }
   },
   "docs": {

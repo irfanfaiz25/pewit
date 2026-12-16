@@ -17,6 +17,8 @@ import { useCheckinTemplates } from '@/features/settings/useCheckinTemplates';
 import { useDocsFolder } from '@/features/settings/useDocsFolder';
 import { useSettings } from '@/features/settings/useSettings';
 import { tauriAboutApi } from '@/lib/ipc/about';
+import { tauriUpdaterApi } from '@/lib/ipc/updater';
+import { UpdateSection } from '@/features/settings/UpdateSection';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import { tauriArchiveApi } from '@/lib/ipc/archive';
 import { tauriBackupsApi } from '@/lib/ipc/backups';
@@ -72,7 +74,12 @@ export function App() {
               <ArchiveSection archive={archive} />
             </>
           )}
-          {tab === 'about' && <AboutSection api={tauriAboutApi} />}
+          {tab === 'about' && (
+            <>
+              <AboutSection api={tauriAboutApi} />
+              <UpdateSection api={tauriUpdaterApi} />
+            </>
+          )}
         </SettingsTabs>
       )}
     </main>

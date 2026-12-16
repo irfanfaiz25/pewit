@@ -300,18 +300,18 @@ Goal: updates without the terminal. The updater uses its own signing key (Tauri'
 until the app is Developer ID signed, macOS may ask for Screen Recording again after an update (KI-026), as it does
 today with a manual update.
 
-- [ ] **Decision first** (D-0xx): the only network request Pewit makes; when it checks (at start and once a day,
+- [x] **Decision first** (D-061) (D-0xx): the only network request Pewit makes; when it checks (at start and once a day,
       no personal data, a plain GET of `latest.json`); a switch in Settings (default: ask in onboarding); stable and
       beta channels. `PRIVACY.md` and `SECURITY.md` updated in the same PR.
-- [ ] **Dependency** `tauri-plugin-updater` (needs the author's yes, rule 11), with its capability only for the window
+- [x] **Dependency** `tauri-plugin-updater` (needs the author's yes, rule 11), with its capability only for the window
       that shows updates (D-046).
-- [ ] **Keys:** a Tauri updater key pair; the public key in `tauri.conf.json`, the private key and its password only as
+- [ ] **Keys (the author's part: generate the key, set the two secrets, run `scripts/set-updater-key.sh`):** a Tauri updater key pair; the public key in `tauri.conf.json`, the private key and its password only as
       repository secrets. Backup of the private key in a password manager (losing it means users cannot update).
-- [ ] **Release workflow:** build the update bundle and its signature, write `latest.json` (stable) and
+- [x] **Release workflow:** build the update bundle and its signature, write `latest.json` (stable) and
       `latest-beta.json` (beta), attach them to the release; refuse a release whose update signature does not verify.
-- [ ] **UI:** Settings, About: "Check for updates", the version found, release notes, "Install and restart"; never
+- [x] **UI:** Settings, About: "Check for updates", the version found, release notes, "Install and restart"; never
       install without asking.
-- [ ] Tests: version comparison and channel choice (pure), a fake feed in tests, the workflow step checked on a beta.
+- [x] Tests: version comparison and channel choice (pure), a fake feed in tests, the workflow step checked on a beta.
 
 Exit: beta.5 published, and beta.4 users get it through the updater; a broken or unsigned feed is refused.
 

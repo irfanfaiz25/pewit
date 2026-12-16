@@ -25,7 +25,7 @@ It lives in the notch of a MacBook, or as a small sticky note on a Mac without o
 
 ## Privacy
 
-Pewit works on your Mac only. It makes **no network calls**, has **no accounts, no analytics and
+Pewit works on your Mac only. Its only network request is the update check, when you ask for it (or switch on the daily check). It has **no accounts, no analytics and
 no telemetry**, and a crash report stays in a folder on your Mac. Your data is a SQLite file and
 plain `.md` files you can open with any app. Screen Recording permission is asked only when you
 first read text from the screen, and the picture is deleted right after it is read.

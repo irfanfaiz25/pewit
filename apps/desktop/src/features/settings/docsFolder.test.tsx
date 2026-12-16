@@ -172,7 +172,7 @@ describe('AboutSection', () => {
     expect(screen.getByText('/docs')).toBeInTheDocument();
     expect(screen.getByText('/data/logs')).toBeInTheDocument();
     expect(screen.getByText(/2 reports\./)).toBeInTheDocument();
-    expect(screen.getByText(/no network calls/)).toBeInTheDocument();
+    expect(screen.getByText(/only network request is the update check/)).toBeInTheDocument();
   });
 
   it('says there are no crash reports, in the singular and in Indonesian', async () => {

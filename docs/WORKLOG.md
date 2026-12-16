@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 9C, in-app updater (D-061)
+
+- Done: `native/updater.rs` (check, install, settings, optional daily check; the plugin is a library, not registered); Settings, About "Updates" (check, notes, install and restart, daily switch off by default, Stable/Beta); `release.yml` builds and names the signed update archive when the key secret exists; `update-feed.yml` verifies it and writes the feed on publish; `scripts/make-update-feed.sh` (tested) and `scripts/set-updater-key.sh`; PRIVACY, SECURITY, README, AGENTS and RELEASING updated.
+- Decided: D-061. Left for the author: generate the key, set the two secrets, run `set-updater-key.sh` (RELEASING.md, "Updater key"). Asking about the daily check in onboarding is left to 9D.
+- Not verified: a real update end to end (needs the key and two published betas).
+- Next: open the PR for 9A to 9C, then the key and the beta releases.
+
 ## 2026-12-16: Phase 9B, Check-in v1 (D-060)
 
 - Done: migration 0005 (templates, check-ins, `up_next` and `blocked` on todos); `domain/checkin.rs` (occurrences with daylight saving time, first period, sections, Text, Markdown and Slack in EN and ID); `services/checkins.rs`; scheduler makes drafts and notifies; Check-in tab with editable draft, Copy, Save, history, banner; Settings tab with the standup preset and an editor; star and block buttons on todo rows; the notch panel also on Macs without a notch.

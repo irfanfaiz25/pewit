@@ -71,6 +71,7 @@ fn open_data(
     ));
     handle.manage(native::docs_folder::ActiveDocsRoot(docs_root.clone()));
     native::docs_watch::start(handle, docs_root);
+    native::updater::start_daily_check(handle);
     Ok(services)
 }
 
@@ -84,6 +85,7 @@ pub fn run() {
         .plugin(native::login::plugin())
         .plugin(tauri_plugin_notification::init())
         .manage(native::perf::Latency::default())
+        .manage(native::updater::Pending::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
         .setup(|app| {
@@ -217,6 +219,10 @@ pub fn run() {
             native::onboarding::onboarding_finish,
             native::about::app_about,
             native::about::app_restart,
+            native::updater::updater_state,
+            native::updater::updater_set,
+            native::updater::updater_check,
+            native::updater::updater_install,
             native::appearance::appearance_get,
             native::appearance::appearance_set,
             native::docs_folder::docs_folder_state,

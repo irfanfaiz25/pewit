@@ -25,3 +25,4 @@ pub mod shortcut;
 pub mod sticky;
 pub mod toast;
 pub mod tray;
+pub mod updater;
