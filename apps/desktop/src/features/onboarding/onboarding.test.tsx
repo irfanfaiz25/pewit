@@ -140,10 +140,10 @@ describe('OnboardingFlow', () => {
     expect(group).toHaveTextContent('Suggested');
   });
 
-  it('offers only Automatic and Sticky without a notch', async () => {
+  it('offers every panel without a notch too', async () => {
     render(<Harness settingsApi={makeSettingsApi(false)} />);
-    expect(await screen.findAllByRole('radio')).toHaveLength(2);
-    expect(screen.queryByRole('radio', { name: /Notch/ })).toBeNull();
+    expect(await screen.findAllByRole('radio')).toHaveLength(4);
+    expect(screen.getByRole('radio', { name: /Notch/ })).toBeInTheDocument();
   });
 
   it('saves the chosen panels through the same call as Settings', async () => {

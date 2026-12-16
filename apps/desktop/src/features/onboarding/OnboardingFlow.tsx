@@ -18,9 +18,9 @@ interface OnboardingFlowProps {
   onLeave: () => void;
 }
 
-/** The panel choices, with what each one means; the ones that need a notch only show with one. */
-function modeOptions(hasNotch: boolean): PanelMode[] {
-  return hasNotch ? ['auto', 'notch', 'sticky', 'both'] : ['auto', 'sticky'];
+/** The panel choices, with what each one means. Without a hardware notch the notch panel is drawn at the top center of the screen. */
+function modeOptions(): PanelMode[] {
+  return ['auto', 'notch', 'sticky', 'both'];
 }
 
 /**
@@ -62,7 +62,6 @@ export function OnboardingFlow({ settings, onboarding, api, onLeave }: Onboardin
   useEffect(() => heading.current?.focus(), [step]);
 
   const index = STEPS.indexOf(step as Step);
-  const hasNotch = panelMode?.hasNotch ?? false;
 
   const finish = async (saveName: boolean) => {
     setBusy(true);
@@ -162,7 +161,7 @@ export function OnboardingFlow({ settings, onboarding, api, onLeave }: Onboardin
           aria-label={t('settings.panels.label')}
           className="flex flex-col gap-2"
         >
-          {modeOptions(hasNotch).map((mode) => (
+          {modeOptions().map((mode) => (
             <button
               key={mode}
               type="button"

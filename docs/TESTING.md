@@ -400,3 +400,4 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] On a Mac with a notch, hover the notch: the peek is narrower and the menu bar items beside it stay reachable (measure the covered width).
 - [ ] Hide the sticky panel, quit and start Pewit: it stays hidden; the shortcut shows it. In Both mode, use the sticky panel, then press the shortcut: it toggles the sticky panel.
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
+- [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.

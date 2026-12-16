@@ -594,6 +594,7 @@ change it often.
 - **Postpone:** "tomorrow" and "next week" count from today, not from the old date; next week is the next Monday after today. Carry-over moves open overdue todos to today and keeps their time. Both are pure date logic in `domain/postpone.rs`.
 - **Peek (KI-002):** the strip is now the notch width plus 80 pt a side (about 94 pt of menu bar covered per side with the ear, was about 113). A setting to peek only by shortcut is left for later.
 - **Sticky (KI-034):** the panel remembers whether it was showing; in Both mode the global shortcut follows the panel used last (kept for the run, not saved).
+- **The notch panel on any Mac:** Settings and the first-run setup now offer Notch and Both on a Mac without a notch. The panel is drawn as a 200 × 32 pt pill at the top center of the screen (the fallback the code already had); Automatic still picks the sticky panel there. Not yet seen on a Mac without a notch (see `TESTING.md`).
 - **Not done: clicking a reminder notification (KI-039).** It needs an own `UNUserNotificationCenter` delegate, which means a new dependency (rule 11, needs the author's yes) and can only be verified with a notification from a signed build. It stays open and is asked again before 9E.
 - **Why:** U-001 was the only S1 of the first UX review: a time that never rings loses trust.
 

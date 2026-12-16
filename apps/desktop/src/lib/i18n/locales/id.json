@@ -587,7 +587,7 @@
       "suggested": "Disarankan",
       "about": {
         "auto": "Notch di Mac yang punya notch, catatan tempel kecil di Mac lain.",
-        "notch": "Selalu di notch: arahkan untuk mengintip, klik untuk membuka.",
+        "notch": "Selalu di bagian atas layar seperti notch (digambar sendiri di Mac tanpa notch): arahkan untuk mengintip, klik untuk membuka.",
         "sticky": "Catatan tempel yang melayang di meja Anda, bisa dipindah dan diubah ukurannya.",
         "both": "Notch dan catatan tempel sekaligus."
       }

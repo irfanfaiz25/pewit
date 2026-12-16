@@ -185,7 +185,7 @@ describe('panel mode setting', () => {
     expect(screen.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('offers only Automatic and Sticky on a Mac without a notch', async () => {
+  it('offers every panel, including the notch one, on a Mac without a notch', async () => {
     const api = makeApi({
       panelModeGet: vi.fn(() =>
         Promise.resolve({ mode: 'auto' as const, restartNeeded: false, hasNotch: false }),
@@ -194,8 +194,8 @@ describe('panel mode setting', () => {
     render(<Harness api={api} />);
     await screen.findByRole('button', { name: 'Automatic' });
     expect(screen.getByRole('button', { name: 'Sticky' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Notch' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Both' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Notch' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Both' })).toBeInTheDocument();
   });
 
   it('keeps the old mode and shows an error when saving fails', async () => {

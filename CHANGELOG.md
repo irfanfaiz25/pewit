@@ -13,6 +13,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Changed
 
+- A Mac without a notch can now choose the Notch panel too (Settings, Panels): it is drawn as a small pill at the top center of the screen. Automatic still uses the sticky panel there.
 - The notch peek strip is narrower, so it covers less of the menu bar.
 - The sticky panel stays hidden after a restart if you hid it, and in Both mode the shortcut toggles the panel you used last.
 

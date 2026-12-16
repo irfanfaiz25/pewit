@@ -587,7 +587,7 @@
       "suggested": "Suggested",
       "about": {
         "auto": "The notch on a Mac with a notch, a small sticky note on any other Mac.",
-        "notch": "Always in the notch: hover to peek, click to open.",
+        "notch": "Always at the top of the screen like a notch (drawn as one on a Mac without a notch): hover to peek, click to open.",
         "sticky": "A sticky note that floats on your desk, which you can move and resize.",
         "both": "The notch and the sticky note at the same time."
       }
