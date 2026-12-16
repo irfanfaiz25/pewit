@@ -11,7 +11,16 @@ import { IconButton } from '@/components/ui/IconButton';
 import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
 import { StrikeText } from '@/components/ui/StrikeText';
 import type { ReminderDraft } from '@/features/reminders/draft';
-import type { DataApi, Postpone, Reminder, Space, StepCount, Todo, TodoStep } from '@/lib/ipc/data';
+import type {
+  DataApi,
+  Postpone,
+  Reminder,
+  SeriesBadge,
+  Space,
+  StepCount,
+  Todo,
+  TodoStep,
+} from '@/lib/ipc/data';
 import { linkLabel, linksIn } from '@/lib/linkify';
 import { openWebLink } from '@/lib/openLink';
 import { usePanelSize } from '@/features/panel/panelSize';
@@ -66,6 +75,10 @@ interface TodoRowProps {
   reorder?: RowReorder;
   /** Ticked and total steps, shown as "2/3" when the todo has steps. */
   steps?: StepCount;
+  /** Its place in a repeat series: "2 of 3", or a repeat mark (D-072). */
+  repeat?: SeriesBadge;
+  /** "Skip this one", for an open occurrence of a repeat series. */
+  onSkip?: () => void;
   /** Lets the editor show and change the steps. */
   api?: DataApi;
   /** Every step was just ticked while the todo is open (offer to complete it). */
@@ -95,6 +108,8 @@ export function TodoRow({
   onSave,
   reorder,
   steps,
+  repeat,
+  onSkip,
   api,
   onAllStepsDone,
   onStepsToTasks,
@@ -214,6 +229,25 @@ export function TodoRow({
         {steps.done}/{steps.total}
       </span>
       <span className="sr-only">{t('steps.count', { done: steps.done, total: steps.total })}</span>
+    </span>
+  );
+  const repeatText =
+    repeat &&
+    (repeat.index !== null && repeat.total !== null
+      ? t('todos.repeat.badge', { index: repeat.index, total: repeat.total })
+      : t('todos.repeat.badgeOpen'));
+  const repeatChip = repeat && (
+    <span
+      title={repeatText || undefined}
+      className="text-ink-2 flex shrink-0 items-center gap-1 font-mono text-[11px]"
+    >
+      <Icon name="repeat" size="sm" />
+      {repeat.index !== null && repeat.total !== null && (
+        <span aria-hidden="true">
+          {repeat.index}/{repeat.total}
+        </span>
+      )}
+      <span className="sr-only">{repeatText}</span>
     </span>
   );
   const reminderChip = reminderLabel && (
@@ -337,12 +371,22 @@ export function TodoRow({
             },
       );
     }
+    const openOccurrence = todo.seriesId !== null && !done;
+    if (onSkip && openOccurrence) {
+      items.push({
+        key: 'skip',
+        label: t('todos.menu.skip'),
+        separatorBefore: true,
+        onSelect: onSkip,
+      });
+    }
     items.push({
       key: 'delete',
-      label: t('todos.menu.delete'),
+      // The open occurrence takes its series along; "Skip this one" is the way to drop just it.
+      label: t(openOccurrence ? 'todos.menu.deleteSeries' : 'todos.menu.delete'),
       hint: '⌫',
       keyshortcuts: 'Backspace',
-      separatorBefore: true,
+      separatorBefore: !(onSkip && openOccurrence),
       onSelect: onDelete,
     });
     return items;
@@ -400,6 +444,7 @@ export function TodoRow({
           <div className="flex flex-wrap items-center gap-2">
             {duePill}
             {stepsChip}
+            {repeatChip}
             {reminderChip}
           </div>
         </div>
@@ -408,6 +453,7 @@ export function TodoRow({
           {titleButton}
           {duePill}
           {stepsChip}
+          {repeatChip}
           {reminderChip}
         </>
       )}

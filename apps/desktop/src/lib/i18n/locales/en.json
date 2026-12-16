@@ -157,7 +157,9 @@
       "duplicate": "Duplicate",
       "delete": "Delete",
       "openLink": "Open link",
-      "openLinks": "Open link…"
+      "openLinks": "Open link…",
+      "skip": "Skip this one",
+      "deleteSeries": "Delete the repeat"
     },
     "sort": {
       "label": "Sort and filter",
@@ -203,7 +205,9 @@
       "unstarredMany_other": "{{count}} todos unstarred",
       "added": "Added “{{title}}”",
       "addedMany_one": "{{count}} todo added",
-      "addedMany_other": "{{count}} todos added"
+      "addedMany_other": "{{count}} todos added",
+      "deletedSeries": "Deleted “{{title}}” and its repeats",
+      "skipped": "Skipped “{{title}}”"
     },
     "hiddenDone_one": "{{count}} completed · Show",
     "hiddenDone_other": "{{count}} completed · Show",
@@ -225,6 +229,41 @@
       "add_other": "Add {{count}} tasks",
       "addOne_one": "Add with {{count}} step",
       "addOne_other": "Add with {{count}} steps"
+    },
+    "repeat": {
+      "label": "Repeat",
+      "kinds": {
+        "none": "Does not repeat",
+        "weekly": "Every week",
+        "monthly": "Every month",
+        "dates": "On chosen dates"
+      },
+      "weekDays": "Repeat on",
+      "monthDays": "Days of the month",
+      "monthDaysPlaceholder": "1, 15",
+      "end": "Ends",
+      "ends": {
+        "never": "No end",
+        "on": "Until",
+        "after": "After"
+      },
+      "endOn": "Last date",
+      "endAfter": "Number of times",
+      "times_one": "time",
+      "times_other": "times",
+      "datesLabel": "Chosen dates",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "chosen_one": "{{count}} date chosen",
+      "chosen_other": "{{count}} dates chosen",
+      "badge": "{{index}} of {{total}} in a repeat",
+      "badgeOpen": "Repeats",
+      "scope": {
+        "question": "Change only this one, or this and the next ones?",
+        "one": "This one",
+        "series": "This and the next ones"
+      },
+      "preview": "repeats every {{days}}"
     }
   },
   "spaces": {
@@ -297,7 +336,7 @@
         "invalid": "That item cannot be moved there."
       },
       "repeat": {
-        "invalid": "Choose at least one day for a weekly repeat."
+        "invalid": "Check the repeat: choose at least one day, and a date still to come."
       },
       "popped": {
         "too_many": "Up to 3 notes can be out at once. Put one back first."

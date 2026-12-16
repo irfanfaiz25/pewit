@@ -17,6 +17,7 @@ mod notes;
 mod promote;
 mod reminders;
 mod search;
+mod series;
 mod settings;
 mod spaces;
 mod steps;

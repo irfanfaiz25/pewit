@@ -12,4 +12,8 @@ export type ParsedTodo = {
    * preview can show the bell on or off.
    */
   remind: boolean;
+  /**
+   * "every monday": the days of the week it repeats on (Monday is bit 0), D-072.
+   */
+  repeatDays?: number | null;
 };

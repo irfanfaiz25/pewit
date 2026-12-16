@@ -477,18 +477,19 @@ Exit: popped notes within budget, or the in-panel fallback; the editor's lazy ch
 
 #### 10H: Repeat: one task, a series of dates
 
-- [ ] **Decision first** (D-0xx): the model below; how it relates to repeating reminders and to R-014.
-- [ ] **Model:** a **series** holds the title, notes and a rule: chosen dates (`1, 4 and 8 January`), weekly (days of
+- [x] **Decision first** (D-072): the model below; how it relates to repeating reminders and to R-014.
+- [x] **Model:** a **series** holds the title, notes and a rule: chosen dates (`1, 4 and 8 January`), weekly (days of
       the week) or monthly (days of the month), with an optional end (a date or a count). The list shows **only the next
       open occurrence** as an ordinary todo with a "1 of 3" (or a repeat icon for open-ended rules) badge. Completing it
       creates the next one; the done one stays done in history and in the check-in.
-- [ ] **Domain** (`domain/recurrence.rs`, reusing the reminder rules): next date after a given date; skips past dates
+- [x] **Domain** (`domain/series.rs`; see D-072 for why not the reminder rules): next date after a given date; skips past dates
       when the app was closed (the next one is the first not in the past, missed ones are not created); month ends
       (31st in February), DST, year ends. Tests first.
-- [ ] **Editing:** "This one" or "This and the next ones" for title, time and rule; deleting offers the same two;
+- [x] **Editing:** "This one" or "This and the next ones" for title, time and rule; deleting offers the same two;
       "Skip this one" in the row menu. A reminder with a time follows each occurrence (D-059).
-- [ ] **UI:** a Repeat row in the todo editor (chosen dates on a small calendar, or weekly or monthly); quick add
+- [x] **UI:** a Repeat row in the todo editor (chosen dates on a small calendar, or weekly or monthly); quick add
       understands `every monday` and `tiap senin`.
+- [ ] The manual checklist in `docs/TESTING.md` (Phase 10H) on a Mac.
 
 Exit: the 1-4-8 example behaves as in the feedback; date tests pass across months, years and DST.
 

@@ -100,7 +100,13 @@ const DATA = [
     'done_hidden_set',
     'parse_paste',
     'create_many',
+    'set_repeat',
+    'skip',
+    'unskip',
+    'update_series',
   ].map((c) => `todos_${c}`),
+  'series_get',
+  'series_badges',
   ...[
     'list',
     'counts',

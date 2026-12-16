@@ -78,6 +78,33 @@ describe('QuickAdd reminders', () => {
 
   const input = () => screen.getByRole('textbox', { name: 'Add a todo' });
 
+  it('previews a repeat in words', async () => {
+    void i18n.changeLanguage('en');
+    const api = {
+      todosParse: vi.fn(() =>
+        Promise.resolve({
+          title: 'standup',
+          dueDate: '2026-12-21',
+          dueTime: null,
+          remind: true,
+          repeatDays: 1 | 8,
+        }),
+      ),
+      remindersParse: vi.fn(() => Promise.resolve({ kind: 'not_a_reminder' })),
+    } as unknown as DataApi;
+    render(
+      <QuickAdd
+        api={api}
+        now={{ date: '2026-12-16', time: '08:00' }}
+        error={null}
+        onSubmit={vi.fn(() => Promise.resolve(true))}
+        onReminder={vi.fn(() => Promise.resolve(true))}
+      />,
+    );
+    await userEvent.type(input(), 'standup every monday and thursday');
+    expect(await screen.findByText(/repeats every Monday and Thursday/)).toBeInTheDocument();
+  });
+
   it('previews a reminder line and saves it as a reminder, not a todo', async () => {
     const { onSubmit, onReminder } = setupLine({
       kind: 'reminder',

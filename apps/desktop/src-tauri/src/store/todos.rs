@@ -226,3 +226,27 @@ pub fn set_space(
     )?;
     Ok(())
 }
+
+/// The open (not done, not deleted) todos of a series, oldest first. Normally one at most.
+pub fn open_in_series(conn: &Connection, series_id: &str) -> rusqlite::Result<Vec<Todo>> {
+    let mut statement = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM todos
+         WHERE series_id = ?1 AND done_at IS NULL AND deleted_at IS NULL
+         ORDER BY created_at, id"
+    ))?;
+    statement.query_map([series_id], from_row)?.collect()
+}
+
+/// Links a todo to a series, or unlinks it.
+pub fn set_series(
+    conn: &Connection,
+    id: &str,
+    series_id: Option<&str>,
+    now: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todos SET series_id = ?2, updated_at = ?3 WHERE id = ?1",
+        params![id, series_id, now],
+    )?;
+    Ok(())
+}

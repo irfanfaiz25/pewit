@@ -402,6 +402,18 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10H checklist (beta.6)
+
+- [ ] The 1-4-8 example: a todo, Repeat "On chosen dates", pick 1, 4 and 8 of next month in the calendar, Save: the row shows "1/3" and the date of the 1st. Complete it: a todo for the 4th appears with "2/3"; complete that: the 8th, "3/3"; complete that: nothing new. The done ones stay in the completed list and the check-in.
+- [ ] Undo right after completing (or untick it): the next occurrence disappears and is not in Recently deleted. Edit the next occurrence, then untick the done one: the edited one stays.
+- [ ] Monthly on the 31st with "after 3 times", started 31 January: the dates are 31 Jan, 28 (or 29) Feb, 31 Mar. Weekly across New Year and across a DST change (late March or late October): the dates and the time do not shift.
+- [ ] Missed dates: a weekly series whose todo is overdue by two weeks; complete it: the next one is the first matching day from today, not the missed ones.
+- [ ] "Skip this one" in the row menu: the next date appears, "Skipped … · Undo" brings this one back and removes the next. "Delete the repeat": the todo goes; Undo brings it back and completing it still makes the next.
+- [ ] Edit the title of an occurrence: "This one" / "This and the next ones" appears, the second focused. "This one": the next occurrence (after completing) has the old title; "This and the next ones": the new title. Changing only the rule saves without the question. "Does not repeat" leaves a plain todo.
+- [ ] A series todo with a time and "Remind me at a todo's time" on: each new occurrence reminds at its time.
+- [ ] Quick add `standup every monday 9am` and `standup tiap senin jam 9` (ID): the preview says "repeats every Monday"; the todo is due next Monday 9:00 with the repeat mark. `every mon and thu`, `tiap hari kerja` likewise.
+- [ ] Keyboard only: the Repeat select, the weekday buttons, the calendar (one Tab stop; arrows by day and week, Page Up/Down by month, Enter picks, past days cannot be reached), the end select. VoiceOver reads the badge "2 of 3 in a repeat" and the calendar days by full date. Light, dark, Increase Contrast.
+
 ## Phase 10G checklist (beta.6)
 
 - [ ] A note's "⋯" menu: Colour lists None and the eight colours with a swatch, the current one ticked; picking Sage tints the card at once in the notch and the sticky, and the note keeps its place in the list. Turn into a doc and Delete work from the menu as before.

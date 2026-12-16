@@ -45,6 +45,8 @@ function setup(
     sort: 'manual',
     starredOnly: false,
     stepCounts: new Map(),
+    repeatBadges: new Map(),
+    skip: vi.fn(),
     stepsToTasks: vi.fn(() => Promise.resolve(true)),
     spaces: [
       {

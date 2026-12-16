@@ -37,7 +37,9 @@ part of life they belong to. Light enough to never think about, private enough t
 
 ### F3. Todos
 
-- Quick add from the input bar; natural date parsing ("tomorrow 9am", "besok jam 9").
+- Quick add from the input bar; natural date parsing ("tomorrow 9am", "besok jam 9") and repeats
+  ("every monday", "every weekday", "tiap senin", "tiap hari kerja").
+- Repeat a todo on chosen dates, weekly or monthly, with an optional end; only the next date shows (D-072).
 - Complete, edit, delete (with undo), reorder, optional due date, optional reminder.
 - Views: Today, Upcoming, All per Space. Completed hidden, viewable.
 

@@ -46,6 +46,7 @@ function fakeApi(overrides: Partial<DataApi> = {}) {
     todosSortSet: vi.fn(() => Promise.resolve()),
     todosDoneHiddenGet: vi.fn(() => Promise.resolve([])),
     stepsCounts: vi.fn(() => Promise.resolve([])),
+    seriesBadges: vi.fn(() => Promise.resolve([])),
     todosDoneHiddenSet: vi.fn(() => Promise.resolve()),
     todosBulk: vi.fn(() => Promise.resolve([] as Todo[])),
     todosDuplicate: vi.fn(() => Promise.resolve(todo('copy', 'a'))),
@@ -118,6 +119,55 @@ describe('useWorkspace', () => {
     });
     expect(ok).toBe(false);
     expect(result.current.error).toEqual({ code: 'invalid', field: 'title', reason: 'empty' });
+  });
+
+  it('skips one occurrence of a repeat with an undo that brings it back', async () => {
+    const { api } = fakeApi({
+      todosSkip: vi.fn(() =>
+        Promise.resolve({ skipped: todo('todo-a', 'a'), next: todo('next', 'a') }),
+      ),
+      todosUnskip: vi.fn(() => Promise.resolve(todo('todo-a', 'a'))),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    act(() => result.current.skip(item));
+    expect(result.current.todos).toHaveLength(0);
+    await waitFor(() => expect(result.current.lastUndo?.kind).toBe('skipped'));
+
+    act(() => result.current.undo());
+    expect(api.todosUnskip).toHaveBeenCalledWith('todo-a', 'next');
+  });
+
+  it('saves a repeat edit for the next ones too, then the new rule', async () => {
+    const { api } = fakeApi({
+      todosUpdate: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+      todosUpdateSeries: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+      todosSetRepeat: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    const fields = { title: 'New', notes: '', dueDate: '2026-12-21', dueTime: '' };
+    await act(async () => {
+      await result.current.update(item, { ...fields, scope: 'series', repeat: null });
+    });
+    expect(api.todosUpdateSeries).toHaveBeenCalledWith(
+      item.id,
+      expect.objectContaining({ title: 'New' }),
+    );
+    expect(api.todosUpdate).not.toHaveBeenCalled();
+    expect(api.todosSetRepeat).toHaveBeenCalledWith(item.id, null);
+
+    await act(async () => {
+      await result.current.update(item, { ...fields, scope: 'one' });
+    });
+    expect(api.todosUpdate).toHaveBeenCalledTimes(1);
+    expect(api.todosSetRepeat).toHaveBeenCalledTimes(1);
   });
 
   it('deletes with an undo offer that restores the todo', async () => {

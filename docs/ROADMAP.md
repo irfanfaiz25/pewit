@@ -47,7 +47,7 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 | R-011 | A doc cannot be shared except by exporting a file                   | Share a Markdown doc: a link or a formatted copy (first network feature) | L    | 2×2÷3 | Idea    | needs a decision |
 | R-012 | AI agents (APX) cannot read or add todos and notes                  | A local MCP server (stdio and a socket, read-only first, writes opt-in)  | L    | 3×2÷3 | Planned | after 1.0        |
 | R-013 | Only the last scan is kept                                          | A short local list of recent scans                                       | S    | 2×2÷1 | Idea    |                  |
-| R-014 | Recurring work ("every Friday: send report") can only be a reminder | Recurring todos (the reminder repeat rules, applied to a todo)           | M    | 2×2÷2 | Planned | 10H, D-062       |
+| R-014 | Recurring work ("every Friday: send report") can only be a reminder | Recurring todos (the reminder repeat rules, applied to a todo)           | M    | 2×2÷2 | Done    | 10H, D-072       |
 | R-015 | A checklist written in a note cannot become todos                   | Turn `- [ ]` lines of a note into todos                                  | S    | 2×3÷1 | Planned | 10F, D-062       |
 | R-016 | Weekly reviews and end-of-day logs                                  | More Check-in templates on the same engine                               | S    | 2×3÷1 | Idea    | after R-006      |
 

@@ -17,6 +17,11 @@ import type { NewTaskLine } from './generated/NewTaskLine';
 import type { PastePreview } from './generated/PastePreview';
 import type { PastedLine } from './generated/PastedLine';
 import type { StepCount } from './generated/StepCount';
+import type { SeriesBadge } from './generated/SeriesBadge';
+import type { SeriesEnd } from './generated/SeriesEnd';
+import type { SeriesRule } from './generated/SeriesRule';
+import type { SkippedTodo } from './generated/SkippedTodo';
+import type { TodoSeries } from './generated/TodoSeries';
 import type { TodoStep } from './generated/TodoStep';
 import type { SearchHit } from './generated/SearchHit';
 import type { Space } from './generated/Space';
@@ -75,6 +80,11 @@ export type {
   PastePreview,
   PastedLine,
   StepCount,
+  SeriesBadge,
+  SeriesEnd,
+  SeriesRule,
+  SkippedTodo,
+  TodoSeries,
   TodoStep,
   Postpone,
   Reminder,
@@ -155,6 +165,19 @@ export interface DataApi {
   stepsList(todoId: string): Promise<TodoStep[]>;
   /** Ticked and total steps of each todo that has any, in a Space or everywhere. */
   stepsCounts(spaceId?: string): Promise<StepCount[]>;
+
+  /** A repeat series (its rule, for the editor; D-072). */
+  seriesGet(id: string): Promise<TodoSeries>;
+  /** "2 of 3" (or a repeat mark) for the todos of live series. */
+  seriesBadges(spaceId?: string): Promise<SeriesBadge[]>;
+  /** Makes an open todo repeat, changes its rule, or stops it repeating (`null`). */
+  todosSetRepeat(id: string, rule: SeriesRule | null): Promise<Todo>;
+  /** Skips this occurrence; the next one takes its place. */
+  todosSkip(id: string): Promise<SkippedTodo>;
+  /** Undoes a skip. */
+  todosUnskip(skippedId: string, nextId: string | null): Promise<Todo>;
+  /** Saves an edit for this occurrence and the next ones of its series. */
+  todosUpdateSeries(id: string, patch: TodoPatch): Promise<Todo>;
   stepsAdd(todoId: string, title: string): Promise<TodoStep>;
   stepsRename(id: string, title: string): Promise<TodoStep>;
   stepsSetDone(id: string, done: boolean): Promise<TodoStep>;
@@ -271,6 +294,13 @@ export const tauriDataApi: DataApi = {
 
   stepsList: (todoId) => invoke('steps_list', { todoId }),
   stepsCounts: (spaceId) => invoke('steps_counts', { spaceId: spaceId ?? null }),
+
+  seriesGet: (id) => invoke('series_get', { id }),
+  seriesBadges: (spaceId) => invoke('series_badges', { spaceId: spaceId ?? null }),
+  todosSetRepeat: (id, rule) => invoke('todos_set_repeat', { id, rule }),
+  todosSkip: (id) => invoke('todos_skip', { id }),
+  todosUnskip: (skippedId, nextId) => invoke('todos_unskip', { skippedId, nextId }),
+  todosUpdateSeries: (id, patch) => invoke('todos_update_series', { id, patch }),
   stepsAdd: (todoId, title) => invoke('steps_add', { todoId, title }),
   stepsRename: (id, title) => invoke('steps_rename', { id, title }),
   stepsSetDone: (id, done) => invoke('steps_set_done', { id, done }),

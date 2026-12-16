@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10H, repeat series (D-072)
+
+- Done: `domain/series.rs` (dates of a rule, month ends, ends, next after a date not before today, index and total), `start` on weekly and monthly rules, store and `services/series.rs` (advance on completion, retract on undo, delete and restore follow the series, set repeat, skip and unskip, update for the next ones, badges), completion, delete, restore and bulk wired to them, quick add repeat phrases (EN and ID), six commands with permissions. UI: `RepeatField` with `DatesCalendar` and a shared `WeekdayPicker`, the scope question in the editor, the "2/3" repeat chip, "Skip this one" and "Delete the repeat" in the row menu, undo kinds, the repeat in the quick add preview, EN and ID strings.
+- Tests: Rust for the domain (1-4-8, month ends, leap year, ends), services (advance, retract, skip, delete, scope, rule change) and the parser; Vitest for the draft helpers, the editor (weekly, scope question, stop repeating), the row chip and menu, the calendar keyboard, the hook (skip undo, scope) and the quick add preview. `pnpm check`, Vitest (768) and `cargo test` (540) pass.
+- Changed docs: DECISIONS (D-072), IMPLEMENTATION_PLAN, TESTING (10H checklist), CHANGELOG, DESIGN, ARCHITECTURE, PRODUCT, ROADMAP (R-014 done).
+- Next: 10I, the notch as an island.
+
 ## 2026-12-16: Phase 10G part 3, popped-out notes (D-071)
 
 - Done: `domain/pop.rs` (limit, frame JSON, fit and cascade; `placement::fit_within`), store and services (`notes_get`, pop out/in with the limit, frames; delete puts a note back), `native/note_window.rs` (windows, debounced frame save, restore at start, pin), `capabilities/note.json`, `usePoppedNote` + `PoppedNoteView` + `NoteWindow` (lazy), Pop out / Put back and ⌘⇧P in the note list, EN and ID strings.

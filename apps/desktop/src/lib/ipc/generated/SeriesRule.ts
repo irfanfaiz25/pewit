@@ -7,5 +7,21 @@ import type { SeriesEnd } from './SeriesEnd';
  */
 export type SeriesRule =
   | { kind: 'dates'; dates: Array<string> }
-  | { kind: 'weekly'; days: number; end: SeriesEnd | null }
-  | { kind: 'monthly'; days: Array<number>; end: SeriesEnd | null };
+  | {
+      kind: 'weekly';
+      days: number;
+      /**
+       * The first date the series may fall on (`YYYY-MM-DD`); "after n times" counts from it.
+       */
+      start: string;
+      end: SeriesEnd | null;
+    }
+  | {
+      kind: 'monthly';
+      days: Array<number>;
+      /**
+       * The first date the series may fall on (`YYYY-MM-DD`); "after n times" counts from it.
+       */
+      start: string;
+      end: SeriesEnd | null;
+    };

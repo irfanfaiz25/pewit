@@ -287,6 +287,8 @@ export function TodoSection({
                   }
                   reorder={reorderFor(todo, index)}
                   steps={workspace.stepCounts.get(todo.id)}
+                  repeat={workspace.repeatBadges.get(todo.id)}
+                  onSkip={() => workspace.skip(todo)}
                   api={api}
                   onAllStepsDone={() => setCompleteOffer(todo)}
                   onStepsToTasks={workspace.stepsToTasks}

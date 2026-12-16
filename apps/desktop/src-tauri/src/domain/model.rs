@@ -220,6 +220,9 @@ pub struct ParsedTodo {
     /// A reminder would be made at the time (the setting "Remind me at a todo's time"), so the
     /// preview can show the bell on or off.
     pub remind: bool,
+    /// "every monday": the days of the week it repeats on (Monday is bit 0), D-072.
+    #[ts(optional = nullable)]
+    pub repeat_days: Option<u8>,
 }
 
 /// One line of a pasted list, as the preview shows it (smart paste, D-067).
@@ -383,12 +386,16 @@ pub enum SeriesRule {
     /// Days of the week as a bit mask, Monday is bit 0.
     Weekly {
         days: u8,
+        /// The first date the series may fall on (`YYYY-MM-DD`); "after n times" counts from it.
+        start: String,
         #[serde(default)]
         end: Option<SeriesEnd>,
     },
     /// Days of the month (1 to 31; a day a month does not have falls on its last day).
     Monthly {
         days: Vec<u8>,
+        /// The first date the series may fall on (`YYYY-MM-DD`); "after n times" counts from it.
+        start: String,
         #[serde(default)]
         end: Option<SeriesEnd>,
     },
@@ -421,6 +428,29 @@ pub struct TodoSeries {
     pub created_at: i64,
     #[ts(type = "number")]
     pub updated_at: i64,
+}
+
+/// Where an occurrence stands in its series, for the list's badge: "2 of 3", or a repeat mark when
+/// the series has no end (`total` is `None`). `index` is `None` for a date moved off the rule.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SeriesBadge {
+    pub todo_id: String,
+    pub series_id: String,
+    pub index: Option<u32>,
+    pub total: Option<u32>,
+}
+
+/// A skipped occurrence and the one made in its place (none when the series is over); both are
+/// needed to undo the skip.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SkippedTodo {
+    pub skipped: Todo,
+    #[ts(optional = nullable)]
+    pub next: Option<Todo>,
 }
 
 /// The marks of a todo that are switched on and off; `None` leaves one as it is.

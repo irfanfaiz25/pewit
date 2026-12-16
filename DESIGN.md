@@ -225,6 +225,14 @@ on hover "make it a task" → and delete ✕), then a quiet "Add a step" field i
 11 px label after the due pill (`clay-text` when all are ticked). "Complete it too?" uses the undo
 toast's look.
 
+**Repeat (D-072):** a "Repeat" row in the todo editor above the reminder: a select (Does not repeat,
+Every week, Every month, On chosen dates), then the weekday buttons (the reminder's), a days field, or
+a month calendar: 24 px round days, chosen ones `clay` with white text, today `clay-text`, past days at
+30 % and not reachable, chevron buttons around the month name, a mono "N dates chosen". An "Ends" select
+follows (never, on a date, after N times). On the row, a repeat mark with "2/3" in mono 11 px `ink-3`
+after the steps chip (the mark alone when the repeat has no end). The scope question replaces the editor's
+buttons: the question in `ink-2`, then "This one" and "This and the next ones" (primary, focused).
+
 **Paste preview (D-067):** replaces the quick add line while open: a `raised` card with "N lines
 pasted", a SegmentedControl "N tasks" / "1 task with N steps", one row a line (Checkbox, an inline
 field, a due pill like the row's), steps indented by 24 px, a mono note when lines were left out, and

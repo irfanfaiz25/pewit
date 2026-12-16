@@ -1,8 +1,9 @@
-import { useId, type KeyboardEvent } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import type { RepeatKind } from '@/lib/ipc/data';
-import { REPEATS, WEEKDAY_BITS, newDraft, withRepeat, type ReminderDraft } from './draft';
+import { REPEATS, newDraft, withRepeat, type ReminderDraft } from './draft';
+import { WeekdayPicker } from './WeekdayPicker';
 import type { LocalNow } from '@/features/todos/due';
 
 interface ReminderFieldProps {
@@ -19,17 +20,9 @@ interface ReminderFieldProps {
 const FIELD =
   'bg-sunken text-ink border-line focus-visible:border-clay h-7 rounded-md border px-2 text-[12px] outline-none';
 
-/** A short name of each weekday, Monday first, in the language of the app (no strings to translate). */
-function weekdayNames(language: string, style: 'narrow' | 'long'): string[] {
-  const format = new Intl.DateTimeFormat(language, { weekday: style, timeZone: 'UTC' });
-  // 1 January 2024 was a Monday.
-  return WEEKDAY_BITS.map((_, index) => format.format(new Date(Date.UTC(2024, 0, 1 + index))));
-}
-
 /** Adds, changes or removes the reminder of a todo or note: a date, a time and a repeat. */
 export function ReminderField({ draft, onChange, now, due, onKeyDown }: ReminderFieldProps) {
-  const { t, i18n } = useTranslation();
-  const days = useId();
+  const { t } = useTranslation();
 
   if (!draft) {
     return (
@@ -44,8 +37,6 @@ export function ReminderField({ draft, onChange, now, due, onKeyDown }: Reminder
     );
   }
 
-  const narrow = weekdayNames(i18n.language, 'narrow');
-  const long = weekdayNames(i18n.language, 'long');
   const set = (patch: Partial<ReminderDraft>) => onChange({ ...draft, ...patch });
 
   return (
@@ -90,29 +81,11 @@ export function ReminderField({ draft, onChange, now, due, onKeyDown }: Reminder
         </button>
       </div>
       {draft.repeat === 'weekly' && (
-        <div role="group" aria-labelledby={days} className="flex items-center gap-1.5">
-          <span id={days} className="sr-only">
-            {t('reminders.field.days')}
-          </span>
-          {WEEKDAY_BITS.map((bit, index) => {
-            const on = (draft.repeatDays & bit) !== 0;
-            return (
-              <button
-                key={bit}
-                type="button"
-                aria-pressed={on}
-                aria-label={long[index]}
-                title={long[index]}
-                onClick={() => set({ repeatDays: draft.repeatDays ^ bit })}
-                className={`h-6 w-6 rounded-full text-[11px] font-semibold ${
-                  on ? 'bg-clay text-white' : 'bg-sunken text-ink-2 hover:text-ink'
-                }`}
-              >
-                {narrow[index]}
-              </button>
-            );
-          })}
-        </div>
+        <WeekdayPicker
+          days={draft.repeatDays}
+          onChange={(repeatDays) => set({ repeatDays })}
+          label={t('reminders.field.days')}
+        />
       )}
     </div>
   );

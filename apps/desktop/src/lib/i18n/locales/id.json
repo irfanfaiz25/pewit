@@ -157,7 +157,9 @@
       "duplicate": "Duplikat",
       "delete": "Hapus",
       "openLink": "Buka tautan",
-      "openLinks": "Buka tautan…"
+      "openLinks": "Buka tautan…",
+      "skip": "Lewati yang ini",
+      "deleteSeries": "Hapus pengulangan"
     },
     "sort": {
       "label": "Urutkan dan saring",
@@ -203,7 +205,9 @@
       "unstarredMany_other": "Bintang {{count}} todo dihapus",
       "added": "Ditambahkan “{{title}}”",
       "addedMany_one": "{{count}} todo ditambahkan",
-      "addedMany_other": "{{count}} todo ditambahkan"
+      "addedMany_other": "{{count}} todo ditambahkan",
+      "deletedSeries": "“{{title}}” dan pengulangannya dihapus",
+      "skipped": "“{{title}}” dilewati"
     },
     "hiddenDone_one": "{{count}} selesai · Tampilkan",
     "hiddenDone_other": "{{count}} selesai · Tampilkan",
@@ -225,6 +229,41 @@
       "add_other": "Tambah {{count}} tugas",
       "addOne_one": "Tambah dengan {{count}} langkah",
       "addOne_other": "Tambah dengan {{count}} langkah"
+    },
+    "repeat": {
+      "label": "Ulangi",
+      "kinds": {
+        "none": "Tidak berulang",
+        "weekly": "Tiap minggu",
+        "monthly": "Tiap bulan",
+        "dates": "Pada tanggal pilihan"
+      },
+      "weekDays": "Ulangi pada",
+      "monthDays": "Tanggal dalam bulan",
+      "monthDaysPlaceholder": "1, 15",
+      "end": "Berakhir",
+      "ends": {
+        "never": "Tanpa akhir",
+        "on": "Sampai",
+        "after": "Setelah"
+      },
+      "endOn": "Tanggal terakhir",
+      "endAfter": "Jumlah kali",
+      "times_one": "kali",
+      "times_other": "kali",
+      "datesLabel": "Tanggal pilihan",
+      "previousMonth": "Bulan sebelumnya",
+      "nextMonth": "Bulan berikutnya",
+      "chosen_one": "{{count}} tanggal dipilih",
+      "chosen_other": "{{count}} tanggal dipilih",
+      "badge": "{{index}} dari {{total}} dalam pengulangan",
+      "badgeOpen": "Berulang",
+      "scope": {
+        "question": "Ubah yang ini saja, atau yang ini dan berikutnya?",
+        "one": "Yang ini",
+        "series": "Yang ini dan berikutnya"
+      },
+      "preview": "berulang tiap {{days}}"
     }
   },
   "spaces": {
@@ -297,7 +336,7 @@
         "invalid": "Item itu tidak bisa dipindah ke sana."
       },
       "repeat": {
-        "invalid": "Pilih minimal satu hari untuk pengulangan mingguan."
+        "invalid": "Periksa pengulangan: pilih minimal satu hari, dan tanggal yang belum lewat."
       },
       "popped": {
         "too_many": "Paling banyak 3 catatan bisa dikeluarkan sekaligus. Kembalikan salah satunya dulu."

@@ -25,6 +25,47 @@ pub struct Parsed {
     pub title: String,
     pub date: Option<Date>,
     pub time: Option<Time>,
+    /// "every monday" / "tiap senin": the days of the week it repeats on (Monday is bit 0). The
+    /// date is then the first of those days from today (or from the date given).
+    pub repeat_days: Option<u8>,
+}
+
+const EVERY_DAY: u8 = 0b111_1111;
+const WORKDAYS: u8 = 0b001_1111;
+
+fn weekday_bit(day: Weekday) -> u8 {
+    1 << day.to_monday_zero_offset()
+}
+
+/// "every monday (and thursday)", "every day", "every weekday", "tiap senin (dan kamis)",
+/// "setiap hari", "tiap hari kerja": how many tokens, and the days.
+fn repeat_phrase(tokens: &[Token], i: usize) -> Option<(usize, u8)> {
+    if !matches!(t(tokens, i), "every" | "tiap" | "setiap") {
+        return None;
+    }
+    match t(tokens, i + 1) {
+        "day" | "hari" if t(tokens, i + 2) == "kerja" => return Some((3, WORKDAYS)),
+        "day" | "hari" => return Some((2, EVERY_DAY)),
+        "weekday" | "weekdays" => return Some((2, WORKDAYS)),
+        _ => {}
+    }
+    let mut days = weekday_bit(weekday_of(t(tokens, i + 1))?);
+    let mut len = 2;
+    while matches!(t(tokens, i + len), "and" | "dan" | "&")
+        && let Some(day) = weekday_of(t(tokens, i + len + 1))
+    {
+        days |= weekday_bit(day);
+        len += 2;
+    }
+    Some((len, days))
+}
+
+/// The first day on or after `from` that is one of `days`.
+fn first_of(days: u8, from: Date) -> Date {
+    (0..7)
+        .map(|ahead| from.plus_days(ahead))
+        .find(|date| days & weekday_bit(date.weekday()) != 0)
+        .unwrap_or(from)
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -504,10 +545,26 @@ pub fn parse_quick_add(input: &str, now: DateTime) -> Parsed {
     let original = input.split_whitespace().collect::<Vec<_>>().join(" ");
     let tokens = tokenize(input);
 
+    // A repeat phrase is taken first, so its weekday is not read as a date.
+    let mut used = vec![false; tokens.len()];
+    let mut repeat_days = None;
+    if let Some((start, (len, days))) =
+        (0..tokens.len()).find_map(|i| repeat_phrase(&tokens, i).map(|found| (i, found)))
+    {
+        repeat_days = Some(days);
+        for slot in &mut used[start..start + len] {
+            *slot = true;
+        }
+    }
+
     let mut found: Vec<Found> = Vec::new();
     let mut i = 0;
     while i < tokens.len() {
-        match match_at(&tokens, i, now) {
+        if used[i] {
+            i += 1;
+            continue;
+        }
+        match match_at(&tokens, i, now).filter(|(len, _)| !used[i..i + len].contains(&true)) {
             Some((len, piece)) => {
                 found.push(Found {
                     start: i,
@@ -523,7 +580,6 @@ pub fn parse_quick_add(input: &str, now: DateTime) -> Parsed {
     // The last date phrase and the last time phrase win.
     let date_winner = found.iter().rposition(|f| f.piece.date().is_some());
     let time_winner = found.iter().rposition(|f| f.piece.time().is_some());
-    let mut used = vec![false; tokens.len()];
     let mut date = None;
     let mut time = None;
     let mut mark = |found: &Found| {
@@ -565,7 +621,13 @@ pub fn parse_quick_add(input: &str, now: DateTime) -> Parsed {
             title: original,
             date: None,
             time: None,
+            repeat_days: None,
         };
+    }
+
+    // A repeat starts on its first day from today, or from the date given.
+    if let Some(days) = repeat_days {
+        date = Some(first_of(days, date.unwrap_or(now.date())));
     }
 
     // A time alone means today, or tomorrow when it has already passed.
@@ -579,7 +641,12 @@ pub fn parse_quick_add(input: &str, now: DateTime) -> Parsed {
             today.plus_days(1)
         });
     }
-    Parsed { title, date, time }
+    Parsed {
+        title,
+        date,
+        time,
+        repeat_days,
+    }
 }
 
 #[cfg(test)]
@@ -609,6 +676,81 @@ mod tests {
             assert_eq!(parsed.date, *date, "date of {input:?}");
             assert_eq!(parsed.time, *time, "time of {input:?}");
         }
+    }
+
+    #[test]
+    fn repeat_phrases_in_english_and_indonesian() {
+        // Wednesday 16 December 2026.
+        type RepeatCase = (
+            &'static str,
+            &'static str,
+            Option<u8>,
+            Option<Date>,
+            Option<Time>,
+        );
+        let cases: [RepeatCase; 8] = [
+            (
+                "report every monday",
+                "report",
+                Some(1),
+                day(2026, 12, 21),
+                None,
+            ),
+            (
+                "standup every weekday 9am",
+                "standup",
+                Some(31),
+                day(2026, 12, 16),
+                at(9, 0),
+            ),
+            (
+                "gym every monday and thursday",
+                "gym",
+                Some(1 | 8),
+                day(2026, 12, 17),
+                None,
+            ),
+            (
+                "lapor tiap senin",
+                "lapor",
+                Some(1),
+                day(2026, 12, 21),
+                None,
+            ),
+            (
+                "siram tanaman setiap hari",
+                "siram tanaman",
+                Some(127),
+                day(2026, 12, 16),
+                None,
+            ),
+            (
+                "absen tiap hari kerja jam 8",
+                "absen",
+                Some(31),
+                day(2026, 12, 16),
+                at(8, 0),
+            ),
+            (
+                "olahraga tiap selasa dan jumat",
+                "olahraga",
+                Some(2 | 16),
+                day(2026, 12, 18),
+                None,
+            ),
+            // "every" without a day is an ordinary word.
+            ("every little thing", "every little thing", None, None, None),
+        ];
+        for (input, title, days, date, time) in cases {
+            let parsed = parse_quick_add(input, now());
+            assert_eq!(parsed.title, title, "title of {input:?}");
+            assert_eq!(parsed.repeat_days, days, "repeat of {input:?}");
+            assert_eq!(parsed.date, date, "date of {input:?}");
+            assert_eq!(parsed.time, time, "time of {input:?}");
+        }
+        // A start date given: the first repeat day from there.
+        let parsed = parse_quick_add("report every monday from 4 jan", now());
+        assert_eq!(parsed.repeat_days, Some(1));
     }
 
     #[test]

@@ -2,10 +2,18 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReminderField } from '@/features/reminders/ReminderField';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
-import type { DataApi, Reminder, Todo, TodoStep } from '@/lib/ipc/data';
+import type { DataApi, Reminder, SeriesRule, Todo, TodoStep } from '@/lib/ipc/data';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import type { LocalNow } from './due';
 import { StepsEditor } from './StepsEditor';
+import { RepeatField } from './repeat/RepeatField';
+import {
+  repeatDraftOf,
+  isRepeatComplete,
+  ruleOf,
+  sameRule,
+  type RepeatDraft,
+} from './repeat/repeatDraft';
 
 /** What the editor hands back. An empty date means "no due date". */
 export interface TodoFields {
@@ -13,6 +21,10 @@ export interface TodoFields {
   notes: string;
   dueDate: string;
   dueTime: string;
+  /** A new repeat rule (`null` = stop repeating); absent when the repeat did not change (D-072). */
+  repeat?: SeriesRule | null;
+  /** For an occurrence of a series: the edit is for this one, or this and the next ones. */
+  scope?: 'one' | 'series';
 }
 
 interface TodoEditorProps {
@@ -55,20 +67,76 @@ export function TodoEditor({
   const [draft, setDraft] = useState<ReminderDraft | null>(reminder ? draftOf(reminder) : null);
   const [saving, setSaving] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
+  // The repeat: offered on an open todo where the editor can reach the series (`api`).
+  const repeatable = api !== undefined && todo.doneAt === null;
+  const [savedRule, setSavedRule] = useState<SeriesRule | null>(null);
+  const [repeatReady, setRepeatReady] = useState(!todo.seriesId);
+  const [repeat, setRepeat] = useState<RepeatDraft>(() =>
+    repeatDraftOf(null, todo.dueDate ?? now.date),
+  );
+  // Asked before saving an edit of an occurrence: this one, or this and the next ones?
+  const [askScope, setAskScope] = useState(false);
+  const seriesAnswer = useRef<HTMLButtonElement>(null);
 
   useEffect(() => titleInput.current?.focus(), []);
+  // The usual answer takes the focus when the question shows.
+  useEffect(() => {
+    if (askScope) seriesAnswer.current?.focus();
+  }, [askScope]);
+
+  useEffect(() => {
+    if (!api || !todo.seriesId) return;
+    let live = true;
+    api
+      .seriesGet(todo.seriesId)
+      .then((series) => {
+        if (!live) return;
+        setSavedRule(series.rule);
+        setRepeat(repeatDraftOf(series.rule, todo.dueDate ?? now.date));
+      })
+      .catch(() => {
+        // The series is gone: the todo no longer repeats.
+      })
+      .finally(() => {
+        if (live) setRepeatReady(true);
+      });
+    return () => {
+      live = false;
+    };
+    // Read once, when the editor opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const set = (patch: Partial<TodoFields>) => setFields((current) => ({ ...current, ...patch }));
-  const canSave = fields.title.trim() !== '' && (!draft || isComplete(draft)) && !saving;
+  const canSave =
+    fields.title.trim() !== '' &&
+    (!draft || isComplete(draft)) &&
+    (!repeatable || (repeatReady && isRepeatComplete(repeat))) &&
+    !saving;
 
-  const save = async () => {
+  const save = async (scope?: TodoFields['scope']) => {
     if (!canSave) return;
+    const dueTime = fields.dueDate ? fields.dueTime : '';
+    const rule = repeatable ? ruleOf(repeat) : savedRule;
+    const repeatChanged = repeatable && !sameRule(rule, savedRule);
+    const shared =
+      fields.title !== todo.title ||
+      fields.notes !== todo.notes ||
+      dueTime !== (todo.dueTime ?? '');
+    // An edit of what the series holds, on an occurrence that keeps repeating: ask first.
+    if (scope === undefined && todo.seriesId && savedRule && rule && shared) {
+      setAskScope(true);
+      return;
+    }
+    setAskScope(false);
     setSaving(true);
     const saved = await onSave(
       {
         ...fields,
         // A time only means something on a date.
-        dueTime: fields.dueDate ? fields.dueTime : '',
+        dueTime,
+        ...(repeatChanged ? { repeat: rule } : {}),
+        ...(scope ? { scope } : {}),
       },
       draft,
     );
@@ -146,6 +214,9 @@ export function TodoEditor({
           </button>
         )}
       </div>
+      {repeatable && repeatReady && (
+        <RepeatField draft={repeat} onChange={setRepeat} today={now.date} onKeyDown={onKeyDown} />
+      )}
       <ReminderField
         draft={draft}
         onChange={setDraft}
@@ -153,6 +224,30 @@ export function TodoEditor({
         due={{ date: fields.dueDate || null, time: fields.dueTime || null }}
         onKeyDown={onKeyDown}
       />
+      {askScope && (
+        <div
+          role="group"
+          aria-label={t('todos.repeat.scope.question')}
+          className="bg-sunken flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2.5 py-1.5 text-[12px]"
+        >
+          <span className="text-ink-2 min-w-0 flex-1">{t('todos.repeat.scope.question')}</span>
+          <button
+            type="button"
+            onClick={() => void save('one')}
+            className="text-ink hover:text-clay-text"
+          >
+            {t('todos.repeat.scope.one')}
+          </button>
+          <button
+            type="button"
+            ref={seriesAnswer}
+            onClick={() => void save('series')}
+            className="text-clay-text font-semibold"
+          >
+            {t('todos.repeat.scope.series')}
+          </button>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <span className="text-ink-3 font-mono text-[10px]">{t('todos.edit.hint')}</span>
         <span className="flex gap-3 text-[12px]">

@@ -111,6 +111,12 @@ more than the text in the ranking.
 - Steps (D-068): `services/steps.rs` + `commands/steps.rs` (`steps_*`); each change is saved at once and announced as
   a change of its todo. The row's "2/3" comes from `steps_counts` per Space, loaded with the todos. The editor's
   checklist is `features/todos/StepsEditor.tsx` with `useSteps.ts`.
+- Repeat series (D-072): `domain/series.rs` (pure date logic: the dates of a rule, next after a date, index and
+  total); `services/series.rs` makes the next occurrence on completion (`advance`), removes it on undo (`retract`) and
+  keeps a series' deletion in step with its open todo (`follow_delete`), called from the todo services in the same
+  transaction; `commands/series.rs` (`series_get`, `series_badges`, `todos_set_repeat`, `todos_skip`, `todos_unskip`,
+  `todos_update_series`). The editor's Repeat row is `features/todos/repeat/` (`RepeatField`, `DatesCalendar`,
+  `repeatDraft.ts`).
 - Smart paste (D-067): `domain/paste.rs` splits a pasted list (markers, checkboxes, indents as steps); `todos_parse_paste`
   reads each line with the quick-add parser for the preview; `todos_create_many` makes the tasks and steps in one
   transaction. The panel session carries text from "Make tasks" (a note, a capture) to quick add.

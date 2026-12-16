@@ -11,6 +11,7 @@ import {
   type UiError,
 } from '@/lib/ipc/data';
 import { usePanelSize } from '@/features/panel/panelSize';
+import { weekdayNames } from '@/features/reminders/WeekdayPicker';
 import { formatDue, type LocalNow } from './due';
 import { PastePreview } from './PastePreview';
 import { asOneLine } from './pastePlan';
@@ -148,7 +149,17 @@ export function QuickAdd({
           }
           setTimed(parsed.dueTime ? { time: parsed.dueTime, remind: parsed.remind } : null);
           const due = formatDue(parsed.dueDate, parsed.dueTime, now, i18n.language);
-          setPreview(due ? t('todos.due', { when: due.text }) : null);
+          const repeat = parsed.repeatDays
+            ? t('todos.repeat.preview', {
+                days: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
+                  weekdayNames(i18n.language, 'long').filter(
+                    (_, index) => ((parsed.repeatDays ?? 0) >> index) & 1,
+                  ),
+                ),
+              })
+            : null;
+          const parts = [due && t('todos.due', { when: due.text }), repeat].filter(Boolean);
+          setPreview(parts.length > 0 ? parts.join(' · ') : null);
         })
         .catch(() => {
           if (mine !== latest.current) return;

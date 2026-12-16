@@ -1,5 +1,6 @@
 //! Todos: create, edit, complete, delete and undo, reorder, views and counts, and quick add.
 
+use super::series as series_rules;
 use super::{Services, todo_reminders};
 use crate::domain::civil::{format_date, format_hm, parse_date};
 use crate::domain::dates::parse_quick_add;
@@ -7,8 +8,8 @@ use crate::domain::error::{AppError, Entity, Field, Reason};
 use std::collections::BTreeMap;
 
 use crate::domain::model::{
-    NewTaskLine, NewTodo, ParsedTodo, PastePreview, PastedLine, Todo, TodoBulk, TodoCounts,
-    TodoFlags, TodoPatch, TodoQuery, TodoSort, TodoStep,
+    NewTaskLine, NewTodo, ParsedTodo, PastePreview, PastedLine, SeriesRule, Todo, TodoBulk,
+    TodoCounts, TodoFlags, TodoPatch, TodoQuery, TodoSort, TodoStep,
 };
 use crate::domain::ordering::{MovePlan, STEP, plan_move, position_between};
 use crate::domain::paste::{self, MAX_PASTE_LINES};
@@ -58,6 +59,7 @@ impl Services {
                 title: parsed.title,
                 due_date: parsed.date.map(format_date),
                 due_time: parsed.time.map(format_hm),
+                repeat_days: parsed.repeat_days,
             })
         })
     }
@@ -244,7 +246,8 @@ impl Services {
             Some(choice) => choice,
             None => self.read(|conn, _| todo_reminders::enabled(conn))?,
         };
-        self.create_todo(
+        let start = parsed.due_date.clone();
+        let todo = self.create_todo(
             NewTodo {
                 space_id: space_id.to_owned(),
                 title: parsed.title,
@@ -253,7 +256,19 @@ impl Services {
                 due_time: parsed.due_time,
             },
             remind,
-        )
+        )?;
+        // "every monday": the todo is the first occurrence of a weekly series (D-072).
+        match (parsed.repeat_days, start) {
+            (Some(days), Some(start)) => self.todos_set_repeat(
+                &todo.id,
+                Some(SeriesRule::Weekly {
+                    days,
+                    start,
+                    end: None,
+                }),
+            ),
+            _ => Ok(todo),
+        }
     }
 
     pub fn todos_update(&self, id: &str, patch: TodoPatch) -> Result<Todo, AppError> {
@@ -353,34 +368,47 @@ impl Services {
         })
     }
 
-    /// Completing twice keeps the first completion time; reopening clears it.
+    /// Completing twice keeps the first completion time; reopening clears it. An occurrence of a
+    /// repeat series makes the next one when completed, and takes it back when reopened (D-072).
     pub fn todos_set_done(&self, id: &str, done: bool) -> Result<Todo, AppError> {
-        self.write(|tx, moment, _| {
+        let zone = self.clock.zone();
+        self.write(|tx, moment, ids| {
             let mut todo = existing(tx, id)?;
             if done == todo.done_at.is_some() {
                 return Ok(todo);
             }
+            let was_done_at = todo.done_at;
             todo.done_at = done.then_some(moment.now_ms);
             todo.updated_at = moment.now_ms;
             store::set_done(tx, id, todo.done_at, moment.now_ms)?;
+            match was_done_at {
+                None => {
+                    series_rules::advance(tx, moment, ids, zone, &todo)?;
+                }
+                Some(at) => series_rules::retract(tx, moment.now_ms, &todo, at)?,
+            }
             Ok(todo)
         })
     }
 
     /// Soft delete: the todo disappears from lists and search, and can be brought back with
     /// `todos_restore` for 30 days.
+    /// The open occurrence of a repeat series takes its series along (D-072).
     pub fn todos_delete(&self, id: &str) -> Result<Todo, AppError> {
         self.write(|tx, moment, _| {
             let todo = existing(tx, id)?;
             store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
+            series_rules::follow_delete(tx, &todo, Some(moment.now_ms), moment.now_ms)?;
             Ok(todo)
         })
     }
 
     pub fn todos_restore(&self, id: &str) -> Result<Todo, AppError> {
         self.write(|tx, moment, _| {
-            store::get_deleted(tx, id)?.ok_or_else(|| AppError::not_found(Entity::Todo))?;
+            let todo =
+                store::get_deleted(tx, id)?.ok_or_else(|| AppError::not_found(Entity::Todo))?;
             store::set_deleted(tx, id, None, moment.now_ms)?;
+            series_rules::follow_delete(tx, &todo, None, moment.now_ms)?;
             existing(tx, id)
         })
     }
@@ -442,7 +470,8 @@ impl Services {
     /// as they were before, which is what the undo needs.
     pub fn todos_bulk(&self, action: TodoBulk) -> Result<Vec<Todo>, AppError> {
         let action = validation::bulk(action)?;
-        self.write(|tx, moment, _| {
+        let zone = self.clock.zone();
+        self.write(|tx, moment, ids_made| {
             let now = moment.now_ms;
             let live = |id: &str| store::get(tx, id);
             let mut before = Vec::new();
@@ -452,6 +481,16 @@ impl Services {
                         let todo = todo?;
                         if *done != todo.done_at.is_some() {
                             store::set_done(tx, &todo.id, done.then_some(now), now)?;
+                            match todo.done_at {
+                                None => {
+                                    let done_now = Todo {
+                                        done_at: Some(now),
+                                        ..todo.clone()
+                                    };
+                                    series_rules::advance(tx, moment, ids_made, zone, &done_now)?;
+                                }
+                                Some(at) => series_rules::retract(tx, now, &todo, at)?,
+                            }
                             before.push(todo);
                         }
                     }
@@ -476,6 +515,7 @@ impl Services {
                     for todo in ids.iter().filter_map(|id| live(id).transpose()) {
                         let todo = todo?;
                         store::set_deleted(tx, &todo.id, Some(now), now)?;
+                        series_rules::follow_delete(tx, &todo, Some(now), now)?;
                         before.push(todo);
                     }
                 }
@@ -483,6 +523,7 @@ impl Services {
                     for id in ids {
                         if let Some(todo) = store::get_deleted(tx, id)? {
                             store::set_deleted(tx, id, None, now)?;
+                            series_rules::follow_delete(tx, &todo, None, now)?;
                             before.push(todo);
                         }
                     }
@@ -1380,6 +1421,30 @@ mod tests {
     }
 
     #[test]
+    fn quick_add_every_monday_makes_a_weekly_series() {
+        let (services, _, space) = with_space();
+        let preview = services.todos_parse("report every monday 9am").unwrap();
+        assert_eq!(preview.repeat_days, Some(1));
+        let todo = services
+            .todos_quick_add(&space, "report every monday 9am", None)
+            .unwrap();
+        assert_eq!(todo.title, "report");
+        assert_eq!(todo.due_date.as_deref(), Some("2026-12-21"));
+        let series = services
+            .series_get(todo.series_id.as_deref().unwrap())
+            .unwrap();
+        assert_eq!(
+            series.rule,
+            SeriesRule::Weekly {
+                days: 1,
+                start: "2026-12-21".into(),
+                end: None
+            }
+        );
+        assert_eq!(series.due_time.as_deref(), Some("09:00"));
+    }
+
+    #[test]
     fn the_preview_shows_what_quick_add_would_do_and_saves_nothing() {
         let (services, _, space) = with_space();
         let preview = services.todos_parse("call vendor tomorrow 9am").unwrap();
@@ -1390,6 +1455,7 @@ mod tests {
                 due_date: Some("2026-12-17".into()),
                 due_time: Some("09:00".into()),
                 remind: true,
+                repeat_days: None,
             }
         );
         assert!(

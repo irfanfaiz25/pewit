@@ -21,6 +21,7 @@ function fakeApi() {
     todosSortsGet: vi.fn(() => Promise.resolve({})),
     todosDoneHiddenGet: vi.fn(() => Promise.resolve([])),
     stepsCounts: vi.fn(() => Promise.resolve([])),
+    seriesBadges: vi.fn(() => Promise.resolve([])),
     notesList: vi.fn(() => Promise.resolve([])),
     remindersList: vi.fn(() => Promise.resolve([])),
     docsList: vi.fn(() => Promise.resolve([])),

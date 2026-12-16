@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   DataApi,
+  SeriesBadge,
   Space,
   StepCount,
   Todo,
@@ -25,6 +26,8 @@ export interface Workspace extends TodoActions {
   counts: TodoCounts | null;
   /** Ticked and total steps of each todo of the Space that has steps, by todo id ("2/3"). */
   stepCounts: ReadonlyMap<string, StepCount>;
+  /** Where each todo of a repeat series stands ("2 of 3", or a repeat mark), by todo id. */
+  repeatBadges: ReadonlyMap<string, SeriesBadge>;
   view: TodoListView;
   /** The order of the list, remembered per Space and view. */
   sort: TodoSort;
@@ -56,6 +59,9 @@ export function useWorkspace(api: DataApi): Workspace {
   const [todos, setTodos] = useState<Todo[]>([]);
   const [counts, setCounts] = useState<TodoCounts | null>(null);
   const [stepCounts, setStepCounts] = useState<ReadonlyMap<string, StepCount>>(() => new Map());
+  const [repeatBadges, setRepeatBadges] = useState<ReadonlyMap<string, SeriesBadge>>(
+    () => new Map(),
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<UiError | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -74,14 +80,16 @@ export function useWorkspace(api: DataApi): Workspace {
       const nextSpaces = everySpace.filter((space) => !space.archived);
       const active =
         nextSpaces.find((space) => space.id === activeIdRef.current) ?? nextSpaces[0] ?? null;
-      const [nextTodos, nextCounts, nextSteps] = active
+      const [nextTodos, nextCounts, nextSteps, nextBadges] = active
         ? await Promise.all([
             api.todosList(listOptions(active.id, viewRef.current)),
             api.todosCounts(active.id),
             // Without the step counts the list still shows; only the "2/3" is missing.
             api.stepsCounts(active.id).catch(() => [] as StepCount[]),
+            // The same for the repeat badges.
+            api.seriesBadges(active.id).catch(() => [] as SeriesBadge[]),
           ])
-        : [[], null, [] as StepCount[]];
+        : [[], null, [] as StepCount[], [] as SeriesBadge[]];
       if (mine !== request.current) return; // a newer load is on its way
       activeIdRef.current = active?.id ?? null;
       setAllSpaces(everySpace);
@@ -89,6 +97,7 @@ export function useWorkspace(api: DataApi): Workspace {
       setTodos(nextTodos);
       setCounts(nextCounts);
       setStepCounts(new Map((nextSteps ?? []).map((count) => [count.todoId, count])));
+      setRepeatBadges(new Map((nextBadges ?? []).map((badge) => [badge.todoId, badge])));
       setLoading(false);
     } catch (failure) {
       if (mine !== request.current) return;
@@ -204,6 +213,7 @@ export function useWorkspace(api: DataApi): Workspace {
     todos: sortTodos(listed, sort, i18n.language),
     counts,
     stepCounts,
+    repeatBadges,
     view,
     sort,
     starredOnly,

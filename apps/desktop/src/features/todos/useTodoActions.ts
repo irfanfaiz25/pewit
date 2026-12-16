@@ -35,7 +35,16 @@ export type BulkChange =
 
 /** What was just done and can be undone, for the toast: one undo per action, however many todos. */
 export interface TodoUndo {
-  kind: 'added' | 'deleted' | 'moved' | 'done' | 'reopened' | 'starred' | 'unstarred';
+  kind:
+    | 'added'
+    | 'deleted'
+    | 'deletedSeries'
+    | 'skipped'
+    | 'moved'
+    | 'done'
+    | 'reopened'
+    | 'starred'
+    | 'unstarred';
   /** How many todos it changed. */
   count: number;
   /** The title of the first one, for "“Call vendor” deleted". */
@@ -60,8 +69,13 @@ export interface TodoActions {
   postpone: (todo: Todo, preset: Postpone) => void;
   /** Moves the overdue todos of the active Space to today; resolves to how many moved. */
   carryOver: () => Promise<number>;
-  /** Saves the edited fields of a todo; resolves true when it was saved. */
+  /**
+   * Saves the edited fields of a todo (for this occurrence and the next ones when `fields.scope`
+   * says so) and its new repeat rule, if any; resolves true when it was saved.
+   */
   update: (todo: Todo, fields: TodoFields) => Promise<boolean>;
+  /** "Skip this one" for an occurrence of a repeat series, with an undo (D-072). */
+  skip: (todo: Todo) => void;
   /** Puts a todo right after another one (`null` = first); only the Open view can be reordered. */
   move: (todo: Todo, after: string | null) => void;
   remove: (todo: Todo) => void;
@@ -262,13 +276,18 @@ export function useTodoActions({
     async (todo: Todo, fields: TodoFields) => {
       try {
         const dueDate = fields.dueDate || null;
-        await api.todosUpdate(todo.id, {
+        const patch = {
           title: fields.title,
           notes: fields.notes,
           clearDue: dueDate === null,
           dueDate,
           dueTime: dueDate ? fields.dueTime || null : null,
-        });
+        };
+        await (fields.scope === 'series'
+          ? api.todosUpdateSeries(todo.id, patch)
+          : api.todosUpdate(todo.id, patch));
+        // After the fields: a new rule moves the todo to the rule's first date.
+        if (fields.repeat !== undefined) await api.todosSetRepeat(todo.id, fields.repeat);
         setError(null);
         return true;
       } catch (failure) {
@@ -287,6 +306,24 @@ export function useTodoActions({
     [api, setTodos, failed],
   );
 
+  const skip = useCallback(
+    (todo: Todo) => {
+      setTodos((current) => current.filter((item) => item.id !== todo.id));
+      api
+        .todosSkip(todo.id)
+        .then((skipped) =>
+          undoOffer.offer({
+            kind: 'skipped',
+            count: 1,
+            title: todo.title,
+            revert: () => api.todosUnskip(skipped.skipped.id, skipped.next?.id ?? null),
+          }),
+        )
+        .catch(failed);
+    },
+    [api, setTodos, failed, undoOffer],
+  );
+
   const remove = useCallback(
     (todo: Todo) => {
       setTodos((current) => current.filter((item) => item.id !== todo.id));
@@ -294,7 +331,8 @@ export function useTodoActions({
         .todosDelete(todo.id)
         .then(() =>
           undoOffer.offer({
-            kind: 'deleted',
+            // The open occurrence of a series takes the series along (D-072).
+            kind: todo.seriesId && todo.doneAt === null ? 'deletedSeries' : 'deleted',
             count: 1,
             title: todo.title,
             revert: () => api.todosRestore(todo.id),
@@ -373,6 +411,7 @@ export function useTodoActions({
     update,
     move,
     remove,
+    skip,
     duplicate,
     bulk,
     undo,

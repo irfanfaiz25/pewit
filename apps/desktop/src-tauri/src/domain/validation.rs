@@ -171,6 +171,16 @@ fn date_only(raw: &str) -> Result<String, AppError> {
     due(raw, None).map(|(date, _)| date)
 }
 
+/// An end date before the start would leave a series with no date at all.
+fn end_from(start: &str, end: Option<SeriesEnd>) -> Result<Option<SeriesEnd>, AppError> {
+    match &end {
+        Some(SeriesEnd::On(date)) if date.as_str() < start => {
+            Err(AppError::invalid(Field::Repeat, Reason::Invalid))
+        }
+        _ => Ok(end),
+    }
+}
+
 /// A repeat rule in normal form: dates and days sorted and without repeats, every value in range.
 pub fn series_rule(rule: SeriesRule) -> Result<SeriesRule, AppError> {
     let invalid = || AppError::invalid(Field::Repeat, Reason::Invalid);
@@ -197,17 +207,24 @@ pub fn series_rule(rule: SeriesRule) -> Result<SeriesRule, AppError> {
             }
             Ok(SeriesRule::Dates { dates })
         }
-        SeriesRule::Weekly { days, end: until } => {
+        SeriesRule::Weekly {
+            days,
+            start,
+            end: until,
+        } => {
             if !(1..=127).contains(&days) {
                 return Err(invalid());
             }
+            let start = date_only(&start)?;
             Ok(SeriesRule::Weekly {
+                end: end_from(&start, end(until)?)?,
                 days,
-                end: end(until)?,
+                start,
             })
         }
         SeriesRule::Monthly {
             mut days,
+            start,
             end: until,
         } => {
             days.sort_unstable();
@@ -215,9 +232,11 @@ pub fn series_rule(rule: SeriesRule) -> Result<SeriesRule, AppError> {
             if days.is_empty() || days.iter().any(|day| !(1..=31).contains(day)) {
                 return Err(invalid());
             }
+            let start = date_only(&start)?;
             Ok(SeriesRule::Monthly {
+                end: end_from(&start, end(until)?)?,
                 days,
-                end: end(until)?,
+                start,
             })
         }
     }
@@ -349,6 +368,8 @@ mod tests {
         assert!(step_title(&"x".repeat(MAX_STEP_TITLE + 1)).is_err());
     }
 
+    const START: &str = "2027-01-01";
+
     #[test]
     fn chosen_dates_are_sorted_without_repeats_and_must_be_real() {
         let rule = series_rule(SeriesRule::Dates {
@@ -381,10 +402,18 @@ mod tests {
 
     #[test]
     fn weekly_and_monthly_rules_stay_in_range() {
-        assert!(series_rule(SeriesRule::Weekly { days: 0, end: None }).is_err());
+        assert!(
+            series_rule(SeriesRule::Weekly {
+                days: 0,
+                start: START.into(),
+                end: None,
+            })
+            .is_err()
+        );
         assert!(
             series_rule(SeriesRule::Weekly {
                 days: 128,
+                start: START.into(),
                 end: None
             })
             .is_err()
@@ -392,6 +421,7 @@ mod tests {
         assert!(
             series_rule(SeriesRule::Weekly {
                 days: 0b001_0000,
+                start: START.into(),
                 end: None
             })
             .is_ok()
@@ -399,17 +429,20 @@ mod tests {
         assert_eq!(
             series_rule(SeriesRule::Monthly {
                 days: vec![31, 1, 15, 1],
+                start: START.into(),
                 end: None
             })
             .unwrap(),
             SeriesRule::Monthly {
                 days: vec![1, 15, 31],
+                start: START.into(),
                 end: None
             }
         );
         assert!(
             series_rule(SeriesRule::Monthly {
                 days: vec![0],
+                start: START.into(),
                 end: None
             })
             .is_err()
@@ -417,6 +450,7 @@ mod tests {
         assert!(
             series_rule(SeriesRule::Monthly {
                 days: vec![32],
+                start: START.into(),
                 end: None
             })
             .is_err()
@@ -424,6 +458,7 @@ mod tests {
         assert!(
             series_rule(SeriesRule::Monthly {
                 days: vec![],
+                start: START.into(),
                 end: None
             })
             .is_err()
@@ -435,6 +470,7 @@ mod tests {
         let weekly = |end| {
             series_rule(SeriesRule::Weekly {
                 days: 1,
+                start: START.into(),
                 end: Some(end),
             })
         };
@@ -443,6 +479,16 @@ mod tests {
         assert!(weekly(SeriesEnd::After(6)).is_ok());
         assert!(weekly(SeriesEnd::After(0)).is_err());
         assert!(weekly(SeriesEnd::After(MAX_SERIES_COUNT + 1)).is_err());
+        // Ending before it starts: no date at all.
+        assert!(weekly(SeriesEnd::On("2026-12-31".into())).is_err());
+        assert!(
+            series_rule(SeriesRule::Weekly {
+                days: 1,
+                start: "soon".into(),
+                end: None
+            })
+            .is_err()
+        );
     }
 
     #[test]
@@ -457,15 +503,18 @@ mod tests {
         assert_eq!(
             json(SeriesRule::Weekly {
                 days: 16,
+                start: START.into(),
                 end: Some(SeriesEnd::After(6))
             }),
-            r#"{"kind":"weekly","days":16,"end":{"after":6}}"#
+            r#"{"kind":"weekly","days":16,"start":"2027-01-01","end":{"after":6}}"#
         );
-        let read: SeriesRule = serde_json::from_str(r#"{"kind":"monthly","days":[1]}"#).unwrap();
+        let read: SeriesRule =
+            serde_json::from_str(r#"{"kind":"monthly","days":[1],"start":"2027-01-01"}"#).unwrap();
         assert_eq!(
             read,
             SeriesRule::Monthly {
                 days: vec![1],
+                start: START.into(),
                 end: None
             }
         );

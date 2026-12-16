@@ -714,6 +714,19 @@ change it often.
 - **Memory measurement still to do on a Mac** (it needs the built app): one, two and three windows in Activity Monitor, recorded in `docs/TESTING.md`. If one costs more than 25 MB, the fallback from the plan applies (pinned notes drawn inside the sticky panel) and this decision is amended.
 - **Rejected:** drawing popped notes inside the sticky panel from the start (no free placement on the screen, which was the request); no limit (memory grows with each WebView).
 
+## D-072: Repeat series: one task, only the next date is a todo (2026-12-16, accepted)
+
+- **A series holds the title, notes, time and rule** (`todo_series`, migration 0006); the rule is chosen dates, weekly (days of the week) or monthly (days of the month, a day past a month's end falls on its last day), with an optional end (a date or a count). Weekly and monthly rules carry a `start` date so "after 6 times" and "1 of 6" count from a fixed first date. Dates are calendar dates without a zone, so DST cannot move them; the time is the wall time as for any todo.
+- **Only the next open occurrence is a todo** (`todos.series_id`). Completing it makes the next one (`services/series.rs::advance`) after the done one, with the series' title, notes, time and star, and a time reminder when "Remind me at a todo's time" is on (D-059). Nothing is made while another open occurrence exists, after the last date, or when the series is deleted. The done one stays in history and the check-in.
+- **Missed dates are skipped, not made up:** the next date is the first after the completed one that is not before today (`domain/series.rs::next`).
+- **Undo of a completion** (or unticking it) removes the next occurrence it made, for good and not into Recently deleted, as long as it was not edited since; an edited one stays.
+- **Editing:** when the title, notes or time of an occurrence change, the editor asks "This one" or "This and the next ones" (the latter is the focused default and also updates the series). A changed rule always applies to the series and counts from today. "Does not repeat" ends the series and keeps the todo.
+- **Delete and skip:** deleting the open occurrence deletes the repeat (the row menu says "Delete the repeat", with Undo; restoring it restores the series). "Skip this one" in the row menu drops only this date and makes the next (Undo puts it back and removes the next). This replaces the plan's "deleting offers the same two": skip already is "this one", and a second question on delete would be a dialog for a rare case.
+- **Badge:** "2/3" with a repeat mark for a series with an end, the mark alone for an open-ended one (`series_badges`, one query per Space, like `steps_counts`).
+- **Quick add** understands `every monday`, `every mon and thu`, `every day`, `every weekday` and `tiap senin`, `setiap senin dan kamis`, `tiap hari`, `tiap hari kerja`; the first date is the first matching day from today (or from a date in the line). The preview says "repeats every Monday".
+- **Its own domain module, not the reminder rules:** a reminder repeats a moment (D-059, `domain/reminders.rs`), a series counts dates with an end and an index; sharing the code would have bent both. Repeating reminders stay as they are; R-014 is done by this.
+- **Rejected:** creating all occurrences up front (a long list of copies, edits that must touch each, and no end for open rules); RFC 5545 RRULE text (a dependency or a parser for far more than the three rules asked for); asking "this one or all" on delete (see above).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
