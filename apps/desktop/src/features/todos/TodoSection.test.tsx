@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DataApi, Todo } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
 import { fakeReminders } from '@/features/reminders/testing';
+import { LIST_PAGE } from './pagedList';
 import { TodoSection } from './TodoSection';
 import type { TodoListView } from './todoListing';
 import type { Workspace } from './useWorkspace';
@@ -18,6 +19,8 @@ const item = (id: string, doneAt: number | null = null): Todo => ({
   dueTime: null,
   upNext: false,
   blocked: false,
+  starred: false,
+  seriesId: null,
   position: 1,
   createdAt: 0,
   updatedAt: 0,
@@ -27,6 +30,7 @@ function setup(
   view: TodoListView = 'open',
   todos = [item('a'), item('b'), item('c')],
   overdue = 0,
+  extra: Partial<Workspace> = {},
 ) {
   void i18n.changeLanguage('en');
   const move = vi.fn();
@@ -38,22 +42,69 @@ function setup(
     view,
     loading: false,
     error: null,
-    lastDeleted: null,
+    lastUndo: null,
+    sort: 'manual',
+    starredOnly: false,
+    stepCounts: new Map(),
+    repeatBadges: new Map(),
+    skip: vi.fn(),
+    stepsToTasks: vi.fn(() => Promise.resolve(true)),
+    spaces: [
+      {
+        id: 's',
+        name: 'Work',
+        color: 'sage',
+        position: 1,
+        archived: false,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+      {
+        id: 'h',
+        name: 'Home',
+        color: 'sky',
+        position: 2,
+        archived: false,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ],
     move,
     postpone,
     carryOver,
     setDone: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
-    undoDelete: vi.fn(),
+    undo: vi.fn(),
+    bulk: vi.fn(() => Promise.resolve(true)),
+    duplicate: vi.fn(() => Promise.resolve(null)),
+    setFlag: vi.fn(),
+    setSort: vi.fn(),
+    setStarredOnly: vi.fn(),
     quickAdd: vi.fn(),
     selectView: vi.fn(),
+    ...extra,
   } as unknown as Workspace;
   const api = {
     todosParse: vi.fn(() =>
       Promise.resolve({ title: '', dueDate: null, dueTime: null, remind: true }),
     ),
     remindersParse: vi.fn(() => Promise.resolve({ kind: 'not_a_reminder' })),
+    stepsList: vi.fn(() =>
+      Promise.resolve([
+        {
+          id: 'st',
+          todoId: 'a',
+          title: 'only step',
+          doneAt: null,
+          position: 1024,
+          createdAt: 0,
+          updatedAt: 0,
+        },
+      ]),
+    ),
+    stepsSetDone: vi.fn(() => Promise.resolve({})),
+    onChanged: vi.fn(() => Promise.resolve(() => {})),
   };
   render(
     <TodoSection
@@ -147,6 +198,8 @@ describe('TodoSection done todos', () => {
 describe('TodoSection postponing', () => {
   it('the row button and Alt+ArrowRight push a todo to tomorrow, Alt+Shift next Monday', async () => {
     const { postpone, workspace } = setup();
+    // The row's actions are made when the pointer first reaches it.
+    await userEvent.hover(screen.getByRole('button', { name: 'Edit a' }));
     await userEvent.click(screen.getByRole('button', { name: /Move “a” to tomorrow/ }));
     expect(postpone).toHaveBeenLastCalledWith(workspace.todos[0], 'tomorrow');
 
@@ -171,5 +224,148 @@ describe('TodoSection postponing', () => {
     document.body.innerHTML = '';
     setup('upcoming', [item('a')], 2);
     expect(screen.queryByRole('button', { name: 'Move to today' })).toBeNull();
+  });
+});
+
+describe('TodoSection managing todos', () => {
+  it('cannot be reordered while sorted or filtered', async () => {
+    const { move } = setup('open', undefined, 0, { sort: 'alphabetical' });
+    expect(screen.queryAllByRole('listitem').some((row) => row.draggable)).toBe(false);
+    screen.getByRole('button', { name: 'Edit a' }).focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('S stars, ⌘D duplicates and ⌫ deletes the focused todo', async () => {
+    const { workspace } = setup();
+    screen.getByRole('button', { name: 'Edit a' }).focus();
+    await userEvent.keyboard('s');
+    expect(workspace.setFlag).toHaveBeenCalledWith(workspace.todos[0], 'starred', true);
+    await userEvent.keyboard('{Meta>}d{/Meta}');
+    expect(workspace.duplicate).toHaveBeenCalledWith(workspace.todos[0]);
+    await userEvent.keyboard('{Backspace}');
+    expect(workspace.remove).toHaveBeenCalledWith(workspace.todos[0]);
+  });
+
+  it('M opens the row menu on its Spaces, and picking one moves the todo', async () => {
+    const { workspace } = setup();
+    screen.getByRole('button', { name: 'Edit b' }).focus();
+    await userEvent.keyboard('m');
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Home' }));
+    expect(workspace.bulk).toHaveBeenCalledWith([workspace.todos[1]], {
+      kind: 'move',
+      spaceId: 'h',
+    });
+  });
+
+  it('the row menu stars, duplicates and deletes', async () => {
+    const { workspace } = setup();
+    await userEvent.hover(screen.getByRole('button', { name: 'Edit c' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More for “c”' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    expect(workspace.duplicate).toHaveBeenCalledWith(workspace.todos[2]);
+    await userEvent.click(screen.getByRole('button', { name: 'More for “c”' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(workspace.remove).toHaveBeenCalledWith(workspace.todos[2]);
+  });
+
+  it('⌘-click and ⇧-click select, the bar acts on all of them at once, Esc clears', async () => {
+    const { workspace } = setup();
+    const user = userEvent.setup();
+    await user.keyboard('{Meta>}');
+    await user.click(screen.getByRole('button', { name: 'Edit a' }));
+    await user.keyboard('{/Meta}');
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('button', { name: 'Edit c' }));
+    await user.keyboard('{/Shift}');
+    expect(screen.getByText('3 selected')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Complete' }));
+    expect(workspace.bulk).toHaveBeenCalledWith(workspace.todos, { kind: 'done', done: true });
+    expect(screen.queryByText('3 selected')).toBeNull();
+
+    screen.getByRole('button', { name: 'Edit b' }).focus();
+    await user.keyboard('{Meta>}a{/Meta}');
+    expect(screen.getByText('3 selected')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText('3 selected')).toBeNull();
+  });
+
+  it('shows one undo for the last change, however many todos it touched', async () => {
+    const undo = vi.fn();
+    setup('open', undefined, 0, {
+      lastUndo: { kind: 'moved', count: 2, title: 'a', spaceId: 'h', revert: vi.fn() },
+      undo,
+    });
+    expect(screen.getByText('2 todos moved to Home')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TodoSection completed todos', () => {
+  it('⌘⇧H and the menu hide them, and the footer brings them back', async () => {
+    const setDoneHidden = vi.fn();
+    setup('open', [item('a')], 0, { doneHidden: true, completedCount: 2, setDoneHidden });
+    await userEvent.click(screen.getByRole('button', { name: '2 completed · Show' }));
+    expect(setDoneHidden).toHaveBeenLastCalledWith(false);
+
+    fireEvent.keyDown(window, { key: 'H', metaKey: true, shiftKey: true });
+    expect(setDoneHidden).toHaveBeenLastCalledWith(false);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    const show = screen.getByRole('menuitemcheckbox', { name: /Show completed/ });
+    expect(show).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('says all is done when only hidden completed todos are left', () => {
+    setup('today', [], 0, { doneHidden: true, completedCount: 1, setDoneHidden: vi.fn() });
+    expect(screen.getByText('All done here. Completed todos are hidden.')).toBeInTheDocument();
+  });
+
+  it('offers nothing to hide in the Done view', async () => {
+    const setDoneHidden = vi.fn();
+    setup('done', [item('a', 1)], 0, { doneHidden: false, completedCount: 0, setDoneHidden });
+    fireEvent.keyDown(window, { key: 'h', metaKey: true, shiftKey: true });
+    expect(setDoneHidden).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    expect(screen.queryByRole('menuitemcheckbox', { name: /Show completed/ })).toBeNull();
+  });
+});
+
+describe('TodoSection steps', () => {
+  it('shows "2/3" on a row with steps', () => {
+    setup('open', [item('a'), item('b')], 0, {
+      stepCounts: new Map([['a', { todoId: 'a', done: 2, total: 3 }]]),
+    });
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(screen.getByText('2 of 3 steps done')).toBeInTheDocument();
+    expect(screen.queryAllByText(/\/\d/)).toHaveLength(1);
+  });
+
+  it('ticking the last step offers to complete the todo, in a toast', async () => {
+    const { workspace } = setup('open', [item('a')]);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit a' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'only step' }));
+    expect(
+      await screen.findByText('All steps of “a” are done. Complete it too?'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Complete' }));
+    expect(workspace.setDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), true);
+    expect(screen.queryByText(/Complete it too/)).toBeNull();
+  });
+});
+
+describe('TodoSection with a long list', () => {
+  it('mounts a page of rows and the rest from the end of the list', async () => {
+    setup(
+      'open',
+      Array.from({ length: LIST_PAGE + 5 }, (_, n) => item(`Task ${n}`)),
+    );
+    expect(screen.getAllByRole('button', { name: /^Edit Task/ })).toHaveLength(LIST_PAGE);
+    await userEvent.click(screen.getByRole('button', { name: 'Show 5 more todos' }));
+    expect(screen.getAllByRole('button', { name: /^Edit Task/ })).toHaveLength(LIST_PAGE + 5);
+    expect(screen.queryByRole('button', { name: /more todos/ })).toBeNull();
   });
 });

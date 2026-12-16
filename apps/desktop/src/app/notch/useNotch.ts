@@ -36,8 +36,10 @@ export interface NotchController {
   onPointerLeave: () => void;
   expand: () => void;
   collapse: () => void;
-  /** Shows the strip without a hover (a notice), when the panel is closed. */
-  peek: () => void;
+  /** Grows the island out of the notch (D-073), unless the panel is open. */
+  showIsland: () => void;
+  /** Takes the island back into the notch, if it is showing. */
+  hideIsland: () => void;
 }
 
 /**
@@ -177,9 +179,15 @@ export function useNotch(api: NotchApi): NotchController {
     if (visualRef.current !== 'collapsed') void transitionTo('collapsed');
   }, [transitionTo]);
 
-  const peek = useCallback(() => {
+  const showIsland = useCallback(() => {
     clearLeaveTimer();
-    if (visualRef.current === 'collapsed') void transitionTo('peek');
+    if (visualRef.current !== 'expanded' && visualRef.current !== 'island') {
+      void transitionTo('island');
+    }
+  }, [transitionTo]);
+
+  const hideIsland = useCallback(() => {
+    if (visualRef.current === 'island') void transitionTo('collapsed');
   }, [transitionTo]);
 
   // The global shortcut toggles the panel.
@@ -205,6 +213,24 @@ export function useNotch(api: NotchApi): NotchController {
     };
   }, [api, collapse, expand]);
 
+  // A click on the Dock icon opens the panel and never closes it.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let active = true;
+    void api
+      .onOpen(() => {
+        if (visualRef.current !== 'expanded') expand();
+      })
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [api, expand]);
+
   // After the shortcut opened the panel, report the first painted frame to measure the latency.
   useEffect(() => {
     if (visual !== 'expanded' || !openedByShortcut.current) return;
@@ -220,7 +246,7 @@ export function useNotch(api: NotchApi): NotchController {
   // Esc and losing focus (click elsewhere) close the expanded panel.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') collapse();
+      if (event.key === 'Escape' && !event.defaultPrevented) collapse();
     };
     const onBlur = () => {
       if (visualRef.current === 'expanded') collapse();
@@ -244,6 +270,7 @@ export function useNotch(api: NotchApi): NotchController {
     onPointerLeave,
     expand,
     collapse,
-    peek,
+    showIsland,
+    hideIsland,
   };
 }

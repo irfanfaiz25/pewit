@@ -1,14 +1,24 @@
-import { StrictMode } from 'react';
+import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app/App';
-import { EditorWindow } from '@/app/editor/EditorWindow';
-import { ReaderWindow } from '@/app/reader/ReaderWindow';
 import { NotchPanel } from '@/app/notch/NotchPanel';
 import { StickyPanel } from '@/app/sticky/StickyPanel';
 import '@/lib/i18n';
 import { useAppearanceSync } from '@/features/settings/useAppearance';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import '@/styles/index.css';
+
+// The doc editor, the reading view and a popped note are chunks of their own (D-070): the panels, which start
+// with the Mac, never load CodeMirror or the Markdown renderer for them.
+const EditorWindow = lazy(() =>
+  import('@/app/editor/EditorWindow').then((module) => ({ default: module.EditorWindow })),
+);
+const NoteWindow = lazy(() =>
+  import('@/app/note/NoteWindow').then((module) => ({ default: module.NoteWindow })),
+);
+const ReaderWindow = lazy(() =>
+  import('@/app/reader/ReaderWindow').then((module) => ({ default: module.ReaderWindow })),
+);
 
 const container = document.getElementById('root');
 if (!container) {
@@ -19,6 +29,7 @@ if (!container) {
 const params = new URLSearchParams(window.location.search);
 const windowName = params.get('w') ?? 'main';
 const docId = params.get('doc');
+const noteId = params.get('note');
 document.documentElement.dataset.window = windowName;
 
 function Root() {
@@ -26,8 +37,27 @@ function Root() {
   useAppearanceSync(tauriAppearanceApi);
   if (windowName === 'notch') return <NotchPanel />;
   if (windowName === 'sticky') return <StickyPanel />;
-  if (windowName === 'editor' && docId) return <EditorWindow docId={docId} />;
-  if (windowName === 'reader' && docId) return <ReaderWindow docId={docId} />;
+  if (windowName === 'editor' && docId) {
+    return (
+      <Suspense fallback={null}>
+        <EditorWindow docId={docId} />
+      </Suspense>
+    );
+  }
+  if (windowName === 'note' && noteId) {
+    return (
+      <Suspense fallback={null}>
+        <NoteWindow noteId={noteId} onTop={params.get('top') === '1'} />
+      </Suspense>
+    );
+  }
+  if (windowName === 'reader' && docId) {
+    return (
+      <Suspense fallback={null}>
+        <ReaderWindow docId={docId} />
+      </Suspense>
+    );
+  }
   return <App />;
 }
 

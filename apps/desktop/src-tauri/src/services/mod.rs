@@ -16,11 +16,16 @@ mod killtest;
 mod notes;
 mod promote;
 mod reminders;
+#[cfg(test)]
+mod scale;
 mod search;
+mod series;
 mod settings;
 mod spaces;
+mod steps;
 mod todo_reminders;
 mod todos;
+mod trash;
 
 use std::sync::{Arc, Mutex, PoisonError};
 

@@ -18,6 +18,10 @@ function fakeApi() {
     spacesList: vi.fn(() => Promise.resolve([space('a'), space('b')])),
     todosList: vi.fn(() => Promise.resolve([])),
     todosCounts: vi.fn(() => Promise.resolve({ today: 0, upcoming: 0, open: 0, done: 0 })),
+    todosSortsGet: vi.fn(() => Promise.resolve({})),
+    todosDoneHiddenGet: vi.fn(() => Promise.resolve([])),
+    stepsCounts: vi.fn(() => Promise.resolve([])),
+    seriesBadges: vi.fn(() => Promise.resolve([])),
     notesList: vi.fn(() => Promise.resolve([])),
     remindersList: vi.fn(() => Promise.resolve([])),
     docsList: vi.fn(() => Promise.resolve([])),
@@ -52,6 +56,22 @@ describe('usePanelSession', () => {
     expect(result.current.tab).toBe('notes');
     expect(result.current.searching).toBe(false);
     await waitFor(() => expect(result.current.workspace.activeSpace?.id).toBe('b'));
+  });
+
+  it('Make tasks goes to the todos tab, leaves the search and hands the text over once', async () => {
+    const { result } = renderHook(() => usePanelSession(fakeApi()));
+    act(() => {
+      result.current.setTab('notes');
+      result.current.setSearching(true);
+    });
+    act(() => result.current.makeTasks('a\nb'));
+    expect(result.current.tab).toBe('todos');
+    expect(result.current.searching).toBe(false);
+    expect(result.current.incomingTasks).toBe('a\nb');
+    act(() => result.current.takeIncomingTasks());
+    expect(result.current.incomingTasks).toBeNull();
+    act(() => result.current.makeTasks('   '));
+    expect(result.current.incomingTasks).toBeNull();
   });
 
   it('opening a todo result goes back to the todos tab', async () => {

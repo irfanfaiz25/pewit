@@ -8,6 +8,7 @@ import { BackupsSection } from '@/features/settings/BackupsSection';
 import { CheckinSettingsSection } from '@/features/settings/CheckinSettingsSection';
 import { DocsFolderSection } from '@/features/settings/DocsFolderSection';
 import { GeneralSection } from '@/features/settings/GeneralSection';
+import { RecentlyDeletedSection } from '@/features/settings/RecentlyDeletedSection';
 import { SettingsTabs, type SettingsTab } from '@/features/settings/SettingsTabs';
 import { ShortcutsSection } from '@/features/settings/ShortcutsSection';
 import { useAppearanceSettings } from '@/features/settings/useAppearance';
@@ -16,6 +17,7 @@ import { useBackups } from '@/features/settings/useBackups';
 import { useCheckinTemplates } from '@/features/settings/useCheckinTemplates';
 import { useDocsFolder } from '@/features/settings/useDocsFolder';
 import { useSettings } from '@/features/settings/useSettings';
+import { useTrash } from '@/features/settings/useTrash';
 import { tauriAboutApi } from '@/lib/ipc/about';
 import { tauriUpdaterApi } from '@/lib/ipc/updater';
 import { UpdateSection } from '@/features/settings/UpdateSection';
@@ -26,6 +28,7 @@ import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriDocsFolderApi } from '@/lib/ipc/docsFolder';
 import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
+import { tauriTrashApi } from '@/lib/ipc/trash';
 
 /** The Settings window: its sections are tabs. */
 export function App() {
@@ -40,6 +43,7 @@ export function App() {
   const checkinTemplates = useCheckinTemplates(tauriDataApi);
   const backups = useBackups(tauriBackupsApi);
   const archive = useArchive(tauriArchiveApi);
+  const trash = useTrash(tauriTrashApi);
 
   const settingUp = onboarding.done === false && !leftSetup;
 
@@ -71,6 +75,7 @@ export function App() {
           {tab === 'data' && (
             <>
               <BackupsSection backups={backups} />
+              <RecentlyDeletedSection trash={trash} />
               <ArchiveSection archive={archive} />
             </>
           )}

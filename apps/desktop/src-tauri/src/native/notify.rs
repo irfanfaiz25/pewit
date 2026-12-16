@@ -12,8 +12,11 @@ use tauri_plugin_notification::NotificationExt;
 use crate::commands::changed;
 use crate::domain::checkin::Checkin;
 use crate::domain::error::Entity;
+use crate::domain::island::IslandKind;
 use crate::domain::model::FiredReminder;
 use crate::scheduler::Notifier;
+
+use super::island;
 
 /// Sent to every window when reminders fire (the payload is a list of `FiredReminder`).
 const REMINDERS_FIRED: &str = "reminders:fired";
@@ -27,6 +30,8 @@ const MAX_SEPARATE: usize = 3;
 struct Message {
     title: &'static str,
     body: String,
+    /// The reminder it is about (none for a summary), for Done and Snooze in the island.
+    reminder_id: Option<String>,
 }
 
 struct Words {
@@ -79,12 +84,14 @@ fn messages(language: &str, fired: &[FiredReminder]) -> Vec<Message> {
             } else {
                 item.reminder.title.clone()
             },
+            reminder_id: Some(item.reminder.id.clone()),
         })
         .collect();
     if fired.len() > MAX_SEPARATE {
         messages.push(Message {
             title: words.many_title,
             body: many_body(language, fired.len() - MAX_SEPARATE),
+            reminder_id: None,
         });
     }
     messages
@@ -113,7 +120,11 @@ fn checkin_message(language: &str, made: &[Checkin]) -> Message {
         many if indonesian => format!("{} check-in menunggu di Pewit", many.len()),
         many => format!("{} check-ins are waiting in Pewit", many.len()),
     };
-    Message { title, body }
+    Message {
+        title,
+        body,
+        reminder_id: None,
+    }
 }
 
 impl Notifier for SystemNotifier {
@@ -125,6 +136,16 @@ impl Notifier for SystemNotifier {
         );
         let _ = self.app.emit(CHECKINS_READY, made);
         let message = checkin_message(&super::locale::preferred_language(), made);
+        // Shown in the island when someone can see it (D-073), else as a notification.
+        if island::post(
+            &self.app,
+            IslandKind::Checkin,
+            message.title,
+            &message.body,
+            None,
+        ) {
+            return;
+        }
         let shown = self
             .app
             .notification()
@@ -147,6 +168,15 @@ impl Notifier for SystemNotifier {
         let _ = self.app.emit(REMINDERS_FIRED, fired);
         let language = super::locale::preferred_language();
         for message in messages(&language, fired) {
+            if island::post(
+                &self.app,
+                IslandKind::Reminder,
+                message.title,
+                &message.body,
+                message.reminder_id,
+            ) {
+                continue;
+            }
             let shown = self
                 .app
                 .notification()
@@ -193,7 +223,8 @@ mod tests {
             english,
             [Message {
                 title: "Reminder",
-                body: "call vendor".into()
+                body: "call vendor".into(),
+                reminder_id: Some("call vendor".into()),
             }]
         );
         let indonesian = messages("id-ID", &[fired("telepon vendor", false)]);

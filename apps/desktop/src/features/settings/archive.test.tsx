@@ -14,6 +14,8 @@ const summary = (patch: Partial<ImportSummary> = {}): ImportSummary => ({
   notes: kind(2),
   docs: kind(1, 0, 1),
   reminders: kind(),
+  steps: kind(4),
+  series: kind(1),
   exportedAt: 0,
   ...patch,
 });
@@ -25,6 +27,8 @@ const exportResult: ExportResult = {
   notes: 3,
   reminders: 1,
   docs: 4,
+  steps: 6,
+  series: 1,
   docsFailed: 0,
 };
 
@@ -143,6 +147,8 @@ describe('ArchiveSection', () => {
           summary({
             spaces: kind(0, 2),
             todos: kind(0, 5),
+            steps: kind(0, 3),
+            series: kind(),
             notes: kind(),
             docs: kind(),
             reminders: kind(),

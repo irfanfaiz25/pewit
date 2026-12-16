@@ -7,6 +7,7 @@
 #![allow(unsafe_code)] // `tauri_panel!` expands to AppKit calls.
 #![allow(clippy::unused_unit)] // expansion detail of `tauri_panel!`.
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -21,13 +22,17 @@ use tauri_nspanel::{
 
 use crate::app_state::AppState;
 use crate::domain::placement::{
-    self, Placement, PrimaryPanel, ScreenRect, clamp_size, default_placement, display_key,
-    fit_placement,
+    self, Placement, PrimaryPanel, ScreenRect, StickySize, clamp_size, default_placement,
+    display_key, fit_placement, normal_frame, screen_of, sized_frame, sticky_floats,
 };
+use crate::native::{activation, main_window};
 
 pub const LABEL: &str = "sticky";
 /// Event sent to the sticky UI right after the panel was shown, so it can report its latency.
 const SHOWN_EVENT: &str = "sticky://shown";
+/// Event sent to the sticky UI when Rust changed the panel's size (for example a Dock click
+/// unfolding a collapsed panel), with the new `StickySize`.
+const SIZE_EVENT: &str = "sticky://size";
 /// Wait this long after the last move or resize before writing to disk.
 const SAVE_DEBOUNCE: Duration = Duration::from_millis(400);
 
@@ -53,6 +58,7 @@ pub enum StickyError {
 #[serde(rename_all = "camelCase")]
 pub struct StickyState {
     pub pinned: bool,
+    pub size: StickySize,
     pub width: f64,
     pub height: f64,
     pub min_width: f64,
@@ -65,8 +71,20 @@ pub struct StickyState {
 #[derive(Default)]
 struct SaveGeneration(AtomicU64);
 
-fn level_for(pinned: bool) -> PanelLevel {
-    if pinned {
+/// Collapsed, normal or expanded, and the normal frame to go back to. Kept for the run only: a
+/// restart opens the panel at its normal size.
+#[derive(Default)]
+struct SizeState(Mutex<SizeInner>);
+
+#[derive(Default)]
+struct SizeInner {
+    size: StickySize,
+    /// The normal frame while collapsed or expanded (`None` while normal: the window is the frame).
+    normal: Option<Placement>,
+}
+
+fn level_for(floats: bool) -> PanelLevel {
+    if floats {
         PanelLevel::Floating
     } else {
         PanelLevel::Normal
@@ -74,7 +92,7 @@ fn level_for(pinned: bool) -> PanelLevel {
 }
 
 /// Work areas of all displays in logical points, the primary display first.
-fn screens(app: &AppHandle) -> Vec<(String, ScreenRect)> {
+pub(crate) fn screens(app: &AppHandle) -> Vec<(String, ScreenRect)> {
     let mut monitors = app.available_monitors().unwrap_or_default();
     if let Ok(Some(primary)) = app.primary_monitor() {
         let primary_position = *primary.position();
@@ -150,8 +168,24 @@ fn persist_frame(app: &AppHandle) {
     let Some(window) = app.get_webview_window(LABEL) else {
         return;
     };
-    let Some((frame, key)) = current_frame(&window) else {
+    let Some((current, key)) = current_frame(&window) else {
         return;
+    };
+    // While collapsed or expanded, remember the spot with the normal size, so a restart (or
+    // restoring the size) does not bring back a folded or screen-high window.
+    let frame = {
+        let sizes = app.state::<SizeState>();
+        let Ok(mut inner) = sizes.0.lock() else {
+            return;
+        };
+        match inner.normal {
+            Some(normal) if inner.size != StickySize::Normal => {
+                let frame = normal_frame(inner.size, normal, current);
+                inner.normal = Some(frame);
+                frame
+            }
+            _ => current,
+        }
     };
     let state = app.state::<AppState>();
     state.prefs().sticky.placements.insert(key, frame);
@@ -177,6 +211,7 @@ fn schedule_save(app: &AppHandle) {
 /// Creates the sticky panel (hidden). Call from the Tauri `setup` hook (main thread).
 pub fn create(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(SaveGeneration::default());
+    app.manage(SizeState::default());
     let state = app.state::<AppState>();
     let frame = initial_placement(app, &state);
     let pinned = state.prefs().sticky.pinned;
@@ -186,7 +221,7 @@ pub fn create(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         .title("Pewit")
         .position(Position::Logical(LogicalPosition::new(frame.x, frame.y)))
         .size(Size::Logical(LogicalSize::new(frame.width, frame.height)))
-        .level(level_for(pinned))
+        .level(level_for(sticky_floats(pinned, false)))
         // The native shadow follows the shape of what the UI draws.
         .has_shadow(true)
         .transparent(true)
@@ -225,6 +260,84 @@ pub fn create(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         panel.show();
     }
     Ok(())
+}
+
+/// Pewit became active or stopped being active (see `activation.rs`). Unpinned, the panel floats
+/// only while Pewit is active; on activation a showing panel is also brought to the front and made
+/// key, so Pewit keeps a key window and does not hand the focus straight back (item 13). Runs on
+/// the main thread.
+pub fn app_activation_changed(app: &AppHandle, active: bool) {
+    let pinned = app.state::<AppState>().prefs().sticky.pinned;
+    let Ok(panel) = app.get_webview_panel(LABEL) else {
+        return;
+    };
+    panel.set_level(level_for(sticky_floats(pinned, active)).value());
+    if active && panel.is_visible() {
+        // The Settings window, when it is open, keeps the focus it was given.
+        let settings_open = app
+            .get_webview_window(main_window::LABEL)
+            .is_some_and(|window| window.is_visible().unwrap_or(false));
+        if settings_open {
+            panel.order_front_regardless();
+        } else {
+            panel.make_key_and_order_front();
+        }
+    }
+}
+
+/// Puts the panel in a size: collapsed to its title row, expanded to the screen's height, or back
+/// to the normal frame. Returns the size now in effect.
+fn apply_size(app: &AppHandle, size: StickySize) -> Result<StickySize, StickyError> {
+    let window = app
+        .get_webview_window(LABEL)
+        .ok_or(StickyError::PanelMissing)?;
+    let (current, _) = current_frame(&window).ok_or(StickyError::PanelMissing)?;
+    let sizes = app.state::<SizeState>();
+    let mut inner = sizes.0.lock().map_err(|_| StickyError::PanelMissing)?;
+    if inner.size == size {
+        return Ok(size);
+    }
+    let normal = match inner.normal {
+        Some(normal) if inner.size != StickySize::Normal => {
+            normal_frame(inner.size, normal, current)
+        }
+        _ => current,
+    };
+    let rects: Vec<ScreenRect> = screens(app).into_iter().map(|(_, rect)| rect).collect();
+    let target = match (size, screen_of(current, &rects)) {
+        (StickySize::Normal, _) | (_, None) => fit_placement(normal, &rects),
+        (size, Some(screen)) => sized_frame(size, normal, screen),
+    };
+    window
+        .set_position(LogicalPosition::new(target.x, target.y))
+        .map_err(|_| StickyError::PanelMissing)?;
+    window
+        .set_size(LogicalSize::new(target.width, target.height))
+        .map_err(|_| StickyError::PanelMissing)?;
+    inner.size = size;
+    inner.normal = (size != StickySize::Normal).then_some(normal);
+    drop(inner);
+    let _ = app.emit_to(LABEL, SIZE_EVENT, size);
+    Ok(size)
+}
+
+fn current_size(app: &AppHandle) -> StickySize {
+    app.state::<SizeState>()
+        .0
+        .lock()
+        .map(|inner| inner.size)
+        .unwrap_or_default()
+}
+
+/// A click on the Dock icon: a hidden, closed or collapsed panel comes back at its normal size,
+/// in front and focused (item 14).
+pub fn reopen(app: &AppHandle) {
+    if current_size(app) == StickySize::Collapsed
+        && let Err(error) = apply_size(app, StickySize::Normal)
+    {
+        eprintln!("could not unfold the sticky panel: {error:?}");
+    }
+    show(app);
 }
 
 /// Which panel was used last, for the shortcut in "Both" mode (it is not kept between runs).
@@ -297,6 +410,7 @@ pub fn sticky_state(
     let (frame, _) = current_frame(&window).ok_or(StickyError::PanelMissing)?;
     Ok(StickyState {
         pinned: state.prefs().sticky.pinned,
+        size: current_size(&app),
         width: frame.width,
         height: frame.height,
         min_width: placement::MIN_WIDTH,
@@ -314,6 +428,15 @@ pub fn sticky_resize(app: AppHandle, width: f64, height: f64) -> Result<(f64, f6
         .get_webview_window(LABEL)
         .ok_or(StickyError::PanelMissing)?;
     let (width, height) = clamp_size(width, height);
+    // Resizing by hand ends a collapsed or expanded size: what the user drags to is the new normal.
+    if let Ok(mut inner) = app.state::<SizeState>().0.lock()
+        && inner.size != StickySize::Normal
+    {
+        inner.size = StickySize::Normal;
+        inner.normal = None;
+        drop(inner);
+        let _ = app.emit_to(LABEL, SIZE_EVENT, StickySize::Normal);
+    }
     window
         .set_size(LogicalSize::new(width, height))
         .map_err(|_| StickyError::PanelMissing)?;
@@ -353,7 +476,7 @@ pub fn sticky_set_pinned(
     let handle = app.clone();
     app.run_on_main_thread(move || {
         if let Ok(panel) = handle.get_webview_panel(LABEL) {
-            panel.set_level(level_for(pinned).value());
+            panel.set_level(level_for(sticky_floats(pinned, activation::is_active())).value());
         }
     })
     .map_err(|_| StickyError::PanelMissing)?;
@@ -370,4 +493,10 @@ pub fn sticky_hide(app: AppHandle) {
 #[tauri::command]
 pub fn sticky_show(app: AppHandle) {
     show(&app);
+}
+
+/// Collapses, expands or restores the panel (the title bar buttons, Cmd+Shift+M and Cmd+Shift+F).
+#[tauri::command]
+pub fn sticky_set_size(app: AppHandle, size: StickySize) -> Result<StickySize, StickyError> {
+    apply_size(&app, size)
 }

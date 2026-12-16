@@ -17,6 +17,8 @@ const todo: Todo = {
   dueTime: '09:00',
   upNext: false,
   blocked: false,
+  starred: false,
+  seriesId: null,
   position: 1,
   createdAt: 0,
   updatedAt: 0,
@@ -194,5 +196,63 @@ describe('TodoRow reminder', () => {
     await userEvent.selectOptions(screen.getByLabelText('Repeat'), 'weekly');
     await userEvent.click(screen.getByRole('button', { name: 'Thursday' })); // the chosen day off
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+});
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve()) }));
+
+describe('TodoRow links', () => {
+  const linked: Todo = {
+    ...todo,
+    title: 'Read https://pewit.app/docs today',
+    notes: 'and www.example.com',
+  };
+
+  function renderLinked(onToggle = vi.fn()) {
+    void i18n.changeLanguage('en');
+    render(
+      <ul>
+        <TodoRow
+          todo={linked}
+          now={now}
+          onToggle={() => {}}
+          onDelete={() => {}}
+          onSave={() => Promise.resolve(true)}
+          selection={{ selected: false, onToggle }}
+        />
+      </ul>,
+    );
+    return onToggle;
+  }
+
+  it('opens a link on Cmd+click, selects elsewhere, and edits on a plain click', async () => {
+    const { invoke } = await import('@tauri-apps/api/core');
+    const onToggle = renderLinked();
+    const link = screen.getByText('https://pewit.app/docs');
+    expect(link).toHaveAttribute('data-href', 'https://pewit.app/docs');
+
+    const user = userEvent.setup();
+    await user.keyboard('{Meta>}');
+    await user.click(link);
+    expect(invoke).toHaveBeenCalledWith('open_link', { link: 'https://pewit.app/docs' });
+    expect(onToggle).not.toHaveBeenCalled();
+    await user.click(screen.getByText('today', { exact: false }));
+    expect(onToggle).toHaveBeenCalledWith(false);
+    await user.keyboard('{/Meta}');
+
+    await user.click(link);
+    expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
+  });
+
+  it('lists the links of the title and notes in the menu, for the keyboard', async () => {
+    const { invoke } = await import('@tauri-apps/api/core');
+    renderLinked();
+    const user = userEvent.setup();
+    // Tab to the row: its actions are made when the focus reaches it.
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: /More for/ }));
+    await user.click(screen.getByRole('menuitem', { name: /Open link…/ }));
+    await user.click(screen.getByRole('menuitem', { name: 'example.com' }));
+    expect(invoke).toHaveBeenCalledWith('open_link', { link: 'https://www.example.com/' });
   });
 });

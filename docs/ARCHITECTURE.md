@@ -39,6 +39,10 @@ file system directly; it calls commands.
 - `src/features/<name>`: one folder per feature (todos, notes, spaces, search, capture, settings), each
   with its hooks (data and state) next to its components. `useWorkspace` reads the Spaces and the
   active Space's todos in one load; `useTodoActions` holds the actions on a todo.
+- **Lazy chunks (D-070):** `main.tsx` loads the doc editor and reading windows with `React.lazy`, and a
+  note loads `NoteBodyEditor` on first edit, so CodeMirror and `markdown-it` are not in the panels'
+  start-up bundle. `MarkdownEditor` (one editor for docs and notes, `page` or `compact`) exposes an
+  `EditorControl` ref (`run`, `selectedText`, `focus`) that `EditorToolbar` and the note use.
 - `src/components/ui`: design-system primitives only; `src/lib`: IPC clients, i18n, small hooks.
 
 Events flow back to the UI with Tauri events (`items:changed`, `reminder:fired`) so every
@@ -55,13 +59,22 @@ window stays in sync without polling.
   smoother than animating native window frames. Becomes key only when the user types.
 - **sticky** (`native/sticky.rs`, D-021): borderless non-activating panel; the UI draws the sheet, the
   drag area and a resize grip, Rust owns the frame (limits, keeping it on screen, saving it per
-  display). Shown automatically on a Mac without a notch (`PanelMode::Auto`), or by choice.
+  display). Shown automatically on a Mac without a notch (`PanelMode::Auto`), or by choice. It floats
+  while pinned, or while Pewit is the active app (`native/activation.rs` follows
+  `NSApplicationDidBecomeActive/DidResignActive`; D-063), and is an ordinary window otherwise. Three
+  sizes, normal, collapsed (title row) and expanded (screen height), kept for the run in `SizeState`
+  (pure frames in `domain/placement.rs`). A Dock click (`RunEvent::Reopen`) goes through
+  `native/panels.rs::reopen`: the sticky comes back unfolded, or the notch opens (`notch://open`).
 - **Global shortcut** (`native/shortcut.rs`): Control+Option+Space toggles the primary panel (the notch,
   else the sticky panel). `native/perf.rs` measures shortcut to first painted frame.
 - **State and files**: `app_state.rs` holds the preferences and the active panels; `domain/placement.rs`
   is the pure logic (fit to screens, panel mode); `store/prefs.rs` is the versioned JSON file in the
   app data folder (atomic write, a broken file is kept as `.bak`).
 - **editor**: normal window per open doc (max one per doc).
+- **note** (`native/note_window.rs`, D-071): a small window per popped-out note (at most three), overlay
+  title bar, its own always-on-top pin. Its frame and pin are kept in `notes.pop_frame` (pure rules in
+  `domain/pop.rs`), saved after a move or resize; the popped notes reopen in `setup`. The page saves
+  before it closes and then calls `notes_pop_in`.
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.
@@ -89,12 +102,46 @@ text lives in the file, and fills missing entries once at startup (`docs_reindex
 more than the text in the ranking.
 
 - IDs: UUIDv7 (time-sortable). Times: UTC milliseconds; display in local time zone.
-- Soft delete (`deleted_at`) enables undo; purged after 30 days.
+- Soft delete (`deleted_at`) enables undo; purged after 30 days, at start and with the hourly check of the backup
+  thread. Settings → Data → Recently deleted lists deleted todos, notes and docs (`store/trash.rs`,
+  `services/trash.rs`, commands `trash_*`) to restore them or remove one for good (D-065).
+- Changes to many todos go through one command, `todos_bulk` (complete, star, delete, restore, move, place), in one
+  transaction; it returns the todos as they were, which the UI turns into one undo. Sorting happens in the UI
+  (`features/todos/sort.ts`, locale-aware); the chosen sort per Space and view is kept in the `todo_sorts` setting.
+- Steps (D-068): `services/steps.rs` + `commands/steps.rs` (`steps_*`); each change is saved at once and announced as
+  a change of its todo. The row's "2/3" comes from `steps_counts` per Space, loaded with the todos. The editor's
+  checklist is `features/todos/StepsEditor.tsx` with `useSteps.ts`.
+- Island (D-073): `domain/island.rs` (the queue and the island-or-notification rule), `native/island.rs` (posting from
+  the notifier, the updater and `island_show`; routing to the notch page through `island://show`, or to
+  `native/island_panel.rs`, a native panel without a web view; timers, hover, click), and `native/screen_watch.rs`
+  (locked, asleep, hidden). In the notch page, `app/notch/useIsland.ts` and `IslandView.tsx`; the shape is the notch
+  panel's `island` state.
+- Long lists (D-074): `features/todos/pagedList.ts` mounts a list 50 rows at a time and `MoreRows.tsx` adds the next
+  page as its end scrolls near (an `IntersectionObserver` on the list) or on a click; keyboard moves past the end
+  mount the next page first. A row's hover actions (star, postpone, menu) are made on its first pointer or focus,
+  then kept. The data still comes in full from Rust; only the DOM is paged.
+- Repeat series (D-072): `domain/series.rs` (pure date logic: the dates of a rule, next after a date, index and
+  total); `services/series.rs` makes the next occurrence on completion (`advance`), removes it on undo (`retract`) and
+  keeps a series' deletion in step with its open todo (`follow_delete`), called from the todo services in the same
+  transaction; `commands/series.rs` (`series_get`, `series_badges`, `todos_set_repeat`, `todos_skip`, `todos_unskip`,
+  `todos_update_series`). The editor's Repeat row is `features/todos/repeat/` (`RepeatField`, `DatesCalendar`,
+  `repeatDraft.ts`).
+- Smart paste (D-067): `domain/paste.rs` splits a pasted list (markers, checkboxes, indents as steps); `todos_parse_paste`
+  reads each line with the quick-add parser for the preview; `todos_create_many` makes the tasks and steps in one
+  transaction. The panel session carries text from "Make tasks" (a note, a capture) to quick add.
+- Which views hide completed todos is the `todo_done_hidden` setting (`todos_done_hidden_get`/`_set`); the UI filters,
+  so toggling does not reload (D-066). Links in todo and note text are found by `lib/linkify.ts` (pure, no dependency)
+  and opened with `open_link`, which accepts only http and https.
 - Full-text search: FTS5 virtual table over todo titles, notes, doc titles and content.
 - Preferences also hold the theme, the language and the docs folder (`store/prefs.rs`); the docs folder is read from the
   database before the services exist (D-040). Moving it is `store/docmove.rs` (plan, verified copy) + `native/docs_folder.rs`.
 - Export/import (`domain/archive.rs`, `services/archive.rs`, `store/archive.rs`, D-039): a versioned JSON plus the `.md` docs;
-  import is a transaction that a preview undoes, so both share one code path.
+  import is a transaction that a preview undoes, so both share one code path. Version 2 (D-064) adds steps and repeat
+  series; version 1 files still import.
+- Beta.6 data (`0006_beta6.sql`, D-064): `todos.starred` and `todos.series_id`; `notes.color`, `notes.popped` and
+  `notes.pop_frame` (window state, not part of `Note`); `todo_steps` (removed with its todo only when the todo is purged,
+  `ON DELETE CASCADE`) in `store/steps.rs`; `todo_series` with its rule as checked JSON (`SeriesRule`) in
+  `store/series.rs`.
 - Backups (`store/backup.rs`, D-038): a snapshot per day (keep 7), the copy before a migration, and a staged restore applied at
   the next start before the database is opened.
 - WAL mode, `foreign_keys=ON`, migrations run at startup inside a transaction, with a backup

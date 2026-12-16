@@ -69,7 +69,7 @@ export function SettingsTabs({ active, onChange, children }: SettingsTabsProps) 
         role="tabpanel"
         id={panelId(active)}
         aria-labelledby={tabId(active)}
-        className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto pb-4"
+        className="-mx-1 flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-1 pb-4"
       >
         {children}
       </div>

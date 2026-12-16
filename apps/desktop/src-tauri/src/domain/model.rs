@@ -114,6 +114,12 @@ pub struct Todo {
     /// Waiting on something (the Blockers section of a check-in).
     #[serde(default)]
     pub blocked: bool,
+    /// Marked important (a star); the "Starred" filter and sort use it.
+    #[serde(default)]
+    pub starred: bool,
+    /// The repeat series this todo is one occurrence of, if any.
+    #[serde(default)]
+    pub series_id: Option<String>,
     #[ts(type = "number")]
     pub position: i64,
     #[ts(type = "number")]
@@ -214,6 +220,49 @@ pub struct ParsedTodo {
     /// A reminder would be made at the time (the setting "Remind me at a todo's time"), so the
     /// preview can show the bell on or off.
     pub remind: bool,
+    /// "every monday": the days of the week it repeats on (Monday is bit 0), D-072.
+    #[ts(optional = nullable)]
+    pub repeat_days: Option<u8>,
+}
+
+/// One line of a pasted list, as the preview shows it (smart paste, D-067).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PastedLine {
+    /// The line without its list marker, as it will be saved (and read again) when added.
+    pub text: String,
+    /// What quick add makes of it: the title and the due it found.
+    pub title: String,
+    pub due_date: Option<String>,
+    pub due_time: Option<String>,
+    /// Indented under the line above: a step of that task.
+    pub step: bool,
+    /// Ticked in the source (`[x]`), so offered but off by default.
+    pub done: bool,
+}
+
+/// What a paste would become: its lines, or none when it is not a list (one line or less).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PastePreview {
+    pub lines: Vec<PastedLine>,
+    /// Some lines were left out or cut (more than 100 lines, or a line over 1,000 characters).
+    pub truncated: bool,
+    /// Whether a task with a time would get a reminder ("Remind me at a todo's time").
+    pub remind: bool,
+}
+
+/// One task to make from a paste: a quick-add line (its date and time are read again) and the
+/// titles of its steps.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NewTaskLine {
+    pub text: String,
+    #[serde(default)]
+    pub steps: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -225,10 +274,291 @@ pub struct Note {
     pub title: String,
     pub body: String,
     pub pinned: bool,
+    /// The note's paper colour.
+    #[serde(default)]
+    pub color: NoteColor,
+    /// Shown in its own floating window.
+    #[serde(default)]
+    pub popped: bool,
     #[ts(type = "number")]
     pub created_at: i64,
     #[ts(type = "number")]
     pub updated_at: i64,
+}
+
+/// A note's paper colour: one of the eight note colours of DESIGN.md (the Space colours), or none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum NoteColor {
+    #[default]
+    None,
+    Sage,
+    Butter,
+    Lilac,
+    Peach,
+    Sky,
+    Rose,
+    Teal,
+    Stone,
+}
+
+impl NoteColor {
+    pub const ALL: [Self; 9] = [
+        Self::None,
+        Self::Sage,
+        Self::Butter,
+        Self::Lilac,
+        Self::Peach,
+        Self::Sky,
+        Self::Rose,
+        Self::Teal,
+        Self::Stone,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Sage => "sage",
+            Self::Butter => "butter",
+            Self::Lilac => "lilac",
+            Self::Peach => "peach",
+            Self::Sky => "sky",
+            Self::Rose => "rose",
+            Self::Teal => "teal",
+            Self::Stone => "stone",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|color| color.as_str() == value)
+    }
+}
+
+/// How far along a todo's checklist is, for the "2/3" on its row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct StepCount {
+    pub todo_id: String,
+    pub done: u32,
+    pub total: u32,
+}
+
+/// One step of a todo's checklist.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoStep {
+    pub id: String,
+    pub todo_id: String,
+    pub title: String,
+    /// When it was ticked; `null` while open.
+    #[ts(type = "number | null")]
+    pub done_at: Option<i64>,
+    #[ts(type = "number")]
+    pub position: i64,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+/// When a weekly or monthly series stops.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum SeriesEnd {
+    /// The last date an occurrence may fall on (`YYYY-MM-DD`).
+    On(String),
+    /// How many occurrences there are in all.
+    After(u32),
+}
+
+/// The dates of a repeat series. Chosen dates are a finite list; weekly and monthly rules run
+/// until their end, or for ever.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+#[ts(export)]
+pub enum SeriesRule {
+    /// Chosen dates, `YYYY-MM-DD`, in order.
+    Dates { dates: Vec<String> },
+    /// Days of the week as a bit mask, Monday is bit 0.
+    Weekly {
+        days: u8,
+        /// The first date the series may fall on (`YYYY-MM-DD`); "after n times" counts from it.
+        start: String,
+        #[serde(default)]
+        end: Option<SeriesEnd>,
+    },
+    /// Days of the month (1 to 31; a day a month does not have falls on its last day).
+    Monthly {
+        days: Vec<u8>,
+        /// The first date the series may fall on (`YYYY-MM-DD`); "after n times" counts from it.
+        start: String,
+        #[serde(default)]
+        end: Option<SeriesEnd>,
+    },
+}
+
+impl SeriesRule {
+    /// The kind, as stored in `todo_series.rule_kind`.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Dates { .. } => "dates",
+            Self::Weekly { .. } => "weekly",
+            Self::Monthly { .. } => "monthly",
+        }
+    }
+}
+
+/// One task on a set of dates: only its next open occurrence is a todo in the list (10H).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoSeries {
+    pub id: String,
+    pub space_id: String,
+    pub title: String,
+    pub notes: String,
+    /// `HH:MM` for every occurrence, or none.
+    pub due_time: Option<String>,
+    pub rule: SeriesRule,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+/// Where an occurrence stands in its series, for the list's badge: "2 of 3", or a repeat mark when
+/// the series has no end (`total` is `None`). `index` is `None` for a date moved off the rule.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SeriesBadge {
+    pub todo_id: String,
+    pub series_id: String,
+    pub index: Option<u32>,
+    pub total: Option<u32>,
+}
+
+/// A skipped occurrence and the one made in its place (none when the series is over); both are
+/// needed to undo the skip.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SkippedTodo {
+    pub skipped: Todo,
+    #[ts(optional = nullable)]
+    pub next: Option<Todo>,
+}
+
+/// The marks of a todo that are switched on and off; `None` leaves one as it is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TodoFlags {
+    pub up_next: Option<bool>,
+    pub blocked: Option<bool>,
+    pub starred: Option<bool>,
+}
+
+/// How a list of todos is ordered. The sorting itself is done by the UI (it needs the user's
+/// locale); Rust only remembers the choice per Space and view.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TodoSort {
+    /// The user's own order (drag and drop).
+    #[default]
+    Manual,
+    Starred,
+    Alphabetical,
+    Due,
+    Created,
+}
+
+/// Where one todo stood: what undoing a move puts back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoPlace {
+    pub id: String,
+    pub space_id: String,
+    #[ts(type = "number")]
+    pub position: i64,
+}
+
+/// One change to many todos at once (the selection bar, and its undo). A todo it does not apply
+/// to (gone meanwhile, or already in that state) is left alone, so a list that is a moment out of
+/// date never fails the whole change.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(tag = "action", rename_all = "camelCase")]
+#[ts(export)]
+pub enum TodoBulk {
+    SetDone {
+        ids: Vec<String>,
+        done: bool,
+    },
+    SetStarred {
+        ids: Vec<String>,
+        starred: bool,
+    },
+    Delete {
+        ids: Vec<String>,
+    },
+    Restore {
+        ids: Vec<String>,
+    },
+    /// To the end of another Space, in the order given; steps and reminders follow the todo.
+    Move {
+        ids: Vec<String>,
+        #[serde(rename = "spaceId")]
+        space_id: String,
+    },
+    /// Back to where they stood (the undo of a move).
+    Place {
+        places: Vec<TodoPlace>,
+    },
+}
+
+impl TodoBulk {
+    /// How many todos the change names.
+    pub fn len(&self) -> usize {
+        match self {
+            Self::SetDone { ids, .. }
+            | Self::SetStarred { ids, .. }
+            | Self::Delete { ids }
+            | Self::Restore { ids }
+            | Self::Move { ids, .. } => ids.len(),
+            Self::Place { places } => places.len(),
+        }
+    }
+}
+
+/// What a deleted item was, in Settings → Data → Recently deleted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TrashKind {
+    Todo,
+    Note,
+    Doc,
+}
+
+/// A deleted item that can still be brought back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TrashItem {
+    pub kind: TrashKind,
+    pub id: String,
+    pub space_id: String,
+    /// The title, or for an untitled note its first line; may be empty.
+    pub title: String,
+    #[ts(type = "number")]
+    pub deleted_at: i64,
+    /// When it goes for good unless restored.
+    #[ts(type = "number")]
+    pub purge_at: i64,
 }
 
 /// A markdown doc. The text lives in a `.md` file the user can open in any editor; the database
@@ -572,12 +902,16 @@ mod tests {
             due_time: None,
             up_next: false,
             blocked: false,
+            starred: true,
+            series_id: None,
             position: 1024,
             created_at: 1,
             updated_at: 2,
         };
         let json = serde_json::to_value(&todo).unwrap();
         assert_eq!(json["spaceId"], "s");
+        assert_eq!(json["starred"], true);
+        assert!(json["seriesId"].is_null());
         assert_eq!(json["dueDate"], "2026-12-17");
         assert!(json["doneAt"].is_null());
         assert_eq!(json["createdAt"], 1);
@@ -588,5 +922,30 @@ mod tests {
         assert!(serde_json::from_str::<NewSpace>(r#"{"name":"A","extra":1}"#).is_ok());
         assert!(serde_json::from_str::<NewSpace>(r#"{"name":5}"#).is_err());
         assert!(serde_json::from_str::<NewSpace>(r#"{"name":"A","color":"purple"}"#).is_err());
+    }
+
+    #[test]
+    fn records_written_before_beta6_still_read_with_the_new_fields_off() {
+        let todo: Todo = serde_json::from_str(
+            r#"{"id":"t","spaceId":"s","title":"x","notes":"","doneAt":null,"dueDate":null,"dueTime":null,"position":1,"createdAt":0,"updatedAt":0}"#,
+        )
+        .unwrap();
+        assert!(!todo.starred);
+        assert_eq!(todo.series_id, None);
+        let note: Note = serde_json::from_str(
+            r#"{"id":"n","spaceId":"s","title":"","body":"","pinned":false,"createdAt":0,"updatedAt":0}"#,
+        )
+        .unwrap();
+        assert_eq!(note.color, NoteColor::None);
+        assert!(!note.popped);
+    }
+
+    #[test]
+    fn note_colours_round_trip_through_their_stored_names() {
+        for color in NoteColor::ALL {
+            assert_eq!(NoteColor::parse(color.as_str()), Some(color));
+        }
+        assert_eq!(NoteColor::parse("purple"), None);
+        assert_eq!(serde_json::to_string(&NoteColor::Sky).unwrap(), r#""sky""#);
     }
 }

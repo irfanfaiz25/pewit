@@ -11,7 +11,18 @@ import type { NewSpace } from './generated/NewSpace';
 import type { NewTodo } from './generated/NewTodo';
 import type { Note } from './generated/Note';
 import type { NotePatch } from './generated/NotePatch';
+import type { NoteColor } from './generated/NoteColor';
 import type { ParsedTodo } from './generated/ParsedTodo';
+import type { NewTaskLine } from './generated/NewTaskLine';
+import type { PastePreview } from './generated/PastePreview';
+import type { PastedLine } from './generated/PastedLine';
+import type { StepCount } from './generated/StepCount';
+import type { SeriesBadge } from './generated/SeriesBadge';
+import type { SeriesEnd } from './generated/SeriesEnd';
+import type { SeriesRule } from './generated/SeriesRule';
+import type { SkippedTodo } from './generated/SkippedTodo';
+import type { TodoSeries } from './generated/TodoSeries';
+import type { TodoStep } from './generated/TodoStep';
 import type { SearchHit } from './generated/SearchHit';
 import type { Space } from './generated/Space';
 import type { SpacePatch } from './generated/SpacePatch';
@@ -34,7 +45,10 @@ import type { RepeatKind } from './generated/RepeatKind';
 import type { SnoozePreset } from './generated/SnoozePreset';
 import type { TargetKind } from './generated/TargetKind';
 import type { Todo } from './generated/Todo';
+import type { TodoBulk } from './generated/TodoBulk';
 import type { TodoCounts } from './generated/TodoCounts';
+import type { TodoPlace } from './generated/TodoPlace';
+import type { TodoSort } from './generated/TodoSort';
 import type { TodoPatch } from './generated/TodoPatch';
 import type { SpaceColor } from './generated/SpaceColor';
 import type { TodoView } from './generated/TodoView';
@@ -60,7 +74,18 @@ export type {
   NewTodo,
   Note,
   NotePatch,
+  NoteColor,
   ParsedTodo,
+  NewTaskLine,
+  PastePreview,
+  PastedLine,
+  StepCount,
+  SeriesBadge,
+  SeriesEnd,
+  SeriesRule,
+  SkippedTodo,
+  TodoSeries,
+  TodoStep,
   Postpone,
   Reminder,
   ReminderLine,
@@ -75,8 +100,11 @@ export type {
   SpaceColor,
   SpacePatch,
   Todo,
+  TodoBulk,
   TodoCounts,
   TodoPatch,
+  TodoPlace,
+  TodoSort,
   TodoView,
 };
 
@@ -109,23 +137,78 @@ export interface DataApi {
   todosPostpone(id: string, preset: Postpone): Promise<Todo>;
   /** Moves every overdue open todo (of one Space) to today; resolves to the ones that moved. */
   todosCarryOver(spaceId?: string): Promise<Todo[]>;
-  /** Marks a todo up next or blocked (for the check-in); a flag left out stays as it is. */
-  todosSetFlags(id: string, flags: { upNext?: boolean; blocked?: boolean }): Promise<Todo>;
+  /** Marks a todo up next or blocked (for the check-in), or stars it; a flag left out stays. */
+  todosSetFlags(
+    id: string,
+    flags: { upNext?: boolean; blocked?: boolean; starred?: boolean },
+  ): Promise<Todo>;
   todosSetDone(id: string, done: boolean): Promise<Todo>;
   todosDelete(id: string): Promise<Todo>;
   todosRestore(id: string): Promise<Todo>;
   todosMove(id: string, after?: string): Promise<Todo>;
+  /** A copy right under the todo (title, notes, due, star, open steps); resolves to the copy. */
+  todosDuplicate(id: string): Promise<Todo>;
+  /** One change to many todos in one go; resolves to the changed todos as they were before. */
+  todosBulk(action: TodoBulk): Promise<Todo[]>;
+  /** The sort remembered per Space and view (keys from `sortKey`). */
+  todosSortsGet(): Promise<Partial<Record<string, TodoSort>>>;
+  todosSortSet(key: string, sort: TodoSort): Promise<void>;
+  /** The list views that hide their completed todos. */
+  todosDoneHiddenGet(): Promise<string[]>;
+  todosDoneHiddenSet(view: string, hidden: boolean): Promise<void>;
+  /** What a pasted text would become: its list lines, or none when it is one line. */
+  todosParsePaste(text: string): Promise<PastePreview>;
+  /** Makes several tasks (with their steps) in one transaction; resolves to them in order. */
+  todosCreateMany(spaceId: string, tasks: NewTaskLine[], remind?: boolean): Promise<Todo[]>;
+
+  /** The steps of a todo, in order. */
+  stepsList(todoId: string): Promise<TodoStep[]>;
+  /** Ticked and total steps of each todo that has any, in a Space or everywhere. */
+  stepsCounts(spaceId?: string): Promise<StepCount[]>;
+
+  /** A repeat series (its rule, for the editor; D-072). */
+  seriesGet(id: string): Promise<TodoSeries>;
+  /** "2 of 3" (or a repeat mark) for the todos of live series. */
+  seriesBadges(spaceId?: string): Promise<SeriesBadge[]>;
+  /** Makes an open todo repeat, changes its rule, or stops it repeating (`null`). */
+  todosSetRepeat(id: string, rule: SeriesRule | null): Promise<Todo>;
+  /** Skips this occurrence; the next one takes its place. */
+  todosSkip(id: string): Promise<SkippedTodo>;
+  /** Undoes a skip. */
+  todosUnskip(skippedId: string, nextId: string | null): Promise<Todo>;
+  /** Saves an edit for this occurrence and the next ones of its series. */
+  todosUpdateSeries(id: string, patch: TodoPatch): Promise<Todo>;
+  stepsAdd(todoId: string, title: string): Promise<TodoStep>;
+  stepsRename(id: string, title: string): Promise<TodoStep>;
+  stepsSetDone(id: string, done: boolean): Promise<TodoStep>;
+  /** Puts the steps of a todo in this order (every step once). */
+  stepsReorder(todoId: string, order: string[]): Promise<TodoStep[]>;
+  /** Deletes a step for good; resolves to it, to put it back with `stepsRestore`. */
+  stepsDelete(id: string): Promise<TodoStep>;
+  stepsRestore(steps: TodoStep[]): Promise<TodoStep[]>;
+  /** Turns steps into todos right after their todo; resolves to the new todos. */
+  stepsToTasks(ids: string[]): Promise<Todo[]>;
 
   notesList(spaceId?: string): Promise<Note[]>;
   notesCreate(note: NewNote): Promise<Note>;
   notesUpdate(id: string, patch: NotePatch): Promise<Note>;
   notesSetPinned(id: string, pinned: boolean): Promise<Note>;
+  /** Gives a note a paper colour (`none` for plain). */
+  notesSetColor(id: string, color: NoteColor): Promise<Note>;
   notesDelete(id: string): Promise<Note>;
   notesRestore(id: string): Promise<Note>;
   /** Makes a doc of the note in the same Space and deletes the note. */
   notesPromote(id: string): Promise<PromotedNote>;
   /** Undoes `notesPromote`: the doc goes to the trash and the note comes back. */
   notesUnpromote(noteId: string, docId: string): Promise<Note>;
+  /** One note (a popped note's window reads its note with this). */
+  notesGet(id: string): Promise<Note>;
+  /** Pops a note out into a window of its own, or brings that window to the front (D-071). */
+  notesPopOut(id: string): Promise<Note>;
+  /** Puts a popped note back in the list and closes its window. */
+  notesPopIn(id: string): Promise<Note>;
+  /** A popped note's own pin: keep its window above other windows. */
+  noteWindowSetOnTop(id: string, onTop: boolean): Promise<void>;
 
   docsList(spaceId?: string): Promise<Doc[]>;
   /** Opens the editor window of a doc (or brings it to the front). */
@@ -189,20 +272,56 @@ export const tauriDataApi: DataApi = {
   todosPostpone: (id, preset) => invoke('todos_postpone', { id, preset }),
   todosCarryOver: (spaceId) => invoke('todos_carry_over', { spaceId: spaceId ?? null }),
   todosSetFlags: (id, flags) =>
-    invoke('todos_set_flags', { id, upNext: flags.upNext ?? null, blocked: flags.blocked ?? null }),
+    invoke('todos_set_flags', {
+      id,
+      upNext: flags.upNext ?? null,
+      blocked: flags.blocked ?? null,
+      starred: flags.starred ?? null,
+    }),
   todosSetDone: (id, done) => invoke('todos_set_done', { id, done }),
   todosDelete: (id) => invoke('todos_delete', { id }),
   todosRestore: (id) => invoke('todos_restore', { id }),
   todosMove: (id, after) => invoke('todos_move', { id, after: after ?? null }),
+  todosDuplicate: (id) => invoke('todos_duplicate', { id }),
+  todosBulk: (action) => invoke('todos_bulk', { action }),
+  todosSortsGet: () => invoke('todos_sorts_get'),
+  todosSortSet: (key, sort) => invoke('todos_sort_set', { key, sort }),
+  todosDoneHiddenGet: () => invoke('todos_done_hidden_get'),
+  todosDoneHiddenSet: (view, hidden) => invoke('todos_done_hidden_set', { view, hidden }),
+  todosParsePaste: (text) => invoke('todos_parse_paste', { text }),
+  todosCreateMany: (spaceId, tasks, remind) =>
+    invoke('todos_create_many', { spaceId, tasks, remind: remind ?? null }),
+
+  stepsList: (todoId) => invoke('steps_list', { todoId }),
+  stepsCounts: (spaceId) => invoke('steps_counts', { spaceId: spaceId ?? null }),
+
+  seriesGet: (id) => invoke('series_get', { id }),
+  seriesBadges: (spaceId) => invoke('series_badges', { spaceId: spaceId ?? null }),
+  todosSetRepeat: (id, rule) => invoke('todos_set_repeat', { id, rule }),
+  todosSkip: (id) => invoke('todos_skip', { id }),
+  todosUnskip: (skippedId, nextId) => invoke('todos_unskip', { skippedId, nextId }),
+  todosUpdateSeries: (id, patch) => invoke('todos_update_series', { id, patch }),
+  stepsAdd: (todoId, title) => invoke('steps_add', { todoId, title }),
+  stepsRename: (id, title) => invoke('steps_rename', { id, title }),
+  stepsSetDone: (id, done) => invoke('steps_set_done', { id, done }),
+  stepsReorder: (todoId, order) => invoke('steps_reorder', { todoId, order }),
+  stepsDelete: (id) => invoke('steps_delete', { id }),
+  stepsRestore: (steps) => invoke('steps_restore', { steps }),
+  stepsToTasks: (ids) => invoke('steps_to_tasks', { ids }),
 
   notesList: (spaceId) => invoke('notes_list', { spaceId: spaceId ?? null }),
   notesCreate: (note) => invoke('notes_create', { new: note }),
   notesUpdate: (id, patch) => invoke('notes_update', { id, patch }),
   notesSetPinned: (id, pinned) => invoke('notes_set_pinned', { id, pinned }),
+  notesSetColor: (id, color) => invoke('notes_set_color', { id, color }),
   notesDelete: (id) => invoke('notes_delete', { id }),
   notesRestore: (id) => invoke('notes_restore', { id }),
   notesPromote: (id) => invoke('notes_promote', { id }),
   notesUnpromote: (noteId, docId) => invoke('notes_unpromote', { noteId, docId }),
+  notesGet: (id) => invoke('notes_get', { id }),
+  notesPopOut: (id) => invoke('notes_pop_out', { id }),
+  notesPopIn: (id) => invoke('notes_pop_in', { id }),
+  noteWindowSetOnTop: (id, onTop) => invoke('note_window_set_on_top', { id, onTop }),
 
   docsList: (spaceId) => invoke('docs_list', { spaceId: spaceId ?? null }),
   docsOpen: (id) => invoke('editor_open', { id }),

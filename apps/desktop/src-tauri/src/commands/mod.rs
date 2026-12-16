@@ -8,7 +8,9 @@ mod docs;
 mod notes;
 mod reminders;
 mod search;
+mod series;
 mod spaces;
+mod steps;
 mod todos;
 
 use std::sync::Arc;
@@ -47,5 +49,7 @@ pub use docs::*;
 pub use notes::*;
 pub use reminders::*;
 pub use search::*;
+pub use series::*;
 pub use spaces::*;
+pub use steps::*;
 pub use todos::*;

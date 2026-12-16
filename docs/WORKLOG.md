@@ -14,6 +14,133 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10J, hardening: the budget, journeys and docs (D-074)
+
+- Done:
+  - Measured memory with 5,000 todos (`scripts/measure-memory.sh`, a temp data dir): each panel took about 1.2 GB.
+  - Fixed it: lists mount 50 rows at a time (`pagedList.ts`, `MoreRows.tsx`, "Show N more todos") and a row's actions are made on first pointer or focus. Auto with 5,000 todos is now 75 MB idle.
+  - Bulk limit 1,000 to 10,000, so Cmd+A on a long list works (amends D-065).
+  - Journey tests in `services/journeys.rs` (paste a list, repeat on 1, 4, 8, delete many then restore), a 5,000-todo scale test (`services/scale.rs`) and sort timing in `sort.test.ts`.
+  - Docs: PERFORMANCE (Beta.6), ARCHITECTURE, CHANGELOG, KNOWN_ISSUES (KI-044, KI-045), ROADMAP, TESTING (10J), the plan.
+- Decided: D-074.
+- Open: Both mode with 5,000 todos (124 to 143 MB idle, 162 to 165 with a window) and popped notes (+46 MB each) are above budget, brought back to the author.
+- Next: the beta.6 PR, then `chore(release): 1.0.0-beta.6` after merge.
+
+## 2026-12-16: Phase 10I, the notch as an island (D-073)
+
+- Done:
+  - Rust:
+    - `domain/island.rs`: the queue, times, one-line text, and the island-or-notification rule.
+    - `native/island.rs`: posting, routing to the notch page or the native island, timers and watchdog, hover and click, five commands.
+    - `native/island_panel.rs`: a native black island grown from the notch, replacing `toast.rs`.
+    - `native/screen_watch.rs`: locked, asleep, another session, hidden.
+    - Reminders, check-ins and the daily update check go through the island first.
+    - The notch layout gets an `island` frame and state.
+    - A setting stored in `settings`.
+  - UI:
+    - `useIsland` (show, hold, hover, wait while the panel is open) and `IslandView` (Done and 10 min).
+    - `useNotch` gets `showIsland` and `hideIsland`.
+    - Scans post to the island from both panels.
+    - A Settings switch, `motion.island`, a Reduce Motion crossfade, new icons, EN and ID strings.
+- Tests:
+  - Rust: queue, policy, layout, frames, and class registration.
+  - Vitest: the hook, the notch states, the settings switch and the sticky scan.
+  - `pnpm check`, Vitest and `cargo test` pass.
+- Not done here: the on-screen checks (60 fps, idle CPU, no-notch Mac, native island) in the TESTING checklist.
+- Changed docs: DECISIONS (D-073), IMPLEMENTATION_PLAN, TESTING (10I checklist), CHANGELOG, DESIGN, ARCHITECTURE, PRODUCT.
+- Next: 10J, hardening and release.
+
+## 2026-12-16: Phase 10H, repeat series (D-072)
+
+- Done: `domain/series.rs` (dates of a rule, month ends, ends, next after a date not before today, index and total), `start` on weekly and monthly rules, store and `services/series.rs` (advance on completion, retract on undo, delete and restore follow the series, set repeat, skip and unskip, update for the next ones, badges), completion, delete, restore and bulk wired to them, quick add repeat phrases (EN and ID), six commands with permissions. UI: `RepeatField` with `DatesCalendar` and a shared `WeekdayPicker`, the scope question in the editor, the "2/3" repeat chip, "Skip this one" and "Delete the repeat" in the row menu, undo kinds, the repeat in the quick add preview, EN and ID strings.
+- Tests: Rust for the domain (1-4-8, month ends, leap year, ends), services (advance, retract, skip, delete, scope, rule change) and the parser; Vitest for the draft helpers, the editor (weekly, scope question, stop repeating), the row chip and menu, the calendar keyboard, the hook (skip undo, scope) and the quick add preview. `pnpm check`, Vitest (768) and `cargo test` (540) pass.
+- Changed docs: DECISIONS (D-072), IMPLEMENTATION_PLAN, TESTING (10H checklist), CHANGELOG, DESIGN, ARCHITECTURE, PRODUCT, ROADMAP (R-014 done).
+- Next: 10I, the notch as an island.
+
+## 2026-12-16: Phase 10G part 3, popped-out notes (D-071)
+
+- Done: `domain/pop.rs` (limit, frame JSON, fit and cascade; `placement::fit_within`), store and services (`notes_get`, pop out/in with the limit, frames; delete puts a note back), `native/note_window.rs` (windows, debounced frame save, restore at start, pin), `capabilities/note.json`, `usePoppedNote` + `PoppedNoteView` + `NoteWindow` (lazy), Pop out / Put back and ⌘⇧P in the note list, EN and ID strings.
+- Tests: Rust for the limit, delete, frames and their parsing; Vitest for the hook (debounced save, follow changes, echo, failed save, pin), the window view, the list actions and the error; permission and security tests list the new window. `pnpm check`, Vitest (754) and `cargo test` (522) pass.
+- Not done here: the memory measurement of one to three windows (needs the built app; in the TESTING checklist).
+- Next: 10H, repeat series.
+
+## 2026-12-16: Phase 10G part 2, the note and doc editor (D-070)
+
+- Done: `formatting.ts` (toggle bold/italic, link, three list kinds; pure, with keys), `EditorToolbar`, `MarkdownEditor` gained a control ref, `onSubmit`, `takeFocus`, a placeholder and a `compact` look; the note body is the lazy `NoteBodyEditor`; docs show the toolbar; the editor and reader windows are lazy in `main.tsx` (panels' bundle 1,181 kB to 500 kB). Keyboard map and PRODUCT table list the keys.
+- Tests: Vitest for the formatting functions, the editor's keys and ref, the toolbar (names, keys, roving focus) and the note editor; note list tests use a stub editor. `pnpm check`, Vitest (742) pass.
+- Next: 10G part 3, pop-out notes.
+
+## 2026-12-16: Phase 10G part 1, note colours (D-069)
+
+- Done: `notes_set_color` (store, service, command, permission; no change to `updated_at`), `useNotes.setColor`, the note "⋯" menu (Colour with swatches, Turn into a doc, Delete), `noteColors.ts`, `DropdownMenu` swatches, EN and ID colour names.
+- Tests: Rust for the colour and the list order; Vitest for the menu and the tinted card, and the moved promote and delete. `pnpm check`, Vitest (724) and `cargo test` (516) pass.
+- Next: 10G part 2, the live-preview editor.
+
+## 2026-12-16: Phase 10F, steps inside a task (D-068)
+
+- Done: `services/steps.rs` and `commands/steps.rs` (list, counts, add, rename, tick, reorder, delete, restore, to tasks), store functions in `store/steps.rs`, `MAX_STEPS` (100), permissions for the panels. UI: `StepsEditor` in the todo editor (Enter, Alt+arrows, drag handle, Backspace on empty, Undo, make a task, make all tasks), `useSteps`, "2/3" on the row from `stepCounts`, "Complete it too?" toast, `stepsToTasks` with one undo, note checklists for "Make tasks" (`features/notes/checklist.ts`). Shortcuts list and PRODUCT updated; EN and ID strings.
+- Tests: Rust for every step action, limits, a deleted todo's steps, steps to tasks with order and due, restore, and the check-in counting the task only; Vitest for the editor (add, tick and offer, move, rename, delete and undo, to tasks), the row label, the toast, the workspace counts and undo, the checklist helper and the note flow. `pnpm check`, Vitest (723) and `cargo test` (515) pass.
+- Decided: D-068.
+- Not verified: on a real Mac (`TESTING.md` Phase 10F checklist).
+- Next: 10G, notes: colours, editor, pop-out.
+
+## 2026-12-16: Phase 10E, smart paste (D-067)
+
+- Done: `domain/paste.rs` (markers, checkboxes, indented steps, 100 lines and 1,000 characters), `todos_parse_paste` (each line read by the quick-add parser) and `todos_create_many` (tasks and steps in one transaction, reminders as quick add, all lines checked first); permissions for the panels. UI: `PastePreview` in quick add (editable rows, checkboxes, due chips re-read on edit, "N tasks" / "1 task with N steps", Enter adds, Esc pastes as text), `pastePlan.ts` (pure), `addMany` with one undo, "Make tasks" in the note editor (selection or whole note, saved first) and on a capture result through the panel session. Shortcuts list and PRODUCT updated; EN and ID strings.
+- Tests: Rust for the splitter (numbered, bullets, checkboxes, indents, Windows endings, false markers, limits, ID lines) and the service (preview, order, steps, reminders, all-or-nothing, limits); Vitest for the plan, the quick-add flow (Enter, mode, edit, Esc, one line, incoming), undo, Make tasks from a note and a capture, the session hand-over. `pnpm check`, Vitest (709) and `cargo test` (506) pass.
+- Decided: D-067.
+- Not verified: on a real Mac (`TESTING.md` Phase 10E checklist).
+- Next: 10F, steps inside a task.
+
+## 2026-12-16: Phase 10D, lists you can see (D-066)
+
+- Done: "Open" is shown as "All Tasks" (key unchanged). Show or hide completed per view: `todos_done_hidden_get`/`_set` (setting `todo_done_hidden`, unknown views dropped), Today and Upcoming now load the last day's completed todos too, "Show completed" in the sort menu with ⌘⇧H, a "N completed · Show" line, an "All done" empty state, dimmed completed rows. Links: `lib/linkify.ts` (http(s) and www., punctuation and brackets trimmed), `LinkedText` in todo titles and notes, ⌘-click opens through `open_link` (`lib/openLink.ts`) while ⌘-click elsewhere still selects, a Cmd-held hint (`lib/metaHint.ts`), "Open link" in the row menu and a link button on notes. Shortcuts list and PRODUCT keyboard map updated; EN and ID strings.
+- Tests: Rust for the per-view setting; Vitest for the linkifier, the workspace filter, the section toggle and footer, row and note links (⌘-click, plain click, menu). `pnpm check`, Vitest (693) and `cargo test` (490) pass.
+- Decided: D-066.
+- Not verified: on a real Mac (`TESTING.md` Phase 10D checklist).
+- Next: 10E, smart paste.
+
+## 2026-12-16: Esc layers and focus rings
+
+- Done: `lib/escapeLayers.ts` (`useEscapeLayer`): the open view (search, todo or note editor, a selection) gets Esc on `document` before the panel's `window` listener, wherever the focus is; the panels also ignore an Esc already handled. Field and editor rings are inset (`.field`, `.ring-inset`), scrolling lists keep 4 px on the sides, and the sticky content has 4 px on top, so rings are not cut off.
+- Verified: `pnpm check` and Vitest (677) pass, with tests for the layer order and for search losing the focus.
+- Next: 10D.
+
+## 2026-12-16: Phase 10C polish after the author's screenshots
+
+- Done: the sticky header measures its room and folds actions into "⋯" one by one (`app/sticky/headerFit.ts`, tested) instead of a fixed wide layout that pushed the close button out; `DropdownMenu` renders in a portal with a fixed position and opens upwards near the bottom (`menuPlacement`, tested), fixing the row menu cut off by the list's scroll; quick add (todos, notes, docs) follows the list, and the sticky's resize grip sits over the corner instead of taking a footer row; a row's hover actions are an overlay, so due pills line up.
+- Verified: `pnpm check` and Vitest (673) pass. Not verified on a real Mac yet.
+- Next: 10D.
+
+## 2026-12-16: Phase 10C, managing tasks (D-065)
+
+- Done: `todos_bulk` (complete, star, delete, restore, move, place; returns the before state for one undo), star in `todos_set_flags`, `todos_duplicate` (open steps, placed under the original), remembered sorts (`todos_sorts_get`/`todos_sort_set`), Recently deleted (`trash_list`, `trash_restore`, `trash_delete_now` for todos, notes and docs), purge also in the hourly backup check; permissions for the notch, sticky and Settings windows. UI: row menu (⋯) with keys S, M, ⌘D, ⌫, the star as importance and a sun for up next, sort menu with "Starred only", selection with a bar and one undo, Settings → Data → Recently deleted; `DropdownMenu` gained separators, hints, checkbox items and a second level. EN and ID strings.
+- Tests: Rust for bulk actions and undo, moves with reminders and series, archived Spaces, duplicate, sorts, trash list/restore/delete now, sort keys and bulk limits; Vitest for the sort module, the workspace undo, row keys and menu, selection, the submenu and Recently deleted. `pnpm check`, Vitest (666) and `cargo test` (489) pass.
+- Decided: D-065 (the star means important; one bulk command; sorts in the UI, remembered in Rust; sidebar drag dropped; purge in the backup thread).
+- Not verified: on a real Mac (`TESTING.md` Phase 10C checklist).
+- Next: 10D, completed tasks and "All" view.
+
+## 2026-12-16: Phase 10B, the beta.6 data foundation (D-064)
+
+- Done: migration `0006_beta6.sql` (star and series link on todos, colour, popped and window frame on notes, `todo_steps`, `todo_series`, sort indexes); `NoteColor`, `TodoStep`, `TodoSeries`, `SeriesRule` and `SeriesEnd` with `ts-rs` bindings; `store/steps.rs`, `store/series.rs`; `validation::step_title` and `series_rule`; export version 2 with steps and series (import order and orphan handling); purge removes old series; Settings import preview lists Steps and Repeating tasks.
+- Tests: an upgrade from a beta.5 database with data, the new checks, purge cascade, rule validation and JSON shape, version 1 compatibility, the export round trip with steps, series, star and colour, orphans on import. `pnpm check`, Vitest (644) and `cargo test` (473) pass.
+- Decided: D-064.
+- Next: 10C, managing tasks (move, star, duplicate, sort, select, Recently deleted).
+
+## 2026-12-16: Phase 10A, sticky window bugs and sizes (D-063)
+
+- Done: the unpinned sticky floats while Pewit is active (`native/activation.rs`) and is made key on activation; a Dock click brings back the sticky (unfolded) or opens the notch; collapse (Cmd+Shift+M) and expand (Cmd+Shift+F) with header buttons and a double-click, frames in `domain/placement.rs` (tested); new command `sticky_set_size` with its permission; EN and ID strings.
+- Decided: D-063.
+- Verified: `pnpm check`, Vitest (650) and `cargo test` pass. Not verified: the behaviour on a real Mac (installed Pewit was running, so the dev build was not started); `TESTING.md` Phase 10A checklist.
+- Next: 10B, the data foundation migration.
+
+## 2026-12-16: Beta feedback round 1 planned (D-062)
+
+- Done: the author's 16 feedback items discussed and confirmed; Phase 10 (10A to 10J) written into `IMPLEMENTATION_PLAN.md`, with smart paste, Recently deleted and steps-to-tasks added; branch `feat/beta-6-feedback` from `main`.
+- Decided: D-062 (scope, interpretations, one PR at the end, memory budget kept with a pop-out tier, editor direction).
+- Changed docs: IMPLEMENTATION_PLAN, DECISIONS, ROADMAP, WORKLOG.
+- Next: mockups for the new UI (selection bar, sort menu, paste preview, steps, note colours, pop-out, island, collapsed sticky), then 10A.
+
 ## 2026-12-16: Phase 9C, in-app updater (D-061)
 
 - Done: `native/updater.rs` (check, install, settings, optional daily check; the plugin is a library, not registered); Settings, About "Updates" (check, notes, install and restart, daily switch off by default, Stable/Beta); `release.yml` builds and names the signed update archive when the key secret exists; `update-feed.yml` verifies it and writes the feed on publish; `scripts/make-update-feed.sh` (tested) and `scripts/set-updater-key.sh`; PRIVACY, SECURITY, README, AGENTS and RELEASING updated.

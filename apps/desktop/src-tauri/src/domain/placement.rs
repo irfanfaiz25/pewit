@@ -79,27 +79,25 @@ pub fn default_placement(screen: ScreenRect) -> Placement {
 /// the first one (the primary display) when the window is on none of them, which happens when a
 /// display was unplugged. Then the window is moved just enough to be inside that screen.
 pub fn fit_placement(placement: Placement, screens: &[ScreenRect]) -> Placement {
-    let (mut width, mut height) = clamp_size(placement.width, placement.height);
-    let Some(screen) = screens
-        .iter()
-        .copied()
-        .max_by(|a, b| a.overlap(&placement).total_cmp(&b.overlap(&placement)))
-    else {
-        return Placement {
+    let (width, height) = clamp_size(placement.width, placement.height);
+    fit_within(
+        Placement {
             width,
             height,
             ..placement
-        };
-    };
-    // Prefer the primary display when nothing overlaps (max_by returns the last of equal values).
-    let screen = if screens.iter().all(|s| s.overlap(&placement) == 0.0) {
-        screens[0]
-    } else {
-        screen
-    };
+        },
+        screens,
+    )
+}
 
-    width = width.min(screen.width);
-    height = height.min(screen.height);
+/// Like `fit_placement` without the sticky panel's size limits (the caller has its own): the
+/// window is only made no larger than its screen and moved just enough to be inside it.
+pub fn fit_within(placement: Placement, screens: &[ScreenRect]) -> Placement {
+    let Some(screen) = screen_of(placement, screens) else {
+        return placement;
+    };
+    let width = placement.width.min(screen.width);
+    let height = placement.height.min(screen.height);
     Placement {
         x: placement
             .x
@@ -185,8 +183,123 @@ pub fn primary_panel(
     }
 }
 
+/// The panel a click on the Dock icon brings back: the sticky panel when there is one (it is the
+/// one that can be hidden, closed or collapsed), otherwise the notch panel.
+pub fn reopen_target(panels: EffectivePanels) -> Option<PrimaryPanel> {
+    if panels.sticky {
+        Some(PrimaryPanel::Sticky)
+    } else if panels.notch {
+        Some(PrimaryPanel::Notch)
+    } else {
+        None
+    }
+}
+
+/// Whether the sticky panel sits above ordinary windows. Pinned, it always does. Unpinned, it does
+/// while Pewit is the active app (so Cmd+Tab or the Dock brings it over a full-screen app) and
+/// falls back to an ordinary window as soon as another app is activated.
+pub fn sticky_floats(pinned: bool, app_active: bool) -> bool {
+    pinned || app_active
+}
+
+/// The screen a window is on: the one it overlaps most, or the primary display (the first) when
+/// it is on none of them.
+pub fn screen_of(placement: Placement, screens: &[ScreenRect]) -> Option<ScreenRect> {
+    if screens.iter().all(|s| s.overlap(&placement) == 0.0) {
+        return screens.first().copied();
+    }
+    screens
+        .iter()
+        .copied()
+        .max_by(|a, b| a.overlap(&placement).total_cmp(&b.overlap(&placement)))
+}
+
+/// Height of the collapsed sticky panel: its title row plus the transparent margin around the
+/// sheet (12 pt a side, see `DESIGN.md` §7).
+pub const COLLAPSED_HEIGHT: f64 = 72.0;
+
+/// The three sizes of the sticky panel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StickySize {
+    /// The size the user gave it with the grip.
+    #[default]
+    Normal,
+    /// Folded to its title row.
+    Collapsed,
+    /// As tall as the screen's visible area.
+    Expanded,
+}
+
+/// The frame for a size, from the normal frame and the screen the panel is on. Collapsing keeps
+/// the spot and the width; expanding keeps the width and fills the screen's height. Both are kept
+/// fully on that screen. These frames skip the resize limits on purpose (collapsed is shorter than
+/// the minimum, expanded may be taller than the maximum).
+pub fn sized_frame(size: StickySize, normal: Placement, screen: ScreenRect) -> Placement {
+    let (width, height, y) = match size {
+        StickySize::Normal => return normal,
+        StickySize::Collapsed => (normal.width.min(screen.width), COLLAPSED_HEIGHT, normal.y),
+        StickySize::Expanded => (normal.width.min(screen.width), screen.height, screen.y),
+    };
+    Placement {
+        x: normal
+            .x
+            .clamp(screen.x, (screen.right() - width).max(screen.x)),
+        y: y.clamp(screen.y, (screen.bottom() - height).max(screen.y)),
+        width,
+        height,
+    }
+}
+
+/// The normal frame to remember while the panel is collapsed or expanded and the user moves it:
+/// the new spot with the normal size. Expanded keeps the normal top (its own top is the screen's).
+pub fn normal_frame(size: StickySize, normal: Placement, current: Placement) -> Placement {
+    match size {
+        StickySize::Normal => current,
+        StickySize::Collapsed => Placement {
+            x: current.x,
+            y: current.y,
+            ..normal
+        },
+        StickySize::Expanded => Placement {
+            x: current.x,
+            ..normal
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_normal_frame_follows_moves_but_keeps_its_size() {
+        use super::*;
+        let normal = Placement {
+            x: 100.0,
+            y: 100.0,
+            width: 360.0,
+            height: 480.0,
+        };
+        let moved = Placement {
+            x: 300.0,
+            y: 40.0,
+            width: 360.0,
+            height: COLLAPSED_HEIGHT,
+        };
+        assert_eq!(normal_frame(StickySize::Normal, normal, moved), moved);
+        assert_eq!(
+            normal_frame(StickySize::Collapsed, normal, moved),
+            Placement {
+                x: 300.0,
+                y: 40.0,
+                ..normal
+            }
+        );
+        assert_eq!(
+            normal_frame(StickySize::Expanded, normal, moved),
+            Placement { x: 300.0, ..normal }
+        );
+    }
+
     #[test]
     fn a_restart_is_needed_only_when_the_panels_would_differ() {
         use super::*;
@@ -353,5 +466,92 @@ mod tests {
             sticky: false,
         };
         assert_eq!(primary_panel(none, Some(PrimaryPanel::Sticky)), None);
+    }
+
+    #[test]
+    fn the_sticky_floats_while_pinned_or_while_pewit_is_active() {
+        assert!(sticky_floats(true, false), "pinned: always on top");
+        assert!(sticky_floats(true, true));
+        assert!(
+            sticky_floats(false, true),
+            "unpinned, Pewit active: in front"
+        );
+        assert!(
+            !sticky_floats(false, false),
+            "unpinned, another app active: an ordinary window"
+        );
+    }
+
+    #[test]
+    fn a_dock_click_opens_the_sticky_when_there_is_one() {
+        let both = EffectivePanels {
+            notch: true,
+            sticky: true,
+        };
+        let notch = EffectivePanels {
+            notch: true,
+            sticky: false,
+        };
+        let none = EffectivePanels {
+            notch: false,
+            sticky: false,
+        };
+        assert_eq!(reopen_target(both), Some(PrimaryPanel::Sticky));
+        assert_eq!(reopen_target(notch), Some(PrimaryPanel::Notch));
+        assert_eq!(reopen_target(none), None);
+    }
+
+    #[test]
+    fn the_screen_of_a_window_is_the_one_it_overlaps_most() {
+        let screens = [SCREEN, EXTERNAL];
+        assert_eq!(
+            screen_of(at(100.0, 100.0, 360.0, 480.0), &screens),
+            Some(SCREEN)
+        );
+        assert_eq!(
+            screen_of(at(2000.0, 100.0, 360.0, 480.0), &screens),
+            Some(EXTERNAL)
+        );
+        assert_eq!(
+            screen_of(at(-5000.0, 0.0, 360.0, 480.0), &screens),
+            Some(SCREEN),
+            "off every screen: the primary one"
+        );
+        assert_eq!(screen_of(at(0.0, 0.0, 1.0, 1.0), &[]), None);
+    }
+
+    #[test]
+    fn collapsing_keeps_the_spot_and_only_shortens_the_window() {
+        let normal = at(1400.0, 60.0, 360.0, 480.0);
+        let collapsed = sized_frame(StickySize::Collapsed, normal, SCREEN);
+        assert_eq!(collapsed, at(1400.0, 60.0, 360.0, COLLAPSED_HEIGHT));
+        assert_eq!(sized_frame(StickySize::Normal, normal, SCREEN), normal);
+    }
+
+    #[test]
+    fn expanding_fills_the_screen_height_and_stays_on_screen() {
+        let normal = at(1400.0, 60.0, 360.0, 480.0);
+        assert_eq!(
+            sized_frame(StickySize::Expanded, normal, SCREEN),
+            at(1400.0, 0.0, 360.0, 1169.0)
+        );
+        // The expanded height may pass the resize limit (the screen is the limit).
+        let tall = ScreenRect {
+            height: 1400.0,
+            ..EXTERNAL
+        };
+        let on_tall = sized_frame(StickySize::Expanded, at(2000.0, 0.0, 360.0, 480.0), tall);
+        assert_eq!(on_tall.height, 1400.0);
+        assert_eq!(on_tall.y, tall.y);
+        // A window hanging past the right edge is pulled in.
+        let past = sized_frame(StickySize::Expanded, at(1700.0, 60.0, 360.0, 480.0), SCREEN);
+        assert_eq!(past.x, 1800.0 - 360.0);
+    }
+
+    #[test]
+    fn a_collapsed_window_is_moved_back_on_screen_too() {
+        let below = at(1400.0, 1160.0, 360.0, 480.0);
+        let collapsed = sized_frame(StickySize::Collapsed, below, SCREEN);
+        assert_eq!(collapsed.y, 1169.0 - COLLAPSED_HEIGHT);
     }
 }

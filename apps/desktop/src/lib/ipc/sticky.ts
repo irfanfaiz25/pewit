@@ -2,9 +2,13 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { reportVisible } from './perf';
 
+/** Mirrors `StickySize` in `src-tauri/src/domain/placement.rs`. */
+export type StickySize = 'normal' | 'collapsed' | 'expanded';
+
 /** Mirrors `StickyState` in `src-tauri/src/native/sticky.rs`. */
 export interface StickyInfo {
   pinned: boolean;
+  size: StickySize;
   width: number;
   height: number;
   minWidth: number;
@@ -20,6 +24,10 @@ export interface StickyApi {
   /** Keeps the panel on screen after a resize ends; resolves with the final size. */
   settle(): Promise<[number, number]>;
   setPinned(pinned: boolean): Promise<boolean>;
+  /** Collapses, expands or restores the panel; resolves with the size now in effect. */
+  setSize(size: StickySize): Promise<StickySize>;
+  /** Fired when the native side changed the size (a Dock click, a resize by hand). */
+  onSize(callback: (size: StickySize) => void): Promise<() => void>;
   hide(): Promise<void>;
   /** Brings the panel up (does nothing to a panel that is already in front). */
   show(): Promise<void>;
@@ -33,6 +41,8 @@ export const tauriStickyApi: StickyApi = {
   resize: (width, height) => invoke<[number, number]>('sticky_resize', { width, height }),
   settle: () => invoke<[number, number]>('sticky_settle'),
   setPinned: (pinned) => invoke<boolean>('sticky_set_pinned', { pinned }),
+  setSize: (size) => invoke<StickySize>('sticky_set_size', { size }),
+  onSize: (callback) => listen<StickySize>('sticky://size', (event) => callback(event.payload)),
   hide: async () => {
     await invoke('sticky_hide');
   },

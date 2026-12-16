@@ -283,8 +283,9 @@ fn on_capture_shortcut(app: &AppHandle) {
             let _ = app.emit_to("notch", CAPTURE_EVENT, ());
         }
         Some(PrimaryPanel::Sticky) => {
-            // The panel is not shown first: a scan that only copied text ends in a small notice
-            // (`toast.rs`), and the page shows the panel itself when there is something to read.
+            // The panel is not shown first: a scan that only copied text ends in the island
+            // (`island.rs`, D-073), and the page shows the panel itself when there is something
+            // to read.
             let _ = app.emit_to("sticky", CAPTURE_EVENT, ());
         }
         None => {}

@@ -8,9 +8,10 @@ import { PanelSizeContext, useMeasuredPanelSize } from '@/features/panel/panelSi
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { useReducedMotion } from '@/lib/motion';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
+import { tauriIslandApi } from '@/lib/ipc/island';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
-import { tauriToastApi } from '@/lib/ipc/toast';
+import { StickyCollapsed } from './StickyCollapsed';
 import { StickyHeader } from './StickyHeader';
 import { useSticky } from './useSticky';
 
@@ -27,7 +28,7 @@ export function StickyPanel() {
   const { workspace, tab, setTab, setSearching } = session;
   // How much room the panel has, so the header and the lists fold what does not fit.
   // After a scan: when the panel is in use its card shows the result. When the scan came from the
-  // shortcut (the panel is behind or hidden) and only copied text, a small notice says so and the
+  // shortcut (the panel is behind or hidden) and only copied text, the island says so and the
   // panel stays as it was; anything that needs a decision brings the panel up.
   const scan = async () => {
     const inUse = document.hasFocus();
@@ -36,7 +37,7 @@ export function StickyPanel() {
     const notice =
       result.status === 'done' && result.outcome ? copyNotice(result.outcome, t) : null;
     if (notice) {
-      void tauriToastApi.show(notice.title, notice.detail).catch(() => {});
+      void tauriIslandApi.show(notice.title, notice.detail).catch(() => {});
     } else {
       void tauriStickyApi.show().catch(() => {});
     }
@@ -64,43 +65,56 @@ export function StickyPanel() {
           style={{ background: 'var(--pill-butter-bg)' }}
         />
 
-        <PanelSizeContext.Provider value={size}>
-          <StickyHeader
-            size={size}
+        {info.size === 'collapsed' ? (
+          <StickyCollapsed
             tab={tab}
-            onTab={setTab}
             workspace={workspace}
-            pinned={info.pinned}
-            onSearch={() => setSearching(true)}
-            onScan={() => void scan()}
-            onTogglePin={sticky.togglePinned}
-            onSettings={() => void tauriSettingsWindowApi.open()}
+            onUnfold={sticky.toggleCollapsed}
             onHide={sticky.hide}
           />
-        </PanelSizeContext.Provider>
+        ) : (
+          <>
+            <PanelSizeContext.Provider value={size}>
+              <StickyHeader
+                size={size}
+                tab={tab}
+                onTab={setTab}
+                workspace={workspace}
+                pinned={info.pinned}
+                expanded={info.size === 'expanded'}
+                onSearch={() => setSearching(true)}
+                onScan={() => void scan()}
+                onTogglePin={sticky.togglePinned}
+                onCollapse={sticky.toggleCollapsed}
+                onToggleExpanded={sticky.toggleExpanded}
+                onSettings={() => void tauriSettingsWindowApi.open()}
+                onHide={sticky.hide}
+              />
+            </PanelSizeContext.Provider>
 
-        <PanelSizeContext.Provider value={size}>
-          <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-2">
-            <PanelContent session={session} capture={capture} />
-          </div>
-        </PanelSizeContext.Provider>
+            <PanelSizeContext.Provider value={size}>
+              <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pt-1 pb-4">
+                <PanelContent session={session} capture={capture} />
+              </div>
+            </PanelSizeContext.Provider>
 
-        <footer className="flex shrink-0 items-center justify-between px-4 pt-1 pb-2">
-          <span className="text-ink-3 font-mono text-[10px]">
-            {import.meta.env.DEV && sticky.shortcutMs !== null
-              ? t('notch.shortcutMs', { ms: sticky.shortcutMs })
-              : ''}
-          </span>
-          <button
-            type="button"
-            aria-label={t('sticky.resize')}
-            title={t('sticky.resize')}
-            className="text-ink-3 hover:text-ink-2 -mr-2 -mb-1 grid h-6 w-6 cursor-nwse-resize place-items-center rounded-md touch-none"
-            {...sticky.gripProps}
-          >
-            <Icon name="resize" size="sm" />
-          </button>
-        </footer>
+            {/* Laid over the bottom edge, so the content keeps the room (the grip sits in the corner). */}
+            {import.meta.env.DEV && sticky.shortcutMs !== null && (
+              <span className="text-ink-3 pointer-events-none absolute bottom-1.5 left-4 font-mono text-[10px]">
+                {t('notch.shortcutMs', { ms: sticky.shortcutMs })}
+              </span>
+            )}
+            <button
+              type="button"
+              aria-label={t('sticky.resize')}
+              title={t('sticky.resize')}
+              className="text-ink-3 hover:text-ink-2 absolute right-0.5 bottom-0.5 grid h-6 w-6 cursor-nwse-resize place-items-center rounded-md touch-none"
+              {...sticky.gripProps}
+            >
+              <Icon name="resize" size="sm" />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

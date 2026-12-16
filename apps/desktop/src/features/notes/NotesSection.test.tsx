@@ -6,6 +6,39 @@ import i18n from '@/lib/i18n';
 import { fakeReminders } from '@/features/reminders/testing';
 import { NotesSection } from './NotesSection';
 import { useNotes } from './useNotes';
+import type { NoteBodyEditorProps } from './NoteBodyEditor';
+
+// The real body editor (CodeMirror, tested in NoteBodyEditor.test.tsx) is swapped for a plain text
+// area with the same name, keys and control, so these tests stay about the note list.
+vi.mock('./NoteBodyEditor', async () => {
+  const { useImperativeHandle, useRef } = await import('react');
+  function Stub({ initialText, onChange, onSubmit, control }: NoteBodyEditorProps) {
+    const area = useRef<HTMLTextAreaElement>(null);
+    useImperativeHandle(control, () => ({
+      run: () => false,
+      selectedText: () => {
+        const node = area.current;
+        return node ? node.value.slice(node.selectionStart, node.selectionEnd) : '';
+      },
+      focus: () => area.current?.focus(),
+    }));
+    return (
+      <textarea
+        ref={area}
+        aria-label="Note"
+        defaultValue={initialText}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.metaKey) {
+            event.preventDefault();
+            onSubmit();
+          }
+        }}
+      />
+    );
+  }
+  return { default: Stub };
+});
 
 const note = (patch: Partial<Note>): Note => ({
   id: 'n1',
@@ -13,6 +46,8 @@ const note = (patch: Partial<Note>): Note => ({
   title: 'Groceries',
   body: 'milk\neggs',
   pinned: false,
+  color: 'none',
+  popped: false,
   createdAt: 0,
   updatedAt: 0,
   ...patch,
@@ -34,28 +69,32 @@ function makeApi(initial: Note[]) {
     notesCreate: vi.fn(() => Promise.resolve(note({ id: 'new' }))),
     notesUpdate: vi.fn(() => Promise.resolve(note({}))),
     notesSetPinned: vi.fn(() => Promise.resolve(note({}))),
+    notesSetColor: vi.fn(() => Promise.resolve(note({}))),
     notesDelete: vi.fn(() => Promise.resolve(note({}))),
     notesRestore: vi.fn(() => Promise.resolve(note({}))),
     notesPromote: vi.fn(() => Promise.resolve({ note: note({}), doc: doc })),
     notesUnpromote: vi.fn(() => Promise.resolve(note({}))),
+    notesPopOut: vi.fn(() => Promise.resolve(note({ popped: true }))),
+    notesPopIn: vi.fn(() => Promise.resolve(note({}))),
     docsOpen: vi.fn(() => Promise.resolve()),
     onChanged: vi.fn(() => Promise.resolve(() => {})),
   } as unknown as DataApi;
 }
 
-function Harness({ api }: { api: DataApi }) {
+function Harness({ api, onMakeTasks }: { api: DataApi; onMakeTasks?: (text: string) => void }) {
   const state = useNotes(api, 's1');
   return (
     <NotesSection
       state={state}
       reminders={fakeReminders()}
       now={{ date: '2026-12-16', time: '08:00' }}
+      onMakeTasks={onMakeTasks}
     />
   );
 }
 
-async function renderNotes(api: DataApi) {
-  render(<Harness api={api} />);
+async function renderNotes(api: DataApi, onMakeTasks?: (text: string) => void) {
+  render(<Harness api={api} onMakeTasks={onMakeTasks} />);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
   });
@@ -93,7 +132,7 @@ describe('NotesSection', () => {
     const user = userEvent.setup();
     await renderNotes(api);
     await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
-    const body = screen.getByRole('textbox', { name: 'Note' });
+    const body = await screen.findByRole('textbox', { name: 'Note' });
     await user.type(body, ' more');
     await user.keyboard('{Meta>}{Enter}{/Meta}');
     expect(api.notesUpdate).toHaveBeenCalledWith('n1', {
@@ -108,7 +147,7 @@ describe('NotesSection', () => {
     const user = userEvent.setup();
     await renderNotes(api);
     await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
-    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'x{Escape}');
+    await user.type(await screen.findByRole('textbox', { name: 'Note' }), 'x{Escape}');
     expect(api.notesUpdate).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Edit Groceries' })).toBeInTheDocument();
   });
@@ -125,7 +164,8 @@ describe('NotesSection', () => {
     const api = makeApi([note({})]);
     const user = userEvent.setup();
     await renderNotes(api);
-    await user.click(screen.getByRole('button', { name: 'Delete Groceries' }));
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(screen.queryByText('Groceries', { selector: 'span.block' })).toBeNull();
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(api.notesRestore).toHaveBeenCalledWith('n1');
@@ -148,7 +188,8 @@ describe('NotesSection', () => {
     it('promotes the note, takes it off the list at once and says where it went', async () => {
       const api = makeApi([note({})]);
       await renderNotes(api);
-      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await userEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Turn into a doc' }));
       expect(api.notesPromote).toHaveBeenCalledWith('n1');
       expect(screen.queryByText('milk')).toBeNull();
       expect(await screen.findByText('Moved “Groceries” to Docs')).toBeInTheDocument();
@@ -157,7 +198,8 @@ describe('NotesSection', () => {
     it('opens the new doc from the offer, and the offer goes', async () => {
       const api = makeApi([note({})]);
       await renderNotes(api);
-      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await userEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Turn into a doc' }));
       await userEvent.click(await screen.findByRole('button', { name: 'Open' }));
       expect(api.docsOpen).toHaveBeenCalledWith('d1');
       expect(screen.queryByText('Moved “Groceries” to Docs')).toBeNull();
@@ -166,7 +208,8 @@ describe('NotesSection', () => {
     it('undoes the move in one step with the ids of both', async () => {
       const api = makeApi([note({})]);
       await renderNotes(api);
-      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await userEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Turn into a doc' }));
       const offer = (await screen.findByText('Moved “Groceries” to Docs'))
         .parentElement as HTMLElement;
       await userEvent.click(within(offer).getByRole('button', { name: 'Undo' }));
@@ -178,9 +221,168 @@ describe('NotesSection', () => {
       const api = makeApi([note({})]);
       vi.mocked(api.notesPromote).mockRejectedValueOnce({ code: 'storage' });
       await renderNotes(api);
-      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await userEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Turn into a doc' }));
       await waitFor(() => expect(screen.getByText('milk')).toBeInTheDocument());
       expect(screen.queryByText(/Moved/)).toBeNull();
     });
+  });
+});
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve()) }));
+
+describe('NotesSection links', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('opens a link on Cmd+click or from its button, and edits on a plain click', async () => {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await renderNotes(makeApi([note({ title: 'Brief', body: 'see https://pewit.app/brief' })]));
+    const user = userEvent.setup();
+    const link = screen.getByText('https://pewit.app/brief');
+
+    await user.keyboard('{Meta>}');
+    await user.click(link);
+    await user.keyboard('{/Meta}');
+    expect(invoke).toHaveBeenLastCalledWith('open_link', { link: 'https://pewit.app/brief' });
+
+    vi.mocked(invoke).mockClear();
+    await user.click(screen.getByRole('button', { name: 'Open link: pewit.app/brief' }));
+    expect(invoke).toHaveBeenCalledWith('open_link', { link: 'https://pewit.app/brief' });
+
+    await user.click(link);
+    expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
+  });
+
+  it('lists several links in a menu', async () => {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await renderNotes(makeApi([note({ title: 'www.a.io', body: 'and https://b.io/x' })]));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Links in “www.a.io”' }));
+    await user.click(screen.getByRole('menuitem', { name: 'b.io/x' }));
+    expect(invoke).toHaveBeenCalledWith('open_link', { link: 'https://b.io/x' });
+  });
+});
+
+describe('NotesSection Make tasks from a checklist', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('takes only the checklist of a note when nothing is selected', async () => {
+    const api = makeApi([
+      note({ title: 'Trip', body: 'Pack light\n- [ ] passport\n- [x] tickets' }),
+    ]);
+    const onMakeTasks = vi.fn();
+    await renderNotes(api, onMakeTasks);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Edit Trip' }));
+    await user.click(screen.getByRole('button', { name: 'Make tasks' }));
+    await waitFor(() => expect(onMakeTasks).toHaveBeenCalledWith('- [ ] passport\n- [x] tickets'));
+  });
+});
+
+describe('NotesSection Make tasks', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('saves the note, then makes tasks from the selected lines or from the whole note', async () => {
+    const api = makeApi([note({ title: 'Plan', body: 'intro\n- one\n- two' })]);
+    const onMakeTasks = vi.fn();
+    await renderNotes(api, onMakeTasks);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Edit Plan' }));
+    const body = (await screen.findByRole('textbox', { name: 'Note' })) as HTMLTextAreaElement;
+    body.setSelectionRange(6, body.value.length);
+    await user.click(screen.getByRole('button', { name: 'Make tasks' }));
+    await waitFor(() => expect(onMakeTasks).toHaveBeenCalledWith('- one\n- two'));
+    // Nothing was changed, so nothing is saved.
+    expect(api.notesUpdate).not.toHaveBeenCalled();
+
+    // An edit is saved before the tasks are made, so nothing typed is lost.
+    await user.click(screen.getByRole('button', { name: 'Edit Plan' }));
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), ' B');
+    await user.click(screen.getByRole('button', { name: 'Make tasks' }));
+    await waitFor(() =>
+      expect(api.notesUpdate).toHaveBeenCalledWith('n1', {
+        title: 'Plan B',
+        body: 'intro\n- one\n- two',
+      }),
+    );
+    await waitFor(() => expect(onMakeTasks).toHaveBeenLastCalledWith('intro\n- one\n- two'));
+  });
+});
+
+describe('NotesSection colours', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('gives a note a colour from its menu, shown on the card at once', async () => {
+    const api = makeApi([note({})]);
+    await renderNotes(api);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: /Colour/ }));
+    expect(screen.getByRole('menuitemradio', { name: 'None' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await user.click(screen.getByRole('menuitemradio', { name: 'Sage' }));
+    expect(api.notesSetColor).toHaveBeenCalledWith('n1', 'sage');
+    const card = screen.getByRole('button', { name: 'Edit Groceries' }).closest('li');
+    expect(card).toHaveAttribute('data-color', 'sage');
+    expect(card?.getAttribute('style')).toContain('--pill-sage-bg');
+  });
+});
+
+describe('NotesSection pop out', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('pops a note out from its menu or with Cmd+Shift+P', async () => {
+    const api = makeApi([note({})]);
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: /Pop out/ }));
+    expect(api.notesPopOut).toHaveBeenCalledWith('n1');
+
+    screen.getByRole('button', { name: 'Edit Groceries' }).focus();
+    await user.keyboard('{Meta>}{Shift>}p{/Shift}{/Meta}');
+    expect(api.notesPopOut).toHaveBeenCalledTimes(2);
+  });
+
+  it('brings a popped note forward instead of editing it here, and puts it back', async () => {
+    const api = makeApi([note({ popped: true })]);
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'Show Groceries (in its own window)' }));
+    expect(api.notesPopOut).toHaveBeenCalledWith('n1');
+    expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Put back in the list' }));
+    expect(api.notesPopIn).toHaveBeenCalledWith('n1');
+  });
+
+  it('says so when three notes are already out', async () => {
+    const api = makeApi([note({})]);
+    vi.mocked(api.notesPopOut).mockRejectedValue({
+      code: 'invalid',
+      field: 'popped',
+      reason: 'too_many',
+    });
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: /Pop out/ }));
+    expect(
+      await screen.findByText('Up to 3 notes can be out at once. Put one back first.'),
+    ).toBeInTheDocument();
   });
 });

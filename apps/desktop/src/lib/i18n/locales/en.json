@@ -70,14 +70,19 @@
     "saveNote": "Save as note",
     "savedNote": "Saved as a note",
     "saveNoteFailed": "The note could not be saved.",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "makeTasks": "Make tasks"
   },
   "sticky": {
     "pin": "Keep on top of other windows",
     "unpin": "Let other windows cover it",
     "hide": "Hide (Esc)",
     "resize": "Resize: drag, or use the arrow keys",
-    "more": "More actions"
+    "more": "More actions",
+    "collapse": "Collapse to the title row (⌘⇧M)",
+    "unfold": "Unfold (⌘⇧M)",
+    "expand": "Expand to the screen height (⌘⇧F)",
+    "restore": "Restore the size (⌘⇧F)"
   },
   "todos": {
     "title": "Todos",
@@ -87,18 +92,17 @@
       "open": "Nothing here yet. Add your first todo below.",
       "today": "Nothing due today.",
       "upcoming": "Nothing coming up.",
-      "done": "Nothing completed yet."
+      "done": "Nothing completed yet.",
+      "starred": "No starred todos here.",
+      "allDone": "All done here. Completed todos are hidden."
     },
     "add": "Add a todo",
     "addPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
     "due": "Due {{when}}",
-    "delete": "Delete {{title}}",
-    "deleteTip": "Delete",
-    "deleted": "Deleted “{{title}}”",
     "undo": "Undo",
     "views": {
       "label": "Show",
-      "open": "Open",
+      "open": "All Tasks",
       "today": "Today",
       "upcoming": "Upcoming",
       "done": "Done"
@@ -133,11 +137,136 @@
       "done_other": "Moved {{count}} todos to today"
     },
     "flag": {
-      "upNextOn": "Mark “{{title}}” as up next",
       "upNextOff": "Remove “{{title}}” from up next",
-      "blockedOn": "Mark “{{title}}” as blocked",
       "blockedOff": "Mark “{{title}}” as not blocked"
-    }
+    },
+    "star": {
+      "on": "Star “{{title}}”",
+      "off": "Unstar “{{title}}”",
+      "tip": "Star (S)"
+    },
+    "menu": {
+      "label": "More for “{{title}}”",
+      "tip": "More",
+      "star": "Star",
+      "unstar": "Unstar",
+      "upNext": "Up next",
+      "blocked": "Blocked",
+      "tomorrow": "Move to tomorrow",
+      "move": "Move to…",
+      "duplicate": "Duplicate",
+      "delete": "Delete",
+      "openLink": "Open link",
+      "openLinks": "Open link…",
+      "skip": "Skip this one",
+      "deleteSeries": "Delete the repeat"
+    },
+    "sort": {
+      "label": "Sort and filter",
+      "manual": "My order",
+      "starred": "Starred first",
+      "alphabetical": "A to Z",
+      "due": "Due date",
+      "created": "Newest first",
+      "starredOnly": "Starred only",
+      "showDone": "Show completed"
+    },
+    "select": {
+      "bar": "Selected todos",
+      "count_one": "{{count}} selected",
+      "count_other": "{{count}} selected",
+      "selected": "Selected",
+      "done": "Complete",
+      "reopen": "Reopen",
+      "star": "Star",
+      "unstar": "Unstar",
+      "move": "Move to…",
+      "delete": "Delete",
+      "clear": "Clear the selection (Esc)"
+    },
+    "undoable": {
+      "deleted": "Deleted “{{title}}”",
+      "deletedMany_one": "{{count}} todo deleted",
+      "deletedMany_other": "{{count}} todos deleted",
+      "moved": "Moved “{{title}}” to {{space}}",
+      "movedMany_one": "{{count}} todo moved to {{space}}",
+      "movedMany_other": "{{count}} todos moved to {{space}}",
+      "done": "Completed “{{title}}”",
+      "doneMany_one": "{{count}} todo completed",
+      "doneMany_other": "{{count}} todos completed",
+      "reopened": "Reopened “{{title}}”",
+      "reopenedMany_one": "{{count}} todo reopened",
+      "reopenedMany_other": "{{count}} todos reopened",
+      "starred": "Starred “{{title}}”",
+      "starredMany_one": "{{count}} todo starred",
+      "starredMany_other": "{{count}} todos starred",
+      "unstarred": "Unstarred “{{title}}”",
+      "unstarredMany_one": "{{count}} todo unstarred",
+      "unstarredMany_other": "{{count}} todos unstarred",
+      "added": "Added “{{title}}”",
+      "addedMany_one": "{{count}} todo added",
+      "addedMany_other": "{{count}} todos added",
+      "deletedSeries": "Deleted “{{title}}” and its repeats",
+      "skipped": "Skipped “{{title}}”"
+    },
+    "hiddenDone_one": "{{count}} completed · Show",
+    "hiddenDone_other": "{{count}} completed · Show",
+    "paste": {
+      "label": "Tasks from the paste",
+      "title_one": "{{count}} line pasted",
+      "title_other": "{{count}} lines pasted",
+      "modeLabel": "Make",
+      "asTasks_one": "{{count}} task",
+      "asTasks_other": "{{count}} tasks",
+      "asOne_one": "1 task with {{count}} step",
+      "asOne_other": "1 task with {{count}} steps",
+      "lines": "Pasted lines",
+      "line": "Line {{n}}",
+      "include": "Add “{{line}}”",
+      "truncated": "Only the first 100 lines are kept, each up to 1,000 characters.",
+      "asText": "Paste as text",
+      "add_one": "Add {{count}} task",
+      "add_other": "Add {{count}} tasks",
+      "addOne_one": "Add with {{count}} step",
+      "addOne_other": "Add with {{count}} steps"
+    },
+    "repeat": {
+      "label": "Repeat",
+      "kinds": {
+        "none": "Does not repeat",
+        "weekly": "Every week",
+        "monthly": "Every month",
+        "dates": "On chosen dates"
+      },
+      "weekDays": "Repeat on",
+      "monthDays": "Days of the month",
+      "monthDaysPlaceholder": "1, 15",
+      "end": "Ends",
+      "ends": {
+        "never": "No end",
+        "on": "Until",
+        "after": "After"
+      },
+      "endOn": "Last date",
+      "endAfter": "Number of times",
+      "times_one": "time",
+      "times_other": "times",
+      "datesLabel": "Chosen dates",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "chosen_one": "{{count}} date chosen",
+      "chosen_other": "{{count}} dates chosen",
+      "badge": "{{index}} of {{total}} in a repeat",
+      "badgeOpen": "Repeats",
+      "scope": {
+        "question": "Change only this one, or this and the next ones?",
+        "one": "This one",
+        "series": "This and the next ones"
+      },
+      "preview": "repeats every {{days}}"
+    },
+    "more_one": "Show {{count}} more todo",
+    "more_other": "Show {{count}} more todos"
   },
   "spaces": {
     "title": "Spaces",
@@ -209,7 +338,10 @@
         "invalid": "That item cannot be moved there."
       },
       "repeat": {
-        "invalid": "Choose at least one day for a weekly repeat."
+        "invalid": "Check the repeat: choose at least one day, and a date still to come."
+      },
+      "popped": {
+        "too_many": "Up to 3 notes can be out at once. Put one back first."
       }
     },
     "conflict": {
@@ -243,7 +375,32 @@
     "promoteTip": "Turn into a doc",
     "promoted": "Moved “{{title}}” to Docs",
     "openDoc": "Open",
-    "addPlaceholderShort": "Add a note"
+    "addPlaceholderShort": "Add a note",
+    "links": {
+      "label": "Links in “{{title}}”",
+      "tip": "Open link"
+    },
+    "makeTasks": "Make tasks",
+    "makeTasksTip": "Make tasks from the selected lines, the note’s checklist, or the whole note",
+    "menu": {
+      "label": "More for {{title}}",
+      "tip": "More",
+      "color": "Colour",
+      "popOut": "Pop out",
+      "popIn": "Put back in the list"
+    },
+    "colors": {
+      "none": "None",
+      "sage": "Sage",
+      "butter": "Butter",
+      "lilac": "Lilac",
+      "peach": "Peach",
+      "sky": "Sky",
+      "rose": "Rose",
+      "teal": "Teal",
+      "stone": "Stone"
+    },
+    "showPopped": "Show {{title}} (in its own window)"
   },
   "search": {
     "open": "Search",
@@ -347,6 +504,8 @@
       "kinds": {
         "spaces": "Spaces",
         "todos": "Todos",
+        "steps": "Steps",
+        "series": "Repeating tasks",
         "notes": "Notes",
         "docs": "Docs",
         "reminders": "Reminders"
@@ -448,17 +607,25 @@
         "add": "Add the todo, or save its title",
         "save": "Save the edit",
         "cancel": "Give up the edit",
-        "move": "Move the todo up or down (Open list)"
+        "move": "Move the todo up or down (All Tasks)",
+        "hideDone": "Show or hide completed todos in this view",
+        "link": "Open a link in a todo",
+        "paste": "Pasted list: add the tasks, or paste it as one line",
+        "steps": "In a step: next step, move it, delete it when empty"
       },
       "notes": {
         "save": "Save the note",
-        "cancel": "Give up the edit"
+        "cancel": "Give up the edit",
+        "link": "Open a link in a note",
+        "format": "Bold, italic, link; numbered, bulleted and task list",
+        "popOut": "Pop the note out into its own window"
       },
       "docs": {
         "task": "Tick or untick the task on the line",
         "link": "Open a link from the editor",
         "title": "Save the title",
-        "titleCancel": "Give up the title"
+        "titleCancel": "Give up the title",
+        "format": "Bold, italic, link; numbered, bulleted and task list"
       },
       "menus": {
         "move": "Move through the items",
@@ -513,6 +680,31 @@
         "failed": "The update did not work. Your current version is untouched.",
         "storage": "Pewit could not save this setting."
       }
+    },
+    "trash": {
+      "label": "Recently deleted",
+      "hint": "Deleted todos, notes and docs stay here for 30 days, then go for good.",
+      "empty": "Nothing deleted in the last 30 days.",
+      "untitled": "Untitled",
+      "kind": {
+        "todo": "Todo",
+        "note": "Note",
+        "doc": "Doc"
+      },
+      "daysLeft_one": "gone in {{count}} day",
+      "daysLeft_other": "gone in {{count}} days",
+      "restore": "Restore",
+      "restoreLabel": "Restore “{{title}}”",
+      "delete": "Delete now",
+      "deleteLabel": "Delete “{{title}}” now",
+      "confirmTitle": "Delete “{{title}}” for good?",
+      "confirmBody": "It cannot be brought back, not even from Recently deleted.",
+      "confirm": "Delete for good",
+      "cancel": "Keep it"
+    },
+    "island": {
+      "label": "Show alerts in the notch",
+      "hint": "Reminders, check-ins and updates grow out of the notch. While the Mac is locked they go to Notification Center."
     }
   },
   "docs": {
@@ -551,7 +743,16 @@
     "missing": "This file was deleted or moved. Your text is still here; copy it before closing.",
     "discard": "Close without saving",
     "task": "Mark task done or not done",
-    "linkHint": "Cmd+click to open"
+    "linkHint": "Cmd+click to open",
+    "toolbar": {
+      "label": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "link": "Link",
+      "bullet": "Bulleted list",
+      "ordered": "Numbered list",
+      "task": "Task list"
+    }
   },
   "export": {
     "menu": "Export",
@@ -692,5 +893,52 @@
     "ready": "{{name}} is ready",
     "readyMany": "{{count}} check-ins are ready",
     "open": "Open"
+  },
+  "menu": {
+    "back": "Back"
+  },
+  "links": {
+    "hint": "⌘-click to open {{url}}"
+  },
+  "steps": {
+    "label": "Steps",
+    "title": "Steps",
+    "titleCount": "Steps · {{done}}/{{total}}",
+    "list": "Steps of “{{title}}”",
+    "field": "Step {{n}}",
+    "add": "Add a step",
+    "addPlaceholder": "Add a step",
+    "dragTip": "Drag to reorder (Alt+↑/↓)",
+    "toTask": "Make “{{title}}” a task",
+    "toTaskTip": "Make it a task",
+    "allToTasks": "Make all steps tasks",
+    "delete": "Delete step “{{title}}”",
+    "deleteTip": "Delete step",
+    "deleted": "Deleted step “{{title}}”",
+    "count": "{{done}} of {{total}} steps done",
+    "allDone": "All steps of “{{title}}” are done. Complete it too?",
+    "completeTask": "Complete"
+  },
+  "noteWindow": {
+    "pin": "Keep on top of other windows",
+    "unpin": "Let other windows cover it",
+    "putBack": "Put back in the list",
+    "title": "Title",
+    "opening": "Opening…",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "unsaved": "Not saved",
+    "gone": "This note was deleted or put back.",
+    "more": "More for this note"
+  },
+  "island": {
+    "done": "Done",
+    "snooze": "10 min",
+    "open": {
+      "copied": "{{title}}",
+      "reminder": "Open the reminder “{{title}}”",
+      "checkin": "Open the check-in",
+      "update": "Open Settings to install the update"
+    }
   }
 }

@@ -34,6 +34,9 @@ const EAR: f64 = 14.0;
 // the right; 640 leaves the right side room for them (it was clipped at 560).
 const EXPANDED_WIDTH: f64 = 640.0;
 const EXPANDED_HEIGHT: f64 = 440.0;
+/// The island (D-073): the visible body is this wide, and a row this high hangs under the notch.
+const ISLAND_WIDTH: f64 = 360.0;
+pub const ISLAND_ROW: f64 = super::island_panel::ROW;
 /// Size used on Macs without a notch (sticky mode will replace this later).
 const FALLBACK_NOTCH: (f64, f64) = (200.0, 32.0);
 
@@ -80,6 +83,8 @@ pub struct NotchLayout {
     pub collapsed: Rect,
     pub peek: Rect,
     pub expanded: Rect,
+    /// A message growing out of the notch (D-073); its frame includes the ears like peek's.
+    pub island: Rect,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -88,6 +93,7 @@ pub enum NotchState {
     Collapsed,
     Peek,
     Expanded,
+    Island,
 }
 
 #[derive(Debug, Serialize)]
@@ -116,6 +122,11 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
             notch.height + PEEK_EXTRA_HEIGHT,
         ),
         expanded: centered(EXPANDED_WIDTH + 2.0 * EAR, EXPANDED_HEIGHT),
+        // Never narrower than the peek strip, so the island always reads as the notch growing.
+        island: centered(
+            ISLAND_WIDTH.max(notch.width + 2.0 * PEEK_SIDE) + 2.0 * EAR,
+            notch.height + ISLAND_ROW,
+        ),
     }
 }
 
@@ -182,6 +193,11 @@ pub struct NotchLayoutState(Mutex<NotchLayout>);
 
 impl NotchLayoutState {
     /// Whether this Mac has a hardware notch (false when the layout cannot be read).
+    /// The layout in use (`None` only when its lock was poisoned).
+    pub fn current(&self) -> Option<NotchLayout> {
+        self.0.lock().ok().map(|layout| *layout)
+    }
+
     pub fn has_notch(&self) -> bool {
         self.0
             .lock()
@@ -325,6 +341,7 @@ pub fn notch_set_state(
         NotchState::Collapsed => layout.collapsed,
         NotchState::Peek => layout.peek,
         NotchState::Expanded => layout.expanded,
+        NotchState::Island => layout.island,
     };
     let window = app
         .get_webview_window(PANEL_LABEL)
@@ -385,7 +402,12 @@ mod tests {
     fn every_state_is_centered_on_the_notch_and_glued_to_the_top() {
         let layout = layout_from(true, notch());
         let center = 791.0 + 221.0 / 2.0;
-        for frame in [layout.collapsed, layout.peek, layout.expanded] {
+        for frame in [
+            layout.collapsed,
+            layout.peek,
+            layout.expanded,
+            layout.island,
+        ] {
             assert!((frame.x + frame.width / 2.0 - center).abs() < f64::EPSILON);
             assert!(frame.y.abs() < f64::EPSILON);
         }
@@ -418,6 +440,21 @@ mod tests {
         let covered = (layout.peek.width - layout.collapsed.width) / 2.0;
         assert!(covered <= 95.0, "{covered} pt each side");
         assert!(covered < (420.0 - notch().width) / 2.0 + EAR);
+    }
+
+    #[test]
+    fn the_island_hangs_a_row_under_the_notch_and_is_at_least_as_wide_as_the_peek() {
+        for has_notch in [true, false] {
+            let outline = if has_notch {
+                notch()
+            } else {
+                fallback_rect(0.0, 0.0, 1440.0)
+            };
+            let layout = layout_from(has_notch, outline);
+            assert!((layout.island.height - (outline.height + ISLAND_ROW)).abs() < f64::EPSILON);
+            assert!(layout.island.width >= layout.peek.width);
+            assert!(layout.island.width < layout.expanded.width);
+        }
     }
 
     #[test]

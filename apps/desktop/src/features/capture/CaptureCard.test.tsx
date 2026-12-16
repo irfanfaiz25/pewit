@@ -98,6 +98,24 @@ describe('CaptureCard', () => {
       outcome: { text: 'Invoice 2041', codes: [], copied: 'text', recognizeMs: 100, ...patch },
     });
 
+  it('offers Make tasks for recognized text only', async () => {
+    const onMakeTasks = vi.fn();
+    const { unmount } = render(
+      <CaptureCard capture={done({ text: '1. a\n2. b' })} onMakeTasks={onMakeTasks} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Make tasks' }));
+    expect(onMakeTasks).toHaveBeenCalledWith('1. a\n2. b');
+    unmount();
+
+    render(
+      <CaptureCard
+        capture={done({ text: '', codes: [{ payload: 'x', symbology: 'QR' }] })}
+        onMakeTasks={onMakeTasks}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Make tasks' })).toBeNull();
+  });
+
   it('saves the text as a note and says so, once', async () => {
     const onSaveNote = vi.fn(() => Promise.resolve(true));
     render(<CaptureCard capture={done()} onSaveNote={onSaveNote} />);

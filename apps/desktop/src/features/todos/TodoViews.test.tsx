@@ -11,7 +11,10 @@ describe('TodoViews', () => {
   it('marks the current view and shows the counts that are not zero', () => {
     render(<TodoViews view="today" counts={counts} onChange={() => {}} />);
     expect(screen.getByRole('button', { name: /^Today/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /^Open$/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /^All Tasks$/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     expect(screen.getByRole('button', { name: 'Today (2)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Upcoming' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Done (3)' })).toBeInTheDocument();
@@ -53,7 +56,7 @@ describe('TodoViews', () => {
         'false',
       ]);
       expect(items.map((item) => item.textContent?.replace('✓', ''))).toEqual([
-        'Open',
+        'All Tasks',
         'Today (2)',
         'Upcoming',
         'Done (3)',

@@ -53,6 +53,8 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     autoCopyGet: vi.fn(() => Promise.resolve(true)),
     todoReminderGet: vi.fn(() => Promise.resolve(true)),
     todoReminderSet: vi.fn(() => Promise.resolve()),
+    islandAlertsGet: vi.fn(() => Promise.resolve(true)),
+    islandAlertsSet: vi.fn(() => Promise.resolve()),
     autoCopySet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),
@@ -135,6 +137,18 @@ describe('settings sections', () => {
       'Another app already uses that combination.',
     );
     expect(button).toHaveTextContent('⌃⌥Space');
+  });
+
+  it('turns the alerts in the notch off and on', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} only="general" />);
+    const alerts = await screen.findByRole('switch', { name: 'Show alerts in the notch' });
+    await waitFor(() => expect(alerts).toBeEnabled());
+    expect(alerts).toBeChecked();
+    await user.click(alerts);
+    expect(api.islandAlertsSet).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(alerts).not.toBeChecked());
   });
 
   it('turns launch at login on', async () => {

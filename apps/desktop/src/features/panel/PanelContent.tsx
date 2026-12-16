@@ -49,6 +49,9 @@ export function PanelContent({
     searching,
     setSearching,
     openHit,
+    incomingTasks,
+    makeTasks,
+    takeIncomingTasks,
   } = session;
   const showCard = capture.state.status === 'done' || capture.state.status === 'error';
   const activeSpaceId = workspace.activeSpace?.id;
@@ -65,7 +68,18 @@ export function PanelContent({
     [api, activeSpaceId],
   );
 
-  if (showCard) return <CaptureCard capture={capture} onSaveNote={saveNote} />;
+  if (showCard) {
+    return (
+      <CaptureCard
+        capture={capture}
+        onSaveNote={saveNote}
+        onMakeTasks={(text) => {
+          capture.dismiss();
+          makeTasks(text);
+        }}
+      />
+    );
+  }
   if (searching) {
     return (
       <SearchView
@@ -87,7 +101,13 @@ export function PanelContent({
         className="flex min-h-0 flex-1 flex-col"
       >
         {tab === 'notes' ? (
-          <NotesSection state={notes} reminders={reminders} now={now} reveal={reveal} />
+          <NotesSection
+            state={notes}
+            reminders={reminders}
+            now={now}
+            reveal={reveal}
+            onMakeTasks={makeTasks}
+          />
         ) : tab === 'docs' ? (
           <DocsSection state={docs} reveal={reveal} />
         ) : tab === 'checkin' ? (
@@ -102,6 +122,8 @@ export function PanelContent({
             api={api}
             now={now}
             reveal={reveal}
+            incoming={incomingTasks}
+            onIncomingTaken={takeIncomingTasks}
           />
         )}
       </div>

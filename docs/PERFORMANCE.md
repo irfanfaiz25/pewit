@@ -5,6 +5,28 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Beta.6, 2026-12-16 (Phase 10J, D-074)
+
+Debug bundle with the production page (`pnpm tauri build --debug --bundles app`), a temp `PEWIT_DATA_DIR` seeded
+with 5,000 todos and three notes, measured with `scripts/measure-memory.sh` after 25 s. Runs vary by about ±10 MB.
+
+| Case                                    | Budget              | Before the fix         | After                     | Result          |
+| --------------------------------------- | ------------------- | ---------------------- | ------------------------- | --------------- |
+| Auto (one panel), no todos, idle        | <= 100 MB           | -                      | 61 MB                     | pass            |
+| Auto (one panel), 5,000 todos, idle     | <= 100 MB           | about 1.2 GB per panel | 75 to 76 MB               | pass            |
+| Both panels, no todos, idle             | <= 100 MB           | -                      | 98 to 103 MB              | at the limit    |
+| Both panels, 5,000 todos, idle          | <= 100 MB           | 2,222 MB               | 124 to 143 MB             | breach (KI-045) |
+| Both panels, 5,000 todos, one window    | <= 150 MB           | -                      | 162 to 165 MB             | breach (KI-045) |
+| Three popped notes (Both, 5,000 todos)  | +25 MB each (D-071) | 2,577 MB               | 242 MB, about +46 MB each | breach (KI-044) |
+| Load 5,000 todos (Rust, release)        | -                   | -                      | 2 ms                      | -               |
+| Complete 5,000 and Undo (Rust, release) | -                   | failed (limit 1,000)   | about 28 ms               | -               |
+| Sort or filter 5,000 (Vitest)           | < 100 ms            | -                      | under the limit           | pass            |
+
+Where the 1.2 GB went: about 0.24 MB a row per panel, linear (1,000 todos: 571 MB). The row's hover actions were
+about 120 KB of it, the rest of the row about 60 KB; plain `<li>` rows were 190 to 255 MB for 5,000. Fix: pages of
+50 rows and actions made on first use (D-074). A web view's floor is about 32 MB, so each popped note window costs
+more than D-071's 25 MB whatever it shows. Not measured here: the editor open, and 60 fps in WebKit (`TESTING.md` 10J).
+
 ## Release build, 2026-12-15 (step 8.3)
 
 Mac: Apple silicon, macOS 26. Build: `pnpm build` (`Pewit.app`).

@@ -97,4 +97,18 @@ describe('SearchView', () => {
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('takes Escape from the panel even when the field lost the focus', async () => {
+    const hidePanel = vi.fn();
+    const onWindow = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) hidePanel();
+    };
+    window.addEventListener('keydown', onWindow);
+    const { onClose, user } = setup();
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(hidePanel).not.toHaveBeenCalled();
+    window.removeEventListener('keydown', onWindow);
+  });
 });

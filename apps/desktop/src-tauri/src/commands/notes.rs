@@ -2,11 +2,17 @@ use tauri::AppHandle;
 
 use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
-use crate::domain::model::{NewNote, Note, NotePatch, PromotedNote};
+use crate::domain::model::{NewNote, Note, NoteColor, NotePatch, PromotedNote};
 
 #[tauri::command]
 pub async fn notes_list(app: AppHandle, space_id: Option<String>) -> Result<Vec<Note>, AppError> {
     run(&app, move |s| s.notes_list(space_id.as_deref())).await
+}
+
+/// One note: a popped note's window reads its note with this.
+#[tauri::command]
+pub async fn notes_get(app: AppHandle, id: String) -> Result<Note, AppError> {
+    run(&app, move |s| s.notes_get(&id)).await
 }
 
 #[tauri::command]
@@ -31,8 +37,20 @@ pub async fn notes_set_pinned(app: AppHandle, id: String, pinned: bool) -> Resul
 }
 
 #[tauri::command]
+pub async fn notes_set_color(
+    app: AppHandle,
+    id: String,
+    color: NoteColor,
+) -> Result<Note, AppError> {
+    let note = run(&app, move |s| s.notes_set_color(&id, color)).await?;
+    changed(&app, Entity::Note, vec![note.id.clone()]);
+    Ok(note)
+}
+
+#[tauri::command]
 pub async fn notes_delete(app: AppHandle, id: String) -> Result<Note, AppError> {
     let note = run(&app, move |s| s.notes_delete(&id)).await?;
+    crate::native::note_window::close(&app, &note.id);
     changed(&app, Entity::Note, vec![note.id.clone()]);
     Ok(note)
 }
@@ -48,6 +66,7 @@ pub async fn notes_restore(app: AppHandle, id: String) -> Result<Note, AppError>
 #[tauri::command]
 pub async fn notes_promote(app: AppHandle, id: String) -> Result<PromotedNote, AppError> {
     let promoted = run(&app, move |s| s.notes_promote(&id)).await?;
+    crate::native::note_window::close(&app, &promoted.note.id);
     // The first doc makes the docs folder: from now on, watch it.
     crate::native::docs_watch::ensure(&app);
     changed(&app, Entity::Note, vec![promoted.note.id.clone()]);

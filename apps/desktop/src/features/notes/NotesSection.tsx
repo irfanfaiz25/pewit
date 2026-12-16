@@ -14,12 +14,20 @@ interface NotesSectionProps {
   now: LocalNow;
   /** Lets a panel animate each part in; the default shows the part as it is. */
   reveal?: (index: number, node: ReactNode) => ReactNode;
+  /** Turns text of a note into tasks (a preview in the Todos tab first). */
+  onMakeTasks?: (text: string) => void;
 }
 
 const plain = (_index: number, node: ReactNode) => node;
 
 /** The notes of the active Space, the undo offer and a line to add a note. Shared by both panels. */
-export function NotesSection({ state, reminders, now, reveal = plain }: NotesSectionProps) {
+export function NotesSection({
+  state,
+  reminders,
+  now,
+  reveal = plain,
+  onMakeTasks,
+}: NotesSectionProps) {
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   const { notes, error, lastDeleted, lastPromoted } = state;
@@ -46,7 +54,7 @@ export function NotesSection({ state, reminders, now, reveal = plain }: NotesSec
 
       <ul
         aria-label={t('notes.title')}
-        className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto"
+        className="-mx-1 mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto px-1"
       >
         {notes.length === 0 && !state.loading ? (
           <li className="text-ink-2 px-1 py-3 text-[14px]">{t('notes.empty')}</li>
@@ -66,6 +74,10 @@ export function NotesSection({ state, reminders, now, reveal = plain }: NotesSec
                   onPin={(pinned) => state.setPinned(note, pinned)}
                   onDelete={() => state.remove(note)}
                   onPromote={() => state.promote(note)}
+                  onMakeTasks={onMakeTasks}
+                  onColor={(color) => state.setColor(note, color)}
+                  onPopOut={() => state.popOut(note)}
+                  onPopIn={() => state.popIn(note)}
                 />,
               )}
             </Fragment>
@@ -116,7 +128,7 @@ export function NotesSection({ state, reminders, now, reveal = plain }: NotesSec
         </div>
       )}
 
-      <div className="mt-auto pt-2">
+      <div className="shrink-0 pt-2">
         {reveal(
           7,
           <div>

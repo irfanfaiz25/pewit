@@ -239,9 +239,25 @@ fn the_plan_has_what_is_due_overdue_or_up_next_and_blocked_work_goes_to_blockers
     todo(&services, &space, "Overdue", Some("2026-12-10"));
     todo(&services, &space, "Later", Some("2026-12-30"));
     let next = todo(&services, &space, "Up next", None);
-    services.todos_set_flags(&next, Some(true), None).unwrap();
+    services
+        .todos_set_flags(
+            &next,
+            crate::domain::model::TodoFlags {
+                up_next: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     let stuck = todo(&services, &space, "Waiting on legal", Some("2026-12-16"));
-    services.todos_set_flags(&stuck, None, Some(true)).unwrap();
+    services
+        .todos_set_flags(
+            &stuck,
+            crate::domain::model::TodoFlags {
+                blocked: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     todo(&services, &other, "Pay bill", Some("2026-12-16"));
     let finished = todo(&services, &space, "Finished", Some("2026-12-16"));
     services.todos_set_done(&finished, true).unwrap();
@@ -336,4 +352,24 @@ fn a_discarded_draft_leaves_the_period_open_and_a_deleted_template_keeps_its_his
         services.checkins_start(&template.id),
         Err(AppError::not_found(Entity::Checkin))
     );
+}
+
+#[test]
+fn the_checkin_counts_a_task_not_its_steps() {
+    let (services, clock, space) = setup();
+    let template = services.checkin_templates_create(standup(vec![])).unwrap();
+    let launch = todo(&services, &space, "Launch", None);
+    let first = services.steps_add(&launch, "write notes").unwrap();
+    services.steps_add(&launch, "tag release").unwrap();
+
+    // A ticked step is not work done, and the steps never show as lines of their own.
+    services.steps_set_done(&first.id, true).unwrap();
+    let draft = services.checkins_start(&template.id).unwrap();
+    assert!(draft.draft.done.is_empty());
+    services.checkins_discard(&draft.id).unwrap();
+
+    services.todos_set_done(&launch, true).unwrap();
+    clock.advance(minutes(1));
+    let draft = services.checkins_start(&template.id).unwrap();
+    assert_eq!(draft.draft.done, ["Launch"]);
 }

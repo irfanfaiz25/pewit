@@ -85,6 +85,7 @@ pub fn run() {
         .plugin(native::login::plugin())
         .plugin(tauri_plugin_notification::init())
         .manage(native::perf::Latency::default())
+        .manage(native::island::IslandState::default())
         .manage(native::updater::Pending::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
@@ -92,6 +93,9 @@ pub fn run() {
             let handle = app.handle();
             // The notch layout tells whether this Mac has a notch, which decides the panels.
             let layout = native::notch::prepare(handle)?;
+            // The island (D-073) needs to know whether anyone can see the screen.
+            native::island::init(handle);
+            native::screen_watch::watch();
             let data_dir = app_state::data_dir(handle)?;
             // One Pewit per data folder: a second copy would share the database, the shortcut and
             // the reminders (D-052). A lock that cannot be taken for another reason is only logged.
@@ -121,8 +125,11 @@ pub fn run() {
             }
             if panels.sticky {
                 native::sticky::create(handle)?;
+                native::activation::watch(handle);
             }
             native::shortcut::register(handle);
+            // The notes that were popped out when Pewit quit open again (D-071).
+            native::note_window::restore(handle);
             native::capture::sweep_on_start();
             #[cfg(debug_assertions)]
             native::export::selftest(handle);
@@ -141,9 +148,14 @@ pub fn run() {
             native::sticky::sticky_resize,
             native::sticky::sticky_settle,
             native::sticky::sticky_set_pinned,
+            native::sticky::sticky_set_size,
             native::sticky::sticky_hide,
             native::sticky::sticky_show,
-            native::toast::toast_show,
+            native::island::island_show,
+            native::island::island_ready,
+            native::island::island_finished,
+            native::island::island_alerts_get,
+            native::island::island_alerts_set,
             native::perf::perf_report_visible,
             native::shortcut::shortcut_state,
             native::shortcut::shortcut_set,
@@ -196,10 +208,41 @@ pub fn run() {
             commands::todos_delete,
             commands::todos_restore,
             commands::todos_move,
+            commands::todos_duplicate,
+            commands::todos_bulk,
+            commands::todos_sorts_get,
+            commands::todos_sort_set,
+            commands::todos_done_hidden_get,
+            commands::todos_done_hidden_set,
+            commands::todos_parse_paste,
+            commands::todos_create_many,
+            commands::steps_list,
+            commands::steps_counts,
+            commands::steps_add,
+            commands::steps_rename,
+            commands::steps_set_done,
+            commands::steps_reorder,
+            commands::steps_delete,
+            commands::steps_restore,
+            commands::steps_to_tasks,
+            commands::trash_list,
+            commands::trash_restore,
+            commands::trash_delete_now,
             commands::notes_list,
             commands::notes_create,
             commands::notes_update,
             commands::notes_set_pinned,
+            commands::notes_set_color,
+            commands::series_get,
+            commands::series_badges,
+            commands::todos_set_repeat,
+            commands::todos_skip,
+            commands::todos_unskip,
+            commands::todos_update_series,
+            commands::notes_get,
+            native::note_window::notes_pop_out,
+            native::note_window::notes_pop_in,
+            native::note_window::note_window_set_on_top,
             commands::notes_promote,
             commands::notes_unpromote,
             commands::notes_delete,
@@ -248,6 +291,11 @@ pub fn run() {
 
     let result = result.map(|app| {
         app.run(|handle, event| {
+            // A click on the Dock icon brings the panel back (item 14).
+            if let tauri::RunEvent::Reopen { .. } = event {
+                native::panels::reopen(handle);
+                return;
+            }
             if matches!(event, tauri::RunEvent::Ready) {
                 // macOS ignores an activation made while the app is still finishing its launch, so
                 // it is asked a moment later.

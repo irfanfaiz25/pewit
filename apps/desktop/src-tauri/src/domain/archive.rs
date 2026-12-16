@@ -11,12 +11,15 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::docpath::is_plain_component;
-use super::model::{Note, RepeatKind, Space, TargetKind, Todo};
+use super::model::{Note, RepeatKind, Space, TargetKind, Todo, TodoSeries, TodoStep};
 use super::reminders::{parse_when, repeat_from_parts};
 use super::validation;
 
 pub const FORMAT: &str = "pewit-export";
-pub const VERSION: u32 = 1;
+/// 2 (beta.6) adds the steps of todos, repeat series, stars and note colours; files of version 1 are
+/// still read (the new fields take their defaults). A Pewit that knows only version 1 refuses a
+/// version 2 file as "too new" instead of dropping the steps and series without a word.
+pub const VERSION: u32 = 2;
 pub const FILE_NAME: &str = "pewit-export.json";
 pub const DOCS_DIR: &str = "docs";
 /// The largest export file read (the docs are not in it).
@@ -67,6 +70,10 @@ pub struct ExportFile {
     pub notes: Vec<Note>,
     pub reminders: Vec<ReminderRecord>,
     pub docs: Vec<DocRecord>,
+    #[serde(default)]
+    pub steps: Vec<TodoStep>,
+    #[serde(default)]
+    pub series: Vec<TodoSeries>,
 }
 
 /// The same file before its records are read one by one.
@@ -87,6 +94,10 @@ struct RawFile {
     reminders: Vec<Value>,
     #[serde(default)]
     docs: Vec<Value>,
+    #[serde(default)]
+    steps: Vec<Value>,
+    #[serde(default)]
+    series: Vec<Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -116,6 +127,8 @@ pub struct Checked {
     pub notes: Vec<Note>,
     pub reminders: Vec<ReminderRecord>,
     pub docs: Vec<DocRecord>,
+    pub steps: Vec<TodoStep>,
+    pub series: Vec<TodoSeries>,
     pub invalid: Invalid,
 }
 
@@ -126,6 +139,8 @@ pub struct Invalid {
     pub notes: u32,
     pub reminders: u32,
     pub docs: u32,
+    pub steps: u32,
+    pub series: u32,
 }
 
 fn good_id(id: &str) -> bool {
@@ -173,7 +188,33 @@ fn todo(mut todo: Todo) -> Option<(String, Todo)> {
         (None, None) => {}
         (None, Some(_)) => return None,
     }
+    // A damaged series link is dropped, not the todo: it still works as a todo of its own.
+    if todo.series_id.as_deref().is_some_and(|id| !good_id(id)) {
+        todo.series_id = None;
+    }
     Some((todo.id.clone(), todo))
+}
+
+fn step(mut step: TodoStep) -> Option<(String, TodoStep)> {
+    if !good_id(&step.id) || !good_id(&step.todo_id) {
+        return None;
+    }
+    step.title = validation::step_title(&step.title).ok()?;
+    Some((step.id.clone(), step))
+}
+
+fn series(mut series: TodoSeries) -> Option<(String, TodoSeries)> {
+    if !good_id(&series.id) || !good_id(&series.space_id) {
+        return None;
+    }
+    series.title = validation::todo_title(&series.title).ok()?;
+    series.notes = validation::todo_notes(&series.notes).ok()?;
+    if let Some(time) = &series.due_time {
+        // Any real date carries the time through the same check as a todo's.
+        series.due_time = validation::due("2000-01-01", Some(time)).ok()?.1;
+    }
+    series.rule = validation::series_rule(series.rule).ok()?;
+    Some((series.id.clone(), series))
 }
 
 fn note(mut note: Note) -> Option<(String, Note)> {
@@ -242,6 +283,8 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
     let notes = keep(raw.notes, note, &mut invalid.notes);
     let reminders = keep(raw.reminders, reminder, &mut invalid.reminders);
     let docs = keep(raw.docs, doc, &mut invalid.docs);
+    let steps = keep(raw.steps, step, &mut invalid.steps);
+    let series = keep(raw.series, series, &mut invalid.series);
     Ok(Checked {
         exported_at: raw.exported_at,
         spaces,
@@ -249,6 +292,8 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
         notes,
         reminders,
         docs,
+        steps,
+        series,
         invalid,
     })
 }
@@ -276,6 +321,8 @@ pub struct ImportSummary {
     pub notes: KindSummary,
     pub reminders: KindSummary,
     pub docs: KindSummary,
+    pub steps: KindSummary,
+    pub series: KindSummary,
     /// When the export was made, in UTC milliseconds (0 when it does not say).
     #[ts(type = "number")]
     pub exported_at: i64,
@@ -293,6 +340,8 @@ pub struct ExportResult {
     pub notes: u32,
     pub reminders: u32,
     pub docs: u32,
+    pub steps: u32,
+    pub series: u32,
     /// Docs whose file could not be copied (gone, or not text): left out of the export, and the
     /// user is told.
     pub docs_failed: u32,
@@ -345,7 +394,7 @@ mod tests {
             ArchiveError::NotAnExport
         );
         assert_eq!(
-            parse(&json!({"format": FORMAT, "version": 2}).to_string()).unwrap_err(),
+            parse(&json!({"format": FORMAT, "version": VERSION + 1}).to_string()).unwrap_err(),
             ArchiveError::TooNew
         );
         assert_eq!(
@@ -443,5 +492,65 @@ mod tests {
         let checked = parse(&file(json!({"todos": [long]}))).unwrap();
         assert!(checked.todos.is_empty());
         assert_eq!(checked.invalid.todos, 1);
+    }
+
+    fn step(id: &str, todo_id: &str) -> Value {
+        json!({"id": id, "todoId": todo_id, "title": " ask  for the PO ", "doneAt": null,
+               "position": 1024, "createdAt": 1, "updatedAt": 2})
+    }
+
+    fn series(id: &str, rule: Value) -> Value {
+        json!({"id": id, "spaceId": "s1", "title": "Water the plants", "notes": "", "dueTime": "9:00",
+               "rule": rule, "createdAt": 1, "updatedAt": 2})
+    }
+
+    #[test]
+    fn a_version_1_file_reads_with_no_steps_or_series_and_the_new_fields_off() {
+        let checked = parse(&file(
+            json!({"spaces": [space("s1")], "todos": [todo("t1", "s1")]}),
+        ))
+        .unwrap();
+        assert!(checked.steps.is_empty() && checked.series.is_empty());
+        assert!(!checked.todos[0].starred);
+        assert_eq!(checked.todos[0].series_id, None);
+    }
+
+    #[test]
+    fn steps_and_series_are_cleaned_and_damaged_ones_are_counted() {
+        let mut linked = todo("t1", "s1");
+        linked["starred"] = json!(true);
+        linked["seriesId"] = json!("r1");
+        let mut broken_link = todo("t2", "s1");
+        broken_link["seriesId"] = json!("");
+        let text = file(json!({
+            "version": 2,
+            "spaces": [space("s1")],
+            "todos": [linked, broken_link],
+            "steps": [step("p1", "t1"), step("p2", ""), {"id": "p3"}],
+            "series": [
+                series("r1", json!({"kind": "dates", "dates": ["2027-01-08", "2027-01-01"]})),
+                series("r2", json!({"kind": "weekly", "days": 0})),
+                series("r3", json!({"kind": "yearly"})),
+            ],
+        }));
+        let checked = parse(&text).unwrap();
+        assert!(checked.todos[0].starred);
+        assert_eq!(checked.todos[0].series_id.as_deref(), Some("r1"));
+        assert_eq!(
+            checked.todos[1].series_id, None,
+            "a damaged link is dropped, the todo kept"
+        );
+        assert_eq!(checked.steps.len(), 1);
+        assert_eq!(checked.steps[0].title, "ask for the PO");
+        assert_eq!(checked.invalid.steps, 2);
+        assert_eq!(checked.series.len(), 1);
+        assert_eq!(checked.series[0].due_time.as_deref(), Some("09:00"));
+        assert_eq!(
+            checked.series[0].rule,
+            crate::domain::model::SeriesRule::Dates {
+                dates: vec!["2027-01-01".into(), "2027-01-08".into()]
+            }
+        );
+        assert_eq!(checked.invalid.series, 2);
     }
 }

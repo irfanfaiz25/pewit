@@ -9,12 +9,14 @@ const layout: NotchLayout = {
   collapsed: { x: 791, y: 0, width: 221, height: 38 },
   peek: { x: 677, y: 0, width: 448, height: 40 },
   expanded: { x: 607, y: 0, width: 588, height: 440 },
+  island: { x: 677, y: 0, width: 448, height: 90 },
 };
 
 function fakeApi() {
   const calls: string[] = [];
   let pointer: (inside: boolean) => void = () => {};
   let toggle: () => void = () => {};
+  let open: () => void = () => {};
   let relayout: (next: NotchLayout) => void = () => {};
   const api: NotchApi = {
     layout: () => Promise.resolve(layout),
@@ -34,6 +36,10 @@ function fakeApi() {
       toggle = callback;
       return Promise.resolve(() => {});
     },
+    onOpen: (callback) => {
+      open = callback;
+      return Promise.resolve(() => {});
+    },
     reportVisible: () => Promise.resolve(37),
   };
   return {
@@ -41,6 +47,7 @@ function fakeApi() {
     calls,
     pointer: (inside: boolean) => pointer(inside),
     toggle: () => toggle(),
+    open: () => open(),
     relayout: (next: NotchLayout) => relayout(next),
   };
 }
@@ -49,10 +56,10 @@ function fakeApi() {
 const paint = () => vi.advanceTimersByTimeAsync(40);
 
 async function setup() {
-  const { api, calls, pointer, toggle, relayout } = fakeApi();
+  const { api, calls, pointer, toggle, open, relayout } = fakeApi();
   const hook = renderHook(() => useNotch(api));
   await act(async () => {});
-  return { ...hook, calls, pointer, toggle, relayout };
+  return { ...hook, calls, pointer, toggle, open, relayout };
 }
 
 describe('useNotch', () => {
@@ -95,21 +102,34 @@ describe('useNotch', () => {
     expect(result.current.visual).toBe('peek');
   });
 
-  it('shows the strip on request, and does nothing when the panel is open', async () => {
+  it('grows the island on request and takes it back, but never over the open panel', async () => {
     const { api, calls } = fakeApi();
     const { result } = renderHook(() => useNotch(api));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    act(() => result.current.peek());
+    act(() => result.current.showIsland());
     await act(paint);
-    expect(result.current.visual).toBe('peek');
-    expect(calls).toEqual(['peek']);
+    expect(result.current.visual).toBe('island');
+    expect(calls).toEqual(['island']);
+    // Hovering the island does not turn it into the peek strip.
+    act(() => result.current.onPointerEnter());
+    expect(result.current.visual).toBe('island');
+
+    act(() => result.current.hideIsland());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(COLLAPSE_MS);
+    });
+    expect(result.current.visual).toBe('collapsed');
+    expect(calls).toEqual(['island', 'collapsed']);
 
     act(() => result.current.expand());
     await act(paint);
+    act(() => result.current.showIsland());
+    await act(paint);
     expect(result.current.visual).toBe('expanded');
-    act(() => result.current.peek());
+    // Hiding an island that is not there leaves the open panel alone.
+    act(() => result.current.hideIsland());
     await act(paint);
     expect(result.current.visual).toBe('expanded');
   });
@@ -272,6 +292,14 @@ describe('useNotch', () => {
 
     act(() => toggle());
     expect(result.current.visual).toBe('collapsed');
+  });
+
+  it('opens on a Dock click and stays open on the next one', async () => {
+    const { result, open } = await setup();
+    await act(async () => open());
+    expect(result.current.visual).toBe('expanded');
+    await act(async () => open());
+    expect(result.current.visual).toBe('expanded');
   });
 
   it('does not report a latency when the panel was opened by a click', async () => {

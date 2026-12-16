@@ -23,6 +23,8 @@ const todo = (id: string, spaceId: string): Todo => ({
   dueTime: null,
   upNext: false,
   blocked: false,
+  starred: false,
+  seriesId: null,
   position: 1,
   createdAt: 0,
   updatedAt: 0,
@@ -40,6 +42,14 @@ function fakeApi(overrides: Partial<DataApi> = {}) {
     todosSetDone: vi.fn(() => Promise.resolve(todo('x', 'a'))),
     todosDelete: vi.fn(() => Promise.resolve(todo('x', 'a'))),
     todosRestore: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+    todosSortsGet: vi.fn(() => Promise.resolve({})),
+    todosSortSet: vi.fn(() => Promise.resolve()),
+    todosDoneHiddenGet: vi.fn(() => Promise.resolve([])),
+    stepsCounts: vi.fn(() => Promise.resolve([])),
+    seriesBadges: vi.fn(() => Promise.resolve([])),
+    todosDoneHiddenSet: vi.fn(() => Promise.resolve()),
+    todosBulk: vi.fn(() => Promise.resolve([] as Todo[])),
+    todosDuplicate: vi.fn(() => Promise.resolve(todo('copy', 'a'))),
     onChanged: vi.fn((callback: () => void) => {
       emit = callback;
       return Promise.resolve(() => {});
@@ -111,6 +121,55 @@ describe('useWorkspace', () => {
     expect(result.current.error).toEqual({ code: 'invalid', field: 'title', reason: 'empty' });
   });
 
+  it('skips one occurrence of a repeat with an undo that brings it back', async () => {
+    const { api } = fakeApi({
+      todosSkip: vi.fn(() =>
+        Promise.resolve({ skipped: todo('todo-a', 'a'), next: todo('next', 'a') }),
+      ),
+      todosUnskip: vi.fn(() => Promise.resolve(todo('todo-a', 'a'))),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    act(() => result.current.skip(item));
+    expect(result.current.todos).toHaveLength(0);
+    await waitFor(() => expect(result.current.lastUndo?.kind).toBe('skipped'));
+
+    act(() => result.current.undo());
+    expect(api.todosUnskip).toHaveBeenCalledWith('todo-a', 'next');
+  });
+
+  it('saves a repeat edit for the next ones too, then the new rule', async () => {
+    const { api } = fakeApi({
+      todosUpdate: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+      todosUpdateSeries: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+      todosSetRepeat: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    const fields = { title: 'New', notes: '', dueDate: '2026-12-21', dueTime: '' };
+    await act(async () => {
+      await result.current.update(item, { ...fields, scope: 'series', repeat: null });
+    });
+    expect(api.todosUpdateSeries).toHaveBeenCalledWith(
+      item.id,
+      expect.objectContaining({ title: 'New' }),
+    );
+    expect(api.todosUpdate).not.toHaveBeenCalled();
+    expect(api.todosSetRepeat).toHaveBeenCalledWith(item.id, null);
+
+    await act(async () => {
+      await result.current.update(item, { ...fields, scope: 'one' });
+    });
+    expect(api.todosUpdate).toHaveBeenCalledTimes(1);
+    expect(api.todosSetRepeat).toHaveBeenCalledTimes(1);
+  });
+
   it('deletes with an undo offer that restores the todo', async () => {
     const { api } = fakeApi();
     const { result } = renderHook(() => useWorkspace(api));
@@ -120,11 +179,167 @@ describe('useWorkspace', () => {
 
     act(() => result.current.remove(item));
     expect(result.current.todos).toHaveLength(0);
-    await waitFor(() => expect(result.current.lastDeleted?.id).toBe(item.id));
+    await waitFor(() => expect(result.current.lastUndo?.kind).toBe('deleted'));
+    expect(result.current.lastUndo?.title).toBe(item.title);
 
-    act(() => result.current.undoDelete());
+    act(() => result.current.undo());
     expect(api.todosRestore).toHaveBeenCalledWith(item.id);
-    expect(result.current.lastDeleted).toBeNull();
+    expect(result.current.lastUndo).toBeNull();
+  });
+
+  it('moves todos to another Space with one undo that puts them back where they stood', async () => {
+    const before = { ...todo('todo-a', 'a'), position: 7 };
+    const { api } = fakeApi({ todosBulk: vi.fn(() => Promise.resolve([before])) });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    await act(async () => {
+      await result.current.bulk([item], { kind: 'move', spaceId: 'b' });
+    });
+    expect(api.todosBulk).toHaveBeenCalledWith({ action: 'move', ids: ['todo-a'], spaceId: 'b' });
+    expect(result.current.todos).toHaveLength(0);
+    expect(result.current.lastUndo).toMatchObject({ kind: 'moved', count: 1, spaceId: 'b' });
+
+    act(() => result.current.undo());
+    expect(api.todosBulk).toHaveBeenLastCalledWith({
+      action: 'place',
+      places: [{ id: 'todo-a', spaceId: 'a', position: 7 }],
+    });
+  });
+
+  it('undoes a bulk completion for exactly the todos it changed', async () => {
+    const { api } = fakeApi({
+      todosBulk: vi.fn(() => Promise.resolve([todo('todo-a', 'a')])),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    await act(async () => {
+      await result.current.bulk([item], { kind: 'done', done: true });
+    });
+    expect(result.current.todos[0]?.doneAt).not.toBeNull();
+    act(() => result.current.undo());
+    expect(api.todosBulk).toHaveBeenLastCalledWith({
+      action: 'setDone',
+      ids: ['todo-a'],
+      done: false,
+    });
+  });
+
+  it('makes the tasks of a paste in the active Space, with one undo that deletes them all', async () => {
+    const made = [todo('p1', 'a'), todo('p2', 'a')];
+    const { api } = fakeApi({ todosCreateMany: vi.fn(() => Promise.resolve(made)) });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.activeSpace?.id).toBe('a'));
+
+    let saved = false;
+    await act(async () => {
+      saved = await result.current.addMany([
+        { text: 'one', steps: [] },
+        { text: 'two', steps: [] },
+      ]);
+    });
+    expect(saved).toBe(true);
+    expect(api.todosCreateMany).toHaveBeenCalledWith(
+      'a',
+      [
+        { text: 'one', steps: [] },
+        { text: 'two', steps: [] },
+      ],
+      undefined,
+    );
+    expect(result.current.lastUndo).toMatchObject({ kind: 'added', count: 2 });
+
+    act(() => result.current.undo());
+    expect(api.todosBulk).toHaveBeenLastCalledWith({ action: 'delete', ids: ['p1', 'p2'] });
+  });
+
+  it('reads the step counts of the Space with its todos', async () => {
+    const { api } = fakeApi({
+      stepsCounts: vi.fn(() => Promise.resolve([{ todoId: 'todo-a', done: 1, total: 2 }])),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.stepCounts.get('todo-a')?.total).toBe(2));
+    expect(api.stepsCounts).toHaveBeenCalledWith('a');
+  });
+
+  it('turns steps into todos with one undo that deletes them and puts the steps back', async () => {
+    const made = [todo('n1', 'a')];
+    const { api } = fakeApi({
+      stepsToTasks: vi.fn(() => Promise.resolve(made)),
+      stepsRestore: vi.fn(() => Promise.resolve([])),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.activeSpace?.id).toBe('a'));
+    const step = {
+      id: 's1',
+      todoId: 'todo-a',
+      title: 'write notes',
+      doneAt: null,
+      position: 1024,
+      createdAt: 0,
+      updatedAt: 0,
+    };
+    await act(async () => {
+      await result.current.stepsToTasks([step]);
+    });
+    expect(api.stepsToTasks).toHaveBeenCalledWith(['s1']);
+    expect(result.current.lastUndo).toMatchObject({ kind: 'added', count: 1 });
+
+    await act(async () => {
+      result.current.undo();
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(api.stepsRestore).toHaveBeenCalledWith([step]));
+    expect(api.todosBulk).toHaveBeenCalledWith({ action: 'delete', ids: ['n1'] });
+  });
+
+  it('hides the completed todos of a view, remembered per view', async () => {
+    const list = [todo('a', 'a'), { ...todo('b', 'a'), doneAt: Date.now() }];
+    const { api } = fakeApi({
+      todosList: vi.fn(() => Promise.resolve(list)),
+      todosDoneHiddenGet: vi.fn(() => Promise.resolve(['open'])),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.doneHidden).toBe(true));
+    await waitFor(() => expect(result.current.completedCount).toBe(1));
+    expect(result.current.todos.map((item) => item.id)).toEqual(['a']);
+
+    act(() => result.current.setDoneHidden(false));
+    expect(api.todosDoneHiddenSet).toHaveBeenCalledWith('open', false);
+    expect(result.current.todos.map((item) => item.id)).toEqual(['a', 'b']);
+
+    // The Done view is nothing but completed todos, so it never hides them.
+    act(() => result.current.selectView('done'));
+    await waitFor(() => expect(result.current.view).toBe('done'));
+    act(() => result.current.setDoneHidden(true));
+    expect(result.current.doneHidden).toBe(false);
+    expect(api.todosDoneHiddenSet).toHaveBeenCalledTimes(1);
+  });
+
+  it('remembers the sort of the Space and view, and filters to the starred todos', async () => {
+    const list = [
+      { ...todo('b', 'a'), title: 'beta' },
+      { ...todo('a', 'a'), title: 'alpha', starred: true },
+    ];
+    const { api } = fakeApi({
+      todosList: vi.fn(() => Promise.resolve(list)),
+      todosSortsGet: vi.fn(() => Promise.resolve({ 'a/open': 'alphabetical' as const })),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.sort).toBe('alphabetical'));
+    expect(result.current.todos.map((item) => item.id)).toEqual(['a', 'b']);
+
+    act(() => result.current.setSort('manual'));
+    expect(api.todosSortSet).toHaveBeenCalledWith('a/open', 'manual');
+    expect(result.current.todos.map((item) => item.id)).toEqual(['b', 'a']);
+
+    act(() => result.current.setStarredOnly(true));
+    expect(result.current.todos.map((item) => item.id)).toEqual(['a']);
   });
 
   it('saves an edit, clearing the due when no date is given', async () => {
@@ -199,7 +414,7 @@ describe('useWorkspace', () => {
     expect(api.todosMove).toHaveBeenCalledWith('second', undefined);
   });
 
-  it('asks the backend for the Today and Upcoming views and leaves done todos out', async () => {
+  it('asks the backend for the Today and Upcoming views with their completed todos, to show or count', async () => {
     const { api } = fakeApi();
     const { result } = renderHook(() => useWorkspace(api));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -211,7 +426,7 @@ describe('useWorkspace', () => {
       expect(api.todosList).toHaveBeenLastCalledWith({
         spaceId: 'a',
         view: 'today',
-        includeDone: false,
+        includeDone: true,
       }),
     );
 
@@ -220,7 +435,7 @@ describe('useWorkspace', () => {
       expect(api.todosList).toHaveBeenLastCalledWith({
         spaceId: 'a',
         view: 'upcoming',
-        includeDone: false,
+        includeDone: true,
       }),
     );
   });

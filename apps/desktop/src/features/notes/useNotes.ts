@@ -4,6 +4,7 @@ import {
   toUiError,
   type DataApi,
   type Note,
+  type NoteColor,
   type PromotedNote,
   type UiError,
 } from '@/lib/ipc/data';
@@ -18,7 +19,13 @@ export interface NotesState {
   create: (title: string) => Promise<boolean>;
   save: (note: Note, fields: { title: string; body: string }) => Promise<boolean>;
   setPinned: (note: Note, pinned: boolean) => void;
+  /** Gives the note a paper colour (shown at once). */
+  setColor: (note: Note, color: NoteColor) => void;
   remove: (note: Note) => void;
+  /** Pops the note out into a window of its own, or brings that window to the front (D-071). */
+  popOut: (note: Note) => void;
+  /** Puts a popped note back in the list. */
+  popIn: (note: Note) => void;
   undoDelete: () => void;
   /** The note that just became a doc, and the doc; offered for a few seconds, to open or undo. */
   lastPromoted: PromotedNote | null;
@@ -102,6 +109,19 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     [api, load],
   );
 
+  const setColor = useCallback(
+    (note: Note, color: NoteColor) => {
+      setNotes((current) =>
+        current.map((item) => (item.id === note.id ? { ...item, color } : item)),
+      );
+      api.notesSetColor(note.id, color).catch((failure: unknown) => {
+        setError(toUiError(failure));
+        void load();
+      });
+    },
+    [api, load],
+  );
+
   const remove = useCallback(
     (note: Note) => {
       setNotes((current) => current.filter((item) => item.id !== note.id));
@@ -114,6 +134,23 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
         });
     },
     [api, load, undo],
+  );
+
+  const popOut = useCallback(
+    (note: Note) => {
+      api
+        .notesPopOut(note.id)
+        .then(() => setError(null))
+        .catch((failure: unknown) => setError(toUiError(failure)));
+    },
+    [api],
+  );
+
+  const popIn = useCallback(
+    (note: Note) => {
+      api.notesPopIn(note.id).catch((failure: unknown) => setError(toUiError(failure)));
+    },
+    [api],
   );
 
   const undoDelete = useCallback(() => {
@@ -163,7 +200,10 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     create,
     save,
     setPinned,
+    setColor,
     remove,
+    popOut,
+    popIn,
     undoDelete,
     lastPromoted: promoted.offered,
     promote,

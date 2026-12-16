@@ -17,9 +17,11 @@ export interface NotchLayout {
   collapsed: Rect;
   peek: Rect;
   expanded: Rect;
+  /** A message growing out of the notch (D-073); its frame includes the ears like peek's. */
+  island: Rect;
 }
 
-export type NotchState = 'collapsed' | 'peek' | 'expanded';
+export type NotchState = 'collapsed' | 'peek' | 'expanded' | 'island';
 
 export interface NotchApi {
   layout(): Promise<NotchLayout>;
@@ -30,6 +32,8 @@ export interface NotchApi {
   onLayoutChanged(callback: (layout: NotchLayout) => void): Promise<() => void>;
   /** The global shortcut was pressed: open the panel if it is closed, close it if it is open. */
   onToggle(callback: () => void): Promise<() => void>;
+  /** The Dock icon was clicked: open the panel, and leave it open when it already is. */
+  onOpen(callback: () => void): Promise<() => void>;
   /** Reports that the panel was painted after the shortcut; resolves with the latency in ms. */
   reportVisible(): Promise<number | null>;
 }
@@ -43,5 +47,6 @@ export const tauriNotchApi: NotchApi = {
   onLayoutChanged: (callback) =>
     listen<NotchLayout>('notch://layout', (event) => callback(event.payload)),
   onToggle: (callback) => listen('panel://toggle', callback),
+  onOpen: (callback) => listen('notch://open', callback),
   reportVisible: () => reportVisible('notch'),
 };

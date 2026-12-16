@@ -70,14 +70,19 @@
     "saveNote": "Simpan sebagai catatan",
     "savedNote": "Disimpan sebagai catatan",
     "saveNoteFailed": "Catatan tidak bisa disimpan.",
-    "tryAgain": "Coba lagi"
+    "tryAgain": "Coba lagi",
+    "makeTasks": "Jadikan tugas"
   },
   "sticky": {
     "pin": "Tetap di atas jendela lain",
     "unpin": "Biarkan jendela lain menutupinya",
     "hide": "Sembunyikan (Esc)",
     "resize": "Ubah ukuran: seret, atau pakai tombol panah",
-    "more": "Aksi lainnya"
+    "more": "Aksi lainnya",
+    "collapse": "Lipat jadi baris judul (⌘⇧M)",
+    "unfold": "Buka lipatan (⌘⇧M)",
+    "expand": "Perbesar setinggi layar (⌘⇧F)",
+    "restore": "Kembalikan ukuran (⌘⇧F)"
   },
   "todos": {
     "title": "Todo",
@@ -87,18 +92,17 @@
       "open": "Belum ada apa-apa. Tambahkan todo pertamamu di bawah.",
       "today": "Tidak ada yang jatuh tempo hari ini.",
       "upcoming": "Tidak ada yang akan datang.",
-      "done": "Belum ada yang selesai."
+      "done": "Belum ada yang selesai.",
+      "starred": "Tidak ada todo berbintang di sini.",
+      "allDone": "Semua beres. Tugas yang selesai disembunyikan."
     },
     "add": "Tambah todo",
     "addPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
     "due": "Tenggat {{when}}",
-    "delete": "Hapus {{title}}",
-    "deleteTip": "Hapus",
-    "deleted": "Dihapus “{{title}}”",
     "undo": "Urungkan",
     "views": {
       "label": "Tampilkan",
-      "open": "Aktif",
+      "open": "Semua Tugas",
       "today": "Hari ini",
       "upcoming": "Mendatang",
       "done": "Selesai"
@@ -133,11 +137,136 @@
       "done_other": "{{count}} todo dipindah ke hari ini"
     },
     "flag": {
-      "upNextOn": "Tandai “{{title}}” sebagai berikutnya",
       "upNextOff": "Hapus “{{title}}” dari berikutnya",
-      "blockedOn": "Tandai “{{title}}” sebagai terhambat",
       "blockedOff": "Tandai “{{title}}” tidak terhambat"
-    }
+    },
+    "star": {
+      "on": "Beri bintang “{{title}}”",
+      "off": "Hapus bintang “{{title}}”",
+      "tip": "Bintang (S)"
+    },
+    "menu": {
+      "label": "Lainnya untuk “{{title}}”",
+      "tip": "Lainnya",
+      "star": "Beri bintang",
+      "unstar": "Hapus bintang",
+      "upNext": "Berikutnya",
+      "blocked": "Terhambat",
+      "tomorrow": "Pindahkan ke besok",
+      "move": "Pindahkan ke…",
+      "duplicate": "Duplikat",
+      "delete": "Hapus",
+      "openLink": "Buka tautan",
+      "openLinks": "Buka tautan…",
+      "skip": "Lewati yang ini",
+      "deleteSeries": "Hapus pengulangan"
+    },
+    "sort": {
+      "label": "Urutkan dan saring",
+      "manual": "Urutan saya",
+      "starred": "Berbintang dulu",
+      "alphabetical": "A sampai Z",
+      "due": "Tenggat",
+      "created": "Terbaru dulu",
+      "starredOnly": "Hanya berbintang",
+      "showDone": "Tampilkan yang selesai"
+    },
+    "select": {
+      "bar": "Todo terpilih",
+      "count_one": "{{count}} dipilih",
+      "count_other": "{{count}} dipilih",
+      "selected": "Dipilih",
+      "done": "Selesaikan",
+      "reopen": "Buka lagi",
+      "star": "Beri bintang",
+      "unstar": "Hapus bintang",
+      "move": "Pindahkan ke…",
+      "delete": "Hapus",
+      "clear": "Batalkan pilihan (Esc)"
+    },
+    "undoable": {
+      "deleted": "Dihapus “{{title}}”",
+      "deletedMany_one": "{{count}} todo dihapus",
+      "deletedMany_other": "{{count}} todo dihapus",
+      "moved": "“{{title}}” dipindah ke {{space}}",
+      "movedMany_one": "{{count}} todo dipindah ke {{space}}",
+      "movedMany_other": "{{count}} todo dipindah ke {{space}}",
+      "done": "“{{title}}” selesai",
+      "doneMany_one": "{{count}} todo selesai",
+      "doneMany_other": "{{count}} todo selesai",
+      "reopened": "“{{title}}” dibuka lagi",
+      "reopenedMany_one": "{{count}} todo dibuka lagi",
+      "reopenedMany_other": "{{count}} todo dibuka lagi",
+      "starred": "“{{title}}” diberi bintang",
+      "starredMany_one": "{{count}} todo diberi bintang",
+      "starredMany_other": "{{count}} todo diberi bintang",
+      "unstarred": "Bintang “{{title}}” dihapus",
+      "unstarredMany_one": "Bintang {{count}} todo dihapus",
+      "unstarredMany_other": "Bintang {{count}} todo dihapus",
+      "added": "Ditambahkan “{{title}}”",
+      "addedMany_one": "{{count}} todo ditambahkan",
+      "addedMany_other": "{{count}} todo ditambahkan",
+      "deletedSeries": "“{{title}}” dan pengulangannya dihapus",
+      "skipped": "“{{title}}” dilewati"
+    },
+    "hiddenDone_one": "{{count}} selesai · Tampilkan",
+    "hiddenDone_other": "{{count}} selesai · Tampilkan",
+    "paste": {
+      "label": "Tugas dari tempelan",
+      "title_one": "{{count}} baris ditempel",
+      "title_other": "{{count}} baris ditempel",
+      "modeLabel": "Jadikan",
+      "asTasks_one": "{{count}} tugas",
+      "asTasks_other": "{{count}} tugas",
+      "asOne_one": "1 tugas dengan {{count}} langkah",
+      "asOne_other": "1 tugas dengan {{count}} langkah",
+      "lines": "Baris yang ditempel",
+      "line": "Baris {{n}}",
+      "include": "Tambahkan “{{line}}”",
+      "truncated": "Hanya 100 baris pertama yang dipakai, masing-masing paling panjang 1.000 karakter.",
+      "asText": "Tempel sebagai teks",
+      "add_one": "Tambah {{count}} tugas",
+      "add_other": "Tambah {{count}} tugas",
+      "addOne_one": "Tambah dengan {{count}} langkah",
+      "addOne_other": "Tambah dengan {{count}} langkah"
+    },
+    "repeat": {
+      "label": "Ulangi",
+      "kinds": {
+        "none": "Tidak berulang",
+        "weekly": "Tiap minggu",
+        "monthly": "Tiap bulan",
+        "dates": "Pada tanggal pilihan"
+      },
+      "weekDays": "Ulangi pada",
+      "monthDays": "Tanggal dalam bulan",
+      "monthDaysPlaceholder": "1, 15",
+      "end": "Berakhir",
+      "ends": {
+        "never": "Tanpa akhir",
+        "on": "Sampai",
+        "after": "Setelah"
+      },
+      "endOn": "Tanggal terakhir",
+      "endAfter": "Jumlah kali",
+      "times_one": "kali",
+      "times_other": "kali",
+      "datesLabel": "Tanggal pilihan",
+      "previousMonth": "Bulan sebelumnya",
+      "nextMonth": "Bulan berikutnya",
+      "chosen_one": "{{count}} tanggal dipilih",
+      "chosen_other": "{{count}} tanggal dipilih",
+      "badge": "{{index}} dari {{total}} dalam pengulangan",
+      "badgeOpen": "Berulang",
+      "scope": {
+        "question": "Ubah yang ini saja, atau yang ini dan berikutnya?",
+        "one": "Yang ini",
+        "series": "Yang ini dan berikutnya"
+      },
+      "preview": "berulang tiap {{days}}"
+    },
+    "more_one": "Tampilkan {{count}} todo lagi",
+    "more_other": "Tampilkan {{count}} todo lagi"
   },
   "spaces": {
     "title": "Space",
@@ -209,7 +338,10 @@
         "invalid": "Item itu tidak bisa dipindah ke sana."
       },
       "repeat": {
-        "invalid": "Pilih minimal satu hari untuk pengulangan mingguan."
+        "invalid": "Periksa pengulangan: pilih minimal satu hari, dan tanggal yang belum lewat."
+      },
+      "popped": {
+        "too_many": "Paling banyak 3 catatan bisa dikeluarkan sekaligus. Kembalikan salah satunya dulu."
       }
     },
     "conflict": {
@@ -243,7 +375,32 @@
     "promoteTip": "Jadikan dokumen",
     "promoted": "“{{title}}” dipindah ke Dokumen",
     "openDoc": "Buka",
-    "addPlaceholderShort": "Tambah catatan"
+    "addPlaceholderShort": "Tambah catatan",
+    "links": {
+      "label": "Tautan di “{{title}}”",
+      "tip": "Buka tautan"
+    },
+    "makeTasks": "Jadikan tugas",
+    "makeTasksTip": "Jadikan tugas dari baris yang dipilih, daftar centang catatan, atau seluruh catatan",
+    "menu": {
+      "label": "Lainnya untuk {{title}}",
+      "tip": "Lainnya",
+      "color": "Warna",
+      "popOut": "Keluarkan ke jendela",
+      "popIn": "Kembalikan ke daftar"
+    },
+    "colors": {
+      "none": "Tanpa warna",
+      "sage": "Hijau sage",
+      "butter": "Kuning mentega",
+      "lilac": "Lila",
+      "peach": "Persik",
+      "sky": "Biru langit",
+      "rose": "Merah muda",
+      "teal": "Hijau toska",
+      "stone": "Batu"
+    },
+    "showPopped": "Tampilkan {{title}} (di jendelanya sendiri)"
   },
   "search": {
     "open": "Cari",
@@ -347,6 +504,8 @@
       "kinds": {
         "spaces": "Space",
         "todos": "Todo",
+        "steps": "Langkah",
+        "series": "Tugas berulang",
         "notes": "Catatan",
         "docs": "Doc",
         "reminders": "Pengingat"
@@ -448,17 +607,25 @@
         "add": "Tambah todo, atau simpan judulnya",
         "save": "Simpan perubahan",
         "cancel": "Batalkan perubahan",
-        "move": "Geser todo ke atas atau bawah (daftar Terbuka)"
+        "move": "Geser todo ke atas atau bawah (Semua Tugas)",
+        "hideDone": "Tampilkan atau sembunyikan todo yang selesai di tampilan ini",
+        "link": "Buka tautan di todo",
+        "paste": "Daftar yang ditempel: tambahkan tugasnya, atau tempel sebagai satu baris",
+        "steps": "Di langkah: ke langkah berikutnya, pindahkan, hapus saat kosong"
       },
       "notes": {
         "save": "Simpan catatan",
-        "cancel": "Batalkan perubahan"
+        "cancel": "Batalkan perubahan",
+        "link": "Buka tautan di catatan",
+        "format": "Tebal, miring, tautan; daftar bernomor, berpoin dan tugas",
+        "popOut": "Keluarkan catatan ke jendelanya sendiri"
       },
       "docs": {
         "task": "Centang atau lepas centang tugas di baris itu",
         "link": "Buka tautan dari editor",
         "title": "Simpan judul",
-        "titleCancel": "Batalkan judul"
+        "titleCancel": "Batalkan judul",
+        "format": "Tebal, miring, tautan; daftar bernomor, berpoin dan tugas"
       },
       "menus": {
         "move": "Pindah antar item",
@@ -513,6 +680,31 @@
         "failed": "Pembaruan gagal. Versi Anda saat ini tidak berubah.",
         "storage": "Pewit tidak bisa menyimpan pengaturan ini."
       }
+    },
+    "trash": {
+      "label": "Baru dihapus",
+      "hint": "Todo, catatan, dan dokumen yang dihapus disimpan di sini 30 hari, lalu hilang permanen.",
+      "empty": "Tidak ada yang dihapus dalam 30 hari terakhir.",
+      "untitled": "Tanpa judul",
+      "kind": {
+        "todo": "Todo",
+        "note": "Catatan",
+        "doc": "Dokumen"
+      },
+      "daysLeft_one": "hilang dalam {{count}} hari",
+      "daysLeft_other": "hilang dalam {{count}} hari",
+      "restore": "Pulihkan",
+      "restoreLabel": "Pulihkan “{{title}}”",
+      "delete": "Hapus sekarang",
+      "deleteLabel": "Hapus “{{title}}” sekarang",
+      "confirmTitle": "Hapus “{{title}}” permanen?",
+      "confirmBody": "Tidak bisa dikembalikan, juga tidak dari Baru dihapus.",
+      "confirm": "Hapus permanen",
+      "cancel": "Simpan saja"
+    },
+    "island": {
+      "label": "Tampilkan pemberitahuan di notch",
+      "hint": "Pengingat, check-in, dan pembaruan muncul dari notch. Saat Mac terkunci, semuanya masuk ke Pusat Notifikasi."
     }
   },
   "docs": {
@@ -551,7 +743,16 @@
     "missing": "Berkas ini dihapus atau dipindah. Teksmu masih di sini; salin sebelum menutup.",
     "discard": "Tutup tanpa menyimpan",
     "task": "Tandai tugas selesai atau belum",
-    "linkHint": "Cmd+klik untuk membuka"
+    "linkHint": "Cmd+klik untuk membuka",
+    "toolbar": {
+      "label": "Format",
+      "bold": "Tebal",
+      "italic": "Miring",
+      "link": "Tautan",
+      "bullet": "Daftar berpoin",
+      "ordered": "Daftar bernomor",
+      "task": "Daftar tugas"
+    }
   },
   "export": {
     "menu": "Ekspor",
@@ -692,5 +893,52 @@
     "ready": "{{name}} siap",
     "readyMany": "{{count}} check-in siap",
     "open": "Buka"
+  },
+  "menu": {
+    "back": "Kembali"
+  },
+  "links": {
+    "hint": "⌘-klik untuk membuka {{url}}"
+  },
+  "steps": {
+    "label": "Langkah",
+    "title": "Langkah",
+    "titleCount": "Langkah · {{done}}/{{total}}",
+    "list": "Langkah dari “{{title}}”",
+    "field": "Langkah {{n}}",
+    "add": "Tambah langkah",
+    "addPlaceholder": "Tambah langkah",
+    "dragTip": "Seret untuk mengurutkan (Alt+↑/↓)",
+    "toTask": "Jadikan “{{title}}” tugas",
+    "toTaskTip": "Jadikan tugas",
+    "allToTasks": "Jadikan semua langkah tugas",
+    "delete": "Hapus langkah “{{title}}”",
+    "deleteTip": "Hapus langkah",
+    "deleted": "Langkah “{{title}}” dihapus",
+    "count": "{{done}} dari {{total}} langkah selesai",
+    "allDone": "Semua langkah “{{title}}” sudah selesai. Selesaikan tugasnya juga?",
+    "completeTask": "Selesaikan"
+  },
+  "noteWindow": {
+    "pin": "Selalu di atas jendela lain",
+    "unpin": "Biarkan jendela lain menutupinya",
+    "putBack": "Kembalikan ke daftar",
+    "title": "Judul",
+    "opening": "Membuka…",
+    "saved": "Tersimpan",
+    "saving": "Menyimpan…",
+    "unsaved": "Belum tersimpan",
+    "gone": "Catatan ini sudah dihapus atau dikembalikan.",
+    "more": "Lainnya untuk catatan ini"
+  },
+  "island": {
+    "done": "Selesai",
+    "snooze": "10 mnt",
+    "open": {
+      "copied": "{{title}}",
+      "reminder": "Buka pengingat “{{title}}”",
+      "checkin": "Buka check-in",
+      "update": "Buka Pengaturan untuk memasang pembaruan"
+    }
   }
 }

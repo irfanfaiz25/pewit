@@ -1,0 +1,285 @@
+//! The island (D-073): one queue for every short message, shown where the notch is.
+//!
+//! When the notch panel exists, its page draws the island (it grows the panel's own shape, so no
+//! window and no memory is added) and says when a message is done. Without it (the sticky panel
+//! alone) `island_panel.rs` draws it natively and this file times it. The rules (order, how long,
+//! island or notification) are pure, in `domain/island.rs`.
+
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Mutex, OnceLock, PoisonError};
+use std::time::Duration;
+
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::commands::{DataServices, run};
+use crate::domain::error::AppError;
+use crate::domain::island::{IslandKind, IslandMessage, IslandQueue, one_line, shows_in_island};
+
+use super::island_panel::{self, Frame};
+use super::notch::NotchLayoutState;
+use super::{main_window, panels, screen_watch, sticky};
+
+/// The notch panel's label and the event its page draws a message from.
+const NOTCH: &str = "notch";
+const SHOW_EVENT: &str = "island://show";
+const TITLE_MAX: usize = 40;
+const DETAIL_MAX: usize = 70;
+/// After the pointer leaves the native island, it stays this much longer.
+const HOVER_GRACE: Duration = Duration::from_millis(1500);
+/// The notch page says when a message is done; if it never does (it reloaded), this ends it.
+const PAGE_GRACE_MS: u64 = 60_000;
+
+#[derive(Default)]
+pub struct IslandState {
+    queue: Mutex<IslandQueue>,
+    next_id: AtomicU64,
+    /// The notch page listens; before that, its messages wait.
+    page_ready: AtomicBool,
+}
+
+/// For the native view's callbacks, which have no handle of their own.
+static APP: OnceLock<AppHandle> = OnceLock::new();
+static HOVERING: AtomicBool = AtomicBool::new(false);
+/// Counts the native island's timers; only the latest may end its message, so an early timer
+/// does not cut short the wait that leaving it started.
+static NATIVE_TIMER: AtomicU64 = AtomicU64::new(0);
+
+/// Keeps the handle for the native island. Call once from `setup`.
+pub fn init(app: &AppHandle) {
+    let _ = APP.set(app.clone());
+}
+
+fn state(app: &AppHandle) -> Option<tauri::State<'_, IslandState>> {
+    app.try_state::<IslandState>()
+}
+
+fn alerts_on(app: &AppHandle) -> bool {
+    app.try_state::<DataServices>()
+        .and_then(|services| services.0.island_alerts_get().ok())
+        .unwrap_or(true)
+}
+
+fn has_notch_panel(app: &AppHandle) -> bool {
+    app.get_webview_window(NOTCH).is_some()
+}
+
+/// Shows a message in the island, or returns `false` when it does not go there (the setting is
+/// off for alerts, or nobody can see the screen). The caller then sends a notification.
+pub fn post(
+    app: &AppHandle,
+    kind: IslandKind,
+    title: &str,
+    detail: &str,
+    reminder_id: Option<String>,
+) -> bool {
+    let title = one_line(title, TITLE_MAX);
+    if title.is_empty() || !shows_in_island(kind, alerts_on(app), screen_watch::screen()) {
+        return false;
+    }
+    let Some(island) = state(app) else {
+        return false;
+    };
+    let message = IslandMessage {
+        id: island.next_id.fetch_add(1, Ordering::SeqCst) + 1,
+        kind,
+        title,
+        detail: one_line(detail, DETAIL_MAX),
+        reminder_id,
+        stay_ms: kind.stay_ms(),
+    };
+    let now = island
+        .queue
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push(message);
+    if let Some(message) = now {
+        present(app, message);
+    }
+    true
+}
+
+/// Puts a message on the screen: in the notch page when there is one, natively otherwise.
+fn present(app: &AppHandle, message: IslandMessage) {
+    let id = message.id;
+    if has_notch_panel(app) {
+        let ready = state(app).is_some_and(|island| island.page_ready.load(Ordering::SeqCst));
+        if ready {
+            let _ = app.emit_to(NOTCH, SHOW_EVENT, &message);
+            // The panel never takes the focus, so VoiceOver hears the message from here.
+            let spoken = spoken(&message);
+            let _ = app.run_on_main_thread(move || island_panel::announce(&spoken));
+        }
+        finish_after(
+            app,
+            id,
+            Duration::from_millis(u64::from(message.stay_ms) + PAGE_GRACE_MS),
+            false,
+        );
+        return;
+    }
+    let Some((from, to)) = native_shapes(app) else {
+        finish(app, id);
+        return;
+    };
+    HOVERING.store(false, Ordering::SeqCst);
+    let stay = Duration::from_millis(u64::from(message.stay_ms));
+    let _ = app.run_on_main_thread(move || island_panel::show(&message, from, to));
+    finish_after(app, id, stay, true);
+}
+
+/// What VoiceOver says for a message.
+fn spoken(message: &IslandMessage) -> String {
+    if message.detail.is_empty() {
+        message.title.clone()
+    } else {
+        format!("{}. {}", message.title, message.detail)
+    }
+}
+
+/// The notch outline and the island, in AppKit points. Main thread for the screen's height, so
+/// this asks for it there and waits a moment.
+fn native_shapes(app: &AppHandle) -> Option<(Frame, Frame)> {
+    let layout = app.try_state::<NotchLayoutState>()?.current()?;
+    let shapes = |height| island_panel::shapes(layout.collapsed, layout.island, layout.ear, height);
+    if let Some(mtm) = objc2::MainThreadMarker::new() {
+        return island_panel::primary_height(mtm).map(shapes);
+    }
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let asked = app.run_on_main_thread(move || {
+        let height = objc2::MainThreadMarker::new().and_then(island_panel::primary_height);
+        let _ = sender.send(height);
+    });
+    asked.ok()?;
+    let height = receiver.recv_timeout(Duration::from_secs(1)).ok()??;
+    Some(shapes(height))
+}
+
+/// Ends message `id` after `wait`, unless it is already over. A native island under the pointer
+/// stays; leaving it starts a short wait again.
+fn finish_after(app: &AppHandle, id: u64, wait: Duration, native: bool) {
+    let handle = app.clone();
+    let timer = if native {
+        NATIVE_TIMER.fetch_add(1, Ordering::SeqCst) + 1
+    } else {
+        0
+    };
+    let spawned = std::thread::Builder::new()
+        .name("pewit-island".into())
+        .spawn(move || {
+            std::thread::sleep(wait);
+            if native
+                && (HOVERING.load(Ordering::SeqCst) || NATIVE_TIMER.load(Ordering::SeqCst) != timer)
+            {
+                return;
+            }
+            finish(&handle, id);
+        });
+    if let Err(error) = spawned {
+        eprintln!("island: could not time a message: {error}");
+    }
+}
+
+/// Message `id` is done: the next one shows, or the island goes back into the notch. A stale id
+/// changes nothing.
+pub fn finish(app: &AppHandle, id: u64) {
+    let Some(island) = state(app) else { return };
+    let mut queue = island.queue.lock().unwrap_or_else(PoisonError::into_inner);
+    let was_showing = queue.showing().map(|message| message.id) == Some(id);
+    let next = queue.finish(id);
+    drop(queue);
+    if !was_showing {
+        return;
+    }
+    match next {
+        Some(message) => present(app, message),
+        None if !has_notch_panel(app) => {
+            if let Some((into, _)) = native_shapes(app) {
+                let handle = app.clone();
+                let _ = app.run_on_main_thread(move || island_panel::hide(&handle, into));
+            }
+        }
+        None => {}
+    }
+}
+
+fn showing(app: &AppHandle) -> Option<IslandMessage> {
+    state(app)?
+        .queue
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .showing()
+        .cloned()
+}
+
+/// What a click on a message opens: the panel for a reminder or a check-in (they wait there),
+/// Settings for an update.
+fn open_for(app: &AppHandle, kind: IslandKind) {
+    match kind {
+        IslandKind::Copied => {}
+        IslandKind::Update => main_window::open(app),
+        IslandKind::Reminder | IslandKind::Checkin => {
+            if app.get_webview_window(sticky::LABEL).is_some() {
+                sticky::reopen(app);
+            } else {
+                panels::reopen(app);
+            }
+        }
+    }
+}
+
+/// A click on the native island (main thread).
+pub fn native_clicked() {
+    let Some(app) = APP.get().cloned() else {
+        return;
+    };
+    let Some(message) = showing(&app) else { return };
+    // Off the main thread: opening the panel and finishing both post work back to it.
+    std::thread::spawn(move || {
+        open_for(&app, message.kind);
+        finish(&app, message.id);
+    });
+}
+
+/// The pointer entered or left the native island (main thread).
+pub fn native_hover(inside: bool) {
+    HOVERING.store(inside, Ordering::SeqCst);
+    if inside {
+        return;
+    }
+    let Some(app) = APP.get() else { return };
+    if let Some(message) = showing(app) {
+        finish_after(app, message.id, HOVER_GRACE, true);
+    }
+}
+
+/// A notice from a page (a scan copied text). The words are already translated.
+/// Async, so it never runs on the main thread, which drawing the native island waits for.
+#[tauri::command]
+pub async fn island_show(app: AppHandle, title: String, detail: String) {
+    post(&app, IslandKind::Copied, &title, &detail, None);
+}
+
+/// The notch page listens now; returns the message it should be showing, if any.
+#[tauri::command]
+pub fn island_ready(app: AppHandle) -> Option<IslandMessage> {
+    let island = state(&app)?;
+    island.page_ready.store(true, Ordering::SeqCst);
+    showing(&app)
+}
+
+/// The notch page is done with message `id` (its time is up, it was clicked or acted on).
+#[tauri::command]
+pub fn island_finished(app: AppHandle, id: u64) {
+    finish(&app, id);
+}
+
+/// "Show alerts in the notch".
+#[tauri::command]
+pub async fn island_alerts_get(app: AppHandle) -> Result<bool, AppError> {
+    run(&app, |s| s.island_alerts_get()).await
+}
+
+#[tauri::command]
+pub async fn island_alerts_set(app: AppHandle, enabled: bool) -> Result<(), AppError> {
+    run(&app, move |s| s.island_alerts_set(enabled)).await
+}

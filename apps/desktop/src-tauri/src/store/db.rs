@@ -52,6 +52,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "checkins",
         sql: include_str!("migrations/0005_checkins.sql"),
     },
+    Migration {
+        version: 6,
+        name: "beta6",
+        sql: include_str!("migrations/0006_beta6.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -256,6 +261,11 @@ pub fn purge_deleted(conn: &Connection, now_ms: i64) -> rusqlite::Result<usize> 
         "DELETE FROM reminders WHERE deleted_at IS NOT NULL AND deleted_at < ?1",
         [cutoff],
     )?;
+    // Steps go with their todo (ON DELETE CASCADE); a series deleted long ago goes too.
+    let series = conn.execute(
+        "DELETE FROM todo_series WHERE deleted_at IS NOT NULL AND deleted_at < ?1",
+        [cutoff],
+    )?;
     // A reminder whose todo or note is gone for good can never be shown again.
     let orphans = conn.execute(
         "DELETE FROM reminders WHERE
@@ -264,7 +274,7 @@ pub fn purge_deleted(conn: &Connection, now_ms: i64) -> rusqlite::Result<usize> 
          OR (target_kind = 'doc'  AND NOT EXISTS (SELECT 1 FROM docs  WHERE id = target_id))",
         [],
     )?;
-    Ok(todos + notes + reminders + orphans)
+    Ok(todos + notes + reminders + series + orphans)
 }
 
 /// The newest applied schema version (0 for a database without migrations).
@@ -312,7 +322,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 5);
+        assert_eq!(schema_version(&conn).unwrap(), 6);
         for table in [
             "spaces",
             "todos",
@@ -324,6 +334,8 @@ mod tests {
             "doc_folders",
             "docs_fts",
             "reminders",
+            "todo_steps",
+            "todo_series",
         ] {
             assert_eq!(count(&conn, table), 0, "{table} should exist and be empty");
         }
@@ -349,7 +361,7 @@ mod tests {
         let dir = temp_dir("reopen");
         drop(open(&dir, 1000).unwrap());
         let conn = open(&dir, 2000).unwrap();
-        assert_eq!(count(&conn, "schema_migrations"), 5);
+        assert_eq!(count(&conn, "schema_migrations"), MIGRATIONS.len() as i64);
         assert!(!dir.join(BACKUP_DIR).exists());
         fs::remove_dir_all(dir).unwrap();
     }
@@ -601,5 +613,104 @@ mod tests {
             .collect::<Result<_, _>>()
             .unwrap();
         assert_eq!(left, ["alive", "recent"]);
+    }
+
+    #[test]
+    fn a_beta5_database_moves_to_beta6_with_nothing_lost_and_the_right_defaults() {
+        // A database as beta.5 left it: migrations 1 to 5, with a todo and a note in it.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrate(&conn, &MIGRATIONS[..5], 0, None).unwrap();
+        insert_space(&conn);
+        conn.execute(
+            "INSERT INTO todos (id, space_id, title, notes, due_date, position, created_at, updated_at, up_next)
+             VALUES ('t1', 's1', 'Send report', 'n', '2027-01-04', 1, 10, 20, 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO notes (id, space_id, title, body, pinned, created_at, updated_at)
+             VALUES ('n1', 's1', 'Codes', 'door 4821', 1, 10, 20)",
+            [],
+        )
+        .unwrap();
+
+        migrate(&conn, MIGRATIONS, 30, None).unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), 6);
+
+        let todo: (String, String, i64, i64, Option<String>) = conn
+            .query_row(
+                "SELECT title, due_date, up_next, starred, series_id FROM todos WHERE id = 't1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            todo,
+            ("Send report".into(), "2027-01-04".into(), 1, 0, None)
+        );
+        let note: (String, i64, String, i64, Option<String>) = conn
+            .query_row(
+                "SELECT body, pinned, color, popped, pop_frame FROM notes WHERE id = 'n1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap();
+        assert_eq!(note, ("door 4821".into(), 1, "none".into(), 0, None));
+        // The search index still finds the old rows.
+        assert_eq!(search_titles(&conn, "report"), ["Send report"]);
+    }
+
+    #[test]
+    fn the_beta6_columns_refuse_values_they_do_not_know() {
+        let conn = open_in_memory().unwrap();
+        insert_space(&conn);
+        let bad_color = conn.execute(
+            "INSERT INTO notes (id, space_id, color, created_at, updated_at) VALUES ('n', 's1', 'purple', 0, 0)",
+            [],
+        );
+        assert!(bad_color.is_err());
+        let bad_star = conn.execute(
+            "INSERT INTO todos (id, space_id, title, position, created_at, updated_at, starred) VALUES ('t', 's1', 'x', 1, 0, 0, 2)",
+            [],
+        );
+        assert!(bad_star.is_err());
+        let orphan_step = conn.execute(
+            "INSERT INTO todo_steps (id, todo_id, title, position, created_at, updated_at) VALUES ('p', 'nowhere', 'x', 1, 0, 0)",
+            [],
+        );
+        assert!(orphan_step.is_err(), "a step needs its todo");
+        let bad_rule = conn.execute(
+            "INSERT INTO todo_series (id, space_id, title, rule_kind, rule, created_at, updated_at) VALUES ('r', 's1', 'x', 'yearly', '{}', 0, 0)",
+            [],
+        );
+        assert!(bad_rule.is_err());
+    }
+
+    #[test]
+    fn purging_a_todo_takes_its_steps_and_an_old_series_goes_too() {
+        let conn = open_in_memory().unwrap();
+        insert_space(&conn);
+        let now = PURGE_AFTER_MS * 2;
+        conn.execute(
+            "INSERT INTO todos (id, space_id, title, position, created_at, updated_at, deleted_at) VALUES ('t', 's1', 'x', 1, 0, 0, 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO todo_steps (id, todo_id, title, position, created_at, updated_at) VALUES ('p', 't', 'step', 1, 0, 0)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO todo_series (id, space_id, title, rule_kind, rule, created_at, updated_at, deleted_at)
+             VALUES ('old', 's1', 'x', 'weekly', '{\"kind\":\"weekly\",\"days\":1}', 0, 0, 1),
+                    ('live', 's1', 'y', 'weekly', '{\"kind\":\"weekly\",\"days\":1}', 0, 0, NULL)",
+            [],
+        )
+        .unwrap();
+        assert_eq!(purge_deleted(&conn, now).unwrap(), 2);
+        assert_eq!(count(&conn, "todo_steps"), 0);
+        assert_eq!(count(&conn, "todo_series"), 1);
     }
 }

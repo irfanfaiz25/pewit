@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { PanelSizeContext, type PanelSize } from '@/features/panel/panelSize';
 import type { Workspace } from '@/features/todos/useWorkspace';
@@ -21,18 +21,27 @@ const workspace = {
   selectSpace: vi.fn(),
 } as unknown as Workspace;
 
-function setup(size: PanelSize, pinned = false) {
+function setup(size: PanelSize, pinned = false, expanded = false) {
   const handlers = {
     onTab: vi.fn(),
     onSearch: vi.fn(),
     onScan: vi.fn(),
     onTogglePin: vi.fn(),
+    onCollapse: vi.fn(),
+    onToggleExpanded: vi.fn(),
     onSettings: vi.fn(),
     onHide: vi.fn(),
   };
   render(
     <PanelSizeContext.Provider value={size}>
-      <StickyHeader size={size} tab="todos" workspace={workspace} pinned={pinned} {...handlers} />
+      <StickyHeader
+        size={size}
+        tab="todos"
+        workspace={workspace}
+        pinned={pinned}
+        expanded={expanded}
+        {...handlers}
+      />
     </PanelSizeContext.Provider>,
   );
   return handlers;
@@ -41,6 +50,46 @@ function setup(size: PanelSize, pinned = false) {
 describe('StickyHeader', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
+  });
+
+  describe('when the actions do not all fit', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    function withWidths(header: number, part: number) {
+      const client = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get');
+      const offset = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get');
+      client.mockImplementation(function (this: HTMLElement) {
+        return this.tagName === 'HEADER' ? header : 0;
+      });
+      offset.mockReturnValue(part);
+    }
+
+    it('keeps search, pin and scan in the row and folds the rest, expand first', async () => {
+      // Room for 4 slots: three actions and the more button.
+      withWidths(100 + 100 + 104 + 4 * 32 + 10, 100);
+      setup('wide');
+      expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Keep on top of other windows' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Read text or QR from the screen' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Open Settings' })).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
+      expect(
+        within(screen.getByRole('menu', { name: 'More actions' }))
+          .getAllByRole('menuitem')
+          .map((item) => item.textContent),
+      ).toEqual([
+        'Open Settings',
+        'Collapse to the title row (⌘⇧M)',
+        'Expand to the screen height (⌘⇧F)',
+      ]);
+      expect(screen.getByRole('button', { name: 'Hide (Esc)' })).toBeInTheDocument();
+    });
   });
 
   describe('wide', () => {
@@ -97,9 +146,11 @@ describe('StickyHeader', () => {
           .map((item) => item.textContent),
       ).toEqual([
         'Search',
-        'Read text or QR from the screen',
         'Keep on top of other windows',
+        'Read text or QR from the screen',
         'Open Settings',
+        'Collapse to the title row (⌘⇧M)',
+        'Expand to the screen height (⌘⇧F)',
       ]);
       await userEvent.click(within(menu).getByRole('menuitem', { name: 'Search' }));
       expect(onSearch).toHaveBeenCalledOnce();
@@ -143,6 +194,32 @@ describe('StickyHeader', () => {
     }
   });
 
+  it('collapses and expands from its buttons, and says when it is expanded', async () => {
+    const user = userEvent.setup();
+    const handlers = setup('wide');
+    await user.click(screen.getByRole('button', { name: 'Collapse to the title row (⌘⇧M)' }));
+    expect(handlers.onCollapse).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole('button', { name: 'Expand to the screen height (⌘⇧F)' }));
+    expect(handlers.onToggleExpanded).toHaveBeenCalledOnce();
+
+    document.body.innerHTML = '';
+    setup('wide', false, true);
+    expect(screen.getByRole('button', { name: 'Restore the size (⌘⇧F)' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('folds on a double-click of its empty strip, not of a control', async () => {
+    const user = userEvent.setup();
+    const handlers = setup('wide');
+    await user.dblClick(screen.getByRole('button', { name: 'Open Settings' }));
+    expect(handlers.onCollapse).not.toHaveBeenCalled();
+    const strip = document.querySelector('header [data-tauri-drag-region]') as HTMLElement;
+    await user.dblClick(strip);
+    expect(handlers.onCollapse).toHaveBeenCalledOnce();
+  });
+
   it('keeps a strip to drag the window by', () => {
     const { container } = render(
       <StickyHeader
@@ -150,10 +227,13 @@ describe('StickyHeader', () => {
         tab="todos"
         workspace={workspace}
         pinned={false}
+        expanded={false}
         onTab={() => {}}
         onSearch={() => {}}
         onScan={() => {}}
         onTogglePin={() => {}}
+        onCollapse={() => {}}
+        onToggleExpanded={() => {}}
         onSettings={() => {}}
         onHide={() => {}}
       />,

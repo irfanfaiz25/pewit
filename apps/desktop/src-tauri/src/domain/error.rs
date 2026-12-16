@@ -34,6 +34,8 @@ pub enum Field {
     Space,
     Position,
     Repeat,
+    /// The notes popped out into windows of their own.
+    Popped,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -46,6 +48,8 @@ pub enum Reason {
     Invalid,
     /// The last remaining Space cannot be archived.
     LastOne,
+    /// More than the limit (for one, popped notes: `pop::MAX_POPPED`).
+    TooMany,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]

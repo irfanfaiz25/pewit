@@ -15,8 +15,43 @@ All notable changes to Pewit are documented here. The format follows
 
 - Updates from inside Pewit: Settings, About has "Check for updates" (notes, then "Install and restart"), an optional daily check (off by default) and a Stable or Beta channel. The download is checked against Pewit's own key first. This is the only network request Pewit makes.
 
+- Collapse the sticky panel to its title row (Cmd+Shift+M) or expand it to the screen's height (Cmd+Shift+F), from the buttons next to the pin.
+
+- Manage todos: star the important ones (S), move a todo to another Space (M or the row menu), duplicate it (Cmd+D) and delete it from the menu or with Backspace. Each row has a menu (⋯) with all of these.
+- Sort a list by your order, starred first, A to Z, due date or newest, remembered for each Space and view, and show only starred todos.
+- Select many todos (Cmd-click, Shift-click, Cmd+A) and complete, star, move or delete them at once, with one Undo.
+- Settings, Data, Recently deleted: todos, notes and docs deleted in the last 30 days, to restore or delete for good.
+- Show or hide completed todos in each view (the sort menu or Cmd+Shift+H), remembered per view; a line under the list says how many are hidden.
+- Note colours: give a note one of eight paper colours from its new "⋯" menu (which also holds Turn into a doc and Delete).
+- Pop out a note into a small window of its own (the note menu or Cmd+Shift+P), with its own pin; up to three at once, reopened where you left them when Pewit starts. Closing one puts the note back in the list.
+- Notes edit like docs: live Markdown as you type, and bold, italic, link and bulleted, numbered or task lists from a small toolbar or Cmd+B, Cmd+I, Cmd+K and Cmd+Shift+7/8/9. Docs get the same toolbar and keys.
+- The notch becomes an island: a copied scan, a reminder (with Done and 10 min), a ready check-in and an update found grow out of the notch one at a time and go back in. Hover to keep one, click to open it. It works on Macs without a notch and with the sticky panel alone. Settings, General, "Show alerts in the notch" turns it off. While the Mac is locked, alerts still go to Notification Center.
+- Repeat a todo on chosen dates (from a small calendar), every week on some days, or every month on some days, with an optional end. Only the next date shows, with "1/3"; completing it brings the next one, missed dates are skipped. Edit "this one" or "this and the next ones", skip one from the row menu, and type `every monday` or `tiap senin` in quick add.
+- Steps inside a todo: add them in the todo's editor, tick, reorder (drag or Alt+Up/Down), delete with Undo; the row shows "2/3". Turn a step (or all of them) into todos, and ticking the last step offers to complete the todo. "Make tasks" on a note takes its checklist.
+- Smart paste: paste a list into quick add and Pewit shows the tasks it would make first (numbers, bullets and checkboxes removed, dates read on each line), as separate tasks or as one task with steps; Enter adds them all, with one Undo, Esc pastes the text as before. "Make tasks" does the same from a note (the selected lines) and from a screen capture.
+- Web addresses in todo titles and notes open with Cmd-click (a plain click still edits); the row menu and a note's link button open them by keyboard.
+
 ### Changed
 
+- The "Open" view is now called "All Tasks". Completed todos are dimmed as well as struck through.
+
+### Fixed
+
+- Esc with search (or a todo or note editor) open closes that view, even after a click on empty space, instead of hiding the whole sticky panel.
+- Focus rings around fields and editors are no longer cut off at the edges of the panel and lists: they are drawn over the box's border.
+- The sticky header no longer pushes the close button out of the panel: the actions that do not fit move into a "more" menu one by one (expand first, search last).
+- A row's menu near the bottom of the list is no longer cut off: menus open above their button when there is no room below.
+- The add line follows the list instead of sitting at the bottom of the panel, and the empty strip under it is gone; the due date and bell line up on every row.
+- An unpinned sticky panel no longer drops behind a full-screen app when you switch to Pewit with Cmd+Tab or the Dock; it falls behind only when you click another app.
+- Clicking Pewit in the Dock brings back a hidden, closed or collapsed sticky panel (or opens the notch).
+- Long lists use far less memory: a list of 5,000 todos took about 1.2 GB per panel and now adds about 15 to 20 MB. Rows are shown 50 at a time (more appear as you scroll, or with "Show N more todos"), and a row's buttons are made when you first point at it or reach it by keyboard.
+- Selecting more than 1,000 todos (Cmd+A on a long list) and changing them at once no longer fails; up to 10,000 change in one step with one Undo.
+
+### Changed
+
+- The star on a todo now marks it important. "Up next" for the check-in is a sun, shown while it is on, and is set from the row menu.
+- The delete button left the row: delete from the row menu or with Backspace.
+- The export file is now version 2: it also holds the steps of todos and repeating tasks. Exports from earlier betas still import; an earlier beta cannot import a version 2 file and says so.
 - A Mac without a notch can now choose the Notch panel too (Settings, Panels): it is drawn as a small pill at the top center of the screen. Automatic still uses the sticky panel there.
 - The notch peek strip is narrower, so it covers less of the menu bar.
 - The sticky panel stays hidden after a restart if you hid it, and in Both mode the shortcut toggles the panel you used last.

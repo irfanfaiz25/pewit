@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { ImportSummary, KindSummary } from '@/lib/ipc/archive';
 import type { Archive } from './useArchive';
 
-const KINDS = ['spaces', 'todos', 'notes', 'docs', 'reminders'] as const;
+const KINDS = ['spaces', 'todos', 'steps', 'series', 'notes', 'docs', 'reminders'] as const;
 
 /** One line per kind: what is new, what is already here, what is left out. */
 function SummaryTable({ summary }: { summary: ImportSummary }) {

@@ -4,7 +4,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::domain::model::{Todo, TodoCounts, TodoView};
 
-const COLUMNS: &str = "id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked";
+const COLUMNS: &str = "id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked, starred, series_id";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Todo> {
     Ok(Todo {
@@ -20,17 +20,19 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Todo> {
         updated_at: row.get(9)?,
         up_next: row.get(10)?,
         blocked: row.get(11)?,
+        starred: row.get(12)?,
+        series_id: row.get(13)?,
     })
 }
 
 pub fn insert(conn: &Connection, todo: &Todo) -> rusqlite::Result<()> {
     conn.execute(
-        "INSERT INTO todos (id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        "INSERT INTO todos (id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked, starred, series_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             todo.id, todo.space_id, todo.title, todo.notes, todo.done_at, todo.due_date,
             todo.due_time, todo.position, todo.created_at, todo.updated_at, todo.up_next,
-            todo.blocked
+            todo.blocked, todo.starred, todo.series_id
         ],
     )?;
     Ok(())
@@ -132,11 +134,17 @@ pub fn counts(
     )
 }
 
-/// Saves the up next and blocked flags.
+/// Saves the up next, blocked and starred flags.
 pub fn set_flags(conn: &Connection, todo: &Todo) -> rusqlite::Result<()> {
     conn.execute(
-        "UPDATE todos SET up_next = ?2, blocked = ?3, updated_at = ?4 WHERE id = ?1",
-        params![todo.id, todo.up_next, todo.blocked, todo.updated_at],
+        "UPDATE todos SET up_next = ?2, blocked = ?3, starred = ?4, updated_at = ?5 WHERE id = ?1",
+        params![
+            todo.id,
+            todo.up_next,
+            todo.blocked,
+            todo.starred,
+            todo.updated_at
+        ],
     )?;
     Ok(())
 }
@@ -202,4 +210,43 @@ pub fn max_position(conn: &Connection, space_id: &str) -> rusqlite::Result<Optio
         [space_id],
         |row| row.get(0),
     )
+}
+
+/// Moves a todo to another Space, at `position` there.
+pub fn set_space(
+    conn: &Connection,
+    id: &str,
+    space_id: &str,
+    position: i64,
+    now: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todos SET space_id = ?2, position = ?3, updated_at = ?4 WHERE id = ?1",
+        params![id, space_id, position, now],
+    )?;
+    Ok(())
+}
+
+/// The open (not done, not deleted) todos of a series, oldest first. Normally one at most.
+pub fn open_in_series(conn: &Connection, series_id: &str) -> rusqlite::Result<Vec<Todo>> {
+    let mut statement = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM todos
+         WHERE series_id = ?1 AND done_at IS NULL AND deleted_at IS NULL
+         ORDER BY created_at, id"
+    ))?;
+    statement.query_map([series_id], from_row)?.collect()
+}
+
+/// Links a todo to a series, or unlinks it.
+pub fn set_series(
+    conn: &Connection,
+    id: &str,
+    series_id: Option<&str>,
+    now: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todos SET series_id = ?2, updated_at = ?3 WHERE id = ?1",
+        params![id, series_id, now],
+    )?;
+    Ok(())
 }

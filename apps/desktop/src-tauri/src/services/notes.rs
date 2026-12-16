@@ -1,8 +1,9 @@
 //! Notes: create, edit, pin, move to another Space, delete and undo.
 
 use super::Services;
-use crate::domain::error::{AppError, Entity};
-use crate::domain::model::{NewNote, Note, NotePatch};
+use crate::domain::error::{AppError, Entity, Field, Reason};
+use crate::domain::model::{NewNote, Note, NoteColor, NotePatch};
+use crate::domain::pop::{self, PopFrame};
 use crate::domain::validation;
 use crate::store::{notes as store, spaces};
 
@@ -42,6 +43,8 @@ impl Services {
                 title,
                 body,
                 pinned: false,
+                color: NoteColor::None,
+                popped: false,
                 created_at: moment.now_ms,
                 updated_at: moment.now_ms,
             };
@@ -91,11 +94,86 @@ impl Services {
         })
     }
 
+    /// Gives a note one of the eight paper colours, or none (D-069).
+    pub fn notes_set_color(&self, id: &str, color: NoteColor) -> Result<Note, AppError> {
+        self.write(|tx, _, _| {
+            let mut note = existing(tx, id)?;
+            if note.color != color {
+                store::set_color(tx, id, color)?;
+                note.color = color;
+            }
+            Ok(note)
+        })
+    }
+
     pub fn notes_delete(&self, id: &str) -> Result<Note, AppError> {
         self.write(|tx, moment, _| {
-            let note = existing(tx, id)?;
+            let mut note = existing(tx, id)?;
+            // This also puts a popped note back (`store::set_deleted`).
             store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
+            note.popped = false;
             Ok(note)
+        })
+    }
+
+    /// One live note (a popped note's window reads its note with this).
+    pub fn notes_get(&self, id: &str) -> Result<Note, AppError> {
+        self.read(|conn, _| existing(conn, id))
+    }
+
+    /// Marks a note as out in a window of its own (D-071), at most `pop::MAX_POPPED` at once. A
+    /// note already out stays out (its window is brought to the front by the caller).
+    pub fn notes_pop_out(&self, id: &str) -> Result<Note, AppError> {
+        self.write(|tx, _, _| {
+            let mut note = existing(tx, id)?;
+            if !note.popped {
+                if store::count_popped(tx)? >= pop::MAX_POPPED {
+                    return Err(AppError::invalid(Field::Popped, Reason::TooMany));
+                }
+                store::set_popped(tx, id, true)?;
+                note.popped = true;
+            }
+            Ok(note)
+        })
+    }
+
+    /// Puts a popped note back in the list. Its frame is kept for the next time it pops out.
+    pub fn notes_pop_in(&self, id: &str) -> Result<Note, AppError> {
+        self.write(|tx, _, _| {
+            let mut note = existing(tx, id)?;
+            if note.popped {
+                store::set_popped(tx, id, false)?;
+                note.popped = false;
+            }
+            Ok(note)
+        })
+    }
+
+    /// The notes that are out, oldest first, with their window frames: reopened at start.
+    pub fn notes_popped(&self) -> Result<Vec<(Note, Option<PopFrame>)>, AppError> {
+        self.read(|conn, _| {
+            Ok(store::popped(conn)?
+                .into_iter()
+                .take(pop::MAX_POPPED)
+                .map(|(note, frame)| {
+                    let frame = pop::parse(frame.as_deref());
+                    (note, frame)
+                })
+                .collect())
+        })
+    }
+
+    pub fn notes_pop_frame(&self, id: &str) -> Result<Option<PopFrame>, AppError> {
+        self.read(|conn, _| Ok(pop::parse(store::pop_frame(conn, id)?.as_deref())))
+    }
+
+    /// Remembers where a popped note's window is, its size and its pin.
+    pub fn notes_set_pop_frame(&self, id: &str, frame: PopFrame) -> Result<(), AppError> {
+        let frame = pop::clamp_size(frame);
+        self.write(|tx, _, _| {
+            existing(tx, id)?;
+            store::set_pop_frame(tx, id, &pop::to_text(frame))?;
+            Ok(())
         })
     }
 
@@ -113,7 +191,6 @@ mod tests {
     use crate::domain::civil::minutes;
 
     use super::*;
-    use crate::domain::error::{Field, Reason};
     use crate::domain::model::NewSpace;
     use crate::services::testing::fixture;
 
@@ -130,6 +207,96 @@ mod tests {
             })
             .unwrap();
         (services, clock, space.id)
+    }
+
+    #[test]
+    fn a_colour_is_kept_and_does_not_move_the_note_in_the_list() {
+        let (services, clock, space) = setup();
+        let first = services.notes_create(note(&space, "First", "")).unwrap();
+        clock.advance(minutes(1));
+        services.notes_create(note(&space, "Second", "")).unwrap();
+
+        let coloured = services
+            .notes_set_color(&first.id, NoteColor::Sage)
+            .unwrap();
+        assert_eq!(coloured.color, NoteColor::Sage);
+        assert_eq!(coloured.updated_at, first.updated_at);
+        let listed = services.notes_list(Some(&space)).unwrap();
+        assert_eq!(
+            listed
+                .iter()
+                .map(|n| (n.title.as_str(), n.color))
+                .collect::<Vec<_>>(),
+            [("Second", NoteColor::None), ("First", NoteColor::Sage)]
+        );
+        assert_eq!(
+            services.notes_set_color("ghost", NoteColor::Rose),
+            Err(AppError::not_found(Entity::Note))
+        );
+    }
+
+    #[test]
+    fn at_most_three_notes_are_out_and_a_deleted_one_goes_back() {
+        let (services, clock, space) = setup();
+        let mut ids = Vec::new();
+        for title in ["A", "B", "C", "D"] {
+            ids.push(services.notes_create(note(&space, title, "")).unwrap().id);
+            clock.advance(minutes(1));
+        }
+        for id in &ids[..3] {
+            assert!(services.notes_pop_out(id).unwrap().popped);
+        }
+        // Again for one that is out: no error, still out.
+        assert!(services.notes_pop_out(&ids[0]).unwrap().popped);
+        assert_eq!(
+            services.notes_pop_out(&ids[3]),
+            Err(AppError::invalid(Field::Popped, Reason::TooMany))
+        );
+        let popped = services.notes_popped().unwrap();
+        assert_eq!(
+            popped
+                .iter()
+                .map(|(n, _)| n.title.as_str())
+                .collect::<Vec<_>>(),
+            ["A", "B", "C"]
+        );
+
+        // Putting one back, or deleting one, makes room.
+        assert!(!services.notes_pop_in(&ids[1]).unwrap().popped);
+        services.notes_delete(&ids[2]).unwrap();
+        assert!(!services.notes_restore(&ids[2]).unwrap().popped);
+        assert!(services.notes_pop_out(&ids[3]).unwrap().popped);
+        assert_eq!(services.notes_popped().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_popped_note_keeps_its_frame_without_moving_in_the_list() {
+        let (services, _, space) = setup();
+        let created = services.notes_create(note(&space, "A", "")).unwrap();
+        assert_eq!(services.notes_pop_frame(&created.id).unwrap(), None);
+        let frame = PopFrame {
+            x: 10.0,
+            y: 40.0,
+            width: 9000.0,
+            height: 300.0,
+            on_top: true,
+        };
+        services.notes_set_pop_frame(&created.id, frame).unwrap();
+        let kept = services.notes_pop_frame(&created.id).unwrap();
+        assert_eq!(
+            kept,
+            Some(PopFrame {
+                width: pop::MAX_WIDTH,
+                ..frame
+            })
+        );
+        let out = services.notes_pop_out(&created.id).unwrap();
+        assert_eq!(out.updated_at, created.updated_at);
+        assert_eq!(services.notes_popped().unwrap()[0].1, kept);
+        assert_eq!(
+            services.notes_set_pop_frame("ghost", frame),
+            Err(AppError::not_found(Entity::Note))
+        );
     }
 
     fn note(space_id: &str, title: &str, body: &str) -> NewNote {

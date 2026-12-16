@@ -402,6 +402,114 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10J checklist (beta.6)
+
+- [ ] Memory: `pnpm tauri build --debug --bundles app`, a temp `PEWIT_DATA_DIR` seeded with 5,000 todos, then `scripts/measure-memory.sh <Pewit.app> <dir> 25` for Auto and Both. Compare with `PERFORMANCE.md` (Beta.6). Never point it at your own data.
+- [ ] 5,000 todos: scroll to the end (pages of 50 appear without a jump), sort by each order and press Cmd+A, then complete all and Undo: each step feels instant and scrolling stays at 60 fps (Quartz Debug or by eye).
+- [ ] Keyboard only: the arrow keys past row 50 bring the next page and keep moving; Tab reaches "Show N more todos". VoiceOver reads the row's star, postpone and menu once the row has focus.
+- [ ] Unpinned sticky over a full-screen app (journey): full-screen Safari, Cmd+Tab to Pewit: the sticky shows on top and takes typing; click Safari: it falls behind. Pinned: stays on top in both.
+- [ ] Release: `pnpm check`, `pnpm test` and `pnpm build` green; the DMG opens and starts; after merge, `chore(release): 1.0.0-beta.6` and the tag (`RELEASING.md`).
+
+## Phase 10I checklist (beta.6)
+
+- [ ] Notch Mac, Notch mode: scan text with the shortcut. The notch grows into the island with a soft spring: a check, "Text copied", the first words. It shrinks back after about 2 s. Activity Monitor, Pewit: CPU is back near 0 % a second later, and the island runs smoothly (Quartz Debug or by eye at 60 fps).
+- [ ] A reminder fires (set one a minute ahead): the island shows "Reminder" and its title with "10 min" and "Done". Hovering keeps it past 8 s, and leaving ends it 1.5 s later. Done completes it, 10 min snoozes it, and a click elsewhere on it opens the panel with the reminder in its bar. No macOS notification appears.
+- [ ] Three reminders at once: they show one after the other, and the island does not shrink between them. A check-in at its time: "Check-in ready", and a click opens the panel. Update found (daily check on, a newer beta): a click opens Settings.
+- [ ] Panel open when a reminder fires: nothing grows over it, and the reminder is in the bar. A copy notice while the panel is open waits, and shows when it closes.
+- [ ] Lock the screen (Ctrl+Cmd+Q) and wait for a reminder: it arrives as a macOS notification, not in the island. The same with Pewit hidden (Cmd+H). Settings, General, "Show alerts in the notch" off: reminders notify again, and copies still show in the island.
+- [ ] Mac without a notch, or `PEWIT_FORCE_NO_NOTCH=1` in a debug build, Notch mode: the island grows from the 200 × 32 pill at the top center.
+- [ ] Sticky mode only: a copy, a reminder and an update show as the native island at the top center, growing out of the notch (or the pill). Hover keeps it, and a click opens the sticky (Settings for an update). Activity Monitor: no new WebContent process.
+- [ ] Reduce Motion on: the shape does not grow, and the words fade. VoiceOver: each message is spoken once ("Reminder. Call vendor"). Light and dark look the same (the island is always black, like the notch).
+
+## Phase 10H checklist (beta.6)
+
+- [ ] The 1-4-8 example: a todo, Repeat "On chosen dates", pick 1, 4 and 8 of next month in the calendar, Save: the row shows "1/3" and the date of the 1st. Complete it: a todo for the 4th appears with "2/3"; complete that: the 8th, "3/3"; complete that: nothing new. The done ones stay in the completed list and the check-in.
+- [ ] Undo right after completing (or untick it): the next occurrence disappears and is not in Recently deleted. Edit the next occurrence, then untick the done one: the edited one stays.
+- [ ] Monthly on the 31st with "after 3 times", started 31 January: the dates are 31 Jan, 28 (or 29) Feb, 31 Mar. Weekly across New Year and across a DST change (late March or late October): the dates and the time do not shift.
+- [ ] Missed dates: a weekly series whose todo is overdue by two weeks; complete it: the next one is the first matching day from today, not the missed ones.
+- [ ] "Skip this one" in the row menu: the next date appears, "Skipped … · Undo" brings this one back and removes the next. "Delete the repeat": the todo goes; Undo brings it back and completing it still makes the next.
+- [ ] Edit the title of an occurrence: "This one" / "This and the next ones" appears, the second focused. "This one": the next occurrence (after completing) has the old title; "This and the next ones": the new title. Changing only the rule saves without the question. "Does not repeat" leaves a plain todo.
+- [ ] A series todo with a time and "Remind me at a todo's time" on: each new occurrence reminds at its time.
+- [ ] Quick add `standup every monday 9am` and `standup tiap senin jam 9` (ID): the preview says "repeats every Monday"; the todo is due next Monday 9:00 with the repeat mark. `every mon and thu`, `tiap hari kerja` likewise.
+- [ ] Keyboard only: the Repeat select, the weekday buttons, the calendar (one Tab stop; arrows by day and week, Page Up/Down by month, Enter picks, past days cannot be reached), the end select. VoiceOver reads the badge "2 of 3 in a repeat" and the calendar days by full date. Light, dark, Increase Contrast.
+
+## Phase 10G checklist (beta.6)
+
+- [ ] A note's "⋯" menu: Colour lists None and the eight colours with a swatch, the current one ticked; picking Sage tints the card at once in the notch and the sticky, and the note keeps its place in the list. Turn into a doc and Delete work from the menu as before.
+- [ ] Light and dark, Increase Contrast: the text of each coloured note is readable; in Ink the tint sits on the card, not on the panel behind it.
+- [ ] Keyboard only: Tab to the note, the menu opens with Enter, the colour level with Right or Enter, "‹ Back" returns; VoiceOver names the menu "More for …".
+
+- [ ] Open a note: the body shows live Markdown (a `# heading` large, `**bold**` bold, marks back on the cursor line). Select a word, ⌘B, ⌘I, ⌘K (the address is selected to type over); ⌘⇧8, ⌘⇧7, ⌘⇧9 make the lines a bulleted, numbered or task list and again plain. The toolbar under the text does the same, and the selection stays.
+- [ ] In a note, Cmd+Enter saves even on a task line; a click on its box ticks it. Esc leaves without saving. "Make tasks" with a selection takes only the selected lines.
+- [ ] A doc window: the toolbar under the title works; Cmd+Enter still ticks the task on the line.
+- [ ] Keyboard only: Tab from the note text reaches the toolbar once; Left and Right move between its buttons; VoiceOver reads "Bold, Command B" and the toolbar as "Formatting".
+- [ ] Cold start (Activity Monitor or `native/perf.rs`): the panels start no slower than beta.5; the first note opened shows its text at once and becomes editable within a moment.
+
+- [ ] Pop out: a note's "⋯" menu, Pop out (or ⌘⇧P on the row): a small window in the note's colour opens top right; the row shows the pop-out mark and a click on it brings the window forward. Type in the window: the panel's row follows within a second. Edit the title in the panel while the window has nothing unsaved: the window follows.
+- [ ] Move and resize the window, pin it (stays above other apps), quit Pewit from the menu bar and start it again: the window is back at the same place and size, still pinned. Close it with the red button: the note is back in the list (no mark), its text saved.
+- [ ] Pop out three notes, try a fourth: "Up to 3 notes can be out at once. Put one back first." Delete a popped note in the panel: its window closes; Undo brings it back in the list.
+- [ ] **Memory (D-062, D-071):** Activity Monitor, Memory, filter "Pewit": write down the total with no note out, then with one, two and three out (sum of the Pewit and WebContent processes). Budget: +25 MB a window. Record the numbers here and in D-071; over budget means the in-panel fallback.
+- [ ] Keyboard only in a popped window: Tab from the title to the pin, the menu, then the text and the toolbar; VoiceOver names the pin "Keep on top of other windows". Light, dark, Increase Contrast.
+
+## Phase 10F checklist (beta.6)
+
+- [ ] Open a todo, add three steps with Enter in "Add a step" (the field stays focused and empties). Close and reopen: they are there in order; the row shows "0/3".
+- [ ] Tick two: the row says "2/3". Tick the third: "All steps of “…” are done. Complete it too?" appears under the list; Complete completes the todo. Untick one, complete the todo with its checkbox: the steps keep their ticks.
+- [ ] Keyboard only: in a step field, Alt+Down and Alt+Up move it; Enter goes to the next step; empty a step and press Backspace: it is deleted and "Deleted step … · Undo" brings it back. Drag a step by its handle onto another: it takes that place.
+- [ ] "Make it a task" (→) on a step of a todo due Friday 9:00: a todo with the same title and due appears right after the parent, the step is gone; Undo removes the todo and puts the step back. "Make all steps tasks" does the same for all, in order.
+- [ ] Note with prose and a `- [ ]` checklist: edit, "Make tasks" with nothing selected: the preview lists only the checklist lines; "1 task with N steps" works.
+- [ ] Export with a todo that has three steps, import into a fresh Pewit: the steps come back in order with their ticks.
+- [ ] VoiceOver: the steps list is named "Steps of …", each checkbox by its step, each field "Step N"; the row's "2/3" reads "2 of 3 steps done". Light, dark, Increase Contrast.
+
+## Phase 10E checklist (beta.6)
+
+- [ ] Copy "1. Call vendor tomorrow 9am / 2. Send invoice / 3. Book room" (three lines) and paste into quick add: the card shows 3 lines, "3 tasks" selected, a "Tomorrow 09:00" chip on the first; Enter adds three tasks at the end of the list in that order, with the reminder for the first as the setting says; "3 todos added · Undo" removes all three (they show in Recently deleted).
+- [ ] Paste a bulleted list from Notes or a Markdown checklist (`- [ ] a`, `- [x] b`): markers are gone, the ticked line is unticked in the card and not added unless ticked.
+- [ ] Paste an indented outline (a task with two indented lines under it): "1 task with 2 steps" is selected; the button says "Add with 2 steps"; switching to tasks shows the indented lines as steps under their task. (Steps are seen in 10F.)
+- [ ] Edit a line in the card to add "friday": its chip changes. Untick a line: it is struck through and left out.
+- [ ] Esc on the card: the text goes into the line as one line where the caret was, nothing is added. A single line, or "3.5 hours" pasted, behaves as a normal paste.
+- [ ] Paste 150 lines: only 100 are shown, with a note that the rest were left out.
+- [ ] Note editor: select two lines of a note, "Make tasks": the note is saved, the Todos tab opens with the card for those lines. With no selection, the whole note is used. Capture a screen with a list: "Make tasks" on the result opens the same card.
+- [ ] Indonesian: "1. telepon vendor besok jam 9 pagi" keeps its date; the card's texts are in Indonesian.
+- [ ] Keyboard only and VoiceOver: the card is named "Tasks from the paste", each checkbox reads "Add “…”", each field "Line N", the mode switch reads both options; Tab reaches everything; narrow sticky shows no key chips.
+
+## Phase 10D checklist (beta.6)
+
+- [ ] The first view is called "All Tasks" ("Semua Tugas" in Indonesian) in the segmented control and in the narrow view menu; its count and list are as before, and a sort chosen for it before the update is still applied.
+- [ ] Complete a todo in All Tasks, Today and Upcoming: it moves below the open ones, struck through and dimmed. Sort menu, "Show completed" off (or ⌘⇧H anywhere in the panel): it disappears and "1 completed · Show" appears under the list; that line or ⌘⇧H brings it back. Each view keeps its own choice, also after a restart; Done has no such item and ⌘⇧H does nothing there.
+- [ ] A view with only completed todos hidden says "All done here. Completed todos are hidden."
+- [ ] A todo titled "Read https://example.com/a, today" and a note with `www.example.com` in its body: the address has a dotted underline (the comma is not part of it); holding ⌘ and hovering turns it into an accent link with a pointer; ⌘-click opens it in the browser and does not select or edit; a plain click edits; ⌘-click on the rest of the title still selects the row.
+- [ ] Keyboard only: Tab to the todo, open its menu, "Open link" opens it (with two links, "Open link…" lists both). On a note, Tab to the link button (it appears on focus) and press Space. VoiceOver reads the button as "Open link: example.com".
+- [ ] `javascript:` or `file://` text in a title is plain text, not a link.
+- [ ] Settings, Shortcuts lists ⌘⇧H and ⌘-click for todos and notes. Light and dark, Increase Contrast: the dimmed rows and the underline are readable.
+
+## Phase 10C checklist (beta.6)
+
+- [ ] Row menu (⋯) on a todo: Star, Up next, Blocked, Move to tomorrow, Move to… (lists the other Spaces), Duplicate, Delete, each with its key. Keyboard only: Tab to a row title, then S stars, M opens the Space list, ⌘D duplicates (the copy is right under it and focused), ⌫ deletes (focus goes to the next row). VoiceOver names the menu "More for …".
+- [ ] The star is importance now: a filled accent star on the row. Up next shows a sun on the row only while it is on, and the check-in still lists it under Plan.
+- [ ] Move a todo with a reminder and (later, 10E) steps to another Space: it disappears here, appears at the end there with its reminder; Undo puts it back in its old place.
+- [ ] Sort menu in the header: each sort orders the list as named (A to Z with "Task 2" before "Task 10", Due date with no date last); the button shows the sort; drag and Alt+arrows do nothing while sorted. Switch Space and view: each keeps its own sort, also after a restart. "Starred only" filters every view and is off after a restart.
+- [ ] Select many: ⌘-click two rows, ⇧-click a third, ⌘A selects all, Esc clears. The bar replaces the quick add line: Complete, Star, Move to…, Delete each act on all and give one Undo that reverses all of them. In a narrow sticky the bar shows icons with names for VoiceOver.
+- [ ] Settings, Data, Recently deleted: deleted todos, notes and docs are listed newest first with the Space and the days left; Restore brings each back (a doc to its file); Delete now asks, then removes it for good. Deleting in the panel while Settings is open adds the item to the list.
+- [ ] Light and dark, Increase Contrast: the selected rows, the star and the sun are readable.
+
+## Phase 10B checklist (beta.6)
+
+- [ ] Quit the installed Pewit (beta.5) and start the beta.6 build on the same data: it opens with every Space, todo, note, doc, reminder and check-in as before, and a copy of the old database is in the data folder's `backups/` (taken before the migration).
+- [ ] Settings, Data: export; the folder's `pewit-export.json` says `"version": 2` and has `steps` and `series` lists. Import it into a fresh user account (or after a restore): the preview counts Steps and Repeating tasks; the import loses nothing.
+- [ ] Import an export made by beta.5 (version 1): it works as before.
+
+## Phase 10A checklist (beta.6)
+
+- [ ] Sticky, **unpinned**, over a full-screen app (for example Safari full screen): Cmd+Tab to Pewit; the sticky comes to the front, has the focus and stays there. Click the full-screen app: the sticky falls behind it. Cmd+Tab back: it is in front again.
+- [ ] Same with the Dock icon instead of Cmd+Tab. Pinned: the sticky stays on top in all of these, as before.
+- [ ] With Settings open, Cmd+Tab to Pewit: Settings keeps the focus; the sticky is in front but not focused.
+- [ ] Dock click after hiding the sticky (Esc), after closing it (x) and after collapsing it: it comes back at its normal size, focused. No second window. In Notch mode the notch opens and a second click leaves it open.
+- [ ] Collapse (button, Cmd+Shift+M, double-click on the empty part of the header): the sticky folds to one row with the tab, the Space and the open count, and keeps its spot. Unfold (button, Cmd+Shift+M, double-click): back to the old size.
+- [ ] Expand (button or Cmd+Shift+F): as tall as the screen below the menu bar, same width; again restores the size. On an external display it fills that display. Dragging the resize grip while expanded makes that the new normal size.
+- [ ] Move the sticky while collapsed, quit and reopen Pewit: it opens at the new spot with its normal size.
+- [ ] Keyboard only and VoiceOver: the collapse, expand, unfold and close buttons are named; Reduce Motion on changes nothing here (no animation is used).
+
 ## Phase 9B checklist (beta.4)
 
 - [ ] Settings, Check-in: add the daily standup; set it to a minute from now (turn on all days); the notification "Check-in ready" appears and the panel shows the banner and the Check-in tab with a draft.

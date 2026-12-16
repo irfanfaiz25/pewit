@@ -1,10 +1,30 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
+import { useEscapeLayer } from '@/lib/escapeLayers';
 import { useTranslation } from 'react-i18next';
+import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
+import { linkLabel, linksIn } from '@/lib/linkify';
+import { openWebLink } from '@/lib/openLink';
+import { checklistOf } from './checklist';
+import { NOTE_COLORS, noteBackground } from './noteColors';
 import { ReminderField } from '@/features/reminders/ReminderField';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
 import type { LocalNow } from '@/features/todos/due';
-import type { Note, Reminder } from '@/lib/ipc/data';
+import type { Note, NoteColor, Reminder } from '@/lib/ipc/data';
+import type { EditorControl } from '@/features/docs/editor/MarkdownEditor';
+
+// The Markdown editor is a chunk of its own, loaded the first time a note is opened (D-070).
+const NoteBodyEditor = lazy(() => import('./NoteBodyEditor'));
 
 interface NoteRowProps {
   note: Note;
@@ -20,6 +40,19 @@ interface NoteRowProps {
   onDelete: () => void;
   /** Turns the note into a doc. */
   onPromote: () => void;
+  /** Turns the selected text (or the whole note) into tasks; the note is saved first. */
+  onMakeTasks?: (text: string) => void;
+  /** Gives the note a paper colour. */
+  onColor?: (color: NoteColor) => void;
+  /** Pops the note out into its own window, or brings that window to the front (D-071). */
+  onPopOut?: () => void;
+  /** Puts a popped note back in the list. */
+  onPopIn?: () => void;
+}
+
+/** ⌘⇧P pops a note out (on its row, or while it is open to edit). */
+function isPopKey(event: KeyboardEvent): boolean {
+  return (event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'p';
 }
 
 /** The first non-empty line of a text, for notes that have no title. */
@@ -32,14 +65,30 @@ export function firstLine(text: string): string {
   );
 }
 
-/** One note: a title and a short preview; a click opens it to edit, Cmd+Enter or leaving saves. */
-export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromote }: NoteRowProps) {
+/**
+ * One note: a title and a short preview; a click opens it to edit, Cmd+Enter or leaving saves.
+ * A web address in it opens on ⌘-click, or from the link button by keyboard.
+ */
+export function NoteRow({
+  note,
+  reminder,
+  now,
+  onSave,
+  onPin,
+  onDelete,
+  onPromote,
+  onMakeTasks,
+  onColor,
+  onPopOut,
+  onPopIn,
+}: NoteRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
   const [draft, setDraft] = useState<ReminderDraft | null>(null);
   const titleInput = useRef<HTMLInputElement>(null);
+  const bodyEditor = useRef<EditorControl>(null);
 
   // Opening a note puts the cursor in it.
   useEffect(() => {
@@ -48,19 +97,55 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
 
   const heading = note.title || firstLine(note.body) || t('notes.untitled');
   const preview = note.title ? firstLine(note.body) : '';
+  const links = linksIn(note.title, note.body);
 
-  const open = () => {
+  const open = (event: MouseEvent) => {
+    const link = linkFromClick(event);
+    if (link) {
+      event.preventDefault();
+      void openWebLink(link);
+      return;
+    }
+    // A popped note is edited in its own window: bring that to the front instead.
+    if (note.popped && onPopOut) {
+      onPopOut();
+      return;
+    }
     setTitle(note.title);
     setBody(note.body);
     setDraft(reminder ? draftOf(reminder) : null);
     setEditing(true);
   };
+  /** Saves the edit; resolves true when it was saved and the editor closed. */
   const finish = async () => {
-    if (draft && !isComplete(draft)) return;
-    if (await onSave({ title, body }, draft)) setEditing(false);
+    if (draft && !isComplete(draft)) return false;
+    if (!(await onSave({ title, body }, draft))) return false;
+    setEditing(false);
+    return true;
   };
+
+  // The selection of the body, or all of it; the note is saved first so nothing typed is lost.
+  const makeTasks = async () => {
+    if (!onMakeTasks) return;
+    const selected = bodyEditor.current?.selectedText() ?? '';
+    // Without a selection, a note's checklist ("- [ ]" lines) is taken, or else all of it.
+    const source = selected.trim() ? selected : (checklistOf(body) ?? body);
+    if (!source.trim()) return;
+    if (await finish()) onMakeTasks(source);
+  };
+  // Esc leaves the editor even when the focus left its fields.
+  useEscapeLayer(() => setEditing(false), editing);
+
+  // The edit is saved first, so the window opens with what was typed.
+  const popOutFromEditor = async () => {
+    if (onPopOut && (await finish())) onPopOut();
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
+    if (onPopOut && isPopKey(event)) {
+      event.preventDefault();
+      void popOutFromEditor();
+    } else if (event.key === 'Escape') {
       event.stopPropagation();
       setEditing(false);
     } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -69,9 +154,78 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
     }
   };
 
+  /** Colour, turn into a doc and delete: what the note offers besides the pin and links. */
+  function menuItems(): DropdownItem[] {
+    const items: DropdownItem[] = [];
+    if (onColor) {
+      items.push({
+        key: 'color',
+        label: t('notes.menu.color'),
+        items: NOTE_COLORS.map((color) => ({
+          key: color,
+          label: t(`notes.colors.${color}`),
+          checked: note.color === color,
+          swatch: noteBackground(color) ?? 'var(--bg-card)',
+          onSelect: () => onColor(color),
+        })),
+      });
+    }
+    if (note.popped && onPopIn) {
+      items.push({ key: 'popIn', label: t('notes.menu.popIn'), onSelect: onPopIn });
+    } else if (onPopOut) {
+      items.push({
+        key: 'popOut',
+        label: t('notes.menu.popOut'),
+        hint: '⌘⇧P',
+        keyshortcuts: 'Meta+Shift+P',
+        onSelect: onPopOut,
+      });
+    }
+    items.push(
+      { key: 'promote', label: t('notes.promoteTip'), onSelect: onPromote },
+      { key: 'delete', label: t('notes.deleteTip'), separatorBefore: true, onSelect: onDelete },
+    );
+    return items;
+  }
+
+  /** Opens the note's link, or lists them when it has several; also the keyboard path to them. */
+  function linkButton() {
+    const [only] = links;
+    if (links.length === 1 && only !== undefined) {
+      return (
+        <IconButton
+          icon="link"
+          size="sm"
+          label={`${t('notes.links.tip')}: ${linkLabel(only)}`}
+          tip={t('notes.links.tip')}
+          revealOnHover
+          onClick={() => void openWebLink(only)}
+        />
+      );
+    }
+    return (
+      <DropdownMenu
+        label={t('notes.links.label', { title: heading })}
+        title={t('notes.links.tip')}
+        align="end"
+        items={links.map((url) => ({
+          key: url,
+          label: linkLabel(url),
+          onSelect: () => void openWebLink(url),
+        }))}
+        className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+      >
+        <Icon name="link" size="sm" />
+      </DropdownMenu>
+    );
+  }
+
   if (editing) {
     return (
-      <li className="field bg-card border-line flex flex-col gap-1.5 rounded-lg border p-3">
+      <li
+        className="field bg-card border-line flex flex-col gap-1.5 rounded-lg border p-3"
+        style={{ background: noteBackground(note.color) }}
+      >
         <input
           ref={titleInput}
           value={title}
@@ -82,41 +236,78 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
           placeholder={t('notes.titleLabel')}
           className="text-ink placeholder:text-ink-3 bg-transparent text-[14px] font-semibold outline-none"
         />
-        <textarea
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          onKeyDown={onKeyDown}
-          aria-label={t('notes.bodyLabel')}
-          placeholder={t('notes.bodyPlaceholder')}
-          rows={4}
-          className="text-ink placeholder:text-ink-3 resize-none bg-transparent text-[13px] outline-none"
-        />
+        <Suspense
+          fallback={
+            // While the editor loads (a moment, once): the text as it is, not yet editable.
+            <p className="text-ink-2 min-h-[5.5em] text-[13px] whitespace-pre-wrap">{body}</p>
+          }
+        >
+          <NoteBodyEditor
+            initialText={body}
+            onChange={setBody}
+            onSubmit={() => void finish()}
+            control={bodyEditor}
+          />
+        </Suspense>
         <ReminderField draft={draft} onChange={setDraft} now={now} onKeyDown={onKeyDown} />
         <div className="flex items-center justify-between">
           <span className="text-ink-3 font-mono text-[10px]">{t('notes.saveHint')}</span>
-          <button
-            type="button"
-            onClick={() => void finish()}
-            className="text-clay-text text-[12px] font-semibold"
-          >
-            {t('notes.done')}
-          </button>
+          <div className="flex items-center gap-3">
+            {onMakeTasks && body.trim() && (
+              <button
+                type="button"
+                onClick={() => void makeTasks()}
+                title={t('notes.makeTasksTip')}
+                className="text-ink-2 hover:text-ink text-[12px]"
+              >
+                {t('notes.makeTasks')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void finish()}
+              className="text-clay-text text-[12px] font-semibold"
+            >
+              {t('notes.done')}
+            </button>
+          </div>
         </div>
       </li>
     );
   }
 
   return (
-    <li className="group bg-card border-line flex items-start gap-2 rounded-lg border px-3 py-2.5">
+    <li
+      className="group bg-card border-line flex items-start gap-2 rounded-lg border px-3 py-2.5"
+      style={{ background: noteBackground(note.color) }}
+      data-color={note.color}
+    >
       <button
         type="button"
         onClick={open}
-        aria-label={t('notes.edit', { title: heading })}
+        onKeyDown={(event) => {
+          if (onPopOut && isPopKey(event)) {
+            event.preventDefault();
+            onPopOut();
+          }
+        }}
+        aria-label={t(note.popped ? 'notes.showPopped' : 'notes.edit', { title: heading })}
+        aria-keyshortcuts={onPopOut ? 'Meta+Shift+P' : undefined}
         className="min-w-0 flex-1 text-left"
       >
-        <span className="block truncate text-[14px] font-semibold">{heading}</span>
-        {preview && <span className="text-ink-2 block truncate text-[12px]">{preview}</span>}
+        <span className="block truncate text-[14px] font-semibold">
+          <LinkedText text={heading} />
+        </span>
+        {preview && (
+          <span className="text-ink-2 block truncate text-[12px]">
+            <LinkedText text={preview} />
+          </span>
+        )}
       </button>
+      {note.popped && (
+        <Icon name="popOut" size="sm" className="text-ink-3 mt-1 h-3.5 w-3.5 shrink-0" />
+      )}
+      {links.length > 0 && linkButton()}
       <IconButton
         icon="pin"
         size="sm"
@@ -126,22 +317,15 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
         revealOnHover={!note.pinned}
         onClick={() => onPin(!note.pinned)}
       />
-      <IconButton
-        icon="doc"
-        size="sm"
-        label={t('notes.promote', { title: heading })}
-        tip={t('notes.promoteTip')}
-        revealOnHover
-        onClick={onPromote}
-      />
-      <IconButton
-        icon="close"
-        size="sm"
-        label={t('notes.delete', { title: heading })}
-        tip={t('notes.deleteTip')}
-        revealOnHover
-        onClick={onDelete}
-      />
+      <DropdownMenu
+        label={t('notes.menu.label', { title: heading })}
+        title={t('notes.menu.tip')}
+        align="end"
+        items={menuItems()}
+        className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+      >
+        <Icon name="more" size="sm" />
+      </DropdownMenu>
     </li>
   );
 }

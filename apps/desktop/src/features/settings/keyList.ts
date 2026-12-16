@@ -29,19 +29,27 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
       { id: 'save', keys: ['⌘↵'] },
       { id: 'cancel', keys: ['Esc'] },
       { id: 'move', keys: ['⌥↑', '⌥↓'] },
+      { id: 'hideDone', keys: ['⌘⇧H'] },
+      { id: 'paste', keys: ['↵', 'Esc'] },
+      { id: 'steps', keys: ['↵', '⌥↑', '⌥↓', '⌫'] },
+      { id: 'link', keys: ['⌘ click'] },
     ],
   },
   {
     group: 'notes',
     rows: [
       { id: 'save', keys: ['⌘↵'] },
+      { id: 'popOut', keys: ['⌘⇧P'] },
       { id: 'cancel', keys: ['Esc'] },
+      { id: 'format', keys: ['⌘B', '⌘I', '⌘K', '⌘⇧7', '⌘⇧8', '⌘⇧9'] },
+      { id: 'link', keys: ['⌘ click'] },
     ],
   },
   {
     group: 'docs',
     rows: [
       { id: 'task', keys: ['⌘↵'] },
+      { id: 'format', keys: ['⌘B', '⌘I', '⌘K', '⌘⇧7', '⌘⇧8', '⌘⇧9'] },
       { id: 'link', keys: ['⌘ click'] },
       { id: 'title', keys: ['↵'] },
       { id: 'titleCancel', keys: ['Esc'] },

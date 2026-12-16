@@ -29,6 +29,8 @@ part of life they belong to. Light enough to never think about, private enough t
 - Sticky (floating) panel on any Mac; user picks notch, sticky, or both.
 - Menu bar icon with quick actions; launch at login (opt-in); global shortcuts (configurable).
 - Panel never steals focus until the user interacts; works in full-screen apps and all Desktops.
+- The island (D-073): copies, reminders (Done, 10 min), check-ins and updates grow out of the notch one at a time,
+  with any panel mode and on Macs without a notch; a setting turns alerts there off.
 
 ### F2. Spaces
 
@@ -37,7 +39,9 @@ part of life they belong to. Light enough to never think about, private enough t
 
 ### F3. Todos
 
-- Quick add from the input bar; natural date parsing ("tomorrow 9am", "besok jam 9").
+- Quick add from the input bar; natural date parsing ("tomorrow 9am", "besok jam 9") and repeats
+  ("every monday", "every weekday", "tiap senin", "tiap hari kerja").
+- Repeat a todo on chosen dates, weekly or monthly, with an optional end; only the next date shows (D-072).
 - Complete, edit, delete (with undo), reorder, optional due date, optional reminder.
 - Views: Today, Upcoming, All per Space. Completed hidden, viewable.
 
@@ -96,9 +100,17 @@ table copies it). The two global shortcuts are set in the same tab.
 | Enter                    | Quick add, a title  | Add the todo, or save the title              |
 | Cmd+Enter                | Todo or note editor | Save the edit                                |
 | Esc                      | Todo or note editor | Give up the edit                             |
-| Option+Up, Option+Down   | A todo              | Move the todo up or down (Open list only)    |
+| Option+Up, Option+Down   | A todo              | Move the todo up or down (All Tasks only)    |
+| Cmd+Shift+H              | Todos               | Show or hide completed todos in this view    |
+| Enter, Esc               | A pasted list       | Add the tasks, or paste it as one line       |
+| Enter, Option+Up/Down    | A step              | Next step, or move the step                  |
+| Backspace                | An empty step       | Delete the step                              |
+| Cmd+click                | Todo or note text   | Open a link                                  |
 | Cmd+Enter                | Doc editor          | Tick or untick the task on the line          |
 | Cmd+click                | Doc editor          | Open a link                                  |
+| Cmd+Shift+P              | Note row or editor  | Pop the note out into its own window         |
+| Cmd+B / Cmd+I / Cmd+K    | Note or doc editor  | Bold, italic, link (also on the toolbar)     |
+| Cmd+Shift+7 / 8 / 9      | Note or doc editor  | Numbered, bulleted or task list              |
 | Enter, Esc               | Doc title           | Save the title, or give it up                |
 | Up, Down, Home, End, Esc | Menus               | Move through the items, close the menu       |
 | Left, Right, Home, End   | Settings tabs       | Switch between the tabs                      |

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
-import { copyNotice, type CopyNotice } from '@/features/capture/notice';
+import { copyNotice } from '@/features/capture/notice';
 import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext } from '@/features/panel/panelSize';
@@ -12,12 +11,15 @@ import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { formatTime, nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
+import { tauriIslandApi } from '@/lib/ipc/island';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
+import { useReducedMotion } from '@/lib/motion';
+import { IslandView } from './IslandView';
+import { useIsland } from './useIsland';
 import { useNotch } from './useNotch';
 
-/** How long the strip says that something was copied, and how long the result card is kept. */
-const NOTICE_MS = 2200;
+/** How long the result card of a scan that only copied is kept, so the panel can still save it. */
 const RESULT_KEPT_MS = 30_000;
 const STAGGER_MS = 35;
 const REVEAL_DELAY_MS = 80;
@@ -69,7 +71,7 @@ const revealWhen = (show: boolean) => (index: number, node: ReactNode) => (
   </Reveal>
 );
 
-/** Width of the visible black body for a state (the window frames of peek and expanded add the ears). */
+/** Width of the visible black body for a state (the window frames other than collapsed add the ears). */
 function bodyWidth(layout: NotchLayout, state: NotchState): number {
   return state === 'collapsed' ? layout.collapsed.width : layout[state].width - 2 * layout.ear;
 }
@@ -111,8 +113,14 @@ export function NotchPanel() {
     }
   }, [notch.visual, capture]);
 
-  // A scan that only copied text ends in a notice in the notch strip, not in the open panel.
-  const [notice, setNotice] = useState<CopyNotice | null>(null);
+  const reducedMotion = useReducedMotion();
+  const island = useIsland({
+    api: tauriIslandApi,
+    onPointer: tauriNotchApi.onPointer,
+    panelOpen: visual === 'expanded',
+    show: notch.showIsland,
+    hide: notch.hideIsland,
+  });
   const visualNow = useRef(visual);
   useEffect(() => {
     visualNow.current = visual;
@@ -125,10 +133,9 @@ export function NotchPanel() {
   useEffect(() => clearTimers, []);
 
   // Hide the panel while the system crosshair is up, then bring the result back, or, when the
-  // text was only copied, say so in the strip for a moment.
+  // text was only copied, say so in the island (D-054, D-073).
   const scan = async () => {
     clearTimers();
-    setNotice(null);
     notch.collapse();
     const result = await capture.start();
     if (result.status === 'idle') return;
@@ -137,14 +144,9 @@ export function NotchPanel() {
       notch.expand();
       return;
     }
-    setNotice(next);
-    notch.peek();
+    void tauriIslandApi.show(next.title, next.detail).catch(() => {});
     timers.current.push(
-      setTimeout(() => {
-        setNotice(null);
-        if (visualNow.current === 'peek') notch.collapse();
-      }, NOTICE_MS),
-      // The result is kept a while longer, so the panel can still offer "Save as note".
+      // The result is kept a while, so the panel can still offer "Save as note".
       setTimeout(() => {
         if (visualNow.current !== 'expanded') capture.dismiss();
       }, RESULT_KEPT_MS),
@@ -157,15 +159,34 @@ export function NotchPanel() {
 
   const expanded = visual === 'expanded';
   const peek = visual === 'peek';
+  const islandShown = visual === 'island';
   const showEars = visual !== 'collapsed';
-  const bottomRadius = expanded ? 22 : peek ? 16 : 14;
-  // Opening is a calm ease-out; closing is quicker so the panel gets out of the way.
+  const bottomRadius = expanded ? 22 : islandShown ? 20 : peek ? 16 : 14;
+  // Opening is a calm ease-out, the island a soft spring; closing is quicker so the panel gets
+  // out of the way.
   const motion =
     visual === 'collapsed'
       ? 'var(--motion-collapse)'
       : visual === 'peek'
         ? 'var(--motion-peek)'
-        : 'var(--motion-expand)';
+        : visual === 'island'
+          ? 'var(--motion-island)'
+          : 'var(--motion-expand)';
+  // A click on the island opens what it is about: the panel for a reminder or a check-in (they
+  // wait there), Settings for an update.
+  const openIsland = () => {
+    const shown = island.message;
+    if (!shown) return;
+    if (shown.kind === 'update') {
+      island.done();
+      void tauriSettingsWindowApi.open();
+    } else if (shown.kind === 'copied') {
+      island.done();
+    } else {
+      island.done({ keepShape: true });
+      notch.expand();
+    }
+  };
 
   // Geometry. The native window has the frame of `windowState`; the shape is clipped down to the
   // size of `visual`, centered under the notch.
@@ -194,10 +215,6 @@ export function NotchPanel() {
 
   return (
     <div className="fixed inset-0">
-      {/* Said aloud by VoiceOver when the strip shows the notice. */}
-      <p role="status" className="sr-only">
-        {notice ? `${notice.title}. ${notice.detail}` : ''}
-      </p>
       <span aria-hidden="true" className="absolute top-0" style={earStyle('left')} />
       <span aria-hidden="true" className="absolute top-0" style={earStyle('right')} />
 
@@ -208,11 +225,12 @@ export function NotchPanel() {
           width: containerWidth,
           height: windowFrame.height,
           clipPath: clip,
-          transition: `clip-path ${motion}`,
+          // Reduce Motion: the shape does not grow, it is just there (the island content fades).
+          transition: reducedMotion ? 'none' : `clip-path ${motion}`,
           willChange: 'clip-path',
         }}
       >
-        {!expanded && (
+        {!expanded && !islandShown && (
           <button
             type="button"
             aria-label={t('notch.open')}
@@ -234,28 +252,40 @@ export function NotchPanel() {
           }}
         >
           <Reveal show={peek} from="left" className="min-w-0">
-            {notice ? (
-              <span className="flex items-center gap-1.5 font-medium text-white/90">
-                <Icon name="check" size="sm" className="text-clay-text h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{notice.title}</span>
-              </span>
-            ) : (
-              <span className="font-medium text-white/90">
-                {t('notch.peekCount', { count: dueToday })}
-              </span>
-            )}
+            <span className="font-medium text-white/90">
+              {t('notch.peekCount', { count: dueToday })}
+            </span>
           </Reveal>
           <span />
           <Reveal show={peek} from="right" index={1} className="min-w-0 justify-self-end">
-            {notice ? (
-              <span className="block max-w-full truncate text-white/60">{notice.detail}</span>
-            ) : nextDue?.dueTime ? (
+            {nextDue?.dueTime ? (
               <span className="text-clay-text flex items-center gap-1.5 font-mono">
                 <span className="bg-clay soft-pulse h-1.5 w-1.5 rounded-full" />
                 {formatTime(nextDue.dueTime, i18n.language)}
               </span>
             ) : null}
           </Reveal>
+        </div>
+
+        {/* The island: a message growing out of the notch (D-073) */}
+        <div
+          className="absolute left-1/2"
+          style={{
+            top: layout.collapsed.height,
+            width: bodyWidth(layout, 'island'),
+            height: layout.island.height - layout.collapsed.height,
+            transform: 'translateX(-50%)',
+            visibility: islandShown ? 'visible' : 'hidden',
+          }}
+        >
+          <IslandView
+            message={island.message}
+            shown={islandShown}
+            reducedMotion={reducedMotion}
+            onOpen={openIsland}
+            onDone={island.done}
+            api={tauriDataApi}
+          />
         </div>
 
         {/* Expanded sheet */}

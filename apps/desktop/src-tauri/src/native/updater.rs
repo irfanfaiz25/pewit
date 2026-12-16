@@ -12,6 +12,7 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
+use crate::domain::island::IslandKind;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_notification::NotificationExt;
@@ -313,13 +314,15 @@ async fn daily_check(app: &AppHandle) {
         return;
     }
     let (title, body) = announcement(&super::locale::preferred_language(), &version);
-    if app
-        .notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show()
-        .is_ok()
+    // The island when someone can see it (D-073), else a notification that waits.
+    if super::island::post(app, IslandKind::Update, title, &body, None)
+        || app
+            .notification()
+            .builder()
+            .title(title)
+            .body(body)
+            .show()
+            .is_ok()
     {
         stored.notified_version = Some(version);
         let _ = save(&services, &stored);

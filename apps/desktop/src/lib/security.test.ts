@@ -81,11 +81,12 @@ describe('what each window may ask of the system', () => {
       'editor',
       'main',
       'notch',
+      'note',
       'reader',
       'sticky',
     ]);
     const windows = capabilities.flatMap((c) => c.windows).sort();
-    expect(windows).toEqual(['editor-*', 'main', 'notch', 'reader-*', 'sticky']);
+    expect(windows).toEqual(['editor-*', 'main', 'notch', 'note-*', 'reader-*', 'sticky']);
   });
 
   it('gives no window a "default" bundle, only the named permissions it needs', () => {

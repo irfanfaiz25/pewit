@@ -177,6 +177,12 @@ hide (Esc). The header is the drag area; the grip at the bottom right resizes it
 or the arrow keys (16 pt steps). The frame is remembered per display and is always pulled back on
 screen. Not used: vibrancy (opaque sheet, lighter and simpler).
 
+Sizes: **collapsed** folds the sheet to its title row (tab name, Space pill, open count, unfold and close;
+72 pt tall with the margin), **expanded** keeps the width and fills the screen's height. Title bar buttons
+next to the pin, Cmd+Shift+M (collapse) and Cmd+Shift+F (expand), and a double-click on the empty part of
+the header collapses. The window jumps to the new frame without animation, so Reduce Motion needs no
+special case. Unpinned, the sheet sits in front while Pewit is active and behind other apps otherwise.
+
 ## 8. Components (MVP inventory)
 
 Button (primary, secondary, ghost, danger), IconButton, Input, TextArea, Checkbox (rounded
@@ -184,20 +190,86 @@ square, fills clay), Switch, SegmentedControl, Tabs (underline in clay), Menu, P
 Toast, ListRow, Pill (Space), NoteCard (pastel), Tape, SpacePicker, DateTimePicker (natural
 language, "tomorrow 9am" / "besok 9 pagi"), KeyHint (mono chip), EmptyState, PermissionPrompt.
 
+**Todo row (D-065):** checkbox, title, due pill, reminder bell, then the marks: a sun while it is
+up next, the blocked mark while blocked, the **star** (filled clay when important, shown on hover
+otherwise), the "move to tomorrow" arrow on hover, and a "⋯" menu (the hover actions are laid over the end of
+the row with a short fade, so the due pill and bell keep their place) (Star, Up next, Blocked, Move to
+tomorrow, Move to…, Duplicate, Delete, each with its key hint). A selected row uses `clay-soft` with a
+`clay` border. **Selection bar:** replaces the quick add line while rows are selected: "N selected",
+Complete, Star, Move to…, Delete (icons only in a narrow panel), and a close button. **Sort menu:** a
+small icon button in the list header that names the sort when it is not "My order"; "Starred only" is
+a checkbox item under a separator. Menus can open a second level in place ("‹ Back"); they are drawn above everything (a portal) and
+open upwards when there is no room below. **Quick add** follows the last row and stays at the bottom
+only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
+Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
+
+**Note colours (D-069):** a coloured note's card is its Space tint (`pill.<name>.bg`) over `bg.card`,
+with the usual border and `ink` text. The note row's hover actions are the link button, the pin and a
+"⋯" menu (Colour with swatches, Turn into a doc, Delete).
+
+**Editor toolbar (D-070):** six quiet icon buttons (bold, italic, link, bulleted, numbered, task
+list), `ink-2`, `bg.sunken` on hover, the tooltip with the keys ("Bold (⌘B)"). In a doc window it is a
+row under the header with a bottom `line` border; in a note card it sits under the text at the small
+size. The note's text uses the editor's compact look (13px, the card's own padding).
+
+**Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
+over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title
+in 13px semibold, a mono `ink-3` save state, the pin (`clay` when on) and "⋯"; the text in the
+editor's compact look with 16 pt side padding; the toolbar at the foot. In the panel a popped note's
+row shows a small `ink-3` pop-out mark.
+
+**Steps (D-068):** in the todo editor under the notes: a mono `ink-2` heading "Steps · 2/3", one
+row a step (a `⠿` drag handle in `ink-3`, Checkbox, an inline field struck through when ticked, and
+on hover "make it a task" → and delete ✕), then a quiet "Add a step" field indented to the titles.
+"Make all steps tasks" is a small text button at the heading's end. On the row, "2/3" is a mono
+11 px label after the due pill (`clay-text` when all are ticked). "Complete it too?" uses the undo
+toast's look.
+
+**Island (D-073):** the notch grows into a black pill (always black, like the notch, in both themes):
+at least as wide as the peek strip, with one 52 pt row under the notch and a 20 px bottom radius. The row
+has a 28 px round icon (clay with white for alerts, `white/10` for a copy), the title in semibold
+`white/95`, a line of detail in `white/60`, and for a reminder two small pills: "10 min" (`white/10`) and
+"Done" (clay). It grows with `motion.island`; the words fade in 90 ms after it. Reduce Motion: no growth,
+a 100 ms crossfade. Without the notch panel, the same shape is drawn natively (system font, SF Symbols).
+
+**Repeat (D-072):** a "Repeat" row in the todo editor above the reminder: a select (Does not repeat,
+Every week, Every month, On chosen dates), then the weekday buttons (the reminder's), a days field, or
+a month calendar: 24 px round days, chosen ones `clay` with white text, today `clay-text`, past days at
+30 % and not reachable, chevron buttons around the month name, a mono "N dates chosen". An "Ends" select
+follows (never, on a date, after N times). On the row, a repeat mark with "2/3" in mono 11 px `ink-3`
+after the steps chip (the mark alone when the repeat has no end). The scope question replaces the editor's
+buttons: the question in `ink-2`, then "This one" and "This and the next ones" (primary, focused).
+
+**Paste preview (D-067):** replaces the quick add line while open: a `raised` card with "N lines
+pasted", a SegmentedControl "N tasks" / "1 task with N steps", one row a line (Checkbox, an inline
+field, a due pill like the row's), steps indented by 24 px, a mono note when lines were left out, and
+"Paste as text" (Esc) next to the clay "Add N tasks" button (↵). The list scrolls past 240 px. The
+note editor's footer has a quiet "Make tasks" text button next to Done; the capture result has a
+"Make tasks" secondary button.
+
+**Lists you can see (D-066):** the first todo view is named "All Tasks". A completed row is struck
+through and at 70% opacity. "Show completed" is a checkbox item in the sort menu (hint `⌘⇧H`); while
+completed todos are hidden, a mono `ink-2` line under the list says "N completed · Show". **Links in
+plain text** (todo titles, note heading and preview): a dotted `ink-3` underline; while `⌘` is held
+and the pointer is over it, `accent-text` with a solid underline and a pointer cursor. A note with
+links gets a link icon button among its hover actions (a menu when there are several); a todo's
+links are under "Open link" in its row menu.
+
 Loading: content comes from local data and shows instantly; if something takes more than 300ms
 show a small inline spinner. No skeleton shimmer.
 
 ## 9. Motion
 
-| Token             | Value                                  | Use                                              |
-| ----------------- | -------------------------------------- | ------------------------------------------------ |
-| `motion.instant`  | 80ms ease-out                          | Hover, press                                     |
-| `motion.fast`     | 140ms ease-out                         | Toggles, checkbox, fades                         |
-| `motion.base`     | 200ms `cubic-bezier(0.2,0.8,0.2,1)`    | Popovers, list insert/remove                     |
-| `motion.peek`     | 340ms `cubic-bezier(0.22,1,0.36,1)`    | Notch grows into the peek strip                  |
-| `motion.expand`   | 420ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens fully (shape leads, content follows) |
-| `motion.collapse` | 260ms `cubic-bezier(0.32,0.72,0,1)`    | Notch closes, quicker than it opens              |
-| `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                                |
+| Token             | Value                                  | Use                                               |
+| ----------------- | -------------------------------------- | ------------------------------------------------- |
+| `motion.instant`  | 80ms ease-out                          | Hover, press                                      |
+| `motion.fast`     | 140ms ease-out                         | Toggles, checkbox, fades                          |
+| `motion.base`     | 200ms `cubic-bezier(0.2,0.8,0.2,1)`    | Popovers, list insert/remove                      |
+| `motion.peek`     | 340ms `cubic-bezier(0.22,1,0.36,1)`    | Notch grows into the peek strip                   |
+| `motion.expand`   | 420ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens fully (shape leads, content follows)  |
+| `motion.collapse` | 260ms `cubic-bezier(0.32,0.72,0,1)`    | Notch closes, quicker than it opens               |
+| `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                                 |
+| `motion.island`   | 460ms `cubic-bezier(0.34,1.28,0.64,1)` | The island grows out of the notch (a soft spring) |
 
 - Notch: the shape grows from the center of the notch, wider and taller at the same time
   (peek 340ms, open 420ms, close 260ms). Content comes into focus after a short delay (80ms):
@@ -233,6 +305,6 @@ image), 44 px, so macOS colors it for light and dark bars and it stays readable 
 
 ## 12. Accessibility checklist
 
-Keyboard path for every action; visible 2px focus ring (around the whole box for a text field drawn as a box, never around the bare input inside it: use the `field` class); VoiceOver labels and roles; AA contrast
+Keyboard path for every action; visible 2px focus ring (around the whole box for a text field drawn as a box, never around the bare input inside it: use the `field` class, which draws it over the box's border so a list edge never cuts it; a full-width row button uses `ring-inset`). Esc closes the view that is open (search, an editor, a selection) before it ever hides the panel (`useEscapeLayer`); VoiceOver labels and roles; AA contrast
 in both themes (pills included); hit target at least 24px; honors Reduce Motion and
 Increase Contrast (switch to `line.strong` borders and `ink.primary` for secondary text).
