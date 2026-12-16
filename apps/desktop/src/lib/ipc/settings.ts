@@ -57,6 +57,9 @@ export interface SettingsApi {
   /** Whether a todo's time also makes a reminder by default. */
   todoReminderGet(): Promise<boolean>;
   todoReminderSet(enabled: boolean): Promise<void>;
+  /** "Show alerts in the notch" (D-073). */
+  islandAlertsGet(): Promise<boolean>;
+  islandAlertsSet(enabled: boolean): Promise<void>;
   loginState(): Promise<LoginState>;
   loginSet(enabled: boolean): Promise<LoginState>;
   panelModeGet(): Promise<PanelModeState>;
@@ -71,6 +74,9 @@ export const tauriSettingsApi: SettingsApi = {
   autoCopyGet: () => invoke<boolean>('capture_auto_copy_get'),
   autoCopySet: (enabled) => invoke<boolean>('capture_auto_copy_set', { enabled }),
   todoReminderGet: () => invoke<boolean>('todo_time_reminder_get'),
+  islandAlertsGet: () => invoke<boolean>('island_alerts_get'),
+  islandAlertsSet: (enabled) =>
+    invoke<null>('island_alerts_set', { enabled }).then(() => undefined),
   todoReminderSet: (enabled) =>
     invoke<null>('todo_time_reminder_set', { enabled }).then(() => undefined),
   loginState: () => invoke<LoginState>('login_state'),

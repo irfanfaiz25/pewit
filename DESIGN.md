@@ -225,6 +225,13 @@ on hover "make it a task" → and delete ✕), then a quiet "Add a step" field i
 11 px label after the due pill (`clay-text` when all are ticked). "Complete it too?" uses the undo
 toast's look.
 
+**Island (D-073):** the notch grows into a black pill (always black, like the notch, in both themes):
+at least as wide as the peek strip, with one 52 pt row under the notch and a 20 px bottom radius. The row
+has a 28 px round icon (clay with white for alerts, `white/10` for a copy), the title in semibold
+`white/95`, a line of detail in `white/60`, and for a reminder two small pills: "10 min" (`white/10`) and
+"Done" (clay). It grows with `motion.island`; the words fade in 90 ms after it. Reduce Motion: no growth,
+a 100 ms crossfade. Without the notch panel, the same shape is drawn natively (system font, SF Symbols).
+
 **Repeat (D-072):** a "Repeat" row in the todo editor above the reminder: a select (Does not repeat,
 Every week, Every month, On chosen dates), then the weekday buttons (the reminder's), a days field, or
 a month calendar: 24 px round days, chosen ones `clay` with white text, today `clay-text`, past days at
@@ -253,15 +260,16 @@ show a small inline spinner. No skeleton shimmer.
 
 ## 9. Motion
 
-| Token             | Value                                  | Use                                              |
-| ----------------- | -------------------------------------- | ------------------------------------------------ |
-| `motion.instant`  | 80ms ease-out                          | Hover, press                                     |
-| `motion.fast`     | 140ms ease-out                         | Toggles, checkbox, fades                         |
-| `motion.base`     | 200ms `cubic-bezier(0.2,0.8,0.2,1)`    | Popovers, list insert/remove                     |
-| `motion.peek`     | 340ms `cubic-bezier(0.22,1,0.36,1)`    | Notch grows into the peek strip                  |
-| `motion.expand`   | 420ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens fully (shape leads, content follows) |
-| `motion.collapse` | 260ms `cubic-bezier(0.32,0.72,0,1)`    | Notch closes, quicker than it opens              |
-| `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                                |
+| Token             | Value                                  | Use                                               |
+| ----------------- | -------------------------------------- | ------------------------------------------------- |
+| `motion.instant`  | 80ms ease-out                          | Hover, press                                      |
+| `motion.fast`     | 140ms ease-out                         | Toggles, checkbox, fades                          |
+| `motion.base`     | 200ms `cubic-bezier(0.2,0.8,0.2,1)`    | Popovers, list insert/remove                      |
+| `motion.peek`     | 340ms `cubic-bezier(0.22,1,0.36,1)`    | Notch grows into the peek strip                   |
+| `motion.expand`   | 420ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens fully (shape leads, content follows)  |
+| `motion.collapse` | 260ms `cubic-bezier(0.32,0.72,0,1)`    | Notch closes, quicker than it opens               |
+| `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                                 |
+| `motion.island`   | 460ms `cubic-bezier(0.34,1.28,0.64,1)` | The island grows out of the notch (a soft spring) |
 
 - Notch: the shape grows from the center of the notch, wider and taller at the same time
   (peek 340ms, open 420ms, close 260ms). Content comes into focus after a short delay (80ms):

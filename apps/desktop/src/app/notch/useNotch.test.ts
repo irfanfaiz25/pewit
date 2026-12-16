@@ -9,6 +9,7 @@ const layout: NotchLayout = {
   collapsed: { x: 791, y: 0, width: 221, height: 38 },
   peek: { x: 677, y: 0, width: 448, height: 40 },
   expanded: { x: 607, y: 0, width: 588, height: 440 },
+  island: { x: 677, y: 0, width: 448, height: 90 },
 };
 
 function fakeApi() {
@@ -101,21 +102,34 @@ describe('useNotch', () => {
     expect(result.current.visual).toBe('peek');
   });
 
-  it('shows the strip on request, and does nothing when the panel is open', async () => {
+  it('grows the island on request and takes it back, but never over the open panel', async () => {
     const { api, calls } = fakeApi();
     const { result } = renderHook(() => useNotch(api));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
-    act(() => result.current.peek());
+    act(() => result.current.showIsland());
     await act(paint);
-    expect(result.current.visual).toBe('peek');
-    expect(calls).toEqual(['peek']);
+    expect(result.current.visual).toBe('island');
+    expect(calls).toEqual(['island']);
+    // Hovering the island does not turn it into the peek strip.
+    act(() => result.current.onPointerEnter());
+    expect(result.current.visual).toBe('island');
+
+    act(() => result.current.hideIsland());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(COLLAPSE_MS);
+    });
+    expect(result.current.visual).toBe('collapsed');
+    expect(calls).toEqual(['island', 'collapsed']);
 
     act(() => result.current.expand());
     await act(paint);
+    act(() => result.current.showIsland());
+    await act(paint);
     expect(result.current.visual).toBe('expanded');
-    act(() => result.current.peek());
+    // Hiding an island that is not there leaves the open panel alone.
+    act(() => result.current.hideIsland());
     await act(paint);
     expect(result.current.visual).toBe('expanded');
   });

@@ -699,6 +699,10 @@
       "confirmBody": "Tidak bisa dikembalikan, juga tidak dari Baru dihapus.",
       "confirm": "Hapus permanen",
       "cancel": "Simpan saja"
+    },
+    "island": {
+      "label": "Tampilkan pemberitahuan di notch",
+      "hint": "Pengingat, check-in, dan pembaruan muncul dari notch. Saat Mac terkunci, semuanya masuk ke Pusat Notifikasi."
     }
   },
   "docs": {
@@ -924,5 +928,15 @@
     "unsaved": "Belum tersimpan",
     "gone": "Catatan ini sudah dihapus atau dikembalikan.",
     "more": "Lainnya untuk catatan ini"
+  },
+  "island": {
+    "done": "Selesai",
+    "snooze": "10 mnt",
+    "open": {
+      "copied": "{{title}}",
+      "reminder": "Buka pengingat “{{title}}”",
+      "checkin": "Buka check-in",
+      "update": "Buka Pengaturan untuk memasang pembaruan"
+    }
   }
 }

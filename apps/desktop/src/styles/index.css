@@ -54,6 +54,12 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* Reduce Motion keeps a short crossfade where a shape would grow (the island, D-073). */
+  .motion-fade {
+    transition-property: opacity !important;
+    transition-duration: 100ms !important;
+  }
 }
 
 /* Native panels draw their own shape; the WebView itself must be see-through. */

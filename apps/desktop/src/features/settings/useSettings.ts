@@ -19,6 +19,8 @@ export interface Settings {
   autoCopy: boolean | null;
   /** Whether a todo's time makes a reminder by default. Null until known. */
   todoReminder: boolean | null;
+  /** Whether alerts show in the notch (the island). Null until known. */
+  islandAlerts: boolean | null;
   login: LoginState | null;
   panelMode: PanelModeState | null;
   error: SettingsErrorCode | null;
@@ -26,6 +28,7 @@ export interface Settings {
   setCaptureShortcut: (shortcut: string) => Promise<boolean>;
   setAutoCopy: (enabled: boolean) => Promise<void>;
   setTodoReminder: (enabled: boolean) => Promise<void>;
+  setIslandAlerts: (enabled: boolean) => Promise<void>;
   setLaunchAtLogin: (enabled: boolean) => Promise<void>;
   setPanelMode: (mode: PanelMode) => Promise<void>;
   clearError: () => void;
@@ -39,6 +42,7 @@ export function useSettings(api: SettingsApi): Settings {
   const [captureShortcutActive, setCaptureShortcutActive] = useState<boolean | null>(null);
   const [autoCopy, setAutoCopyState] = useState<boolean | null>(null);
   const [todoReminder, setTodoReminderState] = useState<boolean | null>(null);
+  const [islandAlerts, setIslandAlertsState] = useState<boolean | null>(null);
   const [login, setLogin] = useState<LoginState | null>(null);
   const [panelMode, setPanelModeState] = useState<PanelModeState | null>(null);
   const [error, setError] = useState<SettingsErrorCode | null>(null);
@@ -50,11 +54,20 @@ export function useSettings(api: SettingsApi): Settings {
       api.captureShortcutState(),
       api.autoCopyGet(),
       api.todoReminderGet(),
+      api.islandAlertsGet(),
       api.loginState(),
       api.panelModeGet(),
     ])
       .then(
-        ([nextShortcut, nextCapture, nextAutoCopy, nextTodoReminder, nextLogin, nextPanelMode]) => {
+        ([
+          nextShortcut,
+          nextCapture,
+          nextAutoCopy,
+          nextTodoReminder,
+          nextIslandAlerts,
+          nextLogin,
+          nextPanelMode,
+        ]) => {
           if (!active) return;
           setShortcutState(nextShortcut.shortcut);
           setShortcutActive(nextShortcut.active);
@@ -62,6 +75,7 @@ export function useSettings(api: SettingsApi): Settings {
           setCaptureShortcutActive(nextCapture.active);
           setAutoCopyState(nextAutoCopy);
           setTodoReminderState(nextTodoReminder);
+          setIslandAlertsState(nextIslandAlerts);
           setLogin(nextLogin);
           setPanelModeState(nextPanelMode);
         },
@@ -130,6 +144,19 @@ export function useSettings(api: SettingsApi): Settings {
     [api],
   );
 
+  const setIslandAlerts = useCallback(
+    async (enabled: boolean) => {
+      try {
+        await api.islandAlertsSet(enabled);
+        setIslandAlertsState(enabled);
+        setError(null);
+      } catch (failure) {
+        setError(toSettingsError(failure));
+      }
+    },
+    [api],
+  );
+
   const setLaunchAtLogin = useCallback(
     async (enabled: boolean) => {
       try {
@@ -161,6 +188,7 @@ export function useSettings(api: SettingsApi): Settings {
     captureShortcutActive,
     autoCopy,
     todoReminder,
+    islandAlerts,
     login,
     panelMode,
     error,
@@ -168,6 +196,7 @@ export function useSettings(api: SettingsApi): Settings {
     setCaptureShortcut,
     setAutoCopy,
     setTodoReminder,
+    setIslandAlerts,
     setLaunchAtLogin,
     setPanelMode,
     clearError: useCallback(() => setError(null), []),

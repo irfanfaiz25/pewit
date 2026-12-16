@@ -4,7 +4,19 @@ use super::Services;
 use crate::domain::error::AppError;
 use crate::store::settings as store;
 
+/// "Show alerts in the notch" (D-073): reminders, check-ins and updates grow out of the notch.
+const ISLAND_ALERTS: &str = "island_alerts";
+
 impl Services {
+    /// Whether alerts show in the island (on unless turned off).
+    pub fn island_alerts_get(&self) -> Result<bool, AppError> {
+        Ok(self.settings_get(ISLAND_ALERTS)?.as_deref() != Some("false"))
+    }
+
+    pub fn island_alerts_set(&self, enabled: bool) -> Result<(), AppError> {
+        self.settings_set(ISLAND_ALERTS, if enabled { "true" } else { "false" })
+    }
+
     pub fn settings_get(&self, key: &str) -> Result<Option<String>, AppError> {
         self.read(|conn, _| Ok(store::get(conn, key)?))
     }
@@ -25,5 +37,15 @@ mod tests {
         services.settings_set("k", "1").unwrap();
         services.settings_set("k", "2").unwrap();
         assert_eq!(services.settings_get("k").unwrap().as_deref(), Some("2"));
+    }
+
+    #[test]
+    fn island_alerts_are_on_until_turned_off() {
+        let (services, _) = fixture();
+        assert!(services.island_alerts_get().unwrap());
+        services.island_alerts_set(false).unwrap();
+        assert!(!services.island_alerts_get().unwrap());
+        services.island_alerts_set(true).unwrap();
+        assert!(services.island_alerts_get().unwrap());
     }
 }

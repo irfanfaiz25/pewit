@@ -9,6 +9,7 @@ pub mod dates;
 pub mod docmove;
 pub mod docpath;
 pub mod error;
+pub mod island;
 pub mod model;
 pub mod ordering;
 pub mod paste;

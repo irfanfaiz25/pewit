@@ -29,6 +29,8 @@ part of life they belong to. Light enough to never think about, private enough t
 - Sticky (floating) panel on any Mac; user picks notch, sticky, or both.
 - Menu bar icon with quick actions; launch at login (opt-in); global shortcuts (configurable).
 - Panel never steals focus until the user interacts; works in full-screen apps and all Desktops.
+- The island (D-073): copies, reminders (Done, 10 min), check-ins and updates grow out of the notch one at a time,
+  with any panel mode and on Macs without a notch; a setting turns alerts there off.
 
 ### F2. Spaces
 

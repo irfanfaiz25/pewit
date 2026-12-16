@@ -175,6 +175,8 @@ const SETTINGS = [
   'docs_folder_preview',
   'docs_folder_reset',
   'docs_folder_state',
+  'island_alerts_get',
+  'island_alerts_set',
   'login_set',
   'login_state',
   'onboarding_done',
@@ -196,7 +198,7 @@ const PANEL = [
   'perf_report_visible',
   'reader_open',
   'settings_open',
-  'toast_show',
+  'island_show',
 ];
 const EVENTS = ['core:event:allow-listen', 'core:event:allow-unlisten'];
 
@@ -206,7 +208,10 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
     commands: [...SETTINGS, 'appearance_get', 'spaces_list', 'spaces_update'],
     core: EVENTS,
   },
-  notch: { commands: [...PANEL, 'notch_layout', 'notch_set_state'], core: EVENTS },
+  notch: {
+    commands: [...PANEL, 'island_finished', 'island_ready', 'notch_layout', 'notch_set_state'],
+    core: EVENTS,
+  },
   sticky: {
     commands: [
       ...PANEL,

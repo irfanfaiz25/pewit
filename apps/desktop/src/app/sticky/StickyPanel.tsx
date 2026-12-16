@@ -8,9 +8,9 @@ import { PanelSizeContext, useMeasuredPanelSize } from '@/features/panel/panelSi
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { useReducedMotion } from '@/lib/motion';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
+import { tauriIslandApi } from '@/lib/ipc/island';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
-import { tauriToastApi } from '@/lib/ipc/toast';
 import { StickyCollapsed } from './StickyCollapsed';
 import { StickyHeader } from './StickyHeader';
 import { useSticky } from './useSticky';
@@ -28,7 +28,7 @@ export function StickyPanel() {
   const { workspace, tab, setTab, setSearching } = session;
   // How much room the panel has, so the header and the lists fold what does not fit.
   // After a scan: when the panel is in use its card shows the result. When the scan came from the
-  // shortcut (the panel is behind or hidden) and only copied text, a small notice says so and the
+  // shortcut (the panel is behind or hidden) and only copied text, the island says so and the
   // panel stays as it was; anything that needs a decision brings the panel up.
   const scan = async () => {
     const inUse = document.hasFocus();
@@ -37,7 +37,7 @@ export function StickyPanel() {
     const notice =
       result.status === 'done' && result.outcome ? copyNotice(result.outcome, t) : null;
     if (notice) {
-      void tauriToastApi.show(notice.title, notice.detail).catch(() => {});
+      void tauriIslandApi.show(notice.title, notice.detail).catch(() => {});
     } else {
       void tauriStickyApi.show().catch(() => {});
     }

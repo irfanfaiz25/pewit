@@ -36,8 +36,10 @@ export interface NotchController {
   onPointerLeave: () => void;
   expand: () => void;
   collapse: () => void;
-  /** Shows the strip without a hover (a notice), when the panel is closed. */
-  peek: () => void;
+  /** Grows the island out of the notch (D-073), unless the panel is open. */
+  showIsland: () => void;
+  /** Takes the island back into the notch, if it is showing. */
+  hideIsland: () => void;
 }
 
 /**
@@ -177,9 +179,15 @@ export function useNotch(api: NotchApi): NotchController {
     if (visualRef.current !== 'collapsed') void transitionTo('collapsed');
   }, [transitionTo]);
 
-  const peek = useCallback(() => {
+  const showIsland = useCallback(() => {
     clearLeaveTimer();
-    if (visualRef.current === 'collapsed') void transitionTo('peek');
+    if (visualRef.current !== 'expanded' && visualRef.current !== 'island') {
+      void transitionTo('island');
+    }
+  }, [transitionTo]);
+
+  const hideIsland = useCallback(() => {
+    if (visualRef.current === 'island') void transitionTo('collapsed');
   }, [transitionTo]);
 
   // The global shortcut toggles the panel.
@@ -262,6 +270,7 @@ export function useNotch(api: NotchApi): NotchController {
     onPointerLeave,
     expand,
     collapse,
-    peek,
+    showIsland,
+    hideIsland,
   };
 }

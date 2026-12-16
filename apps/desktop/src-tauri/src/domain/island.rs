@@ -1,0 +1,317 @@
+//! The island (D-073): short messages that grow out of the notch, one at a time.
+//!
+//! Pure rules only: what a message is, how long it stays, the order of the queue and when the
+//! island takes the place of a macOS notification. Drawing and timing live in `native/island.rs`.
+
+use std::collections::VecDeque;
+
+use serde::Serialize;
+use ts_rs::TS;
+
+/// One line of text: white space (line breaks too) becomes single spaces, and a long text is cut
+/// with an ellipsis. Counts characters, not bytes.
+pub fn one_line(text: &str, max: usize) -> String {
+    let joined = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if joined.chars().count() <= max {
+        return joined;
+    }
+    let cut: String = joined.chars().take(max.saturating_sub(1)).collect();
+    format!("{}…", cut.trim_end())
+}
+
+/// What a message is about. Decides its icon, how long it stays and what a click does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum IslandKind {
+    /// A scan copied text or a code (the person's own action).
+    Copied,
+    /// A reminder fired; it offers Done and Snooze.
+    Reminder,
+    /// A check-in draft is ready.
+    Checkin,
+    /// An update of Pewit was found by the daily check.
+    Update,
+}
+
+impl IslandKind {
+    /// How long a message stays when the pointer is not on it, in milliseconds.
+    pub const fn stay_ms(self) -> u32 {
+        match self {
+            Self::Copied => 2_200,
+            Self::Reminder => 8_000,
+            Self::Checkin | Self::Update => 6_000,
+        }
+    }
+
+    /// An alert (as opposed to a confirmation of the person's own action), which the setting
+    /// "Show alerts in the notch" turns off.
+    pub const fn is_alert(self) -> bool {
+        !matches!(self, Self::Copied)
+    }
+}
+
+/// One message, with its words already in the app's language.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct IslandMessage {
+    /// Counts up per run; the page names the message it finished by it.
+    #[ts(type = "number")]
+    pub id: u64,
+    pub kind: IslandKind,
+    pub title: String,
+    pub detail: String,
+    /// The reminder a reminder message is about, for Done and Snooze.
+    pub reminder_id: Option<String>,
+    pub stay_ms: u32,
+}
+
+/// Messages that wait while another one shows. A long sleep can fire many reminders at once; the
+/// caller already folds them into a few (see `native/notify.rs`), this is the last guard.
+pub const MAX_WAITING: usize = 4;
+
+/// The message on show and the ones after it, oldest first.
+#[derive(Debug, Default)]
+pub struct IslandQueue {
+    showing: Option<IslandMessage>,
+    waiting: VecDeque<IslandMessage>,
+}
+
+impl IslandQueue {
+    pub fn showing(&self) -> Option<&IslandMessage> {
+        self.showing.as_ref()
+    }
+
+    #[cfg(test)]
+    pub fn waiting(&self) -> usize {
+        self.waiting.len()
+    }
+
+    /// Adds a message. Returns it when the island was free and it should show now.
+    ///
+    /// A newer "copied" replaces a waiting one (only the last copy matters). When the line is
+    /// full, the oldest confirmation goes first, then the oldest message.
+    pub fn push(&mut self, message: IslandMessage) -> Option<IslandMessage> {
+        if self.showing.is_none() {
+            self.showing = Some(message.clone());
+            return Some(message);
+        }
+        if message.kind == IslandKind::Copied {
+            self.waiting.retain(|item| item.kind != IslandKind::Copied);
+        }
+        if self.waiting.len() >= MAX_WAITING {
+            let drop = self
+                .waiting
+                .iter()
+                .position(|item| !item.kind.is_alert())
+                .unwrap_or(0);
+            self.waiting.remove(drop);
+        }
+        self.waiting.push_back(message);
+        None
+    }
+
+    /// The message `id` is done (it timed out, was clicked or acted on). Returns the next one to
+    /// show. A stale id (an old timer) changes nothing and returns `None`.
+    pub fn finish(&mut self, id: u64) -> Option<IslandMessage> {
+        if self.showing.as_ref().map(|item| item.id) != Some(id) {
+            return None;
+        }
+        self.showing = self.waiting.pop_front();
+        self.showing.clone()
+    }
+}
+
+/// What the Mac is doing, as far as the island cares.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Screen {
+    /// The screen is locked (or the login window is up).
+    pub locked: bool,
+    /// The displays are asleep.
+    pub asleep: bool,
+    /// Pewit is hidden (Cmd+H), so its panels are off the screen.
+    pub app_hidden: bool,
+}
+
+impl Screen {
+    /// Someone can see the top of the screen.
+    pub const fn visible(self) -> bool {
+        !self.locked && !self.asleep && !self.app_hidden
+    }
+}
+
+/// Whether a message goes to the island. An alert also needs the setting; nothing goes there
+/// while nobody can see it.
+pub const fn shows_in_island(kind: IslandKind, alerts_on: bool, screen: Screen) -> bool {
+    screen.visible() && (alerts_on || !kind.is_alert())
+}
+
+/// Whether an alert also needs a macOS notification: only when the island did not show it, so
+/// the person never gets the same thing twice and never misses it on a locked Mac.
+#[cfg(test)]
+pub const fn needs_notification(kind: IslandKind, alerts_on: bool, screen: Screen) -> bool {
+    kind.is_alert() && !shows_in_island(kind, alerts_on, screen)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn message(id: u64, kind: IslandKind) -> IslandMessage {
+        IslandMessage {
+            id,
+            kind,
+            title: format!("m{id}"),
+            detail: String::new(),
+            reminder_id: None,
+            stay_ms: kind.stay_ms(),
+        }
+    }
+
+    #[test]
+    fn a_text_becomes_one_short_line() {
+        assert_eq!(
+            one_line("  hello\n\n  world \t again ", 40),
+            "hello world again"
+        );
+        assert_eq!(one_line("", 10), "");
+        let cut = one_line("abcdefghijklmnop", 8);
+        assert_eq!(cut, "abcdefg…");
+        assert_eq!(cut.chars().count(), 8);
+        let text = "日本語のテキストです";
+        let cut = one_line(text, 5);
+        assert_eq!(cut.chars().count(), 5);
+        assert!(cut.ends_with('…'));
+        assert_eq!(one_line(text, 50), text);
+    }
+
+    #[test]
+    fn one_shows_at_a_time_and_the_rest_wait_in_order() {
+        let mut queue = IslandQueue::default();
+        assert_eq!(
+            queue.push(message(1, IslandKind::Reminder)).map(|m| m.id),
+            Some(1)
+        );
+        assert_eq!(queue.push(message(2, IslandKind::Checkin)), None);
+        assert_eq!(queue.push(message(3, IslandKind::Update)), None);
+        assert_eq!(queue.waiting(), 2);
+        assert_eq!(queue.finish(1).map(|m| m.id), Some(2));
+        assert_eq!(queue.finish(2).map(|m| m.id), Some(3));
+        assert_eq!(queue.finish(3), None);
+        assert!(queue.showing().is_none());
+        // Free again: the next message shows at once.
+        assert_eq!(
+            queue.push(message(4, IslandKind::Copied)).map(|m| m.id),
+            Some(4)
+        );
+    }
+
+    #[test]
+    fn an_old_timer_does_not_end_a_newer_message() {
+        let mut queue = IslandQueue::default();
+        queue.push(message(1, IslandKind::Copied));
+        queue.push(message(2, IslandKind::Reminder));
+        assert_eq!(queue.finish(1).map(|m| m.id), Some(2));
+        // The timer of 1 fires again, late.
+        assert_eq!(queue.finish(1), None);
+        assert_eq!(queue.showing().map(|m| m.id), Some(2));
+    }
+
+    #[test]
+    fn only_the_last_waiting_copy_is_kept() {
+        let mut queue = IslandQueue::default();
+        queue.push(message(1, IslandKind::Reminder));
+        queue.push(message(2, IslandKind::Copied));
+        queue.push(message(3, IslandKind::Copied));
+        assert_eq!(queue.waiting(), 1);
+        assert_eq!(queue.finish(1).map(|m| m.id), Some(3));
+    }
+
+    #[test]
+    fn a_full_line_drops_a_confirmation_before_an_alert() {
+        let mut queue = IslandQueue::default();
+        queue.push(message(1, IslandKind::Update));
+        queue.push(message(2, IslandKind::Reminder));
+        queue.push(message(3, IslandKind::Copied));
+        queue.push(message(4, IslandKind::Reminder));
+        queue.push(message(5, IslandKind::Reminder));
+        assert_eq!(queue.waiting(), MAX_WAITING);
+        queue.push(message(6, IslandKind::Checkin));
+        assert_eq!(queue.waiting(), MAX_WAITING);
+        let mut order = Vec::new();
+        let mut current = 1;
+        while let Some(next) = queue.finish(current) {
+            order.push(next.id);
+            current = next.id;
+        }
+        assert_eq!(order, vec![2, 4, 5, 6]);
+        // Full of alerts: the oldest goes.
+        let mut queue = IslandQueue::default();
+        queue.push(message(1, IslandKind::Update));
+        for id in 2..=6 {
+            queue.push(message(id, IslandKind::Reminder));
+        }
+        assert_eq!(queue.finish(1).map(|m| m.id), Some(3));
+    }
+
+    #[test]
+    fn alerts_go_to_the_island_or_to_a_notification_never_both_nor_neither() {
+        let seen = Screen::default();
+        let locked = Screen {
+            locked: true,
+            ..Screen::default()
+        };
+        let asleep = Screen {
+            asleep: true,
+            ..Screen::default()
+        };
+        let hidden = Screen {
+            app_hidden: true,
+            ..Screen::default()
+        };
+        for kind in [
+            IslandKind::Reminder,
+            IslandKind::Checkin,
+            IslandKind::Update,
+        ] {
+            for alerts_on in [true, false] {
+                for screen in [seen, locked, asleep, hidden] {
+                    assert_ne!(
+                        shows_in_island(kind, alerts_on, screen),
+                        needs_notification(kind, alerts_on, screen),
+                        "{kind:?} {alerts_on} {screen:?}"
+                    );
+                }
+            }
+            assert!(shows_in_island(kind, true, seen));
+            assert!(needs_notification(kind, false, seen));
+            assert!(needs_notification(kind, true, locked));
+        }
+    }
+
+    #[test]
+    fn a_copy_shows_even_with_alerts_off_and_never_notifies() {
+        assert!(shows_in_island(
+            IslandKind::Copied,
+            false,
+            Screen::default()
+        ));
+        assert!(!needs_notification(
+            IslandKind::Copied,
+            false,
+            Screen::default()
+        ));
+        let locked = Screen {
+            locked: true,
+            ..Screen::default()
+        };
+        assert!(!needs_notification(IslandKind::Copied, true, locked));
+    }
+
+    #[test]
+    fn a_reminder_stays_longer_than_a_copy() {
+        assert!(IslandKind::Reminder.stay_ms() > IslandKind::Copied.stay_ms());
+        assert!(IslandKind::Copied.is_alert().eq(&false));
+    }
+}

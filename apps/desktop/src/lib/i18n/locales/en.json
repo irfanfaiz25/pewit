@@ -699,6 +699,10 @@
       "confirmBody": "It cannot be brought back, not even from Recently deleted.",
       "confirm": "Delete for good",
       "cancel": "Keep it"
+    },
+    "island": {
+      "label": "Show alerts in the notch",
+      "hint": "Reminders, check-ins and updates grow out of the notch. While the Mac is locked they go to Notification Center."
     }
   },
   "docs": {
@@ -924,5 +928,15 @@
     "unsaved": "Not saved",
     "gone": "This note was deleted or put back.",
     "more": "More for this note"
+  },
+  "island": {
+    "done": "Done",
+    "snooze": "10 min",
+    "open": {
+      "copied": "{{title}}",
+      "reminder": "Open the reminder “{{title}}”",
+      "checkin": "Open the check-in",
+      "update": "Open Settings to install the update"
+    }
   }
 }

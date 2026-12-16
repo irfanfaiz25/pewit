@@ -203,7 +203,7 @@ describe('StickyPanel', () => {
       await act(async () => {});
     };
 
-    it('says that text was copied in a notice and leaves the panel alone', async () => {
+    it('says that text was copied in the island and leaves the panel alone', async () => {
       vi.spyOn(document, 'hasFocus').mockReturnValue(false);
       captureOutcome = {
         text: 'Payment failed\nfor order 2041',
@@ -212,7 +212,7 @@ describe('StickyPanel', () => {
         recognizeMs: 5,
       };
       await scanFromShortcut();
-      expect(invoke).toHaveBeenCalledWith('toast_show', {
+      expect(invoke).toHaveBeenCalledWith('island_show', {
         title: 'Text copied',
         detail: 'Payment failed',
       });
@@ -229,7 +229,7 @@ describe('StickyPanel', () => {
       };
       await scanFromShortcut();
       expect(invoke).toHaveBeenCalledWith('sticky_show');
-      expect(invoke).not.toHaveBeenCalledWith('toast_show', expect.anything());
+      expect(invoke).not.toHaveBeenCalledWith('island_show', expect.anything());
     });
 
     it('brings the panel up when nothing was copied', async () => {
@@ -243,7 +243,7 @@ describe('StickyPanel', () => {
       vi.spyOn(document, 'hasFocus').mockReturnValue(true);
       captureOutcome = { text: 'abc', codes: [], copied: 'text', recognizeMs: 5 };
       await scanFromShortcut();
-      expect(invoke).not.toHaveBeenCalledWith('toast_show', expect.anything());
+      expect(invoke).not.toHaveBeenCalledWith('island_show', expect.anything());
       expect(invoke).not.toHaveBeenCalledWith('sticky_show');
       expect(await screen.findByText('Text copied')).toBeInTheDocument();
     });

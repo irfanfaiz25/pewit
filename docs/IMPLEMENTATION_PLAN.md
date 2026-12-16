@@ -495,15 +495,17 @@ Exit: the 1-4-8 example behaves as in the feedback; date tests pass across month
 
 #### 10I: The notch as an island
 
-- [ ] **Spike:** grow the notch panel from the notch outline into a pill and back (size and corner radius from the
+- [x] **Spike:** grow the notch panel from the notch outline into a pill and back (size and corner radius from the
       notch geometry), at 60 fps in the existing notch WebView, no new window; measure CPU while idle (must stay ~0%).
-- [ ] **What shows there:** toasts (copied, scanned, undo), a due reminder (with Done and Snooze), a ready check-in, an
+- [x] **What shows there:** toasts (copied, scanned; undo stays in the panel's list, D-073), a due reminder (with Done and Snooze), a ready check-in, an
       update found. One at a time, a short queue, each for its own time; hovering keeps it; a click opens the item.
-- [ ] **Macs without a notch** use the existing 200 × 32 pt pill at the top center (D-059) as the starting outline.
+- [x] **Macs without a notch** use the existing 200 × 32 pt pill at the top center (D-059) as the starting outline.
       Verified on an external display or a Mac without a notch (`TESTING.md`).
-- [ ] **Motion and access:** spring motion from the tokens; Reduce Motion: a fade only; VoiceOver announces each
+- [x] **Motion and access:** spring motion from the tokens; Reduce Motion: a fade only; VoiceOver announces each
       message; a setting "Show alerts in the notch" (default on); macOS notifications are still used when Pewit is
       hidden or the screen is locked.
+- [ ] On a Mac (`TESTING.md`, Phase 10I): 60 fps and idle CPU in Activity Monitor; a Mac without a notch or an
+      external display; the sticky-only native island.
 
 Exit: every toast and reminder appears in the island in both panel modes, idle CPU unchanged.
 

@@ -85,6 +85,7 @@ pub fn run() {
         .plugin(native::login::plugin())
         .plugin(tauri_plugin_notification::init())
         .manage(native::perf::Latency::default())
+        .manage(native::island::IslandState::default())
         .manage(native::updater::Pending::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
@@ -92,6 +93,9 @@ pub fn run() {
             let handle = app.handle();
             // The notch layout tells whether this Mac has a notch, which decides the panels.
             let layout = native::notch::prepare(handle)?;
+            // The island (D-073) needs to know whether anyone can see the screen.
+            native::island::init(handle);
+            native::screen_watch::watch();
             let data_dir = app_state::data_dir(handle)?;
             // One Pewit per data folder: a second copy would share the database, the shortcut and
             // the reminders (D-052). A lock that cannot be taken for another reason is only logged.
@@ -147,7 +151,11 @@ pub fn run() {
             native::sticky::sticky_set_size,
             native::sticky::sticky_hide,
             native::sticky::sticky_show,
-            native::toast::toast_show,
+            native::island::island_show,
+            native::island::island_ready,
+            native::island::island_finished,
+            native::island::island_alerts_get,
+            native::island::island_alerts_set,
             native::perf::perf_report_visible,
             native::shortcut::shortcut_state,
             native::shortcut::shortcut_set,

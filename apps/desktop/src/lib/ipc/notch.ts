@@ -17,9 +17,11 @@ export interface NotchLayout {
   collapsed: Rect;
   peek: Rect;
   expanded: Rect;
+  /** A message growing out of the notch (D-073); its frame includes the ears like peek's. */
+  island: Rect;
 }
 
-export type NotchState = 'collapsed' | 'peek' | 'expanded';
+export type NotchState = 'collapsed' | 'peek' | 'expanded' | 'island';
 
 export interface NotchApi {
   layout(): Promise<NotchLayout>;

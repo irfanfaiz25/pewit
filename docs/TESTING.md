@@ -402,6 +402,17 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10I checklist (beta.6)
+
+- [ ] Notch Mac, Notch mode: scan text with the shortcut. The notch grows into the island with a soft spring: a check, "Text copied", the first words. It shrinks back after about 2 s. Activity Monitor, Pewit: CPU is back near 0 % a second later, and the island runs smoothly (Quartz Debug or by eye at 60 fps).
+- [ ] A reminder fires (set one a minute ahead): the island shows "Reminder" and its title with "10 min" and "Done". Hovering keeps it past 8 s, and leaving ends it 1.5 s later. Done completes it, 10 min snoozes it, and a click elsewhere on it opens the panel with the reminder in its bar. No macOS notification appears.
+- [ ] Three reminders at once: they show one after the other, and the island does not shrink between them. A check-in at its time: "Check-in ready", and a click opens the panel. Update found (daily check on, a newer beta): a click opens Settings.
+- [ ] Panel open when a reminder fires: nothing grows over it, and the reminder is in the bar. A copy notice while the panel is open waits, and shows when it closes.
+- [ ] Lock the screen (Ctrl+Cmd+Q) and wait for a reminder: it arrives as a macOS notification, not in the island. The same with Pewit hidden (Cmd+H). Settings, General, "Show alerts in the notch" off: reminders notify again, and copies still show in the island.
+- [ ] Mac without a notch, or `PEWIT_FORCE_NO_NOTCH=1` in a debug build, Notch mode: the island grows from the 200 × 32 pill at the top center.
+- [ ] Sticky mode only: a copy, a reminder and an update show as the native island at the top center, growing out of the notch (or the pill). Hover keeps it, and a click opens the sticky (Settings for an update). Activity Monitor: no new WebContent process.
+- [ ] Reduce Motion on: the shape does not grow, and the words fade. VoiceOver: each message is spoken once ("Reminder. Call vendor"). Light and dark look the same (the island is always black, like the notch).
+
 ## Phase 10H checklist (beta.6)
 
 - [ ] The 1-4-8 example: a todo, Repeat "On chosen dates", pick 1, 4 and 8 of next month in the calendar, Save: the row shows "1/3" and the date of the 1st. Complete it: a todo for the 4th appears with "2/3"; complete that: the 8th, "3/3"; complete that: nothing new. The done ones stay in the completed list and the check-in.

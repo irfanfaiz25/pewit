@@ -14,6 +14,30 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10I, the notch as an island (D-073)
+
+- Done:
+  - Rust:
+    - `domain/island.rs`: the queue, times, one-line text, and the island-or-notification rule.
+    - `native/island.rs`: posting, routing to the notch page or the native island, timers and watchdog, hover and click, five commands.
+    - `native/island_panel.rs`: a native black island grown from the notch, replacing `toast.rs`.
+    - `native/screen_watch.rs`: locked, asleep, another session, hidden.
+    - Reminders, check-ins and the daily update check go through the island first.
+    - The notch layout gets an `island` frame and state.
+    - A setting stored in `settings`.
+  - UI:
+    - `useIsland` (show, hold, hover, wait while the panel is open) and `IslandView` (Done and 10 min).
+    - `useNotch` gets `showIsland` and `hideIsland`.
+    - Scans post to the island from both panels.
+    - A Settings switch, `motion.island`, a Reduce Motion crossfade, new icons, EN and ID strings.
+- Tests:
+  - Rust: queue, policy, layout, frames, and class registration.
+  - Vitest: the hook, the notch states, the settings switch and the sticky scan.
+  - `pnpm check`, Vitest and `cargo test` pass.
+- Not done here: the on-screen checks (60 fps, idle CPU, no-notch Mac, native island) in the TESTING checklist.
+- Changed docs: DECISIONS (D-073), IMPLEMENTATION_PLAN, TESTING (10I checklist), CHANGELOG, DESIGN, ARCHITECTURE, PRODUCT.
+- Next: 10J, hardening and release.
+
 ## 2026-12-16: Phase 10H, repeat series (D-072)
 
 - Done: `domain/series.rs` (dates of a rule, month ends, ends, next after a date not before today, index and total), `start` on weekly and monthly rules, store and `services/series.rs` (advance on completion, retract on undo, delete and restore follow the series, set repeat, skip and unskip, update for the next ones, badges), completion, delete, restore and bulk wired to them, quick add repeat phrases (EN and ID), six commands with permissions. UI: `RepeatField` with `DatesCalendar` and a shared `WeekdayPicker`, the scope question in the editor, the "2/3" repeat chip, "Skip this one" and "Delete the repeat" in the row menu, undo kinds, the repeat in the quick add preview, EN and ID strings.

@@ -32,6 +32,8 @@ permissions = [
   "allow-trash-delete-now",
   "allow-capture-auto-copy-get",
   "allow-capture-auto-copy-set",
+  "allow-island-alerts-get",
+  "allow-island-alerts-set",
   "allow-checkin-templates-list",
   "allow-checkin-templates-create",
   "allow-checkin-templates-update",

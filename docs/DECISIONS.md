@@ -727,6 +727,26 @@ change it often.
 - **Its own domain module, not the reminder rules:** a reminder repeats a moment (D-059, `domain/reminders.rs`), a series counts dates with an end and an index; sharing the code would have bent both. Repeating reminders stay as they are; R-014 is done by this.
 - **Rejected:** creating all occurrences up front (a long list of copies, edits that must touch each, and no end for open rules); RFC 5545 RRULE text (a dependency or a parser for far more than the three rules asked for); asking "this one or all" on delete (see above).
 
+## D-073: The notch as an island: one queue in Rust, drawn by the notch page or natively (2026-12-16, accepted)
+
+- **What shows:** a scan that copied text or a code, a reminder that fired (with Snooze 10 min and Done), a check-in draft that is ready, and an update found by the daily check. One at a time from one queue in Rust (`domain/island.rs`, `native/island.rs`), at most four waiting. A newer copy replaces a waiting one, and a full line drops a confirmation before an alert. Each has its own time: a copy 2.2 s, a reminder 8 s, the others 6 s. The pointer on the island keeps it, and leaving it gives 1.5 s more. A click opens the panel for a reminder or a check-in (they wait there), Settings for an update.
+- **Undo toasts stay in the panel's list:** they belong to the list the person is looking at, and the island would show them above an open panel.
+- **Where it is drawn:**
+  - **When the notch panel exists** (Notch or Both, also on a Mac without a notch with its 200 × 32 pt pill), its page draws the island. It is a fourth frame of the same window (`NotchLayout.island`, at least as wide as the peek strip, one 52 pt row under the notch), and its shape grows with the `clip-path` it already animates. There is no new window and no memory added. The page says when a message is done (`island_finished`), and a 60 s watchdog ends one it never answers. While the panel is open nothing grows: a reminder or check-in is already in the panel, and anything else waits until it closes.
+  - **With the sticky panel alone,** `native/island_panel.rs` draws it natively, with no web view: a black shape that grows out of the notch outline (or the fallback pill) with an icon, a title and a line. It replaces the top-right notice of D-054. It never takes the focus. A click opens the sticky (or Settings), and a tracking area keeps it while the pointer is on it. It has no Done or Snooze buttons; those are a click away in the sticky's reminders bar.
+- **Island or notification, never both and never neither:** an alert goes to the island when "Show alerts in the notch" is on (the default) and someone can see the screen. Otherwise it goes to a macOS notification as before. The screen counts as unseen when it is locked, the displays are asleep, another user's session is active, or Pewit is hidden (`native/screen_watch.rs`, from AppKit and the screen-lock notifications). A copy is the person's own action: it always shows in the island and never notifies.
+- **Motion and access:**
+  - The shape uses `motion.island` (460 ms, a soft spring), and the words fade in after it. With Reduce Motion the shape does not grow; the words crossfade in 100 ms (`.motion-fade`).
+  - VoiceOver hears every message from Rust, because the panels never take the focus.
+  - The island's buttons are for the pointer. The keyboard way to a reminder is the shortcut, then the reminders bar.
+- **Dependencies:** no new crate. Three features of crates already used: `NSTrackingArea` and `NSBezierPath` (`objc2-app-kit`), and `NSDistributedNotificationCenter` (`objc2-foundation`).
+- **Not verified yet:** 60 fps and idle CPU, a Mac without a notch, and the native island need a person at the screen (`TESTING.md`, Phase 10I).
+- **Rejected:**
+  - A window of its own for the island: 40 to 50 MB for a web view.
+  - Showing the island and a notification both: the same alert twice.
+  - A second queue in the page: two sources of truth for what shows next.
+  - Done and Snooze as native buttons: more AppKit code without a test, for an action one click away.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
