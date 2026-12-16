@@ -347,7 +347,10 @@ mod tests {
 
     #[test]
     fn only_a_real_key_counts_as_configured() {
-        assert!(!pubkey_configured(include_str!("../../updater.pub")) || cfg!(not(test)));
+        assert!(
+            pubkey_configured(PUBKEY),
+            "updater.pub must hold the real public key"
+        );
         assert!(!pubkey_configured("PLACEHOLDER: not yet"));
         assert!(!pubkey_configured(""));
         // base64 of "untrusted comment: minisign public key: ABC\nRWQ...".
