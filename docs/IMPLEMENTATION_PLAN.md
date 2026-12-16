@@ -344,22 +344,23 @@ Contrast respected; design tokens only. What needs a person at the screen goes i
 
 #### 10A: Window bugs and the sticky panel's size
 
-- [ ] **Unpinned sticky comes to the front when Pewit is activated** (item 13). Today an unpinned sticky shown by
+- [x] **Unpinned sticky comes to the front when Pewit is activated** (item 13). Today an unpinned sticky shown by
       Cmd+Tab drops behind the full-screen app at once. Expected: activating Pewit (Cmd+Tab, Dock, shortcut) orders
       the sticky to the front and keeps it there while Pewit is active; clicking another app lets it fall behind,
       like an ordinary window. Pinned keeps today's "always on top". Spike the panel's level and
       `hidesOnDeactivate` / activation handling in `native/sticky.rs`; record the finding in `DECISIONS.md`.
       Acceptance: the four cases (pinned or not × Pewit active or not) behave as above, also over a full-screen
       app on another Space.
-- [ ] **Clicking the Dock icon shows the sticky again** (item 14). Handle the app's reopen event: in Sticky or Both
+- [x] **Clicking the Dock icon shows the sticky again** (item 14). Handle the app's reopen event: in Sticky or Both
       mode a hidden, closed or collapsed sticky is shown, expanded and focused; in Notch mode the notch panel opens.
       Acceptance: Dock click works after hide, close and collapse; no second window appears.
-- [ ] **Collapse and expand the sticky** (item 15). Collapse folds the sticky to its title bar (one row with the Space
+- [x] **Collapse and expand the sticky** (item 15). Collapse folds the sticky to its title bar (one row with the Space
       and the counts); expand grows it to the screen's visible height; a third press restores the last size. Buttons
       in the title bar, `⌘⇧M` / `⌘⇧F`, and a double-click on the title bar to collapse. Size and state remembered
-      per display. Spring motion from the tokens; Reduce Motion: no animation.
+      for the run (a restart opens at the normal size, at the last spot). The window jumps to its new frame
+      (no native animation, so nothing changes with Reduce Motion).
 
-Exit: the three bugs are not reproducible following the steps in their `TESTING.md` checklist.
+Exit: the three bugs are not reproducible following the steps in their `TESTING.md` checklist. (Built in D-063; the checklist still needs a run on a real Mac.)
 
 #### 10B: Data foundation
 

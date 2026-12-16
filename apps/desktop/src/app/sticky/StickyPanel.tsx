@@ -11,6 +11,7 @@ import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriStickyApi } from '@/lib/ipc/sticky';
 import { tauriToastApi } from '@/lib/ipc/toast';
+import { StickyCollapsed } from './StickyCollapsed';
 import { StickyHeader } from './StickyHeader';
 import { useSticky } from './useSticky';
 
@@ -64,43 +65,57 @@ export function StickyPanel() {
           style={{ background: 'var(--pill-butter-bg)' }}
         />
 
-        <PanelSizeContext.Provider value={size}>
-          <StickyHeader
-            size={size}
+        {info.size === 'collapsed' ? (
+          <StickyCollapsed
             tab={tab}
-            onTab={setTab}
             workspace={workspace}
-            pinned={info.pinned}
-            onSearch={() => setSearching(true)}
-            onScan={() => void scan()}
-            onTogglePin={sticky.togglePinned}
-            onSettings={() => void tauriSettingsWindowApi.open()}
+            onUnfold={sticky.toggleCollapsed}
             onHide={sticky.hide}
           />
-        </PanelSizeContext.Provider>
+        ) : (
+          <>
+            <PanelSizeContext.Provider value={size}>
+              <StickyHeader
+                size={size}
+                tab={tab}
+                onTab={setTab}
+                workspace={workspace}
+                pinned={info.pinned}
+                expanded={info.size === 'expanded'}
+                onSearch={() => setSearching(true)}
+                onScan={() => void scan()}
+                onTogglePin={sticky.togglePinned}
+                onCollapse={sticky.toggleCollapsed}
+                onToggleExpanded={sticky.toggleExpanded}
+                onSettings={() => void tauriSettingsWindowApi.open()}
+                onHide={sticky.hide}
+              />
+            </PanelSizeContext.Provider>
 
-        <PanelSizeContext.Provider value={size}>
-          <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-2">
-            <PanelContent session={session} capture={capture} />
-          </div>
-        </PanelSizeContext.Provider>
+            <PanelSizeContext.Provider value={size}>
+              <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-2">
+                <PanelContent session={session} capture={capture} />
+              </div>
+            </PanelSizeContext.Provider>
 
-        <footer className="flex shrink-0 items-center justify-between px-4 pt-1 pb-2">
-          <span className="text-ink-3 font-mono text-[10px]">
-            {import.meta.env.DEV && sticky.shortcutMs !== null
-              ? t('notch.shortcutMs', { ms: sticky.shortcutMs })
-              : ''}
-          </span>
-          <button
-            type="button"
-            aria-label={t('sticky.resize')}
-            title={t('sticky.resize')}
-            className="text-ink-3 hover:text-ink-2 -mr-2 -mb-1 grid h-6 w-6 cursor-nwse-resize place-items-center rounded-md touch-none"
-            {...sticky.gripProps}
-          >
-            <Icon name="resize" size="sm" />
-          </button>
-        </footer>
+            <footer className="flex shrink-0 items-center justify-between px-4 pt-1 pb-2">
+              <span className="text-ink-3 font-mono text-[10px]">
+                {import.meta.env.DEV && sticky.shortcutMs !== null
+                  ? t('notch.shortcutMs', { ms: sticky.shortcutMs })
+                  : ''}
+              </span>
+              <button
+                type="button"
+                aria-label={t('sticky.resize')}
+                title={t('sticky.resize')}
+                className="text-ink-3 hover:text-ink-2 -mr-2 -mb-1 grid h-6 w-6 cursor-nwse-resize place-items-center rounded-md touch-none"
+                {...sticky.gripProps}
+              >
+                <Icon name="resize" size="sm" />
+              </button>
+            </footer>
+          </>
+        )}
       </div>
     </div>
   );

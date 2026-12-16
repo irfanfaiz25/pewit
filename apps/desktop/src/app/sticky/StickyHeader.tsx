@@ -13,9 +13,13 @@ interface StickyHeaderProps {
   onTab: (tab: PanelTab) => void;
   workspace: Workspace;
   pinned: boolean;
+  /** The window is grown to the screen's height. */
+  expanded: boolean;
   onSearch: () => void;
   onScan: () => void;
   onTogglePin: () => void;
+  onCollapse: () => void;
+  onToggleExpanded: () => void;
   onSettings: () => void;
   onHide: () => void;
 }
@@ -34,18 +38,26 @@ export function StickyHeader({
   onTab,
   workspace,
   pinned,
+  expanded,
   onSearch,
   onScan,
   onTogglePin,
+  onCollapse,
+  onToggleExpanded,
   onSettings,
   onHide,
 }: StickyHeaderProps) {
   const { t } = useTranslation();
   const pinLabel = pinned ? t('sticky.unpin') : t('sticky.pin');
+  const expandLabel = expanded ? t('sticky.restore') : t('sticky.expand');
 
   return (
     <header
       data-tauri-drag-region
+      onDoubleClick={(event) => {
+        // Only the empty strip of the row: a double-click on a control is not a fold.
+        if ((event.target as HTMLElement).hasAttribute('data-tauri-drag-region')) onCollapse();
+      }}
       className="flex shrink-0 cursor-grab items-center gap-2 px-4 pt-4 pb-2 active:cursor-grabbing"
     >
       <div className="min-w-0 shrink-0">
@@ -69,6 +81,8 @@ export function StickyHeader({
               { key: 'search', label: t('search.open'), onSelect: onSearch },
               { key: 'scan', label: t('capture.scan'), onSelect: onScan },
               { key: 'pin', label: pinLabel, onSelect: onTogglePin },
+              { key: 'collapse', label: t('sticky.collapse'), onSelect: onCollapse },
+              { key: 'expand', label: expandLabel, onSelect: onToggleExpanded },
               { key: 'settings', label: t('settings.open'), onSelect: onSettings },
             ]}
           >
@@ -79,6 +93,13 @@ export function StickyHeader({
             <IconButton icon="search" label={t('search.open')} onClick={onSearch} />
             <IconButton icon="scan" label={t('capture.scan')} onClick={onScan} />
             <IconButton icon="pin" label={pinLabel} pressed={pinned} onClick={onTogglePin} />
+            <IconButton icon="collapse" label={t('sticky.collapse')} onClick={onCollapse} />
+            <IconButton
+              icon={expanded ? 'restore' : 'expand'}
+              label={expandLabel}
+              pressed={expanded}
+              onClick={onToggleExpanded}
+            />
             <IconButton icon="settings" label={t('settings.open')} onClick={onSettings} />
           </>
         )}

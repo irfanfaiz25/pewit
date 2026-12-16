@@ -21,18 +21,27 @@ const workspace = {
   selectSpace: vi.fn(),
 } as unknown as Workspace;
 
-function setup(size: PanelSize, pinned = false) {
+function setup(size: PanelSize, pinned = false, expanded = false) {
   const handlers = {
     onTab: vi.fn(),
     onSearch: vi.fn(),
     onScan: vi.fn(),
     onTogglePin: vi.fn(),
+    onCollapse: vi.fn(),
+    onToggleExpanded: vi.fn(),
     onSettings: vi.fn(),
     onHide: vi.fn(),
   };
   render(
     <PanelSizeContext.Provider value={size}>
-      <StickyHeader size={size} tab="todos" workspace={workspace} pinned={pinned} {...handlers} />
+      <StickyHeader
+        size={size}
+        tab="todos"
+        workspace={workspace}
+        pinned={pinned}
+        expanded={expanded}
+        {...handlers}
+      />
     </PanelSizeContext.Provider>,
   );
   return handlers;
@@ -99,6 +108,8 @@ describe('StickyHeader', () => {
         'Search',
         'Read text or QR from the screen',
         'Keep on top of other windows',
+        'Collapse to the title row (⌘⇧M)',
+        'Expand to the screen height (⌘⇧F)',
         'Open Settings',
       ]);
       await userEvent.click(within(menu).getByRole('menuitem', { name: 'Search' }));
@@ -143,6 +154,32 @@ describe('StickyHeader', () => {
     }
   });
 
+  it('collapses and expands from its buttons, and says when it is expanded', async () => {
+    const user = userEvent.setup();
+    const handlers = setup('wide');
+    await user.click(screen.getByRole('button', { name: 'Collapse to the title row (⌘⇧M)' }));
+    expect(handlers.onCollapse).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole('button', { name: 'Expand to the screen height (⌘⇧F)' }));
+    expect(handlers.onToggleExpanded).toHaveBeenCalledOnce();
+
+    document.body.innerHTML = '';
+    setup('wide', false, true);
+    expect(screen.getByRole('button', { name: 'Restore the size (⌘⇧F)' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('folds on a double-click of its empty strip, not of a control', async () => {
+    const user = userEvent.setup();
+    const handlers = setup('wide');
+    await user.dblClick(screen.getByRole('button', { name: 'Open Settings' }));
+    expect(handlers.onCollapse).not.toHaveBeenCalled();
+    const strip = document.querySelector('header [data-tauri-drag-region]') as HTMLElement;
+    await user.dblClick(strip);
+    expect(handlers.onCollapse).toHaveBeenCalledOnce();
+  });
+
   it('keeps a strip to drag the window by', () => {
     const { container } = render(
       <StickyHeader
@@ -150,10 +187,13 @@ describe('StickyHeader', () => {
         tab="todos"
         workspace={workspace}
         pinned={false}
+        expanded={false}
         onTab={() => {}}
         onSearch={() => {}}
         onScan={() => {}}
         onTogglePin={() => {}}
+        onCollapse={() => {}}
+        onToggleExpanded={() => {}}
         onSettings={() => {}}
         onHide={() => {}}
       />,

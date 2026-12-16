@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
-import type { StickyApi, StickyInfo } from '@/lib/ipc/sticky';
+import type { StickyApi, StickyInfo, StickySize } from '@/lib/ipc/sticky';
 
 /** How far one arrow key press resizes the panel (keyboard access for the resize grip). */
 export const KEYBOARD_RESIZE_STEP = 16;
@@ -20,6 +20,14 @@ export function resizeTarget(
   return { width: start.width + (to.x - from.x), height: start.height + (to.y - from.y) };
 }
 
+/**
+ * The size a size button leads to: pressing collapse (or expand) goes there, and pressing it again
+ * from there goes back to the normal size.
+ */
+export function nextSize(current: StickySize, pressed: Exclude<StickySize, 'normal'>): StickySize {
+  return current === pressed ? 'normal' : pressed;
+}
+
 export interface StickyController {
   info: StickyInfo | null;
   /** True while the panel is the key window; it lies a little crooked when it is not. */
@@ -30,6 +38,10 @@ export interface StickyController {
   shortcutMs: number | null;
   togglePinned: () => void;
   hide: () => void;
+  /** Folds the panel to its title row, or unfolds it (Cmd+Shift+M). */
+  toggleCollapsed: () => void;
+  /** Grows the panel to the screen's height, or restores its size (Cmd+Shift+F). */
+  toggleExpanded: () => void;
   gripProps: {
     onPointerDown: (event: PointerEvent<HTMLElement>) => void;
     onPointerMove: (event: PointerEvent<HTMLElement>) => void;
@@ -148,6 +160,66 @@ export function useSticky(api: StickyApi): StickyController {
 
   const hide = useCallback(() => void api.hide(), [api]);
 
+  /** Asks for a size, shows it at once, and takes the native answer (or goes back on failure). */
+  const setSize = useCallback(
+    (next: StickySize) => {
+      if (!info || info.size === next) return;
+      const previous = info.size;
+      setInfo({ ...info, size: next });
+      void api
+        .setSize(next)
+        .then(() => api.state())
+        .then(setInfo)
+        .catch(() => setInfo((current) => (current ? { ...current, size: previous } : current)));
+    },
+    [api, info],
+  );
+  const toggleCollapsed = useCallback(
+    () => setSize(nextSize(info?.size ?? 'normal', 'collapsed')),
+    [info, setSize],
+  );
+  const toggleExpanded = useCallback(
+    () => setSize(nextSize(info?.size ?? 'normal', 'expanded')),
+    [info, setSize],
+  );
+
+  // Cmd+Shift+M collapses or unfolds, Cmd+Shift+F expands or restores.
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (!event.metaKey || !event.shiftKey || event.altKey || event.ctrlKey) return;
+      const key = event.key.toLowerCase();
+      if (key === 'm') {
+        event.preventDefault();
+        toggleCollapsed();
+      } else if (key === 'f') {
+        event.preventDefault();
+        toggleExpanded();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [toggleCollapsed, toggleExpanded]);
+
+  // The native side changed the size by itself (a Dock click unfolds; a resize by hand ends it).
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let active = true;
+    void api
+      .onSize(() => {
+        void api.state().then((value) => {
+          if (active) setInfo(value);
+        });
+      })
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [api]);
+
   const gripProps: StickyController['gripProps'] = {
     onPointerDown: (event) => {
       if (!info) return;
@@ -200,5 +272,15 @@ export function useSticky(api: StickyApi): StickyController {
     },
   };
 
-  return { info, focused, resizing, shortcutMs, togglePinned, hide, gripProps };
+  return {
+    info,
+    focused,
+    resizing,
+    shortcutMs,
+    togglePinned,
+    hide,
+    toggleCollapsed,
+    toggleExpanded,
+    gripProps,
+  };
 }

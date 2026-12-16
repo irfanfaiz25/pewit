@@ -627,6 +627,15 @@ change it often.
 - **Why:** these are the frictions of real daily use; 9D should run on the feature set 1.0 will have. Raising the memory budget before measuring would remove the pressure that keeps Pewit light.
 - **Rejected:** raising the idle budget now; a ProseMirror/Tiptap editor (heavy, a second format); minimize to the Dock for a panel; showing every occurrence of a series in the list.
 
+## D-063: The unpinned sticky floats while Pewit is active; Dock click and sizes (2026-12-16, accepted)
+
+- **Finding (item 13):** the sticky is a non-activating panel at the normal window level when unpinned. Switching to Pewit (Cmd+Tab, Dock) activated an app with no window able to keep the focus, so the full-screen app came back on top at once.
+- **Decision:** an observer of `NSApplicationDidBecomeActiveNotification` / `DidResignActiveNotification` (`native/activation.rs`, objc2 only, the `NSNotification` feature of `objc2-foundation`, no new crate) sets the level: floating while pinned **or while Pewit is active**, normal otherwise (`domain::placement::sticky_floats`). On activation a showing sticky is ordered front and made key, so Pewit keeps a key window; when the Settings window is open it keeps the focus and the sticky is only ordered front.
+- **Dock click (item 14):** `RunEvent::Reopen` shows the sticky (unfolding a collapsed one) when the sticky exists, otherwise asks the notch to open (`notch://open`, which never closes it).
+- **Sizes (item 15):** normal, collapsed (72 pt title row) and expanded (the screen's visible height, same width), computed in `domain/placement.rs` and applied by Rust, which owns the frame. They skip the resize limits on purpose. The size is kept for the run only; while collapsed or expanded the saved placement keeps the normal size at the new spot, so a restart opens at the normal size. Resizing by hand ends a collapsed or expanded size.
+- **Not verified yet:** the activation behaviour over a full-screen app needs a person at the screen (`TESTING.md`, Phase 10A).
+- **Rejected:** `hidesOnDeactivate` (hides instead of lowering); always floating when unpinned (that is what pin means); minimize to the Dock (a panel has no Dock tile of its own); animating the native frame (costly, and the content already has its own motion).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

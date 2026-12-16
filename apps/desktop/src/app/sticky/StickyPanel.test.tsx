@@ -29,6 +29,8 @@ const todos = [
   },
 ];
 
+/** The size the native side has applied (`sticky_set_size` changes it). */
+let stickySize = 'normal';
 /** What the scan reads; a test sets it. */
 let captureOutcome: unknown = null;
 /** The listeners the page asks for, so a test can send the scan shortcut. */
@@ -37,9 +39,14 @@ const listeners = vi.hoisted(() => new Map<string, (event: unknown) => void>());
 const invoke = vi.fn((command: string, ...rest: unknown[]): Promise<unknown> => {
   void rest;
   if (command === 'capture_text') return Promise.resolve(captureOutcome);
+  if (command === 'sticky_set_size') {
+    stickySize = (rest[0] as { size: string }).size;
+    return Promise.resolve(stickySize);
+  }
   if (command === 'sticky_state') {
     return Promise.resolve({
       pinned: true,
+      size: stickySize,
       width: 360,
       height: 480,
       minWidth: 300,
@@ -85,6 +92,7 @@ async function renderPanel() {
 describe('StickyPanel', () => {
   beforeEach(async () => {
     invoke.mockClear();
+    stickySize = 'normal';
     await i18n.changeLanguage('en');
   });
 
@@ -99,6 +107,24 @@ describe('StickyPanel', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Hide (Esc)' }));
     expect(invoke).toHaveBeenCalledWith('sticky_hide');
+  });
+
+  it('folds to its title row with the Space and the count, and unfolds again', async () => {
+    const user = userEvent.setup();
+    await renderPanel();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
+    await user.click(screen.getByRole('button', { name: 'Collapse to the title row (⌘⇧M)' }));
+    expect(invoke).toHaveBeenCalledWith('sticky_set_size', { size: 'collapsed' });
+    expect(screen.getByRole('heading', { name: 'Todos' })).toBeInTheDocument();
+    expect(screen.getByText('Work')).toBeInTheDocument();
+    expect(screen.getByText('1 open')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Resize/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Unfold (⌘⇧M)' }));
+    expect(invoke).toHaveBeenCalledWith('sticky_set_size', { size: 'normal' });
+    expect(screen.getByRole('button', { name: /Resize/ })).toBeInTheDocument();
   });
 
   it('opens Settings from its header', async () => {

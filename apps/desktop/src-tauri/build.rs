@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "sticky_resize",
     "sticky_settle",
     "sticky_set_pinned",
+    "sticky_set_size",
     "sticky_hide",
     "sticky_show",
     "toast_show",

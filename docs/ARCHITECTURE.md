@@ -55,7 +55,12 @@ window stays in sync without polling.
   smoother than animating native window frames. Becomes key only when the user types.
 - **sticky** (`native/sticky.rs`, D-021): borderless non-activating panel; the UI draws the sheet, the
   drag area and a resize grip, Rust owns the frame (limits, keeping it on screen, saving it per
-  display). Shown automatically on a Mac without a notch (`PanelMode::Auto`), or by choice.
+  display). Shown automatically on a Mac without a notch (`PanelMode::Auto`), or by choice. It floats
+  while pinned, or while Pewit is the active app (`native/activation.rs` follows
+  `NSApplicationDidBecomeActive/DidResignActive`; D-063), and is an ordinary window otherwise. Three
+  sizes, normal, collapsed (title row) and expanded (screen height), kept for the run in `SizeState`
+  (pure frames in `domain/placement.rs`). A Dock click (`RunEvent::Reopen`) goes through
+  `native/panels.rs::reopen`: the sticky comes back unfolded, or the notch opens (`notch://open`).
 - **Global shortcut** (`native/shortcut.rs`): Control+Option+Space toggles the primary panel (the notch,
   else the sticky panel). `native/perf.rs` measures shortcut to first painted frame.
 - **State and files**: `app_state.rs` holds the preferences and the active panels; `domain/placement.rs`

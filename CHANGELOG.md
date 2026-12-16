@@ -15,6 +15,13 @@ All notable changes to Pewit are documented here. The format follows
 
 - Updates from inside Pewit: Settings, About has "Check for updates" (notes, then "Install and restart"), an optional daily check (off by default) and a Stable or Beta channel. The download is checked against Pewit's own key first. This is the only network request Pewit makes.
 
+- Collapse the sticky panel to its title row (Cmd+Shift+M) or expand it to the screen's height (Cmd+Shift+F), from the buttons next to the pin.
+
+### Fixed
+
+- An unpinned sticky panel no longer drops behind a full-screen app when you switch to Pewit with Cmd+Tab or the Dock; it falls behind only when you click another app.
+- Clicking Pewit in the Dock brings back a hidden, closed or collapsed sticky panel (or opens the notch).
+
 ### Changed
 
 - A Mac without a notch can now choose the Notch panel too (Settings, Panels): it is drawn as a small pill at the top center of the screen. Automatic still uses the sticky panel there.

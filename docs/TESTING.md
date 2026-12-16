@@ -402,6 +402,17 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10A checklist (beta.6)
+
+- [ ] Sticky, **unpinned**, over a full-screen app (for example Safari full screen): Cmd+Tab to Pewit; the sticky comes to the front, has the focus and stays there. Click the full-screen app: the sticky falls behind it. Cmd+Tab back: it is in front again.
+- [ ] Same with the Dock icon instead of Cmd+Tab. Pinned: the sticky stays on top in all of these, as before.
+- [ ] With Settings open, Cmd+Tab to Pewit: Settings keeps the focus; the sticky is in front but not focused.
+- [ ] Dock click after hiding the sticky (Esc), after closing it (x) and after collapsing it: it comes back at its normal size, focused. No second window. In Notch mode the notch opens and a second click leaves it open.
+- [ ] Collapse (button, Cmd+Shift+M, double-click on the empty part of the header): the sticky folds to one row with the tab, the Space and the open count, and keeps its spot. Unfold (button, Cmd+Shift+M, double-click): back to the old size.
+- [ ] Expand (button or Cmd+Shift+F): as tall as the screen below the menu bar, same width; again restores the size. On an external display it fills that display. Dragging the resize grip while expanded makes that the new normal size.
+- [ ] Move the sticky while collapsed, quit and reopen Pewit: it opens at the new spot with its normal size.
+- [ ] Keyboard only and VoiceOver: the collapse, expand, unfold and close buttons are named; Reduce Motion on changes nothing here (no animation is used).
+
 ## Phase 9B checklist (beta.4)
 
 - [ ] Settings, Check-in: add the daily standup; set it to a minute from now (turn on all days); the notification "Check-in ready" appears and the panel shows the banner and the Check-in tab with a draft.

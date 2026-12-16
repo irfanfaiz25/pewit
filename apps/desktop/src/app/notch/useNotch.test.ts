@@ -15,6 +15,7 @@ function fakeApi() {
   const calls: string[] = [];
   let pointer: (inside: boolean) => void = () => {};
   let toggle: () => void = () => {};
+  let open: () => void = () => {};
   let relayout: (next: NotchLayout) => void = () => {};
   const api: NotchApi = {
     layout: () => Promise.resolve(layout),
@@ -34,6 +35,10 @@ function fakeApi() {
       toggle = callback;
       return Promise.resolve(() => {});
     },
+    onOpen: (callback) => {
+      open = callback;
+      return Promise.resolve(() => {});
+    },
     reportVisible: () => Promise.resolve(37),
   };
   return {
@@ -41,6 +46,7 @@ function fakeApi() {
     calls,
     pointer: (inside: boolean) => pointer(inside),
     toggle: () => toggle(),
+    open: () => open(),
     relayout: (next: NotchLayout) => relayout(next),
   };
 }
@@ -49,10 +55,10 @@ function fakeApi() {
 const paint = () => vi.advanceTimersByTimeAsync(40);
 
 async function setup() {
-  const { api, calls, pointer, toggle, relayout } = fakeApi();
+  const { api, calls, pointer, toggle, open, relayout } = fakeApi();
   const hook = renderHook(() => useNotch(api));
   await act(async () => {});
-  return { ...hook, calls, pointer, toggle, relayout };
+  return { ...hook, calls, pointer, toggle, open, relayout };
 }
 
 describe('useNotch', () => {
@@ -272,6 +278,14 @@ describe('useNotch', () => {
 
     act(() => toggle());
     expect(result.current.visual).toBe('collapsed');
+  });
+
+  it('opens on a Dock click and stays open on the next one', async () => {
+    const { result, open } = await setup();
+    await act(async () => open());
+    expect(result.current.visual).toBe('expanded');
+    await act(async () => open());
+    expect(result.current.visual).toBe('expanded');
   });
 
   it('does not report a latency when the panel was opened by a click', async () => {

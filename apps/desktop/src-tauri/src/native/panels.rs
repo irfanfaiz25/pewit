@@ -6,8 +6,16 @@
 
 use objc2::MainThreadMarker;
 use objc2_app_kit::NSApplication;
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_nspanel::ManagerExt;
+
+use crate::app_state::AppState;
+use crate::domain::placement::{PrimaryPanel, reopen_target};
+
+use super::sticky;
+
+/// Event that asks the notch panel to open (and to stay open when it already is).
+const NOTCH_OPEN_EVENT: &str = "notch://open";
 
 /// The labels of the panels (see `notch.rs` and `sticky.rs`); a panel that was not made is skipped.
 const LABELS: [&str; 2] = ["notch", "sticky"];
@@ -22,5 +30,19 @@ pub fn reveal(app: &AppHandle) {
         if let Ok(panel) = app.get_webview_panel(label) {
             panel.show();
         }
+    }
+}
+
+/// A click on the Dock icon: the sticky panel comes back when there is one (hidden, closed or
+/// collapsed), otherwise the notch panel opens. Never closes anything.
+pub fn reopen(app: &AppHandle) {
+    let panels = app.state::<AppState>().panels;
+    match reopen_target(panels) {
+        Some(PrimaryPanel::Sticky) => sticky::reopen(app),
+        Some(PrimaryPanel::Notch) => {
+            sticky::note_notch_used();
+            let _ = app.emit_to("notch", NOTCH_OPEN_EVENT, ());
+        }
+        None => {}
     }
 }

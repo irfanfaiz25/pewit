@@ -1,10 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { StickyApi, StickyInfo } from '@/lib/ipc/sticky';
-import { KEYBOARD_RESIZE_STEP, resizeTarget, useSticky } from './useSticky';
+import { KEYBOARD_RESIZE_STEP, nextSize, resizeTarget, useSticky } from './useSticky';
 
 const info: StickyInfo = {
   pinned: true,
+  size: 'normal',
   width: 360,
   height: 480,
   minWidth: 300,
@@ -15,9 +16,11 @@ const info: StickyInfo = {
 
 function fakeApi(overrides: Partial<StickyApi> = {}) {
   let shown: () => void = () => {};
+  let sizeChanged: (size: StickyInfo['size']) => void = () => {};
   let size: [number, number] = [info.width, info.height];
+  let mode: StickyInfo['size'] = 'normal';
   const api: StickyApi = {
-    state: () => Promise.resolve(info),
+    state: () => Promise.resolve({ ...info, size: mode }),
     resize: (width, height) => {
       size = [width, height];
       return Promise.resolve(size);
@@ -25,6 +28,14 @@ function fakeApi(overrides: Partial<StickyApi> = {}) {
     // Like the native side: report the size that is currently applied.
     settle: () => Promise.resolve(size),
     setPinned: (pinned) => Promise.resolve(pinned),
+    setSize: (next) => {
+      mode = next;
+      return Promise.resolve(next);
+    },
+    onSize: (callback) => {
+      sizeChanged = callback;
+      return Promise.resolve(() => {});
+    },
     hide: () => Promise.resolve(),
     show: () => Promise.resolve(),
     onShown: (callback) => {
@@ -34,7 +45,15 @@ function fakeApi(overrides: Partial<StickyApi> = {}) {
     reportVisible: () => Promise.resolve(41),
     ...overrides,
   };
-  return { api, shown: () => shown() };
+  return {
+    api,
+    shown: () => shown(),
+    /** The native side changed the size by itself (a Dock click). */
+    nativeSize: (next: StickyInfo['size']) => {
+      mode = next;
+      sizeChanged(next);
+    },
+  };
 }
 
 async function setup(overrides: Partial<StickyApi> = {}) {
@@ -59,7 +78,62 @@ describe('resizeTarget', () => {
   });
 });
 
+describe('nextSize', () => {
+  it('goes to the pressed size, and back to normal when pressed again', () => {
+    expect(nextSize('normal', 'collapsed')).toBe('collapsed');
+    expect(nextSize('collapsed', 'collapsed')).toBe('normal');
+    expect(nextSize('expanded', 'collapsed')).toBe('collapsed');
+    expect(nextSize('normal', 'expanded')).toBe('expanded');
+    expect(nextSize('expanded', 'expanded')).toBe('normal');
+  });
+});
+
 describe('useSticky', () => {
+  it('collapses and unfolds, and expands and restores, with the buttons and the keys', async () => {
+    const { result, api } = await setup();
+    const setSize = vi.spyOn(api, 'setSize');
+
+    await act(async () => result.current.toggleCollapsed());
+    expect(setSize).toHaveBeenLastCalledWith('collapsed');
+    expect(result.current.info?.size).toBe('collapsed');
+
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'm', metaKey: true, shiftKey: true }),
+      );
+    });
+    expect(setSize).toHaveBeenLastCalledWith('normal');
+
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'F', metaKey: true, shiftKey: true }),
+      );
+    });
+    expect(setSize).toHaveBeenLastCalledWith('expanded');
+
+    // Without Shift it is not ours (Cmd+F is search in the page).
+    setSize.mockClear();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', metaKey: true }));
+    });
+    expect(setSize).not.toHaveBeenCalled();
+  });
+
+  it('goes back to the old size when the native side refuses', async () => {
+    const setSize = vi.fn(() => Promise.reject(new Error('gone')));
+    const { result } = await setup({ setSize });
+    await act(async () => result.current.toggleExpanded());
+    expect(result.current.info?.size).toBe('normal');
+  });
+
+  it('follows a size the native side set by itself', async () => {
+    const { result, nativeSize } = await setup();
+    await act(async () => result.current.toggleCollapsed());
+    expect(result.current.info?.size).toBe('collapsed');
+    await act(async () => nativeSize('normal'));
+    expect(result.current.info?.size).toBe('normal');
+  });
+
   it('loads the state from the native side', async () => {
     const { result } = await setup();
     expect(result.current.info).toEqual(info);

@@ -177,6 +177,12 @@ hide (Esc). The header is the drag area; the grip at the bottom right resizes it
 or the arrow keys (16 pt steps). The frame is remembered per display and is always pulled back on
 screen. Not used: vibrancy (opaque sheet, lighter and simpler).
 
+Sizes: **collapsed** folds the sheet to its title row (tab name, Space pill, open count, unfold and close;
+72 pt tall with the margin), **expanded** keeps the width and fills the screen's height. Title bar buttons
+next to the pin, Cmd+Shift+M (collapse) and Cmd+Shift+F (expand), and a double-click on the empty part of
+the header collapses. The window jumps to the new frame without animation, so Reduce Motion needs no
+special case. Unpinned, the sheet sits in front while Pewit is active and behind other apps otherwise.
+
 ## 8. Components (MVP inventory)
 
 Button (primary, secondary, ghost, danger), IconButton, Input, TextArea, Checkbox (rounded

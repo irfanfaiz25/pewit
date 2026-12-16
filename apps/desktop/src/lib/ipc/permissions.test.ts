@@ -175,6 +175,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'sticky_hide',
       'sticky_resize',
       'sticky_set_pinned',
+      'sticky_set_size',
       'sticky_settle',
       'sticky_show',
       'sticky_state',

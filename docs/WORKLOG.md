@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10A, sticky window bugs and sizes (D-063)
+
+- Done: the unpinned sticky floats while Pewit is active (`native/activation.rs`) and is made key on activation; a Dock click brings back the sticky (unfolded) or opens the notch; collapse (Cmd+Shift+M) and expand (Cmd+Shift+F) with header buttons and a double-click, frames in `domain/placement.rs` (tested); new command `sticky_set_size` with its permission; EN and ID strings.
+- Decided: D-063.
+- Verified: `pnpm check`, Vitest (650) and `cargo test` pass. Not verified: the behaviour on a real Mac (installed Pewit was running, so the dev build was not started); `TESTING.md` Phase 10A checklist.
+- Next: 10B, the data foundation migration.
+
 ## 2026-12-16: Beta feedback round 1 planned (D-062)
 
 - Done: the author's 16 feedback items discussed and confirmed; Phase 10 (10A to 10J) written into `IMPLEMENTATION_PLAN.md`, with smart paste, Recently deleted and steps-to-tasks added; branch `feat/beta-6-feedback` from `main`.

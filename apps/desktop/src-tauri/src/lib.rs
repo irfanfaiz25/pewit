@@ -121,6 +121,7 @@ pub fn run() {
             }
             if panels.sticky {
                 native::sticky::create(handle)?;
+                native::activation::watch(handle);
             }
             native::shortcut::register(handle);
             native::capture::sweep_on_start();
@@ -141,6 +142,7 @@ pub fn run() {
             native::sticky::sticky_resize,
             native::sticky::sticky_settle,
             native::sticky::sticky_set_pinned,
+            native::sticky::sticky_set_size,
             native::sticky::sticky_hide,
             native::sticky::sticky_show,
             native::toast::toast_show,
@@ -248,6 +250,11 @@ pub fn run() {
 
     let result = result.map(|app| {
         app.run(|handle, event| {
+            // A click on the Dock icon brings the panel back (item 14).
+            if let tauri::RunEvent::Reopen { .. } = event {
+                native::panels::reopen(handle);
+                return;
+            }
             if matches!(event, tauri::RunEvent::Ready) {
                 // macOS ignores an activation made while the app is still finishing its launch, so
                 // it is asked a moment later.

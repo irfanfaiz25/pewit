@@ -77,7 +77,11 @@
     "unpin": "Biarkan jendela lain menutupinya",
     "hide": "Sembunyikan (Esc)",
     "resize": "Ubah ukuran: seret, atau pakai tombol panah",
-    "more": "Aksi lainnya"
+    "more": "Aksi lainnya",
+    "collapse": "Lipat jadi baris judul (⌘⇧M)",
+    "unfold": "Buka lipatan (⌘⇧M)",
+    "expand": "Perbesar setinggi layar (⌘⇧F)",
+    "restore": "Kembalikan ukuran (⌘⇧F)"
   },
   "todos": {
     "title": "Todo",

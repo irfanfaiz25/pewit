@@ -1,6 +1,7 @@
 //! Everything that talks to macOS directly. This is the only place `unsafe` may appear.
 
 pub mod about;
+pub mod activation;
 pub mod appearance;
 pub mod archive;
 pub mod backup;

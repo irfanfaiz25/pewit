@@ -77,7 +77,11 @@
     "unpin": "Let other windows cover it",
     "hide": "Hide (Esc)",
     "resize": "Resize: drag, or use the arrow keys",
-    "more": "More actions"
+    "more": "More actions",
+    "collapse": "Collapse to the title row (⌘⇧M)",
+    "unfold": "Unfold (⌘⇧M)",
+    "expand": "Expand to the screen height (⌘⇧F)",
+    "restore": "Restore the size (⌘⇧F)"
   },
   "todos": {
     "title": "Todos",

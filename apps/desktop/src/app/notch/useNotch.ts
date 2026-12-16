@@ -205,6 +205,24 @@ export function useNotch(api: NotchApi): NotchController {
     };
   }, [api, collapse, expand]);
 
+  // A click on the Dock icon opens the panel and never closes it.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let active = true;
+    void api
+      .onOpen(() => {
+        if (visualRef.current !== 'expanded') expand();
+      })
+      .then((stop) => {
+        if (active) unlisten = stop;
+        else stop();
+      });
+    return () => {
+      active = false;
+      unlisten?.();
+    };
+  }, [api, expand]);
+
   // After the shortcut opened the panel, report the first painted frame to measure the latency.
   useEffect(() => {
     if (visual !== 'expanded' || !openedByShortcut.current) return;
