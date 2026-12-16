@@ -202,6 +202,8 @@ pub fn run() {
             commands::todos_bulk,
             commands::todos_sorts_get,
             commands::todos_sort_set,
+            commands::todos_done_hidden_get,
+            commands::todos_done_hidden_set,
             commands::trash_list,
             commands::trash_restore,
             commands::trash_delete_now,

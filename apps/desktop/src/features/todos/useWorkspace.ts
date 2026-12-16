@@ -4,7 +4,7 @@ import type { DataApi, Space, Todo, TodoCounts, TodoSort, UiError } from '@/lib/
 import { toUiError } from '@/lib/ipc/data';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { filterTodos, sortKey, sortTodos } from './sort';
-import { listOptions, shownTodos, type TodoListView } from './todoListing';
+import { canHideDone, listOptions, shownTodos, type TodoListView } from './todoListing';
 import { useTodoActions, type TodoActions } from './useTodoActions';
 
 /** Everything a panel needs about the Spaces and the todos of the active one. */
@@ -20,12 +20,17 @@ export interface Workspace extends TodoActions {
   sort: TodoSort;
   /** Only starred todos are shown (in every view, until switched off). */
   starredOnly: boolean;
+  /** The completed todos of this view are hidden (remembered per view; never in Done). */
+  doneHidden: boolean;
+  /** How many completed todos the view holds (shown or not), for "3 completed". */
+  completedCount: number;
   loading: boolean;
   error: UiError | null;
   selectSpace: (id: string) => void;
   selectView: (view: TodoListView) => void;
   setSort: (sort: TodoSort) => void;
   setStarredOnly: (on: boolean) => void;
+  setDoneHidden: (hidden: boolean) => void;
   dismissError: () => void;
 }
 
@@ -46,6 +51,7 @@ export function useWorkspace(api: DataApi): Workspace {
   const [view, setView] = useState<TodoListView>('open');
   const [sorts, setSorts] = useState<Partial<Record<string, TodoSort>>>({});
   const [starredOnly, setStarredOnly] = useState(false);
+  const [hiddenViews, setHiddenViews] = useState<ReadonlySet<string>>(() => new Set());
 
   const activeIdRef = useRef<string | null>(null);
   const viewRef = useRef<TodoListView>('open');
@@ -77,7 +83,8 @@ export function useWorkspace(api: DataApi): Workspace {
     }
   }, [api]);
 
-  // The remembered sorts are read once; this window is the only one that changes them while open.
+  // The remembered sorts and hidden views are read once; this window is the only one that changes
+  // them while open.
   useEffect(() => {
     let live = true;
     api
@@ -87,6 +94,14 @@ export function useWorkspace(api: DataApi): Workspace {
       })
       .catch(() => {
         // Not knowing the sorts only means the manual order is shown.
+      });
+    api
+      .todosDoneHiddenGet()
+      .then((views) => {
+        if (live) setHiddenViews(new Set(views ?? []));
+      })
+      .catch(() => {
+        // Not knowing it only means completed todos are shown, as by default.
       });
     return () => {
       live = false;
@@ -145,18 +160,43 @@ export function useWorkspace(api: DataApi): Workspace {
   const spaces = allSpaces.filter((space) => !space.archived);
   const archivedSpaces = allSpaces.filter((space) => space.archived);
   const activeSpace = spaces.find((space) => space.id === activeId) ?? null;
+  const doneHidden = canHideDone(view) && hiddenViews.has(view);
+  const setDoneHidden = useCallback(
+    (hidden: boolean) => {
+      if (!canHideDone(view)) return;
+      setHiddenViews((current) => {
+        const next = new Set(current);
+        if (hidden) next.add(view);
+        else next.delete(view);
+        return next;
+      });
+      api
+        .todosDoneHiddenSet(view, hidden)
+        .catch((failure: unknown) => setError(toUiError(failure)));
+    },
+    [api, view],
+  );
+
+  const visible = filterTodos(shownTodos(todos, view, nowMs), starredOnly);
+  const completedCount =
+    view === 'done' ? 0 : visible.filter((todo) => todo.doneAt !== null).length;
+  const listed = doneHidden ? visible.filter((todo) => todo.doneAt === null) : visible;
+
   return {
     ...actions,
     spaces,
     archivedSpaces,
     activeSpace,
-    todos: sortTodos(filterTodos(shownTodos(todos, view, nowMs), starredOnly), sort, i18n.language),
+    todos: sortTodos(listed, sort, i18n.language),
     counts,
     view,
     sort,
     starredOnly,
     setSort,
     setStarredOnly,
+    doneHidden,
+    completedCount,
+    setDoneHidden,
     loading,
     error,
     selectSpace,

@@ -406,13 +406,15 @@ Exit: each action works by mouse and by keyboard alone; one undo reverses each b
 
 #### 10D: Lists you can see
 
-- [ ] **"Open" becomes "All Tasks"** (item 12): same content (every open task of the Space), new name in EN and ID,
-      counts and empty state updated.
-- [ ] **Show or hide completed** (item 11): a toggle in the list header (`⌘⇧H`); remembered per view; completed rows
-      sit at the bottom, dimmed, with "N completed" when hidden.
-- [ ] **Links you can open** (item 4): links in task titles and notes, note bodies and docs are underlined on hover
-      with `⌘` held; `⌘`-click opens them through the existing safe opener (http and https only, D-0xx); a plain click
+- [x] **"Open" becomes "All Tasks"** (item 12): same content (every open task of the Space), new name in EN and ID,
+      counts and empty state updated. The internal key stays `open` (D-066).
+- [x] **Show or hide completed** (item 11): a toggle in the list header (`⌘⇧H`); remembered per view; completed rows
+      sit at the bottom, dimmed, with "N completed" when hidden. (In the sort menu as "Show completed"; `todo_done_hidden`
+      setting, D-066.)
+- [x] **Links you can open** (item 4): links in task titles and notes, note bodies and docs are underlined on hover
+      with `⌘` held; `⌘`-click opens them through the existing safe opener (http and https only, D-066); a plain click
       still edits. Detection is pure (a tested linkifier, no new dependency if `markdown-it`'s linkify covers it).
+      (`lib/linkify.ts`, no dependency; the row menu and a note's link button reach them by keyboard.)
 
 Exit: the three are in `TESTING.md` and pass with keyboard only.
 

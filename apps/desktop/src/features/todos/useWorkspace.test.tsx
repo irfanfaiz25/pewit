@@ -44,6 +44,8 @@ function fakeApi(overrides: Partial<DataApi> = {}) {
     todosRestore: vi.fn(() => Promise.resolve(todo('x', 'a'))),
     todosSortsGet: vi.fn(() => Promise.resolve({})),
     todosSortSet: vi.fn(() => Promise.resolve()),
+    todosDoneHiddenGet: vi.fn(() => Promise.resolve([])),
+    todosDoneHiddenSet: vi.fn(() => Promise.resolve()),
     todosBulk: vi.fn(() => Promise.resolve([] as Todo[])),
     todosDuplicate: vi.fn(() => Promise.resolve(todo('copy', 'a'))),
     onChanged: vi.fn((callback: () => void) => {
@@ -177,6 +179,29 @@ describe('useWorkspace', () => {
     });
   });
 
+  it('hides the completed todos of a view, remembered per view', async () => {
+    const list = [todo('a', 'a'), { ...todo('b', 'a'), doneAt: Date.now() }];
+    const { api } = fakeApi({
+      todosList: vi.fn(() => Promise.resolve(list)),
+      todosDoneHiddenGet: vi.fn(() => Promise.resolve(['open'])),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.doneHidden).toBe(true));
+    await waitFor(() => expect(result.current.completedCount).toBe(1));
+    expect(result.current.todos.map((item) => item.id)).toEqual(['a']);
+
+    act(() => result.current.setDoneHidden(false));
+    expect(api.todosDoneHiddenSet).toHaveBeenCalledWith('open', false);
+    expect(result.current.todos.map((item) => item.id)).toEqual(['a', 'b']);
+
+    // The Done view is nothing but completed todos, so it never hides them.
+    act(() => result.current.selectView('done'));
+    await waitFor(() => expect(result.current.view).toBe('done'));
+    act(() => result.current.setDoneHidden(true));
+    expect(result.current.doneHidden).toBe(false);
+    expect(api.todosDoneHiddenSet).toHaveBeenCalledTimes(1);
+  });
+
   it('remembers the sort of the Space and view, and filters to the starred todos', async () => {
     const list = [
       { ...todo('b', 'a'), title: 'beta' },
@@ -270,7 +295,7 @@ describe('useWorkspace', () => {
     expect(api.todosMove).toHaveBeenCalledWith('second', undefined);
   });
 
-  it('asks the backend for the Today and Upcoming views and leaves done todos out', async () => {
+  it('asks the backend for the Today and Upcoming views with their completed todos, to show or count', async () => {
     const { api } = fakeApi();
     const { result } = renderHook(() => useWorkspace(api));
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -282,7 +307,7 @@ describe('useWorkspace', () => {
       expect(api.todosList).toHaveBeenLastCalledWith({
         spaceId: 'a',
         view: 'today',
-        includeDone: false,
+        includeDone: true,
       }),
     );
 
@@ -291,7 +316,7 @@ describe('useWorkspace', () => {
       expect(api.todosList).toHaveBeenLastCalledWith({
         spaceId: 'a',
         view: 'upcoming',
-        includeDone: false,
+        includeDone: true,
       }),
     );
   });

@@ -280,3 +280,33 @@ describe('TodoSection managing todos', () => {
     expect(undo).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('TodoSection completed todos', () => {
+  it('⌘⇧H and the menu hide them, and the footer brings them back', async () => {
+    const setDoneHidden = vi.fn();
+    setup('open', [item('a')], 0, { doneHidden: true, completedCount: 2, setDoneHidden });
+    await userEvent.click(screen.getByRole('button', { name: '2 completed · Show' }));
+    expect(setDoneHidden).toHaveBeenLastCalledWith(false);
+
+    fireEvent.keyDown(window, { key: 'H', metaKey: true, shiftKey: true });
+    expect(setDoneHidden).toHaveBeenLastCalledWith(false);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    const show = screen.getByRole('menuitemcheckbox', { name: /Show completed/ });
+    expect(show).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('says all is done when only hidden completed todos are left', () => {
+    setup('today', [], 0, { doneHidden: true, completedCount: 1, setDoneHidden: vi.fn() });
+    expect(screen.getByText('All done here. Completed todos are hidden.')).toBeInTheDocument();
+  });
+
+  it('offers nothing to hide in the Done view', async () => {
+    const setDoneHidden = vi.fn();
+    setup('done', [item('a', 1)], 0, { doneHidden: false, completedCount: 0, setDoneHidden });
+    fireEvent.keyDown(window, { key: 'h', metaKey: true, shiftKey: true });
+    expect(setDoneHidden).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
+    expect(screen.queryByRole('menuitemcheckbox', { name: /Show completed/ })).toBeNull();
+  });
+});

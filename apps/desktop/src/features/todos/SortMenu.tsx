@@ -8,15 +8,25 @@ interface SortMenuProps {
   starredOnly: boolean;
   onSort: (sort: TodoSort) => void;
   onStarredOnly: (on: boolean) => void;
+  /** Whether completed todos are shown; absent where they cannot be hidden (the Done view). */
+  showDone?: boolean;
+  onShowDone?: (show: boolean) => void;
 }
 
 /**
- * The order of the list and the "Starred only" filter, in one small menu. The button names the
+ * The order of the list, the "Starred only" filter and "Show completed", in one small menu. The button names the
  * sort when it is not the manual order, so a sorted list never looks like a broken drag.
  */
-export function SortMenu({ sort, starredOnly, onSort, onStarredOnly }: SortMenuProps) {
+export function SortMenu({
+  sort,
+  starredOnly,
+  onSort,
+  onStarredOnly,
+  showDone,
+  onShowDone,
+}: SortMenuProps) {
   const { t } = useTranslation();
-  const active = sort !== 'manual' || starredOnly;
+  const active = sort !== 'manual' || starredOnly || showDone === false;
   return (
     <DropdownMenu
       label={t('todos.sort.label')}
@@ -39,6 +49,19 @@ export function SortMenu({ sort, starredOnly, onSort, onStarredOnly }: SortMenuP
           separatorBefore: true,
           onSelect: () => onStarredOnly(!starredOnly),
         },
+        ...(showDone !== undefined && onShowDone
+          ? [
+              {
+                key: 'showDone',
+                label: t('todos.sort.showDone'),
+                checked: showDone,
+                checkbox: true,
+                hint: '⌘⇧H',
+                keyshortcuts: 'Meta+Shift+H',
+                onSelect: () => onShowDone(!showDone),
+              },
+            ]
+          : []),
       ]}
     >
       <Icon

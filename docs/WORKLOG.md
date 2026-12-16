@@ -14,6 +14,14 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10D, lists you can see (D-066)
+
+- Done: "Open" is shown as "All Tasks" (key unchanged). Show or hide completed per view: `todos_done_hidden_get`/`_set` (setting `todo_done_hidden`, unknown views dropped), Today and Upcoming now load the last day's completed todos too, "Show completed" in the sort menu with ⌘⇧H, a "N completed · Show" line, an "All done" empty state, dimmed completed rows. Links: `lib/linkify.ts` (http(s) and www., punctuation and brackets trimmed), `LinkedText` in todo titles and notes, ⌘-click opens through `open_link` (`lib/openLink.ts`) while ⌘-click elsewhere still selects, a Cmd-held hint (`lib/metaHint.ts`), "Open link" in the row menu and a link button on notes. Shortcuts list and PRODUCT keyboard map updated; EN and ID strings.
+- Tests: Rust for the per-view setting; Vitest for the linkifier, the workspace filter, the section toggle and footer, row and note links (⌘-click, plain click, menu). `pnpm check`, Vitest (693) and `cargo test` (490) pass.
+- Decided: D-066.
+- Not verified: on a real Mac (`TESTING.md` Phase 10D checklist).
+- Next: 10E, smart paste.
+
 ## 2026-12-16: Esc layers and focus rings
 
 - Done: `lib/escapeLayers.ts` (`useEscapeLayer`): the open view (search, todo or note editor, a selection) gets Esc on `document` before the panel's `window` listener, wherever the focus is; the panels also ignore an Esc already handled. Field and editor rings are inset (`.field`, `.ring-inset`), scrolling lists keep 4 px on the sides, and the sticky content has 4 px on top, so rings are not cut off.

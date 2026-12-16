@@ -1,7 +1,11 @@
 import type { Todo } from '@/lib/ipc/data';
 import { visibleTodos } from './due';
 
-/** The lists a Space's todos can be seen as. `open` also keeps what was completed in the last day. */
+/**
+ * The lists a Space's todos can be seen as. `open` is shown as "All Tasks": every open todo of the
+ * Space (its key stays `open`, which remembered sorts use). Each view but Done also keeps what was
+ * completed in the last day, unless its completed todos are hidden.
+ */
 export const TODO_VIEWS = ['open', 'today', 'upcoming', 'done'] as const;
 export type TodoListView = (typeof TODO_VIEWS)[number];
 
@@ -10,13 +14,19 @@ export function listOptions(spaceId: string, view: TodoListView) {
   switch (view) {
     case 'today':
     case 'upcoming':
-      return { spaceId, view, includeDone: false };
+      // Completed ones come too, so they can be shown or counted; hiding is up to the screen.
+      return { spaceId, view, includeDone: true };
     default:
       return { spaceId, view: 'all' as const, includeDone: true };
   }
 }
 
-/** The todos to show for a view; `open` hides what was completed more than a day ago. */
+/** Views whose completed todos can be hidden (Done is nothing but completed ones). */
+export function canHideDone(view: TodoListView): boolean {
+  return view !== 'done';
+}
+
+/** The todos to show for a view; the others hide what was completed more than a day ago. */
 export function shownTodos(todos: Todo[], view: TodoListView, nowMs: number): Todo[] {
   if (view === 'done') {
     return todos

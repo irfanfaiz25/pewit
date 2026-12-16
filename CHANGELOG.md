@@ -21,6 +21,12 @@ All notable changes to Pewit are documented here. The format follows
 - Sort a list by your order, starred first, A to Z, due date or newest, remembered for each Space and view, and show only starred todos.
 - Select many todos (Cmd-click, Shift-click, Cmd+A) and complete, star, move or delete them at once, with one Undo.
 - Settings, Data, Recently deleted: todos, notes and docs deleted in the last 30 days, to restore or delete for good.
+- Show or hide completed todos in each view (the sort menu or Cmd+Shift+H), remembered per view; a line under the list says how many are hidden.
+- Web addresses in todo titles and notes open with Cmd-click (a plain click still edits); the row menu and a note's link button open them by keyboard.
+
+### Changed
+
+- The "Open" view is now called "All Tasks". Completed todos are dimmed as well as struck through.
 
 ### Fixed
 

@@ -117,6 +117,16 @@ pub fn sort_key(raw: &str) -> Result<String, AppError> {
     }
 }
 
+/// A list view whose completed todos can be hidden (the Done view only holds completed ones).
+pub fn done_hideable_view(raw: &str) -> Result<&'static str, AppError> {
+    match raw {
+        "open" => Ok("open"),
+        "today" => Ok("today"),
+        "upcoming" => Ok("upcoming"),
+        _ => Err(AppError::invalid(Field::Position, Reason::Invalid)),
+    }
+}
+
 /// A change to many todos at once: no more than `MAX_BULK`, each todo named once (first wins).
 pub fn bulk(action: TodoBulk) -> Result<TodoBulk, AppError> {
     if action.len() > MAX_BULK {

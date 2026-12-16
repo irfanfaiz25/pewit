@@ -103,6 +103,20 @@ html[data-window='reader'] body {
   color: var(--ink-3);
 }
 
+/* A web address in plain text (a todo, a note): a quiet dotted line, which turns into a link while
+   Cmd is held (see lib/metaHint.ts) because only Cmd+click opens it. */
+.inline-link {
+  text-decoration: underline dotted;
+  text-decoration-color: var(--ink-3);
+  text-underline-offset: 2px;
+}
+html[data-meta] .inline-link:hover {
+  color: var(--accent-text);
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+  cursor: pointer;
+}
+
 @keyframes check-ping {
   from {
     transform: scale(1);

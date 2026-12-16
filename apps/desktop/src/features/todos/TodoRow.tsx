@@ -8,9 +8,12 @@ import {
 } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
 import { StrikeText } from '@/components/ui/StrikeText';
 import type { ReminderDraft } from '@/features/reminders/draft';
 import type { Postpone, Reminder, Space, Todo } from '@/lib/ipc/data';
+import { linkLabel, linksIn } from '@/lib/linkify';
+import { openWebLink } from '@/lib/openLink';
 import { usePanelSize } from '@/features/panel/panelSize';
 import { formatDue, type LocalNow } from './due';
 import { TodoEditor, type TodoFields } from './TodoEditor';
@@ -66,7 +69,8 @@ interface TodoRowProps {
 /**
  * One todo: checkbox, title (a click opens it to edit) that gets struck through, due label, the
  * star, and a menu with everything else. Keys on the title: S star, ⌘D duplicate, M move,
- * ⌫ delete, ⌘Enter select, Alt+arrows reorder and postpone.
+ * ⌫ delete, ⌘Enter select, Alt+arrows reorder and postpone. A web address in the title opens on
+ * ⌘-click; the menu's "Open link" reaches the ones in the title and the notes by keyboard.
  */
 export function TodoRow({
   todo,
@@ -90,8 +94,16 @@ export function TodoRow({
   const done = todo.doneAt !== null;
   const due = done ? null : formatDue(todo.dueDate, todo.dueTime, now, i18n.language);
   const targets = spaces.filter((space) => space.id !== todo.spaceId);
+  const links = linksIn(todo.title, todo.notes);
 
   const onTitleClick = (event: MouseEvent) => {
+    // ⌘-click on a link opens it; anywhere else on the title it selects, as before.
+    const link = linkFromClick(event);
+    if (link) {
+      event.preventDefault();
+      void openWebLink(link);
+      return;
+    }
     if (selection && (event.metaKey || event.shiftKey)) {
       event.preventDefault();
       selection.onToggle(event.shiftKey);
@@ -169,7 +181,9 @@ export function TodoRow({
       title={t('todos.edit.openTip')}
       className={`min-w-0 truncate text-left text-[14px] ${narrow ? 'w-full' : 'flex-1'}`}
     >
-      <StrikeText done={done}>{todo.title}</StrikeText>
+      <StrikeText done={done}>
+        <LinkedText text={todo.title} />
+      </StrikeText>
     </button>
   );
   const reminderLabel =
@@ -278,6 +292,27 @@ export function TodoRow({
         onSelect: onDuplicate,
       });
     }
+    const [firstLink] = links;
+    if (firstLink !== undefined) {
+      items.push(
+        links.length === 1
+          ? {
+              key: 'openLink',
+              label: t('todos.menu.openLink'),
+              hint: linkLabel(firstLink, 24),
+              onSelect: () => void openWebLink(firstLink),
+            }
+          : {
+              key: 'openLink',
+              label: t('todos.menu.openLinks'),
+              items: links.map((url) => ({
+                key: url,
+                label: linkLabel(url),
+                onSelect: () => void openWebLink(url),
+              })),
+            },
+      );
+    }
     items.push({
       key: 'delete',
       label: t('todos.menu.delete'),
@@ -319,7 +354,7 @@ export function TodoRow({
         selected ? 'bg-clay-soft border-clay' : 'bg-card border-line'
       } ${narrow ? 'min-h-12 py-2' : 'h-12'} ${
         reorder ? 'cursor-grab active:cursor-grabbing' : ''
-      } ${reorder?.dragging ? 'scale-[0.98] opacity-50' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
+      } ${done && !reorder?.dragging ? 'opacity-70' : ''} ${reorder?.dragging ? 'scale-[0.98] opacity-50' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
     >
       {reorder?.dropEdge && (
         <span

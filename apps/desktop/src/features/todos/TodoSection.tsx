@@ -12,6 +12,7 @@ import { SortMenu } from './SortMenu';
 import { TodoRow, type RowReorder, type RowSelection } from './TodoRow';
 import { TodoViews } from './TodoViews';
 import type { BulkChange, TodoUndo } from './useTodoActions';
+import { canHideDone } from './todoListing';
 import type { Workspace } from './useWorkspace';
 
 interface TodoSectionProps {
@@ -100,6 +101,19 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
     return () => element.removeEventListener('keydown', onKeyDown);
   }, [allIds]);
 
+  // ⌘⇧H shows or hides the completed todos of this view, wherever the focus is in the panel.
+  const { doneHidden, setDoneHidden, view } = workspace;
+  useEffect(() => {
+    if (!canHideDone(view)) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (!event.metaKey || !event.shiftKey || event.key.toLowerCase() !== 'h') return;
+      event.preventDefault();
+      setDoneHidden(!doneHidden);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [view, doneHidden, setDoneHidden]);
+
   const applyToSelection = (change: BulkChange) => {
     const targets = selected;
     clearSelection();
@@ -186,6 +200,8 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
               starredOnly={workspace.starredOnly}
               onSort={workspace.setSort}
               onStarredOnly={workspace.setStarredOnly}
+              showDone={canHideDone(workspace.view) ? !workspace.doneHidden : undefined}
+              onShowDone={(show) => workspace.setDoneHidden(!show)}
             />
           </div>
         </div>,
@@ -219,7 +235,11 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
       >
         {todos.length === 0 && !workspace.loading ? (
           <li className="text-ink-2 px-1 py-3 text-[14px]">
-            {workspace.starredOnly ? t('todos.empty.starred') : t(`todos.empty.${workspace.view}`)}
+            {workspace.starredOnly
+              ? t('todos.empty.starred')
+              : workspace.doneHidden && workspace.completedCount > 0
+                ? t('todos.empty.allDone')
+                : t(`todos.empty.${workspace.view}`)}
           </li>
         ) : (
           todos.map((todo, index) => (
@@ -253,6 +273,17 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
           ))
         )}
       </ul>
+
+      {workspace.doneHidden && workspace.completedCount > 0 && (
+        <button
+          type="button"
+          onClick={() => workspace.setDoneHidden(false)}
+          aria-keyshortcuts="Meta+Shift+H"
+          className="text-ink-2 hover:text-ink mt-2 self-start px-1 font-mono text-[11px]"
+        >
+          {t('todos.hiddenDone', { count: workspace.completedCount })}
+        </button>
+      )}
 
       <div role="status" aria-live="polite" className="sr-only">
         {moved}

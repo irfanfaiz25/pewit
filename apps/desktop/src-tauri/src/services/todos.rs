@@ -431,6 +431,44 @@ impl Services {
     }
 }
 
+impl Services {
+    /// The list views whose completed todos are hidden (none by default).
+    pub fn todos_done_hidden_get(&self) -> Result<Vec<String>, AppError> {
+        self.read(|conn, _| Ok(read_done_hidden(conn)?.into_iter().collect()))
+    }
+
+    /// Hides or shows the completed todos of one list view.
+    pub fn todos_done_hidden_set(&self, view: &str, hidden: bool) -> Result<(), AppError> {
+        let view = validation::done_hideable_view(view)?;
+        self.write(|tx, _, _| {
+            let mut views = read_done_hidden(tx)?;
+            if hidden {
+                views.insert(view.to_owned());
+            } else {
+                views.remove(view);
+            }
+            let json = serde_json::to_string(&views).map_err(AppError::storage)?;
+            Ok(settings::set(tx, DONE_HIDDEN_SETTING, &json)?)
+        })
+    }
+}
+
+/// The `settings` key of the views that hide their completed todos.
+pub(crate) const DONE_HIDDEN_SETTING: &str = "todo_done_hidden";
+
+/// The views that hide completed todos; an unknown view or a damaged value is dropped.
+fn read_done_hidden(
+    conn: &rusqlite::Connection,
+) -> Result<std::collections::BTreeSet<String>, AppError> {
+    let stored: Vec<String> = settings::get(conn, DONE_HIDDEN_SETTING)?
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .unwrap_or_default();
+    Ok(stored
+        .into_iter()
+        .filter(|view| validation::done_hideable_view(view).is_ok())
+        .collect())
+}
+
 /// The `settings` key of the remembered sorts.
 pub(crate) const SORTS_SETTING: &str = "todo_sorts";
 /// The most Space-and-view pairs whose sort is remembered.
@@ -1580,6 +1618,26 @@ mod tests {
         assert!(
             services.todos_sorts_get().unwrap().is_empty(),
             "a damaged value counts as none"
+        );
+    }
+
+    #[test]
+    fn hiding_completed_todos_is_remembered_per_view() {
+        let (services, _, _) = with_space();
+        assert!(services.todos_done_hidden_get().unwrap().is_empty());
+        services.todos_done_hidden_set("today", true).unwrap();
+        services.todos_done_hidden_set("open", true).unwrap();
+        services.todos_done_hidden_set("open", false).unwrap();
+        assert_eq!(services.todos_done_hidden_get().unwrap(), vec!["today"]);
+        assert!(services.todos_done_hidden_set("done", true).is_err());
+
+        services
+            .settings_set(DONE_HIDDEN_SETTING, r#"["upcoming","someday"]"#)
+            .unwrap();
+        assert_eq!(
+            services.todos_done_hidden_get().unwrap(),
+            vec!["upcoming"],
+            "an unknown view is dropped"
         );
     }
 }

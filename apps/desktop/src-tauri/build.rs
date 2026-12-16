@@ -74,6 +74,8 @@ const COMMANDS: &[&str] = &[
     "todos_bulk",
     "todos_sorts_get",
     "todos_sort_set",
+    "todos_done_hidden_get",
+    "todos_done_hidden_set",
     "trash_list",
     "trash_restore",
     "trash_delete_now",

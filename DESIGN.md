@@ -203,6 +203,14 @@ open upwards when there is no room below. **Quick add** follows the last row and
 only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
+**Lists you can see (D-066):** the first todo view is named "All Tasks". A completed row is struck
+through and at 70% opacity. "Show completed" is a checkbox item in the sort menu (hint `⌘⇧H`); while
+completed todos are hidden, a mono `ink-2` line under the list says "N completed · Show". **Links in
+plain text** (todo titles, note heading and preview): a dotted `ink-3` underline; while `⌘` is held
+and the pointer is over it, `accent-text` with a solid underline and a pointer cursor. A note with
+links gets a link icon button among its hover actions (a menu when there are several); a todo's
+links are under "Open link" in its row menu.
+
 Loading: content comes from local data and shows instantly; if something takes more than 300ms
 show a small inline spinner. No skeleton shimmer.
 

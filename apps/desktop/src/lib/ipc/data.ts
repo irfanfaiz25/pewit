@@ -131,6 +131,9 @@ export interface DataApi {
   /** The sort remembered per Space and view (keys from `sortKey`). */
   todosSortsGet(): Promise<Partial<Record<string, TodoSort>>>;
   todosSortSet(key: string, sort: TodoSort): Promise<void>;
+  /** The list views that hide their completed todos. */
+  todosDoneHiddenGet(): Promise<string[]>;
+  todosDoneHiddenSet(view: string, hidden: boolean): Promise<void>;
 
   notesList(spaceId?: string): Promise<Note[]>;
   notesCreate(note: NewNote): Promise<Note>;
@@ -219,6 +222,8 @@ export const tauriDataApi: DataApi = {
   todosBulk: (action) => invoke('todos_bulk', { action }),
   todosSortsGet: () => invoke('todos_sorts_get'),
   todosSortSet: (key, sort) => invoke('todos_sort_set', { key, sort }),
+  todosDoneHiddenGet: () => invoke('todos_done_hidden_get'),
+  todosDoneHiddenSet: (view, hidden) => invoke('todos_done_hidden_set', { view, hidden }),
 
   notesList: (spaceId) => invoke('notes_list', { spaceId: spaceId ?? null }),
   notesCreate: (note) => invoke('notes_create', { new: note }),

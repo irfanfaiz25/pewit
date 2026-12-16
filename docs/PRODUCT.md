@@ -96,7 +96,9 @@ table copies it). The two global shortcuts are set in the same tab.
 | Enter                    | Quick add, a title  | Add the todo, or save the title              |
 | Cmd+Enter                | Todo or note editor | Save the edit                                |
 | Esc                      | Todo or note editor | Give up the edit                             |
-| Option+Up, Option+Down   | A todo              | Move the todo up or down (Open list only)    |
+| Option+Up, Option+Down   | A todo              | Move the todo up or down (All Tasks only)    |
+| Cmd+Shift+H              | Todos               | Show or hide completed todos in this view    |
+| Cmd+click                | Todo or note text   | Open a link                                  |
 | Cmd+Enter                | Doc editor          | Tick or untick the task on the line          |
 | Cmd+click                | Doc editor          | Open a link                                  |
 | Enter, Esc               | Doc title           | Save the title, or give it up                |

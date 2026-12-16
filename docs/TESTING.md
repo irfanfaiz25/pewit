@@ -402,6 +402,16 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10D checklist (beta.6)
+
+- [ ] The first view is called "All Tasks" ("Semua Tugas" in Indonesian) in the segmented control and in the narrow view menu; its count and list are as before, and a sort chosen for it before the update is still applied.
+- [ ] Complete a todo in All Tasks, Today and Upcoming: it moves below the open ones, struck through and dimmed. Sort menu, "Show completed" off (or ⌘⇧H anywhere in the panel): it disappears and "1 completed · Show" appears under the list; that line or ⌘⇧H brings it back. Each view keeps its own choice, also after a restart; Done has no such item and ⌘⇧H does nothing there.
+- [ ] A view with only completed todos hidden says "All done here. Completed todos are hidden."
+- [ ] A todo titled "Read https://example.com/a, today" and a note with `www.example.com` in its body: the address has a dotted underline (the comma is not part of it); holding ⌘ and hovering turns it into an accent link with a pointer; ⌘-click opens it in the browser and does not select or edit; a plain click edits; ⌘-click on the rest of the title still selects the row.
+- [ ] Keyboard only: Tab to the todo, open its menu, "Open link" opens it (with two links, "Open link…" lists both). On a note, Tab to the link button (it appears on focus) and press Space. VoiceOver reads the button as "Open link: example.com".
+- [ ] `javascript:` or `file://` text in a title is plain text, not a link.
+- [ ] Settings, Shortcuts lists ⌘⇧H and ⌘-click for todos and notes. Light and dark, Increase Contrast: the dimmed rows and the underline are readable.
+
 ## Phase 10C checklist (beta.6)
 
 - [ ] Row menu (⋯) on a todo: Star, Up next, Blocked, Move to tomorrow, Move to… (lists the other Spaces), Duplicate, Delete, each with its key. Keyboard only: Tab to a row title, then S stars, M opens the Space list, ⌘D duplicates (the copy is right under it and focused), ⌫ deletes (focus goes to the next row). VoiceOver names the menu "More for …".

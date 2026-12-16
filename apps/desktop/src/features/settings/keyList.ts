@@ -29,6 +29,8 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
       { id: 'save', keys: ['⌘↵'] },
       { id: 'cancel', keys: ['Esc'] },
       { id: 'move', keys: ['⌥↑', '⌥↓'] },
+      { id: 'hideDone', keys: ['⌘⇧H'] },
+      { id: 'link', keys: ['⌘ click'] },
     ],
   },
   {
@@ -36,6 +38,7 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
     rows: [
       { id: 'save', keys: ['⌘↵'] },
       { id: 'cancel', keys: ['Esc'] },
+      { id: 'link', keys: ['⌘ click'] },
     ],
   },
   {

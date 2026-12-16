@@ -92,7 +92,8 @@
       "today": "Tidak ada yang jatuh tempo hari ini.",
       "upcoming": "Tidak ada yang akan datang.",
       "done": "Belum ada yang selesai.",
-      "starred": "Tidak ada todo berbintang di sini."
+      "starred": "Tidak ada todo berbintang di sini.",
+      "allDone": "Semua beres. Tugas yang selesai disembunyikan."
     },
     "add": "Tambah todo",
     "addPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
@@ -100,7 +101,7 @@
     "undo": "Urungkan",
     "views": {
       "label": "Tampilkan",
-      "open": "Aktif",
+      "open": "Semua Tugas",
       "today": "Hari ini",
       "upcoming": "Mendatang",
       "done": "Selesai"
@@ -153,7 +154,9 @@
       "tomorrow": "Pindahkan ke besok",
       "move": "Pindahkan ke…",
       "duplicate": "Duplikat",
-      "delete": "Hapus"
+      "delete": "Hapus",
+      "openLink": "Buka tautan",
+      "openLinks": "Buka tautan…"
     },
     "sort": {
       "label": "Urutkan dan saring",
@@ -162,7 +165,8 @@
       "alphabetical": "A sampai Z",
       "due": "Tenggat",
       "created": "Terbaru dulu",
-      "starredOnly": "Hanya berbintang"
+      "starredOnly": "Hanya berbintang",
+      "showDone": "Tampilkan yang selesai"
     },
     "select": {
       "bar": "Todo terpilih",
@@ -196,7 +200,9 @@
       "unstarred": "Bintang “{{title}}” dihapus",
       "unstarredMany_one": "Bintang {{count}} todo dihapus",
       "unstarredMany_other": "Bintang {{count}} todo dihapus"
-    }
+    },
+    "hiddenDone_one": "{{count}} selesai · Tampilkan",
+    "hiddenDone_other": "{{count}} selesai · Tampilkan"
   },
   "spaces": {
     "title": "Space",
@@ -302,7 +308,11 @@
     "promoteTip": "Jadikan dokumen",
     "promoted": "“{{title}}” dipindah ke Dokumen",
     "openDoc": "Buka",
-    "addPlaceholderShort": "Tambah catatan"
+    "addPlaceholderShort": "Tambah catatan",
+    "links": {
+      "label": "Tautan di “{{title}}”",
+      "tip": "Buka tautan"
+    }
   },
   "search": {
     "open": "Cari",
@@ -509,11 +519,14 @@
         "add": "Tambah todo, atau simpan judulnya",
         "save": "Simpan perubahan",
         "cancel": "Batalkan perubahan",
-        "move": "Geser todo ke atas atau bawah (daftar Terbuka)"
+        "move": "Geser todo ke atas atau bawah (Semua Tugas)",
+        "hideDone": "Tampilkan atau sembunyikan todo yang selesai di tampilan ini",
+        "link": "Buka tautan di todo"
       },
       "notes": {
         "save": "Simpan catatan",
-        "cancel": "Batalkan perubahan"
+        "cancel": "Batalkan perubahan",
+        "link": "Buka tautan di catatan"
       },
       "docs": {
         "task": "Centang atau lepas centang tugas di baris itu",
@@ -777,5 +790,8 @@
   },
   "menu": {
     "back": "Kembali"
+  },
+  "links": {
+    "hint": "⌘-klik untuk membuka {{url}}"
   }
 }

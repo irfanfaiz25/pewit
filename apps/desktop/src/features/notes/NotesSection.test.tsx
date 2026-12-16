@@ -186,3 +186,39 @@ describe('NotesSection', () => {
     });
   });
 });
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve()) }));
+
+describe('NotesSection links', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('opens a link on Cmd+click or from its button, and edits on a plain click', async () => {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await renderNotes(makeApi([note({ title: 'Brief', body: 'see https://pewit.app/brief' })]));
+    const user = userEvent.setup();
+    const link = screen.getByText('https://pewit.app/brief');
+
+    await user.keyboard('{Meta>}');
+    await user.click(link);
+    await user.keyboard('{/Meta}');
+    expect(invoke).toHaveBeenLastCalledWith('open_link', { link: 'https://pewit.app/brief' });
+
+    vi.mocked(invoke).mockClear();
+    await user.click(screen.getByRole('button', { name: 'Open link: pewit.app/brief' }));
+    expect(invoke).toHaveBeenCalledWith('open_link', { link: 'https://pewit.app/brief' });
+
+    await user.click(link);
+    expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
+  });
+
+  it('lists several links in a menu', async () => {
+    const { invoke } = await import('@tauri-apps/api/core');
+    await renderNotes(makeApi([note({ title: 'www.a.io', body: 'and https://b.io/x' })]));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Links in “www.a.io”' }));
+    await user.click(screen.getByRole('menuitem', { name: 'b.io/x' }));
+    expect(invoke).toHaveBeenCalledWith('open_link', { link: 'https://b.io/x' });
+  });
+});

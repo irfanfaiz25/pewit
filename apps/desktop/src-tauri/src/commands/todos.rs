@@ -191,6 +191,21 @@ pub async fn todos_sort_set(app: AppHandle, key: String, sort: TodoSort) -> Resu
     run(&app, move |s| s.todos_sort_set(&key, sort)).await
 }
 
+/// The list views whose completed todos are hidden.
+#[tauri::command]
+pub async fn todos_done_hidden_get(app: AppHandle) -> Result<Vec<String>, AppError> {
+    run(&app, |s| s.todos_done_hidden_get()).await
+}
+
+#[tauri::command]
+pub async fn todos_done_hidden_set(
+    app: AppHandle,
+    view: String,
+    hidden: bool,
+) -> Result<(), AppError> {
+    run(&app, move |s| s.todos_done_hidden_set(&view, hidden)).await
+}
+
 /// Recently deleted todos, notes and docs (Settings → Data).
 #[tauri::command]
 pub async fn trash_list(app: AppHandle) -> Result<Vec<TrashItem>, AppError> {

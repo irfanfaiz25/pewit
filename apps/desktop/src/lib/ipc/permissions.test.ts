@@ -96,6 +96,8 @@ const DATA = [
     'bulk',
     'sorts_get',
     'sort_set',
+    'done_hidden_get',
+    'done_hidden_set',
   ].map((c) => `todos_${c}`),
   ...['create', 'delete', 'list', 'promote', 'restore', 'set_pinned', 'unpromote', 'update'].map(
     (c) => `notes_${c}`,

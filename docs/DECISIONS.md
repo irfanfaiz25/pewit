@@ -660,6 +660,15 @@ change it often.
 - **Dropped:** dragging a row onto a Space in a sidebar (the panels have no sidebar; the menu and `M` do the job).
 - **Rejected:** sorting in SQL (no locale collation in SQLite without an extension); remembering sorts in `localStorage` (not in backups or export, and nothing else in Pewit uses it); one command per bulk action (six commands with the same shape); a hover ✕ next to the new star and menu (three hover buttons crowd a narrow row).
 
+## D-066: Lists you can see: All Tasks, hide completed per view, links in plain text (2026-12-16, accepted)
+
+- **"Open" is shown as "All Tasks"** ("Semua Tugas"); the view key stays `open`, so remembered sorts (`<space>/open`) and the code keep working. A rename of the key would need a settings migration for no gain to the user.
+- **Show completed is remembered per view, in Rust** (`todo_done_hidden`, a JSON list of view keys, commands `todos_done_hidden_get`/`_set`). Per view because "Today" without what was done today is a different wish from a tidy "All Tasks". Kept in the settings table, like `todo_sorts`, so it is in backups and survives a restart; unknown views are dropped. The Done view cannot hide them. Today and Upcoming now ask for completed todos too (still only the last day's, as All Tasks), so they can be shown or counted; hiding is a filter in the UI, so toggling never reloads.
+- **Where the toggle lives:** a checkbox item "Show completed" in the existing sort menu (`⌘⇧H` anywhere in the panel), not a new header button: the header is already full in a narrow sticky (see the header fit). When hidden, a quiet "N completed · Show" line under the list brings them back, and the sort button counts as active. Completed rows are dimmed (70%) as well as struck through.
+- **Links without a dependency:** `lib/linkify.ts` finds `http(s)://` and `www.` addresses in plain text (trailing punctuation and unbalanced brackets trimmed, a dotted host required, at most 2,048 characters); markdown-it's linkify is not used because the panel does not load markdown-it and it would pull `linkify-it` into the panel bundle. Docs keep their editor's own Cmd+click (`features/docs/editor/links.ts`).
+- **Cmd+click opens a link, Cmd+click elsewhere still selects.** Links are spans inside the title button, not focusable and inert on a plain click, so a click still edits and the row keeps one tab stop. Keyboard and VoiceOver users reach the same links from the row menu ("Open link", or a list when there are several, from the title and the notes) and from a note's link button. A dotted underline marks a link; while Cmd is held (`<html data-meta>`, `lib/metaHint.ts`) it turns into an accent link with a pointer on hover. Opening goes through `open_link`, which checks the scheme natively again.
+- **Rejected:** links that open on a plain click (a todo title is a button to edit; a stray click would leave the app); real `<a>` elements inside the title button (nested interactive content); hiding completed in SQL (the counts and the "N completed" line need them anyway, and lists are small).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

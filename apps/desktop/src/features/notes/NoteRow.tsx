@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import { useTranslation } from 'react-i18next';
+import { DropdownMenu } from '@/components/ui/DropdownMenu';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
+import { linkLabel, linksIn } from '@/lib/linkify';
+import { openWebLink } from '@/lib/openLink';
 import { ReminderField } from '@/features/reminders/ReminderField';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
 import type { LocalNow } from '@/features/todos/due';
@@ -33,7 +38,10 @@ export function firstLine(text: string): string {
   );
 }
 
-/** One note: a title and a short preview; a click opens it to edit, Cmd+Enter or leaving saves. */
+/**
+ * One note: a title and a short preview; a click opens it to edit, Cmd+Enter or leaving saves.
+ * A web address in it opens on ⌘-click, or from the link button by keyboard.
+ */
 export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromote }: NoteRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -49,8 +57,15 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
 
   const heading = note.title || firstLine(note.body) || t('notes.untitled');
   const preview = note.title ? firstLine(note.body) : '';
+  const links = linksIn(note.title, note.body);
 
-  const open = () => {
+  const open = (event: MouseEvent) => {
+    const link = linkFromClick(event);
+    if (link) {
+      event.preventDefault();
+      void openWebLink(link);
+      return;
+    }
     setTitle(note.title);
     setBody(note.body);
     setDraft(reminder ? draftOf(reminder) : null);
@@ -72,6 +87,38 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
       void finish();
     }
   };
+
+  /** Opens the note's link, or lists them when it has several; also the keyboard path to them. */
+  function linkButton() {
+    const [only] = links;
+    if (links.length === 1 && only !== undefined) {
+      return (
+        <IconButton
+          icon="link"
+          size="sm"
+          label={`${t('notes.links.tip')}: ${linkLabel(only)}`}
+          tip={t('notes.links.tip')}
+          revealOnHover
+          onClick={() => void openWebLink(only)}
+        />
+      );
+    }
+    return (
+      <DropdownMenu
+        label={t('notes.links.label', { title: heading })}
+        title={t('notes.links.tip')}
+        align="end"
+        items={links.map((url) => ({
+          key: url,
+          label: linkLabel(url),
+          onSelect: () => void openWebLink(url),
+        }))}
+        className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+      >
+        <Icon name="link" size="sm" />
+      </DropdownMenu>
+    );
+  }
 
   if (editing) {
     return (
@@ -118,9 +165,16 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
         aria-label={t('notes.edit', { title: heading })}
         className="min-w-0 flex-1 text-left"
       >
-        <span className="block truncate text-[14px] font-semibold">{heading}</span>
-        {preview && <span className="text-ink-2 block truncate text-[12px]">{preview}</span>}
+        <span className="block truncate text-[14px] font-semibold">
+          <LinkedText text={heading} />
+        </span>
+        {preview && (
+          <span className="text-ink-2 block truncate text-[12px]">
+            <LinkedText text={preview} />
+          </span>
+        )}
       </button>
+      {links.length > 0 && linkButton()}
       <IconButton
         icon="pin"
         size="sm"

@@ -92,7 +92,8 @@
       "today": "Nothing due today.",
       "upcoming": "Nothing coming up.",
       "done": "Nothing completed yet.",
-      "starred": "No starred todos here."
+      "starred": "No starred todos here.",
+      "allDone": "All done here. Completed todos are hidden."
     },
     "add": "Add a todo",
     "addPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
@@ -100,7 +101,7 @@
     "undo": "Undo",
     "views": {
       "label": "Show",
-      "open": "Open",
+      "open": "All Tasks",
       "today": "Today",
       "upcoming": "Upcoming",
       "done": "Done"
@@ -153,7 +154,9 @@
       "tomorrow": "Move to tomorrow",
       "move": "Move to…",
       "duplicate": "Duplicate",
-      "delete": "Delete"
+      "delete": "Delete",
+      "openLink": "Open link",
+      "openLinks": "Open link…"
     },
     "sort": {
       "label": "Sort and filter",
@@ -162,7 +165,8 @@
       "alphabetical": "A to Z",
       "due": "Due date",
       "created": "Newest first",
-      "starredOnly": "Starred only"
+      "starredOnly": "Starred only",
+      "showDone": "Show completed"
     },
     "select": {
       "bar": "Selected todos",
@@ -196,7 +200,9 @@
       "unstarred": "Unstarred “{{title}}”",
       "unstarredMany_one": "{{count}} todo unstarred",
       "unstarredMany_other": "{{count}} todos unstarred"
-    }
+    },
+    "hiddenDone_one": "{{count}} completed · Show",
+    "hiddenDone_other": "{{count}} completed · Show"
   },
   "spaces": {
     "title": "Spaces",
@@ -302,7 +308,11 @@
     "promoteTip": "Turn into a doc",
     "promoted": "Moved “{{title}}” to Docs",
     "openDoc": "Open",
-    "addPlaceholderShort": "Add a note"
+    "addPlaceholderShort": "Add a note",
+    "links": {
+      "label": "Links in “{{title}}”",
+      "tip": "Open link"
+    }
   },
   "search": {
     "open": "Search",
@@ -509,11 +519,14 @@
         "add": "Add the todo, or save its title",
         "save": "Save the edit",
         "cancel": "Give up the edit",
-        "move": "Move the todo up or down (Open list)"
+        "move": "Move the todo up or down (All Tasks)",
+        "hideDone": "Show or hide completed todos in this view",
+        "link": "Open a link in a todo"
       },
       "notes": {
         "save": "Save the note",
-        "cancel": "Give up the edit"
+        "cancel": "Give up the edit",
+        "link": "Open a link in a note"
       },
       "docs": {
         "task": "Tick or untick the task on the line",
@@ -777,5 +790,8 @@
   },
   "menu": {
     "back": "Back"
+  },
+  "links": {
+    "hint": "⌘-click to open {{url}}"
   }
 }

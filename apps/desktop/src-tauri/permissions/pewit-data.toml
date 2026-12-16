@@ -31,6 +31,8 @@ permissions = [
   "allow-todos-bulk",
   "allow-todos-sorts-get",
   "allow-todos-sort-set",
+  "allow-todos-done-hidden-get",
+  "allow-todos-done-hidden-set",
   "allow-notes-list",
   "allow-notes-create",
   "allow-notes-update",
