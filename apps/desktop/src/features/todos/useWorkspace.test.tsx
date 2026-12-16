@@ -23,6 +23,8 @@ const todo = (id: string, spaceId: string): Todo => ({
   dueTime: null,
   upNext: false,
   blocked: false,
+  starred: false,
+  seriesId: null,
   position: 1,
   createdAt: 0,
   updatedAt: 0,

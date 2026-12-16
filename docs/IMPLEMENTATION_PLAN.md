@@ -364,18 +364,18 @@ Exit: the three bugs are not reproducible following the steps in their `TESTING.
 
 #### 10B: Data foundation
 
-- [ ] **One append-only migration `0006_beta6.sql`** (rule 12) holding every column and table of this phase, so the
+- [x] **One append-only migration `0006_beta6.sql`** (rule 12) holding every column and table of this phase, so the
       schema changes once:
   - `todos.starred` (0/1), `todos.series_id` (nullable, see 10H);
   - `notes.color` (a token name, default `none`), `notes.popped` (0/1) and `notes.pop_frame` (last window frame);
   - `todo_steps` (id, todo_id, title, done_at, position, created_at, updated_at; deleted with its todo);
   - `todo_series` (id, space_id, title, notes, rule kind `dates` | `weekly` | `monthly`, rule data, created_at);
   - indexes for the new sorts (`starred`, `due_date`, `created_at` per Space).
-- [ ] Domain types and repositories, `tauri-specta` bindings regenerated, the export and the backup include the new
+- [x] Domain types and repositories, `ts-rs` bindings regenerated, the export and the backup include the new
       fields and tables (a round-trip test: export, import, compare).
-- [ ] A migration test from a beta.5 database with data: nothing lost, defaults right.
+- [x] A migration test from a beta.5 database with data: nothing lost, defaults right.
 
-Exit: `cargo test` covers the migration and the round trip; the app opens a beta.5 database unchanged.
+Exit: `cargo test` covers the migration and the round trip; the app opens a beta.5 database unchanged. (Built in D-064; opening the author's real database is in the `TESTING.md` Phase 10B checklist.)
 
 #### 10C: Managing tasks
 

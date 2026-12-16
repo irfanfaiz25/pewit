@@ -13,6 +13,8 @@ const note = (patch: Partial<Note>): Note => ({
   title: 'Groceries',
   body: 'milk\neggs',
   pinned: false,
+  color: 'none',
+  popped: false,
   createdAt: 0,
   updatedAt: 0,
   ...patch,

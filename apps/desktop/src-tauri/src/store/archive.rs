@@ -126,6 +126,8 @@ pub enum Table {
     Notes,
     Reminders,
     Docs,
+    Steps,
+    Series,
 }
 
 impl Table {
@@ -136,6 +138,8 @@ impl Table {
             Self::Notes => "notes",
             Self::Reminders => "reminders",
             Self::Docs => "docs",
+            Self::Steps => "todo_steps",
+            Self::Series => "todo_series",
         }
     }
 }

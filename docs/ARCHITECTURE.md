@@ -99,7 +99,12 @@ more than the text in the ranking.
 - Preferences also hold the theme, the language and the docs folder (`store/prefs.rs`); the docs folder is read from the
   database before the services exist (D-040). Moving it is `store/docmove.rs` (plan, verified copy) + `native/docs_folder.rs`.
 - Export/import (`domain/archive.rs`, `services/archive.rs`, `store/archive.rs`, D-039): a versioned JSON plus the `.md` docs;
-  import is a transaction that a preview undoes, so both share one code path.
+  import is a transaction that a preview undoes, so both share one code path. Version 2 (D-064) adds steps and repeat
+  series; version 1 files still import.
+- Beta.6 data (`0006_beta6.sql`, D-064): `todos.starred` and `todos.series_id`; `notes.color`, `notes.popped` and
+  `notes.pop_frame` (window state, not part of `Note`); `todo_steps` (removed with its todo only when the todo is purged,
+  `ON DELETE CASCADE`) in `store/steps.rs`; `todo_series` with its rule as checked JSON (`SeriesRule`) in
+  `store/series.rs`.
 - Backups (`store/backup.rs`, D-038): a snapshot per day (keep 7), the copy before a migration, and a staged restore applied at
   the next start before the database is opened.
 - WAL mode, `foreign_keys=ON`, migrations run at startup inside a transaction, with a backup

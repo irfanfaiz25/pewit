@@ -351,6 +351,8 @@
       "kinds": {
         "spaces": "Spaces",
         "todos": "Todos",
+        "steps": "Steps",
+        "series": "Repeating tasks",
         "notes": "Notes",
         "docs": "Docs",
         "reminders": "Reminders"

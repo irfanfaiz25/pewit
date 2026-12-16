@@ -636,6 +636,16 @@ change it often.
 - **Not verified yet:** the activation behaviour over a full-screen app needs a person at the screen (`TESTING.md`, Phase 10A).
 - **Rejected:** `hidesOnDeactivate` (hides instead of lowering); always floating when unpinned (that is what pin means); minimize to the Dock (a panel has no Dock tile of its own); animating the native frame (costly, and the content already has its own motion).
 
+## D-064: The beta.6 data model and export version 2 (2026-12-16, accepted)
+
+- **Decision:** one migration, `0006_beta6.sql`, holds the data of all of Phase 10: a star and a series link on todos; a colour (`none` or one of the eight note colours of `DESIGN.md`), a popped flag and the popped window's frame on notes; a `todo_steps` table; a `todo_series` table. Indexes for the new sorts per Space.
+- **Steps** belong to a todo: a soft-deleted todo keeps its steps (a restore brings them back); purging the todo removes them through `ON DELETE CASCADE`. They are exported only for todos that are not deleted.
+- **Series** keep their rule as JSON checked by `validation::series_rule` (chosen dates; weekly days as a bit mask; days of the month; weekly and monthly may end on a date or after a count). `rule_kind` repeats the kind for queries. `todos.series_id` has no foreign key: a todo whose series is gone stays an ordinary todo. Deleted series are purged after 30 days like the rest.
+- **`pop_frame` is not part of `Note`:** it is window state for one Mac, read and written by the native side (10G), and is not exported.
+- **Export version 2:** adds `steps` and `series`; the new todo and note fields default when absent, so version 1 files import unchanged. Import order is spaces, series, todos, steps, notes, docs, reminders; a step without its todo is skipped and counted, a todo whose series did not come along loses the link and is kept. Pewit beta.5 refuses a version 2 file as "too new" rather than dropping steps and series silently.
+- **Only what is used now is in the repositories** (insert and the export's lists); the commands that change stars, steps, series and note colours arrive with their features, so there is no dead code.
+- **Rejected:** one migration per feature (the schema would change five times in one beta); a foreign key from `todos.series_id` (a deleted series would block or cascade into the user's todos); keeping export version 1 (an older Pewit would import a new file and lose the steps and series without saying so).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

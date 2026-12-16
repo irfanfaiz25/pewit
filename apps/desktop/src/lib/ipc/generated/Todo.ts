@@ -20,4 +20,12 @@ upNext: boolean,
 /**
  * Waiting on something (the Blockers section of a check-in).
  */
-blocked: boolean, position: number, createdAt: number, updatedAt: number, };
+blocked: boolean, 
+/**
+ * Marked important (a star); the "Starred" filter and sort use it.
+ */
+starred: boolean, 
+/**
+ * The repeat series this todo is one occurrence of, if any.
+ */
+seriesId: string | null, position: number, createdAt: number, updatedAt: number, };

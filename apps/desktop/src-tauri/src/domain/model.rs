@@ -114,6 +114,12 @@ pub struct Todo {
     /// Waiting on something (the Blockers section of a check-in).
     #[serde(default)]
     pub blocked: bool,
+    /// Marked important (a star); the "Starred" filter and sort use it.
+    #[serde(default)]
+    pub starred: bool,
+    /// The repeat series this todo is one occurrence of, if any.
+    #[serde(default)]
+    pub series_id: Option<String>,
     #[ts(type = "number")]
     pub position: i64,
     #[ts(type = "number")]
@@ -225,6 +231,142 @@ pub struct Note {
     pub title: String,
     pub body: String,
     pub pinned: bool,
+    /// The note's paper colour.
+    #[serde(default)]
+    pub color: NoteColor,
+    /// Shown in its own floating window.
+    #[serde(default)]
+    pub popped: bool,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+/// A note's paper colour: one of the eight note colours of DESIGN.md (the Space colours), or none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum NoteColor {
+    #[default]
+    None,
+    Sage,
+    Butter,
+    Lilac,
+    Peach,
+    Sky,
+    Rose,
+    Teal,
+    Stone,
+}
+
+impl NoteColor {
+    pub const ALL: [Self; 9] = [
+        Self::None,
+        Self::Sage,
+        Self::Butter,
+        Self::Lilac,
+        Self::Peach,
+        Self::Sky,
+        Self::Rose,
+        Self::Teal,
+        Self::Stone,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Sage => "sage",
+            Self::Butter => "butter",
+            Self::Lilac => "lilac",
+            Self::Peach => "peach",
+            Self::Sky => "sky",
+            Self::Rose => "rose",
+            Self::Teal => "teal",
+            Self::Stone => "stone",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|color| color.as_str() == value)
+    }
+}
+
+/// One step of a todo's checklist.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoStep {
+    pub id: String,
+    pub todo_id: String,
+    pub title: String,
+    /// When it was ticked; `null` while open.
+    #[ts(type = "number | null")]
+    pub done_at: Option<i64>,
+    #[ts(type = "number")]
+    pub position: i64,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+/// When a weekly or monthly series stops.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "lowercase")]
+#[ts(export)]
+pub enum SeriesEnd {
+    /// The last date an occurrence may fall on (`YYYY-MM-DD`).
+    On(String),
+    /// How many occurrences there are in all.
+    After(u32),
+}
+
+/// The dates of a repeat series. Chosen dates are a finite list; weekly and monthly rules run
+/// until their end, or for ever.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+#[ts(export)]
+pub enum SeriesRule {
+    /// Chosen dates, `YYYY-MM-DD`, in order.
+    Dates { dates: Vec<String> },
+    /// Days of the week as a bit mask, Monday is bit 0.
+    Weekly {
+        days: u8,
+        #[serde(default)]
+        end: Option<SeriesEnd>,
+    },
+    /// Days of the month (1 to 31; a day a month does not have falls on its last day).
+    Monthly {
+        days: Vec<u8>,
+        #[serde(default)]
+        end: Option<SeriesEnd>,
+    },
+}
+
+impl SeriesRule {
+    /// The kind, as stored in `todo_series.rule_kind`.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Dates { .. } => "dates",
+            Self::Weekly { .. } => "weekly",
+            Self::Monthly { .. } => "monthly",
+        }
+    }
+}
+
+/// One task on a set of dates: only its next open occurrence is a todo in the list (10H).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoSeries {
+    pub id: String,
+    pub space_id: String,
+    pub title: String,
+    pub notes: String,
+    /// `HH:MM` for every occurrence, or none.
+    pub due_time: Option<String>,
+    pub rule: SeriesRule,
     #[ts(type = "number")]
     pub created_at: i64,
     #[ts(type = "number")]
@@ -572,12 +714,16 @@ mod tests {
             due_time: None,
             up_next: false,
             blocked: false,
+            starred: true,
+            series_id: None,
             position: 1024,
             created_at: 1,
             updated_at: 2,
         };
         let json = serde_json::to_value(&todo).unwrap();
         assert_eq!(json["spaceId"], "s");
+        assert_eq!(json["starred"], true);
+        assert!(json["seriesId"].is_null());
         assert_eq!(json["dueDate"], "2026-12-17");
         assert!(json["doneAt"].is_null());
         assert_eq!(json["createdAt"], 1);
@@ -588,5 +734,30 @@ mod tests {
         assert!(serde_json::from_str::<NewSpace>(r#"{"name":"A","extra":1}"#).is_ok());
         assert!(serde_json::from_str::<NewSpace>(r#"{"name":5}"#).is_err());
         assert!(serde_json::from_str::<NewSpace>(r#"{"name":"A","color":"purple"}"#).is_err());
+    }
+
+    #[test]
+    fn records_written_before_beta6_still_read_with_the_new_fields_off() {
+        let todo: Todo = serde_json::from_str(
+            r#"{"id":"t","spaceId":"s","title":"x","notes":"","doneAt":null,"dueDate":null,"dueTime":null,"position":1,"createdAt":0,"updatedAt":0}"#,
+        )
+        .unwrap();
+        assert!(!todo.starred);
+        assert_eq!(todo.series_id, None);
+        let note: Note = serde_json::from_str(
+            r#"{"id":"n","spaceId":"s","title":"","body":"","pinned":false,"createdAt":0,"updatedAt":0}"#,
+        )
+        .unwrap();
+        assert_eq!(note.color, NoteColor::None);
+        assert!(!note.popped);
+    }
+
+    #[test]
+    fn note_colours_round_trip_through_their_stored_names() {
+        for color in NoteColor::ALL {
+            assert_eq!(NoteColor::parse(color.as_str()), Some(color));
+        }
+        assert_eq!(NoteColor::parse("purple"), None);
+        assert_eq!(serde_json::to_string(&NoteColor::Sky).unwrap(), r#""sky""#);
     }
 }

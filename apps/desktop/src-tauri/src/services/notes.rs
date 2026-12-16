@@ -2,7 +2,7 @@
 
 use super::Services;
 use crate::domain::error::{AppError, Entity};
-use crate::domain::model::{NewNote, Note, NotePatch};
+use crate::domain::model::{NewNote, Note, NoteColor, NotePatch};
 use crate::domain::validation;
 use crate::store::{notes as store, spaces};
 
@@ -42,6 +42,8 @@ impl Services {
                 title,
                 body,
                 pinned: false,
+                color: NoteColor::None,
+                popped: false,
                 created_at: moment.now_ms,
                 updated_at: moment.now_ms,
             };

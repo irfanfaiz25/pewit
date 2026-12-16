@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10B, the beta.6 data foundation (D-064)
+
+- Done: migration `0006_beta6.sql` (star and series link on todos, colour, popped and window frame on notes, `todo_steps`, `todo_series`, sort indexes); `NoteColor`, `TodoStep`, `TodoSeries`, `SeriesRule` and `SeriesEnd` with `ts-rs` bindings; `store/steps.rs`, `store/series.rs`; `validation::step_title` and `series_rule`; export version 2 with steps and series (import order and orphan handling); purge removes old series; Settings import preview lists Steps and Repeating tasks.
+- Tests: an upgrade from a beta.5 database with data, the new checks, purge cascade, rule validation and JSON shape, version 1 compatibility, the export round trip with steps, series, star and colour, orphans on import. `pnpm check`, Vitest (644) and `cargo test` (473) pass.
+- Decided: D-064.
+- Next: 10C, managing tasks (move, star, duplicate, sort, select, Recently deleted).
+
 ## 2026-12-16: Phase 10A, sticky window bugs and sizes (D-063)
 
 - Done: the unpinned sticky floats while Pewit is active (`native/activation.rs`) and is made key on activation; a Dock click brings back the sticky (unfolded) or opens the notch; collapse (Cmd+Shift+M) and expand (Cmd+Shift+F) with header buttons and a double-click, frames in `domain/placement.rs` (tested); new command `sticky_set_size` with its permission; EN and ID strings.

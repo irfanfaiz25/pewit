@@ -4,6 +4,7 @@
 use super::civil::{format_date, format_hm, parse_date, parse_hm};
 
 use super::error::{AppError, Field, Reason};
+use super::model::{SeriesEnd, SeriesRule};
 
 pub const MAX_NAME: usize = 60;
 pub const MAX_TODO_TITLE: usize = 500;
@@ -13,6 +14,11 @@ pub const MAX_NOTE_BODY: usize = 200_000;
 pub const MAX_REMINDER_TITLE: usize = 200;
 pub const MAX_QUERY: usize = 200;
 pub const MAX_DOC_TITLE: usize = 200;
+pub const MAX_STEP_TITLE: usize = 500;
+/// The most chosen dates a series may have (a year of days).
+pub const MAX_SERIES_DATES: usize = 366;
+/// The most occurrences a series may end after.
+pub const MAX_SERIES_COUNT: u32 = 999;
 /// The largest doc Pewit opens: bigger files are not notes, and would freeze the editor.
 pub const MAX_DOC_BYTES: usize = 5_000_000;
 
@@ -84,6 +90,67 @@ pub fn due(date: &str, time: Option<&str>) -> Result<(String, Option<String>), A
         None => None,
     };
     Ok((format_date(parsed), time))
+}
+
+/// The title of a step in a todo's checklist.
+pub fn step_title(raw: &str) -> Result<String, AppError> {
+    required_line(raw, MAX_STEP_TITLE, Field::Title)
+}
+
+fn date_only(raw: &str) -> Result<String, AppError> {
+    due(raw, None).map(|(date, _)| date)
+}
+
+/// A repeat rule in normal form: dates and days sorted and without repeats, every value in range.
+pub fn series_rule(rule: SeriesRule) -> Result<SeriesRule, AppError> {
+    let invalid = || AppError::invalid(Field::Repeat, Reason::Invalid);
+    let end = |end: Option<SeriesEnd>| -> Result<Option<SeriesEnd>, AppError> {
+        match end {
+            None => Ok(None),
+            Some(SeriesEnd::On(date)) => Ok(Some(SeriesEnd::On(date_only(&date)?))),
+            Some(SeriesEnd::After(count)) if (1..=MAX_SERIES_COUNT).contains(&count) => {
+                Ok(Some(SeriesEnd::After(count)))
+            }
+            Some(SeriesEnd::After(_)) => Err(invalid()),
+        }
+    };
+    match rule {
+        SeriesRule::Dates { dates } => {
+            let mut dates = dates
+                .iter()
+                .map(|date| date_only(date))
+                .collect::<Result<Vec<_>, _>>()?;
+            dates.sort();
+            dates.dedup();
+            if dates.is_empty() || dates.len() > MAX_SERIES_DATES {
+                return Err(invalid());
+            }
+            Ok(SeriesRule::Dates { dates })
+        }
+        SeriesRule::Weekly { days, end: until } => {
+            if !(1..=127).contains(&days) {
+                return Err(invalid());
+            }
+            Ok(SeriesRule::Weekly {
+                days,
+                end: end(until)?,
+            })
+        }
+        SeriesRule::Monthly {
+            mut days,
+            end: until,
+        } => {
+            days.sort_unstable();
+            days.dedup();
+            if days.is_empty() || days.iter().any(|day| !(1..=31).contains(day)) {
+                return Err(invalid());
+            }
+            Ok(SeriesRule::Monthly {
+                days,
+                end: end(until)?,
+            })
+        }
+    }
 }
 
 /// The title of a standalone reminder.
@@ -199,6 +266,138 @@ mod tests {
         assert_eq!(
             search_query(&"x".repeat(MAX_QUERY + 1)),
             Err(invalid(Field::Query, Reason::TooLong))
+        );
+    }
+
+    #[test]
+    fn step_titles_are_one_line_and_required() {
+        assert_eq!(
+            step_title("  ask   for\nthe PO ").unwrap(),
+            "ask for the PO"
+        );
+        assert!(step_title("   ").is_err());
+        assert!(step_title(&"x".repeat(MAX_STEP_TITLE + 1)).is_err());
+    }
+
+    #[test]
+    fn chosen_dates_are_sorted_without_repeats_and_must_be_real() {
+        let rule = series_rule(SeriesRule::Dates {
+            dates: vec![
+                "2027-01-08".into(),
+                "2027-01-01".into(),
+                "2027-01-04".into(),
+                "2027-01-01".into(),
+            ],
+        })
+        .unwrap();
+        assert_eq!(
+            rule,
+            SeriesRule::Dates {
+                dates: vec![
+                    "2027-01-01".into(),
+                    "2027-01-04".into(),
+                    "2027-01-08".into()
+                ]
+            }
+        );
+        assert!(series_rule(SeriesRule::Dates { dates: vec![] }).is_err());
+        assert!(
+            series_rule(SeriesRule::Dates {
+                dates: vec!["2027-02-30".into()]
+            })
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn weekly_and_monthly_rules_stay_in_range() {
+        assert!(series_rule(SeriesRule::Weekly { days: 0, end: None }).is_err());
+        assert!(
+            series_rule(SeriesRule::Weekly {
+                days: 128,
+                end: None
+            })
+            .is_err()
+        );
+        assert!(
+            series_rule(SeriesRule::Weekly {
+                days: 0b001_0000,
+                end: None
+            })
+            .is_ok()
+        );
+        assert_eq!(
+            series_rule(SeriesRule::Monthly {
+                days: vec![31, 1, 15, 1],
+                end: None
+            })
+            .unwrap(),
+            SeriesRule::Monthly {
+                days: vec![1, 15, 31],
+                end: None
+            }
+        );
+        assert!(
+            series_rule(SeriesRule::Monthly {
+                days: vec![0],
+                end: None
+            })
+            .is_err()
+        );
+        assert!(
+            series_rule(SeriesRule::Monthly {
+                days: vec![32],
+                end: None
+            })
+            .is_err()
+        );
+        assert!(
+            series_rule(SeriesRule::Monthly {
+                days: vec![],
+                end: None
+            })
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn a_series_end_is_a_real_date_or_a_sensible_count() {
+        let weekly = |end| {
+            series_rule(SeriesRule::Weekly {
+                days: 1,
+                end: Some(end),
+            })
+        };
+        assert!(weekly(SeriesEnd::On("2027-06-30".into())).is_ok());
+        assert!(weekly(SeriesEnd::On("someday".into())).is_err());
+        assert!(weekly(SeriesEnd::After(6)).is_ok());
+        assert!(weekly(SeriesEnd::After(0)).is_err());
+        assert!(weekly(SeriesEnd::After(MAX_SERIES_COUNT + 1)).is_err());
+    }
+
+    #[test]
+    fn a_series_rule_is_stored_as_the_json_the_migration_describes() {
+        let json = |rule: SeriesRule| serde_json::to_string(&rule).unwrap();
+        assert_eq!(
+            json(SeriesRule::Dates {
+                dates: vec!["2027-01-01".into()]
+            }),
+            r#"{"kind":"dates","dates":["2027-01-01"]}"#
+        );
+        assert_eq!(
+            json(SeriesRule::Weekly {
+                days: 16,
+                end: Some(SeriesEnd::After(6))
+            }),
+            r#"{"kind":"weekly","days":16,"end":{"after":6}}"#
+        );
+        let read: SeriesRule = serde_json::from_str(r#"{"kind":"monthly","days":[1]}"#).unwrap();
+        assert_eq!(
+            read,
+            SeriesRule::Monthly {
+                days: vec![1],
+                end: None
+            }
         );
     }
 }

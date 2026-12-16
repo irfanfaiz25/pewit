@@ -24,7 +24,7 @@ use crate::store::archive::{self as files, DocFile, Table};
 use crate::store::docfiles::hash;
 use crate::store::docs::{self as docs_store, DocRow};
 use crate::store::reminders::{self as reminders_store, Stored};
-use crate::store::{notes, spaces, todos};
+use crate::store::{notes, series as series_store, spaces, steps as steps_store, todos};
 
 fn storage(_: AppError) -> ArchiveError {
     ArchiveError::Storage
@@ -77,6 +77,8 @@ impl Services {
                         .map(record_of)
                         .collect(),
                     docs: Vec::new(),
+                    steps: steps_store::list_of_live_todos(conn)?,
+                    series: series_store::list(conn)?,
                 };
                 Ok((file, docs_store::list(conn, None)?, moment.today()))
             })
@@ -123,6 +125,8 @@ impl Services {
             notes: count(file.notes.len()),
             reminders: count(file.reminders.len()),
             docs: count(file.docs.len()),
+            steps: count(file.steps.len()),
+            series: count(file.series.len()),
             docs_failed: failed,
         })
     }
@@ -162,6 +166,8 @@ impl Services {
         summary.notes.skipped = checked.invalid.notes;
         summary.reminders.skipped = checked.invalid.reminders;
         summary.docs.skipped = checked.invalid.docs;
+        summary.steps.skipped = checked.invalid.steps;
+        summary.series.skipped = checked.invalid.series;
 
         for space in &checked.spaces {
             if files::id_taken(tx, Table::Spaces, &space.id)? {
@@ -175,16 +181,53 @@ impl Services {
             summary.spaces.added += 1;
         }
 
+        // Series before todos: a todo names the series it belongs to.
+        for series in &checked.series {
+            let outcome = if files::id_taken(tx, Table::Series, &series.id)? {
+                Outcome::Existing
+            } else if !files::id_taken(tx, Table::Spaces, &series.space_id)? {
+                Outcome::Skipped
+            } else {
+                series_store::insert(tx, series)?;
+                Outcome::Added
+            };
+            outcome.add_to(&mut summary.series);
+        }
+
         for todo in &checked.todos {
             let outcome = if files::id_taken(tx, Table::Todos, &todo.id)? {
                 Outcome::Existing
             } else if !files::id_taken(tx, Table::Spaces, &todo.space_id)? {
                 Outcome::Skipped
             } else {
-                todos::insert(tx, todo)?;
+                // A series that did not come along leaves a todo of its own, not a broken link.
+                let series_known = match &todo.series_id {
+                    Some(id) => files::id_taken(tx, Table::Series, id)?,
+                    None => true,
+                };
+                if series_known {
+                    todos::insert(tx, todo)?;
+                } else {
+                    let mut todo = todo.clone();
+                    todo.series_id = None;
+                    todos::insert(tx, &todo)?;
+                }
                 Outcome::Added
             };
             outcome.add_to(&mut summary.todos);
+        }
+
+        // Steps after todos: a step needs its todo.
+        for step in &checked.steps {
+            let outcome = if files::id_taken(tx, Table::Steps, &step.id)? {
+                Outcome::Existing
+            } else if !files::id_taken(tx, Table::Todos, &step.todo_id)? {
+                Outcome::Skipped
+            } else {
+                steps_store::insert(tx, step)?;
+                Outcome::Added
+            };
+            outcome.add_to(&mut summary.steps);
         }
 
         for note in &checked.notes {
@@ -474,6 +517,48 @@ mod tests {
                 repeat_days: 0b000_0101,
             })
             .unwrap();
+        // Beta.6 data: a star, a note colour, a step and a series (their own commands come later).
+        source
+            .write(|tx, _, _| {
+                tx.execute("UPDATE todos SET starred = 1 WHERE id = ?1", [&rent.id])?;
+                tx.execute(
+                    "UPDATE notes SET color = 'butter' WHERE id = ?1",
+                    [&note.id],
+                )?;
+                steps_store::insert(
+                    tx,
+                    &crate::domain::model::TodoStep {
+                        id: "step-1".into(),
+                        todo_id: rent.id.clone(),
+                        title: "Check the amount".into(),
+                        done_at: Some(5),
+                        position: 1024,
+                        created_at: 1,
+                        updated_at: 5,
+                    },
+                )?;
+                series_store::insert(
+                    tx,
+                    &crate::domain::model::TodoSeries {
+                        id: "series-1".into(),
+                        space_id: work.id.clone(),
+                        title: "Water the plants".into(),
+                        notes: String::new(),
+                        due_time: Some("09:00".into()),
+                        rule: crate::domain::model::SeriesRule::Dates {
+                            dates: vec!["2027-01-01".into(), "2027-01-04".into()],
+                        },
+                        created_at: 1,
+                        updated_at: 1,
+                    },
+                )?;
+                tx.execute(
+                    "UPDATE todos SET series_id = 'series-1' WHERE id = ?1",
+                    [&done.id],
+                )?;
+                Ok(())
+            })
+            .unwrap();
         work.id
     }
 
@@ -498,9 +583,11 @@ mod tests {
                 result.todos,
                 result.notes,
                 result.reminders,
-                result.docs
+                result.docs,
+                result.steps,
+                result.series
             ),
-            (2, 2, 1, 2, 2)
+            (2, 2, 1, 2, 2, 1, 1)
         );
         assert_eq!(result.docs_failed, 0);
 
@@ -521,6 +608,8 @@ mod tests {
         assert_eq!(summary.notes.added, 1);
         assert_eq!(summary.docs.added, 2);
         assert_eq!(summary.reminders.added, 2);
+        assert_eq!(summary.steps.added, 1);
+        assert_eq!(summary.series.added, 1);
 
         let s = &source.services;
         let t = &target.services;
@@ -528,6 +617,27 @@ mod tests {
         let all = TodoQueryAll;
         assert_eq!(all.of(s), all.of(t));
         assert_eq!(s.notes_list(None).unwrap(), t.notes_list(None).unwrap());
+        let beta6 = |services: &Services| {
+            services
+                .read(|conn, _| {
+                    Ok((
+                        steps_store::list_of_live_todos(conn)?,
+                        series_store::list(conn)?,
+                    ))
+                })
+                .unwrap()
+        };
+        assert_eq!(beta6(s), beta6(t), "steps and series, field for field");
+        assert!(all.of(t).iter().any(|todo| todo.starred));
+        assert!(
+            all.of(t)
+                .iter()
+                .any(|todo| todo.series_id.as_deref() == Some("series-1"))
+        );
+        assert_eq!(
+            t.notes_list(None).unwrap()[0].color,
+            crate::domain::model::NoteColor::Butter
+        );
         assert_eq!(
             s.reminders_list(None).unwrap(),
             t.reminders_list(None).unwrap()
@@ -819,6 +929,34 @@ mod tests {
         let result = source.services.export_all(&parent).unwrap();
         assert_eq!((result.docs, result.docs_failed), (1, 1));
         assert_eq!(result.todos, 2);
+        fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn a_step_without_its_todo_is_skipped_and_a_lost_series_leaves_a_plain_todo() {
+        let source = side("a");
+        fill(&source.services);
+        let parent = temp_parent("beta6-orphans");
+        source.services.export_all(&parent).unwrap();
+        let folder = find_export(&parent);
+        let path = folder.join(archive::FILE_NAME);
+        let mut json: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        json["steps"][0]["todoId"] = serde_json::json!("nowhere");
+        json["series"] = serde_json::json!([]);
+        fs::write(&path, serde_json::to_vec(&json).unwrap()).unwrap();
+
+        let target = side("b");
+        let summary = target.services.import_from(&folder, true).unwrap();
+        assert_eq!(summary.steps.skipped, 1);
+        assert_eq!(summary.todos.added, 2);
+        assert!(
+            TodoQueryAll
+                .of(&target.services)
+                .iter()
+                .all(|todo| todo.series_id.is_none()),
+            "the link to a series that did not come along is dropped"
+        );
         fs::remove_dir_all(parent).unwrap();
     }
 }

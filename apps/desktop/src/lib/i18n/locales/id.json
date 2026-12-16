@@ -351,6 +351,8 @@
       "kinds": {
         "spaces": "Space",
         "todos": "Todo",
+        "steps": "Langkah",
+        "series": "Tugas berulang",
         "notes": "Catatan",
         "docs": "Doc",
         "reminders": "Pengingat"

@@ -11,6 +11,8 @@ pub mod notes;
 pub mod prefs;
 pub mod reminders;
 pub mod search;
+pub mod series;
 pub mod settings;
 pub mod spaces;
+pub mod steps;
 pub mod todos;

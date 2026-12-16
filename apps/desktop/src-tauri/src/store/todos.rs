@@ -4,7 +4,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::domain::model::{Todo, TodoCounts, TodoView};
 
-const COLUMNS: &str = "id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked";
+const COLUMNS: &str = "id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked, starred, series_id";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Todo> {
     Ok(Todo {
@@ -20,17 +20,19 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Todo> {
         updated_at: row.get(9)?,
         up_next: row.get(10)?,
         blocked: row.get(11)?,
+        starred: row.get(12)?,
+        series_id: row.get(13)?,
     })
 }
 
 pub fn insert(conn: &Connection, todo: &Todo) -> rusqlite::Result<()> {
     conn.execute(
-        "INSERT INTO todos (id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        "INSERT INTO todos (id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked, starred, series_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             todo.id, todo.space_id, todo.title, todo.notes, todo.done_at, todo.due_date,
             todo.due_time, todo.position, todo.created_at, todo.updated_at, todo.up_next,
-            todo.blocked
+            todo.blocked, todo.starred, todo.series_id
         ],
     )?;
     Ok(())

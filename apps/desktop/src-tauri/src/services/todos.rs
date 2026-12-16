@@ -84,6 +84,8 @@ impl Services {
                 due_time,
                 up_next: false,
                 blocked: false,
+                starred: false,
+                series_id: None,
                 position,
                 created_at: moment.now_ms,
                 updated_at: moment.now_ms,

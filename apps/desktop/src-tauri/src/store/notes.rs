@@ -2,9 +2,9 @@
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-use crate::domain::model::Note;
+use crate::domain::model::{Note, NoteColor};
 
-const COLUMNS: &str = "id, space_id, title, body, pinned, created_at, updated_at";
+const COLUMNS: &str = "id, space_id, title, body, pinned, created_at, updated_at, color, popped";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Note> {
     Ok(Note {
@@ -15,13 +15,15 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Note> {
         pinned: row.get::<_, i64>(4)? != 0,
         created_at: row.get(5)?,
         updated_at: row.get(6)?,
+        color: NoteColor::parse(&row.get::<_, String>(7)?).unwrap_or_default(),
+        popped: row.get::<_, i64>(8)? != 0,
     })
 }
 
 pub fn insert(conn: &Connection, note: &Note) -> rusqlite::Result<()> {
     conn.execute(
-        "INSERT INTO notes (id, space_id, title, body, pinned, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        "INSERT INTO notes (id, space_id, title, body, pinned, created_at, updated_at, color, popped)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             note.id,
             note.space_id,
@@ -29,7 +31,9 @@ pub fn insert(conn: &Connection, note: &Note) -> rusqlite::Result<()> {
             note.body,
             note.pinned,
             note.created_at,
-            note.updated_at
+            note.updated_at,
+            note.color.as_str(),
+            note.popped
         ],
     )?;
     Ok(())
