@@ -260,10 +260,12 @@ describe('capture settings', () => {
   it('shows the capture shortcut and the auto-copy switch as they are saved', async () => {
     const api = makeApi({ autoCopyGet: vi.fn(() => Promise.resolve(false)) });
     render(<Harness api={api} />);
-    expect(
-      await screen.findByRole('button', { name: 'Read the screen shortcut' }),
-    ).toHaveTextContent('⌃⌥C');
-    expect(await screen.findByRole('switch', { name: 'Copy what is read' })).not.toBeChecked();
+    const shortcut = await screen.findByRole('button', { name: 'Read the screen shortcut' });
+    // The button is there before the saved shortcut has loaded.
+    await waitFor(() => expect(shortcut).toHaveTextContent('⌃⌥C'));
+    await waitFor(() =>
+      expect(screen.getByRole('switch', { name: 'Copy what is read' })).not.toBeChecked(),
+    );
   });
 
   it('turns auto-copy on and off through the native side', async () => {
