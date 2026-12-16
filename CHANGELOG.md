@@ -6,6 +6,21 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A todo with a time reminds you: quick add shows a bell you can turn off for that todo, and Settings has "Remind me at a todo's time" (on by default). Editing the time moves the reminder.
+- Move a todo to tomorrow (the arrow on the row, or Alt+Right) or to next Monday (Alt+Shift+Right), and "Move to today" for todos that are overdue.
+
+- Check-in: a daily standup (or any summary) drafted on the days and time you choose from the todos you completed, what is due and what you marked up next or blocked. Edit it, copy it as Text, Markdown or Slack, and keep it in the history. Set it up in Settings, Check-in.
+
+- Updates from inside Pewit: Settings, About has "Check for updates" (notes, then "Install and restart"), an optional daily check (off by default) and a Stable or Beta channel. The download is checked against Pewit's own key first. This is the only network request Pewit makes.
+
+### Changed
+
+- A Mac without a notch can now choose the Notch panel too (Settings, Panels): it is drawn as a small pill at the top center of the screen. Automatic still uses the sticky panel there.
+- The notch peek strip is narrower, so it covers less of the menu bar.
+- The sticky panel stays hidden after a restart if you hid it, and in Both mode the shortcut toggles the panel you used last.
+
 ## [1.0.0-beta.2] - 2026-12-16
 
 ### Added

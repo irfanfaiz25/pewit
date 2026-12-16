@@ -101,7 +101,26 @@ same script on a downloaded DMG: `scripts/check-signing.sh Pewit_X.Y.Z_aarch64.d
    step must pass, and the DMG must open on a clean Mac with no warning. Delete the `.p12` file from the Mac
    afterwards (keep it in a password manager).
 
-The updater needs its own key pair (Tauri's, not Apple's) and is added with the first signed release.
+## Updater key
+
+The in-app updater (D-061) uses its own key pair (Tauri's minisign key, not Apple's). It works for betas and needs no
+Apple account. **You** generate it; nobody else, and no tool of the project, ever reads the private key.
+
+1. Generate the pair with a password: `pnpm --filter desktop tauri signer generate -w ~/.ssh/pewit-updater.key`
+   (then `chmod 600 ~/.ssh/pewit-updater.key`). It writes the private key and `pewit-updater.key.pub`.
+2. Keep the private key in a **password manager** (the real backup), with its password. `~/.ssh` is fine as a local copy.
+   If it is lost, installed copies cannot take any update and must be reinstalled by hand. Never commit it.
+3. Put the public key in the app: `bash scripts/set-updater-key.sh ~/.ssh/pewit-updater.key.pub`, then commit
+   `apps/desktop/src-tauri/updater.pub`. Until then the build says "cannot update itself".
+4. Add the repository secrets `TAURI_SIGNING_PRIVATE_KEY` (the content of the private key file) and
+   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+5. The first release with the key must already be installed by hand; later ones are taken by the updater.
+
+How it runs: the **Release** workflow builds `Pewit-<version>.app.tar.gz` and its `.sig` when the key secret is set
+(and refuses if `updater.pub` is not a real key) and attaches them to the draft. When you **publish** the release, the
+**Update feed** workflow checks the signature with minisign against `updater.pub` and writes `latest-beta.json` (and
+`latest.json` for a version without `-`) to the `updater-feed` release. Publishing is the approval; to take a version
+back, edit or delete those two files in the `updater-feed` release. Tests: `bash scripts/make-update-feed.test.sh`.
 
 ## Two tracks
 

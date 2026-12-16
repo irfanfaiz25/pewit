@@ -31,7 +31,8 @@
       "todos": "Todos",
       "notes": "Notes",
       "docs": "Docs",
-      "label": "Sections"
+      "label": "Sections",
+      "checkin": "Check-in"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -116,7 +117,27 @@
       "openTip": "Edit"
     },
     "moved": "Moved {{title}} to {{position}} of {{total}}",
-    "addPlaceholderShort": "Add a todo"
+    "addPlaceholderShort": "Add a todo",
+    "remindOn": "Reminder at {{when}}",
+    "remindToggleOn": "Reminder on. Press to add the todo without a reminder.",
+    "remindToggleOff": "Reminder off. Press to remind me at the time.",
+    "postpone": {
+      "tomorrow": "Move “{{title}}” to tomorrow",
+      "tip": "Move to tomorrow (Alt+→). Next Monday: Alt+Shift+→"
+    },
+    "overdue": {
+      "offer_one": "{{count}} todo is overdue",
+      "offer_other": "{{count}} todos are overdue",
+      "action": "Move to today",
+      "done_one": "Moved {{count}} todo to today",
+      "done_other": "Moved {{count}} todos to today"
+    },
+    "flag": {
+      "upNextOn": "Mark “{{title}}” as up next",
+      "upNextOff": "Remove “{{title}}” from up next",
+      "blockedOn": "Mark “{{title}}” as blocked",
+      "blockedOff": "Mark “{{title}}” as not blocked"
+    }
   },
   "spaces": {
     "title": "Spaces",
@@ -154,7 +175,8 @@
       "todo": "That todo no longer exists.",
       "note": "That note no longer exists.",
       "doc": "That doc no longer exists.",
-      "reminder": "That reminder no longer exists."
+      "reminder": "That reminder no longer exists.",
+      "checkin": "That check-in no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -344,7 +366,8 @@
       "shortcuts": "Shortcuts",
       "docs": "Docs",
       "data": "Data",
-      "about": "About"
+      "about": "About",
+      "checkin": "Check-in"
     },
     "language": {
       "label": "Language",
@@ -398,7 +421,7 @@
       "dataDir": "Data folder",
       "docsDir": "Docs folder",
       "failed": "Pewit could not read its details.",
-      "privacy": "Pewit works on this Mac only: no account, no tracking, and no network calls.",
+      "privacy": "Pewit works on this Mac and has no account or tracking. Its only network request is the update check, and only when you ask for it or switch the daily check on.",
       "logs": "Crash reports",
       "reports_zero": "None. Pewit writes one here if it ever crashes; it never sends it anywhere.",
       "reports_one": "{{count}} report. It stays on this Mac; send it only if you choose to.",
@@ -443,6 +466,52 @@
       },
       "settings": {
         "tabs": "Switch between the tabs"
+      }
+    },
+    "todoReminder": {
+      "label": "Remind me at a todo's time",
+      "hint": "A todo with a time, like “call vendor tomorrow 9am”, also notifies you then. You can turn it off for one todo before adding it."
+    },
+    "checkin": {
+      "hint": "A check-in is a summary Pewit drafts for you on the days and time you choose, from the todos you completed and what is due. You edit it, then copy it. Nothing is sent anywhere.",
+      "none": "No check-in yet.",
+      "presetName": "Daily standup",
+      "addStandup": "Add a daily standup (Mon to Thu, 09:00)",
+      "name": "Name",
+      "enabled": "Turn {{name}} on or off",
+      "days": "Days",
+      "time": "Time",
+      "sections": "Sections",
+      "format": "Format when copying",
+      "delete": "Delete {{name}}"
+    },
+    "updates": {
+      "label": "Updates",
+      "hint": "Pewit asks GitHub for a small version file only when you check, or once a day if you turn that on. Nothing is installed until you say so.",
+      "notConfigured": "This build cannot update itself. Install a release from GitHub or Homebrew.",
+      "check": "Check for updates",
+      "checking": "Checking…",
+      "upToDate": "Pewit is up to date.",
+      "lastChecked": "Last checked {{when}}.",
+      "available": "Pewit {{version}} is available",
+      "install": "Install and restart",
+      "installing": "Installing…",
+      "auto": {
+        "label": "Check once a day",
+        "hint": "Tells you with a notification when a new version exists. It never installs by itself."
+      },
+      "channel": {
+        "label": "Channel",
+        "stable": "Stable",
+        "beta": "Beta"
+      },
+      "errors": {
+        "not_configured": "This build cannot update itself.",
+        "network": "Pewit could not reach the update server. Try again later.",
+        "signature": "The download did not match Pewit's key, so it was not installed.",
+        "nothing_to_install": "Check for updates first.",
+        "failed": "The update did not work. Your current version is untouched.",
+        "storage": "Pewit could not save this setting."
       }
     }
   },
@@ -569,7 +638,7 @@
       "suggested": "Suggested",
       "about": {
         "auto": "The notch on a Mac with a notch, a small sticky note on any other Mac.",
-        "notch": "Always in the notch: hover to peek, click to open.",
+        "notch": "Always at the top of the screen like a notch (drawn as one on a Mac without a notch): hover to peek, click to open.",
         "sticky": "A sticky note that floats on your desk, which you can move and resize.",
         "both": "The notch and the sticky note at the same time."
       }
@@ -593,5 +662,35 @@
       "later": "Later",
       "start": "Start using Pewit"
     }
+  },
+  "checkin": {
+    "title": "Check-in",
+    "late": "made late",
+    "section": {
+      "done": "Done",
+      "plan": "Plan",
+      "blockers": "Blockers",
+      "notes": "Notes"
+    },
+    "linesHint": "One item per line",
+    "notesHint": "Anything else to say",
+    "format": {
+      "label": "Copy as",
+      "text": "Text",
+      "markdown": "Markdown",
+      "slack": "Slack"
+    },
+    "copy": "Copy",
+    "save": "Save",
+    "discard": "Discard",
+    "copied": "Copied",
+    "copyFailed": "Could not copy. Select the text and copy it by hand.",
+    "history": "History",
+    "now": "Check in now: {{name}}",
+    "empty": "No check-in yet. Make one in Settings, for example a daily standup built from what you completed and what is due.",
+    "openSettings": "Open Settings",
+    "ready": "{{name}} is ready",
+    "readyMany": "{{count}} check-ins are ready",
+    "open": "Open"
   }
 }

@@ -120,7 +120,7 @@ fn quick_add_lands_in_today_and_upcoming_in_both_languages() {
         .unwrap()
         .id;
 
-    let add = |text: &str| services.todos_quick_add(&space, text).unwrap();
+    let add = |text: &str| services.todos_quick_add(&space, text, None).unwrap();
     let today_en = add("pay rent today 5pm");
     let tomorrow_en = add("call vendor tomorrow 9am");
     let tomorrow_id = add("telepon vendor besok jam 9");
@@ -344,7 +344,7 @@ fn export_wipe_import_gives_the_same_data_and_search_still_works() {
         .unwrap()
         .id;
     source
-        .todos_quick_add(&space, "call vendor tomorrow 9am")
+        .todos_quick_add(&space, "call vendor tomorrow 9am", None)
         .unwrap();
     source
         .notes_create(NewNote {

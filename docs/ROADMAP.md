@@ -21,15 +21,15 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 
 ## Now: the beta (`1.0.0-beta.3` to `beta.5`)
 
-| ID    | Problem                                                         | Proposal                                                               | Size | I×C÷E | Status  | Links      |
-| ----- | --------------------------------------------------------------- | ---------------------------------------------------------------------- | ---- | ----- | ------- | ---------- |
-| R-001 | Clicking a reminder notification does not open the item         | A notification delegate that opens the panel on the item               | M    | 3×2÷2 | Planned | KI-039, 9A |
-| R-002 | A todo with a time ("tomorrow 9am") does not remind you         | The time makes a reminder (bell in the preview, a setting to turn off) | M    | 3×3÷2 | Planned | 9A         |
-| R-003 | Overdue todos pile up; no quick "move to tomorrow"              | Row action and shortcut, and a morning "move N overdue to today"       | S    | 3×3÷1 | Planned | 9A         |
-| R-004 | The peek strip covers menu bar items beside the notch           | Slimmer peek, or peek only by shortcut (setting)                       | M    | 2×2÷2 | Planned | KI-002, 9A |
-| R-005 | The sticky panel shows at every start, even when you hid it     | Remember its visibility; in "Both" the shortcut follows the last panel | S    | 2×3÷1 | Planned | KI-034, 9A |
-| R-006 | A daily standup (yesterday, today, blockers) is written by hand | **Check-in**: scheduled, built from your todos, editable, Copy         | L    | 3×3÷3 | Planned | 9B         |
-| R-007 | Updating means the terminal or a new download                   | In-app updater with its own key, opt-in, stable and beta channels      | M    | 3×3÷2 | Planned | 9C, D-056  |
+| ID    | Problem                                                         | Proposal                                                               | Size | I×C÷E | Status               | Links      |
+| ----- | --------------------------------------------------------------- | ---------------------------------------------------------------------- | ---- | ----- | -------------------- | ---------- |
+| R-001 | Clicking a reminder notification does not open the item         | A notification delegate that opens the panel on the item               | M    | 3×2÷2 | Planned              | KI-039, 9A |
+| R-002 | A todo with a time ("tomorrow 9am") does not remind you         | The time makes a reminder (bell in the preview, a setting to turn off) | M    | 3×3÷2 | Done (9A)            | 9A         |
+| R-003 | Overdue todos pile up; no quick "move to tomorrow"              | Row action and shortcut, and a morning "move N overdue to today"       | S    | 3×3÷1 | Done (9A)            | 9A         |
+| R-004 | The peek strip covers menu bar items beside the notch           | Slimmer peek, or peek only by shortcut (setting)                       | M    | 2×2÷2 | Partly (9A)          | KI-002, 9A |
+| R-005 | The sticky panel shows at every start, even when you hid it     | Remember its visibility; in "Both" the shortcut follows the last panel | S    | 2×3÷1 | Done (9A)            | KI-034, 9A |
+| R-006 | A daily standup (yesterday, today, blockers) is written by hand | **Check-in**: scheduled, built from your todos, editable, Copy         | L    | 3×3÷3 | Planned              | 9B         |
+| R-007 | Updating means the terminal or a new download                   | In-app updater with its own key, opt-in, stable and beta channels      | M    | 3×3÷2 | Built, needs the key | 9C, D-061  |
 
 ## Next: up to 1.0
 

@@ -389,3 +389,25 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [x] Create a Space (Enter), rename it, change its color, move it up and down, archive it, restore it.
 - [x] The last Space cannot be archived (a message explains).
 - [x] Search icon: type a word from a todo and a note; each result opens the right Space and tab; Esc closes.
+
+## Phase 9A checklist (beta.3)
+
+- [ ] Quick add `call vendor tomorrow 9am`: a bell shows in the line; press it to turn it off, Enter adds the todo with no reminder; with it on, a reminder appears on the row and the notification rings at 9:00.
+- [ ] Settings, General: turn off "Remind me at a todo's time"; a new timed todo has the bell off in the preview, and pressing the bell turns it on for that todo.
+- [ ] Edit a todo's time: its reminder moves; clear the due date: the reminder goes; complete the todo: no notification.
+- [ ] Hover a todo and press the arrow: it moves to tomorrow (its time stays). On the title, Alt+Right does the same and Alt+Shift+Right moves it to next Monday.
+- [ ] With overdue todos, the Open and Today views offer "Move to today"; after pressing it the count is announced and the todos are due today.
+- [ ] On a Mac with a notch, hover the notch: the peek is narrower and the menu bar items beside it stay reachable (measure the covered width).
+- [ ] Hide the sticky panel, quit and start Pewit: it stays hidden; the shortcut shows it. In Both mode, use the sticky panel, then press the shortcut: it toggles the sticky panel.
+- [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
+- [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
+
+## Phase 9B checklist (beta.4)
+
+- [ ] Settings, Check-in: add the daily standup; set it to a minute from now (turn on all days); the notification "Check-in ready" appears and the panel shows the banner and the Check-in tab with a draft.
+- [ ] Complete a todo, mark another "up next" (star) and another "blocked": the draft shows them under Done, Plan and Blockers.
+- [ ] Edit lines, press Copy in each format and paste into a chat: the text matches; Save moves it to History; a new check-in starts after the saved one.
+- [ ] On a Monday the Done list covers Thursday to now (or Friday to now for Tuesday to Friday templates); after sleeping through the time the draft is made once and says it was late.
+- [ ] Indonesian: headings are Selesai, Rencana, Hambatan, Catatan.
+- [ ] VoiceOver reads the sections, the format buttons and the star and block buttons by name; keyboard only works end to end.
+- [ ] Updater (D-061): `bash scripts/make-update-feed.test.sh` passes. A development build says it cannot update itself and makes no request (Little Snitch quiet). After the key is set: install beta.N by hand, publish beta.N+1; Settings, About, "Check for updates" shows it with the notes; "Install and restart" relaunches on the new version. Daily check off by default; turning it on and waiting a day (or clearing `last_checked_at`) gives one notification. A feed with a wrong signature shows "did not match Pewit's key" and keeps the old version. Offline shows a calm network message.

@@ -21,6 +21,8 @@ const todo = (id: string, spaceId: string): Todo => ({
   doneAt: null,
   dueDate: null,
   dueTime: null,
+  upNext: false,
+  blocked: false,
   position: 1,
   createdAt: 0,
   updatedAt: 0,
@@ -89,7 +91,7 @@ describe('useWorkspace', () => {
       ok = await result.current.quickAdd('call vendor tomorrow');
     });
     expect(ok).toBe(true);
-    expect(api.todosQuickAdd).toHaveBeenCalledWith('a', 'call vendor tomorrow');
+    expect(api.todosQuickAdd).toHaveBeenCalledWith('a', 'call vendor tomorrow', undefined);
   });
 
   it('keeps the error and returns false when quick add fails', async () => {

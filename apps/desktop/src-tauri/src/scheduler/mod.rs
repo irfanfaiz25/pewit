@@ -15,6 +15,7 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::Duration;
 
+use crate::domain::checkin::Checkin;
 use crate::domain::clock::Clock;
 use crate::domain::model::FiredReminder;
 use crate::services::Services;
@@ -30,6 +31,9 @@ const MIN_WAIT: Duration = Duration::from_millis(250);
 /// Tells the user that reminders fired.
 pub trait Notifier: Send + Sync {
     fn deliver(&self, fired: &[FiredReminder]);
+
+    /// Check-in drafts that just became due. Nothing to do by default.
+    fn checkins_ready(&self, _made: &[Checkin]) {}
 }
 
 /// How long to sleep before looking again.
@@ -54,10 +58,23 @@ pub fn run_once(services: &Services, clock: &dyn Clock, notifier: &dyn Notifier)
             return ACTIVE_TICK;
         }
     }
-    match services.reminders_next_due() {
-        Ok(next_due) => wait_for(next_due, clock.now_ms()),
+    match services.checkins_fire_due() {
+        Ok(made) if !made.is_empty() => notifier.checkins_ready(&made),
+        Ok(_) => {}
         Err(error) => {
-            eprintln!("could not read the next reminder: {error}");
+            eprintln!("could not make the check-ins: {error}");
+            return ACTIVE_TICK;
+        }
+    }
+    let reminder = services.reminders_next_due();
+    let checkin = services.checkins_next_due();
+    match (reminder, checkin) {
+        (Ok(reminder), Ok(checkin)) => {
+            let next = [reminder, checkin].into_iter().flatten().min();
+            wait_for(next, clock.now_ms())
+        }
+        (Err(error), _) | (_, Err(error)) => {
+            eprintln!("could not read what is due next: {error}");
             ACTIVE_TICK
         }
     }
@@ -119,6 +136,11 @@ mod tests {
             let mut seen = self.0.lock().unwrap();
             seen.extend(fired.iter().map(|f| f.reminder.title.clone()));
         }
+
+        fn checkins_ready(&self, made: &[Checkin]) {
+            let mut seen = self.0.lock().unwrap();
+            seen.extend(made.iter().map(|c| format!("checkin:{}", c.template_name)));
+        }
     }
 
     impl Recorder {
@@ -155,6 +177,29 @@ mod tests {
             "overdue: do not spin"
         );
         assert_eq!(wait_for(Some(i64::MIN), i64::MAX), MIN_WAIT, "no overflow");
+    }
+
+    #[test]
+    fn a_due_checkin_is_announced_once_and_wakes_the_scheduler_in_time() {
+        use crate::domain::checkin::{Format, NewTemplate, Section};
+        let (services, clock) = fixture();
+        let recorder = Recorder::default();
+        services
+            .checkin_templates_create(NewTemplate {
+                name: "Standup".into(),
+                days: 0b0001111,
+                time: "09:00".into(),
+                space_ids: vec![],
+                sections: vec![Section::Done],
+                format: Format::Text,
+            })
+            .unwrap();
+        // Wednesday 10:00: nothing yet, and the wait is bounded by the tick, not the idle one.
+        assert_eq!(run_once(&services, clock.as_ref(), &recorder), ACTIVE_TICK);
+        clock.advance(crate::domain::civil::hours(23));
+        run_once(&services, clock.as_ref(), &recorder);
+        run_once(&services, clock.as_ref(), &recorder);
+        assert_eq!(recorder.titles(), ["checkin:Standup"], "announced once");
     }
 
     #[test]

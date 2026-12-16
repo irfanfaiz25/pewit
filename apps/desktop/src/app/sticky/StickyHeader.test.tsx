@@ -47,7 +47,7 @@ describe('StickyHeader', () => {
     it('shows the tabs side by side and every action', () => {
       setup('wide');
       expect(screen.getByRole('tablist', { name: 'Sections' })).toBeInTheDocument();
-      expect(screen.getAllByRole('tab')).toHaveLength(3);
+      expect(screen.getAllByRole('tab')).toHaveLength(4);
       for (const name of [
         'Search',
         'Read text or QR from the screen',
@@ -72,7 +72,12 @@ describe('StickyHeader', () => {
 
       await userEvent.click(tabs);
       const items = screen.getAllByRole('menuitemradio');
-      expect(items.map((item) => item.textContent)).toEqual(['Todos✓', 'Notes', 'Docs']);
+      expect(items.map((item) => item.textContent)).toEqual([
+        'Todos✓',
+        'Notes',
+        'Docs',
+        'Check-in',
+      ]);
       await userEvent.click(screen.getByRole('menuitemradio', { name: 'Notes' }));
       expect(onTab).toHaveBeenCalledWith('notes');
     });

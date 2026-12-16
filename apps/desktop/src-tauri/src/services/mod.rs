@@ -6,6 +6,7 @@
 
 mod archive;
 mod backup;
+mod checkins;
 mod docs;
 mod docs_sync;
 #[cfg(test)]
@@ -18,6 +19,7 @@ mod reminders;
 mod search;
 mod settings;
 mod spaces;
+mod todo_reminders;
 mod todos;
 
 use std::sync::{Arc, Mutex, PoisonError};

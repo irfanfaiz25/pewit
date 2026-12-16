@@ -17,6 +17,15 @@ import type { Space } from './generated/Space';
 import type { SpacePatch } from './generated/SpacePatch';
 import type { NewReminder } from './generated/NewReminder';
 import type { Reminder } from './generated/Reminder';
+import type { Checkin } from './generated/Checkin';
+import type { CheckinOverview } from './generated/CheckinOverview';
+import type { Draft } from './generated/Draft';
+import type { Format } from './generated/Format';
+import type { NewTemplate } from './generated/NewTemplate';
+import type { Postpone } from './generated/Postpone';
+import type { Section } from './generated/Section';
+import type { Template } from './generated/Template';
+import type { TemplatePatch } from './generated/TemplatePatch';
 import type { ReminderLine } from './generated/ReminderLine';
 import type { ReminderPatch } from './generated/ReminderPatch';
 import type { ReminderState } from './generated/ReminderState';
@@ -32,6 +41,14 @@ import type { TodoView } from './generated/TodoView';
 
 export type {
   AppError,
+  Checkin,
+  CheckinOverview,
+  Draft,
+  Format,
+  NewTemplate,
+  Section,
+  Template,
+  TemplatePatch,
   ItemsChanged,
   Doc,
   DocContent,
@@ -44,6 +61,7 @@ export type {
   Note,
   NotePatch,
   ParsedTodo,
+  Postpone,
   Reminder,
   ReminderLine,
   ReminderPatch,
@@ -84,8 +102,15 @@ export interface DataApi {
   todosCounts(spaceId?: string): Promise<TodoCounts>;
   todosParse(text: string): Promise<ParsedTodo>;
   todosCreate(todo: NewTodo): Promise<Todo>;
-  todosQuickAdd(spaceId: string, text: string): Promise<Todo>;
+  /** `remind` is the bell on the preview; leave it out to follow the setting. */
+  todosQuickAdd(spaceId: string, text: string, remind?: boolean): Promise<Todo>;
   todosUpdate(id: string, patch: Partial<TodoPatch>): Promise<Todo>;
+  /** Pushes a todo to tomorrow or next Monday, counted from today; its time is kept. */
+  todosPostpone(id: string, preset: Postpone): Promise<Todo>;
+  /** Moves every overdue open todo (of one Space) to today; resolves to the ones that moved. */
+  todosCarryOver(spaceId?: string): Promise<Todo[]>;
+  /** Marks a todo up next or blocked (for the check-in); a flag left out stays as it is. */
+  todosSetFlags(id: string, flags: { upNext?: boolean; blocked?: boolean }): Promise<Todo>;
   todosSetDone(id: string, done: boolean): Promise<Todo>;
   todosDelete(id: string): Promise<Todo>;
   todosRestore(id: string): Promise<Todo>;
@@ -114,6 +139,20 @@ export interface DataApi {
   docsRestore(id: string): Promise<Doc>;
 
   /** Open reminders, soonest first; only those about one todo, note or doc when `target` is given. */
+  checkinTemplatesList(): Promise<Template[]>;
+  checkinTemplatesCreate(template: NewTemplate): Promise<Template>;
+  checkinTemplatesUpdate(id: string, patch: TemplatePatch): Promise<Template>;
+  checkinTemplatesDelete(id: string): Promise<void>;
+  /** The drafts waiting for the user and the saved check-ins. */
+  checkinsOverview(): Promise<CheckinOverview>;
+  /** "Check in now": a draft of one template at this moment. */
+  checkinsStart(templateId: string): Promise<Checkin>;
+  checkinsUpdateDraft(id: string, draft: Draft): Promise<Checkin>;
+  /** The check-in as text, in the template's format unless one is given. */
+  checkinsRender(id: string, language: string, format?: Format): Promise<string>;
+  checkinsSave(id: string, language: string): Promise<Checkin>;
+  checkinsDiscard(id: string): Promise<void>;
+
   remindersList(target?: ReminderTarget): Promise<Reminder[]>;
   /** Reads a quick-add line as "remind me ..."; saves nothing. */
   remindersParse(text: string): Promise<ReminderLine>;
@@ -144,8 +183,13 @@ export const tauriDataApi: DataApi = {
   todosCounts: (spaceId) => invoke('todos_counts', { spaceId: spaceId ?? null }),
   todosParse: (text) => invoke('todos_parse', { text }),
   todosCreate: (todo) => invoke('todos_create', { new: todo }),
-  todosQuickAdd: (spaceId, text) => invoke('todos_quick_add', { spaceId, text }),
+  todosQuickAdd: (spaceId, text, remind) =>
+    invoke('todos_quick_add', { spaceId, text, remind: remind ?? null }),
   todosUpdate: (id, patch) => invoke('todos_update', { id, patch: { clearDue: false, ...patch } }),
+  todosPostpone: (id, preset) => invoke('todos_postpone', { id, preset }),
+  todosCarryOver: (spaceId) => invoke('todos_carry_over', { spaceId: spaceId ?? null }),
+  todosSetFlags: (id, flags) =>
+    invoke('todos_set_flags', { id, upNext: flags.upNext ?? null, blocked: flags.blocked ?? null }),
   todosSetDone: (id, done) => invoke('todos_set_done', { id, done }),
   todosDelete: (id) => invoke('todos_delete', { id }),
   todosRestore: (id) => invoke('todos_restore', { id }),
@@ -169,6 +213,17 @@ export const tauriDataApi: DataApi = {
   docsDelete: (id) => invoke('docs_delete', { id }),
   docsRestore: (id) => invoke('docs_restore', { id }),
 
+  checkinTemplatesList: () => invoke('checkin_templates_list'),
+  checkinTemplatesCreate: (template) => invoke('checkin_templates_create', { new: template }),
+  checkinTemplatesUpdate: (id, patch) => invoke('checkin_templates_update', { id, patch }),
+  checkinTemplatesDelete: (id) => invoke('checkin_templates_delete', { id }),
+  checkinsOverview: () => invoke('checkins_overview'),
+  checkinsStart: (templateId) => invoke('checkins_start', { templateId }),
+  checkinsUpdateDraft: (id, draft) => invoke('checkins_update_draft', { id, draft }),
+  checkinsRender: (id, language, format) =>
+    invoke('checkins_render', { id, language, format: format ?? null }),
+  checkinsSave: (id, language) => invoke('checkins_save', { id, language }),
+  checkinsDiscard: (id) => invoke('checkins_discard', { id }),
   remindersList: (target) => invoke('reminders_list', { target: target ?? null }),
   remindersParse: (text) => invoke('reminders_parse', { text }),
   remindersQuickAdd: (text) => invoke('reminders_quick_add', { text }),

@@ -224,7 +224,7 @@ export function NotchPanel() {
         {/* Peek strip */}
         <div
           aria-hidden={!peek}
-          className="pointer-events-none absolute top-0 left-1/2 grid items-center px-5 text-[12px]"
+          className="pointer-events-none absolute top-0 left-1/2 grid items-center px-3 text-[12px]"
           style={{
             width: bodyWidth(layout, 'peek'),
             height: layout.peek.height,

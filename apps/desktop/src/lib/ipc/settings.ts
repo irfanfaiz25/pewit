@@ -54,6 +54,9 @@ export interface SettingsApi {
   /** Whether a capture copies what it read to the clipboard by itself. */
   autoCopyGet(): Promise<boolean>;
   autoCopySet(enabled: boolean): Promise<boolean>;
+  /** Whether a todo's time also makes a reminder by default. */
+  todoReminderGet(): Promise<boolean>;
+  todoReminderSet(enabled: boolean): Promise<void>;
   loginState(): Promise<LoginState>;
   loginSet(enabled: boolean): Promise<LoginState>;
   panelModeGet(): Promise<PanelModeState>;
@@ -67,6 +70,9 @@ export const tauriSettingsApi: SettingsApi = {
   captureShortcutSet: (shortcut) => invoke<string>('capture_shortcut_set', { shortcut }),
   autoCopyGet: () => invoke<boolean>('capture_auto_copy_get'),
   autoCopySet: (enabled) => invoke<boolean>('capture_auto_copy_set', { enabled }),
+  todoReminderGet: () => invoke<boolean>('todo_time_reminder_get'),
+  todoReminderSet: (enabled) =>
+    invoke<null>('todo_time_reminder_set', { enabled }).then(() => undefined),
   loginState: () => invoke<LoginState>('login_state'),
   loginSet: (enabled) => invoke<LoginState>('login_set', { enabled }),
   panelModeGet: () => invoke<PanelModeState>('panel_mode_get'),

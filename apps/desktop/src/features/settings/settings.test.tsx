@@ -51,6 +51,8 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     captureShortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+C', active: true })),
     captureShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     autoCopyGet: vi.fn(() => Promise.resolve(true)),
+    todoReminderGet: vi.fn(() => Promise.resolve(true)),
+    todoReminderSet: vi.fn(() => Promise.resolve()),
     autoCopySet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),
@@ -183,7 +185,7 @@ describe('panel mode setting', () => {
     expect(screen.getByRole('button', { name: 'Both' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('offers only Automatic and Sticky on a Mac without a notch', async () => {
+  it('offers every panel, including the notch one, on a Mac without a notch', async () => {
     const api = makeApi({
       panelModeGet: vi.fn(() =>
         Promise.resolve({ mode: 'auto' as const, restartNeeded: false, hasNotch: false }),
@@ -192,8 +194,8 @@ describe('panel mode setting', () => {
     render(<Harness api={api} />);
     await screen.findByRole('button', { name: 'Automatic' });
     expect(screen.getByRole('button', { name: 'Sticky' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Notch' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Both' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Notch' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Both' })).toBeInTheDocument();
   });
 
   it('keeps the old mode and shows an error when saving fails', async () => {
@@ -258,10 +260,12 @@ describe('capture settings', () => {
   it('shows the capture shortcut and the auto-copy switch as they are saved', async () => {
     const api = makeApi({ autoCopyGet: vi.fn(() => Promise.resolve(false)) });
     render(<Harness api={api} />);
-    expect(
-      await screen.findByRole('button', { name: 'Read the screen shortcut' }),
-    ).toHaveTextContent('⌃⌥C');
-    expect(await screen.findByRole('switch', { name: 'Copy what is read' })).not.toBeChecked();
+    const shortcut = await screen.findByRole('button', { name: 'Read the screen shortcut' });
+    // The button is there before the saved shortcut has loaded.
+    await waitFor(() => expect(shortcut).toHaveTextContent('⌃⌥C'));
+    await waitFor(() =>
+      expect(screen.getByRole('switch', { name: 'Copy what is read' })).not.toBeChecked(),
+    );
   });
 
   it('turns auto-copy on and off through the native side', async () => {

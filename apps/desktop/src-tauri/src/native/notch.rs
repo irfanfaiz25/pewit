@@ -22,8 +22,10 @@ use tauri_nspanel::{
 const PANEL_LABEL: &str = "notch";
 /// Event the UI listens to; payload is `true` when the pointer enters the panel, `false` on exit.
 const POINTER_EVENT: &str = "notch://pointer";
-/// Width of the peek strip. Wider than the hardware notch so text fits on both sides of it.
-const PEEK_WIDTH: f64 = 420.0;
+/// Room for text on each side of the notch in the peek strip ("12 today" and a time fit). The
+/// strip used to be a fixed 420 pt wide, which covered about 113 pt of menu bar items on each
+/// side of a 221 pt notch (KI-002); this covers `PEEK_SIDE + EAR`, about 94 pt.
+const PEEK_SIDE: f64 = 80.0;
 const PEEK_EXTRA_HEIGHT: f64 = 2.0;
 /// Radius of the concave top corners ("ears") that blend the panel into the menu bar. The window
 /// of the peek and expanded states is this much wider than the visible body on each side.
@@ -109,7 +111,10 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
         ear: EAR,
         // The collapsed window must not exceed the notch, or it would block menu bar items.
         collapsed: centered(notch.width, notch.height),
-        peek: centered(PEEK_WIDTH + 2.0 * EAR, notch.height + PEEK_EXTRA_HEIGHT),
+        peek: centered(
+            notch.width + 2.0 * PEEK_SIDE + 2.0 * EAR,
+            notch.height + PEEK_EXTRA_HEIGHT,
+        ),
         expanded: centered(EXPANDED_WIDTH + 2.0 * EAR, EXPANDED_HEIGHT),
     }
 }
@@ -397,10 +402,22 @@ mod tests {
     #[test]
     fn peek_and_expanded_leave_room_for_the_ears_but_collapsed_does_not() {
         let layout = layout_from(true, notch());
-        assert!((layout.peek.width - (PEEK_WIDTH + 2.0 * EAR)).abs() < f64::EPSILON);
+        assert!(
+            (layout.peek.width - (notch().width + 2.0 * PEEK_SIDE + 2.0 * EAR)).abs()
+                < f64::EPSILON
+        );
         assert!((layout.expanded.width - (EXPANDED_WIDTH + 2.0 * EAR)).abs() < f64::EPSILON);
         assert_eq!(layout.collapsed.width, notch().width);
         assert!(layout.ear > 0.0);
+    }
+
+    #[test]
+    fn the_peek_covers_less_menu_bar_than_before() {
+        // KI-002: it covered (420 - notch) / 2 + ear on each side; now PEEK_SIDE + ear.
+        let layout = layout_from(true, notch());
+        let covered = (layout.peek.width - layout.collapsed.width) / 2.0;
+        assert!(covered <= 95.0, "{covered} pt each side");
+        assert!(covered < (420.0 - notch().width) / 2.0 + EAR);
     }
 
     #[test]

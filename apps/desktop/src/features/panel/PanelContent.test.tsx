@@ -20,7 +20,7 @@ function session(overrides: Partial<PanelSession> = {}): PanelSession {
   return {
     workspace: {
       todos: [],
-      counts: { today: 0, upcoming: 0, open: 0, done: 0 },
+      counts: { today: 0, overdue: 0, upcoming: 0, open: 0, done: 0 },
       view: 'open',
       spaces: [],
       loading: false,
@@ -29,6 +29,7 @@ function session(overrides: Partial<PanelSession> = {}): PanelSession {
     },
     notes: { notes: [], loading: false, error: null, lastDeleted: null },
     docs: { docs: [], loading: false, error: null, lastDeleted: null },
+    checkins: { pending: [], history: [], templates: [], error: null },
     reminders: fakeReminders(),
     now: { date: '2026-12-16', time: '08:00' },
     tab: 'todos',

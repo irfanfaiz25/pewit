@@ -15,6 +15,8 @@ const todo: Todo = {
   doneAt: null,
   dueDate: '2026-12-20',
   dueTime: '09:00',
+  upNext: false,
+  blocked: false,
   position: 1,
   createdAt: 0,
   updatedAt: 0,

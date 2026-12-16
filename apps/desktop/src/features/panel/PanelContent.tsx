@@ -1,4 +1,6 @@
 import { useCallback, type ReactNode } from 'react';
+import { CheckinBanner } from '@/features/checkin/CheckinBanner';
+import { CheckinSection } from '@/features/checkin/CheckinSection';
 import { CaptureCard } from '@/features/capture/CaptureCard';
 import type { CaptureController } from '@/features/capture/useCapture';
 import { DocsSection } from '@/features/docs/DocsSection';
@@ -8,6 +10,7 @@ import { SearchView } from '@/features/search/SearchView';
 import { tabId, tabPanelId } from '@/features/spaces/PanelTabs';
 import { TodoSection } from '@/features/todos/TodoSection';
 import { tauriDataApi, type DataApi } from '@/lib/ipc/data';
+import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import type { PanelSession } from './usePanelSession';
 
 interface PanelContentProps {
@@ -34,7 +37,19 @@ export function PanelContent({
   reveal,
   footer,
 }: PanelContentProps) {
-  const { workspace, notes, docs, reminders, now, tab, searching, setSearching, openHit } = session;
+  const {
+    workspace,
+    notes,
+    docs,
+    checkins,
+    reminders,
+    now,
+    tab,
+    setTab,
+    searching,
+    setSearching,
+    openHit,
+  } = session;
   const showCard = capture.state.status === 'done' || capture.state.status === 'error';
   const activeSpaceId = workspace.activeSpace?.id;
   const saveNote = useCallback(
@@ -64,6 +79,7 @@ export function PanelContent({
   return (
     <>
       <RemindersBar reminders={reminders} now={now} />
+      {tab !== 'checkin' && <CheckinBanner checkins={checkins} onOpen={() => setTab('checkin')} />}
       <div
         role="tabpanel"
         id={tabPanelId(tab)}
@@ -74,6 +90,11 @@ export function PanelContent({
           <NotesSection state={notes} reminders={reminders} now={now} reveal={reveal} />
         ) : tab === 'docs' ? (
           <DocsSection state={docs} reveal={reveal} />
+        ) : tab === 'checkin' ? (
+          <CheckinSection
+            checkins={checkins}
+            onOpenSettings={() => void tauriSettingsWindowApi.open()}
+          />
         ) : (
           <TodoSection
             workspace={workspace}

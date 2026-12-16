@@ -2,6 +2,7 @@
 
 pub mod archive;
 pub mod backup;
+pub mod checkins;
 pub mod db;
 pub mod docfiles;
 pub mod docmove;

@@ -2,7 +2,7 @@ import { useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 
-export const TABS = ['todos', 'notes', 'docs'] as const;
+export const TABS = ['todos', 'notes', 'docs', 'checkin'] as const;
 export type PanelTab = (typeof TABS)[number];
 
 export const tabId = (tab: PanelTab) => `panel-tab-${tab}`;

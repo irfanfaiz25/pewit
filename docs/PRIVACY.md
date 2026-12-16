@@ -8,7 +8,7 @@ it can reach, and how you can check it yourself. It is the long form of the prom
 
 - Everything stays on your Mac. The app has **no account, no analytics, no telemetry** and no
   crash upload.
-- The app **makes no network requests** today. It does not even contain an HTTP client.
+- The app makes **one kind of network request**: the update check described below, only when you ask for it or switch the daily check on. Nothing else, and nothing about you is sent.
 - It asks for **Screen Recording** only the first time you read text from the screen, and
   **Notifications** only for reminders.
 - Your docs are plain `.md` files in a folder you can open with any app.
@@ -55,10 +55,12 @@ The app itself does not update itself yet. The install command (`scripts/install
 download from GitHub Releases, and so GitHub sees that download like any other. Each download is
 checked against its SHA-256 before it is installed.
 
-When an update check is added to the app it will be the only network request Pewit makes: one
-request for a small file that names the latest version, with no data about you in it, and it will
-have a switch in Settings. This page will be updated in the same change, and the decision recorded in
-[DECISIONS.md](DECISIONS.md).
+**The update check is the only network request Pewit makes** (D-061). It is a plain GET of one small
+file from GitHub Releases that names the latest version, with no data about you or your Mac in it
+(GitHub sees your IP address and the app's user agent, like any download). It happens only when you
+press "Check for updates" in Settings, About, or after you switch on "Check once a day" (off by
+default). Nothing is installed without your click, and the download is checked against Pewit's own
+signing key before it is used. A build without that key makes no request at all.
 
 ## Check it yourself
 

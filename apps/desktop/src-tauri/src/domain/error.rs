@@ -17,6 +17,8 @@ pub enum Entity {
     Note,
     Doc,
     Reminder,
+    /// A check-in or one of its templates.
+    Checkin,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

@@ -2,6 +2,7 @@
 
 pub mod archive;
 pub mod backups;
+pub mod checkin;
 pub mod civil;
 pub mod clock;
 pub mod dates;
@@ -11,6 +12,7 @@ pub mod error;
 pub mod model;
 pub mod ordering;
 pub mod placement;
+pub mod postpone;
 pub mod promote;
 pub mod recurrence;
 pub mod reminders;

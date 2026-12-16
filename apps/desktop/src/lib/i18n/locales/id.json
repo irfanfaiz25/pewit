@@ -31,7 +31,8 @@
       "todos": "Todo",
       "notes": "Catatan",
       "docs": "Dokumen",
-      "label": "Bagian"
+      "label": "Bagian",
+      "checkin": "Check-in"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -116,7 +117,27 @@
       "openTip": "Ubah"
     },
     "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}",
-    "addPlaceholderShort": "Tambah todo"
+    "addPlaceholderShort": "Tambah todo",
+    "remindOn": "Pengingat pukul {{when}}",
+    "remindToggleOn": "Pengingat aktif. Tekan untuk menambah todo tanpa pengingat.",
+    "remindToggleOff": "Pengingat mati. Tekan untuk mengingatkan pada jamnya.",
+    "postpone": {
+      "tomorrow": "Pindahkan “{{title}}” ke besok",
+      "tip": "Pindah ke besok (Alt+→). Senin depan: Alt+Shift+→"
+    },
+    "overdue": {
+      "offer_one": "{{count}} todo terlambat",
+      "offer_other": "{{count}} todo terlambat",
+      "action": "Pindahkan ke hari ini",
+      "done_one": "{{count}} todo dipindah ke hari ini",
+      "done_other": "{{count}} todo dipindah ke hari ini"
+    },
+    "flag": {
+      "upNextOn": "Tandai “{{title}}” sebagai berikutnya",
+      "upNextOff": "Hapus “{{title}}” dari berikutnya",
+      "blockedOn": "Tandai “{{title}}” sebagai terhambat",
+      "blockedOff": "Tandai “{{title}}” tidak terhambat"
+    }
   },
   "spaces": {
     "title": "Space",
@@ -154,7 +175,8 @@
       "todo": "Todo itu sudah tidak ada.",
       "note": "Catatan itu sudah tidak ada.",
       "doc": "Dokumen itu sudah tidak ada.",
-      "reminder": "Pengingat itu sudah tidak ada."
+      "reminder": "Pengingat itu sudah tidak ada.",
+      "checkin": "Check-in itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -344,7 +366,8 @@
       "shortcuts": "Pintasan",
       "docs": "Docs",
       "data": "Data",
-      "about": "Tentang"
+      "about": "Tentang",
+      "checkin": "Check-in"
     },
     "language": {
       "label": "Bahasa",
@@ -398,7 +421,7 @@
       "dataDir": "Folder data",
       "docsDir": "Folder docs",
       "failed": "Pewit tidak bisa membaca detailnya.",
-      "privacy": "Pewit hanya bekerja di Mac ini: tanpa akun, tanpa pelacakan, dan tanpa panggilan jaringan.",
+      "privacy": "Pewit bekerja di Mac ini, tanpa akun dan tanpa pelacakan. Satu-satunya permintaan jaringannya adalah pemeriksaan pembaruan, dan hanya saat Anda memintanya atau mengaktifkan pemeriksaan harian.",
       "logs": "Laporan crash",
       "reports_zero": "Tidak ada. Pewit menulis satu di sini jika pernah crash; tidak pernah dikirim ke mana pun.",
       "reports_one": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau.",
@@ -443,6 +466,52 @@
       },
       "settings": {
         "tabs": "Pindah antar tab"
+      }
+    },
+    "todoReminder": {
+      "label": "Ingatkan pada jam todo",
+      "hint": "Todo yang punya jam, seperti “telepon vendor besok jam 9”, juga memberi notifikasi pada jam itu. Bisa dimatikan untuk satu todo sebelum ditambahkan."
+    },
+    "checkin": {
+      "hint": "Check-in adalah ringkasan yang disiapkan Pewit pada hari dan jam pilihan Anda, dari todo yang selesai dan yang jatuh tempo. Anda menyuntingnya lalu menyalinnya. Tidak ada yang dikirim ke mana pun.",
+      "none": "Belum ada check-in.",
+      "presetName": "Standup harian",
+      "addStandup": "Tambah standup harian (Sen sampai Kam, 09.00)",
+      "name": "Nama",
+      "enabled": "Nyalakan atau matikan {{name}}",
+      "days": "Hari",
+      "time": "Jam",
+      "sections": "Bagian",
+      "format": "Format saat menyalin",
+      "delete": "Hapus {{name}}"
+    },
+    "updates": {
+      "label": "Pembaruan",
+      "hint": "Pewit hanya meminta berkas versi kecil dari GitHub saat Anda memeriksa, atau sekali sehari jika Anda mengaktifkannya. Tidak ada yang dipasang sebelum Anda setuju.",
+      "notConfigured": "Build ini tidak bisa memperbarui dirinya. Pasang rilis dari GitHub atau Homebrew.",
+      "check": "Periksa pembaruan",
+      "checking": "Memeriksa…",
+      "upToDate": "Pewit sudah yang terbaru.",
+      "lastChecked": "Terakhir diperiksa {{when}}.",
+      "available": "Pewit {{version}} tersedia",
+      "install": "Pasang dan mulai ulang",
+      "installing": "Memasang…",
+      "auto": {
+        "label": "Periksa sekali sehari",
+        "hint": "Memberi tahu lewat notifikasi saat ada versi baru. Tidak pernah memasang sendiri."
+      },
+      "channel": {
+        "label": "Kanal",
+        "stable": "Stabil",
+        "beta": "Beta"
+      },
+      "errors": {
+        "not_configured": "Build ini tidak bisa memperbarui dirinya.",
+        "network": "Pewit tidak bisa menjangkau server pembaruan. Coba lagi nanti.",
+        "signature": "Unduhan tidak cocok dengan kunci Pewit, jadi tidak dipasang.",
+        "nothing_to_install": "Periksa pembaruan dulu.",
+        "failed": "Pembaruan gagal. Versi Anda saat ini tidak berubah.",
+        "storage": "Pewit tidak bisa menyimpan pengaturan ini."
       }
     }
   },
@@ -569,7 +638,7 @@
       "suggested": "Disarankan",
       "about": {
         "auto": "Notch di Mac yang punya notch, catatan tempel kecil di Mac lain.",
-        "notch": "Selalu di notch: arahkan untuk mengintip, klik untuk membuka.",
+        "notch": "Selalu di bagian atas layar seperti notch (digambar sendiri di Mac tanpa notch): arahkan untuk mengintip, klik untuk membuka.",
         "sticky": "Catatan tempel yang melayang di meja Anda, bisa dipindah dan diubah ukurannya.",
         "both": "Notch dan catatan tempel sekaligus."
       }
@@ -593,5 +662,35 @@
       "later": "Nanti",
       "start": "Mulai pakai Pewit"
     }
+  },
+  "checkin": {
+    "title": "Check-in",
+    "late": "dibuat terlambat",
+    "section": {
+      "done": "Selesai",
+      "plan": "Rencana",
+      "blockers": "Hambatan",
+      "notes": "Catatan"
+    },
+    "linesHint": "Satu butir per baris",
+    "notesHint": "Hal lain yang ingin disampaikan",
+    "format": {
+      "label": "Salin sebagai",
+      "text": "Teks",
+      "markdown": "Markdown",
+      "slack": "Slack"
+    },
+    "copy": "Salin",
+    "save": "Simpan",
+    "discard": "Buang",
+    "copied": "Tersalin",
+    "copyFailed": "Tidak bisa menyalin. Pilih teksnya dan salin sendiri.",
+    "history": "Riwayat",
+    "now": "Check-in sekarang: {{name}}",
+    "empty": "Belum ada check-in. Buat di Pengaturan, misalnya standup harian dari todo yang selesai dan yang jatuh tempo.",
+    "openSettings": "Buka Pengaturan",
+    "ready": "{{name}} siap",
+    "readyMany": "{{count}} check-in siap",
+    "open": "Buka"
   }
 }

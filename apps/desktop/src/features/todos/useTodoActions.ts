@@ -1,6 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { useUndoOffer } from '@/features/data/useUndoOffer';
-import { toUiError, type DataApi, type Todo, type UiError } from '@/lib/ipc/data';
+import { toUiError, type DataApi, type Postpone, type Todo, type UiError } from '@/lib/ipc/data';
 import { reordered } from './reorder';
 import type { TodoFields } from './TodoEditor';
 
@@ -17,8 +17,14 @@ interface TodoActionsDeps {
 export interface TodoActions {
   /** The todo that was just deleted and can still be brought back. */
   lastDeleted: Todo | null;
-  quickAdd: (text: string) => Promise<boolean>;
+  quickAdd: (text: string, remind?: boolean) => Promise<boolean>;
   setDone: (todo: Todo, done: boolean) => void;
+  /** Marks a todo as up next or blocked, or clears the mark. */
+  setFlag: (todo: Todo, flag: 'upNext' | 'blocked', on: boolean) => void;
+  /** Pushes a todo to tomorrow or next Monday. */
+  postpone: (todo: Todo, preset: Postpone) => void;
+  /** Moves the overdue todos of the active Space to today; resolves to how many moved. */
+  carryOver: () => Promise<number>;
   /** Saves the edited fields of a todo; resolves true when it was saved. */
   update: (todo: Todo, fields: TodoFields) => Promise<boolean>;
   /** Puts a todo right after another one (`null` = first); only the Open view can be reordered. */
@@ -49,11 +55,11 @@ export function useTodoActions({
   );
 
   const quickAdd = useCallback(
-    async (text: string) => {
+    async (text: string, remind?: boolean) => {
       const space = activeSpaceId();
       if (!space) return false;
       try {
-        await api.todosQuickAdd(space, text);
+        await api.todosQuickAdd(space, text, remind);
         setError(null);
         return true;
       } catch (failure) {
@@ -75,6 +81,35 @@ export function useTodoActions({
     },
     [api, setTodos, failed],
   );
+
+  const setFlag = useCallback(
+    (todo: Todo, flag: 'upNext' | 'blocked', on: boolean) => {
+      setTodos((current) =>
+        current.map((item) => (item.id === todo.id ? { ...item, [flag]: on } : item)),
+      );
+      api.todosSetFlags(todo.id, { [flag]: on }).catch(failed);
+    },
+    [api, setTodos, failed],
+  );
+
+  const postpone = useCallback(
+    (todo: Todo, preset: Postpone) => {
+      // The change event reloads the list; a refusal reloads it too, so nothing stays wrong.
+      api.todosPostpone(todo.id, preset).catch(failed);
+    },
+    [api, failed],
+  );
+
+  const carryOver = useCallback(async () => {
+    try {
+      const moved = await api.todosCarryOver(activeSpaceId() ?? undefined);
+      setError(null);
+      return moved.length;
+    } catch (failure) {
+      setError(toUiError(failure));
+      return 0;
+    }
+  }, [api, activeSpaceId, setError]);
 
   const update = useCallback(
     async (todo: Todo, fields: TodoFields) => {
@@ -123,5 +158,16 @@ export function useTodoActions({
     api.todosRestore(todo.id).catch((failure: unknown) => setError(toUiError(failure)));
   }, [api, undo, setError]);
 
-  return { lastDeleted: undo.offered, quickAdd, setDone, update, move, remove, undoDelete };
+  return {
+    lastDeleted: undo.offered,
+    quickAdd,
+    setDone,
+    setFlag,
+    postpone,
+    carryOver,
+    update,
+    move,
+    remove,
+    undoDelete,
+  };
 }

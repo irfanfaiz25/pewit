@@ -4,8 +4,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::domain::model::{Todo, TodoCounts, TodoView};
 
-const COLUMNS: &str =
-    "id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at";
+const COLUMNS: &str = "id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<Todo> {
     Ok(Todo {
@@ -19,16 +18,19 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<Todo> {
         position: row.get(7)?,
         created_at: row.get(8)?,
         updated_at: row.get(9)?,
+        up_next: row.get(10)?,
+        blocked: row.get(11)?,
     })
 }
 
 pub fn insert(conn: &Connection, todo: &Todo) -> rusqlite::Result<()> {
     conn.execute(
-        "INSERT INTO todos (id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        "INSERT INTO todos (id, space_id, title, notes, done_at, due_date, due_time, position, created_at, updated_at, up_next, blocked)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
         params![
             todo.id, todo.space_id, todo.title, todo.notes, todo.done_at, todo.due_date,
-            todo.due_time, todo.position, todo.created_at, todo.updated_at
+            todo.due_time, todo.position, todo.created_at, todo.updated_at, todo.up_next,
+            todo.blocked
         ],
     )?;
     Ok(())
@@ -87,6 +89,23 @@ pub fn list(
         .collect()
 }
 
+/// The ids of open todos due before `today`, oldest first.
+pub fn overdue_ids(
+    conn: &Connection,
+    space_id: Option<&str>,
+    today: &str,
+) -> rusqlite::Result<Vec<String>> {
+    let mut statement = conn.prepare(
+        "SELECT id FROM todos
+         WHERE deleted_at IS NULL AND done_at IS NULL AND due_date IS NOT NULL AND due_date < ?2
+           AND (?1 IS NULL OR space_id = ?1)
+         ORDER BY due_date, due_time IS NULL, due_time, position",
+    )?;
+    statement
+        .query_map(params![space_id, today], |row| row.get(0))?
+        .collect()
+}
+
 pub fn counts(
     conn: &Connection,
     space_id: Option<&str>,
@@ -96,6 +115,7 @@ pub fn counts(
         "SELECT
              COALESCE(SUM(done_at IS NULL AND due_date IS NOT NULL AND due_date <= ?2), 0),
              COALESCE(SUM(done_at IS NULL AND due_date IS NOT NULL AND due_date > ?2), 0),
+             COALESCE(SUM(done_at IS NULL AND due_date IS NOT NULL AND due_date < ?2), 0),
              COALESCE(SUM(done_at IS NULL), 0),
              COALESCE(SUM(done_at IS NOT NULL), 0)
          FROM todos WHERE deleted_at IS NULL AND (?1 IS NULL OR space_id = ?1)",
@@ -104,11 +124,21 @@ pub fn counts(
             Ok(TodoCounts {
                 today: row.get(0)?,
                 upcoming: row.get(1)?,
-                open: row.get(2)?,
-                done: row.get(3)?,
+                overdue: row.get(2)?,
+                open: row.get(3)?,
+                done: row.get(4)?,
             })
         },
     )
+}
+
+/// Saves the up next and blocked flags.
+pub fn set_flags(conn: &Connection, todo: &Todo) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todos SET up_next = ?2, blocked = ?3, updated_at = ?4 WHERE id = ?1",
+        params![todo.id, todo.up_next, todo.blocked, todo.updated_at],
+    )?;
+    Ok(())
 }
 
 pub fn update_fields(conn: &Connection, todo: &Todo) -> rusqlite::Result<()> {

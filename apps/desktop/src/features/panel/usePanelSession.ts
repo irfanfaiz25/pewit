@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useCheckins, type CheckinsState } from '@/features/checkin/useCheckins';
 import { useDocs, type DocsState } from '@/features/docs/useDocs';
 import { useNotes, type NotesState } from '@/features/notes/useNotes';
 import { useReminders, type RemindersState } from '@/features/reminders/useReminders';
@@ -21,6 +23,7 @@ export interface PanelSession {
   workspace: Workspace;
   notes: NotesState;
   docs: DocsState;
+  checkins: CheckinsState;
   reminders: RemindersState;
   now: LocalNow;
   tab: PanelTab;
@@ -38,6 +41,7 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
   const now = useLocalNow();
   const notes = useNotes(api, workspace.activeSpace?.id ?? null);
   const docs = useDocs(api, workspace.activeSpace?.id ?? null);
+  const checkins = useCheckins(api, useTranslation().i18n.language);
   const [tab, setTab] = useState<PanelTab>('todos');
   const [searching, setSearching] = useState(false);
   useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
@@ -55,5 +59,17 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
     [selectSpace, openDoc],
   );
 
-  return { workspace, notes, docs, reminders, now, tab, setTab, searching, setSearching, openHit };
+  return {
+    workspace,
+    notes,
+    docs,
+    checkins,
+    reminders,
+    now,
+    tab,
+    setTab,
+    searching,
+    setSearching,
+    openHit,
+  };
 }

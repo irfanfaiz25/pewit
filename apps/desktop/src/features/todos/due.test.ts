@@ -22,6 +22,8 @@ function todo(patch: Partial<Todo>): Todo {
     doneAt: null,
     dueDate: null,
     dueTime: null,
+    upNext: false,
+    blocked: false,
     position: 1,
     createdAt: 0,
     updatedAt: 0,

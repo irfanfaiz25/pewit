@@ -124,17 +124,18 @@ describe('what each window may ask of the system', () => {
 
   it('uses no plugin that reaches files, programs or the network from the page', () => {
     const manifest = readFileSync(join(tauri, 'Cargo.toml'), 'utf8');
-    for (const plugin of [
-      'shell',
-      'fs',
-      'http',
-      'opener',
-      'dialog',
-      'process',
-      'updater',
-      'websocket',
-    ]) {
+    for (const plugin of ['shell', 'fs', 'http', 'opener', 'dialog', 'process', 'websocket']) {
       expect(manifest, plugin).not.toMatch(new RegExp(`^tauri-plugin-${plugin}\\b`, 'm'));
     }
+  });
+
+  it('uses the updater only as a library from Rust, never as a plugin the pages can call (D-061)', () => {
+    const lib = readFileSync(join(tauri, 'src', 'lib.rs'), 'utf8');
+    expect(lib).not.toMatch(/tauri_plugin_updater::Builder/);
+    expect(lib).not.toMatch(/\.plugin\(\s*tauri_plugin_updater/);
+    const capabilities = readdirSync(join(tauri, 'capabilities'))
+      .map((file) => readFileSync(join(tauri, 'capabilities', file), 'utf8'))
+      .join('\n');
+    expect(capabilities).not.toContain('updater:');
   });
 });

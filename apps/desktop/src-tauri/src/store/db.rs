@@ -47,6 +47,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "reminders",
         sql: include_str!("migrations/0004_reminders.sql"),
     },
+    Migration {
+        version: 5,
+        name: "checkins",
+        sql: include_str!("migrations/0005_checkins.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -307,7 +312,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 4);
+        assert_eq!(schema_version(&conn).unwrap(), 5);
         for table in [
             "spaces",
             "todos",
@@ -344,7 +349,7 @@ mod tests {
         let dir = temp_dir("reopen");
         drop(open(&dir, 1000).unwrap());
         let conn = open(&dir, 2000).unwrap();
-        assert_eq!(count(&conn, "schema_migrations"), 4);
+        assert_eq!(count(&conn, "schema_migrations"), 5);
         assert!(!dir.join(BACKUP_DIR).exists());
         fs::remove_dir_all(dir).unwrap();
     }

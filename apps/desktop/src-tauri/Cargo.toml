@@ -42,6 +42,7 @@ objc2-vision = "0.3"
 notify = "8.2.1"
 tauri-plugin-notification = "2"
 jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system"] }
+tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "zip"] }
 
 [lints.rust]
 unsafe_code = "deny" # native macOS code will opt in per module in `native/`

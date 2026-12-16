@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { About, AboutApi } from '@/lib/ipc/about';
 
-/** The version and where things are. Pewit makes no network calls, and says so. */
+/** The version and where things are, and the one network request Pewit makes, said plainly. */
 export function AboutSection({ api }: { api: AboutApi }) {
   const { t } = useTranslation();
   const [about, setAbout] = useState<About | null>(null);

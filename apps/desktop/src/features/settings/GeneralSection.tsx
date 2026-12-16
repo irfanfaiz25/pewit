@@ -38,8 +38,9 @@ function ChoiceRow({
 export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
   const { t } = useTranslation();
   const { login, panelMode, error } = settings;
-  // Without a notch there is nothing to choose between: the sticky panel is the only one.
-  const modes: readonly PanelMode[] = panelMode?.hasNotch ? PANEL_MODES : ['auto', 'sticky'];
+  // Every Mac can have the notch panel: without a hardware notch it is drawn as one at the top
+  // center of the screen. Automatic still picks the sticky panel there.
+  const modes: readonly PanelMode[] = PANEL_MODES;
   const current = appearance.appearance;
 
   return (
@@ -90,6 +91,19 @@ export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
           />
         )}
       </ChoiceRow>
+
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[14px] font-medium">{t('settings.todoReminder.label')}</p>
+          <p className="text-ink-2 text-[12px]">{t('settings.todoReminder.hint')}</p>
+        </div>
+        <Switch
+          label={t('settings.todoReminder.label')}
+          checked={settings.todoReminder ?? true}
+          disabled={settings.todoReminder === null}
+          onChange={(enabled) => void settings.setTodoReminder(enabled)}
+        />
+      </div>
 
       <div className="flex items-center justify-between gap-3">
         <div>

@@ -1,0 +1,84 @@
+# Publishes the in-app update feed when a release is PUBLISHED (D-061, docs/RELEASING.md).
+#
+# The release workflow only drafts a release; a person reads it and publishes it. That click is the
+# approval, and this workflow runs after it. It takes the signed update archive of the release,
+# checks its signature against the public key in the repository, and writes `latest-beta.json`
+# (every published version) and, for a version without a `-`, `latest.json` into the rolling
+# `updater-feed` release. A bad or missing signature stops here, so nothing is ever offered that the
+# app would refuse.
+name: Update feed
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published release to put in the feed, for example v1.0.0-beta.4'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    name: Write the feed
+    if: github.event.release.tag_name != 'updater-feed'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Tools
+        run: brew install minisign jq
+
+      - name: Download the update files
+        run: |
+          mkdir -p work && cd work
+          version="${TAG#v}"
+          if ! gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --pattern "Pewit-$version.app.tar.gz" --pattern "Pewit-$version.app.tar.gz.sig"; then
+            echo "::warning::$TAG has no update files (built without the updater key). The feed is unchanged."
+            echo "SKIP=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Check the signature against the key in the repository
+        if: env.SKIP != 'true'
+        run: |
+          cd work
+          version="${TAG#v}"
+          # Both files are the base64 of a minisign file.
+          base64 -d < ../apps/desktop/src-tauri/updater.pub > key.pub
+          base64 -d < "Pewit-$version.app.tar.gz.sig" > archive.minisig
+          minisign -Vm "Pewit-$version.app.tar.gz" -p key.pub -x archive.minisig
+
+      - name: Write the feed files
+        if: env.SKIP != 'true'
+        run: |
+          version="${TAG#v}"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Pewit-$version.app.tar.gz"
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > work/notes.md
+          date=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json publishedAt --jq .publishedAt)
+          make() { bash scripts/make-update-feed.sh "$TAG" "$url" "work/Pewit-$version.app.tar.gz.sig" work/notes.md "$date" > "$1"; }
+          make work/latest-beta.json
+          case "$TAG" in *-*) ;; *) make work/latest.json ;; esac
+          ls -la work
+
+      - name: Upload to the rolling feed release
+        if: env.SKIP != 'true'
+        run: |
+          gh release view updater-feed --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create updater-feed --repo "$GITHUB_REPOSITORY" --prerelease \
+                 --title "Update feed" --notes "Files the in-app updater reads. Written by the Update feed workflow; do not edit."
+          gh release upload updater-feed --repo "$GITHUB_REPOSITORY" --clobber work/latest*.json

@@ -44,6 +44,10 @@ jobs:
       APPLE_ID: ${{ secrets.APPLE_ID }}
       APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      # The updater key (D-061, docs/RELEASING.md, "Updater key"). Set both to ship an update that
+      # installed copies can take; without them the release has only the DMG.
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -92,6 +96,18 @@ jobs:
             exit 1
           fi
 
+      - name: Updater key preflight
+        run: |
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            # An update signed by a key the app does not carry would be refused by every install.
+            head -c 24 apps/desktop/src-tauri/updater.pub | grep -q '^dW50cnVzdGVkIGNvbW1lbnQ6' \
+              || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is set but apps/desktop/src-tauri/updater.pub is not a public key (scripts/set-updater-key.sh)."; exit 1; }
+            echo "UPDATER=true" >> "$GITHUB_ENV"
+          else
+            echo "UPDATER=false" >> "$GITHUB_ENV"
+            echo "::warning::No updater key: this release cannot be installed by the in-app updater."
+          fi
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
@@ -123,7 +139,12 @@ jobs:
             # be opened" (no Open Anyway), instead of the usual unidentified developer window.
             export APPLE_SIGNING_IDENTITY=-
           fi
-          pnpm --filter desktop tauri build --bundles dmg
+          if [ "$UPDATER" = "true" ]; then
+            # The .app.tar.gz and its .sig are what the in-app updater downloads and checks.
+            pnpm --filter desktop tauri build --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":true}}'
+          else
+            pnpm --filter desktop tauri build --bundles dmg
+          fi
 
       # Unsigned or signed, the bundle's seal must be intact, or macOS calls the app damaged.
       - name: Check the bundle is sealed
@@ -139,6 +160,16 @@ jobs:
       - name: Check the signature
         if: env.SIGNED == 'true'
         run: bash scripts/check-signing.sh apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+
+      - name: Name the update files after the version
+        if: env.UPDATER == 'true'
+        run: |
+          version="${TAG#v}"
+          macos=apps/desktop/src-tauri/target/release/bundle/macos
+          archive=$(ls "$macos"/*.app.tar.gz)
+          mv "$archive" "$macos/Pewit-$version.app.tar.gz"
+          mv "$archive.sig" "$macos/Pewit-$version.app.tar.gz.sig"
+          ls -la "$macos"
 
       - name: Checksum
         run: |
@@ -174,4 +205,8 @@ jobs:
         run: |
           flags="--draft --title Pewit-${TAG#v} --notes-file notes.md"
           case "$TAG" in *-*) flags="$flags --prerelease" ;; *) flags="$flags --latest" ;; esac
-          gh release create "$TAG" $flags apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg apps/desktop/src-tauri/target/release/bundle/dmg/*.sha256
+          assets=(apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg apps/desktop/src-tauri/target/release/bundle/dmg/*.sha256)
+          if [ "$UPDATER" = "true" ]; then
+            assets+=(apps/desktop/src-tauri/target/release/bundle/macos/Pewit-*.app.tar.gz apps/desktop/src-tauri/target/release/bundle/macos/Pewit-*.app.tar.gz.sig)
+          fi
+          gh release create "$TAG" $flags "${assets[@]}"

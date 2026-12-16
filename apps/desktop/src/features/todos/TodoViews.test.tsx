@@ -5,7 +5,7 @@ import { PanelSizeContext } from '@/features/panel/panelSize';
 import '@/lib/i18n';
 import { TodoViews } from './TodoViews';
 
-const counts = { today: 2, upcoming: 0, open: 5, done: 3 };
+const counts = { today: 2, overdue: 0, upcoming: 0, open: 5, done: 3 };
 
 describe('TodoViews', () => {
   it('marks the current view and shows the counts that are not zero', () => {

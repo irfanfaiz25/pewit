@@ -250,22 +250,22 @@ entry. A sub-phase exits only when its release is published and its checklist is
 
 Goal: remove the frictions a daily user hits first (see `UX_REVIEW.md`).
 
-- [ ] **Clicking a reminder notification opens the item** (KI-039). The notification plugin has no click callback on
+- [ ] **Clicking a reminder notification opens the item** (KI-039; not done: it needs a new dependency and a signed build to verify, see D-059). The notification plugin has no click callback on
       macOS: spike a `UNUserNotificationCenter` delegate in `native/` (objc2), and record the outcome in a decision.
       Acceptance: a click opens the panel on the reminder (and its todo or note); a click while Pewit is not running
       starts it and does the same; nothing changes for a dismissed notification.
-- [ ] **A todo with a time reminds you.** Quick add with a time (`call vendor tomorrow 9am`) also makes a reminder for
+- [x] **A todo with a time reminds you.** Quick add with a time (`call vendor tomorrow 9am`) also makes a reminder for
       the todo; the quick-add preview shows a bell that can be turned off before adding; a setting "Remind me at a
       todo's time" (default on). Editing or clearing the time updates or removes that reminder; completing the todo
       completes it. Logic in `domain/` with tests; no data migration (reminders already have a target).
-- [ ] **Move to tomorrow and carry over.** A row action and a shortcut move a todo to tomorrow or next week; in the
+- [x] **Move to tomorrow and carry over.** A row action and a shortcut move a todo to tomorrow or next week; in the
       morning the Today view offers "Move N overdue to today". Pure date logic in `domain/` (tested across month and
       year ends and both languages).
-- [ ] **The peek strip does not cover the menu bar** (KI-002): a slimmer peek, or peek only by shortcut, as a setting;
-      measure the covered width before and after.
-- [ ] **The sticky panel remembers whether it was hidden** (KI-034), and in "Both" mode the shortcut follows the panel
+- [~] **The peek strip does not cover the menu bar** (KI-002; slimmer peek done, the setting is not): a slimmer peek, or peek only by shortcut, as a setting;
+  measure the covered width before and after.
+- [x] **The sticky panel remembers whether it was hidden** (KI-034), and in "Both" mode the shortcut follows the panel
       last used.
-- [ ] **Known-issue triage:** close stale entries (KI-014 and KI-037 look outdated), re-rank the rest.
+- [x] **Known-issue triage:** close stale entries (KI-014 and KI-037 look outdated), re-rank the rest.
 
 Exit: beta.3 published; the checklists of these tasks run; no new S1 finding in `UX_REVIEW.md`.
 
@@ -275,22 +275,22 @@ Goal: a scheduled summary built from your own data, ready to copy. The first tem
 engine serves a weekly review and an end-of-day log. General, so every user sets their own days, time, Spaces and
 sections. Local only: sharing is Copy (D-003).
 
-- [ ] **Decision first** (D-0xx): the model below, the names, and what "done since the last check-in" means.
-- [ ] **Data** (append-only migration `0005_checkins.sql`, rule 12):
+- [x] **Decision first** (D-0xx): the model below, the names, and what "done since the last check-in" means.
+- [x] **Data** (append-only migration `0005_checkins.sql`, rule 12):
       `checkin_templates` (name, days of the week, time, Spaces, sections, format) and `checkins` (template, period
       start and end, the final text, created at); todos get `up_next` and `blocked` flags.
-- [ ] **Domain** (`domain/checkin.rs`, pure, tested): the period (from the end of the last check-in of the template,
+- [x] **Domain** (`domain/checkin.rs`, pure, tested): the period (from the end of the last check-in of the template,
       so Monday covers Friday and the weekend; the first one covers the last working day); sections
       _Done_ (todos completed in the period), _Plan_ (due today, overdue, and `up_next`), _Blockers_ (`blocked` todos),
       _Notes_ (free text); formats plain text, Markdown and Slack. Tests for DST days, an empty period, many Spaces,
       both languages.
-- [ ] **Scheduling:** the reminder scheduler fires the template at its time on its days (missed while asleep: once, marked
+- [x] **Scheduling:** the reminder scheduler fires the template at its time on its days (missed while asleep: once, marked
       late, like reminders). The notification opens the draft.
-- [ ] **UI:** a draft card in the panel (sections editable, Copy with the chosen format, Save); a history list; templates
+- [x] **UI:** a draft card in the panel (sections editable, Copy with the chosen format, Save); a history list; templates
       in Settings (a "Daily standup Mon to Thu 09:00" preset, one click to start). Up next and Blocked as row actions.
       EN and ID strings, keyboard path, VoiceOver names, Reduce Motion.
-- [ ] **Saved check-ins** go to history, and optionally to a doc per check-in in a Space you choose (`Standups/2026-12-17.md`).
-- [ ] Commands thin, rights per window (D-046), contract test, journeys test ("Monday standup covers Friday").
+- [~] **Saved check-ins** go to history (done); the optional doc per check-in is not (KI-043), and optionally to a doc per check-in in a Space you choose (`Standups/2026-12-17.md`).
+- [x] Commands thin, rights per window (D-046), contract test, journeys test ("Monday standup covers Friday").
 
 Exit: beta.4 published; the author uses the standup for a week of Mondays to Thursdays; findings in `UX_REVIEW.md`.
 
@@ -300,18 +300,18 @@ Goal: updates without the terminal. The updater uses its own signing key (Tauri'
 until the app is Developer ID signed, macOS may ask for Screen Recording again after an update (KI-026), as it does
 today with a manual update.
 
-- [ ] **Decision first** (D-0xx): the only network request Pewit makes; when it checks (at start and once a day,
+- [x] **Decision first** (D-061) (D-0xx): the only network request Pewit makes; when it checks (at start and once a day,
       no personal data, a plain GET of `latest.json`); a switch in Settings (default: ask in onboarding); stable and
       beta channels. `PRIVACY.md` and `SECURITY.md` updated in the same PR.
-- [ ] **Dependency** `tauri-plugin-updater` (needs the author's yes, rule 11), with its capability only for the window
+- [x] **Dependency** `tauri-plugin-updater` (needs the author's yes, rule 11), with its capability only for the window
       that shows updates (D-046).
-- [ ] **Keys:** a Tauri updater key pair; the public key in `tauri.conf.json`, the private key and its password only as
+- [ ] **Keys (the author's part: generate the key, set the two secrets, run `scripts/set-updater-key.sh`):** a Tauri updater key pair; the public key in `tauri.conf.json`, the private key and its password only as
       repository secrets. Backup of the private key in a password manager (losing it means users cannot update).
-- [ ] **Release workflow:** build the update bundle and its signature, write `latest.json` (stable) and
+- [x] **Release workflow:** build the update bundle and its signature, write `latest.json` (stable) and
       `latest-beta.json` (beta), attach them to the release; refuse a release whose update signature does not verify.
-- [ ] **UI:** Settings, About: "Check for updates", the version found, release notes, "Install and restart"; never
+- [x] **UI:** Settings, About: "Check for updates", the version found, release notes, "Install and restart"; never
       install without asking.
-- [ ] Tests: version comparison and channel choice (pure), a fake feed in tests, the workflow step checked on a beta.
+- [x] Tests: version comparison and channel choice (pure), a fake feed in tests, the workflow step checked on a beta.
 
 Exit: beta.5 published, and beta.4 users get it through the updater; a broken or unsigned feed is refused.
 
