@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Esc layers and focus rings
+
+- Done: `lib/escapeLayers.ts` (`useEscapeLayer`): the open view (search, todo or note editor, a selection) gets Esc on `document` before the panel's `window` listener, wherever the focus is; the panels also ignore an Esc already handled. Field and editor rings are inset (`.field`, `.ring-inset`), scrolling lists keep 4 px on the sides, and the sticky content has 4 px on top, so rings are not cut off.
+- Verified: `pnpm check` and Vitest (677) pass, with tests for the layer order and for search losing the focus.
+- Next: 10D.
+
 ## 2026-12-16: Phase 10C polish after the author's screenshots
 
 - Done: the sticky header measures its room and folds actions into "⋯" one by one (`app/sticky/headerFit.ts`, tested) instead of a fixed wide layout that pushed the close button out; `DropdownMenu` renders in a portal with a fixed position and opens upwards near the bottom (`menuPlacement`, tested), fixing the row menu cut off by the list's scroll; quick add (todos, notes, docs) follows the list, and the sticky's resize grip sits over the corner instead of taking a footer row; a row's hover actions are an overlay, so due pills line up.

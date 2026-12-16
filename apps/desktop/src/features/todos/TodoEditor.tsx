@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ReminderField } from '@/features/reminders/ReminderField';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
 import type { Reminder, Todo } from '@/lib/ipc/data';
+import { useEscapeLayer } from '@/lib/escapeLayers';
 import type { LocalNow } from './due';
 
 /** What the editor hands back. An empty date means "no due date". */
@@ -57,6 +58,9 @@ export function TodoEditor({ todo, reminder, now, onSave, onCancel }: TodoEditor
     );
     if (!saved) setSaving(false);
   };
+
+  // Esc cancels even when the focus left the editor's fields (a click on its empty space).
+  useEscapeLayer(onCancel);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {

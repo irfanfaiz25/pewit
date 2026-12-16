@@ -92,7 +92,8 @@ export function useSticky(api: StickyApi): StickyController {
   // Esc hides the panel.
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') void api.hide();
+      // A view that took the key (search, an editor) marked it handled.
+      if (event.key === 'Escape' && !event.defaultPrevented) void api.hide();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

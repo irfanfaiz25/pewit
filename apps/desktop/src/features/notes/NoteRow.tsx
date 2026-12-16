@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEscapeLayer } from '@/lib/escapeLayers';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
 import { ReminderField } from '@/features/reminders/ReminderField';
@@ -59,6 +60,9 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
     if (draft && !isComplete(draft)) return;
     if (await onSave({ title, body }, draft)) setEditing(false);
   };
+  // Esc leaves the editor even when the focus left its fields.
+  useEscapeLayer(() => setEditing(false), editing);
+
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.stopPropagation();

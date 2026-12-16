@@ -24,6 +24,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Esc with search (or a todo or note editor) open closes that view, even after a click on empty space, instead of hiding the whole sticky panel.
+- Focus rings around fields and editors are no longer cut off at the edges of the panel and lists: they are drawn over the box's border.
 - The sticky header no longer pushes the close button out of the panel: the actions that do not fit move into a "more" menu one by one (expand first, search last).
 - A row's menu near the bottom of the list is no longer cut off: menus open above their button when there is no room below.
 - The add line follows the list instead of sitting at the bottom of the panel, and the empty strip under it is gone; the due date and bell line up on every row.

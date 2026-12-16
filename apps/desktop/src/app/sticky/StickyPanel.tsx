@@ -93,7 +93,7 @@ export function StickyPanel() {
             </PanelSizeContext.Provider>
 
             <PanelSizeContext.Provider value={size}>
-              <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-4">
+              <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pt-1 pb-4">
                 <PanelContent session={session} capture={capture} />
               </div>
             </PanelSizeContext.Provider>

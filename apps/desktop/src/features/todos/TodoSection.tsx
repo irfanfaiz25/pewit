@@ -5,7 +5,7 @@ import type { DataApi } from '@/lib/ipc/data';
 import type { LocalNow } from './due';
 import { QuickAdd } from './QuickAdd';
 import type { Todo } from '@/lib/ipc/data';
-import { useEscape } from '@/lib/useEscape';
+import { useEscapeLayer } from '@/lib/escapeLayers';
 import { moveAfter } from './reorder';
 import { SelectionBar } from './SelectionBar';
 import { SortMenu } from './SortMenu';
@@ -42,7 +42,6 @@ function focusTitle(list: HTMLUListElement | null, id: string) {
 export function TodoSection({ workspace, reminders, api, now, reveal = plain }: TodoSectionProps) {
   const { t } = useTranslation();
   const { todos, counts, lastUndo } = workspace;
-  const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   // Where a ⇧-click run starts: the row picked last.
@@ -63,7 +62,7 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
     setSelectedIds(new Set());
     anchor.current = null;
   }, []);
-  useEscape(root, clearSelection, selected.length > 0);
+  useEscapeLayer(clearSelection, selected.length > 0);
 
   const selectionFor = (todo: Todo, index: number): RowSelection => ({
     selected: selectedIds.has(todo.id),
@@ -173,7 +172,7 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
   };
 
   return (
-    <div ref={root} className="contents">
+    <div className="contents">
       {reveal(
         1,
         <div className="flex items-end justify-between">
@@ -216,7 +215,7 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
       <ul
         ref={list}
         aria-label={t('todos.title')}
-        className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto"
+        className="-mx-1 mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto px-1"
       >
         {todos.length === 0 && !workspace.loading ? (
           <li className="text-ink-2 px-1 py-3 text-[14px]">

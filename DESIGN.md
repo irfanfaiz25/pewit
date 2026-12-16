@@ -252,6 +252,6 @@ image), 44 px, so macOS colors it for light and dark bars and it stays readable 
 
 ## 12. Accessibility checklist
 
-Keyboard path for every action; visible 2px focus ring (around the whole box for a text field drawn as a box, never around the bare input inside it: use the `field` class); VoiceOver labels and roles; AA contrast
+Keyboard path for every action; visible 2px focus ring (around the whole box for a text field drawn as a box, never around the bare input inside it: use the `field` class, which draws it over the box's border so a list edge never cuts it; a full-width row button uses `ring-inset`). Esc closes the view that is open (search, an editor, a selection) before it ever hides the panel (`useEscapeLayer`); VoiceOver labels and roles; AA contrast
 in both themes (pills included); hit target at least 24px; honors Reduce Motion and
 Increase Contrast (switch to `line.strong` borders and `ink.primary` for secondary text).

@@ -46,7 +46,7 @@ export function NotesSection({ state, reminders, now, reveal = plain }: NotesSec
 
       <ul
         aria-label={t('notes.title')}
-        className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto"
+        className="-mx-1 mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto px-1"
       >
         {notes.length === 0 && !state.loading ? (
           <li className="text-ink-2 px-1 py-3 text-[14px]">{t('notes.empty')}</li>

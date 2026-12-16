@@ -238,7 +238,7 @@ export function useNotch(api: NotchApi): NotchController {
   // Esc and losing focus (click elsewhere) close the expanded panel.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') collapse();
+      if (event.key === 'Escape' && !event.defaultPrevented) collapse();
     };
     const onBlur = () => {
       if (visualRef.current === 'expanded') collapse();

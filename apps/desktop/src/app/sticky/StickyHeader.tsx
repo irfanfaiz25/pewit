@@ -123,7 +123,7 @@ export function StickyHeader({
         // Only the empty strip of the row: a double-click on a control is not a fold.
         if ((event.target as HTMLElement).hasAttribute('data-tauri-drag-region')) onCollapse();
       }}
-      className="flex shrink-0 cursor-grab items-center gap-2 px-4 pt-4 pb-2 active:cursor-grabbing"
+      className="flex shrink-0 cursor-grab items-center gap-2 px-4 pt-4 pb-1 active:cursor-grabbing"
     >
       <div ref={setTabsBox} className="min-w-0 shrink-0">
         <PanelTabs

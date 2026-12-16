@@ -54,7 +54,7 @@ export function CheckinSection({ checkins, onOpenSettings }: CheckinSectionProps
   const { pending, history, templates, error } = checkins;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+    <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-1">
       <h2 className="font-serif text-[28px] leading-8 italic">{t('checkin.title')}</h2>
 
       {error && (

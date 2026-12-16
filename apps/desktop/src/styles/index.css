@@ -28,10 +28,18 @@ body {
  * while its bare input is focused, not around the input inside it. Buttons inside the box keep
  * their own ring. This must stay outside Tailwind's layers: utilities such as outline-none lose
  * to an unlayered :focus-visible rule.
+ *
+ * The ring is drawn over the box's own border (inset), not outside it: these boxes sit at the
+ * edge of scrolling lists and panels, which would cut an outside ring off.
  */
 .field:has(input:focus-visible, textarea:focus-visible) {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: -1px;
+}
+
+/* The same inset ring for a full-width row button in a scrolling list (a search result). */
+.ring-inset:focus-visible {
+  outline-offset: -2px;
 }
 .field input:focus-visible,
 .field textarea:focus-visible {

@@ -42,7 +42,10 @@ export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
         </div>,
       )}
 
-      <ul aria-label={t('docs.title')} className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto">
+      <ul
+        aria-label={t('docs.title')}
+        className="-mx-1 mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto px-1"
+      >
         {docs.length === 0 && !state.loading ? (
           <li className="text-ink-2 px-1 py-3 text-[14px]">{t('docs.empty')}</li>
         ) : (

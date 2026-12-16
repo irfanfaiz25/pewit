@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessageKey, type DataApi, type SearchHit, type Space } from '@/lib/ipc/data';
 import { SpacePill } from '@/features/spaces/SpacePill';
-import { useEscape } from '@/lib/useEscape';
+import { useEscapeLayer } from '@/lib/escapeLayers';
 import { useSearch } from './useSearch';
 
 interface SearchViewProps {
@@ -17,20 +17,15 @@ export function SearchView({ api, spaces, onOpen, onClose }: SearchViewProps) {
   const { t } = useTranslation();
   const search = useSearch(api);
   const input = useRef<HTMLInputElement>(null);
-  const root = useRef<HTMLDivElement>(null);
-  useEscape(root, onClose);
+  // Esc closes the search wherever the focus is, never the panel behind it.
+  useEscapeLayer(onClose);
 
   useEffect(() => {
     input.current?.focus();
   }, []);
 
   return (
-    <div
-      ref={root}
-      role="search"
-      aria-label={t('search.label')}
-      className="flex min-h-0 flex-1 flex-col"
-    >
+    <div role="search" aria-label={t('search.label')} className="flex min-h-0 flex-1 flex-col">
       <div className="field bg-raised border-line flex h-11 shrink-0 items-center gap-2 rounded-lg border px-4">
         <input
           ref={input}
@@ -62,7 +57,7 @@ export function SearchView({ api, spaces, onOpen, onClose }: SearchViewProps) {
             : ''}
       </p>
 
-      <ul className="mt-1 flex min-h-0 flex-col gap-2 overflow-y-auto">
+      <ul className="-mx-1 mt-1 flex min-h-0 flex-col gap-2 overflow-y-auto px-1">
         {search.settled && search.hits.length === 0 && (
           <li className="text-ink-2 px-1 py-3 text-[14px]">{t('search.empty')}</li>
         )}
@@ -71,7 +66,7 @@ export function SearchView({ api, spaces, onOpen, onClose }: SearchViewProps) {
             <button
               type="button"
               onClick={() => onOpen(hit)}
-              className="bg-card border-line hover:bg-sunken flex w-full flex-col gap-0.5 rounded-lg border px-3 py-2 text-left"
+              className="ring-inset bg-card border-line hover:bg-sunken flex w-full flex-col gap-0.5 rounded-lg border px-3 py-2 text-left"
             >
               <span className="flex items-center gap-2">
                 <span className="text-ink-2 font-mono text-[10px] uppercase">
