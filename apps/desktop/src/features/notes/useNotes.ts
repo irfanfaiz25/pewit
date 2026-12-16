@@ -4,6 +4,7 @@ import {
   toUiError,
   type DataApi,
   type Note,
+  type NoteColor,
   type PromotedNote,
   type UiError,
 } from '@/lib/ipc/data';
@@ -18,6 +19,8 @@ export interface NotesState {
   create: (title: string) => Promise<boolean>;
   save: (note: Note, fields: { title: string; body: string }) => Promise<boolean>;
   setPinned: (note: Note, pinned: boolean) => void;
+  /** Gives the note a paper colour (shown at once). */
+  setColor: (note: Note, color: NoteColor) => void;
   remove: (note: Note) => void;
   undoDelete: () => void;
   /** The note that just became a doc, and the doc; offered for a few seconds, to open or undo. */
@@ -102,6 +105,19 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     [api, load],
   );
 
+  const setColor = useCallback(
+    (note: Note, color: NoteColor) => {
+      setNotes((current) =>
+        current.map((item) => (item.id === note.id ? { ...item, color } : item)),
+      );
+      api.notesSetColor(note.id, color).catch((failure: unknown) => {
+        setError(toUiError(failure));
+        void load();
+      });
+    },
+    [api, load],
+  );
+
   const remove = useCallback(
     (note: Note) => {
       setNotes((current) => current.filter((item) => item.id !== note.id));
@@ -163,6 +179,7 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     create,
     save,
     setPinned,
+    setColor,
     remove,
     undoDelete,
     lastPromoted: promoted.offered,

@@ -88,6 +88,15 @@ pub fn set_pinned(conn: &Connection, id: &str, pinned: bool, now: i64) -> rusqli
     Ok(())
 }
 
+/// The paper colour. The note keeps its place in the list (`updated_at` is about its words).
+pub fn set_color(conn: &Connection, id: &str, color: NoteColor) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE notes SET color = ?2 WHERE id = ?1",
+        params![id, color.as_str()],
+    )?;
+    Ok(())
+}
+
 pub fn set_deleted(
     conn: &Connection,
     id: &str,

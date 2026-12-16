@@ -48,6 +48,7 @@ permissions = [
   "allow-notes-create",
   "allow-notes-update",
   "allow-notes-set-pinned",
+  "allow-notes-set-color",
   "allow-notes-promote",
   "allow-notes-unpromote",
   "allow-notes-delete",

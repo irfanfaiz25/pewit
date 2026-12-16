@@ -112,9 +112,17 @@ const DATA = [
     'restore',
     'to_tasks',
   ].map((c) => `steps_${c}`),
-  ...['create', 'delete', 'list', 'promote', 'restore', 'set_pinned', 'unpromote', 'update'].map(
-    (c) => `notes_${c}`,
-  ),
+  ...[
+    'create',
+    'delete',
+    'list',
+    'promote',
+    'restore',
+    'set_color',
+    'set_pinned',
+    'unpromote',
+    'update',
+  ].map((c) => `notes_${c}`),
   ...['create', 'delete', 'done', 'list', 'parse', 'quick_add', 'restore', 'snooze', 'update'].map(
     (c) => `reminders_${c}`,
   ),

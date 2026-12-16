@@ -337,7 +337,23 @@
       "tip": "Open link"
     },
     "makeTasks": "Make tasks",
-    "makeTasksTip": "Make tasks from the selected lines, the note’s checklist, or the whole note"
+    "makeTasksTip": "Make tasks from the selected lines, the note’s checklist, or the whole note",
+    "menu": {
+      "label": "More for {{title}}",
+      "tip": "More",
+      "color": "Colour"
+    },
+    "colors": {
+      "none": "None",
+      "sage": "Sage",
+      "butter": "Butter",
+      "lilac": "Lilac",
+      "peach": "Peach",
+      "sky": "Sky",
+      "rose": "Rose",
+      "teal": "Teal",
+      "stone": "Stone"
+    }
   },
   "search": {
     "open": "Search",

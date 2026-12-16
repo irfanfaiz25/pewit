@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import { useTranslation } from 'react-i18next';
-import { DropdownMenu } from '@/components/ui/DropdownMenu';
+import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
 import { linkLabel, linksIn } from '@/lib/linkify';
 import { openWebLink } from '@/lib/openLink';
 import { checklistOf } from './checklist';
+import { NOTE_COLORS, noteBackground } from './noteColors';
 import { ReminderField } from '@/features/reminders/ReminderField';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
 import type { LocalNow } from '@/features/todos/due';
-import type { Note, Reminder } from '@/lib/ipc/data';
+import type { Note, NoteColor, Reminder } from '@/lib/ipc/data';
 
 interface NoteRowProps {
   note: Note;
@@ -29,6 +30,8 @@ interface NoteRowProps {
   onPromote: () => void;
   /** Turns the selected text (or the whole note) into tasks; the note is saved first. */
   onMakeTasks?: (text: string) => void;
+  /** Gives the note a paper colour. */
+  onColor?: (color: NoteColor) => void;
 }
 
 /** The first non-empty line of a text, for notes that have no title. */
@@ -54,6 +57,7 @@ export function NoteRow({
   onDelete,
   onPromote,
   onMakeTasks,
+  onColor,
 }: NoteRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -115,6 +119,29 @@ export function NoteRow({
     }
   };
 
+  /** Colour, turn into a doc and delete: what the note offers besides the pin and links. */
+  function menuItems(): DropdownItem[] {
+    const items: DropdownItem[] = [];
+    if (onColor) {
+      items.push({
+        key: 'color',
+        label: t('notes.menu.color'),
+        items: NOTE_COLORS.map((color) => ({
+          key: color,
+          label: t(`notes.colors.${color}`),
+          checked: note.color === color,
+          swatch: noteBackground(color) ?? 'var(--bg-card)',
+          onSelect: () => onColor(color),
+        })),
+      });
+    }
+    items.push(
+      { key: 'promote', label: t('notes.promoteTip'), onSelect: onPromote },
+      { key: 'delete', label: t('notes.deleteTip'), separatorBefore: true, onSelect: onDelete },
+    );
+    return items;
+  }
+
   /** Opens the note's link, or lists them when it has several; also the keyboard path to them. */
   function linkButton() {
     const [only] = links;
@@ -149,7 +176,10 @@ export function NoteRow({
 
   if (editing) {
     return (
-      <li className="field bg-card border-line flex flex-col gap-1.5 rounded-lg border p-3">
+      <li
+        className="field bg-card border-line flex flex-col gap-1.5 rounded-lg border p-3"
+        style={{ background: noteBackground(note.color) }}
+      >
         <input
           ref={titleInput}
           value={title}
@@ -198,7 +228,11 @@ export function NoteRow({
   }
 
   return (
-    <li className="group bg-card border-line flex items-start gap-2 rounded-lg border px-3 py-2.5">
+    <li
+      className="group bg-card border-line flex items-start gap-2 rounded-lg border px-3 py-2.5"
+      style={{ background: noteBackground(note.color) }}
+      data-color={note.color}
+    >
       <button
         type="button"
         onClick={open}
@@ -224,22 +258,15 @@ export function NoteRow({
         revealOnHover={!note.pinned}
         onClick={() => onPin(!note.pinned)}
       />
-      <IconButton
-        icon="doc"
-        size="sm"
-        label={t('notes.promote', { title: heading })}
-        tip={t('notes.promoteTip')}
-        revealOnHover
-        onClick={onPromote}
-      />
-      <IconButton
-        icon="close"
-        size="sm"
-        label={t('notes.delete', { title: heading })}
-        tip={t('notes.deleteTip')}
-        revealOnHover
-        onClick={onDelete}
-      />
+      <DropdownMenu
+        label={t('notes.menu.label', { title: heading })}
+        title={t('notes.menu.tip')}
+        align="end"
+        items={menuItems()}
+        className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+      >
+        <Icon name="more" size="sm" />
+      </DropdownMenu>
     </li>
   );
 }

@@ -203,6 +203,10 @@ open upwards when there is no room below. **Quick add** follows the last row and
 only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
+**Note colours (D-069):** a coloured note's card is its Space tint (`pill.<name>.bg`) over `bg.card`,
+with the usual border and `ink` text. The note row's hover actions are the link button, the pin and a
+"⋯" menu (Colour with swatches, Turn into a doc, Delete).
+
 **Steps (D-068):** in the todo editor under the notes: a mono `ink-2` heading "Steps · 2/3", one
 row a step (a `⠿` drag handle in `ink-3`, Checkbox, an inline field struck through when ticked, and
 on hover "make it a task" → and delete ✕), then a quiet "Add a step" field indented to the titles.

@@ -402,6 +402,12 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10G checklist (beta.6)
+
+- [ ] A note's "⋯" menu: Colour lists None and the eight colours with a swatch, the current one ticked; picking Sage tints the card at once in the notch and the sticky, and the note keeps its place in the list. Turn into a doc and Delete work from the menu as before.
+- [ ] Light and dark, Increase Contrast: the text of each coloured note is readable; in Ink the tint sits on the card, not on the panel behind it.
+- [ ] Keyboard only: Tab to the note, the menu opens with Enter, the colour level with Right or Enter, "‹ Back" returns; VoiceOver names the menu "More for …".
+
 ## Phase 10F checklist (beta.6)
 
 - [ ] Open a todo, add three steps with Enter in "Add a step" (the field stays focused and empties). Close and reopen: they are there in order; the row shows "0/3".

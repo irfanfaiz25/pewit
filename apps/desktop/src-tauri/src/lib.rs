@@ -222,6 +222,7 @@ pub fn run() {
             commands::notes_create,
             commands::notes_update,
             commands::notes_set_pinned,
+            commands::notes_set_color,
             commands::notes_promote,
             commands::notes_unpromote,
             commands::notes_delete,

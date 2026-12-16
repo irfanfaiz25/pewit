@@ -337,7 +337,23 @@
       "tip": "Buka tautan"
     },
     "makeTasks": "Jadikan tugas",
-    "makeTasksTip": "Jadikan tugas dari baris yang dipilih, daftar centang catatan, atau seluruh catatan"
+    "makeTasksTip": "Jadikan tugas dari baris yang dipilih, daftar centang catatan, atau seluruh catatan",
+    "menu": {
+      "label": "Lainnya untuk {{title}}",
+      "tip": "Lainnya",
+      "color": "Warna"
+    },
+    "colors": {
+      "none": "Tanpa warna",
+      "sage": "Hijau sage",
+      "butter": "Kuning mentega",
+      "lilac": "Lila",
+      "peach": "Persik",
+      "sky": "Biru langit",
+      "rose": "Merah muda",
+      "teal": "Hijau toska",
+      "stone": "Batu"
+    }
   },
   "search": {
     "open": "Cari",

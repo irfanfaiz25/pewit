@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10G part 1, note colours (D-069)
+
+- Done: `notes_set_color` (store, service, command, permission; no change to `updated_at`), `useNotes.setColor`, the note "⋯" menu (Colour with swatches, Turn into a doc, Delete), `noteColors.ts`, `DropdownMenu` swatches, EN and ID colour names.
+- Tests: Rust for the colour and the list order; Vitest for the menu and the tinted card, and the moved promote and delete. `pnpm check`, Vitest (724) and `cargo test` (516) pass.
+- Next: 10G part 2, the live-preview editor.
+
 ## 2026-12-16: Phase 10F, steps inside a task (D-068)
 
 - Done: `services/steps.rs` and `commands/steps.rs` (list, counts, add, rename, tick, reorder, delete, restore, to tasks), store functions in `store/steps.rs`, `MAX_STEPS` (100), permissions for the panels. UI: `StepsEditor` in the todo editor (Enter, Alt+arrows, drag handle, Backspace on empty, Undo, make a task, make all tasks), `useSteps`, "2/3" on the row from `stepCounts`, "Complete it too?" toast, `stepsToTasks` with one undo, note checklists for "Make tasks" (`features/notes/checklist.ts`). Shortcuts list and PRODUCT updated; EN and ID strings.

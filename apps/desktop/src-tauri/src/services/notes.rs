@@ -93,6 +93,18 @@ impl Services {
         })
     }
 
+    /// Gives a note one of the eight paper colours, or none (D-069).
+    pub fn notes_set_color(&self, id: &str, color: NoteColor) -> Result<Note, AppError> {
+        self.write(|tx, _, _| {
+            let mut note = existing(tx, id)?;
+            if note.color != color {
+                store::set_color(tx, id, color)?;
+                note.color = color;
+            }
+            Ok(note)
+        })
+    }
+
     pub fn notes_delete(&self, id: &str) -> Result<Note, AppError> {
         self.write(|tx, moment, _| {
             let note = existing(tx, id)?;
@@ -132,6 +144,32 @@ mod tests {
             })
             .unwrap();
         (services, clock, space.id)
+    }
+
+    #[test]
+    fn a_colour_is_kept_and_does_not_move_the_note_in_the_list() {
+        let (services, clock, space) = setup();
+        let first = services.notes_create(note(&space, "First", "")).unwrap();
+        clock.advance(minutes(1));
+        services.notes_create(note(&space, "Second", "")).unwrap();
+
+        let coloured = services
+            .notes_set_color(&first.id, NoteColor::Sage)
+            .unwrap();
+        assert_eq!(coloured.color, NoteColor::Sage);
+        assert_eq!(coloured.updated_at, first.updated_at);
+        let listed = services.notes_list(Some(&space)).unwrap();
+        assert_eq!(
+            listed
+                .iter()
+                .map(|n| (n.title.as_str(), n.color))
+                .collect::<Vec<_>>(),
+            [("Second", NoteColor::None), ("First", NoteColor::Sage)]
+        );
+        assert_eq!(
+            services.notes_set_color("ghost", NoteColor::Rose),
+            Err(AppError::not_found(Entity::Note))
+        );
     }
 
     fn note(space_id: &str, title: &str, body: &str) -> NewNote {

@@ -2,7 +2,7 @@ use tauri::AppHandle;
 
 use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
-use crate::domain::model::{NewNote, Note, NotePatch, PromotedNote};
+use crate::domain::model::{NewNote, Note, NoteColor, NotePatch, PromotedNote};
 
 #[tauri::command]
 pub async fn notes_list(app: AppHandle, space_id: Option<String>) -> Result<Vec<Note>, AppError> {
@@ -26,6 +26,17 @@ pub async fn notes_update(app: AppHandle, id: String, patch: NotePatch) -> Resul
 #[tauri::command]
 pub async fn notes_set_pinned(app: AppHandle, id: String, pinned: bool) -> Result<Note, AppError> {
     let note = run(&app, move |s| s.notes_set_pinned(&id, pinned)).await?;
+    changed(&app, Entity::Note, vec![note.id.clone()]);
+    Ok(note)
+}
+
+#[tauri::command]
+pub async fn notes_set_color(
+    app: AppHandle,
+    id: String,
+    color: NoteColor,
+) -> Result<Note, AppError> {
+    let note = run(&app, move |s| s.notes_set_color(&id, color)).await?;
     changed(&app, Entity::Note, vec![note.id.clone()]);
     Ok(note)
 }

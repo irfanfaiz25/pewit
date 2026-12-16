@@ -36,6 +36,7 @@ function makeApi(initial: Note[]) {
     notesCreate: vi.fn(() => Promise.resolve(note({ id: 'new' }))),
     notesUpdate: vi.fn(() => Promise.resolve(note({}))),
     notesSetPinned: vi.fn(() => Promise.resolve(note({}))),
+    notesSetColor: vi.fn(() => Promise.resolve(note({}))),
     notesDelete: vi.fn(() => Promise.resolve(note({}))),
     notesRestore: vi.fn(() => Promise.resolve(note({}))),
     notesPromote: vi.fn(() => Promise.resolve({ note: note({}), doc: doc })),
@@ -128,7 +129,8 @@ describe('NotesSection', () => {
     const api = makeApi([note({})]);
     const user = userEvent.setup();
     await renderNotes(api);
-    await user.click(screen.getByRole('button', { name: 'Delete Groceries' }));
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(screen.queryByText('Groceries', { selector: 'span.block' })).toBeNull();
     await user.click(await screen.findByRole('button', { name: 'Undo' }));
     expect(api.notesRestore).toHaveBeenCalledWith('n1');
@@ -151,7 +153,8 @@ describe('NotesSection', () => {
     it('promotes the note, takes it off the list at once and says where it went', async () => {
       const api = makeApi([note({})]);
       await renderNotes(api);
-      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await userEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Turn into a doc' }));
       expect(api.notesPromote).toHaveBeenCalledWith('n1');
       expect(screen.queryByText('milk')).toBeNull();
       expect(await screen.findByText('Moved “Groceries” to Docs')).toBeInTheDocument();
@@ -160,7 +163,8 @@ describe('NotesSection', () => {
     it('opens the new doc from the offer, and the offer goes', async () => {
       const api = makeApi([note({})]);
       await renderNotes(api);
-      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await userEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Turn into a doc' }));
       await userEvent.click(await screen.findByRole('button', { name: 'Open' }));
       expect(api.docsOpen).toHaveBeenCalledWith('d1');
       expect(screen.queryByText('Moved “Groceries” to Docs')).toBeNull();
@@ -169,7 +173,8 @@ describe('NotesSection', () => {
     it('undoes the move in one step with the ids of both', async () => {
       const api = makeApi([note({})]);
       await renderNotes(api);
-      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await userEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Turn into a doc' }));
       const offer = (await screen.findByText('Moved “Groceries” to Docs'))
         .parentElement as HTMLElement;
       await userEvent.click(within(offer).getByRole('button', { name: 'Undo' }));
@@ -181,7 +186,8 @@ describe('NotesSection', () => {
       const api = makeApi([note({})]);
       vi.mocked(api.notesPromote).mockRejectedValueOnce({ code: 'storage' });
       await renderNotes(api);
-      await userEvent.click(screen.getByRole('button', { name: 'Turn Groceries into a doc' }));
+      await userEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Turn into a doc' }));
       await waitFor(() => expect(screen.getByText('milk')).toBeInTheDocument());
       expect(screen.queryByText(/Moved/)).toBeNull();
     });
@@ -272,5 +278,28 @@ describe('NotesSection Make tasks', () => {
       }),
     );
     await waitFor(() => expect(onMakeTasks).toHaveBeenLastCalledWith('intro\n- one\n- two'));
+  });
+});
+
+describe('NotesSection colours', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('gives a note a colour from its menu, shown on the card at once', async () => {
+    const api = makeApi([note({})]);
+    await renderNotes(api);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: /Colour/ }));
+    expect(screen.getByRole('menuitemradio', { name: 'None' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await user.click(screen.getByRole('menuitemradio', { name: 'Sage' }));
+    expect(api.notesSetColor).toHaveBeenCalledWith('n1', 'sage');
+    const card = screen.getByRole('button', { name: 'Edit Groceries' }).closest('li');
+    expect(card).toHaveAttribute('data-color', 'sage');
+    expect(card?.getAttribute('style')).toContain('--pill-sage-bg');
   });
 });

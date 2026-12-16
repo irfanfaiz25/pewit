@@ -94,6 +94,7 @@ const COMMANDS: &[&str] = &[
     "notes_create",
     "notes_update",
     "notes_set_pinned",
+    "notes_set_color",
     "notes_promote",
     "notes_unpromote",
     "notes_delete",

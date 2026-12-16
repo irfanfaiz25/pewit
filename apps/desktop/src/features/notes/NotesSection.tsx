@@ -75,6 +75,7 @@ export function NotesSection({
                   onDelete={() => state.remove(note)}
                   onPromote={() => state.promote(note)}
                   onMakeTasks={onMakeTasks}
+                  onColor={(color) => state.setColor(note, color)}
                 />,
               )}
             </Fragment>

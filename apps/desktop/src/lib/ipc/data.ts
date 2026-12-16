@@ -11,6 +11,7 @@ import type { NewSpace } from './generated/NewSpace';
 import type { NewTodo } from './generated/NewTodo';
 import type { Note } from './generated/Note';
 import type { NotePatch } from './generated/NotePatch';
+import type { NoteColor } from './generated/NoteColor';
 import type { ParsedTodo } from './generated/ParsedTodo';
 import type { NewTaskLine } from './generated/NewTaskLine';
 import type { PastePreview } from './generated/PastePreview';
@@ -68,6 +69,7 @@ export type {
   NewTodo,
   Note,
   NotePatch,
+  NoteColor,
   ParsedTodo,
   NewTaskLine,
   PastePreview,
@@ -168,6 +170,8 @@ export interface DataApi {
   notesCreate(note: NewNote): Promise<Note>;
   notesUpdate(id: string, patch: NotePatch): Promise<Note>;
   notesSetPinned(id: string, pinned: boolean): Promise<Note>;
+  /** Gives a note a paper colour (`none` for plain). */
+  notesSetColor(id: string, color: NoteColor): Promise<Note>;
   notesDelete(id: string): Promise<Note>;
   notesRestore(id: string): Promise<Note>;
   /** Makes a doc of the note in the same Space and deletes the note. */
@@ -271,6 +275,7 @@ export const tauriDataApi: DataApi = {
   notesCreate: (note) => invoke('notes_create', { new: note }),
   notesUpdate: (id, patch) => invoke('notes_update', { id, patch }),
   notesSetPinned: (id, pinned) => invoke('notes_set_pinned', { id, pinned }),
+  notesSetColor: (id, color) => invoke('notes_set_color', { id, color }),
   notesDelete: (id) => invoke('notes_delete', { id }),
   notesRestore: (id) => invoke('notes_restore', { id }),
   notesPromote: (id) => invoke('notes_promote', { id }),

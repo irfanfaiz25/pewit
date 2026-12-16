@@ -33,6 +33,8 @@ export interface DropdownItem {
   disabled?: boolean;
   /** A second level: picking the item shows these, with a way back. */
   items?: readonly DropdownItem[];
+  /** A small colour dot before the label (a CSS colour, for example a token's `var(...)`). */
+  swatch?: string;
 }
 
 /** Lets the owner open the menu from a key press, optionally on one of its second levels. */
@@ -305,8 +307,17 @@ export function DropdownMenu({
                     item.checked && !item.checkbox ? 'font-semibold' : ''
                   } ${item.disabled ? 'opacity-40' : ''} ${item.key === '__back' ? 'text-ink-2' : ''}`}
                 >
-                  <span className="truncate">
-                    {item.key === '__back' ? `‹ ${item.label}` : item.label}
+                  <span className="flex min-w-0 items-center gap-2">
+                    {item.swatch && (
+                      <span
+                        aria-hidden="true"
+                        className="border-line h-3 w-3 shrink-0 rounded-full border"
+                        style={{ background: item.swatch }}
+                      />
+                    )}
+                    <span className="truncate">
+                      {item.key === '__back' ? `‹ ${item.label}` : item.label}
+                    </span>
                   </span>
                   <span aria-hidden="true" className="flex shrink-0 items-center gap-2">
                     {item.hint && (

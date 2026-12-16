@@ -689,6 +689,13 @@ change it often.
 - **Note checklists:** "Make tasks" on a note without a selection takes its `- [ ]` lines (indents kept) when it has any, so the 10E preview can make them tasks or one task with steps.
 - **Rejected:** saving steps with the todo's Save (ticks lost on Esc); counts on `Todo`; a confirmation dialog for completing the task.
 
+## D-069: Note colours: the Space tints, a note menu, no reordering (2026-12-16, accepted)
+
+- **The colours are the eight Space pill tints plus none** (`--pill-<name>-bg`), so there are no new tokens. In Ink the tints are see-through, so a coloured note lays the tint over `bg.card` (`features/notes/noteColors.ts`); text stays `ink`, whose contrast on the tints is already checked by `contrast.test.ts`.
+- **A note menu ("⋯")** holds Colour (a second level with a swatch per colour, the current one ticked), Turn into a doc and Delete; the pin and the link button stay on the row. Two hover buttons fewer, like the todo row (D-065). `DropdownMenu` items gained an optional `swatch`.
+- **A colour change does not touch `updated_at`**, so the note keeps its place in the list (sorted by last change of its words); `notes_set_color` is its own command.
+- **Rejected:** a colour row of dots on the card (crowds a narrow sticky); new pastel tokens for notes (two sets of the same colours to keep in step).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
