@@ -747,7 +747,7 @@ change it often.
   - A second queue in the page: two sources of truth for what shows next.
   - Done and Snooze as native buttons: more AppKit code without a test, for an action one click away.
 
-## D-074: Long lists mount a page at a time; the beta.6 budget (2026-12-16, accepted, budget breaches open)
+## D-074: Long lists mount a page at a time; the beta.6 budget (2026-12-16, accepted)
 
 - **The finding:** with 5,000 todos each panel's WebContent took about **1.2 GB** (2,577 MB in total with three popped notes). The cost was linear, about 0.24 MB a row per panel: about 120 KB for the row's hover actions (star, postpone, the Radix menu) and about 60 KB for the rest. `content-visibility` gave about 10 % and was dropped.
 - **The fix, without a dependency:**
@@ -759,7 +759,7 @@ change it often.
   - Auto (one panel, the default), 5,000 todos, idle: **75 MB** (budget 100). Without todos: 61 MB.
   - Both panels, no todos: 98 to 103 MB. With 5,000 todos: **124 to 143 MB** (budget 100), and **162 to 165 MB** with one window open (budget 150).
   - Three popped notes: 242 MB, about **46 MB per window** against the 25 MB of D-071.
-- **Open, for the author to decide** (not raised quietly): the Both-mode numbers with 5,000 todos, and popped notes above D-071's 25 MB. D-071's fallback is to draw pinned notes inside the sticky. Each web view has a floor of about 32 MB, so a popped note cannot get to 25 MB as a window.
+- **Accepted for beta.6 (author, 2026-12-16):** the numbers below stand for now; the 100 / 150 MB targets are unchanged, and a popped note is allowed about 46 MB (amends D-071's 25 MB; its in-sticky fallback stays available). Revisit after the beta feedback. The breaches were: the Both-mode numbers with 5,000 todos, and popped notes above D-071's 25 MB. D-071's fallback is to draw pinned notes inside the sticky. Each web view has a floor of about 32 MB, so a popped note cannot get to 25 MB as a window.
 - **Rejected:** a virtual list library (a dependency, and variable row heights with steps and dates); `content-visibility` alone (10 %); fetching pages from Rust (counts, sort and Cmd+A would need the full list anyway).
 
 ## Open
