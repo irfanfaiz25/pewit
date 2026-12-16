@@ -95,7 +95,7 @@ export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
         </div>
       )}
 
-      <div className="mt-auto pt-2">
+      <div className="shrink-0 pt-2">
         {reveal(
           7,
           <div>

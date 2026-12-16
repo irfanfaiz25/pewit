@@ -275,7 +275,7 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
         </div>
       )}
 
-      <div className="mt-auto pt-2">
+      <div className="shrink-0 pt-2">
         {selected.length > 0 ? (
           <SelectionBar
             selected={selected}

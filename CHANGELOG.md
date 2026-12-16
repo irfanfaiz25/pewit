@@ -24,6 +24,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- The sticky header no longer pushes the close button out of the panel: the actions that do not fit move into a "more" menu one by one (expand first, search last).
+- A row's menu near the bottom of the list is no longer cut off: menus open above their button when there is no room below.
+- The add line follows the list instead of sitting at the bottom of the panel, and the empty strip under it is gone; the due date and bell line up on every row.
 - An unpinned sticky panel no longer drops behind a full-screen app when you switch to Pewit with Cmd+Tab or the Dock; it falls behind only when you click another app.
 - Clicking Pewit in the Dock brings back a hidden, closed or collapsed sticky panel (or opens the notch).
 

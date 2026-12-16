@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { DropdownMenu } from './DropdownMenu';
+import { DropdownMenu, menuPlacement } from './DropdownMenu';
 
 function setup(checked?: string) {
   const picks: string[] = [];
@@ -151,5 +151,32 @@ describe('DropdownMenu second level', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Work' }));
     expect(picks).toEqual(['work']);
     expect(screen.queryByRole('menu')).toBeNull();
+  });
+});
+
+describe('menuPlacement', () => {
+  const win = { width: 400, height: 600 };
+  const menu = { width: 180, height: 200 };
+
+  it('opens under the button, lined up with its end', () => {
+    expect(
+      menuPlacement({ top: 100, bottom: 128, left: 300, right: 328 }, menu, win, 'end'),
+    ).toEqual({
+      left: 148,
+      top: 132,
+      maxHeight: 320,
+    });
+  });
+
+  it('opens above the button near the bottom of the window', () => {
+    const place = menuPlacement({ top: 520, bottom: 548, left: 20, right: 48 }, menu, win, 'start');
+    expect(place).toEqual({ left: 20, bottom: 84, maxHeight: 320 });
+  });
+
+  it('stays on screen at the edges', () => {
+    const place = menuPlacement({ top: 10, bottom: 38, left: 0, right: 28 }, menu, win, 'end');
+    expect(place.left).toBe(8);
+    const right = menuPlacement({ top: 10, bottom: 38, left: 380, right: 400 }, menu, win, 'start');
+    expect(right.left).toBe(400 - 180 - 8);
   });
 });

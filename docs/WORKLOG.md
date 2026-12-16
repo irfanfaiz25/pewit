@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10C polish after the author's screenshots
+
+- Done: the sticky header measures its room and folds actions into "⋯" one by one (`app/sticky/headerFit.ts`, tested) instead of a fixed wide layout that pushed the close button out; `DropdownMenu` renders in a portal with a fixed position and opens upwards near the bottom (`menuPlacement`, tested), fixing the row menu cut off by the list's scroll; quick add (todos, notes, docs) follows the list, and the sticky's resize grip sits over the corner instead of taking a footer row; a row's hover actions are an overlay, so due pills line up.
+- Verified: `pnpm check` and Vitest (673) pass. Not verified on a real Mac yet.
+- Next: 10D.
+
 ## 2026-12-16: Phase 10C, managing tasks (D-065)
 
 - Done: `todos_bulk` (complete, star, delete, restore, move, place; returns the before state for one undo), star in `todos_set_flags`, `todos_duplicate` (open steps, placed under the original), remembered sorts (`todos_sorts_get`/`todos_sort_set`), Recently deleted (`trash_list`, `trash_restore`, `trash_delete_now` for todos, notes and docs), purge also in the hourly backup check; permissions for the notch, sticky and Settings windows. UI: row menu (⋯) with keys S, M, ⌘D, ⌫, the star as importance and a sun for up next, sort menu with "Starred only", selection with a bar and one undo, Settings → Data → Recently deleted; `DropdownMenu` gained separators, hints, checkbox items and a second level. EN and ID strings.

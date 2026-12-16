@@ -192,12 +192,16 @@ language, "tomorrow 9am" / "besok 9 pagi"), KeyHint (mono chip), EmptyState, Per
 
 **Todo row (D-065):** checkbox, title, due pill, reminder bell, then the marks: a sun while it is
 up next, the blocked mark while blocked, the **star** (filled clay when important, shown on hover
-otherwise), the "move to tomorrow" arrow on hover, and a "⋯" menu (Star, Up next, Blocked, Move to
+otherwise), the "move to tomorrow" arrow on hover, and a "⋯" menu (the hover actions are laid over the end of
+the row with a short fade, so the due pill and bell keep their place) (Star, Up next, Blocked, Move to
 tomorrow, Move to…, Duplicate, Delete, each with its key hint). A selected row uses `clay-soft` with a
 `clay` border. **Selection bar:** replaces the quick add line while rows are selected: "N selected",
 Complete, Star, Move to…, Delete (icons only in a narrow panel), and a close button. **Sort menu:** a
 small icon button in the list header that names the sort when it is not "My order"; "Starred only" is
-a checkbox item under a separator. Menus can open a second level in place ("‹ Back").
+a checkbox item under a separator. Menus can open a second level in place ("‹ Back"); they are drawn above everything (a portal) and
+open upwards when there is no room below. **Quick add** follows the last row and stays at the bottom
+only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
+Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
 Loading: content comes from local data and shows instantly; if something takes more than 300ms
 show a small inline spinner. No skeleton shimmer.

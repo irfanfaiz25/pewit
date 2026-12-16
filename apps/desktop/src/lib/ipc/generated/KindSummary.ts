@@ -3,16 +3,17 @@
 /**
  * How one kind of record fared in an import.
  */
-export type KindSummary = { 
-/**
- * New: added (or, in a preview, would be added).
- */
-added: number, 
-/**
- * Already here with the same id: left as they are.
- */
-existing: number, 
-/**
- * Not imported: damaged, something they need is missing, or the name is taken.
- */
-skipped: number, };
+export type KindSummary = {
+  /**
+   * New: added (or, in a preview, would be added).
+   */
+  added: number;
+  /**
+   * Already here with the same id: left as they are.
+   */
+  existing: number;
+  /**
+   * Not imported: damaged, something they need is missing, or the name is taken.
+   */
+  skipped: number;
+};

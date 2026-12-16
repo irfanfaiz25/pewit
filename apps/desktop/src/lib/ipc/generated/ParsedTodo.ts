@@ -3,9 +3,13 @@
 /**
  * What a quick-add line means, before it is saved (for a live preview).
  */
-export type ParsedTodo = { title: string, dueDate: string | null, dueTime: string | null, 
-/**
- * A reminder would be made at the time (the setting "Remind me at a todo's time"), so the
- * preview can show the bell on or off.
- */
-remind: boolean, };
+export type ParsedTodo = {
+  title: string;
+  dueDate: string | null;
+  dueTime: string | null;
+  /**
+   * A reminder would be made at the time (the setting "Remind me at a todo's time"), so the
+   * preview can show the bell on or off.
+   */
+  remind: boolean;
+};

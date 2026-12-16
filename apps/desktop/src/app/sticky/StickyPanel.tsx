@@ -93,27 +93,26 @@ export function StickyPanel() {
             </PanelSizeContext.Provider>
 
             <PanelSizeContext.Provider value={size}>
-              <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-2">
+              <div className="flex min-h-0 flex-1 flex-col overflow-auto px-3 pb-4">
                 <PanelContent session={session} capture={capture} />
               </div>
             </PanelSizeContext.Provider>
 
-            <footer className="flex shrink-0 items-center justify-between px-4 pt-1 pb-2">
-              <span className="text-ink-3 font-mono text-[10px]">
-                {import.meta.env.DEV && sticky.shortcutMs !== null
-                  ? t('notch.shortcutMs', { ms: sticky.shortcutMs })
-                  : ''}
+            {/* Laid over the bottom edge, so the content keeps the room (the grip sits in the corner). */}
+            {import.meta.env.DEV && sticky.shortcutMs !== null && (
+              <span className="text-ink-3 pointer-events-none absolute bottom-1.5 left-4 font-mono text-[10px]">
+                {t('notch.shortcutMs', { ms: sticky.shortcutMs })}
               </span>
-              <button
-                type="button"
-                aria-label={t('sticky.resize')}
-                title={t('sticky.resize')}
-                className="text-ink-3 hover:text-ink-2 -mr-2 -mb-1 grid h-6 w-6 cursor-nwse-resize place-items-center rounded-md touch-none"
-                {...sticky.gripProps}
-              >
-                <Icon name="resize" size="sm" />
-              </button>
-            </footer>
+            )}
+            <button
+              type="button"
+              aria-label={t('sticky.resize')}
+              title={t('sticky.resize')}
+              className="text-ink-3 hover:text-ink-2 absolute right-0.5 bottom-0.5 grid h-6 w-6 cursor-nwse-resize place-items-center rounded-md touch-none"
+              {...sticky.gripProps}
+            >
+              <Icon name="resize" size="sm" />
+            </button>
           </>
         )}
       </div>

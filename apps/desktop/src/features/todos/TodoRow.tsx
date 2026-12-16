@@ -199,6 +199,23 @@ export function TodoRow({
     </span>
   );
 
+  const selected = selection?.selected ?? false;
+
+  /** The star: in the row while it is on, among the hover actions while it is off. */
+  function starButton() {
+    return (
+      <IconButton
+        icon="star"
+        size="sm"
+        label={t(todo.starred ? 'todos.star.off' : 'todos.star.on', { title: todo.title })}
+        tip={t('todos.star.tip')}
+        pressed={todo.starred}
+        aria-keyshortcuts="S"
+        onClick={() => onFlag?.('starred', !todo.starred)}
+      />
+    );
+  }
+
   function menuItems(): DropdownItem[] {
     const items: DropdownItem[] = [];
     if (onFlag) {
@@ -299,7 +316,7 @@ export function TodoRow({
       data-landed={reorder?.landed ? '' : undefined}
       data-selected={selection?.selected ? '' : undefined}
       className={`group relative flex items-center gap-3 rounded-lg border px-3 transition-[opacity,transform] duration-150 ${
-        selection?.selected ? 'bg-clay-soft border-clay' : 'bg-card border-line'
+        selected ? 'bg-clay-soft border-clay' : 'bg-card border-line'
       } ${narrow ? 'min-h-12 py-2' : 'h-12'} ${
         reorder ? 'cursor-grab active:cursor-grabbing' : ''
       } ${reorder?.dragging ? 'scale-[0.98] opacity-50' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
@@ -348,37 +365,42 @@ export function TodoRow({
           onClick={() => onFlag('blocked', false)}
         />
       )}
-      {onFlag && (
-        <IconButton
-          icon="star"
-          size="sm"
-          label={t(todo.starred ? 'todos.star.off' : 'todos.star.on', { title: todo.title })}
-          tip={t('todos.star.tip')}
-          pressed={todo.starred}
-          revealOnHover={!todo.starred}
-          aria-keyshortcuts="S"
-          onClick={() => onFlag('starred', !todo.starred)}
-        />
-      )}
-      {onPostpone && !done && (
-        <IconButton
-          icon="arrowRight"
-          size="sm"
-          label={t('todos.postpone.tomorrow', { title: todo.title })}
-          tip={t('todos.postpone.tip')}
-          revealOnHover
-          onClick={() => onPostpone('tomorrow')}
-        />
-      )}
-      <DropdownMenu
-        label={t('todos.menu.label', { title: todo.title })}
-        title={t('todos.menu.tip')}
-        controlRef={menuRef}
-        items={menuItems()}
-        className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+      {onFlag && todo.starred && starButton()}
+      {/*
+       * The actions that only show on hover or focus are laid over the end of the row instead of
+       * keeping room for themselves, so the due pill and the bell line up on every row.
+       */}
+      <div
+        className={`pointer-events-none absolute inset-y-px right-px flex items-stretch rounded-r-lg opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100`}
       >
-        <Icon name="more" size="sm" />
-      </DropdownMenu>
+        <span
+          aria-hidden="true"
+          className={`w-6 bg-linear-to-r from-transparent ${selected ? 'to-clay-soft' : 'to-card'}`}
+        />
+        <div
+          className={`flex items-center gap-1 rounded-r-lg pr-2 ${selected ? 'bg-clay-soft' : 'bg-card'}`}
+        >
+          {onFlag && !todo.starred && starButton()}
+          {onPostpone && !done && (
+            <IconButton
+              icon="arrowRight"
+              size="sm"
+              label={t('todos.postpone.tomorrow', { title: todo.title })}
+              tip={t('todos.postpone.tip')}
+              onClick={() => onPostpone('tomorrow')}
+            />
+          )}
+          <DropdownMenu
+            label={t('todos.menu.label', { title: todo.title })}
+            title={t('todos.menu.tip')}
+            controlRef={menuRef}
+            items={menuItems()}
+            className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md"
+          >
+            <Icon name="more" size="sm" />
+          </DropdownMenu>
+        </div>
+      </div>
     </li>
   );
 }
