@@ -1,0 +1,38 @@
+name: Friction
+description: It works, but it is slow, hard to find, unclear or tiring.
+labels: [ux]
+body:
+  - type: dropdown
+    id: journey
+    attributes:
+      label: Journey
+      description: See docs/UX_REVIEW.md.
+      options:
+        - First run
+        - Capture a thought
+        - Plan the day
+        - Be reminded
+        - Find something
+        - Write a doc
+        - Read the screen
+        - Switch context (Spaces)
+        - Recover (undo, backups, export)
+        - Check in
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you were doing, and what got in the way
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would have felt right
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often it happens
+      options: [Every day, Every week, Rarely]

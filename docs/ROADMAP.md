@@ -1,0 +1,63 @@
+# Roadmap
+
+What Pewit is going to do, and in what order. This page changes as needs and ideas change; the
+detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md).
+
+## How this page works
+
+- **Columns.** **Now** is the current beta, **Next** is up to 1.0, **Later** is after 1.0, **Ideas** is
+  everything not decided. Every new idea starts in Ideas.
+- **Cards.** Each item has an ID (`R-001`), the problem it solves, for whom, the proposal, a size
+  (S under a day, M a few days, L a week or more), a confidence, a status and links (decisions `D-`,
+  known issues `KI-`, GitHub issues `#`).
+- **Priority** is `impact × confidence ÷ effort`, each from 1 to 3 (impact: how often and how much it
+  helps; confidence: how sure we are it is the right fix; effort: S 1, M 2, L 3). The score orders a
+  column; it does not decide alone.
+- **Moving a card** between columns needs one sentence of why, in the card. A card enters the
+  implementation plan as tasks with acceptance criteria only when it is next.
+- **Review** every two weeks and after each release, using the beta findings
+  ([`UX_REVIEW.md`](UX_REVIEW.md)) and the GitHub issues (`bug`, `ux`, `idea`).
+- **Done** cards move to the bottom with the release that shipped them.
+
+## Now: the beta (`1.0.0-beta.3` to `beta.5`)
+
+| ID    | Problem                                                         | Proposal                                                               | Size | I×C÷E | Status  | Links      |
+| ----- | --------------------------------------------------------------- | ---------------------------------------------------------------------- | ---- | ----- | ------- | ---------- |
+| R-001 | Clicking a reminder notification does not open the item         | A notification delegate that opens the panel on the item               | M    | 3×2÷2 | Planned | KI-039, 9A |
+| R-002 | A todo with a time ("tomorrow 9am") does not remind you         | The time makes a reminder (bell in the preview, a setting to turn off) | M    | 3×3÷2 | Planned | 9A         |
+| R-003 | Overdue todos pile up; no quick "move to tomorrow"              | Row action and shortcut, and a morning "move N overdue to today"       | S    | 3×3÷1 | Planned | 9A         |
+| R-004 | The peek strip covers menu bar items beside the notch           | Slimmer peek, or peek only by shortcut (setting)                       | M    | 2×2÷2 | Planned | KI-002, 9A |
+| R-005 | The sticky panel shows at every start, even when you hid it     | Remember its visibility; in "Both" the shortcut follows the last panel | S    | 2×3÷1 | Planned | KI-034, 9A |
+| R-006 | A daily standup (yesterday, today, blockers) is written by hand | **Check-in**: scheduled, built from your todos, editable, Copy         | L    | 3×3÷3 | Planned | 9B         |
+| R-007 | Updating means the terminal or a new download                   | In-app updater with its own key, opt-in, stable and beta channels      | M    | 3×3÷2 | Planned | 9C, D-056  |
+
+## Next: up to 1.0
+
+| ID    | Problem                                                                | Proposal                                                          | Size | I×C÷E | Status  | Links      |
+| ----- | ---------------------------------------------------------------------- | ----------------------------------------------------------------- | ---- | ----- | ------- | ---------- |
+| R-008 | macOS warns on first open; Screen Recording may be asked after updates | Developer ID signing and notarization (Apple account)             | M    | 3×3÷2 | Planned | D-056, 9E  |
+| R-009 | The README does not show what Pewit looks like                         | Screenshots and a short GIF of the notch, the scan and a check-in | S    | 2×3÷1 | Planned | 9D         |
+| R-010 | The name and domain are not secured                                    | Trademark search, buy the domain                                  | S    | 2×3÷1 | Planned | KI-017, 9D |
+
+## Later: after 1.0
+
+| ID    | Problem                                                             | Proposal                                                                 | Size | I×C÷E | Status  | Links            |
+| ----- | ------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---- | ----- | ------- | ---------------- |
+| R-011 | A doc cannot be shared except by exporting a file                   | Share a Markdown doc: a link or a formatted copy (first network feature) | L    | 2×2÷3 | Idea    | needs a decision |
+| R-012 | AI agents (APX) cannot read or add todos and notes                  | A local MCP server (stdio and a socket, read-only first, writes opt-in)  | L    | 3×2÷3 | Planned | after 1.0        |
+| R-013 | Only the last scan is kept                                          | A short local list of recent scans                                       | S    | 2×2÷1 | Idea    |                  |
+| R-014 | Recurring work ("every Friday: send report") can only be a reminder | Recurring todos (the reminder repeat rules, applied to a todo)           | M    | 2×2÷2 | Idea    |                  |
+| R-015 | A checklist written in a note cannot become todos                   | Turn `- [ ]` lines of a note into todos                                  | S    | 2×3÷1 | Idea    |                  |
+| R-016 | Weekly reviews and end-of-day logs                                  | More Check-in templates on the same engine                               | S    | 2×3÷1 | Idea    | after R-006      |
+
+## Ideas
+
+Not decided; ordered only when they are discussed. From the earlier plan: context auto-detection (git branch,
+active app, URL), context-based reminders, AI quick actions, shelf (drag and drop), dev glance (ports, CI, PRs),
+focus timer and worklog, sync, an iOS companion, the Mac App Store as its own project (D-011, D-048).
+
+## Done
+
+| ID  | What                                                                                                      | Release                  |
+| --- | --------------------------------------------------------------------------------------------------------- | ------------------------ |
+| -   | The MVP feature set (Phases 0 to 8), copy notice after a scan, lapwing icons, one instance, one Dock tile | `1.0.0-beta.1`, `beta.2` |

@@ -1,0 +1,22 @@
+name: Idea
+description: A new feature or a change to one.
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What do you need to do that Pewit does not help with today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: An idea for it (optional)
+  - type: textarea
+    id: who
+    attributes:
+      label: Who else would need it
+  - type: markdown
+    attributes:
+      value: Ideas go to the Ideas column of docs/ROADMAP.md first and are ordered when they are discussed.

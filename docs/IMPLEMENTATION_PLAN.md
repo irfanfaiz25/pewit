@@ -11,15 +11,15 @@ only parts that might change the stack.
 Phases 0 to 4 are done (Phase 4 in PR #12; its manual checklists in `TESTING.md` are still for a person
 to tick). The rest runs in this order, each step one branch and one PR with its docs updated:
 
-| Step | What                                                                           | Why this order                                                           |
-| ---- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| 1    | **Phase 4.5: quick wins** (docs in search, silent failures, shortcut conflict) | Small, and the first things a user hits                                  |
-| 2    | **Phase 6: Reminders**                                                         | The biggest missing core feature (F7, and the optional reminder of F3)   |
-| 3    | **Phase 5: Capture, production version**                                       | A spike exists; this hardens it                                          |
-| 4    | **Phase 7: Data safety, Settings, onboarding**                                 | Needs the data model settled (reminders), so after step 2                |
-| 5    | **Phase 8: Hardening**                                                         | Audits and end-to-end tests over the finished feature set                |
-| 6    | **Phase 9: Beta and release**                                                  | Two weeks of daily use, signing, updater                                 |
-| ‖    | **Track I: Identity and release prep** (name, license, logo, icon)             | Runs alongside; the name must be settled before the first signed release |
+| Step | What                                                                                      | Why this order                                                           |
+| ---- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 1    | **Phase 4.5: quick wins** (docs in search, silent failures, shortcut conflict)            | Small, and the first things a user hits                                  |
+| 2    | **Phase 6: Reminders**                                                                    | The biggest missing core feature (F7, and the optional reminder of F3)   |
+| 3    | **Phase 5: Capture, production version**                                                  | A spike exists; this hardens it                                          |
+| 4    | **Phase 7: Data safety, Settings, onboarding**                                            | Needs the data model settled (reminders), so after step 2                |
+| 5    | **Phase 8: Hardening**                                                                    | Audits and end-to-end tests over the finished feature set                |
+| 6    | **Phase 9: Beta and release** (9A polish, 9B Check-in, 9C updater, 9D use, 9E signed 1.0) | One beta per sub-phase; the Apple account only for 9E                    |
+| ‖    | **Track I: Identity and release prep** (name, license, logo, icon)                        | Runs alongside; the name must be settled before the first signed release |
 
 Rules for every step: tests first for the logic, `pnpm check` and `pnpm test` green, the affected docs
 (`PRODUCT`, `ARCHITECTURE`, `TESTING`, `KNOWN_ISSUES`, `CHANGELOG`, `WORKLOG`, decisions) updated in the same
@@ -228,24 +228,120 @@ Not code-heavy, but it blocks the first signed release: renaming after it would 
 
 **Exit:** name, license and icon decided and recorded; Developer ID certificate in hand.
 
-## Phase 9: Beta and release (2 weeks beta + 2 days release)
+## Phase 9: Beta and release (re-planned 2026-12-16, D-058)
 
-- [ ] Author dogfoods daily for 2 weeks; log issues as GitHub issues.
-- [ ] Choose final name, icon and license (`DECISIONS.md`).
-- [ ] Apple Developer account (bought about the second week of the beta, D-056); then set the six secrets: signing and notarization in CI are ready (`release.yml` preflight, `scripts/check-signing.sh`) and a stable tag is refused without them.
-- [ ] DMG on GitHub Releases from a tag: done (`release.yml`, unsigned until the Apple account exists). Signed updater feed: later (D-050).
-- [ ] README, CHANGELOG, privacy statement, landing page (optional).
-- [ ] Tag `v1.0.0` (versioning and release steps: `docs/RELEASING.md`, D-049).
+The beta runs as a series of numbered betas: each sub-phase below ends in one `1.0.0-beta.N` release, so the
+author uses every change for real before the next one starts. The order is chosen so that what does not need the
+Apple account comes first, and the account (D-056) is only needed in 9E.
 
-**Exit:** release acceptance in `PRODUCT.md` met.
+| Sub-phase | Release        | What                                              | Needs the Apple account |
+| --------- | -------------- | ------------------------------------------------- | ----------------------- |
+| 9A        | `1.0.0-beta.3` | Beta polish: the frictions found so far           | No                      |
+| 9B        | `1.0.0-beta.4` | Check-in v1 (daily standup and other check-ins)   | No                      |
+| 9C        | `1.0.0-beta.5` | In-app updater (its own key, not Apple's)         | No                      |
+| 9D        | (none)         | Two weeks of daily use, review, release candidate | Buy it during 9D        |
+| 9E        | `1.0.0`        | Signed and notarized release                      | Yes                     |
+
+Rules for every sub-phase: one branch and one PR per task, tests first for the logic, `pnpm check` and `pnpm test`
+green, docs updated in the same PR, a `TESTING.md` checklist for what needs a person at the screen, and a WORKLOG
+entry. A sub-phase exits only when its release is published and its checklist is run once by the author.
+
+### 9A: Beta polish (`1.0.0-beta.3`)
+
+Goal: remove the frictions a daily user hits first (see `UX_REVIEW.md`).
+
+- [ ] **Clicking a reminder notification opens the item** (KI-039). The notification plugin has no click callback on
+      macOS: spike a `UNUserNotificationCenter` delegate in `native/` (objc2), and record the outcome in a decision.
+      Acceptance: a click opens the panel on the reminder (and its todo or note); a click while Pewit is not running
+      starts it and does the same; nothing changes for a dismissed notification.
+- [ ] **A todo with a time reminds you.** Quick add with a time (`call vendor tomorrow 9am`) also makes a reminder for
+      the todo; the quick-add preview shows a bell that can be turned off before adding; a setting "Remind me at a
+      todo's time" (default on). Editing or clearing the time updates or removes that reminder; completing the todo
+      completes it. Logic in `domain/` with tests; no data migration (reminders already have a target).
+- [ ] **Move to tomorrow and carry over.** A row action and a shortcut move a todo to tomorrow or next week; in the
+      morning the Today view offers "Move N overdue to today". Pure date logic in `domain/` (tested across month and
+      year ends and both languages).
+- [ ] **The peek strip does not cover the menu bar** (KI-002): a slimmer peek, or peek only by shortcut, as a setting;
+      measure the covered width before and after.
+- [ ] **The sticky panel remembers whether it was hidden** (KI-034), and in "Both" mode the shortcut follows the panel
+      last used.
+- [ ] **Known-issue triage:** close stale entries (KI-014 and KI-037 look outdated), re-rank the rest.
+
+Exit: beta.3 published; the checklists of these tasks run; no new S1 finding in `UX_REVIEW.md`.
+
+### 9B: Check-in v1 (`1.0.0-beta.4`)
+
+Goal: a scheduled summary built from your own data, ready to copy. The first template is the daily standup; the same
+engine serves a weekly review and an end-of-day log. General, so every user sets their own days, time, Spaces and
+sections. Local only: sharing is Copy (D-003).
+
+- [ ] **Decision first** (D-0xx): the model below, the names, and what "done since the last check-in" means.
+- [ ] **Data** (append-only migration `0005_checkins.sql`, rule 12):
+      `checkin_templates` (name, days of the week, time, Spaces, sections, format) and `checkins` (template, period
+      start and end, the final text, created at); todos get `up_next` and `blocked` flags.
+- [ ] **Domain** (`domain/checkin.rs`, pure, tested): the period (from the end of the last check-in of the template,
+      so Monday covers Friday and the weekend; the first one covers the last working day); sections
+      _Done_ (todos completed in the period), _Plan_ (due today, overdue, and `up_next`), _Blockers_ (`blocked` todos),
+      _Notes_ (free text); formats plain text, Markdown and Slack. Tests for DST days, an empty period, many Spaces,
+      both languages.
+- [ ] **Scheduling:** the reminder scheduler fires the template at its time on its days (missed while asleep: once, marked
+      late, like reminders). The notification opens the draft.
+- [ ] **UI:** a draft card in the panel (sections editable, Copy with the chosen format, Save); a history list; templates
+      in Settings (a "Daily standup Mon to Thu 09:00" preset, one click to start). Up next and Blocked as row actions.
+      EN and ID strings, keyboard path, VoiceOver names, Reduce Motion.
+- [ ] **Saved check-ins** go to history, and optionally to a doc per check-in in a Space you choose (`Standups/2026-12-17.md`).
+- [ ] Commands thin, rights per window (D-046), contract test, journeys test ("Monday standup covers Friday").
+
+Exit: beta.4 published; the author uses the standup for a week of Mondays to Thursdays; findings in `UX_REVIEW.md`.
+
+### 9C: In-app updater (`1.0.0-beta.5`)
+
+Goal: updates without the terminal. The updater uses its own signing key (Tauri's), **not** the Apple account; but
+until the app is Developer ID signed, macOS may ask for Screen Recording again after an update (KI-026), as it does
+today with a manual update.
+
+- [ ] **Decision first** (D-0xx): the only network request Pewit makes; when it checks (at start and once a day,
+      no personal data, a plain GET of `latest.json`); a switch in Settings (default: ask in onboarding); stable and
+      beta channels. `PRIVACY.md` and `SECURITY.md` updated in the same PR.
+- [ ] **Dependency** `tauri-plugin-updater` (needs the author's yes, rule 11), with its capability only for the window
+      that shows updates (D-046).
+- [ ] **Keys:** a Tauri updater key pair; the public key in `tauri.conf.json`, the private key and its password only as
+      repository secrets. Backup of the private key in a password manager (losing it means users cannot update).
+- [ ] **Release workflow:** build the update bundle and its signature, write `latest.json` (stable) and
+      `latest-beta.json` (beta), attach them to the release; refuse a release whose update signature does not verify.
+- [ ] **UI:** Settings, About: "Check for updates", the version found, release notes, "Install and restart"; never
+      install without asking.
+- [ ] Tests: version comparison and channel choice (pure), a fake feed in tests, the workflow step checked on a beta.
+
+Exit: beta.5 published, and beta.4 users get it through the updater; a broken or unsigned feed is refused.
+
+### 9D: Two weeks of daily use and the release candidate
+
+- [ ] The author uses Pewit every day for two weeks; every friction goes to a GitHub issue (`ux` label) or the
+      "Pewit feedback" Space, and is triaged into `ROADMAP.md`.
+- [ ] Repeat the journeys in `UX_REVIEW.md` and score them; fix every S1 and decide on every S2.
+- [ ] **Buy the Apple Developer Program** about the second week, so the approval is done by the end (D-056).
+- [ ] Name and domain decided for good (D-008, KI-017): the name and the bundle ID cannot change after the first signed
+      build.
+- [ ] README with screenshots, the feature list and the install section; `PRIVACY.md` matches the behaviour.
+
+Exit: no open S1, the author signs off, the Apple account is approved.
+
+### 9E: Signed 1.0 (`1.0.0`)
+
+- [ ] Developer ID certificate, app-specific password and the six secrets set (`RELEASING.md`, Signing).
+- [ ] A signed beta first (`1.0.0-rc.1`): the workflow's signature check passes, `scripts/check-signing.sh` passes on the
+      downloaded DMG, a clean Mac opens it without a warning, Screen Recording survives an update from rc.1 to 1.0.
+- [ ] Security checklist in `SECURITY.md` complete (hardened runtime, notarization, updater key).
+- [ ] Release PR `chore(release): 1.0.0`, tag, publish as latest; update the tap; announce.
+- [ ] After 1.0: consider submitting the cask to Homebrew's official list (it needs a notarized app and some notability).
+
+Exit: release acceptance in `PRODUCT.md` met.
 
 ## After v1.0
 
-Write the roadmap only after release, using real usage. Candidate backlog (unprioritized):
-context auto-detection (git repo/branch, active app, URL), context-based reminders, MCP server
-for AI agents, AI quick actions, **share links with view counts** (opt-in per doc, a snapshot sent to a Worker the
-owner controls, aggregate counts only; needs a decision first because it is the first network feature), shelf (drag and drop), dev glance (ports, CI, PRs),
-focus timer + worklog, sync, iOS companion.
+The roadmap after 1.0 lives in [`ROADMAP.md`](ROADMAP.md) (Now, Next, Later, Ideas), and is updated as needs and ideas
+change. A card moves into this plan as a phase with tasks and exit criteria only when it is next.
 
 ## Estimate
 
