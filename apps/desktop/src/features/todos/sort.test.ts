@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Todo } from '@/lib/ipc/data';
-import { filterTodos, sortKey, sortTodos } from './sort';
+import { TODO_SORTS, filterTodos, sortKey, sortTodos } from './sort';
 
 function todo(id: string, fields: Partial<Todo> = {}): Todo {
   return {
@@ -87,5 +87,41 @@ describe('filterTodos and sortKey', () => {
 
   it('remembers one sort per Space and view', () => {
     expect(sortKey('space-1', 'today')).toBe('space-1/today');
+  });
+});
+
+describe('5,000 todos (the performance budget, 10J)', () => {
+  const many = Array.from({ length: 5_000 }, (_, n) =>
+    todo(`t${n}`, {
+      title: `Task ${(n * 7919) % 5_000}`,
+      starred: n % 11 === 0,
+      dueDate: n % 3 === 0 ? `2026-12-${String(10 + (n % 20)).padStart(2, '0')}` : null,
+      createdAt: n,
+      doneAt: n % 9 === 0 ? 1 : null,
+    }),
+  );
+
+  it('sorts and filters within a frame budget', () => {
+    // A generous bound for a shared test runner; the measured numbers are in PERFORMANCE.md.
+    const budgetMs = 100;
+    for (const sort of TODO_SORTS) {
+      const started = performance.now();
+      const sorted = sortTodos(many, sort, 'en');
+      const took = performance.now() - started;
+      expect(sorted).toHaveLength(5_000);
+      expect(took, `${sort} took ${took.toFixed(1)} ms`).toBeLessThan(budgetMs);
+    }
+    const started = performance.now();
+    expect(filterTodos(many, true).length).toBeGreaterThan(0);
+    expect(performance.now() - started).toBeLessThan(budgetMs);
+  });
+
+  it('keeps the completed ones below the open ones in every sort but the manual one', () => {
+    // The manual order is the database's, which already puts them last.
+    for (const sort of TODO_SORTS.filter((item) => item !== 'manual')) {
+      const sorted = sortTodos(many, sort, 'en');
+      const firstDone = sorted.findIndex((item) => item.doneAt !== null);
+      expect(sorted.slice(firstDone).every((item) => item.doneAt !== null)).toBe(true);
+    }
   });
 });

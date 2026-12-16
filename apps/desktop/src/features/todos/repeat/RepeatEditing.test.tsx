@@ -164,6 +164,7 @@ describe('repeat on the row', () => {
       onSkip,
     });
     expect(screen.getByText('Repeats')).toBeInTheDocument();
+    await user.hover(screen.getByText('Water the plants'));
     await user.click(screen.getByRole('button', { name: 'More for “Water the plants”' }));
     expect(screen.getByRole('menuitem', { name: /Delete the repeat/ })).toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', { name: 'Skip this one' }));

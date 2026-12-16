@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { DataApi, Todo } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
 import { fakeReminders } from '@/features/reminders/testing';
+import { LIST_PAGE } from './pagedList';
 import { TodoSection } from './TodoSection';
 import type { TodoListView } from './todoListing';
 import type { Workspace } from './useWorkspace';
@@ -197,6 +198,8 @@ describe('TodoSection done todos', () => {
 describe('TodoSection postponing', () => {
   it('the row button and Alt+ArrowRight push a todo to tomorrow, Alt+Shift next Monday', async () => {
     const { postpone, workspace } = setup();
+    // The row's actions are made when the pointer first reaches it.
+    await userEvent.hover(screen.getByRole('button', { name: 'Edit a' }));
     await userEvent.click(screen.getByRole('button', { name: /Move “a” to tomorrow/ }));
     expect(postpone).toHaveBeenLastCalledWith(workspace.todos[0], 'tomorrow');
 
@@ -257,6 +260,7 @@ describe('TodoSection managing todos', () => {
 
   it('the row menu stars, duplicates and deletes', async () => {
     const { workspace } = setup();
+    await userEvent.hover(screen.getByRole('button', { name: 'Edit c' }));
     await userEvent.click(screen.getByRole('button', { name: 'More for “c”' }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
     expect(workspace.duplicate).toHaveBeenCalledWith(workspace.todos[2]);
@@ -350,5 +354,18 @@ describe('TodoSection steps', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Complete' }));
     expect(workspace.setDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), true);
     expect(screen.queryByText(/Complete it too/)).toBeNull();
+  });
+});
+
+describe('TodoSection with a long list', () => {
+  it('mounts a page of rows and the rest from the end of the list', async () => {
+    setup(
+      'open',
+      Array.from({ length: LIST_PAGE + 5 }, (_, n) => item(`Task ${n}`)),
+    );
+    expect(screen.getAllByRole('button', { name: /^Edit Task/ })).toHaveLength(LIST_PAGE);
+    await userEvent.click(screen.getByRole('button', { name: 'Show 5 more todos' }));
+    expect(screen.getAllByRole('button', { name: /^Edit Task/ })).toHaveLength(LIST_PAGE + 5);
+    expect(screen.queryByRole('button', { name: /more todos/ })).toBeNull();
   });
 });

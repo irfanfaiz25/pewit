@@ -264,7 +264,9 @@
         "series": "Yang ini dan berikutnya"
       },
       "preview": "berulang tiap {{days}}"
-    }
+    },
+    "more_one": "Tampilkan {{count}} todo lagi",
+    "more_other": "Tampilkan {{count}} todo lagi"
   },
   "spaces": {
     "title": "Space",

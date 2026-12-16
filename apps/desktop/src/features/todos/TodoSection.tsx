@@ -7,6 +7,8 @@ import type { LocalNow } from './due';
 import { QuickAdd } from './QuickAdd';
 import type { Todo } from '@/lib/ipc/data';
 import { useEscapeLayer } from '@/lib/escapeLayers';
+import { MoreRows } from './MoreRows';
+import { usePagedList } from './pagedList';
 import { moveAfter } from './reorder';
 import { SelectionBar } from './SelectionBar';
 import { SortMenu } from './SortMenu';
@@ -56,6 +58,11 @@ export function TodoSection({
   const { t } = useTranslation();
   const { todos, counts, lastUndo } = workspace;
   const list = useRef<HTMLUListElement>(null);
+  // A long list mounts its rows a page at a time (10J, docs/PERFORMANCE.md).
+  const paged = usePagedList(
+    todos.length,
+    `${workspace.activeSpace?.id ?? ''}/${workspace.view}/${workspace.sort}/${workspace.starredOnly}`,
+  );
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   // Where a ⇧-click run starts: the row picked last.
   const anchor = useRef<string | null>(null);
@@ -185,6 +192,8 @@ export function TodoSection({
       dropEdge: isTarget ? (draggingIndex < index ? 'after' : 'before') : null,
       landed: landedId === todo.id,
       onKeyMove: (direction) => {
+        // Moving past the last mounted row mounts the next page, so the row stays in sight.
+        paged.reach(index + direction);
         if (!moveTo(todo, index + direction)) return;
         // The row is re-inserted by the move, which can drop its focus.
         focusTitle(list.current, todo.id);
@@ -261,7 +270,7 @@ export function TodoSection({
                 : t(`todos.empty.${workspace.view}`)}
           </li>
         ) : (
-          todos.map((todo, index) => (
+          todos.slice(0, paged.shown).map((todo, index) => (
             <Fragment key={todo.id}>
               {reveal(
                 2 + Math.min(index, 4),
@@ -296,6 +305,15 @@ export function TodoSection({
               )}
             </Fragment>
           ))
+        )}
+        {paged.remaining > 0 && (
+          <li>
+            <MoreRows
+              count={paged.remaining}
+              onMore={paged.more}
+              label={t('todos.more', { count: paged.remaining })}
+            />
+          </li>
         )}
       </ul>
 

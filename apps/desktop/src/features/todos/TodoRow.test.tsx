@@ -248,6 +248,8 @@ describe('TodoRow links', () => {
     const { invoke } = await import('@tauri-apps/api/core');
     renderLinked();
     const user = userEvent.setup();
+    // Tab to the row: its actions are made when the focus reaches it.
+    await user.tab();
     await user.click(screen.getByRole('button', { name: /More for/ }));
     await user.click(screen.getByRole('menuitem', { name: /Open link…/ }));
     await user.click(screen.getByRole('menuitem', { name: 'example.com' }));

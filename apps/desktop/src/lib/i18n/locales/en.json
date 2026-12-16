@@ -264,7 +264,9 @@
         "series": "This and the next ones"
       },
       "preview": "repeats every {{days}}"
-    }
+    },
+    "more_one": "Show {{count}} more todo",
+    "more_other": "Show {{count}} more todos"
   },
   "spaces": {
     "title": "Spaces",

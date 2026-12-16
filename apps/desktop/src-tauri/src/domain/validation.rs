@@ -22,7 +22,7 @@ pub const MAX_SERIES_DATES: usize = 366;
 /// The most occurrences a series may end after.
 pub const MAX_SERIES_COUNT: u32 = 999;
 /// The most todos one change from the selection bar may name.
-pub const MAX_BULK: usize = 1_000;
+pub const MAX_BULK: usize = 10_000;
 /// The largest doc Pewit opens: bigger files are not notes, and would freeze the editor.
 pub const MAX_DOC_BYTES: usize = 5_000_000;
 

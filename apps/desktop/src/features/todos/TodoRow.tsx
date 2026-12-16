@@ -116,6 +116,15 @@ export function TodoRow({
 }: TodoRowProps) {
   const { t, i18n } = useTranslation();
   const [editing, setEditing] = useState(false);
+  /**
+   * The hover actions (star, move to tomorrow, the menu) are made the first time the pointer or
+   * the focus reaches the row, and kept after that so an open menu is never taken away. They were
+   * about half of a row's memory, and most rows of a long list are never touched (10J).
+   */
+  const [actionsMade, setActionsMade] = useState(false);
+  const makeActions = () => {
+    if (!actionsMade) setActionsMade(true);
+  };
   const menuRef = useRef<DropdownMenuHandle>(null);
   const narrow = usePanelSize() === 'narrow';
   const done = todo.doneAt !== null;
@@ -421,6 +430,8 @@ export function TodoRow({
       data-drop-edge={reorder?.dropEdge ?? undefined}
       data-landed={reorder?.landed ? '' : undefined}
       data-selected={selection?.selected ? '' : undefined}
+      onPointerEnter={makeActions}
+      onFocus={makeActions}
       className={`group relative flex items-center gap-3 rounded-lg border px-3 transition-[opacity,transform] duration-150 ${
         selected ? 'bg-clay-soft border-clay' : 'bg-card border-line'
       } ${narrow ? 'min-h-12 py-2' : 'h-12'} ${
@@ -480,37 +491,39 @@ export function TodoRow({
        * The actions that only show on hover or focus are laid over the end of the row instead of
        * keeping room for themselves, so the due pill and the bell line up on every row.
        */}
-      <div
-        className={`pointer-events-none absolute inset-y-px right-px flex items-stretch rounded-r-lg opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100`}
-      >
-        <span
-          aria-hidden="true"
-          className={`w-6 bg-linear-to-r from-transparent ${selected ? 'to-clay-soft' : 'to-card'}`}
-        />
+      {actionsMade && (
         <div
-          className={`flex items-center gap-1 rounded-r-lg pr-2 ${selected ? 'bg-clay-soft' : 'bg-card'}`}
+          className={`pointer-events-none absolute inset-y-px right-px flex items-stretch rounded-r-lg opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100`}
         >
-          {onFlag && !todo.starred && starButton()}
-          {onPostpone && !done && (
-            <IconButton
-              icon="arrowRight"
-              size="sm"
-              label={t('todos.postpone.tomorrow', { title: todo.title })}
-              tip={t('todos.postpone.tip')}
-              onClick={() => onPostpone('tomorrow')}
-            />
-          )}
-          <DropdownMenu
-            label={t('todos.menu.label', { title: todo.title })}
-            title={t('todos.menu.tip')}
-            controlRef={menuRef}
-            items={menuItems()}
-            className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md"
+          <span
+            aria-hidden="true"
+            className={`w-6 bg-linear-to-r from-transparent ${selected ? 'to-clay-soft' : 'to-card'}`}
+          />
+          <div
+            className={`flex items-center gap-1 rounded-r-lg pr-2 ${selected ? 'bg-clay-soft' : 'bg-card'}`}
           >
-            <Icon name="more" size="sm" />
-          </DropdownMenu>
+            {onFlag && !todo.starred && starButton()}
+            {onPostpone && !done && (
+              <IconButton
+                icon="arrowRight"
+                size="sm"
+                label={t('todos.postpone.tomorrow', { title: todo.title })}
+                tip={t('todos.postpone.tip')}
+                onClick={() => onPostpone('tomorrow')}
+              />
+            )}
+            <DropdownMenu
+              label={t('todos.menu.label', { title: todo.title })}
+              title={t('todos.menu.tip')}
+              controlRef={menuRef}
+              items={menuItems()}
+              className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md"
+            >
+              <Icon name="more" size="sm" />
+            </DropdownMenu>
+          </div>
         </div>
-      </div>
+      )}
     </li>
   );
 }
