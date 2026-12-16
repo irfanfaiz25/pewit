@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
@@ -13,6 +21,10 @@ import { ReminderField } from '@/features/reminders/ReminderField';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
 import type { LocalNow } from '@/features/todos/due';
 import type { Note, NoteColor, Reminder } from '@/lib/ipc/data';
+import type { EditorControl } from '@/features/docs/editor/MarkdownEditor';
+
+// The Markdown editor is a chunk of its own, loaded the first time a note is opened (D-070).
+const NoteBodyEditor = lazy(() => import('./NoteBodyEditor'));
 
 interface NoteRowProps {
   note: Note;
@@ -65,7 +77,7 @@ export function NoteRow({
   const [body, setBody] = useState(note.body);
   const [draft, setDraft] = useState<ReminderDraft | null>(null);
   const titleInput = useRef<HTMLInputElement>(null);
-  const bodyInput = useRef<HTMLTextAreaElement>(null);
+  const bodyEditor = useRef<EditorControl>(null);
 
   // Opening a note puts the cursor in it.
   useEffect(() => {
@@ -99,8 +111,7 @@ export function NoteRow({
   // The selection of the body, or all of it; the note is saved first so nothing typed is lost.
   const makeTasks = async () => {
     if (!onMakeTasks) return;
-    const area = bodyInput.current;
-    const selected = area ? body.slice(area.selectionStart, area.selectionEnd) : '';
+    const selected = bodyEditor.current?.selectedText() ?? '';
     // Without a selection, a note's checklist ("- [ ]" lines) is taken, or else all of it.
     const source = selected.trim() ? selected : (checklistOf(body) ?? body);
     if (!source.trim()) return;
@@ -190,16 +201,19 @@ export function NoteRow({
           placeholder={t('notes.titleLabel')}
           className="text-ink placeholder:text-ink-3 bg-transparent text-[14px] font-semibold outline-none"
         />
-        <textarea
-          ref={bodyInput}
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          onKeyDown={onKeyDown}
-          aria-label={t('notes.bodyLabel')}
-          placeholder={t('notes.bodyPlaceholder')}
-          rows={4}
-          className="text-ink placeholder:text-ink-3 resize-none bg-transparent text-[13px] outline-none"
-        />
+        <Suspense
+          fallback={
+            // While the editor loads (a moment, once): the text as it is, not yet editable.
+            <p className="text-ink-2 min-h-[5.5em] text-[13px] whitespace-pre-wrap">{body}</p>
+          }
+        >
+          <NoteBodyEditor
+            initialText={body}
+            onChange={setBody}
+            onSubmit={() => void finish()}
+            control={bodyEditor}
+          />
+        </Suspense>
         <ReminderField draft={draft} onChange={setDraft} now={now} onKeyDown={onKeyDown} />
         <div className="flex items-center justify-between">
           <span className="text-ink-3 font-mono text-[10px]">{t('notes.saveHint')}</span>

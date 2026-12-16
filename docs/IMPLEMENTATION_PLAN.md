@@ -456,12 +456,13 @@ Exit: a task with three steps survives export and import; steps work by keyboard
       "none", no new tokens; a colour picker in the note menu; the colour fills the note card in lists and the
       background of a popped note. Mockups: Imagine > UI Design, "Pewit Phase 10 (beta.6) mockups".
       (`notes_set_color`, the note's "⋯" menu, D-069.)
-- [ ] **Decision first: the editor** (D-0xx). Proposed: a **live-preview Markdown editor on CodeMirror 6** (already a
+- [x] **Decision first: the editor** (D-070). Proposed: a **live-preview Markdown editor on CodeMirror 6** (already a
       dependency) that hides the marks off the cursor line (headings, bold, italic, lists, checkboxes, links, code),
       with a small toolbar and `⌘B`, `⌘I`, `⌘K`, `⌘⇧7/8/9`. Notes and docs stay plain Markdown on disk. Rejected for
       now: a ProseMirror/Tiptap editor (a new, heavy dependency and a second format).
-- [ ] **The editor** (item 3), loaded only when a note or doc is open for editing (lazy chunk), never at start.
-      Rendering for reading stays `markdown-it` + DOMPurify (rule 4).
+- [x] **The editor** (item 3), loaded only when a note or doc is open for editing (lazy chunk), never at start.
+      Rendering for reading stays `markdown-it` + DOMPurify (rule 4). (`formatting.ts`, `EditorToolbar`, the
+      lazy `NoteBodyEditor`, and lazy editor and reader windows in `main.tsx`; D-070.)
 - [ ] **Spike: pop-out note memory.** Measure the footprint of one, two and three popped note windows (one more
       WebView each); record it. Budget (D-062): **at most +25 MB per popped note, at most 3 open**. If one WebView
       costs more, pop-outs are drawn inside the sticky panel instead (a note pinned on top of the list), and the

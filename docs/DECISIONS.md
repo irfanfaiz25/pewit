@@ -696,6 +696,14 @@ change it often.
 - **A colour change does not touch `updated_at`**, so the note keeps its place in the list (sorted by last change of its words); `notes_set_color` is its own command.
 - **Rejected:** a colour row of dots on the card (crowds a narrow sticky); new pastel tokens for notes (two sets of the same colours to keep in step).
 
+## D-070: The note and doc editor: CodeMirror live preview, a toolbar, lazy chunks (2026-12-16, accepted)
+
+- **One editor for notes and docs: the CodeMirror 6 editor docs already had** (`MarkdownEditor`, live preview from `liveMarkdown`: marks hidden off the cursor line, checkboxes, links, table grids). A note opens it in a `compact` look (13px, no side margins, grows to about 12 lines then scrolls).
+- **Formatting is pure Markdown edits** (`features/docs/editor/formatting.ts`): bold (`**`), italic (`_`), link (`[text](https://)` with the address selected), and bulleted, numbered and task lists. Each toggles; a list replaces another kind of marker and keeps indents. Keys `⌘B`, `⌘I`, `⌘K`, `⌘⇧7/8/9`, bound before the default keymap; the same commands sit on `EditorToolbar` (an ARIA toolbar: one Tab stop, arrows between buttons, a press keeps the selection). Notes and docs stay plain Markdown on disk.
+- **In a note, Cmd+Enter saves** (the owner's `onSubmit` wins over ticking a task; a click still ticks one); in a doc it still ticks the task on the line.
+- **Lazy chunks:** the note body editor (`React.lazy`) and the doc editor and reading windows (`main.tsx`) load on first use. The panels' bundle went from 1,181 kB to 500 kB; CodeMirror (522 kB) and `markdown-it` (101 kB) load only when a note is opened for editing or a doc window opens. Reading a note in the list stays plain text.
+- **Rejected:** ProseMirror or Tiptap (a new, heavy dependency, and a document model that is not the Markdown on disk); a separate textarea toolbar for notes (two ways to edit Markdown to keep in step).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -1,8 +1,16 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { EditorState } from '@codemirror/state';
-import { EditorView, drawSelection, keymap } from '@codemirror/view';
-import { useEffect, useRef } from 'react';
-import { editorTheme } from './editorTheme';
+import {
+  EditorView,
+  drawSelection,
+  keymap,
+  placeholder as placeholderText,
+  type Command,
+  type KeyBinding,
+} from '@codemirror/view';
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { compactEditorTheme, editorTheme } from './editorTheme';
+import { formattingKeymap } from './formatting';
 import { linkOpener } from './links';
 import { markdownSupport } from './markdownSupport';
 import { detectLineSeparator } from './lineBreaks';
@@ -13,6 +21,15 @@ import { toggleTask } from './taskList';
 function lineSeparator(text: string) {
   const separator = detectLineSeparator(text);
   return separator ? [EditorState.lineSeparator.of(separator)] : [];
+}
+
+/** What a toolbar or the owner of the editor can do with it, through its `ref`. */
+export interface EditorControl {
+  /** Runs an editor command (a formatting one, say) and gives the focus back to the text. */
+  run: (command: Command) => boolean;
+  /** The text of the main selection; empty when nothing is selected. */
+  selectedText: () => string;
+  focus: () => void;
 }
 
 interface MarkdownEditorProps {
@@ -26,6 +43,15 @@ interface MarkdownEditorProps {
   linkHint: string;
   /** Called with a web address when the user Cmd+clicks a link. */
   onOpenLink: (url: string) => void;
+  /** Cmd+Enter: when given it wins over ticking a task (a note saves on it). */
+  onSubmit?: () => void;
+  /** Takes the focus when it opens, and again when the window becomes active. Default true. */
+  takeFocus?: boolean;
+  /** `page` fills a doc window; `compact` sits in a note card (smaller text, no side margins). */
+  variant?: 'page' | 'compact';
+  /** Shown while the text is empty. */
+  placeholder?: string;
+  ref?: Ref<EditorControl>;
 }
 
 /**
@@ -39,18 +65,56 @@ export function MarkdownEditor({
   taskLabel,
   linkHint,
   onOpenLink,
+  onSubmit,
+  takeFocus = true,
+  variant = 'page',
+  placeholder,
+  ref,
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
+  const editor = useRef<EditorView | null>(null);
   const latest = useRef(onChange);
   const openLink = useRef(onOpenLink);
+  const submit = useRef(onSubmit);
   useEffect(() => {
     latest.current = onChange;
     openLink.current = onOpenLink;
-  }, [onChange, onOpenLink]);
+    submit.current = onSubmit;
+  }, [onChange, onOpenLink, onSubmit]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      run: (command) => {
+        const view = editor.current;
+        if (!view) return false;
+        const done = command(view);
+        view.focus();
+        return done;
+      },
+      selectedText: () => {
+        const state = editor.current?.state;
+        if (!state) return '';
+        const { from, to } = state.selection.main;
+        return state.sliceDoc(from, to);
+      },
+      focus: () => editor.current?.focus(),
+    }),
+    [],
+  );
 
   useEffect(() => {
     const parent = host.current;
     if (!parent) return;
+    // Read when the key is pressed, so an owner that gains or drops `onSubmit` is still followed.
+    const submitKey: KeyBinding = {
+      key: 'Mod-Enter',
+      run: () => {
+        if (!submit.current) return false;
+        submit.current();
+        return true;
+      },
+    };
     const view = new EditorView({
       parent,
       state: EditorState.create({
@@ -62,14 +126,22 @@ export function MarkdownEditor({
           // Draws the cursor itself, so it is always seen (the system one can be hidden by the
           // hidden markup of a heading, or while the window is not yet the active one).
           drawSelection(),
-          // Cmd+Enter ticks a task; on any other line it falls through to the default.
-          keymap.of([{ key: 'Mod-Enter', run: toggleTask }, ...defaultKeymap, ...historyKeymap]),
+          // Formatting first (the default keymap takes Mod-i). Cmd+Enter submits when the owner
+          // asks for it, else ticks a task; on any other line it falls through to the default.
+          keymap.of([
+            ...formattingKeymap,
+            submitKey,
+            { key: 'Mod-Enter', run: toggleTask },
+            ...defaultKeymap,
+            ...historyKeymap,
+          ]),
           markdownSupport(),
           EditorView.lineWrapping,
           liveMarkdown({ taskLabel, linkHint }),
           tableGrids,
           linkOpener((url) => openLink.current(url)),
-          editorTheme,
+          variant === 'compact' ? compactEditorTheme : editorTheme,
+          ...(placeholder ? [placeholderText(placeholder)] : []),
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true' }),
           EditorView.updateListener.of((update) => {
             // `sliceDoc` joins the lines with the file's own line break; `doc.toString()` would not.
@@ -78,10 +150,17 @@ export function MarkdownEditor({
         ],
       }),
     });
+    editor.current = view;
     // A new doc ends with an empty line under its title: start writing there. Any other doc opens
     // at its start. (A position counts a line break as one, whatever the file uses.)
     if (/(\r?\n){2}$/.test(initialText)) {
       view.dispatch({ selection: { anchor: view.state.doc.length } });
+    }
+    if (!takeFocus) {
+      return () => {
+        editor.current = null;
+        view.destroy();
+      };
     }
     view.focus();
     // The window may only become the active one a moment after the editor was made.
@@ -95,11 +174,12 @@ export function MarkdownEditor({
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('focus', refocus);
+      editor.current = null;
       view.destroy();
     };
     // The editor is created once per mount; text and label changes would need a new editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <div ref={host} className="h-full min-h-0" />;
+  return <div ref={host} className={variant === 'compact' ? 'min-h-0' : 'h-full min-h-0'} />;
 }

@@ -6,6 +6,39 @@ import i18n from '@/lib/i18n';
 import { fakeReminders } from '@/features/reminders/testing';
 import { NotesSection } from './NotesSection';
 import { useNotes } from './useNotes';
+import type { NoteBodyEditorProps } from './NoteBodyEditor';
+
+// The real body editor (CodeMirror, tested in NoteBodyEditor.test.tsx) is swapped for a plain text
+// area with the same name, keys and control, so these tests stay about the note list.
+vi.mock('./NoteBodyEditor', async () => {
+  const { useImperativeHandle, useRef } = await import('react');
+  function Stub({ initialText, onChange, onSubmit, control }: NoteBodyEditorProps) {
+    const area = useRef<HTMLTextAreaElement>(null);
+    useImperativeHandle(control, () => ({
+      run: () => false,
+      selectedText: () => {
+        const node = area.current;
+        return node ? node.value.slice(node.selectionStart, node.selectionEnd) : '';
+      },
+      focus: () => area.current?.focus(),
+    }));
+    return (
+      <textarea
+        ref={area}
+        aria-label="Note"
+        defaultValue={initialText}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && event.metaKey) {
+            event.preventDefault();
+            onSubmit();
+          }
+        }}
+      />
+    );
+  }
+  return { default: Stub };
+});
 
 const note = (patch: Partial<Note>): Note => ({
   id: 'n1',
@@ -97,7 +130,7 @@ describe('NotesSection', () => {
     const user = userEvent.setup();
     await renderNotes(api);
     await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
-    const body = screen.getByRole('textbox', { name: 'Note' });
+    const body = await screen.findByRole('textbox', { name: 'Note' });
     await user.type(body, ' more');
     await user.keyboard('{Meta>}{Enter}{/Meta}');
     expect(api.notesUpdate).toHaveBeenCalledWith('n1', {
@@ -112,7 +145,7 @@ describe('NotesSection', () => {
     const user = userEvent.setup();
     await renderNotes(api);
     await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
-    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'x{Escape}');
+    await user.type(await screen.findByRole('textbox', { name: 'Note' }), 'x{Escape}');
     expect(api.notesUpdate).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Edit Groceries' })).toBeInTheDocument();
   });
@@ -260,7 +293,7 @@ describe('NotesSection Make tasks', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'Edit Plan' }));
-    const body = screen.getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement;
+    const body = (await screen.findByRole('textbox', { name: 'Note' })) as HTMLTextAreaElement;
     body.setSelectionRange(6, body.value.length);
     await user.click(screen.getByRole('button', { name: 'Make tasks' }));
     await waitFor(() => expect(onMakeTasks).toHaveBeenCalledWith('- one\n- two'));

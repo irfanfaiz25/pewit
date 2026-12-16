@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessageKey } from '@/lib/ipc/data';
-import { MarkdownEditor } from './editor/MarkdownEditor';
+import { EditorToolbar } from './editor/EditorToolbar';
+import { MarkdownEditor, type EditorControl } from './editor/MarkdownEditor';
 import { ExportMenu } from './export/ExportMenu';
 import type { DocExport } from './export/useDocExport';
 import type { DocEditor } from './useDocEditor';
@@ -24,6 +25,7 @@ export function DocEditorView({ editor, onDiscard, onOpenLink, exporter }: DocEd
   const shownTitle = title ?? doc?.title ?? '';
   // Escape gives up the edit; the blur that follows must not save it.
   const cancelled = useRef(false);
+  const control = useRef<EditorControl>(null);
 
   const commitTitle = async () => {
     const next = title?.trim();
@@ -131,6 +133,10 @@ export function DocEditorView({ editor, onDiscard, onOpenLink, exporter }: DocEd
         </div>
       )}
 
+      {phase === 'ready' && (
+        <EditorToolbar editor={control} className="border-line shrink-0 border-b px-5 py-1" />
+      )}
+
       <div className="min-h-0 flex-1">
         {phase === 'loading' && <p className="text-ink-2 px-6 py-4">{t('editor.opening')}</p>}
         {phase === 'failed' && (
@@ -143,6 +149,7 @@ export function DocEditorView({ editor, onDiscard, onOpenLink, exporter }: DocEd
         {phase === 'ready' && (
           <MarkdownEditor
             key={editor.version}
+            ref={control}
             initialText={editor.initialText}
             onChange={editor.onChange}
             label={t('editor.text')}

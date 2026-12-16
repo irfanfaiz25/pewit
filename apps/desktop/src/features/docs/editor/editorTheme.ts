@@ -4,7 +4,9 @@ import { EditorView } from '@codemirror/view';
  * The look of the editor, from the design tokens (CSS variables), so Paper and Ink both work and
  * nothing here knows a color. Headings use the serif face like the rest of the app.
  */
-export const editorTheme = EditorView.theme({
+type ThemeSpec = Parameters<typeof EditorView.theme>[0];
+
+const page: ThemeSpec = {
   '&': {
     height: '100%',
     color: 'var(--ink-1)',
@@ -123,4 +125,27 @@ export const editorTheme = EditorView.theme({
   },
   '.cm-md-task-done': { color: 'var(--ink-2)' },
   '.cm-md-task-done .cm-md-checkbox': { opacity: '0.8' },
+};
+
+export const editorTheme = EditorView.theme(page);
+
+/**
+ * The same look for the editor inside a note card (D-070): the note's own 13px text, no side
+ * margins or long bottom space, and a height that grows with the text up to a limit, then scrolls.
+ */
+export const compactEditorTheme = EditorView.theme({
+  ...page,
+  '&': { ...page['&'], height: 'auto', fontSize: '13px' },
+  '.cm-scroller': {
+    ...page['.cm-scroller'],
+    lineHeight: '1.55',
+    minHeight: '5.5em',
+    maxHeight: '18em',
+  },
+  '.cm-content': { ...page['.cm-content'], padding: '2px 0' },
+  '.cm-line': { ...page['.cm-line'], padding: '0', maxWidth: 'none' },
+  '.cm-md-h1': { ...page['.cm-md-h1'], fontSize: '1.45em' },
+  '.cm-md-h2': { ...page['.cm-md-h2'], fontSize: '1.25em' },
+  '.cm-md-h3': { ...page['.cm-md-h3'], fontSize: '1.1em' },
+  '.cm-md-table-wrap': { ...page['.cm-md-table-wrap'], maxWidth: '100%', margin: '4px 0' },
 });

@@ -1,7 +1,9 @@
 import { EditorView } from '@codemirror/view';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { MarkdownEditor } from './MarkdownEditor';
+import { createRef } from 'react';
+import { bulletList } from './formatting';
+import { MarkdownEditor, type EditorControl } from './MarkdownEditor';
 
 // jsdom has no layout; CodeMirror measures text with these.
 beforeAll(() => {
@@ -272,5 +274,65 @@ describe('MarkdownEditor', () => {
   it('has the focus when it opens', () => {
     const view = open('text');
     expect(view.hasFocus).toBe(true);
+  });
+});
+
+describe('MarkdownEditor control and keys (D-070)', () => {
+  const props = {
+    taskLabel: 'Mark task',
+    linkHint: 'Cmd+click',
+    onOpenLink: () => {},
+    label: 'Document text',
+  };
+
+  function viewOf(container: HTMLElement) {
+    const content = container.querySelector('.cm-content');
+    const view = content ? EditorView.findFromDOM(content as HTMLElement) : null;
+    if (!content || !view) throw new Error('no editor');
+    return { content, view };
+  }
+
+  it('Ctrl/Cmd+B makes the selection bold', () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <MarkdownEditor initialText="a word" onChange={onChange} {...props} />,
+    );
+    const { content, view } = viewOf(container);
+    view.dispatch({ selection: { anchor: 2, head: 6 } });
+    fireEvent.keyDown(content, { key: 'b', keyCode: 66, ctrlKey: true });
+    expect(onChange).toHaveBeenLastCalledWith('a **word**');
+  });
+
+  it('Cmd+Enter submits instead of ticking a task when the owner asks for it', () => {
+    const onChange = vi.fn();
+    const onSubmit = vi.fn();
+    const { container } = render(
+      <MarkdownEditor initialText="- [ ] a" onChange={onChange} onSubmit={onSubmit} {...props} />,
+    );
+    const { content, view } = viewOf(container);
+    view.dispatch({ selection: { anchor: 3 } });
+    fireEvent.keyDown(content, { key: 'Enter', keyCode: 13, ctrlKey: true });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('runs commands and reads the selection through its ref', () => {
+    const control = createRef<EditorControl>();
+    const onChange = vi.fn();
+    const { container } = render(
+      <MarkdownEditor ref={control} initialText="one" onChange={onChange} {...props} />,
+    );
+    const { view } = viewOf(container);
+    view.dispatch({ selection: { anchor: 0, head: 3 } });
+    expect(control.current?.selectedText()).toBe('one');
+    control.current?.run(bulletList);
+    expect(onChange).toHaveBeenLastCalledWith('- one');
+  });
+
+  it('leaves the focus alone when takeFocus is off', () => {
+    const { container } = render(
+      <MarkdownEditor initialText="text" takeFocus={false} onChange={() => {}} {...props} />,
+    );
+    expect(viewOf(container).view.hasFocus).toBe(false);
   });
 });

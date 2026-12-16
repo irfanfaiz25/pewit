@@ -104,6 +104,8 @@ table copies it). The two global shortcuts are set in the same tab.
 | Cmd+click                | Todo or note text   | Open a link                                  |
 | Cmd+Enter                | Doc editor          | Tick or untick the task on the line          |
 | Cmd+click                | Doc editor          | Open a link                                  |
+| Cmd+B / Cmd+I / Cmd+K    | Note or doc editor  | Bold, italic, link (also on the toolbar)     |
+| Cmd+Shift+7 / 8 / 9      | Note or doc editor  | Numbered, bulleted or task list              |
 | Enter, Esc               | Doc title           | Save the title, or give it up                |
 | Up, Down, Home, End, Esc | Menus               | Move through the items, close the menu       |
 | Left, Right, Home, End   | Settings tabs       | Switch between the tabs                      |

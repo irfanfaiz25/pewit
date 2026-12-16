@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10G part 2, the note and doc editor (D-070)
+
+- Done: `formatting.ts` (toggle bold/italic, link, three list kinds; pure, with keys), `EditorToolbar`, `MarkdownEditor` gained a control ref, `onSubmit`, `takeFocus`, a placeholder and a `compact` look; the note body is the lazy `NoteBodyEditor`; docs show the toolbar; the editor and reader windows are lazy in `main.tsx` (panels' bundle 1,181 kB to 500 kB). Keyboard map and PRODUCT table list the keys.
+- Tests: Vitest for the formatting functions, the editor's keys and ref, the toolbar (names, keys, roving focus) and the note editor; note list tests use a stub editor. `pnpm check`, Vitest (742) pass.
+- Next: 10G part 3, pop-out notes.
+
 ## 2026-12-16: Phase 10G part 1, note colours (D-069)
 
 - Done: `notes_set_color` (store, service, command, permission; no change to `updated_at`), `useNotes.setColor`, the note "⋯" menu (Colour with swatches, Turn into a doc, Delete), `noteColors.ts`, `DropdownMenu` swatches, EN and ID colour names.

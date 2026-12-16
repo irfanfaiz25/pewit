@@ -207,6 +207,11 @@ Settings, collapse and expand stay while they fit and fold into "⋯" from the e
 with the usual border and `ink` text. The note row's hover actions are the link button, the pin and a
 "⋯" menu (Colour with swatches, Turn into a doc, Delete).
 
+**Editor toolbar (D-070):** six quiet icon buttons (bold, italic, link, bulleted, numbered, task
+list), `ink-2`, `bg.sunken` on hover, the tooltip with the keys ("Bold (⌘B)"). In a doc window it is a
+row under the header with a bottom `line` border; in a note card it sits under the text at the small
+size. The note's text uses the editor's compact look (13px, the card's own padding).
+
 **Steps (D-068):** in the todo editor under the notes: a mono `ink-2` heading "Steps · 2/3", one
 row a step (a `⠿` drag handle in `ink-3`, Checkbox, an inline field struck through when ticked, and
 on hover "make it a task" → and delete ✕), then a quiet "Add a step" field indented to the titles.

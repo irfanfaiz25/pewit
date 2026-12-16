@@ -569,13 +569,15 @@
       "notes": {
         "save": "Save the note",
         "cancel": "Give up the edit",
-        "link": "Open a link in a note"
+        "link": "Open a link in a note",
+        "format": "Bold, italic, link; numbered, bulleted and task list"
       },
       "docs": {
         "task": "Tick or untick the task on the line",
         "link": "Open a link from the editor",
         "title": "Save the title",
-        "titleCancel": "Give up the title"
+        "titleCancel": "Give up the title",
+        "format": "Bold, italic, link; numbered, bulleted and task list"
       },
       "menus": {
         "move": "Move through the items",
@@ -689,7 +691,16 @@
     "missing": "This file was deleted or moved. Your text is still here; copy it before closing.",
     "discard": "Close without saving",
     "task": "Mark task done or not done",
-    "linkHint": "Cmd+click to open"
+    "linkHint": "Cmd+click to open",
+    "toolbar": {
+      "label": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "link": "Link",
+      "bullet": "Bulleted list",
+      "ordered": "Numbered list",
+      "task": "Task list"
+    }
   },
   "export": {
     "menu": "Export",

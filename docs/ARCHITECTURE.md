@@ -39,6 +39,10 @@ file system directly; it calls commands.
 - `src/features/<name>`: one folder per feature (todos, notes, spaces, search, capture, settings), each
   with its hooks (data and state) next to its components. `useWorkspace` reads the Spaces and the
   active Space's todos in one load; `useTodoActions` holds the actions on a todo.
+- **Lazy chunks (D-070):** `main.tsx` loads the doc editor and reading windows with `React.lazy`, and a
+  note loads `NoteBodyEditor` on first edit, so CodeMirror and `markdown-it` are not in the panels'
+  start-up bundle. `MarkdownEditor` (one editor for docs and notes, `page` or `compact`) exposes an
+  `EditorControl` ref (`run`, `selectedText`, `focus`) that `EditorToolbar` and the note use.
 - `src/components/ui`: design-system primitives only; `src/lib`: IPC clients, i18n, small hooks.
 
 Events flow back to the UI with Tauri events (`items:changed`, `reminder:fired`) so every

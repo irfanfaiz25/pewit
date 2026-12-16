@@ -408,6 +408,12 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] Light and dark, Increase Contrast: the text of each coloured note is readable; in Ink the tint sits on the card, not on the panel behind it.
 - [ ] Keyboard only: Tab to the note, the menu opens with Enter, the colour level with Right or Enter, "‹ Back" returns; VoiceOver names the menu "More for …".
 
+- [ ] Open a note: the body shows live Markdown (a `# heading` large, `**bold**` bold, marks back on the cursor line). Select a word, ⌘B, ⌘I, ⌘K (the address is selected to type over); ⌘⇧8, ⌘⇧7, ⌘⇧9 make the lines a bulleted, numbered or task list and again plain. The toolbar under the text does the same, and the selection stays.
+- [ ] In a note, Cmd+Enter saves even on a task line; a click on its box ticks it. Esc leaves without saving. "Make tasks" with a selection takes only the selected lines.
+- [ ] A doc window: the toolbar under the title works; Cmd+Enter still ticks the task on the line.
+- [ ] Keyboard only: Tab from the note text reaches the toolbar once; Left and Right move between its buttons; VoiceOver reads "Bold, Command B" and the toolbar as "Formatting".
+- [ ] Cold start (Activity Monitor or `native/perf.rs`): the panels start no slower than beta.5; the first note opened shows its text at once and becomes editable within a moment.
+
 ## Phase 10F checklist (beta.6)
 
 - [ ] Open a todo, add three steps with Enter in "Add a step" (the field stays focused and empties). Close and reopen: they are there in order; the row shows "0/3".
