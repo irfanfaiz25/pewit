@@ -98,6 +98,8 @@ const DATA = [
     'sort_set',
     'done_hidden_get',
     'done_hidden_set',
+    'parse_paste',
+    'create_many',
   ].map((c) => `todos_${c}`),
   ...['create', 'delete', 'list', 'promote', 'restore', 'set_pinned', 'unpromote', 'update'].map(
     (c) => `notes_${c}`,

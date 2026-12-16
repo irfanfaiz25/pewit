@@ -422,15 +422,18 @@ Exit: the three are in `TESTING.md` and pass with keyboard only.
 
 Pasting a list into quick add asks what to make of it instead of making one long task.
 
-- [ ] **Parser** (`domain/paste.rs`, pure): splits lines; strips list markers (`1.`, `1)`, `-`, `*`, `•`, `[ ]`, `[x]`,
+- [x] **Parser** (`domain/paste.rs`, pure): splits lines; strips list markers (`1.`, `1)`, `-`, `*`, `•`, `[ ]`, `[x]`,
       `- [ ]`); drops empty lines; an indented line becomes a step of the line above; each line goes through the
       existing quick-add parser, so `Call vendor tomorrow 9am` keeps its date and time. Limits: 100 lines,
       1,000 characters a line. Tests with numbered, bulleted, checkbox, mixed, Windows line endings, ID dates.
-- [ ] **Preview card** in quick add when the paste has two lines or more: the lines as editable rows with a checkbox
+      (`todos_parse_paste` returns the lines with the due each names; D-067.)
+- [x] **Preview card** in quick add when the paste has two lines or more: the lines as editable rows with a checkbox
       each and their date chips; a switch **"N tasks" / "1 task with N steps"** (first line as the title); `[x]` lines
-      off by default; Enter adds, Esc pastes the text as one line, as before.
-- [ ] **The same from other places:** "Make tasks" on a selection in a note, and on a scan result (Capture).
-- [ ] One command creates them all in one transaction (`todos_create_many`); one undo removes them all.
+      off by default; Enter adds, Esc pastes the text as one line, as before. (`features/todos/PastePreview.tsx`,
+      `pastePlan.ts`.)
+- [x] **The same from other places:** "Make tasks" on a selection in a note, and on a scan result (Capture).
+      (In the note editor, from the selection or the whole note, saved first.)
+- [x] One command creates them all in one transaction (`todos_create_many`); one undo removes them all.
 
 Exit: pasting the three-line numbered list makes three tasks in one step, with undo.
 

@@ -14,6 +14,14 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10E, smart paste (D-067)
+
+- Done: `domain/paste.rs` (markers, checkboxes, indented steps, 100 lines and 1,000 characters), `todos_parse_paste` (each line read by the quick-add parser) and `todos_create_many` (tasks and steps in one transaction, reminders as quick add, all lines checked first); permissions for the panels. UI: `PastePreview` in quick add (editable rows, checkboxes, due chips re-read on edit, "N tasks" / "1 task with N steps", Enter adds, Esc pastes as text), `pastePlan.ts` (pure), `addMany` with one undo, "Make tasks" in the note editor (selection or whole note, saved first) and on a capture result through the panel session. Shortcuts list and PRODUCT updated; EN and ID strings.
+- Tests: Rust for the splitter (numbered, bullets, checkboxes, indents, Windows endings, false markers, limits, ID lines) and the service (preview, order, steps, reminders, all-or-nothing, limits); Vitest for the plan, the quick-add flow (Enter, mode, edit, Esc, one line, incoming), undo, Make tasks from a note and a capture, the session hand-over. `pnpm check`, Vitest (709) and `cargo test` (506) pass.
+- Decided: D-067.
+- Not verified: on a real Mac (`TESTING.md` Phase 10E checklist).
+- Next: 10F, steps inside a task.
+
 ## 2026-12-16: Phase 10D, lists you can see (D-066)
 
 - Done: "Open" is shown as "All Tasks" (key unchanged). Show or hide completed per view: `todos_done_hidden_get`/`_set` (setting `todo_done_hidden`, unknown views dropped), Today and Upcoming now load the last day's completed todos too, "Show completed" in the sort menu with ⌘⇧H, a "N completed · Show" line, an "All done" empty state, dimmed completed rows. Links: `lib/linkify.ts` (http(s) and www., punctuation and brackets trimmed), `LinkedText` in todo titles and notes, ⌘-click opens through `open_link` (`lib/openLink.ts`) while ⌘-click elsewhere still selects, a Cmd-held hint (`lib/metaHint.ts`), "Open link" in the row menu and a link button on notes. Shortcuts list and PRODUCT keyboard map updated; EN and ID strings.

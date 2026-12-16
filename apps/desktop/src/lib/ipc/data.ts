@@ -12,6 +12,9 @@ import type { NewTodo } from './generated/NewTodo';
 import type { Note } from './generated/Note';
 import type { NotePatch } from './generated/NotePatch';
 import type { ParsedTodo } from './generated/ParsedTodo';
+import type { NewTaskLine } from './generated/NewTaskLine';
+import type { PastePreview } from './generated/PastePreview';
+import type { PastedLine } from './generated/PastedLine';
 import type { SearchHit } from './generated/SearchHit';
 import type { Space } from './generated/Space';
 import type { SpacePatch } from './generated/SpacePatch';
@@ -64,6 +67,9 @@ export type {
   Note,
   NotePatch,
   ParsedTodo,
+  NewTaskLine,
+  PastePreview,
+  PastedLine,
   Postpone,
   Reminder,
   ReminderLine,
@@ -134,6 +140,10 @@ export interface DataApi {
   /** The list views that hide their completed todos. */
   todosDoneHiddenGet(): Promise<string[]>;
   todosDoneHiddenSet(view: string, hidden: boolean): Promise<void>;
+  /** What a pasted text would become: its list lines, or none when it is one line. */
+  todosParsePaste(text: string): Promise<PastePreview>;
+  /** Makes several tasks (with their steps) in one transaction; resolves to them in order. */
+  todosCreateMany(spaceId: string, tasks: NewTaskLine[], remind?: boolean): Promise<Todo[]>;
 
   notesList(spaceId?: string): Promise<Note[]>;
   notesCreate(note: NewNote): Promise<Note>;
@@ -224,6 +234,9 @@ export const tauriDataApi: DataApi = {
   todosSortSet: (key, sort) => invoke('todos_sort_set', { key, sort }),
   todosDoneHiddenGet: () => invoke('todos_done_hidden_get'),
   todosDoneHiddenSet: (view, hidden) => invoke('todos_done_hidden_set', { view, hidden }),
+  todosParsePaste: (text) => invoke('todos_parse_paste', { text }),
+  todosCreateMany: (spaceId, tasks, remind) =>
+    invoke('todos_create_many', { spaceId, tasks, remind: remind ?? null }),
 
   notesList: (spaceId) => invoke('notes_list', { spaceId: spaceId ?? null }),
   notesCreate: (note) => invoke('notes_create', { new: note }),

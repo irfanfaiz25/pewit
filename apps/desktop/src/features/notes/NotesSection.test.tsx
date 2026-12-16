@@ -45,19 +45,20 @@ function makeApi(initial: Note[]) {
   } as unknown as DataApi;
 }
 
-function Harness({ api }: { api: DataApi }) {
+function Harness({ api, onMakeTasks }: { api: DataApi; onMakeTasks?: (text: string) => void }) {
   const state = useNotes(api, 's1');
   return (
     <NotesSection
       state={state}
       reminders={fakeReminders()}
       now={{ date: '2026-12-16', time: '08:00' }}
+      onMakeTasks={onMakeTasks}
     />
   );
 }
 
-async function renderNotes(api: DataApi) {
-  render(<Harness api={api} />);
+async function renderNotes(api: DataApi, onMakeTasks?: (text: string) => void) {
+  render(<Harness api={api} onMakeTasks={onMakeTasks} />);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
   });
@@ -220,5 +221,38 @@ describe('NotesSection links', () => {
     await user.click(screen.getByRole('button', { name: 'Links in “www.a.io”' }));
     await user.click(screen.getByRole('menuitem', { name: 'b.io/x' }));
     expect(invoke).toHaveBeenCalledWith('open_link', { link: 'https://b.io/x' });
+  });
+});
+
+describe('NotesSection Make tasks', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('saves the note, then makes tasks from the selected lines or from the whole note', async () => {
+    const api = makeApi([note({ title: 'Plan', body: 'intro\n- one\n- two' })]);
+    const onMakeTasks = vi.fn();
+    await renderNotes(api, onMakeTasks);
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: 'Edit Plan' }));
+    const body = screen.getByRole('textbox', { name: 'Note' }) as HTMLTextAreaElement;
+    body.setSelectionRange(6, body.value.length);
+    await user.click(screen.getByRole('button', { name: 'Make tasks' }));
+    await waitFor(() => expect(onMakeTasks).toHaveBeenCalledWith('- one\n- two'));
+    // Nothing was changed, so nothing is saved.
+    expect(api.notesUpdate).not.toHaveBeenCalled();
+
+    // An edit is saved before the tasks are made, so nothing typed is lost.
+    await user.click(screen.getByRole('button', { name: 'Edit Plan' }));
+    await user.type(screen.getByRole('textbox', { name: 'Title' }), ' B');
+    await user.click(screen.getByRole('button', { name: 'Make tasks' }));
+    await waitFor(() =>
+      expect(api.notesUpdate).toHaveBeenCalledWith('n1', {
+        title: 'Plan B',
+        body: 'intro\n- one\n- two',
+      }),
+    );
+    await waitFor(() => expect(onMakeTasks).toHaveBeenLastCalledWith('intro\n- one\n- two'));
   });
 });

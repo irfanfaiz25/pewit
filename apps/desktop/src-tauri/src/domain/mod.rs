@@ -11,6 +11,7 @@ pub mod docpath;
 pub mod error;
 pub mod model;
 pub mod ordering;
+pub mod paste;
 pub mod placement;
 pub mod postpone;
 pub mod promote;

@@ -70,7 +70,8 @@
     "saveNote": "Save as note",
     "savedNote": "Saved as a note",
     "saveNoteFailed": "The note could not be saved.",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "makeTasks": "Make tasks"
   },
   "sticky": {
     "pin": "Keep on top of other windows",
@@ -199,10 +200,32 @@
       "starredMany_other": "{{count}} todos starred",
       "unstarred": "Unstarred “{{title}}”",
       "unstarredMany_one": "{{count}} todo unstarred",
-      "unstarredMany_other": "{{count}} todos unstarred"
+      "unstarredMany_other": "{{count}} todos unstarred",
+      "added": "Added “{{title}}”",
+      "addedMany_one": "{{count}} todo added",
+      "addedMany_other": "{{count}} todos added"
     },
     "hiddenDone_one": "{{count}} completed · Show",
-    "hiddenDone_other": "{{count}} completed · Show"
+    "hiddenDone_other": "{{count}} completed · Show",
+    "paste": {
+      "label": "Tasks from the paste",
+      "title_one": "{{count}} line pasted",
+      "title_other": "{{count}} lines pasted",
+      "modeLabel": "Make",
+      "asTasks_one": "{{count}} task",
+      "asTasks_other": "{{count}} tasks",
+      "asOne_one": "1 task with {{count}} step",
+      "asOne_other": "1 task with {{count}} steps",
+      "lines": "Pasted lines",
+      "line": "Line {{n}}",
+      "include": "Add “{{line}}”",
+      "truncated": "Only the first 100 lines are kept, each up to 1,000 characters.",
+      "asText": "Paste as text",
+      "add_one": "Add {{count}} task",
+      "add_other": "Add {{count}} tasks",
+      "addOne_one": "Add with {{count}} step",
+      "addOne_other": "Add with {{count}} steps"
+    }
   },
   "spaces": {
     "title": "Spaces",
@@ -312,7 +335,9 @@
     "links": {
       "label": "Links in “{{title}}”",
       "tip": "Open link"
-    }
+    },
+    "makeTasks": "Make tasks",
+    "makeTasksTip": "Make tasks from the selected lines, or from the whole note"
   },
   "search": {
     "open": "Search",
@@ -521,7 +546,8 @@
         "cancel": "Give up the edit",
         "move": "Move the todo up or down (All Tasks)",
         "hideDone": "Show or hide completed todos in this view",
-        "link": "Open a link in a todo"
+        "link": "Open a link in a todo",
+        "paste": "Pasted list: add the tasks, or paste it as one line"
       },
       "notes": {
         "save": "Save the note",

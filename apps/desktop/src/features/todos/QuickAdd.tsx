@@ -1,12 +1,30 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { KeyHint } from '@/components/ui/KeyHint';
-import { errorMessageKey, type DataApi, type ReminderLine, type UiError } from '@/lib/ipc/data';
+import {
+  errorMessageKey,
+  type DataApi,
+  type NewTaskLine,
+  type PastePreview as Preview,
+  type ReminderLine,
+  type UiError,
+} from '@/lib/ipc/data';
 import { usePanelSize } from '@/features/panel/panelSize';
 import { formatDue, type LocalNow } from './due';
+import { PastePreview } from './PastePreview';
+import { asOneLine } from './pastePlan';
 
 const PREVIEW_DEBOUNCE_MS = 150;
+const MAX_LINE = 500;
+
+/** A paste being previewed, and where in the line it would go as text. */
+interface PendingPaste {
+  preview: Preview;
+  raw: string;
+  start: number;
+  end: number;
+}
 
 interface QuickAddProps {
   api: DataApi;
@@ -16,13 +34,29 @@ interface QuickAddProps {
   onSubmit: (text: string, remind?: boolean) => Promise<boolean>;
   /** Saves a "remind me ..." line as a reminder; resolves true when it was saved. */
   onReminder: (text: string) => Promise<boolean>;
+  /** Makes the tasks of a pasted list; resolves true when they were saved. */
+  onAddMany?: (tasks: NewTaskLine[]) => Promise<boolean>;
+  /** Text sent from elsewhere ("Make tasks" on a note or a scan) to preview as a paste. */
+  incoming?: string | null;
+  /** Called once `incoming` was taken, so it is not previewed twice. */
+  onIncomingTaken?: () => void;
 }
 
 /**
  * One line to add a todo: "call vendor tomorrow 9am", or a reminder when it starts with "remind me"
  * ("ingatkan"). While typing, a small preview shows what was understood, so there are no surprises.
+ * Pasting a list (two lines or more) shows what tasks it would make first (smart paste).
  */
-export function QuickAdd({ api, now, error, onSubmit, onReminder }: QuickAddProps) {
+export function QuickAdd({
+  api,
+  now,
+  error,
+  onSubmit,
+  onReminder,
+  onAddMany,
+  incoming,
+  onIncomingTaken,
+}: QuickAddProps) {
   const { t, i18n } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   const [text, setText] = useState('');
@@ -33,6 +67,70 @@ export function QuickAdd({ api, now, error, onSubmit, onReminder }: QuickAddProp
   const [bell, setBell] = useState<boolean | null>(null);
   const latest = useRef(0);
   const field = useRef<HTMLInputElement>(null);
+  const [paste, setPaste] = useState<PendingPaste | null>(null);
+
+  /** Puts text into the line where the paste was, as a plain paste would. */
+  const insert = (value: string, start: number, end: number) => {
+    setText((current) =>
+      `${current.slice(0, start)}${value}${current.slice(end)}`.slice(0, MAX_LINE),
+    );
+    requestAnimationFrame(() => {
+      const caret = Math.min(start + value.length, MAX_LINE);
+      field.current?.focus();
+      field.current?.setSelectionRange(caret, caret);
+    });
+  };
+
+  /** Asks what a text would make; a list opens the preview, anything else goes in as text. */
+  const offerPaste = async (raw: string, start: number, end: number) => {
+    if (onAddMany) {
+      try {
+        const preview = await api.todosParsePaste(raw);
+        if (preview.lines.length >= 2) {
+          setPaste({ preview, raw, start, end });
+          return;
+        }
+      } catch {
+        // Not understood: it goes in as text, as before.
+      }
+    }
+    insert(asOneLine(raw), start, end);
+  };
+
+  const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const raw = event.clipboardData.getData('text/plain');
+    // One line pastes as usual; only a list is worth asking about.
+    if (!/[\r\n]/.test(raw.trim())) return;
+    event.preventDefault();
+    const input = event.currentTarget;
+    void offerPaste(raw, input.selectionStart ?? text.length, input.selectionEnd ?? text.length);
+  };
+
+  // "Make tasks" from a note or a scan arrives here, as if it had been pasted at the end.
+  useEffect(() => {
+    if (!incoming) return;
+    onIncomingTaken?.();
+    const end = field.current?.value.length ?? 0;
+    void offerPaste(incoming, end, end);
+    // offerPaste is recreated every render; only a new text matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming]);
+
+  const cancelPaste = () => {
+    if (!paste) return;
+    setPaste(null);
+    insert(asOneLine(paste.raw), paste.start, paste.end);
+  };
+
+  const addPasted = async (tasks: NewTaskLine[]) => {
+    if (!onAddMany) return false;
+    const saved = await onAddMany(tasks);
+    if (saved) {
+      setPaste(null);
+      requestAnimationFrame(() => field.current?.focus());
+    }
+    return saved;
+  };
 
   useEffect(() => {
     const mine = ++latest.current;
@@ -87,6 +185,26 @@ export function QuickAdd({ api, now, error, onSubmit, onReminder }: QuickAddProp
     }
   };
 
+  if (paste) {
+    return (
+      <div>
+        <PastePreview
+          api={api}
+          preview={paste.preview}
+          now={now}
+          onAdd={addPasted}
+          onCancel={cancelPaste}
+        />
+        <p
+          role={error ? 'alert' : 'status'}
+          className={`mt-1.5 min-h-4 px-1 font-mono text-[11px] ${error ? 'text-warning' : 'text-ink-2'}`}
+        >
+          {error ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') }) : ''}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="field bg-raised border-line flex h-11 items-center gap-2 rounded-lg border px-4">
@@ -96,8 +214,9 @@ export function QuickAdd({ api, now, error, onSubmit, onReminder }: QuickAddProp
         <input
           ref={field}
           value={text}
-          maxLength={500}
+          maxLength={MAX_LINE}
           onChange={(event) => setText(event.target.value)}
+          onPaste={onPaste}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault();

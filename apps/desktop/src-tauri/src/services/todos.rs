@@ -7,10 +7,11 @@ use crate::domain::error::{AppError, Entity, Field, Reason};
 use std::collections::BTreeMap;
 
 use crate::domain::model::{
-    NewTodo, ParsedTodo, Todo, TodoBulk, TodoCounts, TodoFlags, TodoPatch, TodoQuery, TodoSort,
-    TodoStep,
+    NewTaskLine, NewTodo, ParsedTodo, PastePreview, PastedLine, Todo, TodoBulk, TodoCounts,
+    TodoFlags, TodoPatch, TodoQuery, TodoSort, TodoStep,
 };
 use crate::domain::ordering::{MovePlan, STEP, plan_move, position_between};
+use crate::domain::paste::{self, MAX_PASTE_LINES};
 use crate::domain::postpone::{Postpone, postponed_to};
 use crate::domain::validation;
 use crate::store::{series, settings, spaces, steps, todos as store};
@@ -58,6 +59,120 @@ impl Services {
                 due_date: parsed.date.map(format_date),
                 due_time: parsed.time.map(format_hm),
             })
+        })
+    }
+
+    /// What a pasted text would become (smart paste): its list lines with the due each one
+    /// names, or no lines when it is not a list, so the paste goes in as one line as before.
+    pub fn todos_parse_paste(&self, text: &str) -> Result<PastePreview, AppError> {
+        let split = paste::split_paste(text);
+        self.read(|conn, moment| {
+            let lines = if paste::is_list(&split) {
+                split
+                    .lines
+                    .iter()
+                    .map(|line| {
+                        let parsed = parse_quick_add(&line.text, moment.local_minute());
+                        PastedLine {
+                            text: line.text.clone(),
+                            title: parsed.title,
+                            due_date: parsed.date.map(format_date),
+                            due_time: parsed.time.map(format_hm),
+                            step: line.step,
+                            done: line.done,
+                        }
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            Ok(PastePreview {
+                lines,
+                truncated: split.truncated,
+                remind: todo_reminders::enabled(conn)?,
+            })
+        })
+    }
+
+    /// Makes several tasks at once, with their steps, in one transaction (so one undo removes
+    /// them all). Each line is read like quick add; `remind` is the choice for tasks with a time,
+    /// `None` follows the setting. They go to the end of the Space in the order given.
+    pub fn todos_create_many(
+        &self,
+        space_id: &str,
+        tasks: Vec<NewTaskLine>,
+        remind: Option<bool>,
+    ) -> Result<Vec<Todo>, AppError> {
+        if tasks.is_empty() {
+            return Err(AppError::invalid(Field::Title, Reason::Empty));
+        }
+        if tasks.len() > MAX_PASTE_LINES
+            || tasks.iter().any(|task| task.steps.len() > MAX_PASTE_LINES)
+        {
+            return Err(AppError::invalid(Field::Position, Reason::TooLong));
+        }
+        self.write(|tx, moment, ids| {
+            open_space(tx, space_id)?;
+            let remind = match remind {
+                Some(choice) => choice,
+                None => todo_reminders::enabled(tx)?,
+            };
+            // Everything is checked before the first insert, so a bad line saves nothing.
+            let mut planned = Vec::with_capacity(tasks.len());
+            for task in &tasks {
+                let parsed = parse_quick_add(&task.text, moment.local_minute());
+                let title = validation::todo_title(&parsed.title)?;
+                let steps = task
+                    .steps
+                    .iter()
+                    .map(|step| validation::step_title(step))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let due = (parsed.date.map(format_date), parsed.time.map(format_hm));
+                planned.push((title, due, steps));
+            }
+
+            let mut last = store::max_position(tx, space_id)?;
+            let mut made = Vec::with_capacity(planned.len());
+            for (title, (due_date, due_time), step_titles) in planned {
+                let position = position_between(last, None).unwrap_or(STEP);
+                last = Some(position);
+                let todo = Todo {
+                    id: ids.new_id(),
+                    space_id: space_id.to_owned(),
+                    title,
+                    notes: String::new(),
+                    done_at: None,
+                    due_date,
+                    due_time,
+                    up_next: false,
+                    blocked: false,
+                    starred: false,
+                    series_id: None,
+                    position,
+                    created_at: moment.now_ms,
+                    updated_at: moment.now_ms,
+                };
+                store::insert(tx, &todo)?;
+                for (index, title) in step_titles.into_iter().enumerate() {
+                    steps::insert(
+                        tx,
+                        &TodoStep {
+                            id: ids.new_id(),
+                            todo_id: todo.id.clone(),
+                            title,
+                            done_at: None,
+                            position: STEP * (index as i64 + 1),
+                            created_at: moment.now_ms,
+                            updated_at: moment.now_ms,
+                        },
+                    )?;
+                }
+                if remind {
+                    todo_reminders::sync(tx, moment, ids, self.clock.zone(), &todo, None, true)?;
+                }
+                made.push(todo);
+            }
+            Ok(made)
         })
     }
 
@@ -1284,6 +1399,140 @@ mod tests {
                 .is_empty()
         );
         let _ = space;
+    }
+
+    fn task(text: &str, steps: &[&str]) -> NewTaskLine {
+        NewTaskLine {
+            text: text.into(),
+            steps: steps.iter().map(|step| (*step).to_owned()).collect(),
+        }
+    }
+
+    #[test]
+    fn a_pasted_list_is_previewed_with_the_due_of_each_line() {
+        let (services, _, _) = with_space();
+        let preview = services
+            .todos_parse_paste(
+                "1. call vendor tomorrow 9am\n2. send invoice\n   - attach pdf\n- [x] done one",
+            )
+            .unwrap();
+        let shown: Vec<_> = preview
+            .lines
+            .iter()
+            .map(|line| {
+                (
+                    line.title.as_str(),
+                    line.due_date.as_deref(),
+                    line.due_time.as_deref(),
+                    line.step,
+                    line.done,
+                )
+            })
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                (
+                    "call vendor",
+                    Some("2026-12-17"),
+                    Some("09:00"),
+                    false,
+                    false
+                ),
+                ("send invoice", None, None, false, false),
+                ("attach pdf", None, None, true, false),
+                ("done one", None, None, false, true),
+            ]
+        );
+        assert_eq!(preview.lines[0].text, "call vendor tomorrow 9am");
+        assert!(preview.remind);
+
+        // One line is not a list: the paste goes in as text, as before.
+        assert!(
+            services
+                .todos_parse_paste("just one line")
+                .unwrap()
+                .lines
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn create_many_makes_every_task_and_its_steps_in_order_at_the_end() {
+        let (services, _, space) = with_space();
+        services.todos_create(new(&space, "already here")).unwrap();
+        let made = services
+            .todos_create_many(
+                &space,
+                vec![
+                    task("call vendor tomorrow 9am", &[]),
+                    task("launch", &["write notes", "tag release"]),
+                ],
+                Some(false),
+            )
+            .unwrap();
+        assert_eq!(titles(&made), ["call vendor", "launch"]);
+        assert_eq!(made[0].due_time.as_deref(), Some("09:00"));
+        let all = services.todos_list(&query(TodoView::All, false)).unwrap();
+        assert_eq!(titles(&all), ["already here", "call vendor", "launch"]);
+        let step_titles: Vec<_> = services
+            .read(|conn, _| Ok(steps::list_of(conn, &made[1].id)?))
+            .unwrap()
+            .into_iter()
+            .map(|step| step.title)
+            .collect();
+        assert_eq!(step_titles, ["write notes", "tag release"]);
+        // The bell was turned off for this paste.
+        assert!(reminders_of(&services).is_empty());
+    }
+
+    #[test]
+    fn create_many_follows_the_reminder_setting_when_not_told() {
+        let (services, _, space) = with_space();
+        services
+            .todos_create_many(
+                &space,
+                vec![task("standup tomorrow 9am", &[]), task("plain", &[])],
+                None,
+            )
+            .unwrap();
+        assert_eq!(reminders_of(&services).len(), 1);
+    }
+
+    #[test]
+    fn create_many_saves_nothing_when_one_line_is_wrong() {
+        let (services, _, space) = with_space();
+        let bad_step = services.todos_create_many(
+            &space,
+            vec![task("fine", &[]), task("also fine", &["  "])],
+            None,
+        );
+        assert_eq!(
+            bad_step,
+            Err(AppError::invalid(Field::Title, Reason::Empty))
+        );
+        assert!(
+            services
+                .todos_list(&query(TodoView::All, true))
+                .unwrap()
+                .is_empty()
+        );
+
+        assert_eq!(
+            services.todos_create_many(&space, Vec::new(), None),
+            Err(AppError::invalid(Field::Title, Reason::Empty))
+        );
+        let too_many = (0..=MAX_PASTE_LINES)
+            .map(|n| task(&n.to_string(), &[]))
+            .collect();
+        assert_eq!(
+            services.todos_create_many(&space, too_many, None),
+            Err(AppError::invalid(Field::Position, Reason::TooLong))
+        );
+        assert_eq!(
+            services.todos_create_many("ghost", vec![task("x", &[])], None),
+            Err(AppError::not_found(Entity::Space))
+        );
     }
 
     #[test]

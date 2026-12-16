@@ -14,12 +14,20 @@ interface NotesSectionProps {
   now: LocalNow;
   /** Lets a panel animate each part in; the default shows the part as it is. */
   reveal?: (index: number, node: ReactNode) => ReactNode;
+  /** Turns text of a note into tasks (a preview in the Todos tab first). */
+  onMakeTasks?: (text: string) => void;
 }
 
 const plain = (_index: number, node: ReactNode) => node;
 
 /** The notes of the active Space, the undo offer and a line to add a note. Shared by both panels. */
-export function NotesSection({ state, reminders, now, reveal = plain }: NotesSectionProps) {
+export function NotesSection({
+  state,
+  reminders,
+  now,
+  reveal = plain,
+  onMakeTasks,
+}: NotesSectionProps) {
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   const { notes, error, lastDeleted, lastPromoted } = state;
@@ -66,6 +74,7 @@ export function NotesSection({ state, reminders, now, reveal = plain }: NotesSec
                   onPin={(pinned) => state.setPinned(note, pinned)}
                   onDelete={() => state.remove(note)}
                   onPromote={() => state.promote(note)}
+                  onMakeTasks={onMakeTasks}
                 />,
               )}
             </Fragment>

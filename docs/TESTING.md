@@ -402,6 +402,18 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10E checklist (beta.6)
+
+- [ ] Copy "1. Call vendor tomorrow 9am / 2. Send invoice / 3. Book room" (three lines) and paste into quick add: the card shows 3 lines, "3 tasks" selected, a "Tomorrow 09:00" chip on the first; Enter adds three tasks at the end of the list in that order, with the reminder for the first as the setting says; "3 todos added · Undo" removes all three (they show in Recently deleted).
+- [ ] Paste a bulleted list from Notes or a Markdown checklist (`- [ ] a`, `- [x] b`): markers are gone, the ticked line is unticked in the card and not added unless ticked.
+- [ ] Paste an indented outline (a task with two indented lines under it): "1 task with 2 steps" is selected; the button says "Add with 2 steps"; switching to tasks shows the indented lines as steps under their task. (Steps are seen in 10F.)
+- [ ] Edit a line in the card to add "friday": its chip changes. Untick a line: it is struck through and left out.
+- [ ] Esc on the card: the text goes into the line as one line where the caret was, nothing is added. A single line, or "3.5 hours" pasted, behaves as a normal paste.
+- [ ] Paste 150 lines: only 100 are shown, with a note that the rest were left out.
+- [ ] Note editor: select two lines of a note, "Make tasks": the note is saved, the Todos tab opens with the card for those lines. With no selection, the whole note is used. Capture a screen with a list: "Make tasks" on the result opens the same card.
+- [ ] Indonesian: "1. telepon vendor besok jam 9 pagi" keeps its date; the card's texts are in Indonesian.
+- [ ] Keyboard only and VoiceOver: the card is named "Tasks from the paste", each checkbox reads "Add “…”", each field "Line N", the mode switch reads both options; Tab reaches everything; narrow sticky shows no key chips.
+
 ## Phase 10D checklist (beta.6)
 
 - [ ] The first view is called "All Tasks" ("Semua Tugas" in Indonesian) in the segmented control and in the narrow view menu; its count and list are as before, and a sort chosen for it before the update is still applied.

@@ -26,6 +26,8 @@ interface NoteRowProps {
   onDelete: () => void;
   /** Turns the note into a doc. */
   onPromote: () => void;
+  /** Turns the selected text (or the whole note) into tasks; the note is saved first. */
+  onMakeTasks?: (text: string) => void;
 }
 
 /** The first non-empty line of a text, for notes that have no title. */
@@ -42,13 +44,23 @@ export function firstLine(text: string): string {
  * One note: a title and a short preview; a click opens it to edit, Cmd+Enter or leaving saves.
  * A web address in it opens on ⌘-click, or from the link button by keyboard.
  */
-export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromote }: NoteRowProps) {
+export function NoteRow({
+  note,
+  reminder,
+  now,
+  onSave,
+  onPin,
+  onDelete,
+  onPromote,
+  onMakeTasks,
+}: NoteRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
   const [draft, setDraft] = useState<ReminderDraft | null>(null);
   const titleInput = useRef<HTMLInputElement>(null);
+  const bodyInput = useRef<HTMLTextAreaElement>(null);
 
   // Opening a note puts the cursor in it.
   useEffect(() => {
@@ -71,9 +83,22 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
     setDraft(reminder ? draftOf(reminder) : null);
     setEditing(true);
   };
+  /** Saves the edit; resolves true when it was saved and the editor closed. */
   const finish = async () => {
-    if (draft && !isComplete(draft)) return;
-    if (await onSave({ title, body }, draft)) setEditing(false);
+    if (draft && !isComplete(draft)) return false;
+    if (!(await onSave({ title, body }, draft))) return false;
+    setEditing(false);
+    return true;
+  };
+
+  // The selection of the body, or all of it; the note is saved first so nothing typed is lost.
+  const makeTasks = async () => {
+    if (!onMakeTasks) return;
+    const area = bodyInput.current;
+    const selected = area ? body.slice(area.selectionStart, area.selectionEnd) : '';
+    const source = selected.trim() ? selected : body;
+    if (!source.trim()) return;
+    if (await finish()) onMakeTasks(source);
   };
   // Esc leaves the editor even when the focus left its fields.
   useEscapeLayer(() => setEditing(false), editing);
@@ -134,6 +159,7 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
           className="text-ink placeholder:text-ink-3 bg-transparent text-[14px] font-semibold outline-none"
         />
         <textarea
+          ref={bodyInput}
           value={body}
           onChange={(event) => setBody(event.target.value)}
           onKeyDown={onKeyDown}
@@ -145,13 +171,25 @@ export function NoteRow({ note, reminder, now, onSave, onPin, onDelete, onPromot
         <ReminderField draft={draft} onChange={setDraft} now={now} onKeyDown={onKeyDown} />
         <div className="flex items-center justify-between">
           <span className="text-ink-3 font-mono text-[10px]">{t('notes.saveHint')}</span>
-          <button
-            type="button"
-            onClick={() => void finish()}
-            className="text-clay-text text-[12px] font-semibold"
-          >
-            {t('notes.done')}
-          </button>
+          <div className="flex items-center gap-3">
+            {onMakeTasks && body.trim() && (
+              <button
+                type="button"
+                onClick={() => void makeTasks()}
+                title={t('notes.makeTasksTip')}
+                className="text-ink-2 hover:text-ink text-[12px]"
+              >
+                {t('notes.makeTasks')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void finish()}
+              className="text-clay-text text-[12px] font-semibold"
+            >
+              {t('notes.done')}
+            </button>
+          </div>
         </div>
       </li>
     );

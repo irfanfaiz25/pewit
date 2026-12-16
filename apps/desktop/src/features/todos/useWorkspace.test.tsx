@@ -179,6 +179,34 @@ describe('useWorkspace', () => {
     });
   });
 
+  it('makes the tasks of a paste in the active Space, with one undo that deletes them all', async () => {
+    const made = [todo('p1', 'a'), todo('p2', 'a')];
+    const { api } = fakeApi({ todosCreateMany: vi.fn(() => Promise.resolve(made)) });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.activeSpace?.id).toBe('a'));
+
+    let saved = false;
+    await act(async () => {
+      saved = await result.current.addMany([
+        { text: 'one', steps: [] },
+        { text: 'two', steps: [] },
+      ]);
+    });
+    expect(saved).toBe(true);
+    expect(api.todosCreateMany).toHaveBeenCalledWith(
+      'a',
+      [
+        { text: 'one', steps: [] },
+        { text: 'two', steps: [] },
+      ],
+      undefined,
+    );
+    expect(result.current.lastUndo).toMatchObject({ kind: 'added', count: 2 });
+
+    act(() => result.current.undo());
+    expect(api.todosBulk).toHaveBeenLastCalledWith({ action: 'delete', ids: ['p1', 'p2'] });
+  });
+
   it('hides the completed todos of a view, remembered per view', async () => {
     const list = [todo('a', 'a'), { ...todo('b', 'a'), doneAt: Date.now() }];
     const { api } = fakeApi({

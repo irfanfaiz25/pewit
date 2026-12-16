@@ -25,6 +25,9 @@ interface TodoSectionProps {
    * part as it is.
    */
   reveal?: (index: number, node: ReactNode) => ReactNode;
+  /** Text sent from a note or a scan to make tasks from; previewed in quick add. */
+  incoming?: string | null;
+  onIncomingTaken?: () => void;
 }
 
 /** How long a moved todo plays its settle animation. */
@@ -40,7 +43,15 @@ function focusTitle(list: HTMLUListElement | null, id: string) {
 }
 
 /** The todos of the active Space, the undo offer and the quick add line. Shared by both panels. */
-export function TodoSection({ workspace, reminders, api, now, reveal = plain }: TodoSectionProps) {
+export function TodoSection({
+  workspace,
+  reminders,
+  api,
+  now,
+  reveal = plain,
+  incoming,
+  onIncomingTaken,
+}: TodoSectionProps) {
   const { t } = useTranslation();
   const { todos, counts, lastUndo } = workspace;
   const list = useRef<HTMLUListElement>(null);
@@ -322,6 +333,9 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
               error={workspace.error ?? reminders.error}
               onSubmit={workspace.quickAdd}
               onReminder={reminders.quickAdd}
+              onAddMany={workspace.addMany}
+              incoming={incoming}
+              onIncomingTaken={onIncomingTaken}
             />,
           )
         )}

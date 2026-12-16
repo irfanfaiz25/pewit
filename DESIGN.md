@@ -203,6 +203,13 @@ open upwards when there is no room below. **Quick add** follows the last row and
 only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
+**Paste preview (D-067):** replaces the quick add line while open: a `raised` card with "N lines
+pasted", a SegmentedControl "N tasks" / "1 task with N steps", one row a line (Checkbox, an inline
+field, a due pill like the row's), steps indented by 24 px, a mono note when lines were left out, and
+"Paste as text" (Esc) next to the clay "Add N tasks" button (↵). The list scrolls past 240 px. The
+note editor's footer has a quiet "Make tasks" text button next to Done; the capture result has a
+"Make tasks" secondary button.
+
 **Lists you can see (D-066):** the first todo view is named "All Tasks". A completed row is struck
 through and at 70% opacity. "Show completed" is a checkbox item in the sort menu (hint `⌘⇧H`); while
 completed todos are hidden, a mono `ink-2` line under the list says "N completed · Show". **Links in

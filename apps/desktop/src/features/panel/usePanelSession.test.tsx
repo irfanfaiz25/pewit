@@ -56,6 +56,22 @@ describe('usePanelSession', () => {
     await waitFor(() => expect(result.current.workspace.activeSpace?.id).toBe('b'));
   });
 
+  it('Make tasks goes to the todos tab, leaves the search and hands the text over once', async () => {
+    const { result } = renderHook(() => usePanelSession(fakeApi()));
+    act(() => {
+      result.current.setTab('notes');
+      result.current.setSearching(true);
+    });
+    act(() => result.current.makeTasks('a\nb'));
+    expect(result.current.tab).toBe('todos');
+    expect(result.current.searching).toBe(false);
+    expect(result.current.incomingTasks).toBe('a\nb');
+    act(() => result.current.takeIncomingTasks());
+    expect(result.current.incomingTasks).toBeNull();
+    act(() => result.current.makeTasks('   '));
+    expect(result.current.incomingTasks).toBeNull();
+  });
+
   it('opening a todo result goes back to the todos tab', async () => {
     const { result } = renderHook(() => usePanelSession(fakeApi()));
     await waitFor(() => expect(result.current.workspace.loading).toBe(false));

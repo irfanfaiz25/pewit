@@ -5,8 +5,8 @@ use crate::domain::error::{AppError, Entity};
 use std::collections::BTreeMap;
 
 use crate::domain::model::{
-    NewTodo, ParsedTodo, Todo, TodoBulk, TodoCounts, TodoFlags, TodoPatch, TodoQuery, TodoSort,
-    TrashItem, TrashKind,
+    NewTaskLine, NewTodo, ParsedTodo, PastePreview, Todo, TodoBulk, TodoCounts, TodoFlags,
+    TodoPatch, TodoQuery, TodoSort, TrashItem, TrashKind,
 };
 use crate::domain::postpone::Postpone;
 use crate::scheduler::Scheduler;
@@ -64,6 +64,30 @@ pub async fn todos_quick_add(
     changed(&app, Entity::Todo, vec![todo.id.clone()]);
     reminders_may_have_changed(&app);
     Ok(todo)
+}
+
+/// What a pasted text would become: its list lines, or none when it is one line (smart paste).
+#[tauri::command]
+pub async fn todos_parse_paste(app: AppHandle, text: String) -> Result<PastePreview, AppError> {
+    run(&app, move |s| s.todos_parse_paste(&text)).await
+}
+
+/// Makes the tasks of a paste (with their steps) in one transaction.
+#[tauri::command]
+pub async fn todos_create_many(
+    app: AppHandle,
+    space_id: String,
+    tasks: Vec<NewTaskLine>,
+    remind: Option<bool>,
+) -> Result<Vec<Todo>, AppError> {
+    let made = run(&app, move |s| s.todos_create_many(&space_id, tasks, remind)).await?;
+    changed(
+        &app,
+        Entity::Todo,
+        made.iter().map(|todo| todo.id.clone()).collect(),
+    );
+    reminders_may_have_changed(&app);
+    Ok(made)
 }
 
 #[tauri::command]

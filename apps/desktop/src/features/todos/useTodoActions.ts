@@ -3,6 +3,7 @@ import { useUndoOffer } from '@/features/data/useUndoOffer';
 import {
   toUiError,
   type DataApi,
+  type NewTaskLine,
   type Postpone,
   type Todo,
   type TodoBulk,
@@ -33,7 +34,7 @@ export type BulkChange =
 
 /** What was just done and can be undone, for the toast: one undo per action, however many todos. */
 export interface TodoUndo {
-  kind: 'deleted' | 'moved' | 'done' | 'reopened' | 'starred' | 'unstarred';
+  kind: 'added' | 'deleted' | 'moved' | 'done' | 'reopened' | 'starred' | 'unstarred';
   /** How many todos it changed. */
   count: number;
   /** The title of the first one, for "“Call vendor” deleted". */
@@ -47,6 +48,8 @@ export interface TodoActions {
   /** What was just done and can still be undone (a delete, a move, a bulk change). */
   lastUndo: TodoUndo | null;
   quickAdd: (text: string, remind?: boolean) => Promise<boolean>;
+  /** Makes the tasks of a paste in the active Space, with one undo; resolves true when saved. */
+  addMany: (tasks: NewTaskLine[], remind?: boolean) => Promise<boolean>;
   setDone: (todo: Todo, done: boolean) => void;
   /** Marks a todo as up next, blocked or starred, or clears the mark. */
   setFlag: (todo: Todo, flag: TodoFlag, on: boolean) => void;
@@ -156,6 +159,32 @@ export function useTodoActions({
       }
     },
     [api, activeSpaceId, setError],
+  );
+
+  const addMany = useCallback(
+    async (tasks: NewTaskLine[], remind?: boolean) => {
+      const space = activeSpaceId();
+      if (!space || tasks.length === 0) return false;
+      try {
+        const made = await api.todosCreateMany(space, tasks, remind);
+        setError(null);
+        if (made.length > 0) {
+          const ids = made.map((todo) => todo.id);
+          undoOffer.offer({
+            kind: 'added',
+            count: made.length,
+            title: made[0]?.title ?? '',
+            // Undo deletes them like any delete, so they are also in Recently deleted for a while.
+            revert: () => api.todosBulk({ action: 'delete', ids }),
+          });
+        }
+        return true;
+      } catch (failure) {
+        setError(toUiError(failure));
+        return false;
+      }
+    },
+    [api, activeSpaceId, setError, undoOffer],
   );
 
   const setDone = useCallback(
@@ -305,6 +334,7 @@ export function useTodoActions({
   return {
     lastUndo: undoOffer.offered,
     quickAdd,
+    addMany,
     setDone,
     setFlag,
     postpone,

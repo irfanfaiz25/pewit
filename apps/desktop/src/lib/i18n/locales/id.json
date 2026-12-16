@@ -70,7 +70,8 @@
     "saveNote": "Simpan sebagai catatan",
     "savedNote": "Disimpan sebagai catatan",
     "saveNoteFailed": "Catatan tidak bisa disimpan.",
-    "tryAgain": "Coba lagi"
+    "tryAgain": "Coba lagi",
+    "makeTasks": "Jadikan tugas"
   },
   "sticky": {
     "pin": "Tetap di atas jendela lain",
@@ -199,10 +200,32 @@
       "starredMany_other": "{{count}} todo diberi bintang",
       "unstarred": "Bintang “{{title}}” dihapus",
       "unstarredMany_one": "Bintang {{count}} todo dihapus",
-      "unstarredMany_other": "Bintang {{count}} todo dihapus"
+      "unstarredMany_other": "Bintang {{count}} todo dihapus",
+      "added": "Ditambahkan “{{title}}”",
+      "addedMany_one": "{{count}} todo ditambahkan",
+      "addedMany_other": "{{count}} todo ditambahkan"
     },
     "hiddenDone_one": "{{count}} selesai · Tampilkan",
-    "hiddenDone_other": "{{count}} selesai · Tampilkan"
+    "hiddenDone_other": "{{count}} selesai · Tampilkan",
+    "paste": {
+      "label": "Tugas dari tempelan",
+      "title_one": "{{count}} baris ditempel",
+      "title_other": "{{count}} baris ditempel",
+      "modeLabel": "Jadikan",
+      "asTasks_one": "{{count}} tugas",
+      "asTasks_other": "{{count}} tugas",
+      "asOne_one": "1 tugas dengan {{count}} langkah",
+      "asOne_other": "1 tugas dengan {{count}} langkah",
+      "lines": "Baris yang ditempel",
+      "line": "Baris {{n}}",
+      "include": "Tambahkan “{{line}}”",
+      "truncated": "Hanya 100 baris pertama yang dipakai, masing-masing paling panjang 1.000 karakter.",
+      "asText": "Tempel sebagai teks",
+      "add_one": "Tambah {{count}} tugas",
+      "add_other": "Tambah {{count}} tugas",
+      "addOne_one": "Tambah dengan {{count}} langkah",
+      "addOne_other": "Tambah dengan {{count}} langkah"
+    }
   },
   "spaces": {
     "title": "Space",
@@ -312,7 +335,9 @@
     "links": {
       "label": "Tautan di “{{title}}”",
       "tip": "Buka tautan"
-    }
+    },
+    "makeTasks": "Jadikan tugas",
+    "makeTasksTip": "Jadikan tugas dari baris yang dipilih, atau dari seluruh catatan"
   },
   "search": {
     "open": "Cari",
@@ -521,7 +546,8 @@
         "cancel": "Batalkan perubahan",
         "move": "Geser todo ke atas atau bawah (Semua Tugas)",
         "hideDone": "Tampilkan atau sembunyikan todo yang selesai di tampilan ini",
-        "link": "Buka tautan di todo"
+        "link": "Buka tautan di todo",
+        "paste": "Daftar yang ditempel: tambahkan tugasnya, atau tempel sebagai satu baris"
       },
       "notes": {
         "save": "Simpan catatan",

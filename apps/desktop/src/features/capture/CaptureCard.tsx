@@ -8,10 +8,12 @@ interface CaptureCardProps {
   capture: CaptureController;
   /** Saves text as a note in the active Space; resolves true when it was saved. Absent: no button. */
   onSaveNote?: (text: string) => Promise<boolean>;
+  /** Turns the recognized text into tasks (a preview in the Todos tab first). */
+  onMakeTasks?: (text: string) => void;
 }
 
 /** Result of a screen capture: what was read, what was copied, and the next actions. */
-export function CaptureCard({ capture, onSaveNote }: CaptureCardProps) {
+export function CaptureCard({ capture, onSaveNote, onMakeTasks }: CaptureCardProps) {
   const { t } = useTranslation();
   const { state } = capture;
   const [note, setNote] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
@@ -122,6 +124,15 @@ export function CaptureCard({ capture, onSaveNote }: CaptureCardProps) {
             className="bg-clay text-on-clay h-8 rounded-md px-3 text-[12px] font-semibold disabled:opacity-60"
           >
             {t('capture.saveNote')}
+          </button>
+        )}
+        {outcome.text && onMakeTasks && (
+          <button
+            type="button"
+            onClick={() => onMakeTasks(outcome.text)}
+            className="bg-raised border-line text-ink h-8 rounded-md border px-3 text-[12px]"
+          >
+            {t('capture.makeTasks')}
           </button>
         )}
         {copyable && (

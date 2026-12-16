@@ -30,6 +30,7 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
       { id: 'cancel', keys: ['Esc'] },
       { id: 'move', keys: ['⌥↑', '⌥↓'] },
       { id: 'hideDone', keys: ['⌘⇧H'] },
+      { id: 'paste', keys: ['↵', 'Esc'] },
       { id: 'link', keys: ['⌘ click'] },
     ],
   },

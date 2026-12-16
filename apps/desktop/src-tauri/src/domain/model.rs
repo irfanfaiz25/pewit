@@ -222,6 +222,46 @@ pub struct ParsedTodo {
     pub remind: bool,
 }
 
+/// One line of a pasted list, as the preview shows it (smart paste, D-067).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PastedLine {
+    /// The line without its list marker, as it will be saved (and read again) when added.
+    pub text: String,
+    /// What quick add makes of it: the title and the due it found.
+    pub title: String,
+    pub due_date: Option<String>,
+    pub due_time: Option<String>,
+    /// Indented under the line above: a step of that task.
+    pub step: bool,
+    /// Ticked in the source (`[x]`), so offered but off by default.
+    pub done: bool,
+}
+
+/// What a paste would become: its lines, or none when it is not a list (one line or less).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PastePreview {
+    pub lines: Vec<PastedLine>,
+    /// Some lines were left out or cut (more than 100 lines, or a line over 1,000 characters).
+    pub truncated: bool,
+    /// Whether a task with a time would get a reminder ("Remind me at a todo's time").
+    pub remind: bool,
+}
+
+/// One task to make from a paste: a quick-add line (its date and time are read again) and the
+/// titles of its steps.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct NewTaskLine {
+    pub text: String,
+    #[serde(default)]
+    pub steps: Vec<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { PanelSizeContext, type PanelSize } from '@/features/panel/panelSize';
-import type { DataApi, ReminderLine } from '@/lib/ipc/data';
+import type { DataApi, NewTaskLine, PastedLine, ReminderLine } from '@/lib/ipc/data';
 import { QuickAdd } from './QuickAdd';
 
 function setup(size: PanelSize) {
@@ -158,5 +158,127 @@ describe('QuickAdd bell', () => {
     setup('wide');
     await userEvent.type(screen.getByRole('textbox', { name: 'Add a todo' }), 'buy milk');
     expect(screen.queryByRole('button', { name: /Reminder/ })).toBeNull();
+  });
+});
+
+describe('QuickAdd smart paste', () => {
+  const line = (text: string, patch: Partial<PastedLine> = {}): PastedLine => ({
+    text,
+    title: text,
+    dueDate: null,
+    dueTime: null,
+    step: false,
+    done: false,
+    ...patch,
+  });
+
+  function setupPaste(lines: PastedLine[], { incoming }: { incoming?: string } = {}) {
+    void i18n.changeLanguage('en');
+    const api = {
+      todosParse: vi.fn(() =>
+        Promise.resolve({ title: '', dueDate: '2026-12-18', dueTime: null, remind: true }),
+      ),
+      remindersParse: vi.fn(() => Promise.resolve({ kind: 'not_a_reminder' })),
+      todosParsePaste: vi.fn(() => Promise.resolve({ lines, truncated: false, remind: true })),
+    } as unknown as DataApi;
+    const onAddMany = vi.fn<(tasks: NewTaskLine[]) => Promise<boolean>>(() =>
+      Promise.resolve(true),
+    );
+    const onIncomingTaken = vi.fn();
+    render(
+      <QuickAdd
+        api={api}
+        now={{ date: '2026-12-16', time: '08:00' }}
+        error={null}
+        onSubmit={() => Promise.resolve(true)}
+        onReminder={() => Promise.resolve(true)}
+        onAddMany={onAddMany}
+        incoming={incoming}
+        onIncomingTaken={onIncomingTaken}
+      />,
+    );
+    return { api, onAddMany, onIncomingTaken };
+  }
+
+  const paste = async (text: string) => {
+    const field = screen.getByRole('textbox', { name: 'Add a todo' });
+    await userEvent.click(field);
+    await userEvent.paste(text);
+  };
+
+  it('previews a pasted list and adds the tasks in one step with Enter', async () => {
+    const { onAddMany } = setupPaste([
+      line('call vendor tomorrow 9am', { dueDate: '2026-12-17', dueTime: '09:00' }),
+      line('send invoice'),
+      line('book room'),
+    ]);
+    await paste('1. call vendor tomorrow 9am\n2. send invoice\n3. book room');
+    expect(await screen.findByRole('region', { name: 'Tasks from the paste' })).toBeInTheDocument();
+    expect(screen.getByText('3 lines pasted')).toBeInTheDocument();
+    expect(screen.getByText(/Tomorrow/)).toBeInTheDocument();
+
+    // The add button has the focus, so Enter adds.
+    await userEvent.keyboard('{Enter}');
+    expect(onAddMany).toHaveBeenCalledWith([
+      { text: 'call vendor tomorrow 9am', steps: [] },
+      { text: 'send invoice', steps: [] },
+      { text: 'book room', steps: [] },
+    ]);
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Tasks from the paste' })).toBeNull(),
+    );
+  });
+
+  it('switches to one task with steps, leaves ticked lines out, and re-reads an edit', async () => {
+    const { api, onAddMany } = setupPaste([
+      line('Trip'),
+      line('passport'),
+      line('visa', { done: true }),
+    ]);
+    await paste('Trip\npassport\n[x] visa');
+    await screen.findByRole('region', { name: 'Tasks from the paste' });
+    expect(screen.getByRole('checkbox', { name: 'Add “visa”' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: '1 task with 1 step' }));
+    const first = screen.getByRole('textbox', { name: 'Line 1' });
+    await userEvent.type(first, ' friday');
+    await waitFor(() => expect(api.todosParse).toHaveBeenCalledWith('Trip friday'));
+    await userEvent.click(screen.getByRole('button', { name: /Add with 1 step/ }));
+    expect(onAddMany).toHaveBeenCalledWith([{ text: 'Trip friday', steps: ['passport'] }]);
+  });
+
+  it('Esc pastes the text as one line instead, as before', async () => {
+    const { onAddMany } = setupPaste([line('a'), line('b')]);
+    await paste('a\nb');
+    await screen.findByRole('region', { name: 'Tasks from the paste' });
+    await userEvent.keyboard('{Escape}');
+    expect(await screen.findByRole('textbox', { name: 'Add a todo' })).toHaveValue('a b');
+    expect(onAddMany).not.toHaveBeenCalled();
+  });
+
+  it('pastes one line, or text that is not a list, as usual', async () => {
+    const { api } = setupPaste([]);
+    await paste('just one line');
+    expect(screen.getByRole('textbox', { name: 'Add a todo' })).toHaveValue('just one line');
+    expect(api.todosParsePaste).not.toHaveBeenCalled();
+
+    // Two lines the backend does not take for a list (no lines back) go in joined.
+    await paste(' and\nmore');
+    expect(api.todosParsePaste).toHaveBeenCalledWith(' and\nmore');
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: 'Add a todo' })).toHaveValue(
+        'just one line and more',
+      ),
+    );
+  });
+
+  it('previews text sent from a note or a scan', async () => {
+    const { api, onIncomingTaken } = setupPaste([line('a'), line('b')], { incoming: 'a\nb' });
+    expect(await screen.findByRole('region', { name: 'Tasks from the paste' })).toBeInTheDocument();
+    expect(api.todosParsePaste).toHaveBeenCalledWith('a\nb');
+    expect(onIncomingTaken).toHaveBeenCalledTimes(1);
   });
 });

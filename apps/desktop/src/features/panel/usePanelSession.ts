@@ -32,6 +32,12 @@ export interface PanelSession {
   setSearching: (searching: boolean) => void;
   /** Opens a search result: its Space and its tab, and leaves the search. A doc opens in the editor. */
   openHit: (hit: SearchHit) => void;
+  /** Text waiting to be turned into tasks ("Make tasks" on a note or a scan). */
+  incomingTasks: string | null;
+  /** Shows the Todos tab with a preview of the tasks `text` would make (smart paste). */
+  makeTasks: (text: string) => void;
+  /** Quick add took `incomingTasks`. */
+  takeIncomingTasks: () => void;
 }
 
 /** The state of one panel window. Each window has its own session, so tabs are not shared. */
@@ -44,6 +50,7 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
   const checkins = useCheckins(api, useTranslation().i18n.language);
   const [tab, setTab] = useState<PanelTab>('todos');
   const [searching, setSearching] = useState(false);
+  const [incomingTasks, setIncomingTasks] = useState<string | null>(null);
   useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
 
   const { selectSpace } = workspace;
@@ -59,6 +66,14 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
     [selectSpace, openDoc],
   );
 
+  const makeTasks = useCallback((text: string) => {
+    if (!text.trim()) return;
+    setSearching(false);
+    setTab('todos');
+    setIncomingTasks(text);
+  }, []);
+  const takeIncomingTasks = useCallback(() => setIncomingTasks(null), []);
+
   return {
     workspace,
     notes,
@@ -71,5 +86,8 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
     searching,
     setSearching,
     openHit,
+    incomingTasks,
+    makeTasks,
+    takeIncomingTasks,
   };
 }
