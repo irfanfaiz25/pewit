@@ -29,4 +29,6 @@ permissions = [
   "allow-backups-restore",
   "allow-capture-auto-copy-get",
   "allow-capture-auto-copy-set",
+  "allow-todo-time-reminder-get",
+  "allow-todo-time-reminder-set",
 ]

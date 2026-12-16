@@ -7,7 +7,7 @@
 #![allow(unsafe_code)] // `tauri_panel!` expands to AppKit calls.
 #![allow(clippy::unused_unit)] // expansion detail of `tauri_panel!`.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
 use serde::Serialize;
@@ -21,7 +21,8 @@ use tauri_nspanel::{
 
 use crate::app_state::AppState;
 use crate::domain::placement::{
-    self, Placement, ScreenRect, clamp_size, default_placement, display_key, fit_placement,
+    self, Placement, PrimaryPanel, ScreenRect, clamp_size, default_placement, display_key,
+    fit_placement,
 };
 
 pub const LABEL: &str = "sticky";
@@ -219,12 +220,40 @@ pub fn create(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         });
     }
 
-    panel.show();
+    // A panel hidden when Pewit last ran stays hidden (KI-034); the shortcut or the menu bar shows it.
+    if state.prefs().sticky.visible {
+        panel.show();
+    }
     Ok(())
+}
+
+/// Which panel was used last, for the shortcut in "Both" mode (it is not kept between runs).
+static STICKY_USED_LAST: AtomicBool = AtomicBool::new(false);
+
+/// The panel the user used last, if it was the sticky one (`None` means the notch or none yet).
+pub fn last_used() -> Option<PrimaryPanel> {
+    STICKY_USED_LAST
+        .load(Ordering::Relaxed)
+        .then_some(PrimaryPanel::Sticky)
+}
+
+pub fn note_notch_used() {
+    STICKY_USED_LAST.store(false, Ordering::Relaxed);
+}
+
+/// Remembers whether the panel is showing, so the next start restores it.
+fn remember_visible(app: &AppHandle, visible: bool) {
+    let state = app.state::<AppState>();
+    state.prefs().sticky.visible = visible;
+    if state.save().is_err() {
+        eprintln!("could not save whether the sticky panel is showing");
+    }
 }
 
 /// Shows the panel and makes it the key window, without activating Pewit.
 pub fn show(app: &AppHandle) {
+    STICKY_USED_LAST.store(true, Ordering::Relaxed);
+    remember_visible(app, true);
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Ok(panel) = handle.get_webview_panel(LABEL) {
@@ -235,6 +264,7 @@ pub fn show(app: &AppHandle) {
 }
 
 pub fn hide(app: &AppHandle) {
+    remember_visible(app, false);
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Ok(panel) = handle.get_webview_panel(LABEL) {

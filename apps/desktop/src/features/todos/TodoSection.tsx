@@ -111,6 +111,23 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
         <TodoViews view={workspace.view} counts={counts} onChange={workspace.selectView} />
       </div>
 
+      {(workspace.view === 'open' || workspace.view === 'today') && (counts?.overdue ?? 0) > 0 && (
+        <div className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]">
+          <span>{t('todos.overdue.offer', { count: counts?.overdue ?? 0 })}</span>
+          <button
+            type="button"
+            onClick={() =>
+              void workspace
+                .carryOver()
+                .then((count) => setMoved(t('todos.overdue.done', { count })))
+            }
+            className="text-clay-text ml-3 shrink-0 font-semibold"
+          >
+            {t('todos.overdue.action')}
+          </button>
+        </div>
+      )}
+
       <ul
         ref={list}
         aria-label={t('todos.title')}
@@ -129,6 +146,7 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
                   now={now}
                   onToggle={(done) => workspace.setDone(todo, done)}
                   onDelete={() => workspace.remove(todo)}
+                  onPostpone={(preset) => workspace.postpone(todo, preset)}
                   onSave={async (fields, draft) =>
                     (await workspace.update(todo, fields)) &&
                     (await reminders.saveFor({ kind: 'todo', id: todo.id }, draft))

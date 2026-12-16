@@ -27,6 +27,8 @@ function makeSettingsApi(hasNotch = true, overrides: Partial<SettingsApi> = {}):
     captureShortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+C', active: true })),
     captureShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     autoCopyGet: vi.fn(() => Promise.resolve(true)),
+    todoReminderGet: vi.fn(() => Promise.resolve(true)),
+    todoReminderSet: vi.fn(() => Promise.resolve()),
     autoCopySet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),

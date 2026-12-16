@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 9A, beta polish (D-059)
+
+- Done: a todo with a time makes a reminder (bell in the quick add preview, setting, edits follow); move to tomorrow or next Monday (row button, Alt+Right, Alt+Shift+Right) and "Move N overdue to today"; a slimmer notch peek; the sticky panel remembers if it was hidden and Both mode follows the panel used last; KI-014 and KI-037 closed as stale.
+- Not done: clicking a notification opens the item (KI-039), see D-059.
+- Tests: Rust 415, Vitest 617 pass; `pnpm check` clean.
+- Next: 9B Check-in v1.
+
 ## 2026-12-16: Roadmap, UX review and the beta plan (D-058)
 
 - Done: `docs/ROADMAP.md` (cards R-001 to R-016, the scoring and the update rules), `docs/UX_REVIEW.md` (ten journeys, five criteria, round 1 from the code with findings U-001 to U-009), Phase 9 re-planned as 9A to 9E with tasks, acceptance and exit criteria, GitHub issue forms (bug, ux, idea).

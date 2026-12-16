@@ -116,7 +116,21 @@
       "openTip": "Ubah"
     },
     "moved": "{{title}} dipindah ke posisi {{position}} dari {{total}}",
-    "addPlaceholderShort": "Tambah todo"
+    "addPlaceholderShort": "Tambah todo",
+    "remindOn": "Pengingat pukul {{when}}",
+    "remindToggleOn": "Pengingat aktif. Tekan untuk menambah todo tanpa pengingat.",
+    "remindToggleOff": "Pengingat mati. Tekan untuk mengingatkan pada jamnya.",
+    "postpone": {
+      "tomorrow": "Pindahkan “{{title}}” ke besok",
+      "tip": "Pindah ke besok (Alt+→). Senin depan: Alt+Shift+→"
+    },
+    "overdue": {
+      "offer_one": "{{count}} todo terlambat",
+      "offer_other": "{{count}} todo terlambat",
+      "action": "Pindahkan ke hari ini",
+      "done_one": "{{count}} todo dipindah ke hari ini",
+      "done_other": "{{count}} todo dipindah ke hari ini"
+    }
   },
   "spaces": {
     "title": "Space",
@@ -444,6 +458,10 @@
       "settings": {
         "tabs": "Pindah antar tab"
       }
+    },
+    "todoReminder": {
+      "label": "Ingatkan pada jam todo",
+      "hint": "Todo yang punya jam, seperti “telepon vendor besok jam 9”, juga memberi notifikasi pada jam itu. Bisa dimatikan untuk satu todo sebelum ditambahkan."
     }
   },
   "docs": {

@@ -89,7 +89,7 @@ describe('useWorkspace', () => {
       ok = await result.current.quickAdd('call vendor tomorrow');
     });
     expect(ok).toBe(true);
-    expect(api.todosQuickAdd).toHaveBeenCalledWith('a', 'call vendor tomorrow');
+    expect(api.todosQuickAdd).toHaveBeenCalledWith('a', 'call vendor tomorrow', undefined);
   });
 
   it('keeps the error and returns false when quick add fails', async () => {

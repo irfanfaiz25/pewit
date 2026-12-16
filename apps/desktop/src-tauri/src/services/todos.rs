@@ -1,11 +1,12 @@
 //! Todos: create, edit, complete, delete and undo, reorder, views and counts, and quick add.
 
-use super::Services;
-use crate::domain::civil::{format_date, format_hm};
+use super::{Services, todo_reminders};
+use crate::domain::civil::{format_date, format_hm, parse_date};
 use crate::domain::dates::parse_quick_add;
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{NewTodo, ParsedTodo, Todo, TodoCounts, TodoPatch, TodoQuery};
 use crate::domain::ordering::{MovePlan, STEP, plan_move, position_between};
+use crate::domain::postpone::{Postpone, postponed_to};
 use crate::domain::validation;
 use crate::store::{spaces, todos as store};
 
@@ -44,9 +45,10 @@ impl Services {
 
     /// What a quick-add line would become, without saving anything (for a live preview).
     pub fn todos_parse(&self, text: &str) -> Result<ParsedTodo, AppError> {
-        self.read(|_, moment| {
+        self.read(|conn, moment| {
             let parsed = parse_quick_add(text, moment.local_minute());
             Ok(ParsedTodo {
+                remind: todo_reminders::enabled(conn)?,
                 title: parsed.title,
                 due_date: parsed.date.map(format_date),
                 due_time: parsed.time.map(format_hm),
@@ -54,7 +56,12 @@ impl Services {
         })
     }
 
+    /// Creates a todo without a reminder; quick add decides about the reminder itself.
     pub fn todos_create(&self, new: NewTodo) -> Result<Todo, AppError> {
+        self.create_todo(new, false)
+    }
+
+    fn create_todo(&self, new: NewTodo, remind: bool) -> Result<Todo, AppError> {
         let title = validation::todo_title(&new.title)?;
         let notes = new
             .notes
@@ -80,20 +87,49 @@ impl Services {
                 updated_at: moment.now_ms,
             };
             store::insert(tx, &todo)?;
+            if remind {
+                todo_reminders::sync(tx, moment, ids, self.clock.zone(), &todo, None, true)?;
+            }
             Ok(todo)
         })
     }
 
     /// "call vendor tomorrow 9am": the words become the title, the date and time become the due.
-    pub fn todos_quick_add(&self, space_id: &str, text: &str) -> Result<Todo, AppError> {
+    /// Whether a todo's time makes a reminder by default ("Remind me at a todo's time").
+    pub fn todo_time_reminder_get(&self) -> Result<bool, AppError> {
+        self.read(|conn, _| todo_reminders::enabled(conn))
+    }
+
+    pub fn todo_time_reminder_set(&self, enabled: bool) -> Result<(), AppError> {
+        self.settings_set(
+            todo_reminders::SETTING,
+            if enabled { "true" } else { "false" },
+        )
+    }
+
+    /// `remind` is the choice made on the preview bell; `None` follows the setting
+    /// "Remind me at a todo's time".
+    pub fn todos_quick_add(
+        &self,
+        space_id: &str,
+        text: &str,
+        remind: Option<bool>,
+    ) -> Result<Todo, AppError> {
         let parsed = self.todos_parse(text)?;
-        self.todos_create(NewTodo {
-            space_id: space_id.to_owned(),
-            title: parsed.title,
-            notes: None,
-            due_date: parsed.due_date,
-            due_time: parsed.due_time,
-        })
+        let remind = match remind {
+            Some(choice) => choice,
+            None => self.read(|conn, _| todo_reminders::enabled(conn))?,
+        };
+        self.create_todo(
+            NewTodo {
+                space_id: space_id.to_owned(),
+                title: parsed.title,
+                notes: None,
+                due_date: parsed.due_date,
+                due_time: parsed.due_time,
+            },
+            remind,
+        )
     }
 
     pub fn todos_update(&self, id: &str, patch: TodoPatch) -> Result<Todo, AppError> {
@@ -107,8 +143,9 @@ impl Services {
             .as_deref()
             .map(validation::todo_notes)
             .transpose()?;
-        self.write(|tx, moment, _| {
+        self.write(|tx, moment, ids| {
             let mut todo = existing(tx, id)?;
+            let before = todo_reminders::due_pair(&todo);
             if let Some(title) = title {
                 todo.title = title;
             }
@@ -130,7 +167,51 @@ impl Services {
             }
             todo.updated_at = moment.now_ms;
             store::update_fields(tx, &todo)?;
+            // A new time makes a reminder when the setting is on; an existing one follows the todo.
+            let create = todo_reminders::due_pair(&todo) != before && todo_reminders::enabled(tx)?;
+            todo_reminders::sync(tx, moment, ids, self.clock.zone(), &todo, before, create)?;
             Ok(todo)
+        })
+    }
+
+    /// Moves a todo's due date to `date`, keeping its time; an existing time reminder follows it.
+    fn move_due(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        moment: &super::Moment,
+        ids: &dyn super::IdGen,
+        id: &str,
+        date: &str,
+    ) -> Result<Todo, AppError> {
+        let mut todo = existing(tx, id)?;
+        let before = todo_reminders::due_pair(&todo);
+        todo.due_date = Some(date.to_owned());
+        todo.updated_at = moment.now_ms;
+        store::update_fields(tx, &todo)?;
+        todo_reminders::sync(tx, moment, ids, self.clock.zone(), &todo, before, false)?;
+        Ok(todo)
+    }
+
+    /// "Tomorrow" or "next week" for one todo, counted from today (not from its old date).
+    pub fn todos_postpone(&self, id: &str, preset: Postpone) -> Result<Todo, AppError> {
+        self.write(|tx, moment, ids| {
+            let today = parse_date(&moment.today())
+                .ok_or_else(|| AppError::invalid(Field::Due, Reason::Invalid))?;
+            let target = postponed_to(today, preset)
+                .ok_or_else(|| AppError::invalid(Field::Due, Reason::Invalid))?;
+            self.move_due(tx, moment, ids, id, &format_date(target))
+        })
+    }
+
+    /// Moves every open todo that is overdue (of one Space, or of all) to today. Returns the todos
+    /// that moved, so the UI can say how many.
+    pub fn todos_carry_over(&self, space_id: Option<&str>) -> Result<Vec<Todo>, AppError> {
+        self.write(|tx, moment, ids| {
+            let today = moment.today();
+            store::overdue_ids(tx, space_id, &today)?
+                .iter()
+                .map(|id| self.move_due(tx, moment, ids, id, &today))
+                .collect()
         })
     }
 
@@ -237,6 +318,242 @@ mod tests {
 
     fn titles(todos: &[Todo]) -> Vec<&str> {
         todos.iter().map(|todo| todo.title.as_str()).collect()
+    }
+
+    fn reminders_of(services: &Services) -> Vec<crate::domain::model::Reminder> {
+        services.reminders_list(None).unwrap()
+    }
+
+    #[test]
+    fn quick_add_with_a_time_makes_a_reminder_for_the_todo() {
+        let (services, _, space) = with_space();
+        let todo = services
+            .todos_quick_add(&space, "call vendor tomorrow 9am", None)
+            .unwrap();
+        let reminders = reminders_of(&services);
+        assert_eq!(reminders.len(), 1);
+        assert_eq!(reminders[0].target.as_ref().unwrap().id, todo.id);
+        assert_eq!(
+            (reminders[0].date.as_str(), reminders[0].time.as_str()),
+            ("2026-12-17", "09:00")
+        );
+    }
+
+    #[test]
+    fn the_bell_and_the_setting_can_turn_the_reminder_off() {
+        let (services, _, space) = with_space();
+        services
+            .todos_quick_add(&space, "a tomorrow 9am", Some(false))
+            .unwrap();
+        assert!(reminders_of(&services).is_empty(), "the bell was off");
+
+        services
+            .settings_set(todo_reminders::SETTING, "false")
+            .unwrap();
+        services
+            .todos_quick_add(&space, "b tomorrow 9am", None)
+            .unwrap();
+        assert!(reminders_of(&services).is_empty(), "the setting is off");
+        services
+            .todos_quick_add(&space, "c tomorrow 9am", Some(true))
+            .unwrap();
+        assert_eq!(
+            reminders_of(&services).len(),
+            1,
+            "the bell wins over the setting"
+        );
+    }
+
+    #[test]
+    fn a_todo_without_a_time_or_with_a_past_time_makes_no_reminder() {
+        let (services, _, space) = with_space();
+        services.todos_quick_add(&space, "plain", None).unwrap();
+        services
+            .todos_quick_add(&space, "dated tomorrow", None)
+            .unwrap();
+        // 08:00 today has passed (it is 10:00).
+        let past = services
+            .todos_create(due(&space, "past", "2026-12-16", Some("08:00")))
+            .unwrap();
+        assert!(reminders_of(&services).is_empty(), "{past:?}");
+    }
+
+    #[test]
+    fn editing_the_time_moves_the_reminder_and_clearing_it_removes_it() {
+        let (services, _, space) = with_space();
+        let todo = services
+            .todos_quick_add(&space, "call tomorrow 9am", None)
+            .unwrap();
+        services
+            .todos_update(
+                &todo.id,
+                TodoPatch {
+                    due_time: Some("14:30".into()),
+                    ..TodoPatch::default()
+                },
+            )
+            .unwrap();
+        let moved = reminders_of(&services);
+        assert_eq!(moved.len(), 1);
+        assert_eq!(moved[0].time, "14:30");
+
+        services
+            .todos_update(
+                &todo.id,
+                TodoPatch {
+                    clear_due: true,
+                    ..TodoPatch::default()
+                },
+            )
+            .unwrap();
+        assert!(reminders_of(&services).is_empty());
+    }
+
+    #[test]
+    fn giving_a_todo_a_time_later_makes_a_reminder_and_a_hand_made_one_is_left_alone() {
+        let (services, _, space) = with_space();
+        let todo = services.todos_quick_add(&space, "later", None).unwrap();
+        services
+            .todos_update(
+                &todo.id,
+                TodoPatch {
+                    due_date: Some("2026-12-18".into()),
+                    due_time: Some("10:00".into()),
+                    ..TodoPatch::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(reminders_of(&services).len(), 1);
+
+        // A reminder the user set for another moment is not Pewit's to move.
+        let other = services.todos_create(new(&space, "manual")).unwrap();
+        let manual = services
+            .reminders_create(crate::domain::model::NewReminder {
+                target: Some(crate::domain::model::ReminderTarget {
+                    kind: crate::domain::model::TargetKind::Todo,
+                    id: other.id.clone(),
+                }),
+                title: None,
+                date: "2026-12-20".into(),
+                time: "08:00".into(),
+                repeat: crate::domain::model::RepeatKind::None,
+                repeat_days: 0,
+            })
+            .unwrap();
+        services
+            .todos_update(
+                &other.id,
+                TodoPatch {
+                    due_date: Some("2026-12-19".into()),
+                    due_time: Some("09:00".into()),
+                    ..TodoPatch::default()
+                },
+            )
+            .unwrap();
+        let kept = reminders_of(&services)
+            .into_iter()
+            .find(|reminder| reminder.id == manual.id)
+            .unwrap();
+        assert_eq!(
+            (kept.date.as_str(), kept.time.as_str()),
+            ("2026-12-20", "08:00")
+        );
+    }
+
+    #[test]
+    fn completing_a_todo_silences_its_reminder_and_reopening_brings_it_back() {
+        let (services, _, space) = with_space();
+        let todo = services
+            .todos_quick_add(&space, "call tomorrow 9am", None)
+            .unwrap();
+        services.todos_set_done(&todo.id, true).unwrap();
+        assert!(reminders_of(&services).is_empty());
+        services.todos_set_done(&todo.id, false).unwrap();
+        assert_eq!(reminders_of(&services).len(), 1);
+    }
+
+    #[test]
+    fn postponing_counts_from_today_keeps_the_time_and_moves_the_reminder() {
+        let (services, _, space) = with_space();
+        let todo = services
+            .todos_quick_add(&space, "call tomorrow 9am", None)
+            .unwrap();
+        let moved = services
+            .todos_postpone(&todo.id, Postpone::NextWeek)
+            .unwrap();
+        // Wednesday 16 Dec -> Monday 21 Dec, still at 09:00.
+        assert_eq!(moved.due_date.as_deref(), Some("2026-12-21"));
+        assert_eq!(moved.due_time.as_deref(), Some("09:00"));
+        let reminders = reminders_of(&services);
+        assert_eq!(reminders.len(), 1);
+        assert_eq!(reminders[0].date, "2026-12-21");
+
+        let plain = services.todos_create(new(&space, "no date")).unwrap();
+        let tomorrow = services
+            .todos_postpone(&plain.id, Postpone::Tomorrow)
+            .unwrap();
+        assert_eq!(tomorrow.due_date.as_deref(), Some("2026-12-17"));
+        assert_eq!(tomorrow.due_time, None);
+        assert_eq!(
+            services.todos_postpone("ghost", Postpone::Tomorrow),
+            Err(AppError::not_found(Entity::Todo))
+        );
+    }
+
+    #[test]
+    fn carry_over_moves_only_open_overdue_todos_of_the_asked_space_to_today() {
+        let (services, _, space) = with_space();
+        let other = services
+            .spaces_create(NewSpace {
+                name: "Home".into(),
+                color: None,
+            })
+            .unwrap()
+            .id;
+        let late = services
+            .todos_create(due(&space, "late", "2026-12-10", Some("08:00")))
+            .unwrap();
+        let done = services
+            .todos_create(due(&space, "done", "2026-12-11", None))
+            .unwrap();
+        services.todos_set_done(&done.id, true).unwrap();
+        let today = services
+            .todos_create(due(&space, "today", "2026-12-16", None))
+            .unwrap();
+        let elsewhere = services
+            .todos_create(due(&other, "elsewhere", "2026-12-01", None))
+            .unwrap();
+        assert_eq!(services.todos_counts(None).unwrap().overdue, 2);
+
+        let moved = services.todos_carry_over(Some(&space)).unwrap();
+        assert_eq!(moved.len(), 1);
+        assert_eq!(moved[0].id, late.id);
+        assert_eq!(moved[0].due_date.as_deref(), Some("2026-12-16"));
+        assert_eq!(moved[0].due_time.as_deref(), Some("08:00"));
+        let all = services.todos_list(&query(TodoView::All, true)).unwrap();
+        let date_of = |id: &str| {
+            all.iter()
+                .find(|todo| todo.id == id)
+                .and_then(|todo| todo.due_date.clone())
+        };
+        assert_eq!(
+            date_of(&done.id).as_deref(),
+            Some("2026-12-11"),
+            "done stays"
+        );
+        assert_eq!(date_of(&today.id).as_deref(), Some("2026-12-16"));
+        assert_eq!(
+            date_of(&elsewhere.id).as_deref(),
+            Some("2026-12-01"),
+            "other Space"
+        );
+
+        assert_eq!(services.todos_carry_over(None).unwrap().len(), 1);
+        assert!(
+            services.todos_carry_over(None).unwrap().is_empty(),
+            "nothing left"
+        );
+        assert_eq!(services.todos_counts(None).unwrap().overdue, 0);
     }
 
     #[test]
@@ -695,7 +1012,8 @@ mod tests {
             ParsedTodo {
                 title: "call vendor".into(),
                 due_date: Some("2026-12-17".into()),
-                due_time: Some("09:00".into())
+                due_time: Some("09:00".into()),
+                remind: true,
             }
         );
         assert!(
@@ -711,7 +1029,7 @@ mod tests {
     fn quick_add_saves_the_parsed_title_and_due() {
         let (services, _, space) = with_space();
         let todo = services
-            .todos_quick_add(&space, "besok jam 9 pagi telepon vendor")
+            .todos_quick_add(&space, "besok jam 9 pagi telepon vendor", None)
             .unwrap();
         assert_eq!(todo.title, "telepon vendor");
         assert_eq!(
@@ -719,15 +1037,15 @@ mod tests {
             (Some("2026-12-17"), Some("09:00"))
         );
 
-        let plain = services.todos_quick_add(&space, "buy milk").unwrap();
+        let plain = services.todos_quick_add(&space, "buy milk", None).unwrap();
         assert_eq!((plain.due_date, plain.due_time), (None, None));
 
         assert_eq!(
-            services.todos_quick_add(&space, "   "),
+            services.todos_quick_add(&space, "   ", None),
             Err(AppError::invalid(Field::Title, Reason::Empty))
         );
         assert_eq!(
-            services.todos_quick_add("ghost", "x"),
+            services.todos_quick_add("ghost", "x", None),
             Err(AppError::not_found(Entity::Space))
         );
     }
@@ -736,7 +1054,9 @@ mod tests {
     fn quick_add_uses_the_local_clock_for_today() {
         let (services, clock, space) = with_space();
         clock.advance(days(2));
-        let todo = services.todos_quick_add(&space, "report tomorrow").unwrap();
+        let todo = services
+            .todos_quick_add(&space, "report tomorrow", None)
+            .unwrap();
         assert_eq!(todo.due_date.as_deref(), Some("2026-12-19"));
     }
 

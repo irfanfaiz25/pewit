@@ -187,6 +187,9 @@ pub struct TodoCounts {
     pub today: i64,
     #[ts(type = "number")]
     pub upcoming: i64,
+    /// Open items due before today (the morning offer to move them to today).
+    #[ts(type = "number")]
+    pub overdue: i64,
     /// Open items.
     #[ts(type = "number")]
     pub open: i64,
@@ -202,6 +205,9 @@ pub struct ParsedTodo {
     pub title: String,
     pub due_date: Option<String>,
     pub due_time: Option<String>,
+    /// A reminder would be made at the time (the setting "Remind me at a todo's time"), so the
+    /// preview can show the bell on or off.
+    pub remind: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

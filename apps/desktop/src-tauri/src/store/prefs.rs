@@ -63,6 +63,9 @@ pub struct StickyPrefs {
     /// Stays above other windows.
     #[serde(default = "default_true")]
     pub pinned: bool,
+    /// Whether the panel was showing when Pewit last ran (KI-034). A panel you hid stays hidden.
+    #[serde(default = "default_true")]
+    pub visible: bool,
     /// Last frame per display (see `placement::display_key`).
     #[serde(default)]
     pub placements: BTreeMap<String, Placement>,
@@ -72,6 +75,7 @@ impl Default for StickyPrefs {
     fn default() -> Self {
         Self {
             pinned: true,
+            visible: true,
             placements: BTreeMap::new(),
         }
     }

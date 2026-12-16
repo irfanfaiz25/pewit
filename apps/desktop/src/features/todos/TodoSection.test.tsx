@@ -21,17 +21,25 @@ const item = (id: string, doneAt: number | null = null): Todo => ({
   updatedAt: 0,
 });
 
-function setup(view: TodoListView = 'open', todos = [item('a'), item('b'), item('c')]) {
+function setup(
+  view: TodoListView = 'open',
+  todos = [item('a'), item('b'), item('c')],
+  overdue = 0,
+) {
   void i18n.changeLanguage('en');
   const move = vi.fn();
+  const postpone = vi.fn();
+  const carryOver = vi.fn(() => Promise.resolve(overdue));
   const workspace = {
     todos,
-    counts: { today: 0, upcoming: 0, open: todos.length, done: 0 },
+    counts: { today: 0, overdue, upcoming: 0, open: todos.length, done: 0 },
     view,
     loading: false,
     error: null,
     lastDeleted: null,
     move,
+    postpone,
+    carryOver,
     setDone: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
@@ -40,7 +48,9 @@ function setup(view: TodoListView = 'open', todos = [item('a'), item('b'), item(
     selectView: vi.fn(),
   } as unknown as Workspace;
   const api = {
-    todosParse: vi.fn(() => Promise.resolve({ title: '', dueDate: null, dueTime: null })),
+    todosParse: vi.fn(() =>
+      Promise.resolve({ title: '', dueDate: null, dueTime: null, remind: true }),
+    ),
     remindersParse: vi.fn(() => Promise.resolve({ kind: 'not_a_reminder' })),
   };
   render(
@@ -51,7 +61,7 @@ function setup(view: TodoListView = 'open', todos = [item('a'), item('b'), item(
       now={{ date: '2026-12-16', time: '08:00' }}
     />,
   );
-  return { move, workspace };
+  return { move, workspace, postpone, carryOver };
 }
 
 describe('TodoSection reordering', () => {
@@ -129,5 +139,35 @@ describe('TodoSection done todos', () => {
     setup('open', [item('a'), item('b', 100)]);
     const rows = screen.getAllByRole('listitem').filter((row) => row.draggable);
     expect(rows).toHaveLength(1);
+  });
+});
+
+describe('TodoSection postponing', () => {
+  it('the row button and Alt+ArrowRight push a todo to tomorrow, Alt+Shift next Monday', async () => {
+    const { postpone, workspace } = setup();
+    await userEvent.click(screen.getByRole('button', { name: /Move “a” to tomorrow/ }));
+    expect(postpone).toHaveBeenLastCalledWith(workspace.todos[0], 'tomorrow');
+
+    screen.getByRole('button', { name: 'Edit b' }).focus();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(postpone).toHaveBeenLastCalledWith(workspace.todos[1], 'tomorrow');
+    await userEvent.keyboard('{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}');
+    expect(postpone).toHaveBeenLastCalledWith(workspace.todos[1], 'next_week');
+  });
+
+  it('offers to move the overdue todos to today, and says how many moved', async () => {
+    const { carryOver } = setup('today', [item('a')], 3);
+    expect(screen.getByText('3 todos are overdue')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Move to today' }));
+    expect(carryOver).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Moved 3 todos to today')).toBeInTheDocument();
+  });
+
+  it('shows no offer when nothing is overdue or in the Upcoming and Done views', () => {
+    setup('open', [item('a')], 0);
+    expect(screen.queryByRole('button', { name: 'Move to today' })).toBeNull();
+    document.body.innerHTML = '';
+    setup('upcoming', [item('a')], 2);
+    expect(screen.queryByRole('button', { name: 'Move to today' })).toBeNull();
   });
 });

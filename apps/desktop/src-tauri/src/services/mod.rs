@@ -18,6 +18,7 @@ mod reminders;
 mod search;
 mod settings;
 mod spaces;
+mod todo_reminders;
 mod todos;
 
 use std::sync::{Arc, Mutex, PoisonError};

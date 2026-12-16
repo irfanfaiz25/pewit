@@ -116,7 +116,21 @@
       "openTip": "Edit"
     },
     "moved": "Moved {{title}} to {{position}} of {{total}}",
-    "addPlaceholderShort": "Add a todo"
+    "addPlaceholderShort": "Add a todo",
+    "remindOn": "Reminder at {{when}}",
+    "remindToggleOn": "Reminder on. Press to add the todo without a reminder.",
+    "remindToggleOff": "Reminder off. Press to remind me at the time.",
+    "postpone": {
+      "tomorrow": "Move “{{title}}” to tomorrow",
+      "tip": "Move to tomorrow (Alt+→). Next Monday: Alt+Shift+→"
+    },
+    "overdue": {
+      "offer_one": "{{count}} todo is overdue",
+      "offer_other": "{{count}} todos are overdue",
+      "action": "Move to today",
+      "done_one": "Moved {{count}} todo to today",
+      "done_other": "Moved {{count}} todos to today"
+    }
   },
   "spaces": {
     "title": "Spaces",
@@ -444,6 +458,10 @@
       "settings": {
         "tabs": "Switch between the tabs"
       }
+    },
+    "todoReminder": {
+      "label": "Remind me at a todo's time",
+      "hint": "A todo with a time, like “call vendor tomorrow 9am”, also notifies you then. You can turn it off for one todo before adding it."
     }
   },
   "docs": {

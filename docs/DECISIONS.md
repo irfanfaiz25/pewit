@@ -587,6 +587,16 @@ change it often.
 - **Phase 9 split:** 9A polish (`beta.3`), 9B Check-in v1 (`beta.4`), 9C in-app updater (`beta.5`), 9D two weeks of use and the release candidate (the Apple account is bought then), 9E signed `1.0.0`. Check-in and the updater are betas because neither needs the Apple account: the updater has its own Tauri key; only signing (9E) needs Apple (D-056).
 - **Why:** the author wants a plan that follows new needs (a daily standup) without losing order, and an evaluation that is evidence, not memory.
 
+## D-059: A todo's time makes a reminder; 9A scope (2026-12-16, accepted)
+
+- **Decision:** a todo with a date and a time also gets an ordinary linked reminder (no new table, no migration). Quick add shows a bell in the preview; it can be switched off for that todo, and the setting "Remind me at a todo's time" (default on, key `todo_time_reminder` in `settings`) sets the default. Editing the time moves the reminder, clearing it removes it, completing the todo silences it (the store already did), and a time that has already passed makes none.
+- **Only Pewit's own reminder is touched:** a reminder is moved or removed only when it still fires at the todo's previous due time and does not repeat. A reminder the user set by hand for another moment is never rewritten. A todo that gets a time later gets a reminder only when the setting is on.
+- **Postpone:** "tomorrow" and "next week" count from today, not from the old date; next week is the next Monday after today. Carry-over moves open overdue todos to today and keeps their time. Both are pure date logic in `domain/postpone.rs`.
+- **Peek (KI-002):** the strip is now the notch width plus 80 pt a side (about 94 pt of menu bar covered per side with the ear, was about 113). A setting to peek only by shortcut is left for later.
+- **Sticky (KI-034):** the panel remembers whether it was showing; in Both mode the global shortcut follows the panel used last (kept for the run, not saved).
+- **Not done: clicking a reminder notification (KI-039).** It needs an own `UNUserNotificationCenter` delegate, which means a new dependency (rule 11, needs the author's yes) and can only be verified with a notification from a signed build. It stays open and is asked again before 9E.
+- **Why:** U-001 was the only S1 of the first UX review: a time that never rings loses trust.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

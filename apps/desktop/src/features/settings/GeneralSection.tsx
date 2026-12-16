@@ -93,6 +93,19 @@ export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
 
       <div className="flex items-center justify-between gap-3">
         <div>
+          <p className="text-[14px] font-medium">{t('settings.todoReminder.label')}</p>
+          <p className="text-ink-2 text-[12px]">{t('settings.todoReminder.hint')}</p>
+        </div>
+        <Switch
+          label={t('settings.todoReminder.label')}
+          checked={settings.todoReminder ?? true}
+          disabled={settings.todoReminder === null}
+          onChange={(enabled) => void settings.setTodoReminder(enabled)}
+        />
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div>
           <p className="text-[14px] font-medium">{t('settings.login.label')}</p>
           <p className="text-ink-2 text-[12px]">
             {login && !login.available ? t('settings.login.devBuild') : t('settings.login.hint')}

@@ -11,6 +11,7 @@ pub mod error;
 pub mod model;
 pub mod ordering;
 pub mod placement;
+pub mod postpone;
 pub mod promote;
 pub mod recurrence;
 pub mod reminders;

@@ -13,6 +13,8 @@ permissions = [
   "allow-todos-create",
   "allow-todos-quick-add",
   "allow-todos-update",
+  "allow-todos-postpone",
+  "allow-todos-carry-over",
   "allow-todos-set-done",
   "allow-todos-delete",
   "allow-todos-restore",

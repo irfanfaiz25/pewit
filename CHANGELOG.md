@@ -6,6 +6,16 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A todo with a time reminds you: quick add shows a bell you can turn off for that todo, and Settings has "Remind me at a todo's time" (on by default). Editing the time moves the reminder.
+- Move a todo to tomorrow (the arrow on the row, or Alt+Right) or to next Monday (Alt+Shift+Right), and "Move to today" for todos that are overdue.
+
+### Changed
+
+- The notch peek strip is narrower, so it covers less of the menu bar.
+- The sticky panel stays hidden after a restart if you hid it, and in Both mode the shortcut toggles the panel you used last.
+
 ## [1.0.0-beta.2] - 2026-12-16
 
 ### Added

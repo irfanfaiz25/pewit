@@ -264,8 +264,9 @@ pub fn toggle_panel(app: &AppHandle) {
 fn on_shortcut(app: &AppHandle) {
     app.state::<Latency>().mark();
     let panels = app.state::<AppState>().panels;
-    match primary_panel(panels) {
+    match primary_panel(panels, sticky::last_used()) {
         Some(PrimaryPanel::Notch) => {
+            sticky::note_notch_used();
             let _ = app.emit_to("notch", TOGGLE_EVENT, ());
         }
         Some(PrimaryPanel::Sticky) => sticky::toggle(app),
@@ -277,7 +278,7 @@ fn on_shortcut(app: &AppHandle) {
 /// selection; the sticky panel stays as it is.
 fn on_capture_shortcut(app: &AppHandle) {
     let panels = app.state::<AppState>().panels;
-    match primary_panel(panels) {
+    match primary_panel(panels, sticky::last_used()) {
         Some(PrimaryPanel::Notch) => {
             let _ = app.emit_to("notch", CAPTURE_EVENT, ());
         }

@@ -168,9 +168,15 @@ pub fn restart_needed(saved: PanelMode, has_notch: bool, active: EffectivePanels
     effective_panels(saved, has_notch) != active
 }
 
-/// The panel the global shortcut toggles: the notch when there is one, otherwise the sticky panel.
-pub fn primary_panel(panels: EffectivePanels) -> Option<PrimaryPanel> {
-    if panels.notch {
+/// The panel the global shortcut toggles. With both panels it is the one used last (the notch
+/// before any was used); with one panel it is that one.
+pub fn primary_panel(
+    panels: EffectivePanels,
+    last_used: Option<PrimaryPanel>,
+) -> Option<PrimaryPanel> {
+    if panels.notch && panels.sticky && last_used == Some(PrimaryPanel::Sticky) {
+        Some(PrimaryPanel::Sticky)
+    } else if panels.notch {
         Some(PrimaryPanel::Notch)
     } else if panels.sticky {
         Some(PrimaryPanel::Sticky)
@@ -330,13 +336,22 @@ mod tests {
     #[test]
     fn the_shortcut_targets_the_notch_first_then_the_sticky_panel() {
         let both = effective_panels(PanelMode::Both, true);
-        assert_eq!(primary_panel(both), Some(PrimaryPanel::Notch));
+        assert_eq!(primary_panel(both, None), Some(PrimaryPanel::Notch));
+        assert_eq!(
+            primary_panel(both, Some(PrimaryPanel::Notch)),
+            Some(PrimaryPanel::Notch)
+        );
+        // KI-034: with both panels the shortcut follows the one used last.
+        assert_eq!(
+            primary_panel(both, Some(PrimaryPanel::Sticky)),
+            Some(PrimaryPanel::Sticky)
+        );
         let sticky = effective_panels(PanelMode::Sticky, true);
-        assert_eq!(primary_panel(sticky), Some(PrimaryPanel::Sticky));
+        assert_eq!(primary_panel(sticky, None), Some(PrimaryPanel::Sticky));
         let none = EffectivePanels {
             notch: false,
             sticky: false,
         };
-        assert_eq!(primary_panel(none), None);
+        assert_eq!(primary_panel(none, Some(PrimaryPanel::Sticky)), None);
     }
 }

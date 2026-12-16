@@ -250,22 +250,22 @@ entry. A sub-phase exits only when its release is published and its checklist is
 
 Goal: remove the frictions a daily user hits first (see `UX_REVIEW.md`).
 
-- [ ] **Clicking a reminder notification opens the item** (KI-039). The notification plugin has no click callback on
+- [ ] **Clicking a reminder notification opens the item** (KI-039; not done: it needs a new dependency and a signed build to verify, see D-059). The notification plugin has no click callback on
       macOS: spike a `UNUserNotificationCenter` delegate in `native/` (objc2), and record the outcome in a decision.
       Acceptance: a click opens the panel on the reminder (and its todo or note); a click while Pewit is not running
       starts it and does the same; nothing changes for a dismissed notification.
-- [ ] **A todo with a time reminds you.** Quick add with a time (`call vendor tomorrow 9am`) also makes a reminder for
+- [x] **A todo with a time reminds you.** Quick add with a time (`call vendor tomorrow 9am`) also makes a reminder for
       the todo; the quick-add preview shows a bell that can be turned off before adding; a setting "Remind me at a
       todo's time" (default on). Editing or clearing the time updates or removes that reminder; completing the todo
       completes it. Logic in `domain/` with tests; no data migration (reminders already have a target).
-- [ ] **Move to tomorrow and carry over.** A row action and a shortcut move a todo to tomorrow or next week; in the
+- [x] **Move to tomorrow and carry over.** A row action and a shortcut move a todo to tomorrow or next week; in the
       morning the Today view offers "Move N overdue to today". Pure date logic in `domain/` (tested across month and
       year ends and both languages).
-- [ ] **The peek strip does not cover the menu bar** (KI-002): a slimmer peek, or peek only by shortcut, as a setting;
-      measure the covered width before and after.
-- [ ] **The sticky panel remembers whether it was hidden** (KI-034), and in "Both" mode the shortcut follows the panel
+- [~] **The peek strip does not cover the menu bar** (KI-002; slimmer peek done, the setting is not): a slimmer peek, or peek only by shortcut, as a setting;
+  measure the covered width before and after.
+- [x] **The sticky panel remembers whether it was hidden** (KI-034), and in "Both" mode the shortcut follows the panel
       last used.
-- [ ] **Known-issue triage:** close stale entries (KI-014 and KI-037 look outdated), re-rank the rest.
+- [x] **Known-issue triage:** close stale entries (KI-014 and KI-037 look outdated), re-rank the rest.
 
 Exit: beta.3 published; the checklists of these tasks run; no new S1 finding in `UX_REVIEW.md`.
 

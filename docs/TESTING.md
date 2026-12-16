@@ -389,3 +389,14 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [x] Create a Space (Enter), rename it, change its color, move it up and down, archive it, restore it.
 - [x] The last Space cannot be archived (a message explains).
 - [x] Search icon: type a word from a todo and a note; each result opens the right Space and tab; Esc closes.
+
+## Phase 9A checklist (beta.3)
+
+- [ ] Quick add `call vendor tomorrow 9am`: a bell shows in the line; press it to turn it off, Enter adds the todo with no reminder; with it on, a reminder appears on the row and the notification rings at 9:00.
+- [ ] Settings, General: turn off "Remind me at a todo's time"; a new timed todo has the bell off in the preview, and pressing the bell turns it on for that todo.
+- [ ] Edit a todo's time: its reminder moves; clear the due date: the reminder goes; complete the todo: no notification.
+- [ ] Hover a todo and press the arrow: it moves to tomorrow (its time stays). On the title, Alt+Right does the same and Alt+Shift+Right moves it to next Monday.
+- [ ] With overdue todos, the Open and Today views offer "Move to today"; after pressing it the count is announced and the todos are due today.
+- [ ] On a Mac with a notch, hover the notch: the peek is narrower and the menu bar items beside it stay reachable (measure the covered width).
+- [ ] Hide the sticky panel, quit and start Pewit: it stays hidden; the shortcut shows it. In Both mode, use the sticky panel, then press the shortcut: it toggles the sticky panel.
+- [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.

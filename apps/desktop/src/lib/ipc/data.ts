@@ -17,6 +17,7 @@ import type { Space } from './generated/Space';
 import type { SpacePatch } from './generated/SpacePatch';
 import type { NewReminder } from './generated/NewReminder';
 import type { Reminder } from './generated/Reminder';
+import type { Postpone } from './generated/Postpone';
 import type { ReminderLine } from './generated/ReminderLine';
 import type { ReminderPatch } from './generated/ReminderPatch';
 import type { ReminderState } from './generated/ReminderState';
@@ -44,6 +45,7 @@ export type {
   Note,
   NotePatch,
   ParsedTodo,
+  Postpone,
   Reminder,
   ReminderLine,
   ReminderPatch,
@@ -84,8 +86,13 @@ export interface DataApi {
   todosCounts(spaceId?: string): Promise<TodoCounts>;
   todosParse(text: string): Promise<ParsedTodo>;
   todosCreate(todo: NewTodo): Promise<Todo>;
-  todosQuickAdd(spaceId: string, text: string): Promise<Todo>;
+  /** `remind` is the bell on the preview; leave it out to follow the setting. */
+  todosQuickAdd(spaceId: string, text: string, remind?: boolean): Promise<Todo>;
   todosUpdate(id: string, patch: Partial<TodoPatch>): Promise<Todo>;
+  /** Pushes a todo to tomorrow or next Monday, counted from today; its time is kept. */
+  todosPostpone(id: string, preset: Postpone): Promise<Todo>;
+  /** Moves every overdue open todo (of one Space) to today; resolves to the ones that moved. */
+  todosCarryOver(spaceId?: string): Promise<Todo[]>;
   todosSetDone(id: string, done: boolean): Promise<Todo>;
   todosDelete(id: string): Promise<Todo>;
   todosRestore(id: string): Promise<Todo>;
@@ -144,8 +151,11 @@ export const tauriDataApi: DataApi = {
   todosCounts: (spaceId) => invoke('todos_counts', { spaceId: spaceId ?? null }),
   todosParse: (text) => invoke('todos_parse', { text }),
   todosCreate: (todo) => invoke('todos_create', { new: todo }),
-  todosQuickAdd: (spaceId, text) => invoke('todos_quick_add', { spaceId, text }),
+  todosQuickAdd: (spaceId, text, remind) =>
+    invoke('todos_quick_add', { spaceId, text, remind: remind ?? null }),
   todosUpdate: (id, patch) => invoke('todos_update', { id, patch: { clearDue: false, ...patch } }),
+  todosPostpone: (id, preset) => invoke('todos_postpone', { id, preset }),
+  todosCarryOver: (spaceId) => invoke('todos_carry_over', { spaceId: spaceId ?? null }),
   todosSetDone: (id, done) => invoke('todos_set_done', { id, done }),
   todosDelete: (id) => invoke('todos_delete', { id }),
   todosRestore: (id) => invoke('todos_restore', { id }),

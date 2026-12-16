@@ -5,7 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { StrikeText } from '@/components/ui/StrikeText';
 import type { ReminderDraft } from '@/features/reminders/draft';
-import type { Reminder, Todo } from '@/lib/ipc/data';
+import type { Postpone, Reminder, Todo } from '@/lib/ipc/data';
 import { usePanelSize } from '@/features/panel/panelSize';
 import { formatDue, type LocalNow } from './due';
 import { TodoEditor, type TodoFields } from './TodoEditor';
@@ -31,6 +31,8 @@ interface TodoRowProps {
   now: LocalNow;
   onToggle: (done: boolean) => void;
   onDelete: () => void;
+  /** Pushes the todo to tomorrow or next Monday; absent for a todo that is done. */
+  onPostpone?: (preset: Postpone) => void;
   /** Saves an edit and the reminder; resolves true when it was saved. */
   onSave: (fields: TodoFields, reminder: ReminderDraft | null) => Promise<boolean>;
   /** Absent when the list cannot be reordered (other views) or the todo is done. */
@@ -44,6 +46,7 @@ export function TodoRow({
   now,
   onToggle,
   onDelete,
+  onPostpone,
   onSave,
   reorder,
 }: TodoRowProps) {
@@ -54,6 +57,12 @@ export function TodoRow({
   const due = done ? null : formatDue(todo.dueDate, todo.dueTime, now, i18n.language);
 
   const onTitleKeyDown = (event: KeyboardEvent) => {
+    // Alt+Right: tomorrow. Alt+Shift+Right: next Monday.
+    if (onPostpone && event.altKey && event.key === 'ArrowRight') {
+      event.preventDefault();
+      onPostpone(event.shiftKey ? 'next_week' : 'tomorrow');
+      return;
+    }
     if (!reorder || !event.altKey) return;
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
       event.preventDefault();
@@ -67,7 +76,14 @@ export function TodoRow({
       onClick={() => setEditing(true)}
       onKeyDown={onTitleKeyDown}
       data-todo-title={todo.id}
-      aria-keyshortcuts={reorder ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
+      aria-keyshortcuts={
+        [
+          reorder && 'Alt+ArrowUp Alt+ArrowDown',
+          onPostpone && 'Alt+ArrowRight Alt+Shift+ArrowRight',
+        ]
+          .filter(Boolean)
+          .join(' ') || undefined
+      }
       aria-label={t('todos.edit.open', { title: todo.title })}
       title={t('todos.edit.openTip')}
       className={`min-w-0 truncate text-left text-[14px] ${narrow ? 'w-full' : 'flex-1'}`}
@@ -157,6 +173,16 @@ export function TodoRow({
           {duePill}
           {reminderChip}
         </>
+      )}
+      {onPostpone && !done && (
+        <IconButton
+          icon="arrowRight"
+          size="sm"
+          label={t('todos.postpone.tomorrow', { title: todo.title })}
+          tip={t('todos.postpone.tip')}
+          revealOnHover
+          onClick={() => onPostpone('tomorrow')}
+        />
       )}
       <IconButton
         icon="close"

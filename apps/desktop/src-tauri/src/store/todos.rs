@@ -87,6 +87,23 @@ pub fn list(
         .collect()
 }
 
+/// The ids of open todos due before `today`, oldest first.
+pub fn overdue_ids(
+    conn: &Connection,
+    space_id: Option<&str>,
+    today: &str,
+) -> rusqlite::Result<Vec<String>> {
+    let mut statement = conn.prepare(
+        "SELECT id FROM todos
+         WHERE deleted_at IS NULL AND done_at IS NULL AND due_date IS NOT NULL AND due_date < ?2
+           AND (?1 IS NULL OR space_id = ?1)
+         ORDER BY due_date, due_time IS NULL, due_time, position",
+    )?;
+    statement
+        .query_map(params![space_id, today], |row| row.get(0))?
+        .collect()
+}
+
 pub fn counts(
     conn: &Connection,
     space_id: Option<&str>,
@@ -96,6 +113,7 @@ pub fn counts(
         "SELECT
              COALESCE(SUM(done_at IS NULL AND due_date IS NOT NULL AND due_date <= ?2), 0),
              COALESCE(SUM(done_at IS NULL AND due_date IS NOT NULL AND due_date > ?2), 0),
+             COALESCE(SUM(done_at IS NULL AND due_date IS NOT NULL AND due_date < ?2), 0),
              COALESCE(SUM(done_at IS NULL), 0),
              COALESCE(SUM(done_at IS NOT NULL), 0)
          FROM todos WHERE deleted_at IS NULL AND (?1 IS NULL OR space_id = ?1)",
@@ -104,8 +122,9 @@ pub fn counts(
             Ok(TodoCounts {
                 today: row.get(0)?,
                 upcoming: row.get(1)?,
-                open: row.get(2)?,
-                done: row.get(3)?,
+                overdue: row.get(2)?,
+                open: row.get(3)?,
+                done: row.get(4)?,
             })
         },
     )
