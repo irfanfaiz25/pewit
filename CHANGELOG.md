@@ -6,6 +6,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.6] - 2026-12-16
+
 ### Added
 
 - A todo with a time reminds you: quick add shows a bell you can turn off for that todo, and Settings has "Remind me at a todo's time" (on by default). Editing the time moves the reminder.
