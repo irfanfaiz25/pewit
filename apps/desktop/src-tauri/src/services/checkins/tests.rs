@@ -239,9 +239,25 @@ fn the_plan_has_what_is_due_overdue_or_up_next_and_blocked_work_goes_to_blockers
     todo(&services, &space, "Overdue", Some("2026-12-10"));
     todo(&services, &space, "Later", Some("2026-12-30"));
     let next = todo(&services, &space, "Up next", None);
-    services.todos_set_flags(&next, Some(true), None).unwrap();
+    services
+        .todos_set_flags(
+            &next,
+            crate::domain::model::TodoFlags {
+                up_next: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     let stuck = todo(&services, &space, "Waiting on legal", Some("2026-12-16"));
-    services.todos_set_flags(&stuck, None, Some(true)).unwrap();
+    services
+        .todos_set_flags(
+            &stuck,
+            crate::domain::model::TodoFlags {
+                blocked: Some(true),
+                ..Default::default()
+            },
+        )
+        .unwrap();
     todo(&services, &other, "Pay bill", Some("2026-12-16"));
     let finished = todo(&services, &space, "Finished", Some("2026-12-16"));
     services.todos_set_done(&finished, true).unwrap();

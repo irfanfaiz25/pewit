@@ -91,14 +91,12 @@
       "open": "Nothing here yet. Add your first todo below.",
       "today": "Nothing due today.",
       "upcoming": "Nothing coming up.",
-      "done": "Nothing completed yet."
+      "done": "Nothing completed yet.",
+      "starred": "No starred todos here."
     },
     "add": "Add a todo",
     "addPlaceholder": "Add a todo. Try: call vendor tomorrow 9am",
     "due": "Due {{when}}",
-    "delete": "Delete {{title}}",
-    "deleteTip": "Delete",
-    "deleted": "Deleted “{{title}}”",
     "undo": "Undo",
     "views": {
       "label": "Show",
@@ -137,10 +135,67 @@
       "done_other": "Moved {{count}} todos to today"
     },
     "flag": {
-      "upNextOn": "Mark “{{title}}” as up next",
       "upNextOff": "Remove “{{title}}” from up next",
-      "blockedOn": "Mark “{{title}}” as blocked",
       "blockedOff": "Mark “{{title}}” as not blocked"
+    },
+    "star": {
+      "on": "Star “{{title}}”",
+      "off": "Unstar “{{title}}”",
+      "tip": "Star (S)"
+    },
+    "menu": {
+      "label": "More for “{{title}}”",
+      "tip": "More",
+      "star": "Star",
+      "unstar": "Unstar",
+      "upNext": "Up next",
+      "blocked": "Blocked",
+      "tomorrow": "Move to tomorrow",
+      "move": "Move to…",
+      "duplicate": "Duplicate",
+      "delete": "Delete"
+    },
+    "sort": {
+      "label": "Sort and filter",
+      "manual": "My order",
+      "starred": "Starred first",
+      "alphabetical": "A to Z",
+      "due": "Due date",
+      "created": "Newest first",
+      "starredOnly": "Starred only"
+    },
+    "select": {
+      "bar": "Selected todos",
+      "count_one": "{{count}} selected",
+      "count_other": "{{count}} selected",
+      "selected": "Selected",
+      "done": "Complete",
+      "reopen": "Reopen",
+      "star": "Star",
+      "unstar": "Unstar",
+      "move": "Move to…",
+      "delete": "Delete",
+      "clear": "Clear the selection (Esc)"
+    },
+    "undoable": {
+      "deleted": "Deleted “{{title}}”",
+      "deletedMany_one": "{{count}} todo deleted",
+      "deletedMany_other": "{{count}} todos deleted",
+      "moved": "Moved “{{title}}” to {{space}}",
+      "movedMany_one": "{{count}} todo moved to {{space}}",
+      "movedMany_other": "{{count}} todos moved to {{space}}",
+      "done": "Completed “{{title}}”",
+      "doneMany_one": "{{count}} todo completed",
+      "doneMany_other": "{{count}} todos completed",
+      "reopened": "Reopened “{{title}}”",
+      "reopenedMany_one": "{{count}} todo reopened",
+      "reopenedMany_other": "{{count}} todos reopened",
+      "starred": "Starred “{{title}}”",
+      "starredMany_one": "{{count}} todo starred",
+      "starredMany_other": "{{count}} todos starred",
+      "unstarred": "Unstarred “{{title}}”",
+      "unstarredMany_one": "{{count}} todo unstarred",
+      "unstarredMany_other": "{{count}} todos unstarred"
     }
   },
   "spaces": {
@@ -519,6 +574,27 @@
         "failed": "The update did not work. Your current version is untouched.",
         "storage": "Pewit could not save this setting."
       }
+    },
+    "trash": {
+      "label": "Recently deleted",
+      "hint": "Deleted todos, notes and docs stay here for 30 days, then go for good.",
+      "empty": "Nothing deleted in the last 30 days.",
+      "untitled": "Untitled",
+      "kind": {
+        "todo": "Todo",
+        "note": "Note",
+        "doc": "Doc"
+      },
+      "daysLeft_one": "gone in {{count}} day",
+      "daysLeft_other": "gone in {{count}} days",
+      "restore": "Restore",
+      "restoreLabel": "Restore “{{title}}”",
+      "delete": "Delete now",
+      "deleteLabel": "Delete “{{title}}” now",
+      "confirmTitle": "Delete “{{title}}” for good?",
+      "confirmBody": "It cannot be brought back, not even from Recently deleted.",
+      "confirm": "Delete for good",
+      "cancel": "Keep it"
     }
   },
   "docs": {
@@ -698,5 +774,8 @@
     "ready": "{{name}} is ready",
     "readyMany": "{{count}} check-ins are ready",
     "open": "Open"
+  },
+  "menu": {
+    "back": "Back"
   }
 }

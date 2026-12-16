@@ -94,7 +94,12 @@ text lives in the file, and fills missing entries once at startup (`docs_reindex
 more than the text in the ranking.
 
 - IDs: UUIDv7 (time-sortable). Times: UTC milliseconds; display in local time zone.
-- Soft delete (`deleted_at`) enables undo; purged after 30 days.
+- Soft delete (`deleted_at`) enables undo; purged after 30 days, at start and with the hourly check of the backup
+  thread. Settings → Data → Recently deleted lists deleted todos, notes and docs (`store/trash.rs`,
+  `services/trash.rs`, commands `trash_*`) to restore them or remove one for good (D-065).
+- Changes to many todos go through one command, `todos_bulk` (complete, star, delete, restore, move, place), in one
+  transaction; it returns the todos as they were, which the UI turns into one undo. Sorting happens in the UI
+  (`features/todos/sort.ts`, locale-aware); the chosen sort per Space and view is kept in the `todo_sorts` setting.
 - Full-text search: FTS5 virtual table over todo titles, notes, doc titles and content.
 - Preferences also hold the theme, the language and the docs folder (`store/prefs.rs`); the docs folder is read from the
   database before the services exist (D-040). Moving it is `store/docmove.rs` (plan, verified copy) + `native/docs_folder.rs`.

@@ -29,6 +29,7 @@ function setup(
   view: TodoListView = 'open',
   todos = [item('a'), item('b'), item('c')],
   overdue = 0,
+  extra: Partial<Workspace> = {},
 ) {
   void i18n.changeLanguage('en');
   const move = vi.fn();
@@ -40,16 +41,44 @@ function setup(
     view,
     loading: false,
     error: null,
-    lastDeleted: null,
+    lastUndo: null,
+    sort: 'manual',
+    starredOnly: false,
+    spaces: [
+      {
+        id: 's',
+        name: 'Work',
+        color: 'sage',
+        position: 1,
+        archived: false,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+      {
+        id: 'h',
+        name: 'Home',
+        color: 'sky',
+        position: 2,
+        archived: false,
+        createdAt: 0,
+        updatedAt: 0,
+      },
+    ],
     move,
     postpone,
     carryOver,
     setDone: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
-    undoDelete: vi.fn(),
+    undo: vi.fn(),
+    bulk: vi.fn(() => Promise.resolve(true)),
+    duplicate: vi.fn(() => Promise.resolve(null)),
+    setFlag: vi.fn(),
+    setSort: vi.fn(),
+    setStarredOnly: vi.fn(),
     quickAdd: vi.fn(),
     selectView: vi.fn(),
+    ...extra,
   } as unknown as Workspace;
   const api = {
     todosParse: vi.fn(() =>
@@ -173,5 +202,81 @@ describe('TodoSection postponing', () => {
     document.body.innerHTML = '';
     setup('upcoming', [item('a')], 2);
     expect(screen.queryByRole('button', { name: 'Move to today' })).toBeNull();
+  });
+});
+
+describe('TodoSection managing todos', () => {
+  it('cannot be reordered while sorted or filtered', async () => {
+    const { move } = setup('open', undefined, 0, { sort: 'alphabetical' });
+    expect(screen.queryAllByRole('listitem').some((row) => row.draggable)).toBe(false);
+    screen.getByRole('button', { name: 'Edit a' }).focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('S stars, ⌘D duplicates and ⌫ deletes the focused todo', async () => {
+    const { workspace } = setup();
+    screen.getByRole('button', { name: 'Edit a' }).focus();
+    await userEvent.keyboard('s');
+    expect(workspace.setFlag).toHaveBeenCalledWith(workspace.todos[0], 'starred', true);
+    await userEvent.keyboard('{Meta>}d{/Meta}');
+    expect(workspace.duplicate).toHaveBeenCalledWith(workspace.todos[0]);
+    await userEvent.keyboard('{Backspace}');
+    expect(workspace.remove).toHaveBeenCalledWith(workspace.todos[0]);
+  });
+
+  it('M opens the row menu on its Spaces, and picking one moves the todo', async () => {
+    const { workspace } = setup();
+    screen.getByRole('button', { name: 'Edit b' }).focus();
+    await userEvent.keyboard('m');
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Home' }));
+    expect(workspace.bulk).toHaveBeenCalledWith([workspace.todos[1]], {
+      kind: 'move',
+      spaceId: 'h',
+    });
+  });
+
+  it('the row menu stars, duplicates and deletes', async () => {
+    const { workspace } = setup();
+    await userEvent.click(screen.getByRole('button', { name: 'More for “c”' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
+    expect(workspace.duplicate).toHaveBeenCalledWith(workspace.todos[2]);
+    await userEvent.click(screen.getByRole('button', { name: 'More for “c”' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(workspace.remove).toHaveBeenCalledWith(workspace.todos[2]);
+  });
+
+  it('⌘-click and ⇧-click select, the bar acts on all of them at once, Esc clears', async () => {
+    const { workspace } = setup();
+    const user = userEvent.setup();
+    await user.keyboard('{Meta>}');
+    await user.click(screen.getByRole('button', { name: 'Edit a' }));
+    await user.keyboard('{/Meta}');
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('button', { name: 'Edit c' }));
+    await user.keyboard('{/Shift}');
+    expect(screen.getByText('3 selected')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Complete' }));
+    expect(workspace.bulk).toHaveBeenCalledWith(workspace.todos, { kind: 'done', done: true });
+    expect(screen.queryByText('3 selected')).toBeNull();
+
+    screen.getByRole('button', { name: 'Edit b' }).focus();
+    await user.keyboard('{Meta>}a{/Meta}');
+    expect(screen.getByText('3 selected')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText('3 selected')).toBeNull();
+  });
+
+  it('shows one undo for the last change, however many todos it touched', async () => {
+    const undo = vi.fn();
+    setup('open', undefined, 0, {
+      lastUndo: { kind: 'moved', count: 2, title: 'a', spaceId: 'h', revert: vi.fn() },
+      undo,
+    });
+    expect(screen.getByText('2 todos moved to Home')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledTimes(1);
   });
 });

@@ -379,25 +379,30 @@ Exit: `cargo test` covers the migration and the round trip; the app opens a beta
 
 #### 10C: Managing tasks
 
-- [ ] **Move a task to another Space** (item 1): `todos_update` accepts `space_id` (validated); row menu "Move to…",
-      shortcut `M` with a Space picker, and dragging a row onto a Space in the sidebar. Its reminder and steps follow;
-      undo moves it back.
-- [ ] **Star** (item 6): `S` or the star in the row; a "Starred" filter in every view. A starred row shows a filled star
-      (token colour, also readable in Increase Contrast).
-- [ ] **Duplicate** (item 7): `⌘D` or the row menu; copies title, notes, due, star and open steps, not done state or
-      the reminder history; the copy lands under the original and is selected.
-- [ ] **Sort** (item 5): Manual (default, drag order), Starred first, A to Z (locale-aware, ID and EN), Due date (no
-      date last), Created (newest first). A sort menu in the list header; remembered per Space and view. Manual drag is
-      off while another sort is on (with a hint). Sorting is pure (`domain/ordering.rs`), tested for ties and nulls.
-- [ ] **Select many** (items 8, 9): `⌘`-click and `⇧`-click, `⌘A` in the list, `Esc` clears. A selection bar offers
-      Done, Move to…, Star, Delete. One undo for the whole action.
-- [ ] **Delete you can find** (item 8): Delete is in the row menu and on `⌫`, not only a shortcut; one undo toast as
-      today.
-- [ ] **Recently deleted** (new, guards bulk delete): deleted todos and notes stay 30 days (they are already
-      soft-deleted), a "Recently deleted" list in Settings → Data with Restore and "Delete now"; a purge runs at start
-      and once a day without a polling loop (the scheduler's next deadline).
+- [x] **Move a task to another Space** (item 1): `todos_bulk` with a `move` action (one path for one row and for a
+      selection, validated, appended to the end of the target Space, archived Spaces refused); row menu "Move to…" and
+      shortcut `M` open a Space picker. Its reminder, steps and repeat series follow; undo puts it back where it stood
+      (`place`). _Dragging onto a Space in a sidebar is dropped: the panels have no sidebar (D-065)._
+- [x] **Star** (item 6): `S` or the star in the row; "Starred only" in the sort menu filters every view. A starred row
+      shows a filled star in the accent colour. Up next moved to a sun icon and the row menu (D-065).
+- [x] **Duplicate** (item 7): `⌘D` or the row menu; copies title, notes, due, star and open steps, not done state,
+      flags, the reminder or the series; the copy lands under the original and takes the focus.
+- [x] **Sort** (item 5): My order (default, drag order), Starred first, A to Z (`Intl.Collator`, numeric), Due date (no
+      time after the timed ones, no date last), Newest first. A sort menu in the list header names the sort when it is
+      on; remembered per Space and view in Rust (`todo_sorts` setting). Drag and `Alt`+arrows are off while sorted or
+      filtered. Sorting is a pure TS module (`features/todos/sort.ts`, it needs the user's locale), tested for ties
+      and nulls; completed todos stay below the open ones.
+- [x] **Select many** (items 8, 9): `⌘`-click (or `⌘Enter` on a row) and `⇧`-click, `⌘A` in the list, `Esc` clears. A
+      selection bar in place of the quick add line offers Complete/Reopen, Star/Unstar, Move to…, Delete. One undo
+      for the whole action.
+- [x] **Delete you can find** (item 8): Delete is in the row menu and on `⌫`, and the focus moves to the next row;
+      one undo toast as before.
+- [x] **Recently deleted** (new, guards bulk delete): deleted todos, notes and docs stay 30 days, a "Recently deleted"
+      list in Settings → Data with Restore and "Delete now" (asks first). The purge runs at start and with the hourly
+      check of the existing backup thread (no new loop).
 
 Exit: each action works by mouse and by keyboard alone; one undo reverses each bulk action; tests for the purge age.
+(Built in D-065; the by-hand pass is in the `TESTING.md` Phase 10C checklist.)
 
 #### 10D: Lists you can see
 

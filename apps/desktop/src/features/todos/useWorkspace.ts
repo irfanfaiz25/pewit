@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DataApi, Space, Todo, TodoCounts, UiError } from '@/lib/ipc/data';
+import { useTranslation } from 'react-i18next';
+import type { DataApi, Space, Todo, TodoCounts, TodoSort, UiError } from '@/lib/ipc/data';
 import { toUiError } from '@/lib/ipc/data';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
+import { filterTodos, sortKey, sortTodos } from './sort';
 import { listOptions, shownTodos, type TodoListView } from './todoListing';
 import { useTodoActions, type TodoActions } from './useTodoActions';
 
@@ -14,10 +16,16 @@ export interface Workspace extends TodoActions {
   todos: Todo[];
   counts: TodoCounts | null;
   view: TodoListView;
+  /** The order of the list, remembered per Space and view. */
+  sort: TodoSort;
+  /** Only starred todos are shown (in every view, until switched off). */
+  starredOnly: boolean;
   loading: boolean;
   error: UiError | null;
   selectSpace: (id: string) => void;
   selectView: (view: TodoListView) => void;
+  setSort: (sort: TodoSort) => void;
+  setStarredOnly: (on: boolean) => void;
   dismissError: () => void;
 }
 
@@ -27,6 +35,7 @@ export interface Workspace extends TodoActions {
  * the actions live in `useTodoActions`. Reloads whenever anything changes, in this window or another.
  */
 export function useWorkspace(api: DataApi): Workspace {
+  const { i18n } = useTranslation();
   const [allSpaces, setAllSpaces] = useState<Space[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [todos, setTodos] = useState<Todo[]>([]);
@@ -35,6 +44,8 @@ export function useWorkspace(api: DataApi): Workspace {
   const [error, setError] = useState<UiError | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [view, setView] = useState<TodoListView>('open');
+  const [sorts, setSorts] = useState<Partial<Record<string, TodoSort>>>({});
+  const [starredOnly, setStarredOnly] = useState(false);
 
   const activeIdRef = useRef<string | null>(null);
   const viewRef = useRef<TodoListView>('open');
@@ -64,6 +75,22 @@ export function useWorkspace(api: DataApi): Workspace {
       setError(toUiError(failure));
       setLoading(false);
     }
+  }, [api]);
+
+  // The remembered sorts are read once; this window is the only one that changes them while open.
+  useEffect(() => {
+    let live = true;
+    api
+      .todosSortsGet()
+      .then((remembered) => {
+        if (live) setSorts(remembered ?? {});
+      })
+      .catch(() => {
+        // Not knowing the sorts only means the manual order is shown.
+      });
+    return () => {
+      live = false;
+    };
   }, [api]);
 
   useEffect(() => {
@@ -104,6 +131,17 @@ export function useWorkspace(api: DataApi): Workspace {
 
   const dismissError = useCallback(() => setError(null), []);
 
+  const currentKey = activeId === null ? null : sortKey(activeId, view);
+  const sort: TodoSort = (currentKey !== null ? sorts[currentKey] : undefined) ?? 'manual';
+  const setSort = useCallback(
+    (next: TodoSort) => {
+      if (currentKey === null) return;
+      setSorts((current) => ({ ...current, [currentKey]: next }));
+      api.todosSortSet(currentKey, next).catch((failure: unknown) => setError(toUiError(failure)));
+    },
+    [api, currentKey],
+  );
+
   const spaces = allSpaces.filter((space) => !space.archived);
   const archivedSpaces = allSpaces.filter((space) => space.archived);
   const activeSpace = spaces.find((space) => space.id === activeId) ?? null;
@@ -112,9 +150,13 @@ export function useWorkspace(api: DataApi): Workspace {
     spaces,
     archivedSpaces,
     activeSpace,
-    todos: shownTodos(todos, view, nowMs),
+    todos: sortTodos(filterTodos(shownTodos(todos, view, nowMs), starredOnly), sort, i18n.language),
     counts,
     view,
+    sort,
+    starredOnly,
+    setSort,
+    setStarredOnly,
     loading,
     error,
     selectSpace,

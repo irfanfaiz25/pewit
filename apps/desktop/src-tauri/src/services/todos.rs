@@ -4,11 +4,16 @@ use super::{Services, todo_reminders};
 use crate::domain::civil::{format_date, format_hm, parse_date};
 use crate::domain::dates::parse_quick_add;
 use crate::domain::error::{AppError, Entity, Field, Reason};
-use crate::domain::model::{NewTodo, ParsedTodo, Todo, TodoCounts, TodoPatch, TodoQuery};
+use std::collections::BTreeMap;
+
+use crate::domain::model::{
+    NewTodo, ParsedTodo, Todo, TodoBulk, TodoCounts, TodoFlags, TodoPatch, TodoQuery, TodoSort,
+    TodoStep,
+};
 use crate::domain::ordering::{MovePlan, STEP, plan_move, position_between};
 use crate::domain::postpone::{Postpone, postponed_to};
 use crate::domain::validation;
-use crate::store::{spaces, todos as store};
+use crate::store::{series, settings, spaces, steps, todos as store};
 
 fn existing(conn: &rusqlite::Connection, id: &str) -> Result<Todo, AppError> {
     store::get(conn, id)?.ok_or_else(|| AppError::not_found(Entity::Todo))
@@ -219,17 +224,14 @@ impl Services {
         })
     }
 
-    /// Sets the "up next" and "blocked" flags the check-in reads; a flag left out stays as it is.
-    pub fn todos_set_flags(
-        &self,
-        id: &str,
-        up_next: Option<bool>,
-        blocked: Option<bool>,
-    ) -> Result<Todo, AppError> {
+    /// Sets the "up next" and "blocked" flags the check-in reads, and the star; a flag left out
+    /// stays as it is.
+    pub fn todos_set_flags(&self, id: &str, flags: TodoFlags) -> Result<Todo, AppError> {
         self.write(|tx, moment, _| {
             let mut todo = existing(tx, id)?;
-            todo.up_next = up_next.unwrap_or(todo.up_next);
-            todo.blocked = blocked.unwrap_or(todo.blocked);
+            todo.up_next = flags.up_next.unwrap_or(todo.up_next);
+            todo.blocked = flags.blocked.unwrap_or(todo.blocked);
+            todo.starred = flags.starred.unwrap_or(todo.starred);
             todo.updated_at = moment.now_ms;
             store::set_flags(tx, &todo)?;
             Ok(todo)
@@ -272,19 +274,219 @@ impl Services {
     pub fn todos_move(&self, id: &str, after: Option<&str>) -> Result<Todo, AppError> {
         self.write(|tx, moment, _| {
             let todo = existing(tx, id)?;
-            let plan = plan_move(&store::positions_in_space(tx, &todo.space_id)?, id, after)
-                .ok_or_else(|| AppError::invalid(Field::Position, Reason::Invalid))?;
-            match plan {
-                MovePlan::Set(position) => store::set_position(tx, id, position, moment.now_ms)?,
-                MovePlan::Renumber(all) => {
-                    for (todo_id, position) in all {
-                        store::set_position(tx, &todo_id, position, moment.now_ms)?;
-                    }
-                }
-            }
+            place_after(tx, moment.now_ms, &todo.space_id, id, after)?;
             existing(tx, id)
         })
     }
+
+    /// A copy right under the original: title, notes, due, star and the open steps. Not its done
+    /// state, reminders, flags or repeat series; the copy is a new todo of its own.
+    pub fn todos_duplicate(&self, id: &str) -> Result<Todo, AppError> {
+        self.write(|tx, moment, ids| {
+            let original = existing(tx, id)?;
+            let copy = Todo {
+                id: ids.new_id(),
+                done_at: None,
+                up_next: false,
+                blocked: false,
+                series_id: None,
+                position: position_between(store::max_position(tx, &original.space_id)?, None)
+                    .unwrap_or(STEP),
+                created_at: moment.now_ms,
+                updated_at: moment.now_ms,
+                ..original.clone()
+            };
+            store::insert(tx, &copy)?;
+            for step in steps::list_of(tx, &original.id)?
+                .into_iter()
+                .filter(|step| step.done_at.is_none())
+            {
+                steps::insert(
+                    tx,
+                    &TodoStep {
+                        id: ids.new_id(),
+                        todo_id: copy.id.clone(),
+                        created_at: moment.now_ms,
+                        updated_at: moment.now_ms,
+                        ..step
+                    },
+                )?;
+            }
+            place_after(
+                tx,
+                moment.now_ms,
+                &copy.space_id,
+                &copy.id,
+                Some(&original.id),
+            )?;
+            existing(tx, &copy.id)
+        })
+    }
+
+    /// One change to many todos, in one transaction (so one undo). Returns the todos it changed,
+    /// as they were before, which is what the undo needs.
+    pub fn todos_bulk(&self, action: TodoBulk) -> Result<Vec<Todo>, AppError> {
+        let action = validation::bulk(action)?;
+        self.write(|tx, moment, _| {
+            let now = moment.now_ms;
+            let live = |id: &str| store::get(tx, id);
+            let mut before = Vec::new();
+            match &action {
+                TodoBulk::SetDone { ids, done } => {
+                    for todo in ids.iter().filter_map(|id| live(id).transpose()) {
+                        let todo = todo?;
+                        if *done != todo.done_at.is_some() {
+                            store::set_done(tx, &todo.id, done.then_some(now), now)?;
+                            before.push(todo);
+                        }
+                    }
+                }
+                TodoBulk::SetStarred { ids, starred } => {
+                    for todo in ids.iter().filter_map(|id| live(id).transpose()) {
+                        let todo = todo?;
+                        if *starred != todo.starred {
+                            store::set_flags(
+                                tx,
+                                &Todo {
+                                    starred: *starred,
+                                    updated_at: now,
+                                    ..todo.clone()
+                                },
+                            )?;
+                            before.push(todo);
+                        }
+                    }
+                }
+                TodoBulk::Delete { ids } => {
+                    for todo in ids.iter().filter_map(|id| live(id).transpose()) {
+                        let todo = todo?;
+                        store::set_deleted(tx, &todo.id, Some(now), now)?;
+                        before.push(todo);
+                    }
+                }
+                TodoBulk::Restore { ids } => {
+                    for id in ids {
+                        if let Some(todo) = store::get_deleted(tx, id)? {
+                            store::set_deleted(tx, id, None, now)?;
+                            before.push(todo);
+                        }
+                    }
+                }
+                TodoBulk::Move { ids, space_id } => {
+                    open_space(tx, space_id)?;
+                    let mut position = store::max_position(tx, space_id)?.unwrap_or(0);
+                    for todo in ids.iter().filter_map(|id| live(id).transpose()) {
+                        let todo = todo?;
+                        if &todo.space_id == space_id {
+                            continue;
+                        }
+                        position += STEP;
+                        move_to_space(tx, &todo, space_id, position, now)?;
+                        before.push(todo);
+                    }
+                }
+                TodoBulk::Place { places } => {
+                    for place in places {
+                        let Some(todo) = live(&place.id)? else {
+                            continue;
+                        };
+                        spaces::get(tx, &place.space_id)?
+                            .ok_or_else(|| AppError::not_found(Entity::Space))?;
+                        move_to_space(tx, &todo, &place.space_id, place.position, now)?;
+                        before.push(todo);
+                    }
+                }
+            }
+            Ok(before)
+        })
+    }
+
+    /// The sort chosen for each Space and view (key `<space id>/<view>`).
+    pub fn todos_sorts_get(&self) -> Result<BTreeMap<String, TodoSort>, AppError> {
+        self.read(|conn, _| read_sorts(conn))
+    }
+
+    /// Remembers the sort of one Space and view; the manual order is the default, so choosing it
+    /// forgets the entry.
+    pub fn todos_sort_set(&self, key: &str, sort: TodoSort) -> Result<(), AppError> {
+        let key = validation::sort_key(key)?;
+        self.write(|tx, _, _| {
+            let mut sorts = read_sorts(tx)?;
+            if sort == TodoSort::Manual {
+                sorts.remove(&key);
+            } else {
+                sorts.insert(key, sort);
+            }
+            while sorts.len() > MAX_SORTS {
+                // Keys are ordered; dropping the first keeps the map small, which is all that
+                // matters (an old Space loses its sort, nothing else).
+                let Some(first) = sorts.keys().next().cloned() else {
+                    break;
+                };
+                sorts.remove(&first);
+            }
+            let json = serde_json::to_string(&sorts).map_err(AppError::storage)?;
+            Ok(settings::set(tx, SORTS_SETTING, &json)?)
+        })
+    }
+}
+
+/// The `settings` key of the remembered sorts.
+pub(crate) const SORTS_SETTING: &str = "todo_sorts";
+/// The most Space-and-view pairs whose sort is remembered.
+const MAX_SORTS: usize = 500;
+
+/// The remembered sorts; a value that does not parse (an older or damaged one) counts as none.
+fn read_sorts(conn: &rusqlite::Connection) -> Result<BTreeMap<String, TodoSort>, AppError> {
+    Ok(settings::get(conn, SORTS_SETTING)?
+        .and_then(|json| serde_json::from_str(&json).ok())
+        .unwrap_or_default())
+}
+
+/// A Space todos may be moved into: it exists and is not archived.
+fn open_space(conn: &rusqlite::Connection, id: &str) -> Result<(), AppError> {
+    match spaces::get(conn, id)? {
+        Some(space) if !space.archived => Ok(()),
+        _ => Err(AppError::not_found(Entity::Space)),
+    }
+}
+
+/// Moves a todo into a Space at `position`; its repeat series goes along, so the next occurrence
+/// lands there too. Steps and reminders point at the todo and follow by themselves.
+fn move_to_space(
+    conn: &rusqlite::Connection,
+    todo: &Todo,
+    space_id: &str,
+    position: i64,
+    now: i64,
+) -> Result<(), AppError> {
+    store::set_space(conn, &todo.id, space_id, position, now)?;
+    if let Some(series_id) = &todo.series_id {
+        series::set_space(conn, series_id, space_id, now)?;
+    }
+    Ok(())
+}
+
+/// Puts `id` right after `after` (or first) among the todos of `space_id`, renumbering when the
+/// gap is used up.
+fn place_after(
+    conn: &rusqlite::Connection,
+    now: i64,
+    space_id: &str,
+    id: &str,
+    after: Option<&str>,
+) -> Result<(), AppError> {
+    let plan = plan_move(&store::positions_in_space(conn, space_id)?, id, after)
+        .ok_or_else(|| AppError::invalid(Field::Position, Reason::Invalid))?;
+    match plan {
+        MovePlan::Set(position) => store::set_position(conn, id, position, now)?,
+        MovePlan::Renumber(all) => {
+            for (todo_id, position) in all {
+                store::set_position(conn, &todo_id, position, now)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -292,7 +494,7 @@ mod tests {
     use crate::domain::civil::{days, hours, minutes};
 
     use super::*;
-    use crate::domain::model::{NewSpace, TodoView};
+    use crate::domain::model::{NewSpace, TodoPlace, TodoView};
     use crate::services::testing::fixture;
 
     /// A fresh service with one Space, "id-1".
@@ -1100,6 +1302,284 @@ mod tests {
         assert_eq!(
             services.todos_restore(&todo.id),
             Err(AppError::not_found(Entity::Todo))
+        );
+    }
+
+    fn second_space(services: &Services) -> String {
+        services
+            .spaces_create(NewSpace {
+                name: "Home".into(),
+                color: None,
+            })
+            .unwrap()
+            .id
+    }
+
+    fn all_of(services: &Services, space: &str) -> Vec<Todo> {
+        services
+            .todos_list(&TodoQuery {
+                space_id: Some(space.into()),
+                view: TodoView::All,
+                include_done: true,
+            })
+            .unwrap()
+    }
+
+    fn step(todo_id: &str, id: &str, title: &str, done: bool, position: i64) -> TodoStep {
+        TodoStep {
+            id: id.into(),
+            todo_id: todo_id.into(),
+            title: title.into(),
+            done_at: done.then_some(1),
+            position,
+            created_at: 1,
+            updated_at: 1,
+        }
+    }
+
+    #[test]
+    fn a_star_is_a_flag_of_its_own() {
+        let (services, _, space) = with_space();
+        let todo = services.todos_create(new(&space, "x")).unwrap();
+        let starred = services
+            .todos_set_flags(
+                &todo.id,
+                TodoFlags {
+                    starred: Some(true),
+                    ..TodoFlags::default()
+                },
+            )
+            .unwrap();
+        assert!(starred.starred && !starred.up_next && !starred.blocked);
+        let flagged = services
+            .todos_set_flags(
+                &todo.id,
+                TodoFlags {
+                    up_next: Some(true),
+                    ..TodoFlags::default()
+                },
+            )
+            .unwrap();
+        assert!(flagged.starred, "a flag left out stays as it is");
+    }
+
+    #[test]
+    fn a_duplicate_lands_under_the_original_with_its_open_steps_and_no_reminder() {
+        let (services, _, space) = with_space();
+        let original = services
+            .todos_quick_add(&space, "call vendor tomorrow 9am", None)
+            .unwrap();
+        let after = services.todos_create(new(&space, "after")).unwrap();
+        services
+            .todos_set_flags(
+                &original.id,
+                TodoFlags {
+                    starred: Some(true),
+                    up_next: Some(true),
+                    ..TodoFlags::default()
+                },
+            )
+            .unwrap();
+        services.todos_set_done(&original.id, true).unwrap();
+        services
+            .write(|tx, _, _| {
+                steps::insert(tx, &step(&original.id, "s1", "open one", false, 1024))?;
+                steps::insert(tx, &step(&original.id, "s2", "done one", true, 2048))?;
+                Ok(())
+            })
+            .unwrap();
+
+        let reminders_before = reminders_of(&services).len();
+        let copy = services.todos_duplicate(&original.id).unwrap();
+        assert_eq!(copy.title, original.title);
+        assert_eq!(copy.due_date, original.due_date);
+        assert_eq!(copy.due_time, original.due_time);
+        assert!(copy.starred && !copy.up_next && copy.done_at.is_none());
+        let order: Vec<String> = all_of(&services, &space)
+            .into_iter()
+            .filter(|todo| todo.done_at.is_none())
+            .map(|todo| todo.id)
+            .collect();
+        assert_eq!(
+            order,
+            vec![copy.id.clone(), after.id.clone()],
+            "open ones, in order"
+        );
+        let positions: Vec<String> = services
+            .read(|conn, _| Ok(store::positions_in_space(conn, &space)?))
+            .unwrap()
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect();
+        assert_eq!(
+            positions,
+            vec![original.id.clone(), copy.id.clone(), after.id]
+        );
+        let copied = services
+            .read(|conn, _| Ok(steps::list_of(conn, &copy.id)?))
+            .unwrap();
+        assert_eq!(copied.len(), 1);
+        assert_eq!(copied[0].title, "open one");
+        assert_eq!(
+            reminders_of(&services).len(),
+            reminders_before,
+            "the copy gets no reminder"
+        );
+    }
+
+    #[test]
+    fn bulk_done_star_and_delete_change_only_what_needs_it_and_return_the_before() {
+        let (services, _, space) = with_space();
+        let a = services.todos_create(new(&space, "a")).unwrap();
+        let b = services.todos_create(new(&space, "b")).unwrap();
+        services.todos_set_done(&b.id, true).unwrap();
+        let ids = vec![a.id.clone(), b.id.clone(), "missing".to_owned()];
+
+        let before = services
+            .todos_bulk(TodoBulk::SetDone {
+                ids: ids.clone(),
+                done: true,
+            })
+            .unwrap();
+        assert_eq!(titles(&before), vec!["a"], "b was done already");
+        assert!(before[0].done_at.is_none(), "the todo as it was");
+
+        let before = services
+            .todos_bulk(TodoBulk::SetStarred {
+                ids: ids.clone(),
+                starred: true,
+            })
+            .unwrap();
+        assert_eq!(before.len(), 2);
+        assert!(all_of(&services, &space).iter().all(|todo| todo.starred));
+
+        let before = services
+            .todos_bulk(TodoBulk::Delete { ids: ids.clone() })
+            .unwrap();
+        assert_eq!(before.len(), 2);
+        assert!(all_of(&services, &space).is_empty());
+
+        let restored = services.todos_bulk(TodoBulk::Restore { ids }).unwrap();
+        assert_eq!(restored.len(), 2, "one undo brings both back");
+        assert_eq!(all_of(&services, &space).len(), 2);
+    }
+
+    #[test]
+    fn bulk_move_appends_to_the_other_space_and_place_puts_it_back() {
+        let (services, _, work) = with_space();
+        let home = second_space(&services);
+        let at_home = services.todos_create(new(&home, "home")).unwrap();
+        let a = services
+            .todos_quick_add(&work, "a tomorrow 9am", None)
+            .unwrap();
+        let b = services.todos_create(new(&work, "b")).unwrap();
+        let c = services.todos_create(new(&work, "c")).unwrap();
+
+        let before = services
+            .todos_bulk(TodoBulk::Move {
+                ids: vec![c.id.clone(), a.id.clone(), at_home.id.clone()],
+                space_id: home.clone(),
+            })
+            .unwrap();
+        assert_eq!(
+            titles(&before),
+            vec!["c", "a"],
+            "one already there is skipped"
+        );
+        assert_eq!(titles(&all_of(&services, &home)), vec!["home", "c", "a"]);
+        assert_eq!(titles(&all_of(&services, &work)), vec!["b"]);
+        assert_eq!(
+            reminders_of(&services)[0].target.as_ref().unwrap().id,
+            a.id,
+            "the reminder follows the todo"
+        );
+
+        let places = before
+            .iter()
+            .map(|todo| TodoPlace {
+                id: todo.id.clone(),
+                space_id: todo.space_id.clone(),
+                position: todo.position,
+            })
+            .collect();
+        services.todos_bulk(TodoBulk::Place { places }).unwrap();
+        assert_eq!(titles(&all_of(&services, &work)), vec!["a", "b", "c"]);
+        assert_eq!(titles(&all_of(&services, &home)), vec!["home"]);
+        assert_eq!(b.space_id, work);
+    }
+
+    #[test]
+    fn a_move_takes_the_repeat_series_along_and_refuses_an_archived_space() {
+        let (services, _, work) = with_space();
+        let home = second_space(&services);
+        let todo = services.todos_create(new(&work, "water plants")).unwrap();
+        services
+            .write(|tx, moment, _| {
+                series::insert(
+                    tx,
+                    &crate::domain::model::TodoSeries {
+                        id: "series".into(),
+                        space_id: work.clone(),
+                        title: "water plants".into(),
+                        notes: String::new(),
+                        due_time: None,
+                        rule: crate::domain::model::SeriesRule::Dates {
+                            dates: vec!["2026-12-20".into()],
+                        },
+                        created_at: moment.now_ms,
+                        updated_at: moment.now_ms,
+                    },
+                )?;
+                tx.execute(
+                    "UPDATE todos SET series_id = 'series' WHERE id = ?1",
+                    [&todo.id],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+
+        services
+            .todos_bulk(TodoBulk::Move {
+                ids: vec![todo.id.clone()],
+                space_id: home.clone(),
+            })
+            .unwrap();
+        let series_space = services.read(|conn, _| Ok(series::list(conn)?)).unwrap()[0]
+            .space_id
+            .clone();
+        assert_eq!(series_space, home);
+
+        services.spaces_set_archived(&work, true).unwrap();
+        assert_eq!(
+            services.todos_bulk(TodoBulk::Move {
+                ids: vec![todo.id],
+                space_id: work,
+            }),
+            Err(AppError::not_found(Entity::Space))
+        );
+    }
+
+    #[test]
+    fn a_sort_is_remembered_per_space_and_view_and_manual_forgets_it() {
+        let (services, _, space) = with_space();
+        let today = format!("{space}/today");
+        services.todos_sort_set(&today, TodoSort::Due).unwrap();
+        services
+            .todos_sort_set("other/open", TodoSort::Starred)
+            .unwrap();
+        let sorts = services.todos_sorts_get().unwrap();
+        assert_eq!(sorts.get(&today), Some(&TodoSort::Due));
+        assert_eq!(sorts.get("other/open"), Some(&TodoSort::Starred));
+
+        services.todos_sort_set(&today, TodoSort::Manual).unwrap();
+        assert_eq!(services.todos_sorts_get().unwrap().len(), 1);
+        assert!(services.todos_sort_set("bad key", TodoSort::Due).is_err());
+        assert!(services.todos_sort_set("x/someday", TodoSort::Due).is_err());
+
+        services.settings_set(SORTS_SETTING, "not json").unwrap();
+        assert!(
+            services.todos_sorts_get().unwrap().is_empty(),
+            "a damaged value counts as none"
         );
     }
 }

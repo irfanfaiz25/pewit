@@ -1,6 +1,13 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { useUndoOffer } from '@/features/data/useUndoOffer';
-import { toUiError, type DataApi, type Postpone, type Todo, type UiError } from '@/lib/ipc/data';
+import {
+  toUiError,
+  type DataApi,
+  type Postpone,
+  type Todo,
+  type TodoBulk,
+  type UiError,
+} from '@/lib/ipc/data';
 import { reordered } from './reorder';
 import type { TodoFields } from './TodoEditor';
 
@@ -14,13 +21,35 @@ interface TodoActionsDeps {
   reload: () => void;
 }
 
+/** A flag of a todo that is switched on and off from its row. */
+export type TodoFlag = 'upNext' | 'blocked' | 'starred';
+
+/** A change the selection bar (or a row's menu) makes to one or more todos. */
+export type BulkChange =
+  | { kind: 'done'; done: boolean }
+  | { kind: 'starred'; starred: boolean }
+  | { kind: 'delete' }
+  | { kind: 'move'; spaceId: string };
+
+/** What was just done and can be undone, for the toast: one undo per action, however many todos. */
+export interface TodoUndo {
+  kind: 'deleted' | 'moved' | 'done' | 'reopened' | 'starred' | 'unstarred';
+  /** How many todos it changed. */
+  count: number;
+  /** The title of the first one, for "“Call vendor” deleted". */
+  title: string;
+  /** Where they went, for a move. */
+  spaceId?: string;
+  revert: () => Promise<unknown>;
+}
+
 export interface TodoActions {
-  /** The todo that was just deleted and can still be brought back. */
-  lastDeleted: Todo | null;
+  /** What was just done and can still be undone (a delete, a move, a bulk change). */
+  lastUndo: TodoUndo | null;
   quickAdd: (text: string, remind?: boolean) => Promise<boolean>;
   setDone: (todo: Todo, done: boolean) => void;
-  /** Marks a todo as up next or blocked, or clears the mark. */
-  setFlag: (todo: Todo, flag: 'upNext' | 'blocked', on: boolean) => void;
+  /** Marks a todo as up next, blocked or starred, or clears the mark. */
+  setFlag: (todo: Todo, flag: TodoFlag, on: boolean) => void;
   /** Pushes a todo to tomorrow or next Monday. */
   postpone: (todo: Todo, preset: Postpone) => void;
   /** Moves the overdue todos of the active Space to today; resolves to how many moved. */
@@ -30,7 +59,66 @@ export interface TodoActions {
   /** Puts a todo right after another one (`null` = first); only the Open view can be reordered. */
   move: (todo: Todo, after: string | null) => void;
   remove: (todo: Todo) => void;
-  undoDelete: () => void;
+  /** A copy right under the todo; resolves to it (to focus it), or null when it failed. */
+  duplicate: (todo: Todo) => Promise<Todo | null>;
+  /** One change to several todos (or one), with a single undo. Resolves true when it was saved. */
+  bulk: (todos: readonly Todo[], change: BulkChange) => Promise<boolean>;
+  /** Undoes `lastUndo`. */
+  undo: () => void;
+}
+
+/** The request for a change, and the toast kind it makes. */
+function requestOf(ids: string[], change: BulkChange): [TodoBulk, TodoUndo['kind']] {
+  switch (change.kind) {
+    case 'done':
+      return [{ action: 'setDone', ids, done: change.done }, change.done ? 'done' : 'reopened'];
+    case 'starred':
+      return [
+        { action: 'setStarred', ids, starred: change.starred },
+        change.starred ? 'starred' : 'unstarred',
+      ];
+    case 'delete':
+      return [{ action: 'delete', ids }, 'deleted'];
+    case 'move':
+      return [{ action: 'move', ids, spaceId: change.spaceId }, 'moved'];
+  }
+}
+
+/** The change that puts `before` (the todos as they were) back. */
+function revertOf(before: Todo[], change: BulkChange): TodoBulk {
+  const ids = before.map((todo) => todo.id);
+  switch (change.kind) {
+    case 'done':
+      return { action: 'setDone', ids, done: !change.done };
+    case 'starred':
+      return { action: 'setStarred', ids, starred: !change.starred };
+    case 'delete':
+      return { action: 'restore', ids };
+    case 'move':
+      return {
+        action: 'place',
+        places: before.map(({ id, spaceId, position }) => ({ id, spaceId, position })),
+      };
+  }
+}
+
+/** The list as it looks right after the change, before the backend answers. */
+function applied(current: Todo[], ids: Set<string>, change: BulkChange): Todo[] {
+  switch (change.kind) {
+    case 'done':
+      return current.map((item) =>
+        ids.has(item.id)
+          ? { ...item, doneAt: change.done ? (item.doneAt ?? Date.now()) : null }
+          : item,
+      );
+    case 'starred':
+      return current.map((item) =>
+        ids.has(item.id) ? { ...item, starred: change.starred } : item,
+      );
+    default:
+      // Deleted or moved to another Space: gone from this list.
+      return current.filter((item) => !ids.has(item.id));
+  }
 }
 
 /**
@@ -44,7 +132,7 @@ export function useTodoActions({
   setError,
   reload,
 }: TodoActionsDeps): TodoActions {
-  const undo = useUndoOffer<Todo>();
+  const undoOffer = useUndoOffer<TodoUndo>();
 
   const failed = useCallback(
     (failure: unknown) => {
@@ -83,7 +171,7 @@ export function useTodoActions({
   );
 
   const setFlag = useCallback(
-    (todo: Todo, flag: 'upNext' | 'blocked', on: boolean) => {
+    (todo: Todo, flag: TodoFlag, on: boolean) => {
       setTodos((current) =>
         current.map((item) => (item.id === todo.id ? { ...item, [flag]: on } : item)),
       );
@@ -145,21 +233,77 @@ export function useTodoActions({
       setTodos((current) => current.filter((item) => item.id !== todo.id));
       api
         .todosDelete(todo.id)
-        .then(() => undo.offer(todo))
+        .then(() =>
+          undoOffer.offer({
+            kind: 'deleted',
+            count: 1,
+            title: todo.title,
+            revert: () => api.todosRestore(todo.id),
+          }),
+        )
         .catch(failed);
     },
-    [api, setTodos, failed, undo],
+    [api, setTodos, failed, undoOffer],
   );
 
-  const undoDelete = useCallback(() => {
-    const todo = undo.offered;
-    if (!todo) return;
-    undo.clear();
-    api.todosRestore(todo.id).catch((failure: unknown) => setError(toUiError(failure)));
-  }, [api, undo, setError]);
+  const duplicate = useCallback(
+    async (todo: Todo) => {
+      try {
+        const copy = await api.todosDuplicate(todo.id);
+        // Shown at once under the original; the change event brings the truth right after.
+        setTodos((current) => {
+          const at = current.findIndex((item) => item.id === todo.id);
+          return at < 0
+            ? [...current, copy]
+            : [...current.slice(0, at + 1), copy, ...current.slice(at + 1)];
+        });
+        setError(null);
+        return copy;
+      } catch (failure) {
+        setError(toUiError(failure));
+        return null;
+      }
+    },
+    [api, setTodos, setError],
+  );
+
+  const bulk = useCallback(
+    async (todos: readonly Todo[], change: BulkChange) => {
+      if (todos.length === 0) return true;
+      const ids = todos.map((todo) => todo.id);
+      const [request, kind] = requestOf(ids, change);
+      setTodos((current) => applied(current, new Set(ids), change));
+      try {
+        const before = await api.todosBulk(request);
+        setError(null);
+        if (before.length > 0) {
+          const revert = revertOf(before, change);
+          undoOffer.offer({
+            kind,
+            count: before.length,
+            title: before[0]?.title ?? '',
+            spaceId: change.kind === 'move' ? change.spaceId : undefined,
+            revert: () => api.todosBulk(revert),
+          });
+        }
+        return true;
+      } catch (failure) {
+        failed(failure);
+        return false;
+      }
+    },
+    [api, setTodos, setError, failed, undoOffer],
+  );
+
+  const undo = useCallback(() => {
+    const offered = undoOffer.offered;
+    if (!offered) return;
+    undoOffer.clear();
+    offered.revert().catch((failure: unknown) => setError(toUiError(failure)));
+  }, [undoOffer, setError]);
 
   return {
-    lastDeleted: undo.offered,
+    lastUndo: undoOffer.offered,
     quickAdd,
     setDone,
     setFlag,
@@ -168,6 +312,8 @@ export function useTodoActions({
     update,
     move,
     remove,
-    undoDelete,
+    duplicate,
+    bulk,
+    undo,
   };
 }

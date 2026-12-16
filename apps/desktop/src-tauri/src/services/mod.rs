@@ -21,6 +21,7 @@ mod settings;
 mod spaces;
 mod todo_reminders;
 mod todos;
+mod trash;
 
 use std::sync::{Arc, Mutex, PoisonError};
 

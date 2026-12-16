@@ -16,3 +16,4 @@ pub mod settings;
 pub mod spaces;
 pub mod steps;
 pub mod todos;
+pub mod trash;

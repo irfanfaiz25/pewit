@@ -646,6 +646,20 @@ change it often.
 - **Only what is used now is in the repositories** (insert and the export's lists); the commands that change stars, steps, series and note colours arrive with their features, so there is no dead code.
 - **Rejected:** one migration per feature (the schema would change five times in one beta); a foreign key from `todos.series_id` (a deleted series would block or cascade into the user's todos); keeping export version 1 (an older Pewit would import a new file and lose the steps and series without saying so).
 
+## D-065: Managing tasks: one bulk command, the star, sorts in the UI, Recently deleted (2026-12-16, accepted)
+
+- **The star means important now.** Since 9B the row's star icon meant "up next" for the check-in. The feedback asks for a star like a favourite, so the star becomes `todos.starred` (`S`, the row button, a filled accent star) and "up next" moves to a **sun** icon, shown on the row only while it is on, and to the row menu (Up next / Blocked as checkboxes). The check-in is unchanged.
+- **One command for changes to many todos:** `todos_bulk` takes an action (`setDone`, `setStarred`, `delete`, `restore`, `move`, `place`) in one transaction and returns the todos **as they were before**, which is exactly what the undo needs. A todo that is gone or already in that state is skipped, so a list a moment out of date never fails the whole change. One row's "Move to…" uses the same path, so there is one way to move and one way to undo it (`place` puts back the Space and position). The plan's `todos_update` with `space_id` was not built for that reason. At most 1,000 todos per change.
+- **A move takes the series along** (`todo_series.space_id`), so the next occurrence of a repeating task lands in the new Space. Archived Spaces cannot receive todos.
+- **Sorting is done by the UI**, because A to Z must follow the user's language (`Intl.Collator`, numeric) and the lists are small; Rust only **remembers** the choice per Space and view (`todo_sorts` in the settings table, at most 500 entries, a damaged value counts as none). Completed todos stay below open ones in every sort. Dragging and `Alt`+arrows are off while sorted or filtered, since a manual move would land somewhere the user cannot see.
+- **"Starred only" is a filter for the session**, not remembered: a filter that survives a restart hides todos without the user remembering why.
+- **Row menu and shortcuts:** a "⋯" menu holds Star, Up next, Blocked, Move to tomorrow, Move to… (a second level listing the Spaces), Duplicate and Delete, with their keys. `DropdownMenu` gained separators, key hints, checkbox items, a second level and a way for the owner to open it (`M`). Delete left the row (hover ✕) for the menu and `⌫`, which keeps the row calm next to the star.
+- **Duplicate** copies title, notes, due, star and the open steps; not the done state, flags, reminder or series. The copy is placed right after the original (renumbering when the gap is used up) and takes the focus.
+- **Recently deleted** lists deleted todos, notes and **docs** (docs were already soft-deleted with their file in the trash folder). Restore uses each kind's own restore (a doc whose name was taken gets a numbered one); "Delete now" asks first and removes the row, its reminders and, for a doc, its file. It never touches an item that is not deleted.
+- **Purge timing:** at start, and with the hourly check of the backup thread that already exists, instead of the scheduler's next deadline the plan named: the scheduler is about reminders, and a second loop would be a new thread for one cheap query.
+- **Dropped:** dragging a row onto a Space in a sidebar (the panels have no sidebar; the menu and `M` do the job).
+- **Rejected:** sorting in SQL (no locale collation in SQLite without an extension); remembering sorts in `localStorage` (not in backups or export, and nothing else in Pewit uses it); one command per bulk action (six commands with the same shape); a hover ✕ next to the new star and menu (three hover buttons crowd a narrow row).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

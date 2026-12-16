@@ -5,9 +5,13 @@ import type { DataApi } from '@/lib/ipc/data';
 import type { LocalNow } from './due';
 import { QuickAdd } from './QuickAdd';
 import type { Todo } from '@/lib/ipc/data';
+import { useEscape } from '@/lib/useEscape';
 import { moveAfter } from './reorder';
-import { TodoRow, type RowReorder } from './TodoRow';
+import { SelectionBar } from './SelectionBar';
+import { SortMenu } from './SortMenu';
+import { TodoRow, type RowReorder, type RowSelection } from './TodoRow';
 import { TodoViews } from './TodoViews';
+import type { BulkChange, TodoUndo } from './useTodoActions';
 import type { Workspace } from './useWorkspace';
 
 interface TodoSectionProps {
@@ -27,19 +31,94 @@ const LANDED_MS = 260;
 
 const plain = (_index: number, node: ReactNode) => node;
 
+/** Focuses the title of a todo once the list has re-rendered. */
+function focusTitle(list: HTMLUListElement | null, id: string) {
+  requestAnimationFrame(() =>
+    list?.querySelector<HTMLElement>(`[data-todo-title="${id}"]`)?.focus(),
+  );
+}
+
 /** The todos of the active Space, the undo offer and the quick add line. Shared by both panels. */
 export function TodoSection({ workspace, reminders, api, now, reveal = plain }: TodoSectionProps) {
   const { t } = useTranslation();
-  const { todos, counts, lastDeleted } = workspace;
+  const { todos, counts, lastUndo } = workspace;
+  const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
+  // Where a ⇧-click run starts: the row picked last.
+  const anchor = useRef<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [landedId, setLandedId] = useState<string | null>(null);
   // Said to screen readers after a move, since the row itself keeps its label.
   const [moved, setMoved] = useState('');
 
-  // Only the Open list has the user's own order; the other views are sorted by date.
-  const canReorder = workspace.view === 'open';
+  // Only the Open list has the user's own order, and only while it is shown in that order.
+  const canReorder =
+    workspace.view === 'open' && workspace.sort === 'manual' && !workspace.starredOnly;
+
+  // A selection only holds todos that are on screen (a reload or a view change drops the rest).
+  const selected = todos.filter((todo) => selectedIds.has(todo.id));
+  const clearSelection = useCallback(() => {
+    setSelectedIds(new Set());
+    anchor.current = null;
+  }, []);
+  useEscape(root, clearSelection, selected.length > 0);
+
+  const selectionFor = (todo: Todo, index: number): RowSelection => ({
+    selected: selectedIds.has(todo.id),
+    onToggle: (range) => {
+      const from =
+        range && anchor.current ? todos.findIndex((item) => item.id === anchor.current) : -1;
+      setSelectedIds((current) => {
+        const next = new Set(current);
+        if (from >= 0) {
+          const [start, end] = from < index ? [from, index] : [index, from];
+          for (const item of todos.slice(start, end + 1)) next.add(item.id);
+        } else if (next.has(todo.id)) {
+          next.delete(todo.id);
+        } else {
+          next.add(todo.id);
+        }
+        return next;
+      });
+      anchor.current = todo.id;
+    },
+  });
+
+  // ⌘A selects every todo on screen, from any row (the quick add line keeps its own ⌘A). A
+  // listener, because the list itself is not interactive; the keys come from its rows.
+  const allIds = todos.map((todo) => todo.id).join(' ');
+  useEffect(() => {
+    const element = list.current;
+    if (!element || allIds === '') return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (!event.metaKey || event.key.toLowerCase() !== 'a') return;
+      event.preventDefault();
+      setSelectedIds(new Set(allIds.split(' ')));
+    };
+    element.addEventListener('keydown', onKeyDown);
+    return () => element.removeEventListener('keydown', onKeyDown);
+  }, [allIds]);
+
+  const applyToSelection = (change: BulkChange) => {
+    const targets = selected;
+    clearSelection();
+    void workspace.bulk(targets, change);
+  };
+
+  const removeAndFocusNext = (todo: Todo, index: number) => {
+    const next = todos[index + 1] ?? todos[index - 1];
+    workspace.remove(todo);
+    if (next) focusTitle(list.current, next.id);
+  };
+
+  const undoText = (undo: TodoUndo) => {
+    const space = workspace.spaces.find((item) => item.id === undo.spaceId)?.name ?? '';
+    return undo.count === 1
+      ? t(`todos.undoable.${undo.kind}`, { title: undo.title, space })
+      : t(`todos.undoable.${undo.kind}Many`, { count: undo.count, space });
+  };
 
   const moveTo = useCallback(
     (todo: Todo, toIndex: number) => {
@@ -76,9 +155,7 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
       onKeyMove: (direction) => {
         if (!moveTo(todo, index + direction)) return;
         // The row is re-inserted by the move, which can drop its focus.
-        requestAnimationFrame(() =>
-          list.current?.querySelector<HTMLElement>(`[data-todo-title="${todo.id}"]`)?.focus(),
-        );
+        focusTitle(list.current, todo.id);
       },
       onDragStart: () => setDraggingId(todo.id),
       onDragOver: (event) => {
@@ -96,14 +173,22 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
   };
 
   return (
-    <>
+    <div ref={root} className="contents">
       {reveal(
         1,
         <div className="flex items-end justify-between">
           <h2 className="font-serif text-[28px] leading-8 italic">{t('todos.title')}</h2>
-          <span className="text-ink-2 pb-1 font-mono text-[11px]">
-            {t('todos.openCount', { count: counts?.open ?? 0 })}
-          </span>
+          <div className="flex items-center gap-1 pb-0.5">
+            <span className="text-ink-2 font-mono text-[11px]">
+              {t('todos.openCount', { count: counts?.open ?? 0 })}
+            </span>
+            <SortMenu
+              sort={workspace.sort}
+              starredOnly={workspace.starredOnly}
+              onSort={workspace.setSort}
+              onStarredOnly={workspace.setStarredOnly}
+            />
+          </div>
         </div>,
       )}
 
@@ -134,7 +219,9 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
         className="mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto"
       >
         {todos.length === 0 && !workspace.loading ? (
-          <li className="text-ink-2 px-1 py-3 text-[14px]">{t(`todos.empty.${workspace.view}`)}</li>
+          <li className="text-ink-2 px-1 py-3 text-[14px]">
+            {workspace.starredOnly ? t('todos.empty.starred') : t(`todos.empty.${workspace.view}`)}
+          </li>
         ) : (
           todos.map((todo, index) => (
             <Fragment key={todo.id}>
@@ -145,9 +232,17 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
                   reminder={reminders.forTarget('todo', todo.id)}
                   now={now}
                   onToggle={(done) => workspace.setDone(todo, done)}
-                  onDelete={() => workspace.remove(todo)}
+                  onDelete={() => removeAndFocusNext(todo, index)}
                   onPostpone={(preset) => workspace.postpone(todo, preset)}
                   onFlag={(flag, on) => workspace.setFlag(todo, flag, on)}
+                  onDuplicate={() =>
+                    void workspace.duplicate(todo).then((copy) => {
+                      if (copy) focusTitle(list.current, copy.id);
+                    })
+                  }
+                  spaces={workspace.spaces}
+                  onMoveTo={(spaceId) => void workspace.bulk([todo], { kind: 'move', spaceId })}
+                  selection={selectionFor(todo, index)}
                   onSave={async (fields, draft) =>
                     (await workspace.update(todo, fields)) &&
                     (await reminders.saveFor({ kind: 'todo', id: todo.id }, draft))
@@ -164,15 +259,15 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
         {moved}
       </div>
 
-      {lastDeleted && (
+      {lastUndo && (
         <div
           role="status"
           className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
         >
-          <span className="truncate">{t('todos.deleted', { title: lastDeleted.title })}</span>
+          <span className="truncate">{undoText(lastUndo)}</span>
           <button
             type="button"
-            onClick={workspace.undoDelete}
+            onClick={workspace.undo}
             className="text-clay-text ml-3 shrink-0 font-semibold"
           >
             {t('todos.undo')}
@@ -181,17 +276,26 @@ export function TodoSection({ workspace, reminders, api, now, reveal = plain }: 
       )}
 
       <div className="mt-auto pt-2">
-        {reveal(
-          7,
-          <QuickAdd
-            api={api}
-            now={now}
-            error={workspace.error ?? reminders.error}
-            onSubmit={workspace.quickAdd}
-            onReminder={reminders.quickAdd}
-          />,
+        {selected.length > 0 ? (
+          <SelectionBar
+            selected={selected}
+            spaces={workspace.spaces}
+            onChange={applyToSelection}
+            onClear={clearSelection}
+          />
+        ) : (
+          reveal(
+            7,
+            <QuickAdd
+              api={api}
+              now={now}
+              error={workspace.error ?? reminders.error}
+              onSubmit={workspace.quickAdd}
+              onReminder={reminders.quickAdd}
+            />,
+          )
         )}
       </div>
-    </>
+    </div>
   );
 }

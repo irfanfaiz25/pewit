@@ -34,7 +34,10 @@ import type { RepeatKind } from './generated/RepeatKind';
 import type { SnoozePreset } from './generated/SnoozePreset';
 import type { TargetKind } from './generated/TargetKind';
 import type { Todo } from './generated/Todo';
+import type { TodoBulk } from './generated/TodoBulk';
 import type { TodoCounts } from './generated/TodoCounts';
+import type { TodoPlace } from './generated/TodoPlace';
+import type { TodoSort } from './generated/TodoSort';
 import type { TodoPatch } from './generated/TodoPatch';
 import type { SpaceColor } from './generated/SpaceColor';
 import type { TodoView } from './generated/TodoView';
@@ -75,8 +78,11 @@ export type {
   SpaceColor,
   SpacePatch,
   Todo,
+  TodoBulk,
   TodoCounts,
   TodoPatch,
+  TodoPlace,
+  TodoSort,
   TodoView,
 };
 
@@ -109,12 +115,22 @@ export interface DataApi {
   todosPostpone(id: string, preset: Postpone): Promise<Todo>;
   /** Moves every overdue open todo (of one Space) to today; resolves to the ones that moved. */
   todosCarryOver(spaceId?: string): Promise<Todo[]>;
-  /** Marks a todo up next or blocked (for the check-in); a flag left out stays as it is. */
-  todosSetFlags(id: string, flags: { upNext?: boolean; blocked?: boolean }): Promise<Todo>;
+  /** Marks a todo up next or blocked (for the check-in), or stars it; a flag left out stays. */
+  todosSetFlags(
+    id: string,
+    flags: { upNext?: boolean; blocked?: boolean; starred?: boolean },
+  ): Promise<Todo>;
   todosSetDone(id: string, done: boolean): Promise<Todo>;
   todosDelete(id: string): Promise<Todo>;
   todosRestore(id: string): Promise<Todo>;
   todosMove(id: string, after?: string): Promise<Todo>;
+  /** A copy right under the todo (title, notes, due, star, open steps); resolves to the copy. */
+  todosDuplicate(id: string): Promise<Todo>;
+  /** One change to many todos in one go; resolves to the changed todos as they were before. */
+  todosBulk(action: TodoBulk): Promise<Todo[]>;
+  /** The sort remembered per Space and view (keys from `sortKey`). */
+  todosSortsGet(): Promise<Partial<Record<string, TodoSort>>>;
+  todosSortSet(key: string, sort: TodoSort): Promise<void>;
 
   notesList(spaceId?: string): Promise<Note[]>;
   notesCreate(note: NewNote): Promise<Note>;
@@ -189,11 +205,20 @@ export const tauriDataApi: DataApi = {
   todosPostpone: (id, preset) => invoke('todos_postpone', { id, preset }),
   todosCarryOver: (spaceId) => invoke('todos_carry_over', { spaceId: spaceId ?? null }),
   todosSetFlags: (id, flags) =>
-    invoke('todos_set_flags', { id, upNext: flags.upNext ?? null, blocked: flags.blocked ?? null }),
+    invoke('todos_set_flags', {
+      id,
+      upNext: flags.upNext ?? null,
+      blocked: flags.blocked ?? null,
+      starred: flags.starred ?? null,
+    }),
   todosSetDone: (id, done) => invoke('todos_set_done', { id, done }),
   todosDelete: (id) => invoke('todos_delete', { id }),
   todosRestore: (id) => invoke('todos_restore', { id }),
   todosMove: (id, after) => invoke('todos_move', { id, after: after ?? null }),
+  todosDuplicate: (id) => invoke('todos_duplicate', { id }),
+  todosBulk: (action) => invoke('todos_bulk', { action }),
+  todosSortsGet: () => invoke('todos_sorts_get'),
+  todosSortSet: (key, sort) => invoke('todos_sort_set', { key, sort }),
 
   notesList: (spaceId) => invoke('notes_list', { spaceId: spaceId ?? null }),
   notesCreate: (note) => invoke('notes_create', { new: note }),

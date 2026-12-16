@@ -1,14 +1,27 @@
-import { useState, type DragEvent, type KeyboardEvent } from 'react';
+import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/Checkbox';
+import {
+  DropdownMenu,
+  type DropdownItem,
+  type DropdownMenuHandle,
+} from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { StrikeText } from '@/components/ui/StrikeText';
 import type { ReminderDraft } from '@/features/reminders/draft';
-import type { Postpone, Reminder, Todo } from '@/lib/ipc/data';
+import type { Postpone, Reminder, Space, Todo } from '@/lib/ipc/data';
 import { usePanelSize } from '@/features/panel/panelSize';
 import { formatDue, type LocalNow } from './due';
 import { TodoEditor, type TodoFields } from './TodoEditor';
+import type { TodoFlag } from './useTodoActions';
+
+/** How a row takes part in selecting many: ⌘-click or ⌘Enter adds it, ⇧-click selects a run. */
+export interface RowSelection {
+  selected: boolean;
+  /** `range` is a ⇧-click (from the last picked row to this one). */
+  onToggle: (range: boolean) => void;
+}
 
 /** What a row needs to be moved: by keyboard (Alt+Up, Alt+Down) or by dragging. */
 export interface RowReorder {
@@ -31,8 +44,17 @@ interface TodoRowProps {
   now: LocalNow;
   onToggle: (done: boolean) => void;
   onDelete: () => void;
-  /** Marks the todo up next or blocked (the check-in reads both); absent for a todo that is done. */
-  onFlag?: (flag: 'upNext' | 'blocked', on: boolean) => void;
+  /**
+   * Stars the todo, or marks it up next or blocked (the check-in reads those two, which a done
+   * todo does not offer).
+   */
+  onFlag?: (flag: TodoFlag, on: boolean) => void;
+  /** Makes a copy right under it. */
+  onDuplicate?: () => void;
+  /** Moves it to another Space; `spaces` are the Spaces it can go to. */
+  onMoveTo?: (spaceId: string) => void;
+  spaces?: readonly Space[];
+  selection?: RowSelection;
   /** Pushes the todo to tomorrow or next Monday; absent for a todo that is done. */
   onPostpone?: (preset: Postpone) => void;
   /** Saves an edit and the reminder; resolves true when it was saved. */
@@ -41,7 +63,11 @@ interface TodoRowProps {
   reorder?: RowReorder;
 }
 
-/** One todo: checkbox, title (a click opens it to edit) that gets struck through, due label, and a delete button on hover. */
+/**
+ * One todo: checkbox, title (a click opens it to edit) that gets struck through, due label, the
+ * star, and a menu with everything else. Keys on the title: S star, ⌘D duplicate, M move,
+ * ⌫ delete, ⌘Enter select, Alt+arrows reorder and postpone.
+ */
 export function TodoRow({
   todo,
   reminder,
@@ -50,16 +76,63 @@ export function TodoRow({
   onDelete,
   onPostpone,
   onFlag,
+  onDuplicate,
+  onMoveTo,
+  spaces = [],
+  selection,
   onSave,
   reorder,
 }: TodoRowProps) {
   const { t, i18n } = useTranslation();
   const [editing, setEditing] = useState(false);
+  const menuRef = useRef<DropdownMenuHandle>(null);
   const narrow = usePanelSize() === 'narrow';
   const done = todo.doneAt !== null;
   const due = done ? null : formatDue(todo.dueDate, todo.dueTime, now, i18n.language);
+  const targets = spaces.filter((space) => space.id !== todo.spaceId);
+
+  const onTitleClick = (event: MouseEvent) => {
+    if (selection && (event.metaKey || event.shiftKey)) {
+      event.preventDefault();
+      selection.onToggle(event.shiftKey);
+      return;
+    }
+    setEditing(true);
+  };
 
   const onTitleKeyDown = (event: KeyboardEvent) => {
+    const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
+    if (selection && event.metaKey && event.key === 'Enter') {
+      event.preventDefault();
+      selection.onToggle(false);
+      return;
+    }
+    if (onDuplicate && event.metaKey && event.key.toLowerCase() === 'd') {
+      event.preventDefault();
+      onDuplicate();
+      return;
+    }
+    if (plain && (event.key === 'Backspace' || event.key === 'Delete')) {
+      event.preventDefault();
+      onDelete();
+      return;
+    }
+    if (plain && !event.shiftKey && onFlag && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      onFlag('starred', !todo.starred);
+      return;
+    }
+    if (
+      plain &&
+      !event.shiftKey &&
+      onMoveTo &&
+      targets.length > 0 &&
+      event.key.toLowerCase() === 'm'
+    ) {
+      event.preventDefault();
+      menuRef.current?.open('move');
+      return;
+    }
     // Alt+Right: tomorrow. Alt+Shift+Right: next Monday.
     if (onPostpone && event.altKey && event.key === 'ArrowRight') {
       event.preventDefault();
@@ -76,13 +149,18 @@ export function TodoRow({
   const titleButton = (
     <button
       type="button"
-      onClick={() => setEditing(true)}
+      onClick={onTitleClick}
       onKeyDown={onTitleKeyDown}
       data-todo-title={todo.id}
       aria-keyshortcuts={
         [
           reorder && 'Alt+ArrowUp Alt+ArrowDown',
           onPostpone && 'Alt+ArrowRight Alt+Shift+ArrowRight',
+          onFlag && 'S',
+          onDuplicate && 'Meta+D',
+          onMoveTo && targets.length > 0 && 'M',
+          'Backspace',
+          selection && 'Meta+Enter',
         ]
           .filter(Boolean)
           .join(' ') || undefined
@@ -121,6 +199,79 @@ export function TodoRow({
     </span>
   );
 
+  function menuItems(): DropdownItem[] {
+    const items: DropdownItem[] = [];
+    if (onFlag) {
+      items.push({
+        key: 'star',
+        label: t(todo.starred ? 'todos.menu.unstar' : 'todos.menu.star'),
+        hint: 'S',
+        keyshortcuts: 'S',
+        onSelect: () => onFlag('starred', !todo.starred),
+      });
+      if (!done) {
+        items.push(
+          {
+            key: 'upNext',
+            label: t('todos.menu.upNext'),
+            checked: todo.upNext,
+            checkbox: true,
+            onSelect: () => onFlag('upNext', !todo.upNext),
+          },
+          {
+            key: 'blocked',
+            label: t('todos.menu.blocked'),
+            checked: todo.blocked,
+            checkbox: true,
+            onSelect: () => onFlag('blocked', !todo.blocked),
+          },
+        );
+      }
+    }
+    if (onPostpone && !done) {
+      items.push({
+        key: 'tomorrow',
+        label: t('todos.menu.tomorrow'),
+        hint: '⌥→',
+        keyshortcuts: 'Alt+ArrowRight',
+        separatorBefore: items.length > 0,
+        onSelect: () => onPostpone('tomorrow'),
+      });
+    }
+    if (onMoveTo && targets.length > 0) {
+      items.push({
+        key: 'move',
+        label: t('todos.menu.move'),
+        hint: 'M',
+        keyshortcuts: 'M',
+        separatorBefore: !(onPostpone && !done) && items.length > 0,
+        items: targets.map((space) => ({
+          key: space.id,
+          label: space.name,
+          onSelect: () => onMoveTo(space.id),
+        })),
+      });
+    }
+    if (onDuplicate) {
+      items.push({
+        key: 'duplicate',
+        label: t('todos.menu.duplicate'),
+        hint: '⌘D',
+        keyshortcuts: 'Meta+D',
+        onSelect: onDuplicate,
+      });
+    }
+    items.push({
+      key: 'delete',
+      label: t('todos.menu.delete'),
+      hint: '⌫',
+      keyshortcuts: 'Backspace',
+      separatorBefore: true,
+      onSelect: onDelete,
+    });
+    return items;
+  }
+
   if (editing) {
     return (
       <TodoEditor
@@ -146,9 +297,10 @@ export function TodoRow({
       onDragEnd={reorder?.onDragEnd}
       data-drop-edge={reorder?.dropEdge ?? undefined}
       data-landed={reorder?.landed ? '' : undefined}
-      className={`group bg-card border-line relative flex items-center gap-3 rounded-lg border px-3 transition-[opacity,transform] duration-150 ${
-        narrow ? 'min-h-12 py-2' : 'h-12'
-      } ${
+      data-selected={selection?.selected ? '' : undefined}
+      className={`group relative flex items-center gap-3 rounded-lg border px-3 transition-[opacity,transform] duration-150 ${
+        selection?.selected ? 'bg-clay-soft border-clay' : 'bg-card border-line'
+      } ${narrow ? 'min-h-12 py-2' : 'h-12'} ${
         reorder ? 'cursor-grab active:cursor-grabbing' : ''
       } ${reorder?.dragging ? 'scale-[0.98] opacity-50' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
     >
@@ -161,6 +313,7 @@ export function TodoRow({
         />
       )}
       <Checkbox label={todo.title} checked={done} onChange={onToggle} />
+      {selection?.selected && <span className="sr-only">{t('todos.select.selected')}</span>}
       {narrow ? (
         // Little room: the due label goes under the title instead of squeezing it.
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
@@ -177,29 +330,35 @@ export function TodoRow({
           {reminderChip}
         </>
       )}
-      {onFlag && !done && (
-        <>
-          <IconButton
-            icon="star"
-            size="sm"
-            label={t(todo.upNext ? 'todos.flag.upNextOff' : 'todos.flag.upNextOn', {
-              title: todo.title,
-            })}
-            pressed={todo.upNext}
-            revealOnHover={!todo.upNext}
-            onClick={() => onFlag('upNext', !todo.upNext)}
-          />
-          <IconButton
-            icon="blocked"
-            size="sm"
-            label={t(todo.blocked ? 'todos.flag.blockedOff' : 'todos.flag.blockedOn', {
-              title: todo.title,
-            })}
-            pressed={todo.blocked}
-            revealOnHover={!todo.blocked}
-            onClick={() => onFlag('blocked', !todo.blocked)}
-          />
-        </>
+      {onFlag && !done && todo.upNext && (
+        <IconButton
+          icon="sun"
+          size="sm"
+          label={t('todos.flag.upNextOff', { title: todo.title })}
+          pressed
+          onClick={() => onFlag('upNext', false)}
+        />
+      )}
+      {onFlag && !done && todo.blocked && (
+        <IconButton
+          icon="blocked"
+          size="sm"
+          label={t('todos.flag.blockedOff', { title: todo.title })}
+          pressed
+          onClick={() => onFlag('blocked', false)}
+        />
+      )}
+      {onFlag && (
+        <IconButton
+          icon="star"
+          size="sm"
+          label={t(todo.starred ? 'todos.star.off' : 'todos.star.on', { title: todo.title })}
+          tip={t('todos.star.tip')}
+          pressed={todo.starred}
+          revealOnHover={!todo.starred}
+          aria-keyshortcuts="S"
+          onClick={() => onFlag('starred', !todo.starred)}
+        />
       )}
       {onPostpone && !done && (
         <IconButton
@@ -211,14 +370,15 @@ export function TodoRow({
           onClick={() => onPostpone('tomorrow')}
         />
       )}
-      <IconButton
-        icon="close"
-        size="sm"
-        label={t('todos.delete', { title: todo.title })}
-        tip={t('todos.deleteTip')}
-        revealOnHover
-        onClick={onDelete}
-      />
+      <DropdownMenu
+        label={t('todos.menu.label', { title: todo.title })}
+        title={t('todos.menu.tip')}
+        controlRef={menuRef}
+        items={menuItems()}
+        className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+      >
+        <Icon name="more" size="sm" />
+      </DropdownMenu>
     </li>
   );
 }

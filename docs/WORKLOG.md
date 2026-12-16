@@ -14,6 +14,14 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10C, managing tasks (D-065)
+
+- Done: `todos_bulk` (complete, star, delete, restore, move, place; returns the before state for one undo), star in `todos_set_flags`, `todos_duplicate` (open steps, placed under the original), remembered sorts (`todos_sorts_get`/`todos_sort_set`), Recently deleted (`trash_list`, `trash_restore`, `trash_delete_now` for todos, notes and docs), purge also in the hourly backup check; permissions for the notch, sticky and Settings windows. UI: row menu (⋯) with keys S, M, ⌘D, ⌫, the star as importance and a sun for up next, sort menu with "Starred only", selection with a bar and one undo, Settings → Data → Recently deleted; `DropdownMenu` gained separators, hints, checkbox items and a second level. EN and ID strings.
+- Tests: Rust for bulk actions and undo, moves with reminders and series, archived Spaces, duplicate, sorts, trash list/restore/delete now, sort keys and bulk limits; Vitest for the sort module, the workspace undo, row keys and menu, selection, the submenu and Recently deleted. `pnpm check`, Vitest (666) and `cargo test` (489) pass.
+- Decided: D-065 (the star means important; one bulk command; sorts in the UI, remembered in Rust; sidebar drag dropped; purge in the backup thread).
+- Not verified: on a real Mac (`TESTING.md` Phase 10C checklist).
+- Next: 10D, completed tasks and "All" view.
+
 ## 2026-12-16: Phase 10B, the beta.6 data foundation (D-064)
 
 - Done: migration `0006_beta6.sql` (star and series link on todos, colour, popped and window frame on notes, `todo_steps`, `todo_series`, sort indexes); `NoteColor`, `TodoStep`, `TodoSeries`, `SeriesRule` and `SeriesEnd` with `ts-rs` bindings; `store/steps.rs`, `store/series.rs`; `validation::step_title` and `series_rule`; export version 2 with steps and series (import order and orphan handling); purge removes old series; Settings import preview lists Steps and Repeating tasks.

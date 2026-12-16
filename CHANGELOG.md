@@ -17,6 +17,11 @@ All notable changes to Pewit are documented here. The format follows
 
 - Collapse the sticky panel to its title row (Cmd+Shift+M) or expand it to the screen's height (Cmd+Shift+F), from the buttons next to the pin.
 
+- Manage todos: star the important ones (S), move a todo to another Space (M or the row menu), duplicate it (Cmd+D) and delete it from the menu or with Backspace. Each row has a menu (⋯) with all of these.
+- Sort a list by your order, starred first, A to Z, due date or newest, remembered for each Space and view, and show only starred todos.
+- Select many todos (Cmd-click, Shift-click, Cmd+A) and complete, star, move or delete them at once, with one Undo.
+- Settings, Data, Recently deleted: todos, notes and docs deleted in the last 30 days, to restore or delete for good.
+
 ### Fixed
 
 - An unpinned sticky panel no longer drops behind a full-screen app when you switch to Pewit with Cmd+Tab or the Dock; it falls behind only when you click another app.
@@ -24,6 +29,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Changed
 
+- The star on a todo now marks it important. "Up next" for the check-in is a sun, shown while it is on, and is set from the row menu.
+- The delete button left the row: delete from the row menu or with Backspace.
 - The export file is now version 2: it also holds the steps of todos and repeating tasks. Exports from earlier betas still import; an earlier beta cannot import a version 2 file and says so.
 - A Mac without a notch can now choose the Notch panel too (Settings, Panels): it is drawn as a small pill at the top center of the screen. Automatic still uses the sticky panel there.
 - The notch peek strip is narrower, so it covers less of the menu bar.

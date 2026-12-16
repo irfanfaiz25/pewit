@@ -2,7 +2,12 @@ use tauri::{AppHandle, Manager};
 
 use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
-use crate::domain::model::{NewTodo, ParsedTodo, Todo, TodoCounts, TodoPatch, TodoQuery};
+use std::collections::BTreeMap;
+
+use crate::domain::model::{
+    NewTodo, ParsedTodo, Todo, TodoBulk, TodoCounts, TodoFlags, TodoPatch, TodoQuery, TodoSort,
+    TrashItem, TrashKind,
+};
 use crate::domain::postpone::Postpone;
 use crate::scheduler::Scheduler;
 
@@ -100,15 +105,21 @@ pub async fn todos_carry_over(
     Ok(moved)
 }
 
-/// Marks a todo "up next" or "blocked" (or clears the mark) for the check-in.
+/// Marks a todo "up next" or "blocked" for the check-in, or stars it (or clears the mark).
 #[tauri::command]
 pub async fn todos_set_flags(
     app: AppHandle,
     id: String,
     up_next: Option<bool>,
     blocked: Option<bool>,
+    starred: Option<bool>,
 ) -> Result<Todo, AppError> {
-    let todo = run(&app, move |s| s.todos_set_flags(&id, up_next, blocked)).await?;
+    let flags = TodoFlags {
+        up_next,
+        blocked,
+        starred,
+    };
+    let todo = run(&app, move |s| s.todos_set_flags(&id, flags)).await?;
     changed(&app, Entity::Todo, vec![todo.id.clone()]);
     Ok(todo)
 }
@@ -143,4 +154,72 @@ pub async fn todos_move(
     let todo = run(&app, move |s| s.todos_move(&id, after.as_deref())).await?;
     changed(&app, Entity::Todo, vec![todo.id.clone()]);
     Ok(todo)
+}
+
+/// A copy of a todo right under it; returns the copy.
+#[tauri::command]
+pub async fn todos_duplicate(app: AppHandle, id: String) -> Result<Todo, AppError> {
+    let todo = run(&app, move |s| s.todos_duplicate(&id)).await?;
+    changed(&app, Entity::Todo, vec![todo.id.clone()]);
+    Ok(todo)
+}
+
+/// One change to many todos (the selection bar, or its undo); returns them as they were before.
+#[tauri::command]
+pub async fn todos_bulk(app: AppHandle, action: TodoBulk) -> Result<Vec<Todo>, AppError> {
+    let before = run(&app, move |s| s.todos_bulk(action)).await?;
+    if !before.is_empty() {
+        changed(
+            &app,
+            Entity::Todo,
+            before.iter().map(|todo| todo.id.clone()).collect(),
+        );
+        // Deleting or restoring a todo hides or shows its reminder.
+        reminders_may_have_changed(&app);
+    }
+    Ok(before)
+}
+
+/// The sort remembered for each Space and view.
+#[tauri::command]
+pub async fn todos_sorts_get(app: AppHandle) -> Result<BTreeMap<String, TodoSort>, AppError> {
+    run(&app, |s| s.todos_sorts_get()).await
+}
+
+#[tauri::command]
+pub async fn todos_sort_set(app: AppHandle, key: String, sort: TodoSort) -> Result<(), AppError> {
+    run(&app, move |s| s.todos_sort_set(&key, sort)).await
+}
+
+/// Recently deleted todos, notes and docs (Settings → Data).
+#[tauri::command]
+pub async fn trash_list(app: AppHandle) -> Result<Vec<TrashItem>, AppError> {
+    run(&app, |s| s.trash_list()).await
+}
+
+fn trash_changed(app: &AppHandle, kind: TrashKind, id: String) {
+    let entity = match kind {
+        TrashKind::Todo => Entity::Todo,
+        TrashKind::Note => Entity::Note,
+        TrashKind::Doc => Entity::Doc,
+    };
+    changed(app, entity, vec![id]);
+    reminders_may_have_changed(app);
+}
+
+#[tauri::command]
+pub async fn trash_restore(app: AppHandle, kind: TrashKind, id: String) -> Result<(), AppError> {
+    let restored = id.clone();
+    run(&app, move |s| s.trash_restore(kind, &restored)).await?;
+    trash_changed(&app, kind, id);
+    Ok(())
+}
+
+/// Removes one deleted item for good, before its 30 days are up.
+#[tauri::command]
+pub async fn trash_delete_now(app: AppHandle, kind: TrashKind, id: String) -> Result<(), AppError> {
+    let removed = id.clone();
+    run(&app, move |s| s.trash_delete_now(kind, &removed)).await?;
+    trash_changed(&app, kind, id);
+    Ok(())
 }

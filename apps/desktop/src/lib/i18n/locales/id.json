@@ -91,14 +91,12 @@
       "open": "Belum ada apa-apa. Tambahkan todo pertamamu di bawah.",
       "today": "Tidak ada yang jatuh tempo hari ini.",
       "upcoming": "Tidak ada yang akan datang.",
-      "done": "Belum ada yang selesai."
+      "done": "Belum ada yang selesai.",
+      "starred": "Tidak ada todo berbintang di sini."
     },
     "add": "Tambah todo",
     "addPlaceholder": "Tambah todo. Coba: telepon vendor besok jam 9",
     "due": "Tenggat {{when}}",
-    "delete": "Hapus {{title}}",
-    "deleteTip": "Hapus",
-    "deleted": "Dihapus “{{title}}”",
     "undo": "Urungkan",
     "views": {
       "label": "Tampilkan",
@@ -137,10 +135,67 @@
       "done_other": "{{count}} todo dipindah ke hari ini"
     },
     "flag": {
-      "upNextOn": "Tandai “{{title}}” sebagai berikutnya",
       "upNextOff": "Hapus “{{title}}” dari berikutnya",
-      "blockedOn": "Tandai “{{title}}” sebagai terhambat",
       "blockedOff": "Tandai “{{title}}” tidak terhambat"
+    },
+    "star": {
+      "on": "Beri bintang “{{title}}”",
+      "off": "Hapus bintang “{{title}}”",
+      "tip": "Bintang (S)"
+    },
+    "menu": {
+      "label": "Lainnya untuk “{{title}}”",
+      "tip": "Lainnya",
+      "star": "Beri bintang",
+      "unstar": "Hapus bintang",
+      "upNext": "Berikutnya",
+      "blocked": "Terhambat",
+      "tomorrow": "Pindahkan ke besok",
+      "move": "Pindahkan ke…",
+      "duplicate": "Duplikat",
+      "delete": "Hapus"
+    },
+    "sort": {
+      "label": "Urutkan dan saring",
+      "manual": "Urutan saya",
+      "starred": "Berbintang dulu",
+      "alphabetical": "A sampai Z",
+      "due": "Tenggat",
+      "created": "Terbaru dulu",
+      "starredOnly": "Hanya berbintang"
+    },
+    "select": {
+      "bar": "Todo terpilih",
+      "count_one": "{{count}} dipilih",
+      "count_other": "{{count}} dipilih",
+      "selected": "Dipilih",
+      "done": "Selesaikan",
+      "reopen": "Buka lagi",
+      "star": "Beri bintang",
+      "unstar": "Hapus bintang",
+      "move": "Pindahkan ke…",
+      "delete": "Hapus",
+      "clear": "Batalkan pilihan (Esc)"
+    },
+    "undoable": {
+      "deleted": "Dihapus “{{title}}”",
+      "deletedMany_one": "{{count}} todo dihapus",
+      "deletedMany_other": "{{count}} todo dihapus",
+      "moved": "“{{title}}” dipindah ke {{space}}",
+      "movedMany_one": "{{count}} todo dipindah ke {{space}}",
+      "movedMany_other": "{{count}} todo dipindah ke {{space}}",
+      "done": "“{{title}}” selesai",
+      "doneMany_one": "{{count}} todo selesai",
+      "doneMany_other": "{{count}} todo selesai",
+      "reopened": "“{{title}}” dibuka lagi",
+      "reopenedMany_one": "{{count}} todo dibuka lagi",
+      "reopenedMany_other": "{{count}} todo dibuka lagi",
+      "starred": "“{{title}}” diberi bintang",
+      "starredMany_one": "{{count}} todo diberi bintang",
+      "starredMany_other": "{{count}} todo diberi bintang",
+      "unstarred": "Bintang “{{title}}” dihapus",
+      "unstarredMany_one": "Bintang {{count}} todo dihapus",
+      "unstarredMany_other": "Bintang {{count}} todo dihapus"
     }
   },
   "spaces": {
@@ -519,6 +574,27 @@
         "failed": "Pembaruan gagal. Versi Anda saat ini tidak berubah.",
         "storage": "Pewit tidak bisa menyimpan pengaturan ini."
       }
+    },
+    "trash": {
+      "label": "Baru dihapus",
+      "hint": "Todo, catatan, dan dokumen yang dihapus disimpan di sini 30 hari, lalu hilang permanen.",
+      "empty": "Tidak ada yang dihapus dalam 30 hari terakhir.",
+      "untitled": "Tanpa judul",
+      "kind": {
+        "todo": "Todo",
+        "note": "Catatan",
+        "doc": "Dokumen"
+      },
+      "daysLeft_one": "hilang dalam {{count}} hari",
+      "daysLeft_other": "hilang dalam {{count}} hari",
+      "restore": "Pulihkan",
+      "restoreLabel": "Pulihkan “{{title}}”",
+      "delete": "Hapus sekarang",
+      "deleteLabel": "Hapus “{{title}}” sekarang",
+      "confirmTitle": "Hapus “{{title}}” permanen?",
+      "confirmBody": "Tidak bisa dikembalikan, juga tidak dari Baru dihapus.",
+      "confirm": "Hapus permanen",
+      "cancel": "Simpan saja"
     }
   },
   "docs": {
@@ -698,5 +774,8 @@
     "ready": "{{name}} siap",
     "readyMany": "{{count}} check-in siap",
     "open": "Buka"
+  },
+  "menu": {
+    "back": "Kembali"
   }
 }

@@ -373,6 +373,114 @@ pub struct TodoSeries {
     pub updated_at: i64,
 }
 
+/// The marks of a todo that are switched on and off; `None` leaves one as it is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TodoFlags {
+    pub up_next: Option<bool>,
+    pub blocked: Option<bool>,
+    pub starred: Option<bool>,
+}
+
+/// How a list of todos is ordered. The sorting itself is done by the UI (it needs the user's
+/// locale); Rust only remembers the choice per Space and view.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TodoSort {
+    /// The user's own order (drag and drop).
+    #[default]
+    Manual,
+    Starred,
+    Alphabetical,
+    Due,
+    Created,
+}
+
+/// Where one todo stood: what undoing a move puts back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TodoPlace {
+    pub id: String,
+    pub space_id: String,
+    #[ts(type = "number")]
+    pub position: i64,
+}
+
+/// One change to many todos at once (the selection bar, and its undo). A todo it does not apply
+/// to (gone meanwhile, or already in that state) is left alone, so a list that is a moment out of
+/// date never fails the whole change.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TS)]
+#[serde(tag = "action", rename_all = "camelCase")]
+#[ts(export)]
+pub enum TodoBulk {
+    SetDone {
+        ids: Vec<String>,
+        done: bool,
+    },
+    SetStarred {
+        ids: Vec<String>,
+        starred: bool,
+    },
+    Delete {
+        ids: Vec<String>,
+    },
+    Restore {
+        ids: Vec<String>,
+    },
+    /// To the end of another Space, in the order given; steps and reminders follow the todo.
+    Move {
+        ids: Vec<String>,
+        #[serde(rename = "spaceId")]
+        space_id: String,
+    },
+    /// Back to where they stood (the undo of a move).
+    Place {
+        places: Vec<TodoPlace>,
+    },
+}
+
+impl TodoBulk {
+    /// How many todos the change names.
+    pub fn len(&self) -> usize {
+        match self {
+            Self::SetDone { ids, .. }
+            | Self::SetStarred { ids, .. }
+            | Self::Delete { ids }
+            | Self::Restore { ids }
+            | Self::Move { ids, .. } => ids.len(),
+            Self::Place { places } => places.len(),
+        }
+    }
+}
+
+/// What a deleted item was, in Settings → Data → Recently deleted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum TrashKind {
+    Todo,
+    Note,
+    Doc,
+}
+
+/// A deleted item that can still be brought back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct TrashItem {
+    pub kind: TrashKind,
+    pub id: String,
+    pub space_id: String,
+    /// The title, or for an untitled note its first line; may be empty.
+    pub title: String,
+    #[ts(type = "number")]
+    pub deleted_at: i64,
+    /// When it goes for good unless restored.
+    #[ts(type = "number")]
+    pub purge_at: i64,
+}
+
 /// A markdown doc. The text lives in a `.md` file the user can open in any editor; the database
 /// only indexes it. `content_hash` is the SHA-256 of the file as Pewit last saw it, and is what a
 /// save has to quote to prove nothing else changed the file meanwhile.

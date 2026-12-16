@@ -134,11 +134,17 @@ pub fn counts(
     )
 }
 
-/// Saves the up next and blocked flags.
+/// Saves the up next, blocked and starred flags.
 pub fn set_flags(conn: &Connection, todo: &Todo) -> rusqlite::Result<()> {
     conn.execute(
-        "UPDATE todos SET up_next = ?2, blocked = ?3, updated_at = ?4 WHERE id = ?1",
-        params![todo.id, todo.up_next, todo.blocked, todo.updated_at],
+        "UPDATE todos SET up_next = ?2, blocked = ?3, starred = ?4, updated_at = ?5 WHERE id = ?1",
+        params![
+            todo.id,
+            todo.up_next,
+            todo.blocked,
+            todo.starred,
+            todo.updated_at
+        ],
     )?;
     Ok(())
 }
@@ -204,4 +210,19 @@ pub fn max_position(conn: &Connection, space_id: &str) -> rusqlite::Result<Optio
         [space_id],
         |row| row.get(0),
     )
+}
+
+/// Moves a todo to another Space, at `position` there.
+pub fn set_space(
+    conn: &Connection,
+    id: &str,
+    space_id: &str,
+    position: i64,
+    now: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todos SET space_id = ?2, position = ?3, updated_at = ?4 WHERE id = ?1",
+        params![id, space_id, position, now],
+    )?;
+    Ok(())
 }

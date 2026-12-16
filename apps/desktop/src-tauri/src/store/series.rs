@@ -53,3 +53,12 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<TodoSeries>> {
     ))?;
     statement.query_map([], from_row)?.collect()
 }
+
+/// A series follows its todo to another Space, so the next occurrence lands there too.
+pub fn set_space(conn: &Connection, id: &str, space_id: &str, now: i64) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE todo_series SET space_id = ?2, updated_at = ?3 WHERE id = ?1",
+        params![id, space_id, now],
+    )?;
+    Ok(())
+}

@@ -101,3 +101,55 @@ describe('DropdownMenu', () => {
     expect(ref).toHaveBeenCalledWith(expect.any(HTMLButtonElement));
   });
 });
+
+describe('DropdownMenu second level', () => {
+  function nested() {
+    const picks: string[] = [];
+    render(
+      <DropdownMenu
+        label="Actions"
+        items={[
+          { key: 'star', label: 'Star', hint: 'S', onSelect: () => picks.push('star') },
+          {
+            key: 'move',
+            label: 'Move to…',
+            items: [
+              { key: 'home', label: 'Home', onSelect: () => picks.push('home') },
+              { key: 'work', label: 'Work', onSelect: () => picks.push('work') },
+            ],
+          },
+          {
+            key: 'filter',
+            label: 'Starred only',
+            checked: true,
+            checkbox: true,
+            separatorBefore: true,
+            onSelect: () => picks.push('filter'),
+          },
+        ]}
+      >
+        More
+      </DropdownMenu>,
+    );
+    return picks;
+  }
+
+  it('opens a second level in place, goes back with Left, and picks from it', async () => {
+    const picks = nested();
+    await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    expect(screen.getByRole('separator')).toBeInTheDocument();
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Starred only' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+    expect(screen.getByRole('menu', { name: 'Move to…' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Home' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('menu', { name: 'Actions' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitem', { name: /Move to/ }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Work' }));
+    expect(picks).toEqual(['work']);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+});

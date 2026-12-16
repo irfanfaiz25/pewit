@@ -4,7 +4,7 @@
 use super::civil::{format_date, format_hm, parse_date, parse_hm};
 
 use super::error::{AppError, Field, Reason};
-use super::model::{SeriesEnd, SeriesRule};
+use super::model::{SeriesEnd, SeriesRule, TodoBulk};
 
 pub const MAX_NAME: usize = 60;
 pub const MAX_TODO_TITLE: usize = 500;
@@ -19,6 +19,8 @@ pub const MAX_STEP_TITLE: usize = 500;
 pub const MAX_SERIES_DATES: usize = 366;
 /// The most occurrences a series may end after.
 pub const MAX_SERIES_COUNT: u32 = 999;
+/// The most todos one change from the selection bar may name.
+pub const MAX_BULK: usize = 1_000;
 /// The largest doc Pewit opens: bigger files are not notes, and would freeze the editor.
 pub const MAX_DOC_BYTES: usize = 5_000_000;
 
@@ -95,6 +97,62 @@ pub fn due(date: &str, time: Option<&str>) -> Result<(String, Option<String>), A
 /// The title of a step in a todo's checklist.
 pub fn step_title(raw: &str) -> Result<String, AppError> {
     required_line(raw, MAX_STEP_TITLE, Field::Title)
+}
+
+/// The key a sort is remembered under: `<space id>/<view>` (the views of the panel list), short
+/// and plain.
+pub fn sort_key(raw: &str) -> Result<String, AppError> {
+    let valid = raw.len() <= 100
+        && raw.split_once('/').is_some_and(|(space, view)| {
+            !space.is_empty()
+                && matches!(view, "open" | "today" | "upcoming" | "done")
+                && space
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        });
+    if valid {
+        Ok(raw.to_owned())
+    } else {
+        Err(AppError::invalid(Field::Position, Reason::Invalid))
+    }
+}
+
+/// A change to many todos at once: no more than `MAX_BULK`, each todo named once (first wins).
+pub fn bulk(action: TodoBulk) -> Result<TodoBulk, AppError> {
+    if action.len() > MAX_BULK {
+        return Err(AppError::invalid(Field::Position, Reason::TooLong));
+    }
+    fn unique(ids: Vec<String>) -> Vec<String> {
+        let mut seen = std::collections::HashSet::new();
+        ids.into_iter()
+            .filter(|id| seen.insert(id.clone()))
+            .collect()
+    }
+    Ok(match action {
+        TodoBulk::SetDone { ids, done } => TodoBulk::SetDone {
+            ids: unique(ids),
+            done,
+        },
+        TodoBulk::SetStarred { ids, starred } => TodoBulk::SetStarred {
+            ids: unique(ids),
+            starred,
+        },
+        TodoBulk::Delete { ids } => TodoBulk::Delete { ids: unique(ids) },
+        TodoBulk::Restore { ids } => TodoBulk::Restore { ids: unique(ids) },
+        TodoBulk::Move { ids, space_id } => TodoBulk::Move {
+            ids: unique(ids),
+            space_id,
+        },
+        TodoBulk::Place { places } => {
+            let mut seen = std::collections::HashSet::new();
+            TodoBulk::Place {
+                places: places
+                    .into_iter()
+                    .filter(|place| seen.insert(place.id.clone()))
+                    .collect(),
+            }
+        }
+    })
 }
 
 fn date_only(raw: &str) -> Result<String, AppError> {
@@ -398,6 +456,22 @@ mod tests {
                 days: vec![1],
                 end: None
             }
+        );
+    }
+
+    #[test]
+    fn a_bulk_change_names_each_todo_once_and_has_a_limit() {
+        let ids = vec!["a".to_owned(), "b".to_owned(), "a".to_owned()];
+        assert_eq!(
+            bulk(TodoBulk::Delete { ids }).unwrap(),
+            TodoBulk::Delete {
+                ids: vec!["a".into(), "b".into()]
+            }
+        );
+        let too_many = (0..=MAX_BULK).map(|n| n.to_string()).collect();
+        assert_eq!(
+            bulk(TodoBulk::Restore { ids: too_many }),
+            Err(invalid(Field::Position, Reason::TooLong))
         );
     }
 }

@@ -44,3 +44,11 @@ pub fn list_of_live_todos(conn: &Connection) -> rusqlite::Result<Vec<TodoStep>> 
     ))?;
     statement.query_map([], from_row)?.collect()
 }
+
+/// The steps of one todo, in order.
+pub fn list_of(conn: &Connection, todo_id: &str) -> rusqlite::Result<Vec<TodoStep>> {
+    let mut statement = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM todo_steps WHERE todo_id = ?1 ORDER BY position, created_at"
+    ))?;
+    statement.query_map([todo_id], from_row)?.collect()
+}

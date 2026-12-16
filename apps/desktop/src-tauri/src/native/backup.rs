@@ -1,5 +1,5 @@
-//! Daily backups and restore, on the native side: a thread that takes the snapshot, and the
-//! commands of the Settings screen.
+//! Daily backups and restore, on the native side: a thread that takes the snapshot (and purges
+//! items deleted more than 30 days ago), and the commands of the Settings screen.
 //!
 //! The snapshot is taken shortly after launch and then re-checked every hour, so a Mac that stays
 //! on for weeks still gets one per day. A restore is staged and applied at the next start (see
@@ -26,7 +26,7 @@ const RESTART_DELAY: Duration = Duration::from_millis(400);
 /// The folder of the database and its backups. Managed by Tauri.
 pub struct DataDir(pub PathBuf);
 
-/// Starts the thread that takes the daily snapshot.
+/// Starts the thread that takes the daily snapshot and purges old deleted items.
 pub fn start(services: Arc<Services>, data_dir: PathBuf) {
     let spawned = thread::Builder::new()
         .name("pewit-backup".into())
@@ -35,6 +35,11 @@ pub fn start(services: Arc<Services>, data_dir: PathBuf) {
             loop {
                 if let Err(error) = services.backup_daily(&data_dir, false) {
                     eprintln!("could not take the daily backup: {error:?}");
+                }
+                // Startup purges too, but a Mac that stays on for weeks must not keep deleted
+                // items past their 30 days; the check is one cheap query when nothing is due.
+                if let Err(error) = services.purge_deleted() {
+                    eprintln!("could not purge old deleted items: {error}");
                 }
                 thread::sleep(CHECK_EVERY);
             }

@@ -42,6 +42,10 @@ function fakeApi(overrides: Partial<DataApi> = {}) {
     todosSetDone: vi.fn(() => Promise.resolve(todo('x', 'a'))),
     todosDelete: vi.fn(() => Promise.resolve(todo('x', 'a'))),
     todosRestore: vi.fn(() => Promise.resolve(todo('x', 'a'))),
+    todosSortsGet: vi.fn(() => Promise.resolve({})),
+    todosSortSet: vi.fn(() => Promise.resolve()),
+    todosBulk: vi.fn(() => Promise.resolve([] as Todo[])),
+    todosDuplicate: vi.fn(() => Promise.resolve(todo('copy', 'a'))),
     onChanged: vi.fn((callback: () => void) => {
       emit = callback;
       return Promise.resolve(() => {});
@@ -122,11 +126,76 @@ describe('useWorkspace', () => {
 
     act(() => result.current.remove(item));
     expect(result.current.todos).toHaveLength(0);
-    await waitFor(() => expect(result.current.lastDeleted?.id).toBe(item.id));
+    await waitFor(() => expect(result.current.lastUndo?.kind).toBe('deleted'));
+    expect(result.current.lastUndo?.title).toBe(item.title);
 
-    act(() => result.current.undoDelete());
+    act(() => result.current.undo());
     expect(api.todosRestore).toHaveBeenCalledWith(item.id);
-    expect(result.current.lastDeleted).toBeNull();
+    expect(result.current.lastUndo).toBeNull();
+  });
+
+  it('moves todos to another Space with one undo that puts them back where they stood', async () => {
+    const before = { ...todo('todo-a', 'a'), position: 7 };
+    const { api } = fakeApi({ todosBulk: vi.fn(() => Promise.resolve([before])) });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    await act(async () => {
+      await result.current.bulk([item], { kind: 'move', spaceId: 'b' });
+    });
+    expect(api.todosBulk).toHaveBeenCalledWith({ action: 'move', ids: ['todo-a'], spaceId: 'b' });
+    expect(result.current.todos).toHaveLength(0);
+    expect(result.current.lastUndo).toMatchObject({ kind: 'moved', count: 1, spaceId: 'b' });
+
+    act(() => result.current.undo());
+    expect(api.todosBulk).toHaveBeenLastCalledWith({
+      action: 'place',
+      places: [{ id: 'todo-a', spaceId: 'a', position: 7 }],
+    });
+  });
+
+  it('undoes a bulk completion for exactly the todos it changed', async () => {
+    const { api } = fakeApi({
+      todosBulk: vi.fn(() => Promise.resolve([todo('todo-a', 'a')])),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const item = result.current.todos[0];
+    if (!item) throw new Error('expected a todo');
+
+    await act(async () => {
+      await result.current.bulk([item], { kind: 'done', done: true });
+    });
+    expect(result.current.todos[0]?.doneAt).not.toBeNull();
+    act(() => result.current.undo());
+    expect(api.todosBulk).toHaveBeenLastCalledWith({
+      action: 'setDone',
+      ids: ['todo-a'],
+      done: false,
+    });
+  });
+
+  it('remembers the sort of the Space and view, and filters to the starred todos', async () => {
+    const list = [
+      { ...todo('b', 'a'), title: 'beta' },
+      { ...todo('a', 'a'), title: 'alpha', starred: true },
+    ];
+    const { api } = fakeApi({
+      todosList: vi.fn(() => Promise.resolve(list)),
+      todosSortsGet: vi.fn(() => Promise.resolve({ 'a/open': 'alphabetical' as const })),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.sort).toBe('alphabetical'));
+    expect(result.current.todos.map((item) => item.id)).toEqual(['a', 'b']);
+
+    act(() => result.current.setSort('manual'));
+    expect(api.todosSortSet).toHaveBeenCalledWith('a/open', 'manual');
+    expect(result.current.todos.map((item) => item.id)).toEqual(['b', 'a']);
+
+    act(() => result.current.setStarredOnly(true));
+    expect(result.current.todos.map((item) => item.id)).toEqual(['a']);
   });
 
   it('saves an edit, clearing the due when no date is given', async () => {

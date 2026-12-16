@@ -402,6 +402,16 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10C checklist (beta.6)
+
+- [ ] Row menu (⋯) on a todo: Star, Up next, Blocked, Move to tomorrow, Move to… (lists the other Spaces), Duplicate, Delete, each with its key. Keyboard only: Tab to a row title, then S stars, M opens the Space list, ⌘D duplicates (the copy is right under it and focused), ⌫ deletes (focus goes to the next row). VoiceOver names the menu "More for …".
+- [ ] The star is importance now: a filled accent star on the row. Up next shows a sun on the row only while it is on, and the check-in still lists it under Plan.
+- [ ] Move a todo with a reminder and (later, 10E) steps to another Space: it disappears here, appears at the end there with its reminder; Undo puts it back in its old place.
+- [ ] Sort menu in the header: each sort orders the list as named (A to Z with "Task 2" before "Task 10", Due date with no date last); the button shows the sort; drag and Alt+arrows do nothing while sorted. Switch Space and view: each keeps its own sort, also after a restart. "Starred only" filters every view and is off after a restart.
+- [ ] Select many: ⌘-click two rows, ⇧-click a third, ⌘A selects all, Esc clears. The bar replaces the quick add line: Complete, Star, Move to…, Delete each act on all and give one Undo that reverses all of them. In a narrow sticky the bar shows icons with names for VoiceOver.
+- [ ] Settings, Data, Recently deleted: deleted todos, notes and docs are listed newest first with the Space and the days left; Restore brings each back (a doc to its file); Delete now asks, then removes it for good. Deleting in the panel while Settings is open adds the item to the list.
+- [ ] Light and dark, Increase Contrast: the selected rows, the star and the sun are readable.
+
 ## Phase 10B checklist (beta.6)
 
 - [ ] Quit the installed Pewit (beta.5) and start the beta.6 build on the same data: it opens with every Space, todo, note, doc, reminder and check-in as before, and a copy of the old database is in the data folder's `backups/` (taken before the migration).
