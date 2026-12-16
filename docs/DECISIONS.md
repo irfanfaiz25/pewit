@@ -580,6 +580,13 @@ change it often.
 - **Fix:** an unsigned build is built with `APPLE_SIGNING_IDENTITY=-`, an ad-hoc signature that seals the whole bundle (`codesign --verify --deep --strict` passes). A quarantined copy then shows the normal "Not Opened" window with Open Anyway in Privacy and Security. The release workflow checks the seal of every DMG it builds.
 - **Not changed:** this is still not a Developer ID signature; D-056 stands (1.0 is signed and notarized). Beta 1's DMG stays as it is (the README says to use the command or Homebrew for it); `beta.2` has the fix.
 
+## D-058: A living roadmap, a repeatable UX review, and the beta split into numbered sub-phases (2026-12-16, accepted)
+
+- **Roadmap:** `docs/ROADMAP.md` holds Now (the beta), Next (to 1.0), Later and Ideas as cards (`R-xxx`) with a problem, a proposal, a size, an `impact × confidence ÷ effort` score, a status and links. Ideas start in Ideas; a move needs one sentence of why; reviewed every two weeks and after each release. Only the next work becomes tasks in `IMPLEMENTATION_PLAN.md`.
+- **UX review:** `docs/UX_REVIEW.md` walks ten journeys with five criteria (speed, findability, feedback, recovery, access) and three severities; it is repeated at the end of each beta and its findings become cards or known issues. GitHub issue forms (`bug`, `ux`, `idea`) feed both.
+- **Phase 9 split:** 9A polish (`beta.3`), 9B Check-in v1 (`beta.4`), 9C in-app updater (`beta.5`), 9D two weeks of use and the release candidate (the Apple account is bought then), 9E signed `1.0.0`. Check-in and the updater are betas because neither needs the Apple account: the updater has its own Tauri key; only signing (9E) needs Apple (D-056).
+- **Why:** the author wants a plan that follows new needs (a daily standup) without losing order, and an evaluation that is evidence, not memory.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

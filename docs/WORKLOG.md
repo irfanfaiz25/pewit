@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Roadmap, UX review and the beta plan (D-058)
+
+- Done: `docs/ROADMAP.md` (cards R-001 to R-016, the scoring and the update rules), `docs/UX_REVIEW.md` (ten journeys, five criteria, round 1 from the code with findings U-001 to U-009), Phase 9 re-planned as 9A to 9E with tasks, acceptance and exit criteria, GitHub issue forms (bug, ux, idea).
+- Decided: Check-in v1 (the daily standup) and the in-app updater ship as betas; only the signed 1.0 needs the Apple account (D-058).
+
 ## 2026-12-16: 1.0.0-beta.2 released
 
 - Done: tag `v1.0.0-beta.2`; the Release workflow passed (tests, build, seal check); the DMG is a pre-release with a matching SHA-256; the bundle is sealed; a quarantined copy shows "Not Opened" (Apple could not verify), not "damaged" (D-057 works); the cask in the tap is at beta.2 and `brew upgrade` from beta.1 worked (sealed, runs, both panels).
