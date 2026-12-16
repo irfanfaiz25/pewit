@@ -23,6 +23,7 @@ All notable changes to Pewit are documented here. The format follows
 - Settings, Data, Recently deleted: todos, notes and docs deleted in the last 30 days, to restore or delete for good.
 - Show or hide completed todos in each view (the sort menu or Cmd+Shift+H), remembered per view; a line under the list says how many are hidden.
 - Note colours: give a note one of eight paper colours from its new "⋯" menu (which also holds Turn into a doc and Delete).
+- Pop out a note into a small window of its own (the note menu or Cmd+Shift+P), with its own pin; up to three at once, reopened where you left them when Pewit starts. Closing one puts the note back in the list.
 - Notes edit like docs: live Markdown as you type, and bold, italic, link and bulleted, numbered or task lists from a small toolbar or Cmd+B, Cmd+I, Cmd+K and Cmd+Shift+7/8/9. Docs get the same toolbar and keys.
 - Steps inside a todo: add them in the todo's editor, tick, reorder (drag or Alt+Up/Down), delete with Undo; the row shows "2/3". Turn a step (or all of them) into todos, and ticking the last step offers to complete the todo. "Make tasks" on a note takes its checklist.
 - Smart paste: paste a list into quick add and Pewit shows the tasks it would make first (numbers, bullets and checkboxes removed, dates read on each line), as separate tasks or as one task with steps; Enter adds them all, with one Undo, Esc pastes the text as before. "Make tasks" does the same from a note (the selected lines) and from a screen capture.

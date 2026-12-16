@@ -79,17 +79,25 @@ pub fn default_placement(screen: ScreenRect) -> Placement {
 /// the first one (the primary display) when the window is on none of them, which happens when a
 /// display was unplugged. Then the window is moved just enough to be inside that screen.
 pub fn fit_placement(placement: Placement, screens: &[ScreenRect]) -> Placement {
-    let (mut width, mut height) = clamp_size(placement.width, placement.height);
-    let Some(screen) = screen_of(placement, screens) else {
-        return Placement {
+    let (width, height) = clamp_size(placement.width, placement.height);
+    fit_within(
+        Placement {
             width,
             height,
             ..placement
-        };
-    };
+        },
+        screens,
+    )
+}
 
-    width = width.min(screen.width);
-    height = height.min(screen.height);
+/// Like `fit_placement` without the sticky panel's size limits (the caller has its own): the
+/// window is only made no larger than its screen and moved just enough to be inside it.
+pub fn fit_within(placement: Placement, screens: &[ScreenRect]) -> Placement {
+    let Some(screen) = screen_of(placement, screens) else {
+        return placement;
+    };
+    let width = placement.width.min(screen.width);
+    let height = placement.height.min(screen.height);
     Placement {
         x: placement
             .x

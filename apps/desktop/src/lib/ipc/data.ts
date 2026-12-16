@@ -178,6 +178,14 @@ export interface DataApi {
   notesPromote(id: string): Promise<PromotedNote>;
   /** Undoes `notesPromote`: the doc goes to the trash and the note comes back. */
   notesUnpromote(noteId: string, docId: string): Promise<Note>;
+  /** One note (a popped note's window reads its note with this). */
+  notesGet(id: string): Promise<Note>;
+  /** Pops a note out into a window of its own, or brings that window to the front (D-071). */
+  notesPopOut(id: string): Promise<Note>;
+  /** Puts a popped note back in the list and closes its window. */
+  notesPopIn(id: string): Promise<Note>;
+  /** A popped note's own pin: keep its window above other windows. */
+  noteWindowSetOnTop(id: string, onTop: boolean): Promise<void>;
 
   docsList(spaceId?: string): Promise<Doc[]>;
   /** Opens the editor window of a doc (or brings it to the front). */
@@ -280,6 +288,10 @@ export const tauriDataApi: DataApi = {
   notesRestore: (id) => invoke('notes_restore', { id }),
   notesPromote: (id) => invoke('notes_promote', { id }),
   notesUnpromote: (noteId, docId) => invoke('notes_unpromote', { noteId, docId }),
+  notesGet: (id) => invoke('notes_get', { id }),
+  notesPopOut: (id) => invoke('notes_pop_out', { id }),
+  notesPopIn: (id) => invoke('notes_pop_in', { id }),
+  noteWindowSetOnTop: (id, onTop) => invoke('note_window_set_on_top', { id, onTop }),
 
   docsList: (spaceId) => invoke('docs_list', { spaceId: spaceId ?? null }),
   docsOpen: (id) => invoke('editor_open', { id }),

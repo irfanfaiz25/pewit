@@ -22,6 +22,10 @@ export interface NotesState {
   /** Gives the note a paper colour (shown at once). */
   setColor: (note: Note, color: NoteColor) => void;
   remove: (note: Note) => void;
+  /** Pops the note out into a window of its own, or brings that window to the front (D-071). */
+  popOut: (note: Note) => void;
+  /** Puts a popped note back in the list. */
+  popIn: (note: Note) => void;
   undoDelete: () => void;
   /** The note that just became a doc, and the doc; offered for a few seconds, to open or undo. */
   lastPromoted: PromotedNote | null;
@@ -132,6 +136,23 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     [api, load, undo],
   );
 
+  const popOut = useCallback(
+    (note: Note) => {
+      api
+        .notesPopOut(note.id)
+        .then(() => setError(null))
+        .catch((failure: unknown) => setError(toUiError(failure)));
+    },
+    [api],
+  );
+
+  const popIn = useCallback(
+    (note: Note) => {
+      api.notesPopIn(note.id).catch((failure: unknown) => setError(toUiError(failure)));
+    },
+    [api],
+  );
+
   const undoDelete = useCallback(() => {
     const note = undo.offered;
     if (!note) return;
@@ -181,6 +202,8 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     setPinned,
     setColor,
     remove,
+    popOut,
+    popIn,
     undoDelete,
     lastPromoted: promoted.offered,
     promote,

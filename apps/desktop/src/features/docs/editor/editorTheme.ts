@@ -133,7 +133,7 @@ export const editorTheme = EditorView.theme(page);
  * The same look for the editor inside a note card (D-070): the note's own 13px text, no side
  * margins or long bottom space, and a height that grows with the text up to a limit, then scrolls.
  */
-export const compactEditorTheme = EditorView.theme({
+const compact: ThemeSpec = {
   ...page,
   '&': { ...page['&'], height: 'auto', fontSize: '13px' },
   '.cm-scroller': {
@@ -148,4 +148,14 @@ export const compactEditorTheme = EditorView.theme({
   '.cm-md-h2': { ...page['.cm-md-h2'], fontSize: '1.25em' },
   '.cm-md-h3': { ...page['.cm-md-h3'], fontSize: '1.1em' },
   '.cm-md-table-wrap': { ...page['.cm-md-table-wrap'], maxWidth: '100%', margin: '4px 0' },
+};
+
+export const compactEditorTheme = EditorView.theme(compact);
+
+/** The compact look filling a window of its own (a popped note): no height limit, it scrolls. */
+export const paneEditorTheme = EditorView.theme({
+  ...compact,
+  '&': { ...compact['&'], height: '100%' },
+  '.cm-scroller': { ...compact['.cm-scroller'], minHeight: '0', maxHeight: 'none' },
+  '.cm-content': { ...compact['.cm-content'], padding: '4px 0 24px' },
 });

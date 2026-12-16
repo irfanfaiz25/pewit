@@ -9,7 +9,7 @@ import {
   type KeyBinding,
 } from '@codemirror/view';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
-import { compactEditorTheme, editorTheme } from './editorTheme';
+import { compactEditorTheme, editorTheme, paneEditorTheme } from './editorTheme';
 import { formattingKeymap } from './formatting';
 import { linkOpener } from './links';
 import { markdownSupport } from './markdownSupport';
@@ -17,6 +17,8 @@ import { detectLineSeparator } from './lineBreaks';
 import { liveMarkdown } from './liveMarkdown';
 import { tableGrids } from './tableGrid';
 import { toggleTask } from './taskList';
+
+const THEMES = { page: editorTheme, compact: compactEditorTheme, pane: paneEditorTheme };
 
 function lineSeparator(text: string) {
   const separator = detectLineSeparator(text);
@@ -47,8 +49,11 @@ interface MarkdownEditorProps {
   onSubmit?: () => void;
   /** Takes the focus when it opens, and again when the window becomes active. Default true. */
   takeFocus?: boolean;
-  /** `page` fills a doc window; `compact` sits in a note card (smaller text, no side margins). */
-  variant?: 'page' | 'compact';
+  /**
+   * `page` fills a doc window; `compact` sits in a note card (smaller text, no side margins, grows
+   * to a limit); `pane` is the compact look filling a popped note's window.
+   */
+  variant?: 'page' | 'compact' | 'pane';
   /** Shown while the text is empty. */
   placeholder?: string;
   ref?: Ref<EditorControl>;
@@ -140,7 +145,7 @@ export function MarkdownEditor({
           liveMarkdown({ taskLabel, linkHint }),
           tableGrids,
           linkOpener((url) => openLink.current(url)),
-          variant === 'compact' ? compactEditorTheme : editorTheme,
+          THEMES[variant],
           ...(placeholder ? [placeholderText(placeholder)] : []),
           EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true' }),
           EditorView.updateListener.of((update) => {

@@ -44,6 +44,15 @@ interface NoteRowProps {
   onMakeTasks?: (text: string) => void;
   /** Gives the note a paper colour. */
   onColor?: (color: NoteColor) => void;
+  /** Pops the note out into its own window, or brings that window to the front (D-071). */
+  onPopOut?: () => void;
+  /** Puts a popped note back in the list. */
+  onPopIn?: () => void;
+}
+
+/** ⌘⇧P pops a note out (on its row, or while it is open to edit). */
+function isPopKey(event: KeyboardEvent): boolean {
+  return (event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'p';
 }
 
 /** The first non-empty line of a text, for notes that have no title. */
@@ -70,6 +79,8 @@ export function NoteRow({
   onPromote,
   onMakeTasks,
   onColor,
+  onPopOut,
+  onPopIn,
 }: NoteRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -93,6 +104,11 @@ export function NoteRow({
     if (link) {
       event.preventDefault();
       void openWebLink(link);
+      return;
+    }
+    // A popped note is edited in its own window: bring that to the front instead.
+    if (note.popped && onPopOut) {
+      onPopOut();
       return;
     }
     setTitle(note.title);
@@ -120,8 +136,16 @@ export function NoteRow({
   // Esc leaves the editor even when the focus left its fields.
   useEscapeLayer(() => setEditing(false), editing);
 
+  // The edit is saved first, so the window opens with what was typed.
+  const popOutFromEditor = async () => {
+    if (onPopOut && (await finish())) onPopOut();
+  };
+
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') {
+    if (onPopOut && isPopKey(event)) {
+      event.preventDefault();
+      void popOutFromEditor();
+    } else if (event.key === 'Escape') {
       event.stopPropagation();
       setEditing(false);
     } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -144,6 +168,17 @@ export function NoteRow({
           swatch: noteBackground(color) ?? 'var(--bg-card)',
           onSelect: () => onColor(color),
         })),
+      });
+    }
+    if (note.popped && onPopIn) {
+      items.push({ key: 'popIn', label: t('notes.menu.popIn'), onSelect: onPopIn });
+    } else if (onPopOut) {
+      items.push({
+        key: 'popOut',
+        label: t('notes.menu.popOut'),
+        hint: '⌘⇧P',
+        keyshortcuts: 'Meta+Shift+P',
+        onSelect: onPopOut,
       });
     }
     items.push(
@@ -250,7 +285,14 @@ export function NoteRow({
       <button
         type="button"
         onClick={open}
-        aria-label={t('notes.edit', { title: heading })}
+        onKeyDown={(event) => {
+          if (onPopOut && isPopKey(event)) {
+            event.preventDefault();
+            onPopOut();
+          }
+        }}
+        aria-label={t(note.popped ? 'notes.showPopped' : 'notes.edit', { title: heading })}
+        aria-keyshortcuts={onPopOut ? 'Meta+Shift+P' : undefined}
         className="min-w-0 flex-1 text-left"
       >
         <span className="block truncate text-[14px] font-semibold">
@@ -262,6 +304,9 @@ export function NoteRow({
           </span>
         )}
       </button>
+      {note.popped && (
+        <Icon name="popOut" size="sm" className="text-ink-3 mt-1 h-3.5 w-3.5 shrink-0" />
+      )}
       {links.length > 0 && linkButton()}
       <IconButton
         icon="pin"

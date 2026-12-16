@@ -76,6 +76,8 @@ export function NotesSection({
                   onPromote={() => state.promote(note)}
                   onMakeTasks={onMakeTasks}
                   onColor={(color) => state.setColor(note, color)}
+                  onPopOut={() => state.popOut(note)}
+                  onPopIn={() => state.popIn(note)}
                 />,
               )}
             </Fragment>

@@ -414,6 +414,12 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] Keyboard only: Tab from the note text reaches the toolbar once; Left and Right move between its buttons; VoiceOver reads "Bold, Command B" and the toolbar as "Formatting".
 - [ ] Cold start (Activity Monitor or `native/perf.rs`): the panels start no slower than beta.5; the first note opened shows its text at once and becomes editable within a moment.
 
+- [ ] Pop out: a note's "⋯" menu, Pop out (or ⌘⇧P on the row): a small window in the note's colour opens top right; the row shows the pop-out mark and a click on it brings the window forward. Type in the window: the panel's row follows within a second. Edit the title in the panel while the window has nothing unsaved: the window follows.
+- [ ] Move and resize the window, pin it (stays above other apps), quit Pewit from the menu bar and start it again: the window is back at the same place and size, still pinned. Close it with the red button: the note is back in the list (no mark), its text saved.
+- [ ] Pop out three notes, try a fourth: "Up to 3 notes can be out at once. Put one back first." Delete a popped note in the panel: its window closes; Undo brings it back in the list.
+- [ ] **Memory (D-062, D-071):** Activity Monitor, Memory, filter "Pewit": write down the total with no note out, then with one, two and three out (sum of the Pewit and WebContent processes). Budget: +25 MB a window. Record the numbers here and in D-071; over budget means the in-panel fallback.
+- [ ] Keyboard only in a popped window: Tab from the title to the pin, the menu, then the text and the toolbar; VoiceOver names the pin "Keep on top of other windows". Light, dark, Increase Contrast.
+
 ## Phase 10F checklist (beta.6)
 
 - [ ] Open a todo, add three steps with Enter in "Add a step" (the field stays focused and empties). Close and reopen: they are there in order; the row shows "0/3".

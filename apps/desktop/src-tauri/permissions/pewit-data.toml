@@ -53,6 +53,8 @@ permissions = [
   "allow-notes-unpromote",
   "allow-notes-delete",
   "allow-notes-restore",
+  "allow-notes-pop-out",
+  "allow-notes-pop-in",
   "allow-reminders-list",
   "allow-reminders-parse",
   "allow-reminders-quick-add",

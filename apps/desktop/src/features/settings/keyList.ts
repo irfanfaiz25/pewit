@@ -39,6 +39,7 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
     group: 'notes',
     rows: [
       { id: 'save', keys: ['⌘↵'] },
+      { id: 'popOut', keys: ['⌘⇧P'] },
       { id: 'cancel', keys: ['Esc'] },
       { id: 'format', keys: ['⌘B', '⌘I', '⌘K', '⌘⇧7', '⌘⇧8', '⌘⇧9'] },
       { id: 'link', keys: ['⌘ click'] },

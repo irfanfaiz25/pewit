@@ -1,0 +1,162 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useReloadOnChange } from '@/features/data/useReloadOnChange';
+import { toUiError, type DataApi, type Note, type NoteColor, type UiError } from '@/lib/ipc/data';
+
+/** Typing is saved this long after the last key, and at once on Cmd+Enter or close. */
+export const SAVE_DELAY_MS = 600;
+
+export type PoppedPhase = 'loading' | 'ready' | 'gone' | 'failed';
+export type PoppedStatus = 'saved' | 'dirty' | 'saving' | 'error';
+
+export interface PoppedNote {
+  note: Note | null;
+  phase: PoppedPhase;
+  status: PoppedStatus;
+  error: UiError | null;
+  /** Changes when the text was changed elsewhere: mount the editor again with `note.body`. */
+  version: number;
+  onTop: boolean;
+  /** The title or the body as typed; saved after a short pause. */
+  edit: (fields: { title?: string; body?: string }) => void;
+  /** Saves what is typed now; resolves true when nothing is left unsaved. */
+  flush: () => Promise<boolean>;
+  setColor: (color: NoteColor) => void;
+  setOnTop: (onTop: boolean) => void;
+  /** Saves, then puts the note back in the list (the window closes). */
+  putBack: () => Promise<void>;
+}
+
+/**
+ * The note of a popped-out window (D-071): loads it, saves typing after a pause, follows changes
+ * made in the panel while nothing is unsaved here, and handles its colour, pin and putting back.
+ */
+export function usePoppedNote(api: DataApi, noteId: string, startOnTop: boolean): PoppedNote {
+  const [note, setNote] = useState<Note | null>(null);
+  const [phase, setPhase] = useState<PoppedPhase>('loading');
+  const [status, setStatus] = useState<PoppedStatus>('saved');
+  const [error, setError] = useState<UiError | null>(null);
+  const [version, setVersion] = useState(0);
+  const [onTop, setOnTopState] = useState(startOnTop);
+  // What is typed and not yet saved, and the note it was typed on.
+  const pending = useRef<{ title?: string; body?: string } | null>(null);
+  const shown = useRef<Note | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const saving = useRef<Promise<boolean> | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const next = await api.notesGet(noteId);
+      // Typing wins: a change from elsewhere is taken only when nothing here is unsaved.
+      if (pending.current) return;
+      const before = shown.current;
+      if (before && before.body !== next.body) setVersion((value) => value + 1);
+      shown.current = next;
+      setNote(next);
+      setPhase('ready');
+    } catch (failure) {
+      const problem = toUiError(failure);
+      setPhase(problem.code === 'not_found' ? 'gone' : 'failed');
+      setError(problem);
+    }
+  }, [api, noteId]);
+
+  useEffect(() => {
+    const first = setTimeout(() => void load(), 0);
+    return () => clearTimeout(first);
+  }, [load]);
+  useReloadOnChange(
+    api,
+    useCallback(() => void load(), [load]),
+  );
+
+  const save = useCallback(async (): Promise<boolean> => {
+    clearTimeout(timer.current);
+    if (saving.current) await saving.current;
+    const fields = pending.current;
+    if (!fields) return true;
+    pending.current = null;
+    // Known here already: the change event of this save must not count as a change from elsewhere.
+    if (shown.current) shown.current = { ...shown.current, ...fields };
+    setStatus('saving');
+    const attempt = api
+      .notesUpdate(noteId, fields)
+      .then((saved) => {
+        // Typed again while this was on its way: that is saved next, keep showing it as typed.
+        if (!pending.current) {
+          shown.current = saved;
+          setNote(saved);
+          setStatus('saved');
+        }
+        setError(null);
+        return true;
+      })
+      .catch((failure: unknown) => {
+        // Keep the text to try again, merged under anything typed since.
+        pending.current = { ...fields, ...pending.current };
+        setStatus('error');
+        setError(toUiError(failure));
+        return false;
+      });
+    saving.current = attempt;
+    const done = await attempt;
+    saving.current = null;
+    return done && !pending.current;
+  }, [api, noteId]);
+
+  const edit = useCallback(
+    (fields: { title?: string; body?: string }) => {
+      pending.current = { ...pending.current, ...fields };
+      setStatus('dirty');
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => void save(), SAVE_DELAY_MS);
+    },
+    [save],
+  );
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const setColor = useCallback(
+    (color: NoteColor) => {
+      setNote((current) => (current ? { ...current, color } : current));
+      api.notesSetColor(noteId, color).catch((failure: unknown) => {
+        setError(toUiError(failure));
+        void load();
+      });
+    },
+    [api, noteId, load],
+  );
+
+  const setOnTop = useCallback(
+    (next: boolean) => {
+      setOnTopState(next);
+      api.noteWindowSetOnTop(noteId, next).catch((failure: unknown) => {
+        setOnTopState(!next);
+        setError(toUiError(failure));
+      });
+    },
+    [api, noteId],
+  );
+
+  const putBack = useCallback(async () => {
+    if (!(await save())) return;
+    try {
+      await api.notesPopIn(noteId);
+    } catch (failure) {
+      setError(toUiError(failure));
+    }
+  }, [api, noteId, save]);
+
+  return {
+    note,
+    phase,
+    status,
+    error,
+    version,
+    onTop,
+    edit,
+    flush: save,
+    setColor,
+    setOnTop,
+    putBack,
+  };
+}

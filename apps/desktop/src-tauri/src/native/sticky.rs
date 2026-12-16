@@ -92,7 +92,7 @@ fn level_for(floats: bool) -> PanelLevel {
 }
 
 /// Work areas of all displays in logical points, the primary display first.
-fn screens(app: &AppHandle) -> Vec<(String, ScreenRect)> {
+pub(crate) fn screens(app: &AppHandle) -> Vec<(String, ScreenRect)> {
     let mut monitors = app.available_monitors().unwrap_or_default();
     if let Ok(Some(primary)) = app.primary_monitor() {
         let primary_position = *primary.position();

@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "note",
+  "description": "A popped-out note (D-071): read and edit that note, its colour and its pin, put it back, and open its links.",
+  "windows": ["note-*"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-set-title",
+    "allow-notes-get",
+    "allow-notes-update",
+    "allow-notes-set-color",
+    "allow-notes-pop-in",
+    "allow-note-window-set-on-top",
+    "pewit-links",
+    "pewit-look"
+  ]
+}

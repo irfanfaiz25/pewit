@@ -9,6 +9,12 @@ pub async fn notes_list(app: AppHandle, space_id: Option<String>) -> Result<Vec<
     run(&app, move |s| s.notes_list(space_id.as_deref())).await
 }
 
+/// One note: a popped note's window reads its note with this.
+#[tauri::command]
+pub async fn notes_get(app: AppHandle, id: String) -> Result<Note, AppError> {
+    run(&app, move |s| s.notes_get(&id)).await
+}
+
 #[tauri::command]
 pub async fn notes_create(app: AppHandle, new: NewNote) -> Result<Note, AppError> {
     let note = run(&app, move |s| s.notes_create(new)).await?;
@@ -44,6 +50,7 @@ pub async fn notes_set_color(
 #[tauri::command]
 pub async fn notes_delete(app: AppHandle, id: String) -> Result<Note, AppError> {
     let note = run(&app, move |s| s.notes_delete(&id)).await?;
+    crate::native::note_window::close(&app, &note.id);
     changed(&app, Entity::Note, vec![note.id.clone()]);
     Ok(note)
 }
@@ -59,6 +66,7 @@ pub async fn notes_restore(app: AppHandle, id: String) -> Result<Note, AppError>
 #[tauri::command]
 pub async fn notes_promote(app: AppHandle, id: String) -> Result<PromotedNote, AppError> {
     let promoted = run(&app, move |s| s.notes_promote(&id)).await?;
+    crate::native::note_window::close(&app, &promoted.note.id);
     // The first doc makes the docs folder: from now on, watch it.
     crate::native::docs_watch::ensure(&app);
     changed(&app, Entity::Note, vec![promoted.note.id.clone()]);

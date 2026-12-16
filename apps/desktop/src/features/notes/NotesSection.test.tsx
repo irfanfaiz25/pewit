@@ -74,6 +74,8 @@ function makeApi(initial: Note[]) {
     notesRestore: vi.fn(() => Promise.resolve(note({}))),
     notesPromote: vi.fn(() => Promise.resolve({ note: note({}), doc: doc })),
     notesUnpromote: vi.fn(() => Promise.resolve(note({}))),
+    notesPopOut: vi.fn(() => Promise.resolve(note({ popped: true }))),
+    notesPopIn: vi.fn(() => Promise.resolve(note({}))),
     docsOpen: vi.fn(() => Promise.resolve()),
     onChanged: vi.fn(() => Promise.resolve(() => {})),
   } as unknown as DataApi;
@@ -334,5 +336,53 @@ describe('NotesSection colours', () => {
     const card = screen.getByRole('button', { name: 'Edit Groceries' }).closest('li');
     expect(card).toHaveAttribute('data-color', 'sage');
     expect(card?.getAttribute('style')).toContain('--pill-sage-bg');
+  });
+});
+
+describe('NotesSection pop out', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('pops a note out from its menu or with Cmd+Shift+P', async () => {
+    const api = makeApi([note({})]);
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: /Pop out/ }));
+    expect(api.notesPopOut).toHaveBeenCalledWith('n1');
+
+    screen.getByRole('button', { name: 'Edit Groceries' }).focus();
+    await user.keyboard('{Meta>}{Shift>}p{/Shift}{/Meta}');
+    expect(api.notesPopOut).toHaveBeenCalledTimes(2);
+  });
+
+  it('brings a popped note forward instead of editing it here, and puts it back', async () => {
+    const api = makeApi([note({ popped: true })]);
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'Show Groceries (in its own window)' }));
+    expect(api.notesPopOut).toHaveBeenCalledWith('n1');
+    expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Put back in the list' }));
+    expect(api.notesPopIn).toHaveBeenCalledWith('n1');
+  });
+
+  it('says so when three notes are already out', async () => {
+    const api = makeApi([note({})]);
+    vi.mocked(api.notesPopOut).mockRejectedValue({
+      code: 'invalid',
+      field: 'popped',
+      reason: 'too_many',
+    });
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: /Pop out/ }));
+    expect(
+      await screen.findByText('Up to 3 notes can be out at once. Put one back first.'),
+    ).toBeInTheDocument();
   });
 });

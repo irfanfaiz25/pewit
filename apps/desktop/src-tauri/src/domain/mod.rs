@@ -13,6 +13,7 @@ pub mod model;
 pub mod ordering;
 pub mod paste;
 pub mod placement;
+pub mod pop;
 pub mod postpone;
 pub mod promote;
 pub mod recurrence;

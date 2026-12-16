@@ -124,6 +124,8 @@ pub fn run() {
                 native::activation::watch(handle);
             }
             native::shortcut::register(handle);
+            // The notes that were popped out when Pewit quit open again (D-071).
+            native::note_window::restore(handle);
             native::capture::sweep_on_start();
             #[cfg(debug_assertions)]
             native::export::selftest(handle);
@@ -223,6 +225,10 @@ pub fn run() {
             commands::notes_update,
             commands::notes_set_pinned,
             commands::notes_set_color,
+            commands::notes_get,
+            native::note_window::notes_pop_out,
+            native::note_window::notes_pop_in,
+            native::note_window::note_window_set_on_top,
             commands::notes_promote,
             commands::notes_unpromote,
             commands::notes_delete,

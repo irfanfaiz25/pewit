@@ -704,6 +704,16 @@ change it often.
 - **Lazy chunks:** the note body editor (`React.lazy`) and the doc editor and reading windows (`main.tsx`) load on first use. The panels' bundle went from 1,181 kB to 500 kB; CodeMirror (522 kB) and `markdown-it` (101 kB) load only when a note is opened for editing or a doc window opens. Reading a note in the list stays plain text.
 - **Rejected:** ProseMirror or Tiptap (a new, heavy dependency, and a document model that is not the Markdown on disk); a separate textarea toolbar for notes (two ways to edit Markdown to keep in step).
 
+## D-071: Popped-out notes are real windows, at most three (2026-12-16, accepted)
+
+- **A popped note is a small native window of its own** (`native/note_window.rs`, label `note-<id>`, `?w=note`): a title row it is dragged by with the traffic lights on it (overlay title bar), the window's own pin (always on top), a menu (colour, put back), the live Markdown editor (`pane` look) and the toolbar. Typing saves after 0.6 s; Cmd+Enter and closing save at once. Changes made in the panel show in the window while nothing there is unsaved.
+- **At most three out at once** (`pop::MAX_POPPED`, checked in `notes_pop_out`; a fourth says "Up to 3 notes can be out at once"). Each is one more WebView; the D-062 budget is +25 MB a window.
+- **Kept with the note:** `popped` and `pop_frame` (JSON: frame and pin; columns from migration 0006). The frame is saved 0.4 s after a move or resize and kept on a screen at open (`domain/pop.rs`); the notes out at quit open again at start. Closing a window (the page saves first) puts the note back; quitting Pewit does not. Deleting or turning a note into a doc closes its window and puts it back (`store::notes::set_deleted`).
+- **In the list** a popped note shows a pop-out mark; a click brings its window forward instead of editing it in the panel, so the note is never edited in two places at once.
+- **Least privilege:** the `note` capability allows only `notes_get`, `notes_update`, `notes_set_color`, `notes_pop_in`, `note_window_set_on_top`, links, the look, dragging and the title.
+- **Memory measurement still to do on a Mac** (it needs the built app): one, two and three windows in Activity Monitor, recorded in `docs/TESTING.md`. If one costs more than 25 MB, the fallback from the plan applies (pinned notes drawn inside the sticky panel) and this decision is amended.
+- **Rejected:** drawing popped notes inside the sticky panel from the start (no free placement on the screen, which was the request); no limit (memory grows with each WebView).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

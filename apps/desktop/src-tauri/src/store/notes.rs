@@ -97,6 +97,55 @@ pub fn set_color(conn: &Connection, id: &str, color: NoteColor) -> rusqlite::Res
     Ok(())
 }
 
+/// Whether the note is out in a window of its own. Does not touch `updated_at` either.
+pub fn set_popped(conn: &Connection, id: &str, popped: bool) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE notes SET popped = ?2 WHERE id = ?1",
+        params![id, popped],
+    )?;
+    Ok(())
+}
+
+/// How many live notes are out.
+pub fn count_popped(conn: &Connection) -> rusqlite::Result<usize> {
+    conn.query_row(
+        "SELECT COUNT(*) FROM notes WHERE popped = 1 AND deleted_at IS NULL",
+        [],
+        |row| row.get::<_, i64>(0),
+    )
+    .map(|count| usize::try_from(count).unwrap_or(usize::MAX))
+}
+
+/// The live notes that are out, oldest first, each with its stored window frame (JSON).
+pub fn popped(conn: &Connection) -> rusqlite::Result<Vec<(Note, Option<String>)>> {
+    let mut statement = conn.prepare(&format!(
+        "SELECT {COLUMNS}, pop_frame FROM notes WHERE popped = 1 AND deleted_at IS NULL
+         ORDER BY created_at, id"
+    ))?;
+    statement
+        .query_map([], |row| Ok((from_row(row)?, row.get(9)?)))?
+        .collect()
+}
+
+/// The stored window frame of a note (JSON), deleted or not.
+pub fn pop_frame(conn: &Connection, id: &str) -> rusqlite::Result<Option<String>> {
+    conn.query_row("SELECT pop_frame FROM notes WHERE id = ?1", [id], |row| {
+        row.get(0)
+    })
+    .optional()
+    .map(Option::flatten)
+}
+
+pub fn set_pop_frame(conn: &Connection, id: &str, frame: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE notes SET pop_frame = ?2 WHERE id = ?1",
+        params![id, frame],
+    )?;
+    Ok(())
+}
+
+/// Deletes (a time) or restores (`None`) a note. A deleted note is no longer out in a window: it
+/// comes back in the list when restored (D-071).
 pub fn set_deleted(
     conn: &Connection,
     id: &str,
@@ -104,7 +153,9 @@ pub fn set_deleted(
     now: i64,
 ) -> rusqlite::Result<()> {
     conn.execute(
-        "UPDATE notes SET deleted_at = ?2, updated_at = ?3 WHERE id = ?1",
+        "UPDATE notes SET deleted_at = ?2, updated_at = ?3,
+             popped = CASE WHEN ?2 IS NULL THEN popped ELSE 0 END
+         WHERE id = ?1",
         params![id, deleted_at, now],
     )?;
     Ok(())

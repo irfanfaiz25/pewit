@@ -16,6 +16,7 @@ pub mod locale;
 pub mod login;
 pub mod main_window;
 pub mod notch;
+pub mod note_window;
 pub mod notify;
 pub mod ocr;
 pub mod onboarding;

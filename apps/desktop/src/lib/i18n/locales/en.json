@@ -298,6 +298,9 @@
       },
       "repeat": {
         "invalid": "Choose at least one day for a weekly repeat."
+      },
+      "popped": {
+        "too_many": "Up to 3 notes can be out at once. Put one back first."
       }
     },
     "conflict": {
@@ -341,7 +344,9 @@
     "menu": {
       "label": "More for {{title}}",
       "tip": "More",
-      "color": "Colour"
+      "color": "Colour",
+      "popOut": "Pop out",
+      "popIn": "Put back in the list"
     },
     "colors": {
       "none": "None",
@@ -353,7 +358,8 @@
       "rose": "Rose",
       "teal": "Teal",
       "stone": "Stone"
-    }
+    },
+    "showPopped": "Show {{title}} (in its own window)"
   },
   "search": {
     "open": "Search",
@@ -570,7 +576,8 @@
         "save": "Save the note",
         "cancel": "Give up the edit",
         "link": "Open a link in a note",
-        "format": "Bold, italic, link; numbered, bulleted and task list"
+        "format": "Bold, italic, link; numbered, bulleted and task list",
+        "popOut": "Pop the note out into its own window"
       },
       "docs": {
         "task": "Tick or untick the task on the line",
@@ -866,5 +873,17 @@
     "count": "{{done}} of {{total}} steps done",
     "allDone": "All steps of “{{title}}” are done. Complete it too?",
     "completeTask": "Complete"
+  },
+  "noteWindow": {
+    "pin": "Keep on top of other windows",
+    "unpin": "Let other windows cover it",
+    "putBack": "Put back in the list",
+    "title": "Title",
+    "opening": "Opening…",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "unsaved": "Not saved",
+    "gone": "This note was deleted or put back.",
+    "more": "More for this note"
   }
 }

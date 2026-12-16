@@ -71,6 +71,10 @@ window stays in sync without polling.
   is the pure logic (fit to screens, panel mode); `store/prefs.rs` is the versioned JSON file in the
   app data folder (atomic write, a broken file is kept as `.bak`).
 - **editor**: normal window per open doc (max one per doc).
+- **note** (`native/note_window.rs`, D-071): a small window per popped-out note (at most three), overlay
+  title bar, its own always-on-top pin. Its frame and pin are kept in `notes.pop_frame` (pure rules in
+  `domain/pop.rs`), saved after a move or resize; the popped notes reopen in `setup`. The page saves
+  before it closes and then calls `notes_pop_in`.
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.

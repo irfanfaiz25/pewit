@@ -8,10 +8,13 @@ import { useAppearanceSync } from '@/features/settings/useAppearance';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import '@/styles/index.css';
 
-// The doc editor and the reading view are chunks of their own (D-070): the panels, which start
+// The doc editor, the reading view and a popped note are chunks of their own (D-070): the panels, which start
 // with the Mac, never load CodeMirror or the Markdown renderer for them.
 const EditorWindow = lazy(() =>
   import('@/app/editor/EditorWindow').then((module) => ({ default: module.EditorWindow })),
+);
+const NoteWindow = lazy(() =>
+  import('@/app/note/NoteWindow').then((module) => ({ default: module.NoteWindow })),
 );
 const ReaderWindow = lazy(() =>
   import('@/app/reader/ReaderWindow').then((module) => ({ default: module.ReaderWindow })),
@@ -26,6 +29,7 @@ if (!container) {
 const params = new URLSearchParams(window.location.search);
 const windowName = params.get('w') ?? 'main';
 const docId = params.get('doc');
+const noteId = params.get('note');
 document.documentElement.dataset.window = windowName;
 
 function Root() {
@@ -37,6 +41,13 @@ function Root() {
     return (
       <Suspense fallback={null}>
         <EditorWindow docId={docId} />
+      </Suspense>
+    );
+  }
+  if (windowName === 'note' && noteId) {
+    return (
+      <Suspense fallback={null}>
+        <NoteWindow noteId={noteId} onTop={params.get('top') === '1'} />
       </Suspense>
     );
   }

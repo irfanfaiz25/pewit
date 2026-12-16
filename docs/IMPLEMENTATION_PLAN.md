@@ -463,13 +463,15 @@ Exit: a task with three steps survives export and import; steps work by keyboard
 - [x] **The editor** (item 3), loaded only when a note or doc is open for editing (lazy chunk), never at start.
       Rendering for reading stays `markdown-it` + DOMPurify (rule 4). (`formatting.ts`, `EditorToolbar`, the
       lazy `NoteBodyEditor`, and lazy editor and reader windows in `main.tsx`; D-070.)
-- [ ] **Spike: pop-out note memory.** Measure the footprint of one, two and three popped note windows (one more
+- [ ] **Spike: pop-out note memory.** (Windows built, capped at 3, D-071; the measurement needs the built app on a
+      Mac and is in the Phase 10G checklist of `TESTING.md`.) Measure the footprint of one, two and three popped note windows (one more
       WebView each); record it. Budget (D-062): **at most +25 MB per popped note, at most 3 open**. If one WebView
       costs more, pop-outs are drawn inside the sticky panel instead (a note pinned on top of the list), and the
       decision says so.
-- [ ] **Pop out a note** (item 2a): "Pop out" in the note menu or `⌘⇧P`; a small floating window in the note's colour,
+- [x] **Pop out a note** (item 2a): "Pop out" in the note menu or `⌘⇧P`; a small floating window in the note's colour,
       editable, its own pin, position and size remembered, reopened at start if it was open. Closing it returns the
       note to the list. Least privilege: the popped window's capability lists only the note commands it uses.
+      (`native/note_window.rs`, `domain/pop.rs`, `capabilities/note.json`, `app/note/NoteWindow.tsx`; D-071.)
 
 Exit: popped notes within budget, or the in-panel fallback; the editor's lazy chunk does not change cold start.
 

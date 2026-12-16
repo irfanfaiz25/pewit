@@ -212,6 +212,12 @@ list), `ink-2`, `bg.sunken` on hover, the tooltip with the keys ("Bold (⌘B)").
 row under the header with a bottom `line` border; in a note card it sits under the text at the small
 size. The note's text uses the editor's compact look (13px, the card's own padding).
 
+**Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
+over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title
+in 13px semibold, a mono `ink-3` save state, the pin (`clay` when on) and "⋯"; the text in the
+editor's compact look with 16 pt side padding; the toolbar at the foot. In the panel a popped note's
+row shows a small `ink-3` pop-out mark.
+
 **Steps (D-068):** in the todo editor under the notes: a mono `ink-2` heading "Steps · 2/3", one
 row a step (a `⠿` drag handle in `ink-3`, Checkbox, an inline field struck through when ticked, and
 on hover "make it a task" → and delete ✕), then a quiet "Add a step" field indented to the titles.

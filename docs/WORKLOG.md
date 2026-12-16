@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10G part 3, popped-out notes (D-071)
+
+- Done: `domain/pop.rs` (limit, frame JSON, fit and cascade; `placement::fit_within`), store and services (`notes_get`, pop out/in with the limit, frames; delete puts a note back), `native/note_window.rs` (windows, debounced frame save, restore at start, pin), `capabilities/note.json`, `usePoppedNote` + `PoppedNoteView` + `NoteWindow` (lazy), Pop out / Put back and ⌘⇧P in the note list, EN and ID strings.
+- Tests: Rust for the limit, delete, frames and their parsing; Vitest for the hook (debounced save, follow changes, echo, failed save, pin), the window view, the list actions and the error; permission and security tests list the new window. `pnpm check`, Vitest (754) and `cargo test` (522) pass.
+- Not done here: the memory measurement of one to three windows (needs the built app; in the TESTING checklist).
+- Next: 10H, repeat series.
+
 ## 2026-12-16: Phase 10G part 2, the note and doc editor (D-070)
 
 - Done: `formatting.ts` (toggle bold/italic, link, three list kinds; pure, with keys), `EditorToolbar`, `MarkdownEditor` gained a control ref, `onSubmit`, `takeFocus`, a placeholder and a `compact` look; the note body is the lazy `NoteBodyEditor`; docs show the toolbar; the editor and reader windows are lazy in `main.tsx` (panels' bundle 1,181 kB to 500 kB). Keyboard map and PRODUCT table list the keys.

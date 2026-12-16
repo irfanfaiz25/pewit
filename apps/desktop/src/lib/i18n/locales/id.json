@@ -298,6 +298,9 @@
       },
       "repeat": {
         "invalid": "Pilih minimal satu hari untuk pengulangan mingguan."
+      },
+      "popped": {
+        "too_many": "Paling banyak 3 catatan bisa dikeluarkan sekaligus. Kembalikan salah satunya dulu."
       }
     },
     "conflict": {
@@ -341,7 +344,9 @@
     "menu": {
       "label": "Lainnya untuk {{title}}",
       "tip": "Lainnya",
-      "color": "Warna"
+      "color": "Warna",
+      "popOut": "Keluarkan ke jendela",
+      "popIn": "Kembalikan ke daftar"
     },
     "colors": {
       "none": "Tanpa warna",
@@ -353,7 +358,8 @@
       "rose": "Merah muda",
       "teal": "Hijau toska",
       "stone": "Batu"
-    }
+    },
+    "showPopped": "Tampilkan {{title}} (di jendelanya sendiri)"
   },
   "search": {
     "open": "Cari",
@@ -570,7 +576,8 @@
         "save": "Simpan catatan",
         "cancel": "Batalkan perubahan",
         "link": "Buka tautan di catatan",
-        "format": "Tebal, miring, tautan; daftar bernomor, berpoin dan tugas"
+        "format": "Tebal, miring, tautan; daftar bernomor, berpoin dan tugas",
+        "popOut": "Keluarkan catatan ke jendelanya sendiri"
       },
       "docs": {
         "task": "Centang atau lepas centang tugas di baris itu",
@@ -866,5 +873,17 @@
     "count": "{{done}} dari {{total}} langkah selesai",
     "allDone": "Semua langkah “{{title}}” sudah selesai. Selesaikan tugasnya juga?",
     "completeTask": "Selesaikan"
+  },
+  "noteWindow": {
+    "pin": "Selalu di atas jendela lain",
+    "unpin": "Biarkan jendela lain menutupinya",
+    "putBack": "Kembalikan ke daftar",
+    "title": "Judul",
+    "opening": "Membuka…",
+    "saved": "Tersimpan",
+    "saving": "Menyimpan…",
+    "unsaved": "Belum tersimpan",
+    "gone": "Catatan ini sudah dihapus atau dikembalikan.",
+    "more": "Lainnya untuk catatan ini"
   }
 }

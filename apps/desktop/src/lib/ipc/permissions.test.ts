@@ -122,6 +122,8 @@ const DATA = [
     'set_pinned',
     'unpromote',
     'update',
+    'pop_out',
+    'pop_in',
   ].map((c) => `notes_${c}`),
   ...['create', 'delete', 'done', 'list', 'parse', 'quick_add', 'restore', 'snooze', 'update'].map(
     (c) => `reminders_${c}`,
@@ -224,6 +226,19 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'reader_open',
     ],
     core: [...EVENTS, 'core:window:allow-destroy', 'core:window:allow-set-title'],
+  },
+  'note-*': {
+    commands: [
+      'appearance_get',
+      'copy_text',
+      'note_window_set_on_top',
+      'notes_get',
+      'notes_pop_in',
+      'notes_set_color',
+      'notes_update',
+      'open_link',
+    ],
+    core: [...EVENTS, 'core:window:allow-set-title', 'core:window:allow-start-dragging'],
   },
   'reader-*': {
     commands: [
