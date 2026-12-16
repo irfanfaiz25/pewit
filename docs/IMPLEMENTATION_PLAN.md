@@ -439,13 +439,14 @@ Exit: pasting the three-line numbered list makes three tasks in one step, with u
 
 #### 10F: Steps inside a task
 
-- [ ] Steps in the todo editor: add with Enter, reorder by drag or `⌥↑/↓`, tick, delete; the row shows "2/3".
-- [ ] **Turn a step into a task** (copies the title, due from the parent if any; the step is removed, undoable) and
+- [x] Steps in the todo editor: add with Enter, reorder by drag or `⌥↑/↓`, tick, delete; the row shows "2/3".
+      (`StepsEditor`, `useSteps`; saved as they change; `steps_*` commands, D-068.)
+- [x] **Turn a step into a task** (copies the title, due from the parent if any; the step is removed, undoable) and
       "Make all steps tasks".
-- [ ] Completing the task does not tick its steps; ticking the last step offers "Complete the task too?" (a toast, no
+- [x] Completing the task does not tick its steps; ticking the last step offers "Complete the task too?" (a toast, no
       dialog).
-- [ ] **Note checklists become steps or tasks** (R-015): `- [ ]` lines of a note, through the 10E preview.
-- [ ] Domain and repository tests; the check-in counts a task, not its steps.
+- [x] **Note checklists become steps or tasks** (R-015): `- [ ]` lines of a note, through the 10E preview.
+- [x] Domain and repository tests; the check-in counts a task, not its steps.
 
 Exit: a task with three steps survives export and import; steps work by keyboard alone.
 

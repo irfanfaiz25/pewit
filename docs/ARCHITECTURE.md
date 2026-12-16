@@ -100,6 +100,9 @@ more than the text in the ranking.
 - Changes to many todos go through one command, `todos_bulk` (complete, star, delete, restore, move, place), in one
   transaction; it returns the todos as they were, which the UI turns into one undo. Sorting happens in the UI
   (`features/todos/sort.ts`, locale-aware); the chosen sort per Space and view is kept in the `todo_sorts` setting.
+- Steps (D-068): `services/steps.rs` + `commands/steps.rs` (`steps_*`); each change is saved at once and announced as
+  a change of its todo. The row's "2/3" comes from `steps_counts` per Space, loaded with the todos. The editor's
+  checklist is `features/todos/StepsEditor.tsx` with `useSteps.ts`.
 - Smart paste (D-067): `domain/paste.rs` splits a pasted list (markers, checkboxes, indents as steps); `todos_parse_paste`
   reads each line with the quick-add parser for the preview; `todos_create_many` makes the tasks and steps in one
   transaction. The panel session carries text from "Make tasks" (a note, a capture) to quick add.

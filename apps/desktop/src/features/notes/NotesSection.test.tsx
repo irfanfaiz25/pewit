@@ -224,6 +224,24 @@ describe('NotesSection links', () => {
   });
 });
 
+describe('NotesSection Make tasks from a checklist', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('takes only the checklist of a note when nothing is selected', async () => {
+    const api = makeApi([
+      note({ title: 'Trip', body: 'Pack light\n- [ ] passport\n- [x] tickets' }),
+    ]);
+    const onMakeTasks = vi.fn();
+    await renderNotes(api, onMakeTasks);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Edit Trip' }));
+    await user.click(screen.getByRole('button', { name: 'Make tasks' }));
+    await waitFor(() => expect(onMakeTasks).toHaveBeenCalledWith('- [ ] passport\n- [x] tickets'));
+  });
+});
+
 describe('NotesSection Make tasks', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');

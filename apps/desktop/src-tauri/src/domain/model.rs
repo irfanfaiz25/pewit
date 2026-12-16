@@ -332,6 +332,16 @@ impl NoteColor {
     }
 }
 
+/// How far along a todo's checklist is, for the "2/3" on its row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct StepCount {
+    pub todo_id: String,
+    pub done: u32,
+    pub total: u32,
+}
+
 /// One step of a todo's checklist.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

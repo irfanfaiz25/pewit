@@ -337,7 +337,7 @@
       "tip": "Open link"
     },
     "makeTasks": "Make tasks",
-    "makeTasksTip": "Make tasks from the selected lines, or from the whole note"
+    "makeTasksTip": "Make tasks from the selected lines, the note’s checklist, or the whole note"
   },
   "search": {
     "open": "Search",
@@ -547,7 +547,8 @@
         "move": "Move the todo up or down (All Tasks)",
         "hideDone": "Show or hide completed todos in this view",
         "link": "Open a link in a todo",
-        "paste": "Pasted list: add the tasks, or paste it as one line"
+        "paste": "Pasted list: add the tasks, or paste it as one line",
+        "steps": "In a step: next step, move it, delete it when empty"
       },
       "notes": {
         "save": "Save the note",
@@ -819,5 +820,24 @@
   },
   "links": {
     "hint": "⌘-click to open {{url}}"
+  },
+  "steps": {
+    "label": "Steps",
+    "title": "Steps",
+    "titleCount": "Steps · {{done}}/{{total}}",
+    "list": "Steps of “{{title}}”",
+    "field": "Step {{n}}",
+    "add": "Add a step",
+    "addPlaceholder": "Add a step",
+    "dragTip": "Drag to reorder (Alt+↑/↓)",
+    "toTask": "Make “{{title}}” a task",
+    "toTaskTip": "Make it a task",
+    "allToTasks": "Make all steps tasks",
+    "delete": "Delete step “{{title}}”",
+    "deleteTip": "Delete step",
+    "deleted": "Deleted step “{{title}}”",
+    "count": "{{done}} of {{total}} steps done",
+    "allDone": "All steps of “{{title}}” are done. Complete it too?",
+    "completeTask": "Complete"
   }
 }

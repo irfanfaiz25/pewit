@@ -15,6 +15,8 @@ pub const MAX_REMINDER_TITLE: usize = 200;
 pub const MAX_QUERY: usize = 200;
 pub const MAX_DOC_TITLE: usize = 200;
 pub const MAX_STEP_TITLE: usize = 500;
+/// The most steps one todo holds: a checklist, not a project plan.
+pub const MAX_STEPS: usize = 100;
 /// The most chosen dates a series may have (a year of days).
 pub const MAX_SERIES_DATES: usize = 366;
 /// The most occurrences a series may end after.

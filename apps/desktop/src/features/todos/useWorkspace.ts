@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DataApi, Space, Todo, TodoCounts, TodoSort, UiError } from '@/lib/ipc/data';
+import type {
+  DataApi,
+  Space,
+  StepCount,
+  Todo,
+  TodoCounts,
+  TodoSort,
+  UiError,
+} from '@/lib/ipc/data';
 import { toUiError } from '@/lib/ipc/data';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { filterTodos, sortKey, sortTodos } from './sort';
@@ -15,6 +23,8 @@ export interface Workspace extends TodoActions {
   activeSpace: Space | null;
   todos: Todo[];
   counts: TodoCounts | null;
+  /** Ticked and total steps of each todo of the Space that has steps, by todo id ("2/3"). */
+  stepCounts: ReadonlyMap<string, StepCount>;
   view: TodoListView;
   /** The order of the list, remembered per Space and view. */
   sort: TodoSort;
@@ -45,6 +55,7 @@ export function useWorkspace(api: DataApi): Workspace {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [todos, setTodos] = useState<Todo[]>([]);
   const [counts, setCounts] = useState<TodoCounts | null>(null);
+  const [stepCounts, setStepCounts] = useState<ReadonlyMap<string, StepCount>>(() => new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<UiError | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -63,18 +74,21 @@ export function useWorkspace(api: DataApi): Workspace {
       const nextSpaces = everySpace.filter((space) => !space.archived);
       const active =
         nextSpaces.find((space) => space.id === activeIdRef.current) ?? nextSpaces[0] ?? null;
-      const [nextTodos, nextCounts] = active
+      const [nextTodos, nextCounts, nextSteps] = active
         ? await Promise.all([
             api.todosList(listOptions(active.id, viewRef.current)),
             api.todosCounts(active.id),
+            // Without the step counts the list still shows; only the "2/3" is missing.
+            api.stepsCounts(active.id).catch(() => [] as StepCount[]),
           ])
-        : [[], null];
+        : [[], null, [] as StepCount[]];
       if (mine !== request.current) return; // a newer load is on its way
       activeIdRef.current = active?.id ?? null;
       setAllSpaces(everySpace);
       setActiveId(active?.id ?? null);
       setTodos(nextTodos);
       setCounts(nextCounts);
+      setStepCounts(new Map((nextSteps ?? []).map((count) => [count.todoId, count])));
       setLoading(false);
     } catch (failure) {
       if (mine !== request.current) return;
@@ -189,6 +203,7 @@ export function useWorkspace(api: DataApi): Workspace {
     activeSpace,
     todos: sortTodos(listed, sort, i18n.language),
     counts,
+    stepCounts,
     view,
     sort,
     starredOnly,

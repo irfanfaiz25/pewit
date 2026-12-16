@@ -678,6 +678,17 @@ change it often.
 - **"Make tasks" elsewhere** hands the text to the panel session, which switches to Todos and opens the same preview in quick add: from the note editor (the selected text, or the whole note; the note is saved first so nothing typed is lost) and from a scan result with text.
 - **Rejected:** parsing in TypeScript (a second date parser); a dialog window for the preview (quick add is where the paste happened); making the tasks straight away with only an undo (a wrong split of a long paste is worse to clean up than one Enter).
 
+## D-068: Steps are their own records, saved as they change (2026-12-16, accepted)
+
+- **Commands per change** (`steps_list`, `steps_counts`, `steps_add`, `steps_rename`, `steps_set_done`, `steps_reorder`, `steps_delete`, `steps_restore`, `steps_to_tasks`; `services/steps.rs`). A step change is saved at once and is not part of the todo editor's Save or Cancel: the steps are a list the user works through, and losing ticks on Esc would be worse than an edit that cannot be cancelled. Each change announces the todo as changed, so "2/3" updates in every window.
+- **"2/3" comes from one query per Space** (`steps_counts`, loaded with the todos) instead of new fields on `Todo`, which every todo constructor, the export and the bindings would have had to carry.
+- **Reorder sends the whole order** (`steps_reorder` with every id once) and renumbers; a checklist is at most 100 steps, so this is simpler than gap positions and cannot leave two steps on one spot.
+- **Delete is for good, with an undo** (`steps_restore` puts the exact steps back, skipping one whose todo is gone or that exists already). Steps of a deleted todo stay (D-064) and are out of reach until it is restored.
+- **A step becomes a todo** with its title and its todo's due date and time, right after that todo (several keep their order), in one transaction; the step is removed. The undo deletes the new todos and restores the steps (two calls, each safe to repeat).
+- **Completing a todo leaves its steps as they are, and ticking every step does not complete the todo**; the list offers "Complete it too?" in a toast (no dialog) when the last step is ticked on an open todo. The check-in reads todos only, so a step is never a line of its own.
+- **Note checklists:** "Make tasks" on a note without a selection takes its `- [ ]` lines (indents kept) when it has any, so the 10E preview can make them tasks or one task with steps.
+- **Rejected:** saving steps with the todo's Save (ticks lost on Esc); counts on `Todo`; a confirmation dialog for completing the task.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

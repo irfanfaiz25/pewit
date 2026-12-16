@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ReminderField } from '@/features/reminders/ReminderField';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
-import type { Reminder, Todo } from '@/lib/ipc/data';
+import type { DataApi, Reminder, Todo, TodoStep } from '@/lib/ipc/data';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import type { LocalNow } from './due';
+import { StepsEditor } from './StepsEditor';
 
 /** What the editor hands back. An empty date means "no due date". */
 export interface TodoFields {
@@ -22,13 +23,28 @@ interface TodoEditorProps {
   /** Saves the edit and the reminder (`null` = none); resolves true when it was saved. */
   onSave: (fields: TodoFields, reminder: ReminderDraft | null) => Promise<boolean>;
   onCancel: () => void;
+  /** Shows the steps of the todo (saved as they change); absent where steps are not offered. */
+  api?: DataApi;
+  /** Every step was just ticked while the todo is open. */
+  onAllStepsDone?: () => void;
+  /** Turns steps into todos, with an undo. */
+  onStepsToTasks?: (steps: TodoStep[]) => Promise<boolean>;
 }
 
 const FIELD =
   'bg-sunken text-ink border-line focus-visible:border-clay h-7 rounded-md border px-2 text-[12px] outline-none disabled:opacity-50';
 
-/** The open form of a todo: title, notes, and a due date with an optional time. */
-export function TodoEditor({ todo, reminder, now, onSave, onCancel }: TodoEditorProps) {
+/** The open form of a todo: title, notes, its steps, and a due date with an optional time. */
+export function TodoEditor({
+  todo,
+  reminder,
+  now,
+  onSave,
+  onCancel,
+  api,
+  onAllStepsDone,
+  onStepsToTasks,
+}: TodoEditorProps) {
   const { t } = useTranslation();
   const [fields, setFields] = useState<TodoFields>({
     title: todo.title,
@@ -99,6 +115,9 @@ export function TodoEditor({ todo, reminder, now, onSave, onCancel }: TodoEditor
         rows={2}
         className="text-ink placeholder:text-ink-3 resize-none bg-transparent text-[13px] outline-none"
       />
+      {api && (
+        <StepsEditor api={api} todo={todo} onAllDone={onAllStepsDone} onToTasks={onStepsToTasks} />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="date"

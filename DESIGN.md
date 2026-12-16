@@ -203,6 +203,13 @@ open upwards when there is no room below. **Quick add** follows the last row and
 only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
+**Steps (D-068):** in the todo editor under the notes: a mono `ink-2` heading "Steps · 2/3", one
+row a step (a `⠿` drag handle in `ink-3`, Checkbox, an inline field struck through when ticked, and
+on hover "make it a task" → and delete ✕), then a quiet "Add a step" field indented to the titles.
+"Make all steps tasks" is a small text button at the heading's end. On the row, "2/3" is a mono
+11 px label after the due pill (`clay-text` when all are ticked). "Complete it too?" uses the undo
+toast's look.
+
 **Paste preview (D-067):** replaces the quick add line while open: a `raised` card with "N lines
 pasted", a SegmentedControl "N tasks" / "1 task with N steps", one row a line (Checkbox, an inline
 field, a due pill like the row's), steps indented by 24 px, a mono note when lines were left out, and

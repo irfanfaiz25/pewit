@@ -101,6 +101,17 @@ const DATA = [
     'parse_paste',
     'create_many',
   ].map((c) => `todos_${c}`),
+  ...[
+    'list',
+    'counts',
+    'add',
+    'rename',
+    'set_done',
+    'reorder',
+    'delete',
+    'restore',
+    'to_tasks',
+  ].map((c) => `steps_${c}`),
   ...['create', 'delete', 'list', 'promote', 'restore', 'set_pinned', 'unpromote', 'update'].map(
     (c) => `notes_${c}`,
   ),

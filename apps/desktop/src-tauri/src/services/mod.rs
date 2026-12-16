@@ -19,6 +19,7 @@ mod reminders;
 mod search;
 mod settings;
 mod spaces;
+mod steps;
 mod todo_reminders;
 mod todos;
 mod trash;

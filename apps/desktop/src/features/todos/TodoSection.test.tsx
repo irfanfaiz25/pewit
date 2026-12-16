@@ -44,6 +44,8 @@ function setup(
     lastUndo: null,
     sort: 'manual',
     starredOnly: false,
+    stepCounts: new Map(),
+    stepsToTasks: vi.fn(() => Promise.resolve(true)),
     spaces: [
       {
         id: 's',
@@ -85,6 +87,21 @@ function setup(
       Promise.resolve({ title: '', dueDate: null, dueTime: null, remind: true }),
     ),
     remindersParse: vi.fn(() => Promise.resolve({ kind: 'not_a_reminder' })),
+    stepsList: vi.fn(() =>
+      Promise.resolve([
+        {
+          id: 'st',
+          todoId: 'a',
+          title: 'only step',
+          doneAt: null,
+          position: 1024,
+          createdAt: 0,
+          updatedAt: 0,
+        },
+      ]),
+    ),
+    stepsSetDone: vi.fn(() => Promise.resolve({})),
+    onChanged: vi.fn(() => Promise.resolve(() => {})),
   };
   render(
     <TodoSection
@@ -308,5 +325,28 @@ describe('TodoSection completed todos', () => {
     expect(setDoneHidden).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Sort and filter' }));
     expect(screen.queryByRole('menuitemcheckbox', { name: /Show completed/ })).toBeNull();
+  });
+});
+
+describe('TodoSection steps', () => {
+  it('shows "2/3" on a row with steps', () => {
+    setup('open', [item('a'), item('b')], 0, {
+      stepCounts: new Map([['a', { todoId: 'a', done: 2, total: 3 }]]),
+    });
+    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(screen.getByText('2 of 3 steps done')).toBeInTheDocument();
+    expect(screen.queryAllByText(/\/\d/)).toHaveLength(1);
+  });
+
+  it('ticking the last step offers to complete the todo, in a toast', async () => {
+    const { workspace } = setup('open', [item('a')]);
+    await userEvent.click(screen.getByRole('button', { name: 'Edit a' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'only step' }));
+    expect(
+      await screen.findByText('All steps of “a” are done. Complete it too?'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Complete' }));
+    expect(workspace.setDone).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), true);
+    expect(screen.queryByText(/Complete it too/)).toBeNull();
   });
 });

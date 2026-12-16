@@ -7,6 +7,7 @@ import {
   type Postpone,
   type Todo,
   type TodoBulk,
+  type TodoStep,
   type UiError,
 } from '@/lib/ipc/data';
 import { reordered } from './reorder';
@@ -50,6 +51,8 @@ export interface TodoActions {
   quickAdd: (text: string, remind?: boolean) => Promise<boolean>;
   /** Makes the tasks of a paste in the active Space, with one undo; resolves true when saved. */
   addMany: (tasks: NewTaskLine[], remind?: boolean) => Promise<boolean>;
+  /** Turns steps into todos right after their todo; the undo deletes those and puts the steps back. */
+  stepsToTasks: (steps: TodoStep[]) => Promise<boolean>;
   setDone: (todo: Todo, done: boolean) => void;
   /** Marks a todo as up next, blocked or starred, or clears the mark. */
   setFlag: (todo: Todo, flag: TodoFlag, on: boolean) => void;
@@ -185,6 +188,33 @@ export function useTodoActions({
       }
     },
     [api, activeSpaceId, setError, undoOffer],
+  );
+
+  const stepsToTasks = useCallback(
+    async (steps: TodoStep[]) => {
+      if (steps.length === 0) return false;
+      try {
+        const made = await api.stepsToTasks(steps.map((step) => step.id));
+        setError(null);
+        if (made.length > 0) {
+          const ids = made.map((todo) => todo.id);
+          undoOffer.offer({
+            kind: 'added',
+            count: made.length,
+            title: made[0]?.title ?? '',
+            revert: async () => {
+              await api.todosBulk({ action: 'delete', ids });
+              await api.stepsRestore(steps);
+            },
+          });
+        }
+        return true;
+      } catch (failure) {
+        setError(toUiError(failure));
+        return false;
+      }
+    },
+    [api, setError, undoOffer],
   );
 
   const setDone = useCallback(
@@ -335,6 +365,7 @@ export function useTodoActions({
     lastUndo: undoOffer.offered,
     quickAdd,
     addMany,
+    stepsToTasks,
     setDone,
     setFlag,
     postpone,

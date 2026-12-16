@@ -402,6 +402,16 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Phase 10F checklist (beta.6)
+
+- [ ] Open a todo, add three steps with Enter in "Add a step" (the field stays focused and empties). Close and reopen: they are there in order; the row shows "0/3".
+- [ ] Tick two: the row says "2/3". Tick the third: "All steps of “…” are done. Complete it too?" appears under the list; Complete completes the todo. Untick one, complete the todo with its checkbox: the steps keep their ticks.
+- [ ] Keyboard only: in a step field, Alt+Down and Alt+Up move it; Enter goes to the next step; empty a step and press Backspace: it is deleted and "Deleted step … · Undo" brings it back. Drag a step by its handle onto another: it takes that place.
+- [ ] "Make it a task" (→) on a step of a todo due Friday 9:00: a todo with the same title and due appears right after the parent, the step is gone; Undo removes the todo and puts the step back. "Make all steps tasks" does the same for all, in order.
+- [ ] Note with prose and a `- [ ]` checklist: edit, "Make tasks" with nothing selected: the preview lists only the checklist lines; "1 task with N steps" works.
+- [ ] Export with a todo that has three steps, import into a fresh Pewit: the steps come back in order with their ticks.
+- [ ] VoiceOver: the steps list is named "Steps of …", each checkbox by its step, each field "Step N"; the row's "2/3" reads "2 of 3 steps done". Light, dark, Increase Contrast.
+
 ## Phase 10E checklist (beta.6)
 
 - [ ] Copy "1. Call vendor tomorrow 9am / 2. Send invoice / 3. Book room" (three lines) and paste into quick add: the card shows 3 lines, "3 tasks" selected, a "Tomorrow 09:00" chip on the first; Enter adds three tasks at the end of the list in that order, with the reminder for the first as the setting says; "3 todos added · Undo" removes all three (they show in Recently deleted).

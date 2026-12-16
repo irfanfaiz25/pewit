@@ -45,6 +45,7 @@ function fakeApi(overrides: Partial<DataApi> = {}) {
     todosSortsGet: vi.fn(() => Promise.resolve({})),
     todosSortSet: vi.fn(() => Promise.resolve()),
     todosDoneHiddenGet: vi.fn(() => Promise.resolve([])),
+    stepsCounts: vi.fn(() => Promise.resolve([])),
     todosDoneHiddenSet: vi.fn(() => Promise.resolve()),
     todosBulk: vi.fn(() => Promise.resolve([] as Todo[])),
     todosDuplicate: vi.fn(() => Promise.resolve(todo('copy', 'a'))),
@@ -205,6 +206,46 @@ describe('useWorkspace', () => {
 
     act(() => result.current.undo());
     expect(api.todosBulk).toHaveBeenLastCalledWith({ action: 'delete', ids: ['p1', 'p2'] });
+  });
+
+  it('reads the step counts of the Space with its todos', async () => {
+    const { api } = fakeApi({
+      stepsCounts: vi.fn(() => Promise.resolve([{ todoId: 'todo-a', done: 1, total: 2 }])),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.stepCounts.get('todo-a')?.total).toBe(2));
+    expect(api.stepsCounts).toHaveBeenCalledWith('a');
+  });
+
+  it('turns steps into todos with one undo that deletes them and puts the steps back', async () => {
+    const made = [todo('n1', 'a')];
+    const { api } = fakeApi({
+      stepsToTasks: vi.fn(() => Promise.resolve(made)),
+      stepsRestore: vi.fn(() => Promise.resolve([])),
+    });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.activeSpace?.id).toBe('a'));
+    const step = {
+      id: 's1',
+      todoId: 'todo-a',
+      title: 'write notes',
+      doneAt: null,
+      position: 1024,
+      createdAt: 0,
+      updatedAt: 0,
+    };
+    await act(async () => {
+      await result.current.stepsToTasks([step]);
+    });
+    expect(api.stepsToTasks).toHaveBeenCalledWith(['s1']);
+    expect(result.current.lastUndo).toMatchObject({ kind: 'added', count: 1 });
+
+    await act(async () => {
+      result.current.undo();
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(api.stepsRestore).toHaveBeenCalledWith([step]));
+    expect(api.todosBulk).toHaveBeenCalledWith({ action: 'delete', ids: ['n1'] });
   });
 
   it('hides the completed todos of a view, remembered per view', async () => {

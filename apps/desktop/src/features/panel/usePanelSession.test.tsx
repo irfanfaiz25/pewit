@@ -20,6 +20,7 @@ function fakeApi() {
     todosCounts: vi.fn(() => Promise.resolve({ today: 0, upcoming: 0, open: 0, done: 0 })),
     todosSortsGet: vi.fn(() => Promise.resolve({})),
     todosDoneHiddenGet: vi.fn(() => Promise.resolve([])),
+    stepsCounts: vi.fn(() => Promise.resolve([])),
     notesList: vi.fn(() => Promise.resolve([])),
     remindersList: vi.fn(() => Promise.resolve([])),
     docsList: vi.fn(() => Promise.resolve([])),

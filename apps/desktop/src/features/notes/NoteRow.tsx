@@ -7,6 +7,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
 import { linkLabel, linksIn } from '@/lib/linkify';
 import { openWebLink } from '@/lib/openLink';
+import { checklistOf } from './checklist';
 import { ReminderField } from '@/features/reminders/ReminderField';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
 import type { LocalNow } from '@/features/todos/due';
@@ -96,7 +97,8 @@ export function NoteRow({
     if (!onMakeTasks) return;
     const area = bodyInput.current;
     const selected = area ? body.slice(area.selectionStart, area.selectionEnd) : '';
-    const source = selected.trim() ? selected : body;
+    // Without a selection, a note's checklist ("- [ ]" lines) is taken, or else all of it.
+    const source = selected.trim() ? selected : (checklistOf(body) ?? body);
     if (!source.trim()) return;
     if (await finish()) onMakeTasks(source);
   };

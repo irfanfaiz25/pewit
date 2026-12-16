@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { UNDO_MS } from '@/features/data/undo';
 import type { RemindersState } from '@/features/reminders/useReminders';
 import type { DataApi } from '@/lib/ipc/data';
 import type { LocalNow } from './due';
@@ -63,6 +64,13 @@ export function TodoSection({
   const [landedId, setLandedId] = useState<string | null>(null);
   // Said to screen readers after a move, since the row itself keeps its label.
   const [moved, setMoved] = useState('');
+  // Every step of this todo was just ticked: offer to complete it too (a toast, no dialog).
+  const [completeOffer, setCompleteOffer] = useState<Todo | null>(null);
+  useEffect(() => {
+    if (!completeOffer) return;
+    const timer = setTimeout(() => setCompleteOffer(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [completeOffer]);
 
   // Only the Open list has the user's own order, and only while it is shown in that order.
   const canReorder =
@@ -278,6 +286,10 @@ export function TodoSection({
                     (await reminders.saveFor({ kind: 'todo', id: todo.id }, draft))
                   }
                   reorder={reorderFor(todo, index)}
+                  steps={workspace.stepCounts.get(todo.id)}
+                  api={api}
+                  onAllStepsDone={() => setCompleteOffer(todo)}
+                  onStepsToTasks={workspace.stepsToTasks}
                 />,
               )}
             </Fragment>
@@ -299,6 +311,25 @@ export function TodoSection({
       <div role="status" aria-live="polite" className="sr-only">
         {moved}
       </div>
+
+      {completeOffer && (
+        <div
+          role="status"
+          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
+        >
+          <span className="truncate">{t('steps.allDone', { title: completeOffer.title })}</span>
+          <button
+            type="button"
+            onClick={() => {
+              workspace.setDone(completeOffer, true);
+              setCompleteOffer(null);
+            }}
+            className="text-clay-text ml-3 shrink-0 font-semibold"
+          >
+            {t('steps.completeTask')}
+          </button>
+        </div>
+      )}
 
       {lastUndo && (
         <div

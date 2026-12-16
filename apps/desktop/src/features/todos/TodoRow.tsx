@@ -11,7 +11,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
 import { StrikeText } from '@/components/ui/StrikeText';
 import type { ReminderDraft } from '@/features/reminders/draft';
-import type { Postpone, Reminder, Space, Todo } from '@/lib/ipc/data';
+import type { DataApi, Postpone, Reminder, Space, StepCount, Todo, TodoStep } from '@/lib/ipc/data';
 import { linkLabel, linksIn } from '@/lib/linkify';
 import { openWebLink } from '@/lib/openLink';
 import { usePanelSize } from '@/features/panel/panelSize';
@@ -64,6 +64,14 @@ interface TodoRowProps {
   onSave: (fields: TodoFields, reminder: ReminderDraft | null) => Promise<boolean>;
   /** Absent when the list cannot be reordered (other views) or the todo is done. */
   reorder?: RowReorder;
+  /** Ticked and total steps, shown as "2/3" when the todo has steps. */
+  steps?: StepCount;
+  /** Lets the editor show and change the steps. */
+  api?: DataApi;
+  /** Every step was just ticked while the todo is open (offer to complete it). */
+  onAllStepsDone?: () => void;
+  /** Turns steps into todos, with an undo. */
+  onStepsToTasks?: (steps: TodoStep[]) => Promise<boolean>;
 }
 
 /**
@@ -86,6 +94,10 @@ export function TodoRow({
   selection,
   onSave,
   reorder,
+  steps,
+  api,
+  onAllStepsDone,
+  onStepsToTasks,
 }: TodoRowProps) {
   const { t, i18n } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -192,6 +204,18 @@ export function TodoRow({
       : undefined;
   const sameMoment =
     reminder !== undefined && reminder.date === todo.dueDate && reminder.time === todo.dueTime;
+  const stepsChip = steps && steps.total > 0 && (
+    <span
+      className={`flex shrink-0 items-center font-mono text-[11px] ${
+        steps.done === steps.total ? 'text-clay-text' : 'text-ink-2'
+      }`}
+    >
+      <span aria-hidden="true">
+        {steps.done}/{steps.total}
+      </span>
+      <span className="sr-only">{t('steps.count', { done: steps.done, total: steps.total })}</span>
+    </span>
+  );
   const reminderChip = reminderLabel && (
     <span
       title={t('reminders.on', { when: reminderLabel })}
@@ -331,6 +355,9 @@ export function TodoRow({
         reminder={reminder ?? null}
         now={now}
         onCancel={() => setEditing(false)}
+        api={api}
+        onAllStepsDone={onAllStepsDone}
+        onStepsToTasks={onStepsToTasks}
         onSave={async (fields, draft) => {
           const saved = await onSave(fields, draft);
           if (saved) setEditing(false);
@@ -372,6 +399,7 @@ export function TodoRow({
           {titleButton}
           <div className="flex flex-wrap items-center gap-2">
             {duePill}
+            {stepsChip}
             {reminderChip}
           </div>
         </div>
@@ -379,6 +407,7 @@ export function TodoRow({
         <>
           {titleButton}
           {duePill}
+          {stepsChip}
           {reminderChip}
         </>
       )}

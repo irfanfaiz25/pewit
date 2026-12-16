@@ -15,6 +15,8 @@ import type { ParsedTodo } from './generated/ParsedTodo';
 import type { NewTaskLine } from './generated/NewTaskLine';
 import type { PastePreview } from './generated/PastePreview';
 import type { PastedLine } from './generated/PastedLine';
+import type { StepCount } from './generated/StepCount';
+import type { TodoStep } from './generated/TodoStep';
 import type { SearchHit } from './generated/SearchHit';
 import type { Space } from './generated/Space';
 import type { SpacePatch } from './generated/SpacePatch';
@@ -70,6 +72,8 @@ export type {
   NewTaskLine,
   PastePreview,
   PastedLine,
+  StepCount,
+  TodoStep,
   Postpone,
   Reminder,
   ReminderLine,
@@ -144,6 +148,21 @@ export interface DataApi {
   todosParsePaste(text: string): Promise<PastePreview>;
   /** Makes several tasks (with their steps) in one transaction; resolves to them in order. */
   todosCreateMany(spaceId: string, tasks: NewTaskLine[], remind?: boolean): Promise<Todo[]>;
+
+  /** The steps of a todo, in order. */
+  stepsList(todoId: string): Promise<TodoStep[]>;
+  /** Ticked and total steps of each todo that has any, in a Space or everywhere. */
+  stepsCounts(spaceId?: string): Promise<StepCount[]>;
+  stepsAdd(todoId: string, title: string): Promise<TodoStep>;
+  stepsRename(id: string, title: string): Promise<TodoStep>;
+  stepsSetDone(id: string, done: boolean): Promise<TodoStep>;
+  /** Puts the steps of a todo in this order (every step once). */
+  stepsReorder(todoId: string, order: string[]): Promise<TodoStep[]>;
+  /** Deletes a step for good; resolves to it, to put it back with `stepsRestore`. */
+  stepsDelete(id: string): Promise<TodoStep>;
+  stepsRestore(steps: TodoStep[]): Promise<TodoStep[]>;
+  /** Turns steps into todos right after their todo; resolves to the new todos. */
+  stepsToTasks(ids: string[]): Promise<Todo[]>;
 
   notesList(spaceId?: string): Promise<Note[]>;
   notesCreate(note: NewNote): Promise<Note>;
@@ -237,6 +256,16 @@ export const tauriDataApi: DataApi = {
   todosParsePaste: (text) => invoke('todos_parse_paste', { text }),
   todosCreateMany: (spaceId, tasks, remind) =>
     invoke('todos_create_many', { spaceId, tasks, remind: remind ?? null }),
+
+  stepsList: (todoId) => invoke('steps_list', { todoId }),
+  stepsCounts: (spaceId) => invoke('steps_counts', { spaceId: spaceId ?? null }),
+  stepsAdd: (todoId, title) => invoke('steps_add', { todoId, title }),
+  stepsRename: (id, title) => invoke('steps_rename', { id, title }),
+  stepsSetDone: (id, done) => invoke('steps_set_done', { id, done }),
+  stepsReorder: (todoId, order) => invoke('steps_reorder', { todoId, order }),
+  stepsDelete: (id) => invoke('steps_delete', { id }),
+  stepsRestore: (steps) => invoke('steps_restore', { steps }),
+  stepsToTasks: (ids) => invoke('steps_to_tasks', { ids }),
 
   notesList: (spaceId) => invoke('notes_list', { spaceId: spaceId ?? null }),
   notesCreate: (note) => invoke('notes_create', { new: note }),

@@ -16,7 +16,7 @@ use crate::domain::postpone::{Postpone, postponed_to};
 use crate::domain::validation;
 use crate::store::{series, settings, spaces, steps, todos as store};
 
-fn existing(conn: &rusqlite::Connection, id: &str) -> Result<Todo, AppError> {
+pub(super) fn existing(conn: &rusqlite::Connection, id: &str) -> Result<Todo, AppError> {
     store::get(conn, id)?.ok_or_else(|| AppError::not_found(Entity::Todo))
 }
 
@@ -622,7 +622,7 @@ fn move_to_space(
 
 /// Puts `id` right after `after` (or first) among the todos of `space_id`, renumbering when the
 /// gap is used up.
-fn place_after(
+pub(super) fn place_after(
     conn: &rusqlite::Connection,
     now: i64,
     space_id: &str,

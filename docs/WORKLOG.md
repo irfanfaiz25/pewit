@@ -14,6 +14,14 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Phase 10F, steps inside a task (D-068)
+
+- Done: `services/steps.rs` and `commands/steps.rs` (list, counts, add, rename, tick, reorder, delete, restore, to tasks), store functions in `store/steps.rs`, `MAX_STEPS` (100), permissions for the panels. UI: `StepsEditor` in the todo editor (Enter, Alt+arrows, drag handle, Backspace on empty, Undo, make a task, make all tasks), `useSteps`, "2/3" on the row from `stepCounts`, "Complete it too?" toast, `stepsToTasks` with one undo, note checklists for "Make tasks" (`features/notes/checklist.ts`). Shortcuts list and PRODUCT updated; EN and ID strings.
+- Tests: Rust for every step action, limits, a deleted todo's steps, steps to tasks with order and due, restore, and the check-in counting the task only; Vitest for the editor (add, tick and offer, move, rename, delete and undo, to tasks), the row label, the toast, the workspace counts and undo, the checklist helper and the note flow. `pnpm check`, Vitest (723) and `cargo test` (515) pass.
+- Decided: D-068.
+- Not verified: on a real Mac (`TESTING.md` Phase 10F checklist).
+- Next: 10G, notes: colours, editor, pop-out.
+
 ## 2026-12-16: Phase 10E, smart paste (D-067)
 
 - Done: `domain/paste.rs` (markers, checkboxes, indented steps, 100 lines and 1,000 characters), `todos_parse_paste` (each line read by the quick-add parser) and `todos_create_many` (tasks and steps in one transaction, reminders as quick add, all lines checked first); permissions for the panels. UI: `PastePreview` in quick add (editable rows, checkboxes, due chips re-read on edit, "N tasks" / "1 task with N steps", Enter adds, Esc pastes as text), `pastePlan.ts` (pure), `addMany` with one undo, "Make tasks" in the note editor (selection or whole note, saved first) and on a capture result through the panel session. Shortcuts list and PRODUCT updated; EN and ID strings.

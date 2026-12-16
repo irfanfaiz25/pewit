@@ -337,7 +337,7 @@
       "tip": "Buka tautan"
     },
     "makeTasks": "Jadikan tugas",
-    "makeTasksTip": "Jadikan tugas dari baris yang dipilih, atau dari seluruh catatan"
+    "makeTasksTip": "Jadikan tugas dari baris yang dipilih, daftar centang catatan, atau seluruh catatan"
   },
   "search": {
     "open": "Cari",
@@ -547,7 +547,8 @@
         "move": "Geser todo ke atas atau bawah (Semua Tugas)",
         "hideDone": "Tampilkan atau sembunyikan todo yang selesai di tampilan ini",
         "link": "Buka tautan di todo",
-        "paste": "Daftar yang ditempel: tambahkan tugasnya, atau tempel sebagai satu baris"
+        "paste": "Daftar yang ditempel: tambahkan tugasnya, atau tempel sebagai satu baris",
+        "steps": "Di langkah: ke langkah berikutnya, pindahkan, hapus saat kosong"
       },
       "notes": {
         "save": "Simpan catatan",
@@ -819,5 +820,24 @@
   },
   "links": {
     "hint": "⌘-klik untuk membuka {{url}}"
+  },
+  "steps": {
+    "label": "Langkah",
+    "title": "Langkah",
+    "titleCount": "Langkah · {{done}}/{{total}}",
+    "list": "Langkah dari “{{title}}”",
+    "field": "Langkah {{n}}",
+    "add": "Tambah langkah",
+    "addPlaceholder": "Tambah langkah",
+    "dragTip": "Seret untuk mengurutkan (Alt+↑/↓)",
+    "toTask": "Jadikan “{{title}}” tugas",
+    "toTaskTip": "Jadikan tugas",
+    "allToTasks": "Jadikan semua langkah tugas",
+    "delete": "Hapus langkah “{{title}}”",
+    "deleteTip": "Hapus langkah",
+    "deleted": "Langkah “{{title}}” dihapus",
+    "count": "{{done}} dari {{total}} langkah selesai",
+    "allDone": "Semua langkah “{{title}}” sudah selesai. Selesaikan tugasnya juga?",
+    "completeTask": "Selesaikan"
   }
 }
