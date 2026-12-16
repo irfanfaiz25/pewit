@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-16: Beta feedback round 1 planned (D-062)
+
+- Done: the author's 16 feedback items discussed and confirmed; Phase 10 (10A to 10J) written into `IMPLEMENTATION_PLAN.md`, with smart paste, Recently deleted and steps-to-tasks added; branch `feat/beta-6-feedback` from `main`.
+- Decided: D-062 (scope, interpretations, one PR at the end, memory budget kept with a pop-out tier, editor direction).
+- Changed docs: IMPLEMENTATION_PLAN, DECISIONS, ROADMAP, WORKLOG.
+- Next: mockups for the new UI (selection bar, sort menu, paste preview, steps, note colours, pop-out, island, collapsed sticky), then 10A.
+
 ## 2026-12-16: Phase 9C, in-app updater (D-061)
 
 - Done: `native/updater.rs` (check, install, settings, optional daily check; the plugin is a library, not registered); Settings, About "Updates" (check, notes, install and restart, daily switch off by default, Stable/Beta); `release.yml` builds and names the signed update archive when the key secret exists; `update-feed.yml` verifies it and writes the feed on publish; `scripts/make-update-feed.sh` (tested) and `scripts/set-updater-key.sh`; PRIVACY, SECURITY, README, AGENTS and RELEASING updated.

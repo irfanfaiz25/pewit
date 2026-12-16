@@ -617,6 +617,16 @@ change it often.
 - **Known limit:** the app replaces itself in place. Until it is Developer ID signed (9E), macOS may ask for Screen Recording again after an update (KI-026). A copy installed by Homebrew is updated in place too; `brew upgrade` still works.
 - **Rejected:** the JavaScript plugin from the webview (needs `connect-src` for GitHub and a capability on a window); checking at every start (a request on each launch); installing without asking; `releases/latest/download` as the feed (a beta is never latest).
 
+## D-062: Beta feedback round 1, scope and budget (2026-12-16, accepted)
+
+- **Decision:** the author's first round of beta feedback becomes Phase 10 (`1.0.0-beta.6`, before 9D), delivered on one branch with one commit per task and **one PR at the end** (the author's choice for this round; an exception to one PR per task).
+- **Interpretations confirmed by the author:** "pick a note to pop up" is a note popped out as its own small floating window; "repeat task" is a **series** of dates (chosen dates, weekly or monthly) where only the next open occurrence shows and completing it brings the next; "minimize / maximize" for the sticky is collapse to the title bar and expand to the screen's height, not minimize to the Dock; an unpinned sticky comes to the front while Pewit is active and falls behind when another app is clicked.
+- **Added by the plan:** smart paste (a pasted list becomes tasks, with a preview and "N tasks / 1 task with N steps"); "Recently deleted" for 30 days, because bulk delete must be recoverable beyond an undo toast; note checklists to steps or tasks (R-015); steps can become tasks.
+- **Memory budget stays** at 100 MB idle and 150 MB with one window (`PRODUCT.md`). Measured last at about 75 MB and 106 MB, so there is room. New tier: **at most +25 MB per popped note, at most three open**; if a WebView per note costs more, pop-outs are drawn inside the sticky panel instead. The rich editor is loaded only while editing.
+- **Editor direction:** a live-preview Markdown editor on CodeMirror 6 (already a dependency); notes and docs stay Markdown. To be confirmed by its own decision after the 10G spike.
+- **Why:** these are the frictions of real daily use; 9D should run on the feature set 1.0 will have. Raising the memory budget before measuring would remove the pressure that keeps Pewit light.
+- **Rejected:** raising the idle budget now; a ProseMirror/Tiptap editor (heavy, a second format); minimize to the Dock for a panel; showing every occurrence of a series in the list.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

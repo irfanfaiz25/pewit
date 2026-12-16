@@ -239,6 +239,7 @@ Apple account comes first, and the account (D-056) is only needed in 9E.
 | 9A        | `1.0.0-beta.3` | Beta polish: the frictions found so far           | No                      |
 | 9B        | `1.0.0-beta.4` | Check-in v1 (daily standup and other check-ins)   | No                      |
 | 9C        | `1.0.0-beta.5` | In-app updater (its own key, not Apple's)         | No                      |
+| 10        | `1.0.0-beta.6` | Beta feedback, round 1 (see Phase 10 below)       | No                      |
 | 9D        | (none)         | Two weeks of daily use, review, release candidate | Buy it during 9D        |
 | 9E        | `1.0.0`        | Signed and notarized release                      | Yes                     |
 
@@ -314,6 +315,193 @@ today with a manual update.
 - [x] Tests: version comparison and channel choice (pure), a fake feed in tests, the workflow step checked on a beta.
 
 Exit: beta.5 published, and beta.4 users get it through the updater; a broken or unsigned feed is refused.
+
+### Phase 10: Beta feedback, round 1 (`1.0.0-beta.6`) (planned 2026-12-16, D-062)
+
+Goal: the author's first round of beta feedback (16 items plus smart paste), so daily use in 9D runs on the
+feature set 1.0 will have. 9D starts after this phase is released.
+
+**How it is delivered (an exception to the one-PR-per-task rule, asked by the author):** one branch
+`feat/beta-6-feedback`, one Conventional Commit per task below, and **one PR at the end** with every check green.
+The sub-phases are ordered so each one only builds on what came before; the branch stays green after every commit.
+
+| Sub-phase | What                                                       | Feedback items   | Size | Risk             |
+| --------- | ---------------------------------------------------------- | ---------------- | ---- | ---------------- |
+| 10A       | Window bugs and the sticky panel's size                    | 13, 14, 15       | M    | Native (AppKit)  |
+| 10B       | Data foundation: one migration for everything below        | (enables 1–10)   | S    | Migration        |
+| 10C       | Managing tasks: move, star, duplicate, sort, select, trash | 1, 5, 6, 7, 8, 9 | M    | Low              |
+| 10D       | Lists you can see: All Tasks, hide done, links             | 4, 11, 12        | S    | Low              |
+| 10E       | Smart paste: a pasted list becomes tasks                   | new              | M    | Low              |
+| 10F       | Steps inside a task                                        | 10 (steps)       | M    | Low              |
+| 10G       | Notes: colours, live-preview editor, pop-out notes         | 2, 3             | L    | Memory (pop-out) |
+| 10H       | Repeat: one task, a series of dates                        | 10 (repeat)      | L    | Date logic       |
+| 10I       | The notch as an island (toasts, reminders, scans)          | 16               | L    | Native, motion   |
+| 10J       | Hardening: budget, journeys, docs, release                 | all              | M    | -                |
+
+Rules: tests first for every piece of logic (`domain/` in Rust, pure); commands stay thin and get a contract test;
+every new string in EN and ID; every action reachable by keyboard and named for VoiceOver; Reduce Motion and Increase
+Contrast respected; design tokens only. What needs a person at the screen goes in `TESTING.md` as a checklist.
+
+#### 10A: Window bugs and the sticky panel's size
+
+- [ ] **Unpinned sticky comes to the front when Pewit is activated** (item 13). Today an unpinned sticky shown by
+      Cmd+Tab drops behind the full-screen app at once. Expected: activating Pewit (Cmd+Tab, Dock, shortcut) orders
+      the sticky to the front and keeps it there while Pewit is active; clicking another app lets it fall behind,
+      like an ordinary window. Pinned keeps today's "always on top". Spike the panel's level and
+      `hidesOnDeactivate` / activation handling in `native/sticky.rs`; record the finding in `DECISIONS.md`.
+      Acceptance: the four cases (pinned or not × Pewit active or not) behave as above, also over a full-screen
+      app on another Space.
+- [ ] **Clicking the Dock icon shows the sticky again** (item 14). Handle the app's reopen event: in Sticky or Both
+      mode a hidden, closed or collapsed sticky is shown, expanded and focused; in Notch mode the notch panel opens.
+      Acceptance: Dock click works after hide, close and collapse; no second window appears.
+- [ ] **Collapse and expand the sticky** (item 15). Collapse folds the sticky to its title bar (one row with the Space
+      and the counts); expand grows it to the screen's visible height; a third press restores the last size. Buttons
+      in the title bar, `⌘⇧M` / `⌘⇧F`, and a double-click on the title bar to collapse. Size and state remembered
+      per display. Spring motion from the tokens; Reduce Motion: no animation.
+
+Exit: the three bugs are not reproducible following the steps in their `TESTING.md` checklist.
+
+#### 10B: Data foundation
+
+- [ ] **One append-only migration `0006_beta6.sql`** (rule 12) holding every column and table of this phase, so the
+      schema changes once:
+  - `todos.starred` (0/1), `todos.series_id` (nullable, see 10H);
+  - `notes.color` (a token name, default `none`), `notes.popped` (0/1) and `notes.pop_frame` (last window frame);
+  - `todo_steps` (id, todo_id, title, done_at, position, created_at, updated_at; deleted with its todo);
+  - `todo_series` (id, space_id, title, notes, rule kind `dates` | `weekly` | `monthly`, rule data, created_at);
+  - indexes for the new sorts (`starred`, `due_date`, `created_at` per Space).
+- [ ] Domain types and repositories, `tauri-specta` bindings regenerated, the export and the backup include the new
+      fields and tables (a round-trip test: export, import, compare).
+- [ ] A migration test from a beta.5 database with data: nothing lost, defaults right.
+
+Exit: `cargo test` covers the migration and the round trip; the app opens a beta.5 database unchanged.
+
+#### 10C: Managing tasks
+
+- [ ] **Move a task to another Space** (item 1): `todos_update` accepts `space_id` (validated); row menu "Move to…",
+      shortcut `M` with a Space picker, and dragging a row onto a Space in the sidebar. Its reminder and steps follow;
+      undo moves it back.
+- [ ] **Star** (item 6): `S` or the star in the row; a "Starred" filter in every view. A starred row shows a filled star
+      (token colour, also readable in Increase Contrast).
+- [ ] **Duplicate** (item 7): `⌘D` or the row menu; copies title, notes, due, star and open steps, not done state or
+      the reminder history; the copy lands under the original and is selected.
+- [ ] **Sort** (item 5): Manual (default, drag order), Starred first, A to Z (locale-aware, ID and EN), Due date (no
+      date last), Created (newest first). A sort menu in the list header; remembered per Space and view. Manual drag is
+      off while another sort is on (with a hint). Sorting is pure (`domain/ordering.rs`), tested for ties and nulls.
+- [ ] **Select many** (items 8, 9): `⌘`-click and `⇧`-click, `⌘A` in the list, `Esc` clears. A selection bar offers
+      Done, Move to…, Star, Delete. One undo for the whole action.
+- [ ] **Delete you can find** (item 8): Delete is in the row menu and on `⌫`, not only a shortcut; one undo toast as
+      today.
+- [ ] **Recently deleted** (new, guards bulk delete): deleted todos and notes stay 30 days (they are already
+      soft-deleted), a "Recently deleted" list in Settings → Data with Restore and "Delete now"; a purge runs at start
+      and once a day without a polling loop (the scheduler's next deadline).
+
+Exit: each action works by mouse and by keyboard alone; one undo reverses each bulk action; tests for the purge age.
+
+#### 10D: Lists you can see
+
+- [ ] **"Open" becomes "All Tasks"** (item 12): same content (every open task of the Space), new name in EN and ID,
+      counts and empty state updated.
+- [ ] **Show or hide completed** (item 11): a toggle in the list header (`⌘⇧H`); remembered per view; completed rows
+      sit at the bottom, dimmed, with "N completed" when hidden.
+- [ ] **Links you can open** (item 4): links in task titles and notes, note bodies and docs are underlined on hover
+      with `⌘` held; `⌘`-click opens them through the existing safe opener (http and https only, D-0xx); a plain click
+      still edits. Detection is pure (a tested linkifier, no new dependency if `markdown-it`'s linkify covers it).
+
+Exit: the three are in `TESTING.md` and pass with keyboard only.
+
+#### 10E: Smart paste (new)
+
+Pasting a list into quick add asks what to make of it instead of making one long task.
+
+- [ ] **Parser** (`domain/paste.rs`, pure): splits lines; strips list markers (`1.`, `1)`, `-`, `*`, `•`, `[ ]`, `[x]`,
+      `- [ ]`); drops empty lines; an indented line becomes a step of the line above; each line goes through the
+      existing quick-add parser, so `Call vendor tomorrow 9am` keeps its date and time. Limits: 100 lines,
+      1,000 characters a line. Tests with numbered, bulleted, checkbox, mixed, Windows line endings, ID dates.
+- [ ] **Preview card** in quick add when the paste has two lines or more: the lines as editable rows with a checkbox
+      each and their date chips; a switch **"N tasks" / "1 task with N steps"** (first line as the title); `[x]` lines
+      off by default; Enter adds, Esc pastes the text as one line, as before.
+- [ ] **The same from other places:** "Make tasks" on a selection in a note, and on a scan result (Capture).
+- [ ] One command creates them all in one transaction (`todos_create_many`); one undo removes them all.
+
+Exit: pasting the three-line numbered list makes three tasks in one step, with undo.
+
+#### 10F: Steps inside a task
+
+- [ ] Steps in the todo editor: add with Enter, reorder by drag or `⌥↑/↓`, tick, delete; the row shows "2/3".
+- [ ] **Turn a step into a task** (copies the title, due from the parent if any; the step is removed, undoable) and
+      "Make all steps tasks".
+- [ ] Completing the task does not tick its steps; ticking the last step offers "Complete the task too?" (a toast, no
+      dialog).
+- [ ] **Note checklists become steps or tasks** (R-015): `- [ ]` lines of a note, through the 10E preview.
+- [ ] Domain and repository tests; the check-in counts a task, not its steps.
+
+Exit: a task with three steps survives export and import; steps work by keyboard alone.
+
+#### 10G: Notes: colours, editor, pop-out
+
+- [ ] **Colours** (item 2b): six paper tints added to `DESIGN.md` and `tokens.css` for Paper and Ink (contrast
+      checked, AA for text); a colour picker in the note menu; the colour shows as a band in lists and as the
+      background of a popped note.
+- [ ] **Decision first: the editor** (D-0xx). Proposed: a **live-preview Markdown editor on CodeMirror 6** (already a
+      dependency) that hides the marks off the cursor line (headings, bold, italic, lists, checkboxes, links, code),
+      with a small toolbar and `⌘B`, `⌘I`, `⌘K`, `⌘⇧7/8/9`. Notes and docs stay plain Markdown on disk. Rejected for
+      now: a ProseMirror/Tiptap editor (a new, heavy dependency and a second format).
+- [ ] **The editor** (item 3), loaded only when a note or doc is open for editing (lazy chunk), never at start.
+      Rendering for reading stays `markdown-it` + DOMPurify (rule 4).
+- [ ] **Spike: pop-out note memory.** Measure the footprint of one, two and three popped note windows (one more
+      WebView each); record it. Budget (D-062): **at most +25 MB per popped note, at most 3 open**. If one WebView
+      costs more, pop-outs are drawn inside the sticky panel instead (a note pinned on top of the list), and the
+      decision says so.
+- [ ] **Pop out a note** (item 2a): "Pop out" in the note menu or `⌘⇧P`; a small floating window in the note's colour,
+      editable, its own pin, position and size remembered, reopened at start if it was open. Closing it returns the
+      note to the list. Least privilege: the popped window's capability lists only the note commands it uses.
+
+Exit: popped notes within budget, or the in-panel fallback; the editor's lazy chunk does not change cold start.
+
+#### 10H: Repeat: one task, a series of dates
+
+- [ ] **Decision first** (D-0xx): the model below; how it relates to repeating reminders and to R-014.
+- [ ] **Model:** a **series** holds the title, notes and a rule: chosen dates (`1, 4 and 8 January`), weekly (days of
+      the week) or monthly (days of the month), with an optional end (a date or a count). The list shows **only the next
+      open occurrence** as an ordinary todo with a "1 of 3" (or a repeat icon for open-ended rules) badge. Completing it
+      creates the next one; the done one stays done in history and in the check-in.
+- [ ] **Domain** (`domain/recurrence.rs`, reusing the reminder rules): next date after a given date; skips past dates
+      when the app was closed (the next one is the first not in the past, missed ones are not created); month ends
+      (31st in February), DST, year ends. Tests first.
+- [ ] **Editing:** "This one" or "This and the next ones" for title, time and rule; deleting offers the same two;
+      "Skip this one" in the row menu. A reminder with a time follows each occurrence (D-059).
+- [ ] **UI:** a Repeat row in the todo editor (chosen dates on a small calendar, or weekly or monthly); quick add
+      understands `every monday` and `tiap senin`.
+
+Exit: the 1-4-8 example behaves as in the feedback; date tests pass across months, years and DST.
+
+#### 10I: The notch as an island
+
+- [ ] **Spike:** grow the notch panel from the notch outline into a pill and back (size and corner radius from the
+      notch geometry), at 60 fps in the existing notch WebView, no new window; measure CPU while idle (must stay ~0%).
+- [ ] **What shows there:** toasts (copied, scanned, undo), a due reminder (with Done and Snooze), a ready check-in, an
+      update found. One at a time, a short queue, each for its own time; hovering keeps it; a click opens the item.
+- [ ] **Macs without a notch** use the existing 200 × 32 pt pill at the top center (D-059) as the starting outline.
+      Verified on an external display or a Mac without a notch (`TESTING.md`).
+- [ ] **Motion and access:** spring motion from the tokens; Reduce Motion: a fade only; VoiceOver announces each
+      message; a setting "Show alerts in the notch" (default on); macOS notifications are still used when Pewit is
+      hidden or the screen is locked.
+
+Exit: every toast and reminder appears in the island in both panel modes, idle CPU unchanged.
+
+#### 10J: Hardening and release
+
+- [ ] **Performance budget** (`PRODUCT.md`): measure idle, one window, the editor open and three popped notes, with
+      5,000 todos (sort and select at 60 fps). The idle and one-window targets stay **100 MB / 150 MB** (D-062);
+      a breach is fixed or brought back as a decision with numbers, not by raising the target quietly.
+- [ ] Journeys tests: "paste a list into tasks", "repeat on 1, 4, 8", "select and delete, then restore",
+      "unpinned sticky over a full-screen app".
+- [ ] Docs in the same PR: `PRODUCT` (features), `ARCHITECTURE` (migration, windows), `DESIGN` (colours, island,
+      collapse), `TESTING` checklists, `KNOWN_ISSUES`, `ROADMAP` (cards to Done), `CHANGELOG`, `WORKLOG`, decisions.
+- [ ] `pnpm check`, `pnpm test`, the bundle build green; the PR, then `chore(release): 1.0.0-beta.6`.
+
+Exit: beta.6 published and reached by beta.5 users through the updater (the first end-to-end updater test).
 
 ### 9D: Two weeks of daily use and the release candidate
 
