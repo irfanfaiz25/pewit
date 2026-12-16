@@ -440,9 +440,9 @@ Exit: a task with three steps survives export and import; steps work by keyboard
 
 #### 10G: Notes: colours, editor, pop-out
 
-- [ ] **Colours** (item 2b): six paper tints added to `DESIGN.md` and `tokens.css` for Paper and Ink (contrast
-      checked, AA for text); a colour picker in the note menu; the colour shows as a band in lists and as the
-      background of a popped note.
+- [ ] **Colours** (item 2b): the eight note colours already in `DESIGN.md` §3 (sage to stone, Paper and Ink) plus
+      "none", no new tokens; a colour picker in the note menu; the colour fills the note card in lists and the
+      background of a popped note. Mockups: Imagine > UI Design, "Pewit Phase 10 (beta.6) mockups".
 - [ ] **Decision first: the editor** (D-0xx). Proposed: a **live-preview Markdown editor on CodeMirror 6** (already a
       dependency) that hides the marks off the cursor line (headings, bold, italic, lists, checkboxes, links, code),
       with a small toolbar and `⌘B`, `⌘I`, `⌘K`, `⌘⇧7/8/9`. Notes and docs stay plain Markdown on disk. Rejected for
