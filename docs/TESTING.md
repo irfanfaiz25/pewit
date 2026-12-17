@@ -404,9 +404,10 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 
 ## Notch tabs checklist (D-077)
 
-- [ ] Notch Mac, open the panel: the Space pill is left of the notch, search, scan and Settings right of it, and nothing goes under the notch. A row below shows Todos, Notes, Docs and Check-in whole. Tab, arrow keys and the shortcut still switch tabs.
-- [ ] Mac without a notch (or `PEWIT_FORCE_NO_NOTCH=1`): the same layout under the drawn pill. A long Space name is cut short, not pushed under the pill.
-- [ ] Todos: the list shows about as many rows as before. Reduce Motion: the row appears with the rest.
+- [ ] Notch Mac, open the panel: left of the notch the selected tab shows its icon and name and the other three are icons; right of it the Space pill and the search, scan and Settings buttons. Nothing goes under the notch. Hover an icon: its name shows. Click, arrow keys and the shortcut switch tabs, and the name moves to the new one.
+- [ ] Mac without a notch (or `PEWIT_FORCE_NO_NOTCH=1`): the same under the drawn pill. A long Space name is cut short, not pushed under the pill.
+- [ ] VoiceOver reads each tab by name ("Check-in, tab"), also the icon-only ones.
+- [ ] The list has the height it had in beta.6.
 
 ## Notch header, note move and taller notes checklist (D-075)
 

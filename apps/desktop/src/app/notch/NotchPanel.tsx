@@ -303,21 +303,27 @@ export function NotchPanel() {
             className="grid shrink-0 items-center px-5 text-white"
             style={{
               height: layout.collapsed.height + 2,
-              // `minmax(0, 1fr)`: a wide side may never push the gap away from the notch. The gap is
-              // the notch, or the pill drawn in its place; the tabs are below it (D-077), so each
-              // side holds only a few controls and fits beside the notch.
+              // `minmax(0, 1fr)`: a wide side may never push the gap away from the notch (or the
+              // pill drawn in its place). Each side has about 200 pt, so the tabs fold to icons.
               gridTemplateColumns: `minmax(0, 1fr) ${layout.collapsed.width}px minmax(0, 1fr)`,
             }}
           >
             <Reveal show={expanded} from="left">
-              {/* The Space name is cut short here, so it never reaches the notch. */}
-              <PanelSizeContext.Provider value="narrow">
-                <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
-              </PanelSizeContext.Provider>
+              <PanelTabs
+                active={tab}
+                onChange={setTab}
+                focusable={expanded}
+                inactiveClass="text-white/55"
+                icons
+              />
             </Reveal>
             <span />
             <Reveal show={expanded} from="right" className="justify-self-end">
               <div className="flex items-center gap-1.5">
+                {/* The Space name is cut short here, so it never reaches the notch. */}
+                <PanelSizeContext.Provider value="narrow">
+                  <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
+                </PanelSizeContext.Provider>
                 <IconButton
                   icon="search"
                   tone="onDark"
@@ -343,15 +349,7 @@ export function NotchPanel() {
             </Reveal>
           </div>
 
-          <div className="bg-paper flex min-h-0 flex-1 flex-col px-5 pt-3 pb-4">
-            <Reveal show={expanded} from="left" className="mb-3 shrink-0">
-              <PanelTabs
-                active={tab}
-                onChange={setTab}
-                focusable={expanded}
-                inactiveClass="text-ink-2"
-              />
-            </Reveal>
+          <div className="bg-paper flex min-h-0 flex-1 flex-col px-5 pt-4 pb-4">
             <PanelContent
               session={session}
               capture={capture}

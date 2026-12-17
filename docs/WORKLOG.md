@@ -14,10 +14,10 @@ Entry format:
 - Next: ...
 ```
 
-## 2026-12-17: Notch tabs under the notch (D-077)
+## 2026-12-17: Notch tabs fold to icons (D-077)
 
-- Done: tabs moved to a row at the top of the paper; the Space pill left and the buttons right of the notch; panel height 470.
-- Decided: D-077 (supersedes the header part of D-075).
+- Done: beside the notch only the selected tab shows its name, the others are icons; same layout with and without a notch; panel height unchanged.
+- Decided: D-077 (supersedes the header part of D-075). A full tab row under the strip was tried first and dropped: it cost the list 30 pt.
 
 ## 2026-12-17: Notch header without a notch, taller notes, move a note (D-075)
 

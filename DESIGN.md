@@ -157,12 +157,12 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
   a hard square edge. Peek and expanded frames are 28 pt wider than the body for the ears; the
   collapsed frame has none, so it never covers menu bar items. Bottom corners are convex (14, 16,
   22 pt for collapsed, peek, expanded).
-- The Space pill lives on the left flank of the black strip, search, scan and Settings on the
-  right flank; the tabs are a row at the top of the paper below (D-077). The 200px middle stays
-  empty (hardware notch).
+- Tabs live on the left flank of the black strip, the Space pill and search, scan and Settings on the right
+  flank. The 200px middle stays empty (hardware notch). Each flank has about 200 pt, so the selected tab shows its
+  icon and name and the other tabs are icons only (D-077).
 - Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,
   next reminder on the right. Reminder due = clay dot and "Due now", soft clay glow.
-- Expanded height up to 470. The black strip beside the notch holds only the Space pill (left) and search, scan and Settings (right); the tabs are a row of their own at the top of the paper, so all four fit on any Mac (D-077). Quick-input bar always focused on open.
+- Expanded height up to 440. Quick-input bar always focused on open.
 - Docs open in their own window (editor needs room).
 - Without a notch: the same sheet appears as the sticky panel.
 
