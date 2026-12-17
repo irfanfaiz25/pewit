@@ -2,6 +2,12 @@
 identifier = "pewit-settings"
 description = "Everything the Settings window and the first-run setup change."
 permissions = [
+  "allow-shares-list",
+  "allow-share-update",
+  "allow-share-revoke",
+  "allow-share-copy-link",
+  "allow-shares-enabled",
+  "allow-shares-set-enabled",
   "allow-shortcut-state",
   "allow-shortcut-set",
   "allow-capture-shortcut-state",

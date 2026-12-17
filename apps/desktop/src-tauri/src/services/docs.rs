@@ -13,6 +13,7 @@ use super::{IdGen, Moment, Services};
 use crate::domain::docpath::{file_stem, folder_name, is_file_for_stem, unique};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{Doc, DocContent, NewDoc};
+use crate::domain::share::ShareKind;
 use crate::domain::validation;
 use crate::store::db::PURGE_AFTER_MS;
 use crate::store::docfiles::hash;
@@ -261,6 +262,8 @@ impl Services {
             Err(error) => return Err(AppError::storage(error)),
         }
         store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
+        // Its shared links are taken back with it (the service is told right after, by the command).
+        self.shares_take_back_item(tx, moment, ShareKind::Doc, id)?;
         Ok(doc_of(row))
     }
 

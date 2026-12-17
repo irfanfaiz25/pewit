@@ -1,0 +1,285 @@
+//! SQL for the links to shared docs and notes (D-078). No rules here (those are in `domain/share.rs` and
+//! `services/share.rs`). The key and the delete token are secrets: they are read only by the service, never
+//! returned to the UI.
+
+use rusqlite::{Connection, OptionalExtension, Row, params};
+
+use crate::domain::share::{ENDED_KEPT_MS, ShareKind, Stored};
+
+/// One row of `shares`, secrets included.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShareRow {
+    pub id: String,
+    pub kind: ShareKind,
+    pub item_id: String,
+    pub title: String,
+    /// The encryption key, base64url.
+    pub key: String,
+    /// The secret that takes the link back, base64url.
+    pub delete_token: String,
+    pub expires_at: i64,
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub stored: Stored,
+}
+
+const COLUMNS: &str =
+    "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state";
+
+fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
+    let unknown = |index: usize, what: &str| {
+        rusqlite::Error::FromSqlConversionFailure(
+            index,
+            rusqlite::types::Type::Text,
+            format!("unknown {what}").into(),
+        )
+    };
+    let kind: String = row.get(1)?;
+    let state: String = row.get(9)?;
+    Ok(ShareRow {
+        id: row.get(0)?,
+        kind: ShareKind::parse(&kind).ok_or_else(|| unknown(1, "share kind"))?,
+        item_id: row.get(2)?,
+        title: row.get(3)?,
+        key: row.get(4)?,
+        delete_token: row.get(5)?,
+        expires_at: row.get(6)?,
+        created_at: row.get(7)?,
+        updated_at: row.get(8)?,
+        stored: Stored::parse(&state).ok_or_else(|| unknown(9, "share state"))?,
+    })
+}
+
+pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
+    conn.execute(
+        &format!("INSERT INTO shares ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"),
+        params![
+            share.id,
+            share.kind.as_str(),
+            share.item_id,
+            share.title,
+            share.key,
+            share.delete_token,
+            share.expires_at,
+            share.created_at,
+            share.updated_at,
+            share.stored.as_str(),
+        ],
+    )?;
+    Ok(())
+}
+
+pub fn get(conn: &Connection, id: &str) -> rusqlite::Result<Option<ShareRow>> {
+    conn.query_row(
+        &format!("SELECT {COLUMNS} FROM shares WHERE id = ?1"),
+        [id],
+        from_row,
+    )
+    .optional()
+}
+
+/// Every link, the newest first (the list in Settings and the "Shared" marks).
+pub fn list(conn: &Connection) -> rusqlite::Result<Vec<ShareRow>> {
+    let mut statement = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM shares ORDER BY created_at DESC, id"
+    ))?;
+    statement.query_map([], from_row)?.collect()
+}
+
+/// The live link of an item, if it has one.
+pub fn active_for_item(
+    conn: &Connection,
+    kind: ShareKind,
+    item_id: &str,
+) -> rusqlite::Result<Option<ShareRow>> {
+    conn.query_row(
+        &format!(
+            "SELECT {COLUMNS} FROM shares WHERE item_kind = ?1 AND item_id = ?2 AND state = 'active'"
+        ),
+        params![kind.as_str(), item_id],
+        from_row,
+    )
+    .optional()
+}
+
+/// The links whose take-back the service has not confirmed yet.
+pub fn removing(conn: &Connection) -> rusqlite::Result<Vec<ShareRow>> {
+    let mut statement = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM shares WHERE state = 'removing' ORDER BY updated_at, id"
+    ))?;
+    statement.query_map([], from_row)?.collect()
+}
+
+/// After a successful update: the title the link now shows, and when.
+pub fn set_updated(
+    conn: &Connection,
+    id: &str,
+    title: &str,
+    updated_at: i64,
+) -> rusqlite::Result<bool> {
+    let changed = conn.execute(
+        "UPDATE shares SET title = ?2, updated_at = ?3 WHERE id = ?1 AND state = 'active'",
+        params![id, title, updated_at],
+    )?;
+    Ok(changed > 0)
+}
+
+/// Takes one link back, locally: it stays until the service confirms.
+pub fn set_removing(conn: &Connection, id: &str, now_ms: i64) -> rusqlite::Result<bool> {
+    let changed = conn.execute(
+        "UPDATE shares SET state = 'removing', updated_at = ?2 WHERE id = ?1 AND state = 'active'",
+        params![id, now_ms],
+    )?;
+    Ok(changed > 0)
+}
+
+/// Takes back every live link of an item (it was deleted). Returns how many.
+pub fn set_item_removing(
+    conn: &Connection,
+    kind: ShareKind,
+    item_id: &str,
+    now_ms: i64,
+) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE shares SET state = 'removing', updated_at = ?3
+         WHERE item_kind = ?1 AND item_id = ?2 AND state = 'active'",
+        params![kind.as_str(), item_id, now_ms],
+    )
+}
+
+pub fn delete(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
+    Ok(conn.execute("DELETE FROM shares WHERE id = ?1", [id])? > 0)
+}
+
+/// Drops the live links that ended more than `ENDED_KEPT_MS` ago: the service has long deleted them, so there is
+/// nothing left to take back. Returns how many.
+pub fn delete_forgotten(conn: &Connection, now_ms: i64) -> rusqlite::Result<usize> {
+    conn.execute(
+        "DELETE FROM shares WHERE state = 'active' AND expires_at <= ?1 - ?2",
+        params![now_ms, ENDED_KEPT_MS],
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::db;
+
+    fn row(id: &str, item: &str, created: i64) -> ShareRow {
+        ShareRow {
+            id: id.into(),
+            kind: ShareKind::Doc,
+            item_id: item.into(),
+            title: "Plan".into(),
+            key: "key".into(),
+            delete_token: "token".into(),
+            expires_at: 1_000,
+            created_at: created,
+            updated_at: created,
+            stored: Stored::Active,
+        }
+    }
+
+    #[test]
+    fn a_row_is_stored_and_read_back_whole() {
+        let conn = db::open_in_memory().unwrap();
+        insert(&conn, &row("a", "doc-1", 5)).unwrap();
+        assert_eq!(get(&conn, "a").unwrap(), Some(row("a", "doc-1", 5)));
+        assert_eq!(get(&conn, "missing").unwrap(), None);
+    }
+
+    #[test]
+    fn the_list_is_newest_first() {
+        let conn = db::open_in_memory().unwrap();
+        insert(&conn, &row("old", "d1", 1)).unwrap();
+        insert(&conn, &row("new", "d2", 9)).unwrap();
+        let ids: Vec<String> = list(&conn).unwrap().into_iter().map(|r| r.id).collect();
+        assert_eq!(ids, ["new", "old"]);
+    }
+
+    #[test]
+    fn an_item_has_one_live_link_and_taking_it_back_frees_the_place() {
+        let conn = db::open_in_memory().unwrap();
+        insert(&conn, &row("a", "d1", 1)).unwrap();
+        assert!(insert(&conn, &row("b", "d1", 2)).is_err());
+        assert_eq!(
+            active_for_item(&conn, ShareKind::Doc, "d1")
+                .unwrap()
+                .unwrap()
+                .id,
+            "a"
+        );
+        assert_eq!(active_for_item(&conn, ShareKind::Note, "d1").unwrap(), None);
+
+        assert!(set_removing(&conn, "a", 7).unwrap());
+        assert!(
+            !set_removing(&conn, "a", 8).unwrap(),
+            "only a live link can start being removed"
+        );
+        assert_eq!(active_for_item(&conn, ShareKind::Doc, "d1").unwrap(), None);
+        insert(&conn, &row("b", "d1", 9)).unwrap();
+        assert_eq!(removing(&conn).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn deleting_an_item_takes_back_all_its_live_links_and_no_others() {
+        let conn = db::open_in_memory().unwrap();
+        insert(&conn, &row("a", "d1", 1)).unwrap();
+        insert(&conn, &row("other", "d2", 2)).unwrap();
+        assert_eq!(
+            set_item_removing(&conn, ShareKind::Doc, "d1", 5).unwrap(),
+            1
+        );
+        assert_eq!(
+            set_item_removing(&conn, ShareKind::Doc, "d1", 6).unwrap(),
+            0
+        );
+        let states: Vec<(String, Stored)> = list(&conn)
+            .unwrap()
+            .into_iter()
+            .map(|r| (r.id, r.stored))
+            .collect();
+        assert!(states.contains(&("a".into(), Stored::Removing)));
+        assert!(states.contains(&("other".into(), Stored::Active)));
+    }
+
+    #[test]
+    fn an_update_changes_the_title_and_time_of_a_live_link_only() {
+        let conn = db::open_in_memory().unwrap();
+        insert(&conn, &row("a", "d1", 1)).unwrap();
+        assert!(set_updated(&conn, "a", "New", 50).unwrap());
+        let got = get(&conn, "a").unwrap().unwrap();
+        assert_eq!(
+            (got.title.as_str(), got.updated_at, got.created_at),
+            ("New", 50, 1)
+        );
+        set_removing(&conn, "a", 60).unwrap();
+        assert!(!set_updated(&conn, "a", "Later", 70).unwrap());
+        assert!(!set_updated(&conn, "missing", "x", 70).unwrap());
+    }
+
+    #[test]
+    fn rows_are_deleted_one_at_a_time_and_long_ended_live_ones_are_forgotten() {
+        let conn = db::open_in_memory().unwrap();
+        insert(&conn, &row("ended", "d1", 1)).unwrap(); // ends at 1_000
+        let mut recent = row("recent", "d2", 2);
+        recent.expires_at = ENDED_KEPT_MS + 10_000;
+        insert(&conn, &recent).unwrap();
+        let mut waiting = row("waiting", "d3", 3);
+        waiting.stored = Stored::Removing;
+        insert(&conn, &waiting).unwrap();
+
+        // Nothing is forgotten before a week has passed since it ended.
+        assert_eq!(
+            delete_forgotten(&conn, 1_000 + ENDED_KEPT_MS - 1).unwrap(),
+            0
+        );
+        // After it, only the ended live one goes; a removing one stays until the service confirms.
+        assert_eq!(delete_forgotten(&conn, 1_000 + ENDED_KEPT_MS).unwrap(), 1);
+        assert!(get(&conn, "ended").unwrap().is_none());
+        assert!(get(&conn, "waiting").unwrap().is_some());
+
+        assert!(delete(&conn, "waiting").unwrap());
+        assert!(!delete(&conn, "waiting").unwrap());
+    }
+}

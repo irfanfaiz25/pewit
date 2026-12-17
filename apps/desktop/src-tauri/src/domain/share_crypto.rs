@@ -9,15 +9,14 @@
 //! The key (32 bytes) travels only in the link's fragment, as base64url without padding. A nonce must never be
 //! used twice with one key: the caller draws a fresh random one for each `seal` (`services/share.rs`).
 
-// Nothing calls this until the share service of 11C (`services/share.rs`); remove this line there.
-#![cfg_attr(not(test), allow(dead_code))]
-
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Key, Nonce};
 
 pub const VERSION: u8 = 1;
 pub const KEY_LENGTH: usize = 32;
 pub const NONCE_LENGTH: usize = 12;
+/// Only `open` needs it.
+#[cfg(test)]
 pub const TAG_LENGTH: usize = 16;
 /// The plaintext of a share is at most 1 MiB.
 pub const MAX_PLAINTEXT: usize = 1024 * 1024;
@@ -30,9 +29,11 @@ pub enum ShareCryptoError {
     TooLarge,
     /// The key is not 32 bytes.
     BadKey,
-    /// Shorter than a version, a nonce and a tag.
+    /// Shorter than a version, a nonce and a tag (only `open` says so).
+    #[cfg(test)]
     TooShort,
-    /// A version this Pewit does not know.
+    /// A version this Pewit does not know (only `open` says so).
+    #[cfg(test)]
     UnknownVersion(u8),
     /// A wrong key, or any change to the bytes.
     Decrypt,
@@ -45,7 +46,9 @@ impl std::fmt::Display for ShareCryptoError {
         let text = match self {
             Self::TooLarge => "the item is too large to share",
             Self::BadKey => "the key has the wrong length",
+            #[cfg(test)]
             Self::TooShort => "the data is too short",
+            #[cfg(test)]
             Self::UnknownVersion(_) => "the data has an unknown version",
             Self::Decrypt => "the data could not be decrypted",
             Self::BadEncoding => "the text is not base64url",
@@ -88,7 +91,9 @@ pub fn seal(
     Ok(blob)
 }
 
-/// Decrypts a blob made by `seal` (here or in the viewer).
+/// Decrypts a blob made by `seal` (here or in the viewer). Pewit itself never opens a link, only the viewer does;
+/// this is the reference the format tests check the vector against.
+#[cfg(test)]
 pub fn open(key: &[u8], blob: &[u8]) -> Result<Vec<u8>, ShareCryptoError> {
     if blob.len() < 1 + NONCE_LENGTH + TAG_LENGTH {
         return Err(ShareCryptoError::TooShort);

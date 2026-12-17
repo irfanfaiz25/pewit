@@ -802,6 +802,17 @@ change it often.
   - The viewer page is served with `Cache-Control: no-store, no-transform`. Without `no-transform`, Cloudflare injected its Web Analytics script into the page (the CSP blocked it, but it was still an attempt); this keeps the "no tracking" promise.
   - The server checks the size and the version byte of a blob and nothing else of it. The viewer's "report" link names a share by its id only; the key stays with whoever holds the link.
   - A share's R2 object holds the ciphertext and, as metadata, the SHA-256 of the delete token, the expiry and two timestamps.
+- **11C result (2026-12-17), how the core behaves:**
+  - A use case never holds the database while it waits for the network: read, talk to the service, then write in one transaction. If Pewit cannot remember a link it just made (the write fails), it takes the link back from the service at once.
+  - One live link per item (a partial unique index). "Update link" re-reads the item, encrypts with the same key and a new random nonce, and keeps the link and the end date; an ended link cannot be updated or copied, only removed.
+  - Taking a link back is written locally first (`removing`) and then sent; when the service cannot be reached it is retried at startup and after the next delete, and the link shows as "removing" until the service confirms. A flush stops at the first call that cannot reach the service, and sends nothing when nothing is waiting, so a Pewit that never shared makes no request.
+  - Deleting a doc or note takes its links back, in the same transaction as the delete. So do promoting a note to a doc and a doc whose file vanished outside Pewit. Restoring an item does not bring its link back; it can be shared again with a new link.
+  - Turning sharing off stops new links and updates; taking a link back always works, because it removes data the person put online.
+  - Ended links stay in the list for a week, then are forgotten locally; the service deleted them long before.
+  - Debug builds (`pnpm dev`) talk to `share-dev.pewit.my.id`, release builds to `share.pewit.my.id`, so developing Pewit never touches the real service.
+  - `reqwest` is a direct dependency with the updater's TLS setup (rustls, ring provider; no OpenSSL, no aws-lc) and the `blocking` feature; `rustls` is a direct dependency only to install that provider first. No new crate except `futures-channel` and `futures-sink`, which `blocking` needs. The client is built on the first request and follows no redirects, sends no cookies and no referrer, and speaks HTTPS only.
+  - The key and delete token are never returned to the UI; the link, which holds the key, is built on request and copied by Rust.
+  - Backups of the database (Settings → Data) contain the keys, like they contain the documents themselves.
 - **Plan:** Phase 11 in `IMPLEMENTATION_PLAN.md` (`1.0.0-beta.10`).
 
 ## Open

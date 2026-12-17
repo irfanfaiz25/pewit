@@ -7,6 +7,7 @@ use super::Services;
 use crate::domain::error::{AppError, Entity};
 use crate::domain::model::{Note, PromotedNote};
 use crate::domain::promote::doc_from_note;
+use crate::domain::share::ShareKind;
 use crate::store::notes as notes_store;
 
 impl Services {
@@ -19,6 +20,8 @@ impl Services {
             // The database step first: if the doc cannot be made, the whole transaction is undone,
             // and no file was written yet.
             notes_store::set_deleted(tx, note_id, Some(moment.now_ms), moment.now_ms)?;
+            // A note that became a doc is no longer the note: its links are taken back (the doc can be shared).
+            self.shares_take_back_item(tx, moment, ShareKind::Note, note_id)?;
             let doc = self.create_doc(tx, moment, ids, &note.space_id, &title, &content)?;
             Ok(PromotedNote { note, doc })
         })

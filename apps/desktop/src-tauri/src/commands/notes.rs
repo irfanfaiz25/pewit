@@ -52,6 +52,8 @@ pub async fn notes_delete(app: AppHandle, id: String) -> Result<Note, AppError> 
     let note = run(&app, move |s| s.notes_delete(&id)).await?;
     crate::native::note_window::close(&app, &note.id);
     changed(&app, Entity::Note, vec![note.id.clone()]);
+    // Its shared links are taken back from the share service in the background.
+    super::flush_in_background(&app);
     Ok(note)
 }
 

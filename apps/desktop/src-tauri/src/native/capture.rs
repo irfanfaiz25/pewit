@@ -138,7 +138,7 @@ fn capture_region(path: &Path) -> Result<(), CaptureError> {
     }
 }
 
-fn copy_to_clipboard(value: &str) -> bool {
+pub(crate) fn copy_to_clipboard(value: &str) -> bool {
     let pasteboard = NSPasteboard::generalPasteboard();
     pasteboard.clearContents();
     // SAFETY: `NSPasteboardTypeString` is a constant string exported by AppKit.

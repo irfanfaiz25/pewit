@@ -12,6 +12,7 @@
     "pewit-doc-export",
     "pewit-links",
     "allow-editor-open",
-    "pewit-look"
+    "pewit-look",
+    "pewit-share"
   ]
 }

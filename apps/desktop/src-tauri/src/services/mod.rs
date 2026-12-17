@@ -21,6 +21,8 @@ mod scale;
 mod search;
 mod series;
 mod settings;
+mod share;
+mod share_http;
 mod spaces;
 mod steps;
 mod todo_reminders;
@@ -78,7 +80,12 @@ pub struct Services {
     clock: Arc<dyn Clock>,
     ids: Arc<dyn IdGen>,
     docs: DocFiles,
+    /// How shared links reach the share service (D-078). Unreachable until `with_share_transport`.
+    share: Arc<dyn share::ShareTransport>,
 }
+
+pub use share::ShareTransport;
+pub use share_http::HttpTransport;
 
 impl Services {
     pub fn new(
@@ -92,7 +99,14 @@ impl Services {
             clock,
             ids,
             docs,
+            share: Arc::new(share::Unreachable),
         }
+    }
+
+    /// Connects sharing to a service (the real one in the app, a fake in tests).
+    pub fn with_share_transport(mut self, transport: Arc<dyn ShareTransport>) -> Self {
+        self.share = transport;
+        self
     }
 
     fn moment(&self) -> Moment {

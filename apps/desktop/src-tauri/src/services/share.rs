@@ -1,0 +1,1050 @@
+//! Sharing a doc or note as an end-to-end encrypted link (D-078).
+//!
+//! The flow of every operation: read what is needed (one short database lock), talk to the share service
+//! with the lock released, then write the result in one transaction. Nothing waits on the network while
+//! holding the database. The service only ever receives the encrypted blob and a delete token; the key and
+//! the token stay in the `shares` table, and the key leaves only inside the link the person copies.
+//!
+//! Taking a link back (by hand, or because its item was deleted) is first recorded locally as `removing`, so
+//! it is never lost: if the service cannot be reached, it is retried (`shares_flush`) at startup and after
+//! the next change, until the service confirms.
+
+use aes_gcm::aead::OsRng;
+use aes_gcm::aead::rand_core::RngCore;
+use rusqlite::Connection;
+
+use super::{Moment, Services};
+use crate::domain::error::{AppError, Entity, Field, Reason};
+use crate::domain::share::{
+    self, Expiry, Share, ShareKind, ShareState, Stored, build_link, default_host, is_valid_id,
+    is_valid_token, state_of,
+};
+use crate::domain::share_crypto::{self, ShareCryptoError};
+use crate::store::shares::{self as store, ShareRow};
+
+/// The setting that turns sharing off. On until the person turns it off.
+const ENABLED: &str = "share_enabled";
+
+/// What the service gave back for a new share.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Created {
+    pub id: String,
+    pub delete_token: String,
+    pub expires_at: i64,
+}
+
+/// Why a call to the service did not succeed, in the terms the rest of Pewit needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TransportError {
+    /// No connection, or no answer in time. Worth retrying later.
+    Offline,
+    /// The service is busy or failing (too many requests, a 5xx). Worth retrying later.
+    Busy,
+    /// The service says there is no such share (it ended, or was taken back).
+    Gone,
+    /// The service refused for good (a 4xx that will not change): too large, a token it does not know.
+    Refused,
+}
+
+impl TransportError {
+    /// Whether trying the same thing again later can work.
+    fn can_retry(self) -> bool {
+        matches!(self, Self::Offline | Self::Busy)
+    }
+
+    fn for_the_person(self) -> AppError {
+        match self {
+            Self::Offline => AppError::Offline,
+            Self::Busy | Self::Gone | Self::Refused => AppError::Service,
+        }
+    }
+}
+
+/// The calls Pewit makes to the share service. The real one is `share_http::HttpTransport`; tests use a fake.
+pub trait ShareTransport: Send + Sync {
+    fn create(&self, blob: &[u8], days: u32) -> Result<Created, TransportError>;
+    fn update(&self, id: &str, token: &str, blob: &[u8]) -> Result<(), TransportError>;
+    fn delete(&self, id: &str, token: &str) -> Result<(), TransportError>;
+}
+
+/// The transport of a `Services` that was given none: every call says there is no connection.
+pub struct Unreachable;
+
+impl ShareTransport for Unreachable {
+    fn create(&self, _: &[u8], _: u32) -> Result<Created, TransportError> {
+        Err(TransportError::Offline)
+    }
+    fn update(&self, _: &str, _: &str, _: &[u8]) -> Result<(), TransportError> {
+        Err(TransportError::Offline)
+    }
+    fn delete(&self, _: &str, _: &str) -> Result<(), TransportError> {
+        Err(TransportError::Offline)
+    }
+}
+
+fn random<const N: usize>() -> [u8; N] {
+    let mut bytes = [0_u8; N];
+    OsRng.fill_bytes(&mut bytes);
+    bytes
+}
+
+fn crypto_error(error: ShareCryptoError) -> AppError {
+    match error {
+        ShareCryptoError::TooLarge => AppError::invalid(Field::Body, Reason::TooLong),
+        other => AppError::storage(other),
+    }
+}
+
+fn view(row: &ShareRow, now_ms: i64) -> Share {
+    Share {
+        id: row.id.clone(),
+        kind: row.kind,
+        item_id: row.item_id.clone(),
+        title: row.title.clone(),
+        expires_at: row.expires_at,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        state: state_of(row.stored, row.expires_at, now_ms),
+    }
+}
+
+fn existing(conn: &Connection, id: &str) -> Result<ShareRow, AppError> {
+    store::get(conn, id)?.ok_or_else(|| AppError::not_found(Entity::Share))
+}
+
+/// A sealed copy of the item for a key: a fresh random nonce every time.
+fn seal(key_b64: &str, payload: &[u8]) -> Result<Vec<u8>, AppError> {
+    let key = share_crypto::from_base64url(key_b64).map_err(AppError::storage)?;
+    share_crypto::seal(&key, &random::<{ share_crypto::NONCE_LENGTH }>(), payload)
+        .map_err(crypto_error)
+}
+
+impl Services {
+    /// Whether sharing is on. On until turned off in Settings; when off, Pewit makes no new link and updates
+    /// none, but taking a link back always works.
+    pub fn shares_enabled(&self) -> Result<bool, AppError> {
+        Ok(self.settings_get(ENABLED)?.as_deref() != Some("false"))
+    }
+
+    pub fn shares_set_enabled(&self, enabled: bool) -> Result<(), AppError> {
+        self.settings_set(ENABLED, if enabled { "true" } else { "false" })
+    }
+
+    fn require_sharing_on(&self) -> Result<(), AppError> {
+        if self.shares_enabled()? {
+            Ok(())
+        } else {
+            Err(AppError::invalid(Field::Link, Reason::Disabled))
+        }
+    }
+
+    /// Every link, the newest first, with what state each is in. No secrets.
+    pub fn shares_list(&self) -> Result<Vec<Share>, AppError> {
+        self.read(|conn, moment| {
+            Ok(store::list(conn)?
+                .iter()
+                .map(|row| view(row, moment.now_ms))
+                .collect())
+        })
+    }
+
+    /// The title and the markdown of a live item, as they would be shared.
+    fn share_content(&self, kind: ShareKind, item_id: &str) -> Result<(String, String), AppError> {
+        match kind {
+            ShareKind::Doc => {
+                let read = self.docs_read(item_id)?;
+                Ok((read.doc.title, read.content))
+            }
+            ShareKind::Note => {
+                let note = self.notes_get(item_id)?;
+                Ok((share::note_title(&note.title, &note.body), note.body))
+            }
+        }
+    }
+
+    /// Makes a link for a doc or note, which ends after `expires_in_days` (1, 7 or 30). The text is encrypted
+    /// here; only the encrypted blob is uploaded.
+    pub fn share_create(
+        &self,
+        kind: ShareKind,
+        item_id: &str,
+        expires_in_days: u32,
+    ) -> Result<Share, AppError> {
+        let expiry = Expiry::from_days(expires_in_days)
+            .ok_or_else(|| AppError::invalid(Field::Expiry, Reason::Invalid))?;
+        self.require_sharing_on()?;
+        if self
+            .read(|conn, _| Ok(store::active_for_item(conn, kind, item_id)?))?
+            .is_some()
+        {
+            return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
+        }
+        let (title, markdown) = self.share_content(kind, item_id)?;
+        let now_ms = self.moment().now_ms;
+        let payload = share::payload(kind, &title, &markdown, now_ms).map_err(crypto_error)?;
+        let key = share_crypto::to_base64url(&random::<{ share_crypto::KEY_LENGTH }>());
+        let blob = seal(&key, &payload)?;
+
+        let created = self
+            .share
+            .create(&blob, expiry.days())
+            .map_err(TransportError::for_the_person)?;
+        if !is_valid_id(&created.id) || !is_valid_token(&created.delete_token) {
+            // An answer this app does not understand: nothing is trusted, and nothing is kept.
+            return Err(AppError::Service);
+        }
+        let row = ShareRow {
+            id: created.id,
+            kind,
+            item_id: item_id.to_owned(),
+            title,
+            key,
+            delete_token: created.delete_token,
+            expires_at: created.expires_at,
+            created_at: now_ms,
+            updated_at: now_ms,
+            stored: Stored::Active,
+        };
+        let saved = self.write(|tx, _, _| {
+            // Checked again inside the transaction: another call may have made a link meanwhile.
+            if store::active_for_item(tx, kind, item_id)?.is_some() {
+                return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
+            }
+            store::insert(tx, &row)?;
+            Ok(())
+        });
+        match saved {
+            Ok(()) => Ok(view(&row, now_ms)),
+            Err(error) => {
+                // The link exists on the service but Pewit cannot remember it: take it back at once.
+                let _ = self.share.delete(&row.id, &row.delete_token);
+                Err(error)
+            }
+        }
+    }
+
+    /// Replaces the content of a live link with the item as it is now. The link, the key and the end date stay.
+    pub fn share_update(&self, id: &str) -> Result<Share, AppError> {
+        self.require_sharing_on()?;
+        let (row, now_ms) = self.read(|conn, moment| Ok((existing(conn, id)?, moment.now_ms)))?;
+        match state_of(row.stored, row.expires_at, now_ms) {
+            ShareState::Removing => return Err(AppError::not_found(Entity::Share)),
+            ShareState::Expired => return Err(AppError::invalid(Field::Expiry, Reason::Expired)),
+            ShareState::Active => {}
+        }
+        let (title, markdown) = self.share_content(row.kind, &row.item_id)?;
+        let payload = share::payload(row.kind, &title, &markdown, now_ms).map_err(crypto_error)?;
+        let blob = seal(&row.key, &payload)?;
+
+        match self.share.update(&row.id, &row.delete_token, &blob) {
+            Ok(()) => {}
+            Err(TransportError::Gone) => {
+                // It ended or was taken back elsewhere: forget it here too.
+                self.write(|tx, _, _| Ok(store::delete(tx, &row.id)?))?;
+                return Err(AppError::not_found(Entity::Share));
+            }
+            Err(error) => return Err(error.for_the_person()),
+        }
+        self.write(|tx, _, _| {
+            if !store::set_updated(tx, &row.id, &title, now_ms)? {
+                return Err(AppError::not_found(Entity::Share));
+            }
+            Ok(view(
+                &ShareRow {
+                    title: title.clone(),
+                    updated_at: now_ms,
+                    ..row.clone()
+                },
+                now_ms,
+            ))
+        })
+    }
+
+    /// Takes a link back. It is recorded at once; if the service cannot be reached it is retried later, and the
+    /// link shows as "removing" until then. Taking back a link that is already gone is not an error.
+    pub fn share_revoke(&self, id: &str) -> Result<(), AppError> {
+        let row = self.write(|tx, moment, _| {
+            let Some(row) = store::get(tx, id)? else {
+                return Ok(None);
+            };
+            store::set_removing(tx, id, moment.now_ms)?;
+            Ok(Some(row))
+        })?;
+        if let Some(row) = row {
+            self.take_back(&row)?;
+        }
+        Ok(())
+    }
+
+    /// Tells the service to delete one link and, once it has, forgets the row. Returns whether the row is gone.
+    fn take_back(&self, row: &ShareRow) -> Result<bool, AppError> {
+        match self.share.delete(&row.id, &row.delete_token) {
+            Ok(()) => {}
+            // Nothing there to take back, or a token the service will never accept: nothing more can be done.
+            Err(error) if !error.can_retry() => {}
+            Err(_) => return Ok(false),
+        }
+        self.write(|tx, _, _| Ok(store::delete(tx, &row.id)?))?;
+        Ok(true)
+    }
+
+    /// Retries the take-backs the service has not confirmed, and drops links that ended long ago. Stops at the
+    /// first sign the service is out of reach. Returns how many take-backs are still waiting.
+    pub fn shares_flush(&self) -> Result<usize, AppError> {
+        self.write(|tx, moment, _| Ok(store::delete_forgotten(tx, moment.now_ms)?))?;
+        let waiting = self.read(|conn, _| Ok(store::removing(conn)?))?;
+        let total = waiting.len();
+        let mut done = 0;
+        for row in &waiting {
+            if !self.take_back(row)? {
+                break;
+            }
+            done += 1;
+        }
+        Ok(total - done)
+    }
+
+    /// The link to copy, for a live share.
+    pub fn share_link(&self, id: &str) -> Result<String, AppError> {
+        self.read(|conn, moment| {
+            let row = existing(conn, id)?;
+            match state_of(row.stored, row.expires_at, moment.now_ms) {
+                ShareState::Active => Ok(build_link(default_host(), &row.id, &row.key)),
+                ShareState::Expired => Err(AppError::invalid(Field::Expiry, Reason::Expired)),
+                ShareState::Removing => Err(AppError::not_found(Entity::Share)),
+            }
+        })
+    }
+
+    /// Called by the delete of a doc or note, inside its transaction: its live links start being taken back.
+    pub(super) fn shares_take_back_item(
+        &self,
+        tx: &Connection,
+        moment: &Moment,
+        kind: ShareKind,
+        item_id: &str,
+    ) -> Result<(), AppError> {
+        store::set_item_removing(tx, kind, item_id, moment.now_ms)?;
+        Ok(())
+    }
+}
+
+/// Shared with the other test modules that need a service with a fake share service behind it.
+#[cfg(test)]
+pub mod testing {
+    use std::collections::HashMap;
+    use std::sync::atomic::{AtomicI64, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    use super::*;
+
+    /// A share service in memory: what it stores, whether it can be reached, and what was asked of it.
+    pub struct FakeService {
+        pub now_ms: AtomicI64,
+        state: Mutex<State>,
+    }
+
+    #[derive(Default)]
+    struct State {
+        online: bool,
+        next: u8,
+        /// id -> (delete token, blob, expiry)
+        stored: HashMap<String, (String, Vec<u8>, i64)>,
+        calls: Vec<String>,
+        /// Answer the next call with this instead.
+        fail_next: Option<TransportError>,
+    }
+
+    impl FakeService {
+        pub fn new(now_ms: i64) -> Arc<Self> {
+            Arc::new(Self {
+                now_ms: AtomicI64::new(now_ms),
+                state: Mutex::new(State {
+                    online: true,
+                    next: 1,
+                    ..State::default()
+                }),
+            })
+        }
+
+        fn state(&self) -> std::sync::MutexGuard<'_, State> {
+            self.state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+        }
+
+        pub fn set_online(&self, online: bool) {
+            self.state().online = online;
+        }
+
+        pub fn fail_next(&self, error: TransportError) {
+            self.state().fail_next = Some(error);
+        }
+
+        pub fn stored_ids(&self) -> Vec<String> {
+            let mut ids: Vec<String> = self.state().stored.keys().cloned().collect();
+            ids.sort();
+            ids
+        }
+
+        pub fn blob(&self, id: &str) -> Option<Vec<u8>> {
+            self.state().stored.get(id).map(|entry| entry.1.clone())
+        }
+
+        pub fn calls(&self) -> Vec<String> {
+            self.state().calls.clone()
+        }
+
+        /// Makes the service forget a share, as if it had ended there.
+        pub fn forget(&self, id: &str) {
+            self.state().stored.remove(id);
+        }
+
+        fn enter(&self, call: &str) -> Result<std::sync::MutexGuard<'_, State>, TransportError> {
+            let mut state = self.state();
+            state.calls.push(call.to_owned());
+            if let Some(error) = state.fail_next.take() {
+                return Err(error);
+            }
+            if state.online {
+                Ok(state)
+            } else {
+                Err(TransportError::Offline)
+            }
+        }
+    }
+
+    impl ShareTransport for FakeService {
+        fn create(&self, blob: &[u8], days: u32) -> Result<Created, TransportError> {
+            let mut state = self.enter("create")?;
+            let n = state.next;
+            state.next += 1;
+            let id = share_crypto::to_base64url(&[n; 16]);
+            let delete_token = share_crypto::to_base64url(&[n; 32]);
+            let expires_at = self.now_ms.load(Ordering::SeqCst) + i64::from(days) * share::DAY_MS;
+            state.stored.insert(
+                id.clone(),
+                (delete_token.clone(), blob.to_vec(), expires_at),
+            );
+            Ok(Created {
+                id,
+                delete_token,
+                expires_at,
+            })
+        }
+
+        fn update(&self, id: &str, token: &str, blob: &[u8]) -> Result<(), TransportError> {
+            let mut state = self.enter("update")?;
+            match state.stored.get_mut(id) {
+                None => Err(TransportError::Gone),
+                Some(entry) if entry.0 != token => Err(TransportError::Refused),
+                Some(entry) => {
+                    entry.1 = blob.to_vec();
+                    Ok(())
+                }
+            }
+        }
+
+        fn delete(&self, id: &str, token: &str) -> Result<(), TransportError> {
+            let mut state = self.enter("delete")?;
+            match state.stored.get(id) {
+                None => Ok(()),
+                Some(entry) if entry.0 != token => Err(TransportError::Refused),
+                Some(_) => {
+                    state.stored.remove(id);
+                    Ok(())
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use jiff::SignedDuration;
+
+    use super::testing::FakeService;
+    use super::*;
+    use crate::domain::clock::testing::FixedClock;
+    use crate::domain::model::{NewDoc, NewNote, NewSpace};
+    use crate::domain::share::{DAY_MS, ENDED_KEPT_MS, parse_link};
+    use crate::services::testing::docs_fixture;
+    use crate::store::docfiles::testing::TempDocs;
+
+    struct Setup {
+        services: Services,
+        service: Arc<FakeService>,
+        clock: Arc<FixedClock>,
+        space: String,
+        _docs: TempDocs,
+    }
+
+    fn setup() -> Setup {
+        let (services, clock, docs) = docs_fixture();
+        let service = FakeService::new(clock.now_ms_for_test());
+        let services = services.with_share_transport(service.clone());
+        let space = services
+            .spaces_create(NewSpace {
+                name: "Work".into(),
+                color: None,
+            })
+            .unwrap()
+            .id;
+        Setup {
+            services,
+            service,
+            clock,
+            space,
+            _docs: docs,
+        }
+    }
+
+    impl Setup {
+        fn doc(&self, title: &str, content: &str) -> String {
+            self.services
+                .docs_create(NewDoc {
+                    space_id: self.space.clone(),
+                    title: title.into(),
+                    content: Some(content.into()),
+                })
+                .unwrap()
+                .id
+        }
+
+        fn note(&self, title: &str, body: &str) -> String {
+            self.services
+                .notes_create(NewNote {
+                    space_id: self.space.clone(),
+                    title: Some(title.into()),
+                    body: Some(body.into()),
+                })
+                .unwrap()
+                .id
+        }
+
+        fn rows(&self) -> Vec<ShareRow> {
+            self.services
+                .read(|conn, _| Ok(store::list(conn)?))
+                .unwrap()
+        }
+
+        /// What the viewer would read: the link's key opens the blob the service holds.
+        fn opened(&self, share: &Share) -> serde_json::Value {
+            let link = self.services.share_link(&share.id).unwrap();
+            let (id, key) = parse_link(&link).unwrap();
+            let blob = self.service.blob(&id).unwrap();
+            let plain =
+                share_crypto::open(&share_crypto::from_base64url(&key).unwrap(), &blob).unwrap();
+            serde_json::from_slice(&plain).unwrap()
+        }
+    }
+
+    #[test]
+    fn a_doc_becomes_a_link_whose_key_opens_what_the_service_holds() {
+        let t = setup();
+        let id = t.doc("Plan", "# Plan\n\nShip it.\n");
+        let share = t.services.share_create(ShareKind::Doc, &id, 7).unwrap();
+
+        assert_eq!(
+            (share.kind, share.item_id.as_str(), share.title.as_str()),
+            (ShareKind::Doc, id.as_str(), "Plan")
+        );
+        assert_eq!(share.state, ShareState::Active);
+        assert_eq!(share.expires_at, t.clock.now_ms_for_test() + 7 * DAY_MS);
+        let opened = t.opened(&share);
+        assert_eq!(opened["v"], 1);
+        assert_eq!(opened["kind"], "doc");
+        assert_eq!(opened["title"], "Plan");
+        assert_eq!(opened["markdown"], "# Plan\n\nShip it.\n");
+        assert_eq!(opened["sharedAt"], t.clock.now_ms_for_test());
+        // The service holds the ciphertext only: neither the text nor the title is in it.
+        let blob = t.service.blob(&share.id).unwrap();
+        assert!(!String::from_utf8_lossy(&blob).contains("Ship it"));
+    }
+
+    #[test]
+    fn a_note_is_shared_with_its_first_line_as_the_title_when_it_has_none() {
+        let t = setup();
+        let id = t.note("", "## Groceries\nmilk");
+        let share = t.services.share_create(ShareKind::Note, &id, 1).unwrap();
+        assert_eq!(share.title, "Groceries");
+        assert_eq!(t.opened(&share)["kind"], "note");
+        assert_eq!(share.expires_at, t.clock.now_ms_for_test() + DAY_MS);
+    }
+
+    #[test]
+    fn the_secrets_stay_in_the_database_and_never_reach_the_ui_type() {
+        let t = setup();
+        let id = t.note("n", "body");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        let row = t.rows().remove(0);
+        let json = serde_json::to_string(&share).unwrap();
+        assert!(!json.contains(&row.key) && !json.contains(&row.delete_token));
+        assert!(share_crypto::from_base64url(&row.key).unwrap().len() == 32);
+        let list = serde_json::to_string(&t.services.shares_list().unwrap()).unwrap();
+        assert!(!list.contains(&row.key) && !list.contains(&row.delete_token));
+    }
+
+    #[test]
+    fn every_link_has_its_own_key_and_every_update_its_own_nonce() {
+        let t = setup();
+        let a = t.note("a", "same");
+        let b = t.note("b", "same");
+        let one = t.services.share_create(ShareKind::Note, &a, 7).unwrap();
+        let two = t.services.share_create(ShareKind::Note, &b, 7).unwrap();
+        let rows = t.rows();
+        assert_ne!(rows[0].key, rows[1].key);
+        assert_ne!(t.service.blob(&one.id), t.service.blob(&two.id));
+
+        let before = t.service.blob(&one.id).unwrap();
+        t.services.share_update(&one.id).unwrap();
+        let after = t.service.blob(&one.id).unwrap();
+        // Same key and same text, but a new nonce: a nonce is never reused with a key.
+        assert_ne!(before[1..13], after[1..13]);
+    }
+
+    #[test]
+    fn only_the_three_expiries_are_accepted_and_nothing_is_sent_otherwise() {
+        let t = setup();
+        let id = t.note("n", "b");
+        for days in [0, 2, 8, 31] {
+            assert_eq!(
+                t.services.share_create(ShareKind::Note, &id, days),
+                Err(AppError::invalid(Field::Expiry, Reason::Invalid))
+            );
+        }
+        assert!(t.service.calls().is_empty());
+    }
+
+    #[test]
+    fn nothing_is_sent_when_sharing_is_off() {
+        let t = setup();
+        let id = t.note("n", "b");
+        assert!(t.services.shares_enabled().unwrap());
+        t.services.shares_set_enabled(false).unwrap();
+        assert_eq!(
+            t.services.share_create(ShareKind::Note, &id, 7),
+            Err(AppError::invalid(Field::Link, Reason::Disabled))
+        );
+        assert!(t.service.calls().is_empty());
+        t.services.shares_set_enabled(true).unwrap();
+        assert!(t.services.share_create(ShareKind::Note, &id, 7).is_ok());
+    }
+
+    #[test]
+    fn a_second_link_for_the_same_item_is_refused_until_the_first_is_taken_back() {
+        let t = setup();
+        let id = t.note("n", "b");
+        let first = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        assert_eq!(
+            t.services.share_create(ShareKind::Note, &id, 7),
+            Err(AppError::invalid(Field::Link, Reason::AlreadyShared))
+        );
+        assert_eq!(t.service.stored_ids().len(), 1);
+        t.services.share_revoke(&first.id).unwrap();
+        assert!(t.services.share_create(ShareKind::Note, &id, 7).is_ok());
+    }
+
+    #[test]
+    fn an_item_that_is_missing_or_deleted_cannot_be_shared() {
+        let t = setup();
+        assert_eq!(
+            t.services.share_create(ShareKind::Doc, "nope", 7),
+            Err(AppError::not_found(Entity::Doc))
+        );
+        let id = t.note("n", "b");
+        t.services.notes_delete(&id).unwrap();
+        assert_eq!(
+            t.services.share_create(ShareKind::Note, &id, 7),
+            Err(AppError::not_found(Entity::Note))
+        );
+        assert!(t.service.calls().is_empty());
+    }
+
+    #[test]
+    fn a_doc_over_a_mebibyte_is_refused_before_anything_is_sent() {
+        // A doc may be up to 5 MB on disk; a link carries at most 1 MiB.
+        let t = setup();
+        let id = t.doc("Big", &"a".repeat(share_crypto::MAX_PLAINTEXT + 1));
+        assert_eq!(
+            t.services.share_create(ShareKind::Doc, &id, 7),
+            Err(AppError::invalid(Field::Body, Reason::TooLong))
+        );
+        assert!(t.service.calls().is_empty());
+    }
+
+    #[test]
+    fn offline_or_a_failing_service_leaves_no_link_behind() {
+        let t = setup();
+        let id = t.note("n", "b");
+        t.service.set_online(false);
+        assert_eq!(
+            t.services.share_create(ShareKind::Note, &id, 7),
+            Err(AppError::Offline)
+        );
+        t.service.set_online(true);
+        t.service.fail_next(TransportError::Busy);
+        assert_eq!(
+            t.services.share_create(ShareKind::Note, &id, 7),
+            Err(AppError::Service)
+        );
+        assert!(t.rows().is_empty());
+        assert!(t.service.stored_ids().is_empty());
+    }
+
+    #[test]
+    fn an_answer_the_app_does_not_understand_is_not_trusted() {
+        struct Odd;
+        impl ShareTransport for Odd {
+            fn create(&self, _: &[u8], _: u32) -> Result<Created, TransportError> {
+                Ok(Created {
+                    id: "../etc".into(),
+                    delete_token: "x".into(),
+                    expires_at: 1,
+                })
+            }
+            fn update(&self, _: &str, _: &str, _: &[u8]) -> Result<(), TransportError> {
+                Ok(())
+            }
+            fn delete(&self, _: &str, _: &str) -> Result<(), TransportError> {
+                Ok(())
+            }
+        }
+        let t = setup();
+        let services = t.services.with_share_transport(Arc::new(Odd));
+        let id = services
+            .notes_create(NewNote {
+                space_id: t.space.clone(),
+                title: Some("n".into()),
+                body: Some("b".into()),
+            })
+            .unwrap()
+            .id;
+        assert_eq!(
+            services.share_create(ShareKind::Note, &id, 7),
+            Err(AppError::Service)
+        );
+        assert!(services.shares_list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_link_that_cannot_be_remembered_is_taken_back_from_the_service() {
+        let t = setup();
+        let id = t.note("n", "b");
+        // The id the fake service will hand out next is already taken in the database.
+        let taken = ShareRow {
+            id: share_crypto::to_base64url(&[1; 16]),
+            kind: ShareKind::Note,
+            item_id: "someone-else".into(),
+            title: String::new(),
+            key: "k".into(),
+            delete_token: "t".into(),
+            expires_at: 1,
+            created_at: 1,
+            updated_at: 1,
+            stored: Stored::Removing,
+        };
+        t.services
+            .write(|tx, _, _| Ok(store::insert(tx, &taken)?))
+            .unwrap();
+        assert_eq!(
+            t.services.share_create(ShareKind::Note, &id, 7),
+            Err(AppError::Storage)
+        );
+        assert!(
+            t.service.stored_ids().is_empty(),
+            "the copy on the service was removed"
+        );
+    }
+
+    #[test]
+    fn an_update_replaces_the_text_and_keeps_the_link_the_key_and_the_end() {
+        let t = setup();
+        let id = t.doc("Plan", "v1");
+        let share = t.services.share_create(ShareKind::Doc, &id, 30).unwrap();
+        let link = t.services.share_link(&share.id).unwrap();
+        let doc = t.services.docs_read(&id).unwrap();
+        t.services
+            .docs_save(&id, "v2 changed", &doc.doc.content_hash)
+            .unwrap();
+        t.services.docs_rename(&id, "Plan B").unwrap();
+        t.clock.advance(SignedDuration::from_hours(5));
+
+        let updated = t.services.share_update(&share.id).unwrap();
+        assert_eq!(updated.id, share.id);
+        assert_eq!(updated.expires_at, share.expires_at);
+        assert_eq!(updated.title, "Plan B");
+        assert!(updated.updated_at > share.updated_at);
+        assert_eq!(t.services.share_link(&share.id).unwrap(), link);
+        let opened = t.opened(&updated);
+        assert_eq!(opened["markdown"], "v2 changed");
+        assert_eq!(opened["title"], "Plan B");
+    }
+
+    #[test]
+    fn an_update_that_cannot_reach_the_service_changes_nothing() {
+        let t = setup();
+        let id = t.note("n", "one");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        let before = t.service.blob(&share.id);
+        t.service.set_online(false);
+        assert_eq!(t.services.share_update(&share.id), Err(AppError::Offline));
+        assert_eq!(t.service.blob(&share.id), before);
+        assert_eq!(
+            t.services.shares_list().unwrap()[0].updated_at,
+            share.updated_at
+        );
+    }
+
+    #[test]
+    fn an_update_of_a_link_the_service_no_longer_has_forgets_it() {
+        let t = setup();
+        let id = t.note("n", "b");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        t.service.forget(&share.id);
+        assert_eq!(
+            t.services.share_update(&share.id),
+            Err(AppError::not_found(Entity::Share))
+        );
+        assert!(t.rows().is_empty());
+    }
+
+    #[test]
+    fn an_ended_link_cannot_be_updated_or_copied_but_still_shows_as_ended() {
+        let t = setup();
+        let id = t.note("n", "b");
+        let share = t.services.share_create(ShareKind::Note, &id, 1).unwrap();
+        t.clock.advance(SignedDuration::from_hours(25));
+        let listed = &t.services.shares_list().unwrap()[0];
+        assert_eq!(listed.state, ShareState::Expired);
+        let ended = AppError::invalid(Field::Expiry, Reason::Expired);
+        assert_eq!(t.services.share_update(&share.id), Err(ended.clone()));
+        assert_eq!(t.services.share_link(&share.id), Err(ended));
+        // It can still be removed from the list.
+        t.services.share_revoke(&share.id).unwrap();
+        assert!(t.rows().is_empty());
+    }
+
+    #[test]
+    fn an_update_is_refused_when_sharing_is_off_and_for_a_missing_link() {
+        let t = setup();
+        let id = t.note("n", "b");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        t.services.shares_set_enabled(false).unwrap();
+        assert_eq!(
+            t.services.share_update(&share.id),
+            Err(AppError::invalid(Field::Link, Reason::Disabled))
+        );
+        t.services.shares_set_enabled(true).unwrap();
+        assert_eq!(
+            t.services.share_update("missing"),
+            Err(AppError::not_found(Entity::Share))
+        );
+    }
+
+    #[test]
+    fn taking_a_link_back_removes_it_here_and_on_the_service_and_is_idempotent() {
+        let t = setup();
+        let id = t.note("n", "b");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        t.services.share_revoke(&share.id).unwrap();
+        assert!(t.rows().is_empty());
+        assert!(t.service.stored_ids().is_empty());
+        assert_eq!(t.services.share_revoke(&share.id), Ok(()));
+        assert_eq!(t.services.share_revoke("never-existed"), Ok(()));
+    }
+
+    #[test]
+    fn a_take_back_while_offline_is_kept_and_finished_later() {
+        let t = setup();
+        let id = t.note("n", "b");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        t.service.set_online(false);
+        t.services.share_revoke(&share.id).unwrap();
+
+        let listed = &t.services.shares_list().unwrap()[0];
+        assert_eq!(listed.state, ShareState::Removing);
+        assert_eq!(t.service.stored_ids().len(), 1, "still on the service");
+        assert_eq!(
+            t.services.share_link(&share.id),
+            Err(AppError::not_found(Entity::Share))
+        );
+        assert_eq!(
+            t.services.shares_flush().unwrap(),
+            1,
+            "still waiting while offline"
+        );
+
+        t.service.set_online(true);
+        assert_eq!(t.services.shares_flush().unwrap(), 0);
+        assert!(t.rows().is_empty());
+        assert!(t.service.stored_ids().is_empty());
+    }
+
+    #[test]
+    fn deleting_a_doc_or_note_takes_its_links_back_and_restoring_does_not_bring_them_back() {
+        let t = setup();
+        let doc = t.doc("Plan", "x");
+        let note = t.note("n", "y");
+        t.services.share_create(ShareKind::Doc, &doc, 7).unwrap();
+        t.services.share_create(ShareKind::Note, &note, 7).unwrap();
+        let other = t.note("keep", "z");
+        t.services.share_create(ShareKind::Note, &other, 7).unwrap();
+
+        t.services.docs_delete(&doc).unwrap();
+        t.services.notes_delete(&note).unwrap();
+        let states: Vec<(String, ShareState)> = t
+            .services
+            .shares_list()
+            .unwrap()
+            .into_iter()
+            .map(|s| (s.item_id, s.state))
+            .collect();
+        assert!(states.contains(&(doc.clone(), ShareState::Removing)));
+        assert!(states.contains(&(note.clone(), ShareState::Removing)));
+        assert!(
+            states.contains(&(other, ShareState::Active)),
+            "other items are untouched"
+        );
+
+        assert_eq!(t.services.shares_flush().unwrap(), 0);
+        assert_eq!(t.service.stored_ids().len(), 1);
+        t.services.docs_restore(&doc).unwrap();
+        t.services.notes_restore(&note).unwrap();
+        assert_eq!(
+            t.services.shares_list().unwrap().len(),
+            1,
+            "a restored item has no link"
+        );
+        // And it can be shared again, with a new link.
+        assert!(t.services.share_create(ShareKind::Doc, &doc, 7).is_ok());
+    }
+
+    #[test]
+    fn promoting_a_note_or_losing_a_doc_file_takes_their_links_back_too() {
+        let t = setup();
+        let note = t.note("n", "body");
+        t.services.share_create(ShareKind::Note, &note, 7).unwrap();
+        t.services.notes_promote(&note).unwrap();
+        assert_eq!(
+            t.services.shares_list().unwrap()[0].state,
+            ShareState::Removing
+        );
+
+        let doc = t.doc("Plan", "x");
+        t.services.share_create(ShareKind::Doc, &doc, 7).unwrap();
+        std::fs::remove_file(t._docs.files.root().join("Work/plan.md")).unwrap();
+        t.services.docs_sync_all().unwrap();
+        let states: Vec<ShareState> = t
+            .services
+            .shares_list()
+            .unwrap()
+            .into_iter()
+            .map(|s| s.state)
+            .collect();
+        assert_eq!(states, [ShareState::Removing, ShareState::Removing]);
+    }
+
+    #[test]
+    fn deleting_works_without_a_connection_and_the_link_is_taken_back_when_it_returns() {
+        let t = setup();
+        let id = t.note("n", "b");
+        t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        t.service.set_online(false);
+        t.services.notes_delete(&id).unwrap();
+        assert_eq!(t.services.shares_flush().unwrap(), 1);
+        t.service.set_online(true);
+        assert_eq!(t.services.shares_flush().unwrap(), 0);
+        assert!(t.service.stored_ids().is_empty());
+    }
+
+    #[test]
+    fn a_flush_stops_at_the_first_unreachable_call_and_drops_what_cannot_be_taken_back() {
+        let t = setup();
+        let ids: Vec<String> = (0..3).map(|i| t.note(&format!("n{i}"), "b")).collect();
+        for id in &ids {
+            t.services.share_create(ShareKind::Note, id, 7).unwrap();
+            t.services.notes_delete(id).unwrap();
+        }
+        t.service.set_online(false);
+        let before = t.service.calls().len();
+        assert_eq!(t.services.shares_flush().unwrap(), 3);
+        assert_eq!(
+            t.service.calls().len(),
+            before + 1,
+            "one attempt, not three"
+        );
+
+        // A share the service says is not there needs nothing more, and one it refuses for good is dropped too.
+        t.service.set_online(true);
+        t.service.fail_next(TransportError::Refused);
+        assert_eq!(t.services.shares_flush().unwrap(), 0);
+        assert!(t.rows().is_empty());
+    }
+
+    #[test]
+    fn the_list_names_each_state_and_a_flush_forgets_long_ended_links() {
+        let t = setup();
+        let a = t.note("a", "x");
+        let b = t.note("b", "x");
+        let day = t.services.share_create(ShareKind::Note, &a, 1).unwrap();
+        let month = t.services.share_create(ShareKind::Note, &b, 30).unwrap();
+
+        t.clock.advance(SignedDuration::from_hours(25));
+        let by_id = |list: &[Share], id: &str| list.iter().find(|s| s.id == id).unwrap().state;
+        let list = t.services.shares_list().unwrap();
+        assert_eq!(by_id(&list, &day.id), ShareState::Expired);
+        assert_eq!(by_id(&list, &month.id), ShareState::Active);
+
+        // A week after it ended, the ended one leaves the list; nothing is sent to the service for it.
+        t.clock.advance(SignedDuration::from_millis(ENDED_KEPT_MS));
+        let calls = t.service.calls().len();
+        t.services.shares_flush().unwrap();
+        let ids: Vec<String> = t
+            .services
+            .shares_list()
+            .unwrap()
+            .into_iter()
+            .map(|s| s.id)
+            .collect();
+        assert_eq!(ids, [month.id]);
+        assert_eq!(t.service.calls().len(), calls);
+    }
+
+    #[test]
+    fn the_link_is_the_service_address_the_id_and_the_key_in_the_fragment() {
+        let t = setup();
+        let id = t.note("n", "b");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        let link = t.services.share_link(&share.id).unwrap();
+        let row = t.rows().remove(0);
+        assert_eq!(link, format!("{}/d/{}#{}", default_host(), row.id, row.key));
+        assert!(parse_link(&link).is_some());
+    }
+
+    #[test]
+    fn a_services_without_a_transport_is_simply_offline() {
+        let (services, _clock, _docs) = docs_fixture();
+        let space = services
+            .spaces_create(NewSpace {
+                name: "W".into(),
+                color: None,
+            })
+            .unwrap()
+            .id;
+        let note = services
+            .notes_create(NewNote {
+                space_id: space,
+                title: Some("n".into()),
+                body: Some("b".into()),
+            })
+            .unwrap()
+            .id;
+        assert_eq!(
+            services.share_create(ShareKind::Note, &note, 7),
+            Err(AppError::Offline)
+        );
+    }
+}

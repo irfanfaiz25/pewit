@@ -46,7 +46,16 @@ function called(): string[] {
  * Registered commands the page never calls, each with the reason. Keep this list short: a command
  * nobody calls is dead code with a way in from the page.
  */
-const NOT_CALLED_BY_THE_PAGE: Record<string, string> = {};
+const NOT_CALLED_BY_THE_PAGE: Record<string, string> = {
+  // Share links (D-078): the backend of Phase 11C. The UI that calls these is 11D, which removes these lines.
+  shares_list: '11D: the Shared marks and Settings → Shared links',
+  share_create: '11D: the Share dialog',
+  share_update: '11D: "Update link"',
+  share_revoke: '11D: "Remove link"',
+  share_copy_link: '11D: "Copy link"',
+  shares_enabled: '11D: hides Share when it is off',
+  shares_set_enabled: '11D: the setting in Settings',
+};
 
 describe('the commands between the page and the native side', () => {
   it('finds both lists (the parsing itself works)', () => {

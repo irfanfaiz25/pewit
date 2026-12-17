@@ -186,9 +186,18 @@ const SETTINGS = [
   'shortcut_set',
   'shortcut_state',
 ];
+const SHARE = [
+  'shares_list',
+  'share_create',
+  'share_update',
+  'share_revoke',
+  'share_copy_link',
+  'shares_enabled',
+];
 const PANEL = [
   ...DATA,
   ...DOCS,
+  ...SHARE,
   'appearance_get',
   'capture_text',
   'copy_text',
@@ -205,7 +214,18 @@ const EVENTS = ['core:event:allow-listen', 'core:event:allow-unlisten'];
 /** What each window's page calls, and the plain permissions of the window itself. */
 const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
   main: {
-    commands: [...SETTINGS, 'appearance_get', 'spaces_list', 'spaces_update'],
+    commands: [
+      ...SETTINGS,
+      'appearance_get',
+      'spaces_list',
+      'spaces_update',
+      'shares_list',
+      'share_update',
+      'share_revoke',
+      'share_copy_link',
+      'shares_enabled',
+      'shares_set_enabled',
+    ],
     core: EVENTS,
   },
   notch: {
@@ -228,6 +248,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
   'editor-*': {
     commands: [
       ...DOC_EXPORT,
+      ...SHARE,
       'appearance_get',
       'copy_text',
       'docs_read',
@@ -240,6 +261,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
   },
   'note-*': {
     commands: [
+      ...SHARE,
       'appearance_get',
       'copy_text',
       'note_window_set_on_top',
@@ -254,6 +276,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
   'reader-*': {
     commands: [
       ...DOC_EXPORT,
+      ...SHARE,
       'appearance_get',
       'copy_text',
       'docs_read',

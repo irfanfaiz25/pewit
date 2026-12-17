@@ -4,6 +4,7 @@ use super::Services;
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{NewNote, Note, NoteColor, NotePatch};
 use crate::domain::pop::{self, PopFrame};
+use crate::domain::share::ShareKind;
 use crate::domain::validation;
 use crate::store::{notes as store, spaces};
 
@@ -111,6 +112,8 @@ impl Services {
             let mut note = existing(tx, id)?;
             // This also puts a popped note back (`store::set_deleted`).
             store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
+            // Its shared links are taken back with it (the service is told right after, by the command).
+            self.shares_take_back_item(tx, moment, ShareKind::Note, id)?;
             note.popped = false;
             Ok(note)
         })
