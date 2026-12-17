@@ -17,7 +17,7 @@ Entry format:
 ## 2026-12-17: Share links planned (D-078, Phase 11)
 
 - Done: discussed the feature with the author; D-078 proposed; Phase 11 planned (11A to 11E, beta.10). Created the R2 buckets `pewit-shares-dev` and `pewit-shares`, each with a 31-day expiry rule, after checking no other bucket has those names. The domain `pewit.my.id` is on Cloudflare.
-- Next: the author approves D-078 and the new dependencies; then 11A.
+- Decided: the author approved D-078, the new dependencies and the host names. Next: 11A.
 
 ## 2026-12-17: The updater key in the config (D-076)
 
