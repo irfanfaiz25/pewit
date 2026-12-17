@@ -827,7 +827,20 @@ change it often.
   - Budget: with sharing never used Pewit makes no request (the startup flush sends nothing when nothing waits); the panels read the local list and the setting only, which is a database read.
   - Cloudflare adds its own edge headers and logs (for example NEL); `PRIVACY.md` says so.
   - Production: bucket `pewit-shares` (31-day expiry rule) exists; the Worker goes to `share.pewit.my.id` before the app that uses it is released.
+- **Viewer follow-ups (2026-12-17):** task lists (`- [ ]`, `- [x]`) show as boxes and whole `http(s)` addresses are links (no app release needed: the Worker serves the viewer). A reader can tick the boxes; the ticks are kept only in that browser (`localStorage`, per link, matched by position and text, forgotten after 32 days) and never sent or written to the doc. Nothing else is stored in the reader's browser.
 - **Plan:** Phase 11 in `IMPLEMENTATION_PLAN.md` (`1.0.0-beta.10`).
+
+## D-079: How many times a link was opened (2026-12-17, proposed)
+
+- **Problem:** the author cannot tell whether a shared link was read. D-078 promised "no view counts".
+- **Proposal:** the service keeps one number per link, how many times it was opened, and the day of the last opening. Nothing about who: no IP, no user agent, no per-view row, no cookie. Pewit shows "Opened 3 times, last on Dec 20" in Settings → Sharing.
+- **How it counts:** the Worker adds one when it answers `GET /api/v1/shares/:id` (what the viewer does after the page loads). Crawlers and chat previews that do not run the page's script are not counted. A reload counts again and so does the author's own check, so the label says "opened", not "people". Anyone holding the link can inflate it (limited to 120 requests a minute per address); it is a hint, not proof.
+- **Where it lives:** R2 cannot add atomically, so one SQLite-backed Durable Object per link holds the number (`ViewCounter`, new class in `wrangler.toml`). It deletes itself with an alarm when the link ends, and a delete of the link clears it, so nothing outlives the share.
+- **How Pewit reads it:** `GET /api/v1/shares/:id/stats` with the delete token returns `{ views, lastViewedDay }`. Pewit asks only when Settings → Sharing is open (one request per live link, with a Refresh button), never in the background, and shows the last known number offline. This is a new reason to contact the service, so it follows the sharing switch.
+- **For readers:** the viewer footer says "The owner can see how many times this link was opened." `PRIVACY.md` changes from "no view counts" to this sentence.
+- **Alternatives:** (A) do nothing: simplest, keeps the promise. (B) the proposal. (C) the viewer sends a separate "viewed" call after decrypting: counts only real readers who have the key, but adds a request and trusts the page. (D) per-view records with country or browser: rejected, it is tracking.
+- **Cost and risk:** a Durable Object is a new Cloudflare product (free tier is enough at this scale); the Worker gains one more write per read, so a viral link costs more. A count in the open is a small leak about the link (a stranger who guesses nothing learns nothing: the stats need the delete token).
+- **Plan if accepted:** Worker (counter, stats, cleanup, tests with Miniflare) then Pewit (transport, store-less: the number is not saved locally, UI in Sharing, EN and ID) then docs. One PR each. Needs the author's decision: A, B or C.
 
 ## Open
 

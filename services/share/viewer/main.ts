@@ -1,6 +1,7 @@
 import { fromBase64Url, open } from '../format.mjs';
 import { parsePayload, renderMarkdown } from './render';
 import { stringsFor, type Strings } from './strings';
+import { enhanceTasks } from './tasks';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
 // WebCrypto and shows it. The fragment is never sent to a server, and nothing leaves this page but one request to
@@ -48,6 +49,15 @@ function readLocation(): { id: string; key: Uint8Array } | null {
   try {
     const key = fromBase64Url(location.hash.slice(1));
     return key.length === 32 ? { id, key } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** localStorage, or null where the browser refuses it (some private modes). */
+function localStorageOrNull(): Storage | null {
+  try {
+    return window.localStorage ?? null;
   } catch {
     return null;
   }
@@ -113,6 +123,7 @@ async function main(): Promise<void> {
   document.title = payload.title || 'Pewit';
   const article = element('article');
   article.innerHTML = renderMarkdown(payload.markdown, { done: t.taskDone, todo: t.taskTodo });
+  enhanceTasks(article, where.id, localStorageOrNull());
   show([
     element('h1', payload.title, 'title'),
     article,
