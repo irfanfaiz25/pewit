@@ -546,13 +546,13 @@ to work.**
 
 **Infrastructure (Cloudflare, author's account):**
 
-| Piece                    | Dev                        | Prod                       |
-| ------------------------ | -------------------------- | -------------------------- |
-| R2 bucket (created)      | `pewit-shares-dev`         | `pewit-shares`             |
-| Lifecycle rule (created) | expire after 31 days       | expire after 31 days       |
-| Worker                   | `pewit-share-dev`          | `pewit-share`              |
-| Hostname                 | `share-dev.pewit.my.id`    | `share.pewit.my.id`        |
-| Rate limit binding       | 30 creates / 10 min per IP | 30 creates / 10 min per IP |
+| Piece                    | Dev                     | Prod                    |
+| ------------------------ | ----------------------- | ----------------------- |
+| R2 bucket (created)      | `pewit-shares-dev`      | `pewit-shares`          |
+| Lifecycle rule (created) | expire after 31 days    | expire after 31 days    |
+| Worker                   | `pewit-share-dev`       | `pewit-share`           |
+| Hostname                 | `share-dev.pewit.my.id` | `share.pewit.my.id`     |
+| Rate limit binding       | 10 creates / min per IP | 10 creates / min per IP |
 
 The domain is `pewit.my.id` for the beta and moves to the release domain later. Because every link expires within
 30 days, a move only needs the old hostname kept for 30 days, served by the same Worker. The base URL is one constant in
@@ -610,16 +610,18 @@ expires_at, created_at, updated_at, state)`. The key and token live in SQLite ne
 
 #### 11B: The Worker and the viewer (`services/share/`)
 
-- [ ] A TypeScript Worker with Wrangler config for `dev` and `production` (bucket, route, rate limit, cron); no
+- [x] A TypeScript Worker with Wrangler config for `dev` and `production` (bucket, route, rate limit, cron); no
       secrets in the repository.
-- [ ] The API above, with limits, constant-time token checks, expiry and idempotent delete.
-- [ ] The viewer: a static page that reads the fragment, fetches, decrypts with WebCrypto, renders with `markdown-it`
+- [x] The API above, with limits, constant-time token checks, expiry and idempotent delete.
+- [x] The viewer: a static page that reads the fragment, fetches, decrypts with WebCrypto, renders with `markdown-it`
       and DOMPurify, Paper & Ink light and dark, "ends on …", "This link is no longer active", "This link is
       incomplete", a link to report abuse; no third-party requests.
-- [ ] Tests with the Workers Vitest pool (Miniflare): every route, limits, expiry, auth, the viewer's decrypt with the
+- [x] Tests with the Workers Vitest pool (Miniflare): every route, limits, expiry, auth, the viewer's decrypt with the
       shared vector.
-- [ ] Deployed to `share-dev.pewit.my.id`. CI: tests on every PR that touches `services/share/`; deploy on `main`
+- [x] Deployed to `share-dev.pewit.my.id`. CI: tests on every PR that touches `services/share/`; deploy on `main`
       with a `CLOUDFLARE_API_TOKEN` secret (Workers Scripts Edit, R2 Edit, Zone Workers Routes for `pewit.my.id` only).
+      Done: dev is live; CI runs the tests on every PR, and `share-deploy.yml` deploys dev on `main` once the
+      `CLOUDFLARE_API_TOKEN` secret exists (until then it stops with a notice). Production is a manual run (11E).
       Acceptance: `curl` against dev creates, reads, updates and deletes; an expired one is gone; the viewer opens a
       link made by a test script.
 

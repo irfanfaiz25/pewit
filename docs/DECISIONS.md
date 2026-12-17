@@ -795,6 +795,13 @@ change it often.
 - **No tracking:** no cookies, analytics, view counts or content logs on the Worker or the viewer.
 - **Rejected:** a server-readable link (the server would hold everyone's docs); GitHub Gists (needs an account per user and is public by URL); WebRTC peer-to-peer (both sides online at once); links that never expire in the beta; a password per link (the fragment key already is the secret; later, as an option).
 - **Spike result (11A, 2026-12-17):** the format works across the two implementations. A vector made by Node's WebCrypto (`services/share/vectors/v1.json`) opens in Rust (`aes-gcm` 0.10), and sealing the same key, nonce and text in Rust gives the same bytes; any changed byte, a wrong key, a wrong version and a short blob are refused on both sides. The base64url codec is 30 lines in each language (strict, canonical, tested with the RFC 4648 vectors), so no `base64` dependency is needed. `cargo deny` accepts `aes-gcm` and what it brings (`aes`, `cipher`, `ctr`, `ghash`, `subtle`; all MIT or Apache).
+- **11B result (2026-12-17), changes to the above:**
+  - The rate limit is 10 creations a minute per IP (Cloudflare's limiter only counts 10 or 60 seconds, so "30 in 10 minutes" cannot be expressed); reads and writes of existing links are 120 a minute. A burst stops sooner; a steady person is never near it.
+  - `@cloudflare/vitest-pool-workers` is deprecated and renamed `@cloudflare/vitest-plugin` (same project, same maintainers); the new name is used. `esbuild` (already a dependency of `wrangler`), `typescript`, `vitest`, `jsdom` and `@cloudflare/workers-types` are development tools of `services/share/` only.
+  - `pnpm-workspace.yaml` denies install scripts for `esbuild` and `workerd` (`allowBuilds`): their binaries ship in platform packages and the scripts only verify them.
+  - The viewer page is served with `Cache-Control: no-store, no-transform`. Without `no-transform`, Cloudflare injected its Web Analytics script into the page (the CSP blocked it, but it was still an attempt); this keeps the "no tracking" promise.
+  - The server checks the size and the version byte of a blob and nothing else of it. The viewer's "report" link names a share by its id only; the key stays with whoever holds the link.
+  - A share's R2 object holds the ciphertext and, as metadata, the SHA-256 of the delete token, the expiry and two timestamps.
 - **Plan:** Phase 11 in `IMPLEMENTATION_PLAN.md` (`1.0.0-beta.10`).
 
 ## Open

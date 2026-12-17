@@ -48,6 +48,10 @@ jobs:
       - name: Tests (Vitest)
         run: pnpm --filter desktop test:web
 
-      # The share wire format (D-078); the Rust side checks the same vector in `cargo test`.
-      - name: Tests (share format)
+      # The share service (D-078): its types, the wire format against the vector the Rust side also checks, the
+      # Worker in the Workers runtime (Miniflare) and the viewer in a simulated browser.
+      - name: Types (share service)
+        run: pnpm check:share
+
+      - name: Tests (share service)
         run: pnpm test:share

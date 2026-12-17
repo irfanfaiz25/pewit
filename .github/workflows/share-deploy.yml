@@ -1,0 +1,86 @@
+# Deploys the share service (D-078, services/share) to Cloudflare.
+#
+# - A push to main that touches the service deploys DEV (share-dev.pewit.my.id).
+# - PRODUCTION (share.pewit.my.id) is only ever deployed by hand: run this workflow and choose it.
+#
+# It needs one repository secret, CLOUDFLARE_API_TOKEN, an API token limited to: Account > Workers Scripts > Edit,
+# Account > Workers R2 Storage > Edit, and Zone > Workers Routes > Edit (and DNS > Edit, for the custom domain) on
+# the zone pewit.my.id only. CLOUDFLARE_ACCOUNT_ID is a second secret. Without the token this workflow stops with a
+# notice instead of failing. The token is never printed, and the Worker itself holds no secret.
+name: Share service deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - services/share/**
+      - pnpm-lock.yaml
+      - .github/workflows/share-deploy.yml
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Where to deploy'
+        type: choice
+        options: [dev, production]
+        default: dev
+
+permissions:
+  contents: read
+
+concurrency:
+  group: share-deploy-${{ github.event.inputs.environment || 'dev' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy (${{ github.event.inputs.environment || 'dev' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ github.event.inputs.environment || 'dev' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Check the token is set
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN is not set, so nothing was deployed."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.present == 'true'
+
+      - uses: pnpm/action-setup@v6
+        if: steps.token.outputs.present == 'true'
+
+      - uses: actions/setup-node@v7
+        if: steps.token.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.token.outputs.present == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Test before deploying
+        if: steps.token.outputs.present == 'true'
+        run: pnpm check:share && pnpm test:share
+
+      - name: Deploy
+        if: steps.token.outputs.present == 'true'
+        run: pnpm --filter share deploy:${{ github.event.inputs.environment || 'dev' }}
+
+      - name: Smoke test
+        if: steps.token.outputs.present == 'true'
+        run: |
+          case "${{ github.event.inputs.environment || 'dev' }}" in
+            production) host=https://share.pewit.my.id ;;
+            *) host=https://share-dev.pewit.my.id ;;
+          esac
+          node services/share/scripts/smoke.mjs "$host"

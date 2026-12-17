@@ -28,3 +28,7 @@ pnpm-debug.log*
 *.cer
 *.mobileprovision
 *.local
+
+# Share service build output and local Wrangler state
+services/share/public/
+services/share/.wrangler/
