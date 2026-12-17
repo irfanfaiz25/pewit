@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Release 1.0.0-beta.10 prepared
+
+- Done: the share Worker is deployed to `share.pewit.my.id` (production) and its smoke test passes; versions bumped to `1.0.0-beta.10`; CHANGELOG dated.
+- Next: tag `v1.0.0-beta.10` on main after the merge, build with `scripts/build-release.sh` (the author types the key password), pre-release with the DMG and update files, update the cask, run the `TESTING.md` Phase 11 checklist on the release build.
+
 ## 2026-12-17: Share links, 11E: hardening and docs (D-078)
 
 - Done: security review (logging, headers, CSP, token handling), a cron test past one page, the end-to-end run against the dev service (smoke script and the by-hand Rust test), and the docs: `PRIVACY` (no longer "planned"), `SECURITY`, `PRODUCT`, `ARCHITECTURE`, `DESIGN`, `TESTING` (Phase 11 checklist), `KNOWN_ISSUES` (KI-046, KI-047), `ROADMAP` (R-011 done), `CHANGELOG`.
