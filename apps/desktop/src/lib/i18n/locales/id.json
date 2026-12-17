@@ -360,6 +360,9 @@
     "titleLabel": "Judul",
     "bodyLabel": "Catatan",
     "bodyPlaceholder": "Tulis catatanmu",
+    "moved": "“{{title}}” dipindahkan ke {{space}}",
+    "roomyOn": "Perlebar area menulis",
+    "roomyOff": "Kembali ke tinggi biasa",
     "saveHint": "⌘↵ untuk simpan, Esc untuk batal",
     "done": "Selesai",
     "edit": "Ubah {{title}}",
@@ -387,7 +390,8 @@
       "tip": "Lainnya",
       "color": "Warna",
       "popOut": "Keluarkan ke jendela",
-      "popIn": "Kembalikan ke daftar"
+      "popIn": "Kembalikan ke daftar",
+      "move": "Pindahkan ke…"
     },
     "colors": {
       "none": "Tanpa warna",

@@ -402,6 +402,12 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Notch header, note move and taller notes checklist (D-075)
+
+- [ ] Mac without a notch (or `PEWIT_FORCE_NO_NOTCH=1` in a debug build), Notch mode, panel open: the tabs "Todos Notes Docs Check-in" show whole on one line, with the Space pill and the three buttons at the right; nothing overlaps. On a notch Mac the header is as before, with the gap under the notch.
+- [ ] Notes: open a note, press the expand button under the editor: the writing area grows to about half the panel; press again: normal height. Long text scrolls inside it.
+- [ ] Notes: "⋯", Move to…, pick a Space: the note leaves the list, "Moved … to <Space>" with Undo; Undo brings it back. The note's own Space is not in the list.
+
 ## Phase 10J checklist (beta.6)
 
 - [ ] Memory: `pnpm tauri build --debug --bundles app`, a temp `PEWIT_DATA_DIR` seeded with 5,000 todos, then `scripts/measure-memory.sh <Pewit.app> <dir> 25` for Auto and Both. Compare with `PERFORMANCE.md` (Beta.6). Never point it at your own data.
