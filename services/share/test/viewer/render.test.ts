@@ -125,3 +125,80 @@ describe('stringsFor', () => {
     expect(Object.keys(stringsFor('id')).sort()).toEqual(Object.keys(stringsFor('en')).sort());
   });
 });
+
+describe('markdown on the shared page', () => {
+  describe('task lists', () => {
+    const items = (html: string) => {
+      const root = document.createElement('div');
+      root.innerHTML = html;
+      return root;
+    };
+
+    it('shows "[ ]" and "[x]" as boxes, with the state for a screen reader', () => {
+      const root = items(renderMarkdown('- [ ] write\n- [x] ship\n- [X] test\n'));
+      expect(root.querySelector('ul')?.className).toBe('tasks');
+      expect(root.querySelectorAll('li.task')).toHaveLength(3);
+      expect(root.querySelectorAll('.box.done')).toHaveLength(2);
+      expect(root.querySelectorAll('.box:not(.done)')).toHaveLength(1);
+      expect(root.querySelector('li.task')?.textContent).toBe('To do: write');
+      expect(root.textContent).not.toContain('[ ]');
+    });
+
+    it('also understands "[]" and tasks with formatting, links and code', () => {
+      const root = items(renderMarkdown('- [] a **bold** `code` [link](https://example.com)\n'));
+      expect(root.querySelectorAll('.box')).toHaveLength(1);
+      expect(root.querySelector('strong')?.textContent).toBe('bold');
+      expect(root.querySelector('a')?.getAttribute('href')).toBe('https://example.com');
+    });
+
+    it('says the state in the language it is given', () => {
+      const root = items(
+        renderMarkdown('- [x] a\n- [ ] b\n', { done: 'Selesai: ', todo: 'Belum: ' }),
+      );
+      const said = [...root.querySelectorAll('.sr')].map((node) => node.textContent);
+      expect(said).toEqual(['Selesai: ', 'Belum: ']);
+    });
+
+    it('leaves ordinary lists and text with brackets alone', () => {
+      const root = items(renderMarkdown('- one\n- [link text](https://x.test)\n- a [ b ] c\n'));
+      expect(root.querySelector('.tasks, .task, .box')).toBeNull();
+      expect(root.querySelectorAll('li')).toHaveLength(3);
+    });
+
+    it('works in nested lists and in a list with mixed items', () => {
+      const root = items(renderMarkdown('- [ ] parent\n  - [x] child\n- plain\n'));
+      expect(root.querySelectorAll('.box')).toHaveLength(2);
+      expect(root.querySelectorAll('li.task')).toHaveLength(2);
+      expect(root.querySelectorAll('li:not(.task)')).toHaveLength(1);
+    });
+
+    it('never makes a real form control, and drops attacks put in the label', () => {
+      const html = renderMarkdown(
+        '- [ ] <input type=checkbox checked> <img src=x onerror=alert(1)>\n',
+      );
+      expect(html).not.toMatch(/<input|<img/i);
+      expect(items(html).querySelector('input, img')).toBeNull();
+      expect(html).toContain('&lt;input');
+    });
+
+    it('escapes a label so it cannot add markup', () => {
+      const html = renderMarkdown('- [x] a\n', { done: '<b onclick=x>', todo: '' });
+      expect(html).not.toContain('<b');
+    });
+  });
+
+  describe('links in plain text', () => {
+    it('makes a whole web address a link, and nothing else', () => {
+      const html = renderMarkdown(
+        'see https://example.com/a?b=1 and README.md and a@b.co and www.x.com',
+      );
+      expect(html).toContain('<a href="https://example.com/a?b=1"');
+      expect(html).toContain('rel="noopener noreferrer"');
+      expect((html.match(/<a /g) ?? []).length).toBe(1);
+    });
+
+    it('does not link other schemes', () => {
+      expect(renderMarkdown('javascript:alert(1) and data:text/html,x')).not.toContain('<a');
+    });
+  });
+});

@@ -112,7 +112,7 @@ async function main(): Promise<void> {
 
   document.title = payload.title || 'Pewit';
   const article = element('article');
-  article.innerHTML = renderMarkdown(payload.markdown);
+  article.innerHTML = renderMarkdown(payload.markdown, { done: t.taskDone, todo: t.taskTodo });
   show([
     element('h1', payload.title, 'title'),
     article,

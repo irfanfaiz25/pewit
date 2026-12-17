@@ -14,6 +14,8 @@ export interface Strings {
   endsOn: (date: string) => string;
   sharedWith: string;
   report: string;
+  taskDone: string;
+  taskTodo: string;
 }
 
 const en: Strings = {
@@ -29,6 +31,8 @@ const en: Strings = {
   endsOn: (date) => `This link ends on ${date}.`,
   sharedWith: 'Shared with Pewit. Only people with the link can read this.',
   report: 'Report this link',
+  taskDone: 'Done: ',
+  taskTodo: 'To do: ',
 };
 
 const id: Strings = {
@@ -44,6 +48,8 @@ const id: Strings = {
   endsOn: (date) => `Tautan ini berakhir pada ${date}.`,
   sharedWith: 'Dibagikan dengan Pewit. Hanya orang yang memiliki tautan yang dapat membacanya.',
   report: 'Laporkan tautan ini',
+  taskDone: 'Selesai: ',
+  taskTodo: 'Belum: ',
 };
 
 /** Indonesian for `id` and `id-*`, English for everything else. */
