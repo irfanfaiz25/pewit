@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Local release script, sealed bundles
+
+- Done: `scripts/build-release.sh` builds the DMG and the signed update archive on this Mac like the workflow; RELEASING.md "On your own Mac". Found that the DMGs built locally for beta.6 and beta.7 had an unsealed app bundle (no `APPLE_SIGNING_IDENTITY=-`); beta.8's DMG was rebuilt and replaced, and the cask updated.
+- Next: build beta.8's update archive with the script and publish the feed; beta.6 and beta.7 stay as they are (superseded).
+
 ## 2026-12-17: Notch tabs fold to icons (D-077)
 
 - Done: beside the notch only the selected tab shows its name, the others are icons; same layout with and without a notch; panel height unchanged.

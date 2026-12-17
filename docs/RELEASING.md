@@ -122,6 +122,25 @@ How it runs: the **Release** workflow builds `Pewit-<version>.app.tar.gz` and it
 `latest.json` for a version without `-`) to the `updater-feed` release. Publishing is the approval; to take a version
 back, edit or delete those two files in the `updater-feed` release. Tests: `bash scripts/make-update-feed.test.sh`.
 
+## On your own Mac
+
+The GitHub macOS runner is sometimes queued for a quarter of an hour and then cancelled. A release can be built on
+your Mac with the same result:
+
+1. Merge the release PR, tag the merge commit and push the tag (steps 2 and 3 above), then be on `main` (or on the tag).
+2. `bash scripts/build-release.sh` in your own terminal. It asks for the updater key's password (nothing else sees
+   it), builds with the same flags as the workflow, checks that the app bundle is sealed, and prints the four files:
+   the DMG and its `.sha256`, `Pewit-X.Y.Z.app.tar.gz` and its `.sig`.
+3. `gh release create vX.Y.Z --prerelease --title Pewit-X.Y.Z --notes-file notes.md <the four files>` (the notes are
+   the changelog section plus the unsigned-build paragraph of the workflow). Cancel the queued Release run, or it will
+   try to create the same release.
+4. Publishing the release starts the **Update feed** workflow. For a release published before its update files were
+   attached, upload them with `gh release upload` and start it by hand: `gh workflow run "Update feed" -f tag=vX.Y.Z`.
+5. Update the Homebrew cask (`scripts/make-cask.sh`).
+
+An app bundle built without `APPLE_SIGNING_IDENTITY=-` is only "linker-signed" and a copy downloaded in a browser is
+reported as damaged: beta.6 and beta.7 were built that way, beta.8 was rebuilt with the seal.
+
 ## Two tracks
 
 - **Direct (first):** the open source repository, the DMG on GitHub Releases, the updater.
