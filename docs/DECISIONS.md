@@ -770,6 +770,13 @@ change it often.
 - **Check-in scope (answer, not a change):** a template with no Spaces chosen covers all Spaces (the default); choosing some limits it (D-060).
 - **Rejected:** a bold that works with a space inside the markers (`** text**` is not bold in Markdown, in docs too).
 
+## D-076: The updater plugin is registered (2026-12-17, accepted; amends D-061)
+
+- **What happened:** D-061 used `tauri-plugin-updater` "as a library, without registration". Its builder (`updater_builder()`) reads a state that only registration creates, so the first "Check for updates" panicked (`state() called before manage()`) and the release build aborted. Found from a beta.7 crash report on the author's Mac (the app's own `logs/crash-*.log` named the panic); it was never specific to one Mac.
+- **Decision:** register it with `native::updater::plugin()` (the compiled-in key wins) and give `tauri.conf.json` a `plugins.updater` entry, which the plugin needs to start. No window lists an `updater:` permission, so the pages still cannot call it and nothing else about D-061 changes.
+- **Why it got through:** nothing built an updater in tests, and the end-to-end updater test was waiting for a first published release. Two tests now cover it: one builds an updater in a mock app and fails with the same panic when the plugin is not registered, one checks the config entry.
+- **Rejected:** keeping the library use by managing the plugin's state ourselves (the type is private), or by calling a lower-level builder (it is crate-private).
+
 ## D-077: The notch panel's tabs fold to icons beside the notch, on every Mac (2026-12-17, accepted; supersedes the header part of D-075)
 
 - **Problem:** the four tabs need about 290 pt, but each side of the notch strip has about 200 pt (640 pt panel, 200 pt notch, margins). With a notch, "Check-in" ran under it; D-075 gave a Mac without a notch the whole width, but a notch Mac stayed broken.

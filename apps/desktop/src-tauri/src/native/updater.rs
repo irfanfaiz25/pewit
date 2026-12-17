@@ -6,8 +6,10 @@
 //! (`updater.pub`); the plugin verifies the signature of the download against it before anything
 //! is installed, and nothing is installed without the user's click.
 //!
-//! The plugin is used as a library (no plugin registration), so the pages get no new capability
-//! and the content security policy stays closed: only this file talks to the network.
+//! The plugin is registered (`plugin()`): its builder reads state that only registration creates,
+//! and without it the first check aborts the app (beta.7). Registering adds no capability: no
+//! window's permissions list an `updater:` command, so the pages cannot call the plugin, the
+//! content security policy stays closed, and only this file talks to the network.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -29,6 +31,16 @@ const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 const FIRST_CHECK_DELAY: Duration = Duration::from_secs(90);
 const LOOP_EVERY: Duration = Duration::from_secs(60 * 60);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// The updater plugin, with the compiled-in key. `UpdaterExt::updater_builder` panics ("state()
+/// called before manage()") when it is not registered. `tauri.conf.json` must carry a
+/// `plugins.updater` entry too (the plugin refuses to start without one); its key is only a
+/// placeholder, since the one here wins.
+pub fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R, tauri_plugin_updater::Config> {
+    tauri_plugin_updater::Builder::new()
+        .pubkey(PUBKEY.trim())
+        .build()
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -332,6 +344,39 @@ async fn daily_check(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The crash of beta.7: "Check for updates" built an updater while the plugin whose state it
+    /// reads was never registered, and the release build aborts on that panic.
+    #[test]
+    fn an_updater_can_be_built_once_the_plugin_is_registered() {
+        let mut context = tauri::test::mock_context(tauri::test::noop_assets());
+        let from_config: serde_json::Value =
+            serde_json::from_str(include_str!("../../tauri.conf.json")).expect("tauri.conf.json");
+        context
+            .config_mut()
+            .plugins
+            .0
+            .insert("updater".into(), from_config["plugins"]["updater"].clone());
+        let app = tauri::test::mock_builder()
+            .plugin(plugin())
+            .build(context)
+            .expect("the app starts with the updater plugin");
+        let url = feed_url(Channel::Stable).parse().expect("url");
+        let built = app
+            .handle()
+            .updater_builder()
+            .pubkey(PUBKEY.trim())
+            .endpoints(vec![url])
+            .and_then(|builder| builder.build());
+        assert!(built.is_ok(), "{:?}", built.err());
+    }
+
+    #[test]
+    fn the_app_config_carries_the_plugin_entry_the_plugin_needs_to_start() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../../tauri.conf.json")).expect("tauri.conf.json");
+        assert!(config["plugins"]["updater"]["pubkey"].is_string());
+    }
 
     #[test]
     fn each_channel_has_its_own_feed_in_the_updater_release() {

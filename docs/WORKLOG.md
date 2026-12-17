@@ -19,6 +19,12 @@ Entry format:
 - Done: beside the notch only the selected tab shows its name, the others are icons; same layout with and without a notch; panel height unchanged.
 - Decided: D-077 (supersedes the header part of D-075). A full tab row under the strip was tried first and dropped: it cost the list 30 pt.
 
+## 2026-12-17: Check for updates crashed the app (D-076)
+
+- Done: found from the crash report (`logs/crash-*.log`: `state() called before manage() for UpdaterState`); registered the updater plugin with a config entry; two tests, one proven to fail without the fix.
+- Decided: D-076 (amends D-061).
+- Next: release beta.8; publish the `updater-feed` release so a check has something to read; then the first real update test (beta.8 to the next).
+
 ## 2026-12-17: Notch header without a notch, taller notes, move a note (D-075)
 
 - Done: the notch header uses the whole width without a notch and tabs never wrap; "Move to…" on a note (with Undo); a taller writing area toggle for notes.

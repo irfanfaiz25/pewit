@@ -9,6 +9,7 @@ All notable changes to Pewit are documented here. The format follows
 ### Fixed
 
 - The notch panel's tabs ("Check-in" was half hidden by the notch) now fit beside the notch on every Mac: the selected tab shows its name and the others are icons with a tooltip. The list keeps its full height.
+- "Check for updates" no longer crashes Pewit. In beta.7 the updater was used without being registered, so the first check (and the daily check, when on) aborted the app. The update feed is still to be published, so for now a check ends with a "could not check" message.
 
 ## [1.0.0-beta.7] - 2026-12-17
 

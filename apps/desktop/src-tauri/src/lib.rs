@@ -84,6 +84,7 @@ pub fn run() {
         .plugin(native::shortcut::plugin())
         .plugin(native::login::plugin())
         .plugin(tauri_plugin_notification::init())
+        .plugin(native::updater::plugin())
         .manage(native::perf::Latency::default())
         .manage(native::island::IslandState::default())
         .manage(native::updater::Pending::default())
