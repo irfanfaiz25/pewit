@@ -777,6 +777,13 @@ change it often.
 - **Why it got through:** nothing built an updater in tests, and the end-to-end updater test was waiting for a first published release. Two tests now cover it: one builds an updater in a mock app and fails with the same panic when the plugin is not registered, one checks the config entry.
 - **Rejected:** keeping the library use by managing the plugin's state ourselves (the type is private), or by calling a lower-level builder (it is crate-private).
 
+## D-077: The notch panel's tabs fold to icons beside the notch, on every Mac (2026-12-17, accepted; supersedes the header part of D-075)
+
+- **Problem:** the four tabs need about 290 pt, but each side of the notch strip has about 200 pt (640 pt panel, 200 pt notch, margins). With a notch, "Check-in" ran under it; D-075 gave a Mac without a notch the whole width, but a notch Mac stayed broken.
+- **Decision:** one layout for both. In the strip the selected tab shows its icon and name, the other three are icons only (about 170 pt in all) with an accessible name and a tooltip. The Space pill and the search, scan and Settings buttons stay on the right. The panel keeps its height (440 pt): no extra row, so the todo list loses nothing. A Mac without a notch keeps the drawn pill, so the two look the same.
+- **Tried and dropped:** a full tab row under the notch strip (a first version of this decision): it showed every name but took 30 pt from the list, and giving the panel 30 pt more only moved the problem.
+- **Rejected:** a tab menu on the notch Mac only (a tab is two clicks away and the two Macs would differ); a wider panel (the width is part of the notch shape, D-024); dropping the page heading ("Todos" appears twice) because it is part of the look (DESIGN.md), left for a later review.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

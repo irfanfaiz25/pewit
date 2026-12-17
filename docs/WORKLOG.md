@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Notch tabs fold to icons (D-077)
+
+- Done: beside the notch only the selected tab shows its name, the others are icons; same layout with and without a notch; panel height unchanged.
+- Decided: D-077 (supersedes the header part of D-075). A full tab row under the strip was tried first and dropped: it cost the list 30 pt.
+
 ## 2026-12-17: Check for updates crashed the app (D-076)
 
 - Done: found from the crash report (`logs/crash-*.log`: `state() called before manage() for UpdaterState`); registered the updater plugin with a config entry; two tests, one proven to fail without the fix.

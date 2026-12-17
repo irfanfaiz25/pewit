@@ -303,11 +303,9 @@ export function NotchPanel() {
             className="grid shrink-0 items-center px-5 text-white"
             style={{
               height: layout.collapsed.height + 2,
-              // With a notch: `minmax(0, 1fr)`, so a wide side never pushes the gap away from it.
-              // Without one the pill is only a shape, nothing to keep clear: the tabs get the room.
-              gridTemplateColumns: layout.hasNotch
-                ? `minmax(0, 1fr) ${layout.collapsed.width}px minmax(0, 1fr)`
-                : 'minmax(0, 1fr) auto',
+              // `minmax(0, 1fr)`: a wide side may never push the gap away from the notch (or the
+              // pill drawn in its place). Each side has about 200 pt, so the tabs fold to icons.
+              gridTemplateColumns: `minmax(0, 1fr) ${layout.collapsed.width}px minmax(0, 1fr)`,
             }}
           >
             <Reveal show={expanded} from="left">
@@ -316,9 +314,10 @@ export function NotchPanel() {
                 onChange={setTab}
                 focusable={expanded}
                 inactiveClass="text-white/55"
+                icons
               />
             </Reveal>
-            {layout.hasNotch && <span />}
+            <span />
             <Reveal show={expanded} from="right" className="justify-self-end">
               <div className="flex items-center gap-1.5">
                 {/* The Space name is cut short here, so it never reaches the notch. */}

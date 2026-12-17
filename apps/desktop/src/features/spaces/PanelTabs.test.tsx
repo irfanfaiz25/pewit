@@ -89,4 +89,12 @@ describe('PanelTabs', () => {
       );
     });
   });
+
+  it('with icons, only the selected tab shows its name and every tab keeps its accessible name', () => {
+    render(<PanelTabs active="notes" onChange={() => {}} inactiveClass="text-ink-2" icons />);
+    expect(tab('Notes')).toHaveTextContent('Notes');
+    expect(tab('Todos')).toHaveTextContent('');
+    expect(tab('Check-in')).toHaveAttribute('title', 'Check-in');
+    expect(tab('Docs')).toBeEnabled();
+  });
 });

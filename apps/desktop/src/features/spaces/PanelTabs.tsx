@@ -1,9 +1,17 @@
 import { useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
+import { Icon, type IconName } from '@/components/ui/Icon';
 
 export const TABS = ['todos', 'notes', 'docs', 'checkin'] as const;
 export type PanelTab = (typeof TABS)[number];
+
+const TAB_ICONS: Record<PanelTab, IconName> = {
+  todos: 'listChecks',
+  notes: 'edit',
+  docs: 'doc',
+  checkin: 'sun',
+};
 
 export const tabId = (tab: PanelTab) => `panel-tab-${tab}`;
 export const tabPanelId = (tab: PanelTab) => `panel-tabpanel-${tab}`;
@@ -17,6 +25,11 @@ interface PanelTabsProps {
   inactiveClass: string;
   /** Not enough room for the tabs side by side: one button with the current tab opens a menu of them. */
   compact?: boolean;
+  /**
+   * Little room (each side of the notch): only the selected tab shows its name, the others are
+   * icons. Every tab keeps its accessible name and a tooltip.
+   */
+  icons?: boolean;
 }
 
 /**
@@ -29,6 +42,7 @@ export function PanelTabs({
   focusable = true,
   inactiveClass,
   compact = false,
+  icons = false,
 }: PanelTabsProps) {
   const { t } = useTranslation();
   const buttons = useRef(new Map<PanelTab, HTMLButtonElement>());
@@ -70,7 +84,11 @@ export function PanelTabs({
   }
 
   return (
-    <div role="tablist" aria-label={t('notch.tabs.label')} className="flex gap-4 text-[13px]">
+    <div
+      role="tablist"
+      aria-label={t('notch.tabs.label')}
+      className={`flex text-[13px] ${icons ? 'gap-3' : 'gap-4'}`}
+    >
       {TABS.map((tab) => (
         <button
           key={tab}
@@ -86,11 +104,14 @@ export function PanelTabs({
           aria-controls={tabPanelId(tab)}
           tabIndex={focusable && tab === active ? 0 : -1}
           onClick={() => onChange(tab)}
-          className={`leading-[26px] whitespace-nowrap ${
+          aria-label={icons ? t(`notch.tabs.${tab}`) : undefined}
+          title={icons && tab !== active ? t(`notch.tabs.${tab}`) : undefined}
+          className={`flex items-center gap-1.5 leading-[26px] whitespace-nowrap ${
             tab === active ? 'border-clay border-b-2 font-semibold' : inactiveClass
           }`}
         >
-          {t(`notch.tabs.${tab}`)}
+          {icons && <Icon name={TAB_ICONS[tab]} />}
+          {(!icons || tab === active) && t(`notch.tabs.${tab}`)}
         </button>
       ))}
     </div>

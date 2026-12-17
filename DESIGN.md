@@ -157,8 +157,9 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
   a hard square edge. Peek and expanded frames are 28 pt wider than the body for the ears; the
   collapsed frame has none, so it never covers menu bar items. Bottom corners are convex (14, 16,
   22 pt for collapsed, peek, expanded).
-- Tabs (Todos, Notes, Docs) live on the left flank of the black strip, Space pill and
-  scan button on the right flank. The 200px middle stays empty (hardware notch).
+- Tabs live on the left flank of the black strip, the Space pill and search, scan and Settings on the right
+  flank. The 200px middle stays empty (hardware notch). Each flank has about 200 pt, so the selected tab shows its
+  icon and name and the other tabs are icons only (D-077).
 - Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,
   next reminder on the right. Reminder due = clay dot and "Due now", soft clay glow.
 - Expanded height up to 440. Quick-input bar always focused on open.

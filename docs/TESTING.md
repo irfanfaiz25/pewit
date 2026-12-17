@@ -402,6 +402,13 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Notch tabs checklist (D-077)
+
+- [ ] Notch Mac, open the panel: left of the notch the selected tab shows its icon and name and the other three are icons; right of it the Space pill and the search, scan and Settings buttons. Nothing goes under the notch. Hover an icon: its name shows. Click, arrow keys and the shortcut switch tabs, and the name moves to the new one.
+- [ ] Mac without a notch (or `PEWIT_FORCE_NO_NOTCH=1`): the same under the drawn pill. A long Space name is cut short, not pushed under the pill.
+- [ ] VoiceOver reads each tab by name ("Check-in, tab"), also the icon-only ones.
+- [ ] The list has the height it had in beta.6.
+
 ## Check for updates checklist (D-076)
 
 - [ ] Settings, About, "Check for updates": no crash. While no feed is published it ends with a "could not check" message; with a feed it says "up to date" or offers the update.
