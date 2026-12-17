@@ -17,6 +17,7 @@ use rusqlite::Connection;
 use super::{IdGen, Moment, Services};
 use crate::domain::docpath::{SyncTarget, title_from_file};
 use crate::domain::error::AppError;
+use crate::domain::share::ShareKind;
 use crate::domain::validation::{MAX_DOC_BYTES, MAX_DOC_TITLE};
 use crate::store::docfiles::hash;
 use crate::store::docs::{self as store, DocRow};
@@ -145,6 +146,7 @@ impl Services {
         for row in store::live_in_space(tx, space)? {
             if !present.contains(&row.file_name.to_lowercase()) {
                 store::set_deleted(tx, &row.id, Some(moment.now_ms), moment.now_ms)?;
+                self.shares_take_back_item(tx, moment, ShareKind::Doc, &row.id)?;
                 note(changed, row.id);
             }
         }
@@ -173,6 +175,7 @@ impl Services {
                 return match live {
                     Some(row) => {
                         store::set_deleted(tx, &row.id, Some(moment.now_ms), moment.now_ms)?;
+                        self.shares_take_back_item(tx, moment, ShareKind::Doc, &row.id)?;
                         Ok(Some(row.id))
                     }
                     None => Ok(None),

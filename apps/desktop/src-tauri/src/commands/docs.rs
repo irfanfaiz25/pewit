@@ -47,6 +47,8 @@ pub async fn docs_rename(app: AppHandle, id: String, title: String) -> Result<Do
 pub async fn docs_delete(app: AppHandle, id: String) -> Result<Doc, AppError> {
     let doc = run(&app, move |s| s.docs_delete(&id)).await?;
     changed(&app, Entity::Doc, vec![doc.id.clone()]);
+    // Its shared links are taken back from the share service in the background.
+    super::flush_in_background(&app);
     Ok(doc)
 }
 

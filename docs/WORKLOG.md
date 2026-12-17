@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Share links, 11C: Pewit core (D-078)
+
+- Done: `domain/share.rs` (expiry, link, payload that matches the viewer's vector byte for byte, states), migration `0007_shares.sql` with `store/shares.rs`, `services/share.rs` (create, update, revoke, list, copy link, the retry queue, the setting) behind a `ShareTransport` trait, `services/share_http.rs` (the real transport with `reqwest`), seven commands with permissions, and the take-back hooks on every path that deletes a doc or note. 33 new tests with a fake service and a local mock HTTP server; one by-hand test makes, updates and removes a real link on the dev service from Rust.
+- Decided: see the "11C result" list in D-078 (no lock while waiting for the network, one live link per item, retry rules, debug builds use dev, dependencies).
+- Changed docs: `IMPLEMENTATION_PLAN`, `DECISIONS`, `WORKLOG`.
+- Next: 11D, the UI (the Share menu and dialog, the Shared mark, Settings → Shared links, EN and ID strings). The seven commands are listed in `contract.test.ts` as "not called yet" until then.
+
 ## 2026-12-17: Share links, 11B: the Worker and the viewer (D-078)
 
 - Done: `services/share/` is now a workspace package: a TypeScript Worker (create, read, update, delete, a daily clean-up of expired shares, rate limits, constant-time token check, strict headers), the viewer (reads the fragment, fetches, decrypts with the shared `format.mjs`, markdown-it with raw HTML off, then DOMPurify; EN and ID; Paper and Ink light and dark), Wrangler config for dev and production, 37 Worker tests (Miniflare), 45 viewer tests (jsdom, including a hostile-input corpus and the shared vector), a smoke script, CI steps and a deploy workflow. Deployed to `share-dev.pewit.my.id`; the smoke test passes against it and the viewer opens a real link (checked in the browser, light/dark by system setting, console clean).

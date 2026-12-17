@@ -10,4 +10,6 @@ export type Field =
   | 'space'
   | 'position'
   | 'repeat'
-  | 'popped';
+  | 'popped'
+  | 'expiry'
+  | 'link';

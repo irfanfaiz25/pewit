@@ -30,6 +30,11 @@ uuid = { version = "1", features = ["v7"] }
 sha2 = "0.10"
 # AES-256-GCM for shared links (D-078): the same cipher the viewer uses through WebCrypto.
 aes-gcm = "0.10"
+# Talking to the share service (D-078). Already in the tree through the updater, with the same TLS setup (rustls with
+# the `ring` provider, no OpenSSL, no aws-lc); `blocking` because the use cases are synchronous and run on a worker
+# thread. `rustls` is only here to install that provider, as the updater does, before the first request.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "blocking"] }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
 # TypeScript types generated from the Rust types that cross the IPC boundary.
 ts-rs = "12"
 tauri-plugin-global-shortcut = "2"

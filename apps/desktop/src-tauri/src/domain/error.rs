@@ -19,6 +19,8 @@ pub enum Entity {
     Reminder,
     /// A check-in or one of its templates.
     Checkin,
+    /// A link to a shared doc or note (D-078).
+    Share,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -36,6 +38,10 @@ pub enum Field {
     Repeat,
     /// The notes popped out into windows of their own.
     Popped,
+    /// How long a shared link lives.
+    Expiry,
+    /// An item's shared link.
+    Link,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -50,6 +56,12 @@ pub enum Reason {
     LastOne,
     /// More than the limit (for one, popped notes: `pop::MAX_POPPED`).
     TooMany,
+    /// Sharing is turned off in Settings.
+    Disabled,
+    /// The item already has a live link.
+    AlreadyShared,
+    /// The link's time is over; make a new one.
+    Expired,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
@@ -69,6 +81,10 @@ pub enum AppError {
     },
     /// The database failed. Details go to the log, not to the UI.
     Storage,
+    /// The share service could not be reached (no internet, or it did not answer in time).
+    Offline,
+    /// The share service answered, but refused or failed (too many requests, down, an unexpected answer).
+    Service,
 }
 
 impl AppError {
@@ -94,6 +110,8 @@ impl fmt::Display for AppError {
             Self::Invalid { field, reason } => write!(f, "invalid {field:?}: {reason:?}"),
             Self::Conflict { entity } => write!(f, "{entity:?} changed elsewhere"),
             Self::Storage => write!(f, "storage error"),
+            Self::Offline => write!(f, "share service unreachable"),
+            Self::Service => write!(f, "share service failed"),
         }
     }
 }

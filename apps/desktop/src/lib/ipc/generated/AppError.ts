@@ -7,4 +7,6 @@ export type AppError =
   | { code: 'not_found'; entity: Entity }
   | { code: 'invalid'; field: Field; reason: Reason }
   | { code: 'conflict'; entity: Entity }
-  | { code: 'storage' };
+  | { code: 'storage' }
+  | { code: 'offline' }
+  | { code: 'service' };

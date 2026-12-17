@@ -57,6 +57,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "beta6",
         sql: include_str!("migrations/0006_beta6.sql"),
     },
+    Migration {
+        version: 7,
+        name: "shares",
+        sql: include_str!("migrations/0007_shares.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -322,7 +327,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 6);
+        assert_eq!(schema_version(&conn).unwrap(), 7);
         for table in [
             "spaces",
             "todos",
@@ -336,6 +341,7 @@ mod tests {
             "reminders",
             "todo_steps",
             "todo_series",
+            "shares",
         ] {
             assert_eq!(count(&conn, table), 0, "{table} should exist and be empty");
         }
@@ -636,7 +642,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 6);
+        assert_eq!(schema_version(&conn).unwrap(), 7);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -659,6 +665,95 @@ mod tests {
         assert_eq!(note, ("door 4821".into(), 1, "none".into(), 0, None));
         // The search index still finds the old rows.
         assert_eq!(search_titles(&conn, "report"), ["Send report"]);
+    }
+
+    #[test]
+    fn a_beta9_database_moves_to_the_shares_table_with_nothing_lost() {
+        // A database as beta.9 left it: migrations 1 to 6, with a todo, a note, a step and a series in it.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrate(&conn, &MIGRATIONS[..6], 0, None).unwrap();
+        insert_space(&conn);
+        conn.execute(
+            "INSERT INTO todos (id, space_id, title, position, created_at, updated_at, starred)
+             VALUES ('t1', 's1', 'Send report', 1, 10, 20, 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO notes (id, space_id, title, body, color, popped, created_at, updated_at)
+             VALUES ('n1', 's1', 'Codes', 'door 4821', 'sage', 1, 10, 20)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO todo_steps (id, todo_id, title, position, created_at, updated_at)
+             VALUES ('st1', 't1', 'Draft', 1, 10, 20)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO todo_series (id, space_id, title, rule_kind, rule, created_at, updated_at)
+             VALUES ('r1', 's1', 'Water', 'weekly', '{\"kind\":\"weekly\",\"days\":1}', 10, 20)",
+            [],
+        )
+        .unwrap();
+
+        migrate(&conn, MIGRATIONS, 30, None).unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), 7);
+
+        let todo: (String, i64) = conn
+            .query_row(
+                "SELECT title, starred FROM todos WHERE id = 't1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(todo, ("Send report".into(), 1));
+        let note: (String, String, i64) = conn
+            .query_row(
+                "SELECT body, color, popped FROM notes WHERE id = 'n1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(note, ("door 4821".into(), "sage".into(), 1));
+        assert_eq!(count(&conn, "todo_steps"), 1);
+        assert_eq!(count(&conn, "todo_series"), 1);
+        assert_eq!(count(&conn, "shares"), 0);
+    }
+
+    #[test]
+    fn the_shares_table_refuses_what_it_does_not_know_and_a_second_live_link() {
+        let conn = open_in_memory().unwrap();
+        let insert = |id: &str, kind: &str, item: &str, state: &str| {
+            conn.execute(
+                "INSERT INTO shares (id, item_kind, item_id, key, delete_token, expires_at, created_at, updated_at, state)
+                 VALUES (?1, ?2, ?3, 'k', 't', 100, 1, 1, ?4)",
+                params![id, kind, item, state],
+            )
+        };
+        assert!(
+            insert("a", "todo", "x", "active").is_err(),
+            "only docs and notes"
+        );
+        assert!(
+            insert("a", "doc", "x", "paused").is_err(),
+            "only known states"
+        );
+        assert!(insert("a", "doc", "x", "active").is_ok());
+        assert!(
+            insert("b", "doc", "x", "active").is_err(),
+            "one live link per item"
+        );
+        assert!(
+            insert("c", "doc", "x", "removing").is_ok(),
+            "a removing one may sit beside it"
+        );
+        assert!(
+            insert("d", "note", "x", "active").is_ok(),
+            "another kind may share the item id"
+        );
     }
 
     #[test]

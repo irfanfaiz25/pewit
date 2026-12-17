@@ -627,13 +627,15 @@ expires_at, created_at, updated_at, state)`. The key and token live in SQLite ne
 
 #### 11C: Pewit core
 
-- [ ] Remove the temporary `allow(dead_code)` at the top of `domain/share_crypto.rs` once the service uses it.
-- [ ] `domain/share.rs` with unit tests first; `services/share.rs` with a fake transport (create, update, revoke,
+- [x] Remove the temporary `allow(dead_code)` at the top of `domain/share_crypto.rs` once the service uses it.
+- [x] `domain/share.rs` with unit tests first; `services/share.rs` with a fake transport (create, update, revoke,
       revoke queued while offline and retried, error mapping to friendly messages).
-- [ ] Migration `0007_shares.sql` and `store/shares.rs`; a test that 0006 data survives it.
-- [ ] The five commands with contract tests, `build.rs`, `lib.rs`, permissions and `permissions.test.ts`.
-- [ ] Revoke on delete: moving a doc or note to Recently deleted revokes its links; restoring it does not bring them
-      back (the item says so). Acceptance: `cargo test` covers every path without the network.
+- [x] Migration `0007_shares.sql` and `store/shares.rs`; a test that 0006 data survives it.
+- [x] The commands (the five of the plan, and `shares_enabled` and `shares_set_enabled` for the setting) with contract tests, `build.rs`, `lib.rs`, permissions and `permissions.test.ts`.
+- [x] Revoke on delete: moving a doc or note to Recently deleted revokes its links; restoring it does not bring them
+      back (the item says so). Also taken back: a note promoted to a doc, and a doc whose file vanished outside Pewit.
+      Acceptance: `cargo test` covers every path without the network (33 share tests, and one by-hand test against
+      dev: `cargo test dev_service -- --ignored`).
 
 #### 11D: Pewit UI
 

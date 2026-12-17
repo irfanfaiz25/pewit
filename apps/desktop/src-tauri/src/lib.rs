@@ -47,12 +47,17 @@ fn open_data(
         data_dir,
         store::prefs::stored_docs_folder(&connection).as_deref(),
     );
-    let services = std::sync::Arc::new(services::Services::new(
-        connection,
-        clock.clone(),
-        std::sync::Arc::new(services::UuidV7),
-        store::docfiles::DocFiles::new(docs_root.clone()),
-    ));
+    let services = std::sync::Arc::new(
+        services::Services::new(
+            connection,
+            clock.clone(),
+            std::sync::Arc::new(services::UuidV7),
+            store::docfiles::DocFiles::new(docs_root.clone()),
+        )
+        .with_share_transport(std::sync::Arc::new(services::HttpTransport::new(
+            domain::share::default_host(),
+        ))),
+    );
     // Housekeeping must never stop the app from starting.
     if let Err(error) = services.purge_deleted() {
         eprintln!("could not purge old deleted items: {error}");
@@ -61,6 +66,9 @@ fn open_data(
         eprintln!("could not create the first Spaces: {error}");
     }
     handle.manage(commands::DataServices(std::sync::Arc::clone(&services)));
+    // Take-backs of shared links that could not reach the service last time are retried now. Nothing is sent
+    // when none is waiting (so a Pewit that never shared makes no request).
+    commands::flush_in_background(handle);
     handle.manage(native::backup::DataDir(data_dir.to_path_buf()));
     native::backup::start(std::sync::Arc::clone(&services), data_dir.to_path_buf());
     // Reminders that were due while Pewit was closed fire as soon as it starts (once each, marked late).
@@ -248,6 +256,13 @@ pub fn run() {
             commands::notes_unpromote,
             commands::notes_delete,
             commands::notes_restore,
+            commands::shares_list,
+            commands::share_create,
+            commands::share_update,
+            commands::share_revoke,
+            commands::share_copy_link,
+            commands::shares_enabled,
+            commands::shares_set_enabled,
             commands::reminders_list,
             commands::reminders_parse,
             commands::reminders_quick_add,

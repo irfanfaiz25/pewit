@@ -1,0 +1,429 @@
+//! The real transport to the share service (D-078): a few HTTPS calls with `reqwest`. It is the only place in
+//! Pewit that talks to the share service, and the only network code besides the update check.
+//!
+//! What it sends: the encrypted blob and, for a change, the delete token. What it never sends: a cookie, a
+//! referrer, the key, or anything about the person. The client is built on the first use, so a Pewit that never
+//! shares loads nothing of this.
+
+use std::io::Read;
+use std::sync::Mutex;
+use std::time::Duration;
+
+use reqwest::blocking::Client;
+use reqwest::redirect::Policy;
+use serde::Deserialize;
+
+use super::share::{Created, ShareTransport, TransportError};
+
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const TIMEOUT: Duration = Duration::from_secs(30);
+/// The service's answers are tiny; anything bigger is not from it.
+const MAX_ANSWER: u64 = 4096;
+
+pub struct HttpTransport {
+    base: String,
+    /// Built on the first call.
+    client: Mutex<Option<Client>>,
+    allow_http: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CreatedBody {
+    id: String,
+    delete_token: String,
+    expires_at: i64,
+}
+
+impl HttpTransport {
+    /// `base` is the service's address, for example `https://share.pewit.my.id`. Only HTTPS is spoken.
+    pub fn new(base: &str) -> Self {
+        Self {
+            base: base.trim_end_matches('/').to_owned(),
+            client: Mutex::new(None),
+            allow_http: false,
+        }
+    }
+
+    #[cfg(test)]
+    fn plain_http_for_tests(base: &str) -> Self {
+        Self {
+            allow_http: true,
+            ..Self::new(base)
+        }
+    }
+
+    fn client(&self) -> Result<Client, TransportError> {
+        let mut slot = self
+            .client
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(client) = slot.as_ref() {
+            return Ok(client.clone());
+        }
+        // The provider the updater also uses; `reqwest` is built without one. Failing only means one is set.
+        if rustls::crypto::CryptoProvider::get_default().is_none() {
+            // The same call the updater makes. The note says the provider has no post-quantum key exchange,
+            // which the share service does not offer either; the data is end-to-end encrypted on top anyway.
+            #[allow(deprecated)]
+            let provider = rustls::crypto::ring::default_provider();
+            let _ = provider.install_default();
+        }
+        let client = Client::builder()
+            .user_agent(concat!("Pewit/", env!("CARGO_PKG_VERSION")))
+            .connect_timeout(CONNECT_TIMEOUT)
+            .timeout(TIMEOUT)
+            .https_only(!self.allow_http)
+            // The service never redirects; a redirect would be someone else answering.
+            .redirect(Policy::none())
+            .referer(false)
+            .build()
+            .map_err(|_| TransportError::Offline)?;
+        *slot = Some(client.clone());
+        Ok(client)
+    }
+
+    fn send(
+        &self,
+        request: impl FnOnce(&Client) -> reqwest::blocking::RequestBuilder,
+    ) -> Result<(u16, Vec<u8>), TransportError> {
+        let client = self.client()?;
+        // Any failure before an answer (no network, DNS, TLS, a timeout) is "unreachable".
+        let response = request(&client)
+            .send()
+            .map_err(|_| TransportError::Offline)?;
+        let status = response.status().as_u16();
+        let mut body = Vec::new();
+        response
+            .take(MAX_ANSWER)
+            .read_to_end(&mut body)
+            .map_err(|_| TransportError::Offline)?;
+        Ok((status, body))
+    }
+}
+
+/// What an HTTP status means to Pewit.
+fn classify(status: u16) -> Result<(), TransportError> {
+    match status {
+        200..=299 => Ok(()),
+        404 => Err(TransportError::Gone),
+        408 | 429 | 500..=599 => Err(TransportError::Busy),
+        _ => Err(TransportError::Refused),
+    }
+}
+
+fn bearer(token: &str) -> String {
+    format!("Bearer {token}")
+}
+
+impl ShareTransport for HttpTransport {
+    fn create(&self, blob: &[u8], days: u32) -> Result<Created, TransportError> {
+        let url = format!("{}/api/v1/shares?expiresInDays={days}", self.base);
+        let (status, body) = self.send(|client| {
+            client
+                .post(&url)
+                .header("content-type", "application/octet-stream")
+                .body(blob.to_vec())
+        })?;
+        classify(status)?;
+        let parsed: CreatedBody =
+            serde_json::from_slice(&body).map_err(|_| TransportError::Refused)?;
+        Ok(Created {
+            id: parsed.id,
+            delete_token: parsed.delete_token,
+            expires_at: parsed.expires_at,
+        })
+    }
+
+    fn update(&self, id: &str, token: &str, blob: &[u8]) -> Result<(), TransportError> {
+        let url = format!("{}/api/v1/shares/{id}", self.base);
+        let (status, _) = self.send(|client| {
+            client
+                .put(&url)
+                .header("content-type", "application/octet-stream")
+                .header("authorization", bearer(token))
+                .body(blob.to_vec())
+        })?;
+        classify(status)
+    }
+
+    fn delete(&self, id: &str, token: &str) -> Result<(), TransportError> {
+        let url = format!("{}/api/v1/shares/{id}", self.base);
+        let (status, _) =
+            self.send(|client| client.delete(&url).header("authorization", bearer(token)))?;
+        classify(status)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::sync::mpsc;
+    use std::thread;
+
+    use super::*;
+
+    /// What the mock service saw of one request.
+    #[derive(Debug)]
+    struct Seen {
+        line: String,
+        headers: Vec<(String, String)>,
+        body: Vec<u8>,
+    }
+
+    impl Seen {
+        fn header(&self, name: &str) -> Option<&str> {
+            self.headers
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case(name))
+                .map(|(_, value)| value.as_str())
+        }
+    }
+
+    /// A one-request HTTP server on localhost that answers `reply` and reports what it received.
+    fn serve(reply: &'static str) -> (String, mpsc::Receiver<Seen>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let (tx, rx) = mpsc::channel();
+        thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            let mut headers = Vec::new();
+            let mut length = 0;
+            loop {
+                let mut header = String::new();
+                reader.read_line(&mut header).unwrap();
+                let header = header.trim_end().to_owned();
+                if header.is_empty() {
+                    break;
+                }
+                if let Some((name, value)) = header.split_once(':') {
+                    if name.eq_ignore_ascii_case("content-length") {
+                        length = value.trim().parse().unwrap();
+                    }
+                    headers.push((name.to_owned(), value.trim().to_owned()));
+                }
+            }
+            let mut body = vec![0; length];
+            reader.read_exact(&mut body).unwrap();
+            tx.send(Seen {
+                line: line.trim_end().to_owned(),
+                headers,
+                body,
+            })
+            .unwrap();
+            let mut stream = stream;
+            stream.write_all(reply.as_bytes()).unwrap();
+        });
+        (base, rx)
+    }
+
+    const CREATED: &str = "HTTP/1.1 201 Created\r\ncontent-type: application/json\r\ncontent-length: 78\r\nconnection: close\r\n\r\n{\"id\":\"AAAAAAAAAAAAAAAAAAAAAA\",\"deleteToken\":\"BBBB\",\"expiresAt\":1800000000000}";
+
+    fn status_only(code: &str) -> &'static str {
+        Box::leak(
+            format!("HTTP/1.1 {code}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n")
+                .into_boxed_str(),
+        )
+    }
+
+    #[test]
+    fn a_create_posts_the_blob_with_the_expiry_and_reads_the_answer() {
+        let (base, seen) = serve(CREATED);
+        let created = HttpTransport::plain_http_for_tests(&base)
+            .create(&[1, 2, 3, 4], 7)
+            .unwrap();
+        assert_eq!(created.id, "AAAAAAAAAAAAAAAAAAAAAA");
+        assert_eq!(created.delete_token, "BBBB");
+        assert_eq!(created.expires_at, 1_800_000_000_000);
+
+        let seen = seen.recv().unwrap();
+        assert_eq!(seen.line, "POST /api/v1/shares?expiresInDays=7 HTTP/1.1");
+        assert_eq!(seen.body, [1, 2, 3, 4]);
+        assert_eq!(
+            seen.header("content-type"),
+            Some("application/octet-stream")
+        );
+        assert!(
+            seen.header("user-agent")
+                .is_some_and(|agent| agent.starts_with("Pewit/"))
+        );
+        // Nothing that identifies the person or the page.
+        for name in ["cookie", "referer", "authorization", "origin"] {
+            assert_eq!(seen.header(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn an_update_puts_the_blob_with_the_token_and_a_delete_sends_only_the_token() {
+        let (base, seen) = serve(status_only("200 OK"));
+        HttpTransport::plain_http_for_tests(&base)
+            .update("ID", "TOKEN", &[9, 9])
+            .unwrap();
+        let put = seen.recv().unwrap();
+        assert_eq!(put.line, "PUT /api/v1/shares/ID HTTP/1.1");
+        assert_eq!(put.header("authorization"), Some("Bearer TOKEN"));
+        assert_eq!(put.body, [9, 9]);
+
+        let (base, seen) = serve(status_only("204 No Content"));
+        HttpTransport::plain_http_for_tests(&base)
+            .delete("ID", "TOKEN")
+            .unwrap();
+        let delete = seen.recv().unwrap();
+        assert_eq!(delete.line, "DELETE /api/v1/shares/ID HTTP/1.1");
+        assert_eq!(delete.header("authorization"), Some("Bearer TOKEN"));
+        assert!(delete.body.is_empty());
+    }
+
+    #[test]
+    fn statuses_mean_what_pewit_needs_them_to() {
+        assert_eq!(classify(200), Ok(()));
+        assert_eq!(classify(201), Ok(()));
+        assert_eq!(classify(204), Ok(()));
+        assert_eq!(classify(404), Err(TransportError::Gone));
+        for busy in [408, 429, 500, 502, 503, 599] {
+            assert_eq!(classify(busy), Err(TransportError::Busy), "{busy}");
+        }
+        for refused in [301, 302, 400, 401, 403, 405, 409, 413, 415] {
+            assert_eq!(classify(refused), Err(TransportError::Refused), "{refused}");
+        }
+    }
+
+    #[test]
+    fn the_answers_of_a_real_call_are_classified() {
+        for (code, expected) in [
+            ("404 Not Found", Err(TransportError::Gone)),
+            ("429 Too Many Requests", Err(TransportError::Busy)),
+            ("503 Service Unavailable", Err(TransportError::Busy)),
+            ("403 Forbidden", Err(TransportError::Refused)),
+        ] {
+            let (base, _seen) = serve(status_only(code));
+            let result = HttpTransport::plain_http_for_tests(&base).update("ID", "T", &[1]);
+            assert_eq!(result, expected, "{code}");
+        }
+    }
+
+    #[test]
+    fn a_redirect_is_not_followed() {
+        let (base, _seen) = serve(
+            "HTTP/1.1 302 Found\r\nlocation: http://127.0.0.1:1/elsewhere\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+        );
+        assert_eq!(
+            HttpTransport::plain_http_for_tests(&base).delete("ID", "T"),
+            Err(TransportError::Refused)
+        );
+    }
+
+    #[test]
+    fn a_created_answer_that_is_not_what_the_service_sends_is_refused() {
+        let (base, _seen) = serve(
+            "HTTP/1.1 201 Created\r\ncontent-length: 9\r\nconnection: close\r\n\r\nnot json!",
+        );
+        assert_eq!(
+            HttpTransport::plain_http_for_tests(&base).create(&[1], 7),
+            Err(TransportError::Refused)
+        );
+    }
+
+    #[test]
+    fn nothing_listening_is_unreachable() {
+        // Bind a port, then free it, so connecting to it is refused.
+        let port = TcpListener::bind("127.0.0.1:0")
+            .unwrap()
+            .local_addr()
+            .unwrap()
+            .port();
+        let transport = HttpTransport::plain_http_for_tests(&format!("http://127.0.0.1:{port}"));
+        assert_eq!(transport.create(&[1], 7), Err(TransportError::Offline));
+        assert_eq!(
+            transport.update("ID", "T", &[1]),
+            Err(TransportError::Offline)
+        );
+        assert_eq!(transport.delete("ID", "T"), Err(TransportError::Offline));
+    }
+
+    #[test]
+    fn plain_http_is_never_spoken_by_the_real_transport() {
+        let (base, seen) = serve(status_only("204 No Content"));
+        // `new` is what the app uses: it refuses an http address without sending anything.
+        assert_eq!(
+            HttpTransport::new(&base).delete("ID", "T"),
+            Err(TransportError::Offline)
+        );
+        assert!(seen.recv_timeout(Duration::from_millis(300)).is_err());
+    }
+
+    /// The real thing, end to end: Pewit's services with the real transport against the dev service
+    /// (`share-dev.pewit.my.id`), checked by reading back from it what the viewer would read. Run by hand:
+    /// `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml dev_service -- --ignored`.
+    #[test]
+    #[ignore = "talks to share-dev.pewit.my.id; run by hand"]
+    fn dev_service_makes_updates_and_takes_back_a_real_link() {
+        use std::sync::Arc;
+
+        use crate::domain::model::{NewNote, NewSpace};
+        use crate::domain::share::{ShareKind, parse_link};
+        use crate::domain::share_crypto;
+        use crate::services::testing::fixture;
+
+        let (services, _clock) = fixture();
+        let services = services
+            .with_share_transport(Arc::new(HttpTransport::new(crate::domain::share::DEV_HOST)));
+        let space = services
+            .spaces_create(NewSpace {
+                name: "Dev".into(),
+                color: None,
+            })
+            .unwrap()
+            .id;
+        let note = services
+            .notes_create(NewNote {
+                space_id: space,
+                title: Some("From Rust".into()),
+                body: Some("# Hello\n\nmade by the real transport".into()),
+            })
+            .unwrap();
+
+        let share = services.share_create(ShareKind::Note, &note.id, 1).unwrap();
+        let (id, key) = parse_link(&services.share_link(&share.id).unwrap()).unwrap();
+        let key = share_crypto::from_base64url(&key).unwrap();
+        let read = |what: &str| -> serde_json::Value {
+            let response = reqwest::blocking::get(format!(
+                "{}/api/v1/shares/{id}",
+                crate::domain::share::DEV_HOST
+            ))
+            .unwrap_or_else(|e| panic!("{what}: {e}"));
+            assert_eq!(response.status().as_u16(), 200, "{what}");
+            let blob = response.bytes().unwrap();
+            serde_json::from_slice(&share_crypto::open(&key, &blob).unwrap()).unwrap()
+        };
+        assert_eq!(
+            read("created")["markdown"],
+            "# Hello\n\nmade by the real transport"
+        );
+
+        services
+            .notes_update(
+                &note.id,
+                crate::domain::model::NotePatch {
+                    body: Some("second".into()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        services.share_update(&share.id).unwrap();
+        assert_eq!(read("updated")["markdown"], "second");
+
+        services.share_revoke(&share.id).unwrap();
+        assert!(services.shares_list().unwrap().is_empty());
+        let gone = reqwest::blocking::get(format!(
+            "{}/api/v1/shares/{id}",
+            crate::domain::share::DEV_HOST
+        ))
+        .unwrap();
+        assert_eq!(gone.status().as_u16(), 404);
+    }
+}

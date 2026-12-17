@@ -10,6 +10,7 @@ pnpm 11 (`corepack enable` or `npm i -g pnpm`).
 git clone https://github.com/irfanfaiz25/pewit.git && cd pewit
 pnpm install
 pnpm dev          # runs the app with hot reload (the first build takes a minute or two)
+                  # a development build shares links through share-dev.pewit.my.id, never the real service
 ```
 
 Keyboard: **Control+Option+Space** opens and closes the panel from any app (the notch, or the sticky
