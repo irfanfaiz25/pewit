@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Notch tabs under the notch (D-077)
+
+- Done: tabs moved to a row at the top of the paper; the Space pill left and the buttons right of the notch; panel height 470.
+- Decided: D-077 (supersedes the header part of D-075).
+
 ## 2026-12-17: Notch header without a notch, taller notes, move a note (D-075)
 
 - Done: the notch header uses the whole width without a notch and tabs never wrap; "Move to…" on a note (with Undo); a taller writing area toggle for notes.

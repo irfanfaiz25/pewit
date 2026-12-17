@@ -33,7 +33,8 @@ const EAR: f64 = 14.0;
 // Each side of the notch holds the tabs on the left and the Space, search, scan and Settings on
 // the right; 640 leaves the right side room for them (it was clipped at 560).
 const EXPANDED_WIDTH: f64 = 640.0;
-const EXPANDED_HEIGHT: f64 = 440.0;
+// Room for the tab row under the notch strip (D-077): the list keeps the height it had.
+const EXPANDED_HEIGHT: f64 = 470.0;
 /// The island (D-073): the visible body is this wide, and a row this high hangs under the notch.
 const ISLAND_WIDTH: f64 = 360.0;
 pub const ISLAND_ROW: f64 = super::island_panel::ROW;

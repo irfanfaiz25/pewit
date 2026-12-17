@@ -402,6 +402,12 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Notch tabs checklist (D-077)
+
+- [ ] Notch Mac, open the panel: the Space pill is left of the notch, search, scan and Settings right of it, and nothing goes under the notch. A row below shows Todos, Notes, Docs and Check-in whole. Tab, arrow keys and the shortcut still switch tabs.
+- [ ] Mac without a notch (or `PEWIT_FORCE_NO_NOTCH=1`): the same layout under the drawn pill. A long Space name is cut short, not pushed under the pill.
+- [ ] Todos: the list shows about as many rows as before. Reduce Motion: the row appears with the rest.
+
 ## Notch header, note move and taller notes checklist (D-075)
 
 - [ ] Mac without a notch (or `PEWIT_FORCE_NO_NOTCH=1` in a debug build), Notch mode, panel open: the tabs "Todos Notes Docs Check-in" show whole on one line, with the Space pill and the three buttons at the right; nothing overlaps. On a notch Mac the header is as before, with the gap under the notch.

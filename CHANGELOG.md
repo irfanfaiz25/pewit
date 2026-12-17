@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The notch panel's tabs ("Check-in" was half hidden by the notch) now sit in a row of their own under the notch, on every Mac. The strip beside the notch keeps the Space and the search, scan and Settings buttons. The panel is 30 pt taller so the list keeps its room.
+
 ## [1.0.0-beta.7] - 2026-12-17
 
 ### Added

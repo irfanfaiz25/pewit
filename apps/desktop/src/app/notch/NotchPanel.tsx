@@ -303,28 +303,21 @@ export function NotchPanel() {
             className="grid shrink-0 items-center px-5 text-white"
             style={{
               height: layout.collapsed.height + 2,
-              // With a notch: `minmax(0, 1fr)`, so a wide side never pushes the gap away from it.
-              // Without one the pill is only a shape, nothing to keep clear: the tabs get the room.
-              gridTemplateColumns: layout.hasNotch
-                ? `minmax(0, 1fr) ${layout.collapsed.width}px minmax(0, 1fr)`
-                : 'minmax(0, 1fr) auto',
+              // `minmax(0, 1fr)`: a wide side may never push the gap away from the notch. The gap is
+              // the notch, or the pill drawn in its place; the tabs are below it (D-077), so each
+              // side holds only a few controls and fits beside the notch.
+              gridTemplateColumns: `minmax(0, 1fr) ${layout.collapsed.width}px minmax(0, 1fr)`,
             }}
           >
             <Reveal show={expanded} from="left">
-              <PanelTabs
-                active={tab}
-                onChange={setTab}
-                focusable={expanded}
-                inactiveClass="text-white/55"
-              />
+              {/* The Space name is cut short here, so it never reaches the notch. */}
+              <PanelSizeContext.Provider value="narrow">
+                <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
+              </PanelSizeContext.Provider>
             </Reveal>
-            {layout.hasNotch && <span />}
+            <span />
             <Reveal show={expanded} from="right" className="justify-self-end">
               <div className="flex items-center gap-1.5">
-                {/* The Space name is cut short here, so it never reaches the notch. */}
-                <PanelSizeContext.Provider value="narrow">
-                  <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
-                </PanelSizeContext.Provider>
                 <IconButton
                   icon="search"
                   tone="onDark"
@@ -350,7 +343,15 @@ export function NotchPanel() {
             </Reveal>
           </div>
 
-          <div className="bg-paper flex min-h-0 flex-1 flex-col px-5 pt-4 pb-4">
+          <div className="bg-paper flex min-h-0 flex-1 flex-col px-5 pt-3 pb-4">
+            <Reveal show={expanded} from="left" className="mb-3 shrink-0">
+              <PanelTabs
+                active={tab}
+                onChange={setTab}
+                focusable={expanded}
+                inactiveClass="text-ink-2"
+              />
+            </Reveal>
             <PanelContent
               session={session}
               capture={capture}
