@@ -523,6 +523,140 @@ Exit: every toast and reminder appears in the island in both panel modes, idle C
 
 Exit: beta.6 published and reached by beta.5 users through the updater (the first end-to-end updater test).
 
+### Phase 11: Share a doc or note as a link (`1.0.0-beta.10`) (planned 2026-12-17, D-078)
+
+Goal: a doc or note can be shared as a link that anyone opens in a browser, without the server being able to read
+it. This is Pewit's second network feature (after the update check, D-061) and the first with a service of our own,
+so it follows the rule set in D-078: **the network carries things the user chose to send; nothing in Pewit needs it
+to work.**
+
+**The shape (D-078):**
+
+- **End-to-end encrypted.** Pewit encrypts the item with a fresh random 256-bit key (AES-256-GCM, the cipher every
+  browser has in WebCrypto, so the viewer needs no crypto library). Only the ciphertext is uploaded. The key goes in
+  the link's fragment (`https://share.pewit.my.id/d/<id>#<key>`), which browsers never send to a server. The title is
+  inside the ciphertext too: the server stores bytes, an expiry and a hash of the delete token, nothing else.
+- **A snapshot,** updated only by "Update link" (same link, same key, new content).
+- **It expires** after 1, 7 (default) or 30 days. No "never" in the beta. R2 also deletes every object after 31 days
+  (a lifecycle rule on the bucket), whatever the Worker does.
+- **It can be taken back** at any time, and it is taken back when its doc or note is deleted (moved to Recently
+  deleted). A take-back that cannot reach the server (offline) is queued and retried; the link is shown as "being
+  removed" until it succeeds.
+- **No tracking:** no cookies, no analytics, no view counts, no logs of contents or keys.
+
+**Infrastructure (Cloudflare, author's account):**
+
+| Piece                    | Dev                        | Prod                       |
+| ------------------------ | -------------------------- | -------------------------- |
+| R2 bucket (created)      | `pewit-shares-dev`         | `pewit-shares`             |
+| Lifecycle rule (created) | expire after 31 days       | expire after 31 days       |
+| Worker                   | `pewit-share-dev`          | `pewit-share`              |
+| Hostname                 | `share-dev.pewit.my.id`    | `share.pewit.my.id`        |
+| Rate limit binding       | 30 creates / 10 min per IP | 30 creates / 10 min per IP |
+
+The domain is `pewit.my.id` for the beta and moves to the release domain later. Because every link expires within
+30 days, a move only needs the old hostname kept for 30 days, served by the same Worker. The base URL is one constant in
+Rust (`domain/share.rs`).
+
+**Wire format (version 1):**
+
+- Plaintext: JSON `{ "v": 1, "kind": "doc" | "note", "title": string, "markdown": string, "sharedAt": ms }`.
+- Ciphertext: `0x01` (format version) ‖ 12-byte random nonce ‖ AES-256-GCM(plaintext, AAD = `"pewit-share-v1"`).
+- Limits: plaintext at most 1 MiB; request body at most 1 MiB + 64 bytes.
+- Ids: 16 random bytes, base64url (22 chars). Keys: 32 random bytes, base64url (43 chars). Delete tokens: 32 random
+  bytes, base64url; the server keeps only their SHA-256.
+- A test vector (fixed key, nonce and plaintext) is checked in Rust and in the viewer's tests, so both sides agree.
+
+**API (the Worker, JSON, no CORS: only Pewit calls it, and the viewer is same-origin):**
+
+| Method and path             | Auth                   | Does                                                                                        |
+| --------------------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
+| `POST /api/v1/shares`       | none, rate limited     | Stores the body with `expiresInDays` (1, 7 or 30); returns `{ id, deleteToken, expiresAt }` |
+| `PUT /api/v1/shares/:id`    | `Bearer <deleteToken>` | Replaces the ciphertext; the expiry stays                                                   |
+| `DELETE /api/v1/shares/:id` | `Bearer <deleteToken>` | Removes it (idempotent: a missing id is success)                                            |
+| `GET /api/v1/shares/:id`    | none                   | Returns the ciphertext and `expiresAt`; 404 when missing or expired                         |
+| `GET /d/:id`                | none                   | The viewer page (static assets)                                                             |
+
+Tokens are compared in constant time. A daily cron deletes expired objects; reads also treat an expired object as
+missing. Responses carry `Cache-Control: no-store` (API) and the viewer has a strict CSP (`default-src 'none'`;
+`script-src`, `style-src`, `connect-src` and `img-src` limited to `'self'`; `base-uri 'none'`; `form-action 'none'`;
+`frame-ancestors 'none'`), `Referrer-Policy: no-referrer` and `X-Content-Type-Options: nosniff`.
+
+**Pewit (Rust and UI):**
+
+- `domain/share.rs` (pure): expiry choices, the link format (build and parse), the payload and its size check, the
+  state of a share (active, expired, removing).
+- `services/share.rs`: encryption (`aes-gcm`, RustCrypto, the one new crate, D-078) and a `ShareTransport` trait;
+  the real transport uses `reqwest` (already in the tree through the updater, now a direct dependency with the same
+  features), tests use a fake.
+- `store/shares.rs` and migration `0007_shares.sql` (append-only): `shares(id, item_kind, item_id, key, delete_token,
+expires_at, created_at, updated_at, state)`. The key and token live in SQLite next to the documents they unlock;
+  anyone who can read that file can read the documents themselves, so the Keychain would add a dependency and no
+  protection.
+- Commands (thin, contract tests, permissions per window): `shares_list`, `share_create`, `share_update`,
+  `share_revoke`, `share_copy_link`. Deleting a doc or note queues the revoke of its links.
+- UI: the doc window's **Share** menu ("Create link…" next to the exports) and the note menu's **Share link**; a small
+  dialog (expiry, Create); a one-time explainer the first time; "Shared · ends in 6 days" on a shared item;
+  **Settings → Shared links** (copy, update, remove); the island says "Link copied · ends Dec 24"; offline, the button
+  says "Needs internet"; a setting turns sharing off, and then Pewit never calls the share server.
+
+#### 11A: Decision and wire format (spike)
+
+- [ ] D-078 accepted: the network rule, E2E encryption, expiry, take-back, the infrastructure and the new crates.
+- [ ] Spike: encrypt in Rust, decrypt in Node's WebCrypto with the same vector; record the vector and the result.
+- [ ] `PRIVACY.md` and `SECURITY.md` drafts: what is sent, to whom, how long it lives, what the server can see.
+      Acceptance: the vector passes on both sides; the author approves the decision and the privacy text.
+
+#### 11B: The Worker and the viewer (`services/share/`)
+
+- [ ] A TypeScript Worker with Wrangler config for `dev` and `production` (bucket, route, rate limit, cron); no
+      secrets in the repository.
+- [ ] The API above, with limits, constant-time token checks, expiry and idempotent delete.
+- [ ] The viewer: a static page that reads the fragment, fetches, decrypts with WebCrypto, renders with `markdown-it`
+      and DOMPurify, Paper & Ink light and dark, "ends on …", "This link is no longer active", "This link is
+      incomplete", a link to report abuse; no third-party requests.
+- [ ] Tests with the Workers Vitest pool (Miniflare): every route, limits, expiry, auth, the viewer's decrypt with the
+      shared vector.
+- [ ] Deployed to `share-dev.pewit.my.id`. CI: tests on every PR that touches `services/share/`; deploy on `main`
+      with a `CLOUDFLARE_API_TOKEN` secret (Workers Scripts Edit, R2 Edit, Zone Workers Routes for `pewit.my.id` only).
+      Acceptance: `curl` against dev creates, reads, updates and deletes; an expired one is gone; the viewer opens a
+      link made by a test script.
+
+#### 11C: Pewit core
+
+- [ ] `domain/share.rs` with unit tests first; `services/share.rs` with a fake transport (create, update, revoke,
+      revoke queued while offline and retried, error mapping to friendly messages).
+- [ ] Migration `0007_shares.sql` and `store/shares.rs`; a test that 0006 data survives it.
+- [ ] The five commands with contract tests, `build.rs`, `lib.rs`, permissions and `permissions.test.ts`.
+- [ ] Revoke on delete: moving a doc or note to Recently deleted revokes its links; restoring it does not bring them
+      back (the item says so). Acceptance: `cargo test` covers every path without the network.
+
+#### 11D: Pewit UI
+
+- [ ] Share in the doc window and the note menu, the dialog, the explainer, the "Shared" mark, the island notice,
+      offline state, the setting to turn sharing off.
+- [ ] Settings → Shared links: the list with copy, update and remove; a removing link shows as such.
+- [ ] EN and ID strings, keyboard and VoiceOver, Reduce Motion, light and dark. Acceptance: Vitest for each state
+      (idle, creating, created, failed, offline, disabled), and the `TESTING.md` checklist.
+
+#### 11E: Hardening, docs and release
+
+- [ ] End to end against dev: share a doc and a note, open them in Safari and Chrome, update, revoke, let one expire
+      (1 day), delete the doc, go offline and back.
+- [ ] Security review (`SECURITY.md` checklist): CSP, no key or content in logs (Worker and Pewit), rate limit, size
+      limits, token handling, the fragment never leaves the browser.
+- [ ] Budget: idle memory and start time unchanged (sharing loads nothing until used).
+- [ ] Docs: D-078, `PRODUCT`, `ARCHITECTURE`, `DESIGN` (dialog and viewer), `PRIVACY`, `SECURITY`, `TESTING`,
+      `KNOWN_ISSUES`, `ROADMAP` (R-011), `CHANGELOG`, `WORKLOG`.
+- [ ] Worker deployed to `share.pewit.my.id`, then `chore(release): 1.0.0-beta.10` built with
+      `scripts/build-release.sh`, the update feed, the cask.
+
+Exit: beta.10 reaches beta.9 through the updater, and a link made by it opens, updates, expires and is revoked as
+described.
+
+Not in this phase: images inside a shared doc, a password on a link, links that never expire, editing by others,
+sharing a Space.
+
 ### 9D: Two weeks of daily use and the release candidate
 
 - [ ] The author uses Pewit every day for two weeks; every friction goes to a GitHub issue (`ux` label) or the

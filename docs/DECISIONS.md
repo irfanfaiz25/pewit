@@ -784,6 +784,18 @@ change it often.
 - **Tried and dropped:** a full tab row under the notch strip (a first version of this decision): it showed every name but took 30 pt from the list, and giving the panel 30 pt more only moved the problem.
 - **Rejected:** a tab menu on the notch Mac only (a tab is two clicks away and the two Macs would differ); a wider panel (the width is part of the notch shape, D-024); dropping the page heading ("Todos" appears twice) because it is part of the look (DESIGN.md), left for a later review.
 
+## D-078: Share a doc or note as an end-to-end encrypted link (2026-12-17, proposed)
+
+- **Rule for every network feature from here on:** the network carries what the user chose to send; nothing in Pewit needs it to work. Each such feature is opt-in per action, can be turned off in Settings, works out of the box offline (with a clear "Needs internet"), and has its own entry here and in `PRIVACY.md`. Amends AGENTS.md rule 1 with this second exception (the first is the update check, D-061).
+- **What:** a doc or note shared as `https://share.pewit.my.id/d/<id>#<key>`. Pewit encrypts it (AES-256-GCM, a random key per link) and uploads only the ciphertext to a Cloudflare Worker that stores it in R2. The key stays in the fragment, which browsers never send; the viewer decrypts it in the browser with WebCrypto. The server cannot read the title or the content.
+- **Lifetime:** 1, 7 (default) or 30 days; R2 deletes everything after 31 days in any case. Taken back at any time with a delete token only Pewit holds (the server keeps its SHA-256), and when the item is deleted; offline take-backs are queued and retried. "Update link" replaces the content and keeps the link and the expiry.
+- **Infrastructure:** the author's Cloudflare account; buckets `pewit-shares-dev` and `pewit-shares` (created 2026-12-17, each with a 31-day expiry rule; no other bucket is touched); Workers `pewit-share-dev` and `pewit-share` on `share-dev.pewit.my.id` and `share.pewit.my.id`. The beta domain `pewit.my.id` moves to the release domain later; links expire within 30 days, so the old hostname only needs to live 30 days after the move.
+- **New dependencies (to approve):** `aes-gcm` (RustCrypto) in Pewit, and `reqwest` as a direct dependency (already in the tree via the updater). In `services/share/`: `wrangler`, `@cloudflare/vitest-pool-workers`, `markdown-it` and `dompurify` (the last two as in the app).
+- **Keys and tokens in SQLite, not the Keychain:** they sit next to the documents they unlock, so whoever can read them can read the documents anyway.
+- **No tracking:** no cookies, analytics, view counts or content logs on the Worker or the viewer.
+- **Rejected:** a server-readable link (the server would hold everyone's docs); GitHub Gists (needs an account per user and is public by URL); WebRTC peer-to-peer (both sides online at once); links that never expire in the beta; a password per link (the fragment key already is the secret; later, as an option).
+- **Plan:** Phase 11 in `IMPLEMENTATION_PLAN.md` (`1.0.0-beta.10`).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
