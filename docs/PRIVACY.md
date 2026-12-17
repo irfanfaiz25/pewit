@@ -57,6 +57,8 @@ When you press **Create link** on a doc or note, and only then:
   You can remove a link at any time (Settings, Sharing), and deleting the doc or note removes its links too.
 - **Off switch:** a setting turns sharing off; then Pewit never contacts the share service. Offline, the button
   says it needs internet and everything else works as usual.
+- **On the page that opens a link:** a reader can tick the boxes of a task list. The ticks stay in that reader's
+  browser only, are never sent, and do not change the doc. They are forgotten after about a month.
 - **Not shared:** images in a doc, and anything else in Pewit.
 - **Cloudflare:** the service runs on Cloudflare, which, like any host, may keep its own network logs and sends its
   standard error-reporting header (NEL). Pewit adds nothing to them.

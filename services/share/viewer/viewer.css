@@ -181,6 +181,21 @@ article .box {
   background: var(--card);
 }
 
+article .box[role='checkbox'] {
+  cursor: pointer;
+}
+
+article .box[role='checkbox']::before {
+  content: '';
+  position: absolute;
+  inset: -0.45em;
+}
+
+article .box:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 article .box.done {
   background: var(--accent);
   border-color: var(--accent);

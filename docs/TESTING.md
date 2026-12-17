@@ -424,6 +424,7 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] Edit the doc, Share → Update link, reload the browser tab: the new text shows, same link, same end date.
 - [ ] Share → Remove link, reload the tab: "no longer active". Settings → Sharing no longer lists it.
 - [ ] A note: "⋯" → Share link; the row shows "Shared · ends in 7 days"; Copy, Update and Remove from the same menu.
+- [ ] A doc with a checklist (`- [ ] a`, `- [x] b`, nested): the page shows boxes, not brackets. Click or press Space on a box: it ticks; reload: it stays; open the link in another browser: the doc's own state shows. Update the doc: ticks of unchanged tasks stay.
 - [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))`: the viewer shows them as text, no alert, console clean.
 - [ ] A 1-day link: the mark says "ends in 1 day"; (next day) the link says it is no longer active, and the row says "Ended"; Share again makes a new link.
 - [ ] Airplane mode: Create link says "Needs internet" and makes nothing. Remove a link offline: it shows "Removing…" in Settings → Sharing; back online, relaunch: it is gone and the link is dead.
