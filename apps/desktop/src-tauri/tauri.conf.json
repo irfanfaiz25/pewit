@@ -9,6 +9,11 @@
     "beforeBuildCommand": "pnpm build:web",
     "frontendDist": "../dist"
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "placeholder: the key compiled in from updater.pub wins (src/native/updater.rs)"
+    }
+  },
   "app": {
     "windows": [],
     "security": {

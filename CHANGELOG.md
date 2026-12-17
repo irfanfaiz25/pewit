@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- "Check for updates" no longer crashes Pewit. In beta.7 the updater was used without being registered, so the first check (and the daily check, when on) aborted the app. The update feed is still to be published, so for now a check ends with a "could not check" message.
+
 ## [1.0.0-beta.7] - 2026-12-17
 
 ### Added
