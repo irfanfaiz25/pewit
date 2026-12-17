@@ -1,0 +1,129 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fromBase64Url } from '../../format.mjs';
+
+// The whole viewer against the shared test vector: the page a person sees for each kind of link.
+
+const vector = JSON.parse(readFileSync(resolve(process.cwd(), 'vectors/v1.json'), 'utf8')) as {
+  key: string;
+  blob: string;
+};
+const ID = 'AAAAAAAAAAAAAAAAAAAAAA';
+
+function arrange(path: string, hash: string): void {
+  document.body.innerHTML = '<main id="app"><p id="status">Opening…</p></main>';
+  history.replaceState(null, '', `${path}${hash}`);
+}
+
+function answer(response: Response | Error): void {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      if (response instanceof Error) throw response;
+      return response;
+    }),
+  );
+}
+
+async function run(): Promise<void> {
+  vi.resetModules();
+  await import('../../viewer/main');
+  await vi.waitFor(() => expect(document.getElementById('status')).toBeNull());
+}
+
+const blobResponse = (expiresAt = Date.UTC(2027, 0, 5)) =>
+  new Response(fromBase64Url(vector.blob), {
+    headers: { 'x-pewit-expires-at': String(expiresAt) },
+  });
+
+beforeEach(() => {
+  vi.stubGlobal('navigator', { language: 'en-US' });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('viewer', () => {
+  it('opens a link made by the vector: title, content and the end date', async () => {
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(blobResponse());
+    await run();
+    expect(document.querySelector('h1.title')?.textContent).toBe('Catatan harian 📝');
+    expect(document.title).toBe('Catatan harian 📝');
+    expect(document.querySelector('article h1')?.textContent).toBe('Hari ini');
+    expect(document.querySelector('article strong')?.textContent).toBe('telepon');
+    expect(document.querySelector('footer')?.textContent).toContain('January 5, 2027');
+    const report = document.querySelector<HTMLAnchorElement>('footer a');
+    expect(report?.href).toContain(encodeURIComponent(ID));
+    // A report names the id, never the key.
+    expect(report?.href).not.toContain(vector.key);
+  });
+
+  it('asks only this origin, for the id, and never sends the key', async () => {
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(blobResponse());
+    await run();
+    const fetchMock = vi.mocked(fetch);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe(`/api/v1/shares/${ID}`);
+    expect(String(url)).not.toContain(vector.key);
+    expect(init).toMatchObject({
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+    });
+  });
+
+  it('says the link is incomplete when the key is missing or malformed, without asking the server', async () => {
+    for (const hash of ['', '#', '#short', `#${vector.key}x`, `#${vector.key}=`]) {
+      arrange(`/d/${ID}`, hash);
+      answer(blobResponse());
+      await run();
+      expect(document.querySelector('.notice h1')?.textContent).toBe('This link is incomplete');
+      expect(fetch).not.toHaveBeenCalled();
+    }
+  });
+
+  it('says the link is incomplete for a wrong key', async () => {
+    arrange(`/d/${ID}`, `#${'B'.repeat(43)}`);
+    answer(blobResponse());
+    await run();
+    expect(document.querySelector('.notice h1')?.textContent).toBe('This link is incomplete');
+  });
+
+  it('says the link is no longer active when the server has none', async () => {
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(new Response('{"error":"not_found"}', { status: 404 }));
+    await run();
+    expect(document.querySelector('.notice h1')?.textContent).toBe('This link is no longer active');
+  });
+
+  it('tells a failed connection from a server error', async () => {
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(new TypeError('failed to fetch'));
+    await run();
+    expect(document.querySelector('.notice h1')?.textContent).toBe('No connection');
+
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(new Response('', { status: 500 }));
+    await run();
+    expect(document.querySelector('.notice h1')?.textContent).toBe('Something went wrong');
+  });
+
+  it('is incomplete when what was stored is not a payload', async () => {
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(new Response(new Uint8Array(40)));
+    await run();
+    expect(document.querySelector('.notice h1')?.textContent).toBe('This link is incomplete');
+  });
+
+  it('speaks Indonesian in an Indonesian browser', async () => {
+    vi.stubGlobal('navigator', { language: 'id-ID' });
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(new Response('', { status: 404 }));
+    await run();
+    expect(document.querySelector('.notice h1')?.textContent).toBe('Tautan ini tidak aktif lagi');
+  });
+});

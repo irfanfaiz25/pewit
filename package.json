@@ -13,7 +13,8 @@
     "format:check": "prettier --check .",
     "check": "pnpm format:check && pnpm --filter desktop check",
     "test": "pnpm --filter desktop test && pnpm test:share",
-    "test:share": "node --test \"services/share/test/*.test.mjs\"",
+    "test:share": "pnpm --filter share test:format && pnpm --filter share test",
+    "check:share": "pnpm --filter share typecheck",
     "build": "pnpm --filter desktop tauri build"
   },
   "devDependencies": {

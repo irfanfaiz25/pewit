@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Share links, 11B: the Worker and the viewer (D-078)
+
+- Done: `services/share/` is now a workspace package: a TypeScript Worker (create, read, update, delete, a daily clean-up of expired shares, rate limits, constant-time token check, strict headers), the viewer (reads the fragment, fetches, decrypts with the shared `format.mjs`, markdown-it with raw HTML off, then DOMPurify; EN and ID; Paper and Ink light and dark), Wrangler config for dev and production, 37 Worker tests (Miniflare), 45 viewer tests (jsdom, including a hostile-input corpus and the shared vector), a smoke script, CI steps and a deploy workflow. Deployed to `share-dev.pewit.my.id`; the smoke test passes against it and the viewer opens a real link (checked in the browser, light/dark by system setting, console clean).
+- Decided: see the "11B result" list in D-078 (rate limit wording, the renamed test plugin, denied install scripts, `no-transform`).
+- Changed docs: `services/share/README.md` (API table), `IMPLEMENTATION_PLAN`, `DECISIONS`, `SECURITY`.
+- Next: the author creates the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets so CI can deploy dev (manual deploys from the Mac work meanwhile); then 11C, the Pewit core.
+
 ## 2026-12-17: Share links, 11A: the wire format (D-078)
 
 - Done: `domain/share_crypto.rs` (seal, open, base64url; pure, nonce given), `services/share/format.mjs` (the same on WebCrypto), `vectors/v1.json` made by WebCrypto and checked in Rust and Node (5 and 8 tests); `aes-gcm` added (`cargo deny` clean); CI runs the Node tests; `PRIVACY.md` and `SECURITY.md` drafts marked as planned; plan 11A ticked.

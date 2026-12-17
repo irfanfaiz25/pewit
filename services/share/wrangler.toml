@@ -1,0 +1,87 @@
+# Pewit share service (D-078). No secrets live here: the Worker has none. A deploy is always `--env dev` or
+# `--env production` (see package.json); the top level is only what tests and `wrangler dev` use, and it has no route.
+name = "pewit-share-local"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+send_metrics = false
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# The Worker answers first so every response, assets included, gets the security headers.
+run_worker_first = true
+
+[[r2_buckets]]
+binding = "SHARES"
+bucket_name = "pewit-shares-test"
+
+# 10 creates a minute per IP. The binding only allows 10 or 60 seconds, so this is the nearest to the
+# "30 in 10 minutes" of D-078: a burst is stopped sooner, a steady user is never near it.
+[[ratelimits]]
+name = "CREATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+# Reads and writes of existing links, per IP.
+[[ratelimits]]
+name = "ACCESS_LIMITER"
+namespace_id = "1002"
+simple = { limit = 120, period = 60 }
+
+# ---------------------------------------------------------------- dev: share-dev.pewit.my.id
+[env.dev]
+name = "pewit-share-dev"
+workers_dev = false
+preview_urls = false
+send_metrics = false
+routes = [{ pattern = "share-dev.pewit.my.id", custom_domain = true }]
+triggers = { crons = ["17 3 * * *"] }
+
+[env.dev.assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[env.dev.r2_buckets]]
+binding = "SHARES"
+bucket_name = "pewit-shares-dev"
+
+[[env.dev.ratelimits]]
+name = "CREATE_LIMITER"
+namespace_id = "2001"
+simple = { limit = 10, period = 60 }
+
+[[env.dev.ratelimits]]
+name = "ACCESS_LIMITER"
+namespace_id = "2002"
+simple = { limit = 120, period = 60 }
+
+# ---------------------------------------------------------------- production: share.pewit.my.id
+[env.production]
+name = "pewit-share"
+workers_dev = false
+preview_urls = false
+send_metrics = false
+routes = [{ pattern = "share.pewit.my.id", custom_domain = true }]
+triggers = { crons = ["17 3 * * *"] }
+
+[env.production.assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[env.production.r2_buckets]]
+binding = "SHARES"
+bucket_name = "pewit-shares"
+
+[[env.production.ratelimits]]
+name = "CREATE_LIMITER"
+namespace_id = "3001"
+simple = { limit = 10, period = 60 }
+
+[[env.production.ratelimits]]
+name = "ACCESS_LIMITER"
+namespace_id = "3002"
+simple = { limit = 120, period = 60 }

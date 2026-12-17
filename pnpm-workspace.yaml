@@ -1,2 +1,9 @@
 packages:
   - apps/*
+  - services/*
+
+# Install scripts are denied unless a dependency cannot work without one. esbuild and workerd ship their binary in
+# a platform package; their scripts only verify it, so they are not run (least privilege, D-078).
+allowBuilds:
+  esbuild: false
+  workerd: false

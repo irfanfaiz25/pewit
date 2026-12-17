@@ -5,16 +5,50 @@ travels in the link's `#fragment` (never sent to a server), and the viewer in th
 
 | Path                      | What                                                                                              |
 | ------------------------- | ------------------------------------------------------------------------------------------------- |
+| `src/`                    | The Cloudflare Worker (TypeScript): the API, the router, the daily clean-up                       |
+| `viewer/`                 | The page that decrypts and renders a link in the browser (built into `public/`, not checked in)   |
 | `format.mjs`              | The wire format (version 1) on WebCrypto: `seal`, `open`, base64url. Used by the viewer and tests |
 | `vectors/v1.json`         | A fixed key, nonce and plaintext and the blob made from them. Both sides must keep matching it    |
 | `scripts/make-vector.mjs` | Writes the vector. Run only to create a new format version                                        |
-| `test/`                   | `node --test` (no dependencies): `pnpm test:share`                                                |
+| `scripts/smoke.mjs`       | Walks a deployed service through create, read, update and delete                                  |
+| `wrangler.toml`           | Config for tests, `dev` and `production`. No secrets: the Worker has none                         |
+| `test/`                   | `format.test.mjs` (node), `worker/` (Miniflare), `viewer/` (jsdom)                                |
 
 The Rust side is `apps/desktop/src-tauri/src/domain/share_crypto.rs`; its tests read the same `vectors/v1.json`, so a
 change to either side that breaks the other fails a test.
 
 **Format (v1):** `blob = 0x01 || nonce (12 bytes) || AES-256-GCM(plaintext, key, AAD "pewit-share-v1")`, where the
 last part is the ciphertext followed by the 16-byte tag. The key is 32 random bytes; a nonce is never reused with a
-key. The plaintext is at most 1 MiB.
+key. The plaintext is at most 1 MiB. Inside, Pewit puts JSON: `{ "v": 1, "kind": "doc" | "note", "title", "markdown",
+"sharedAt" }`.
 
-The Worker (`src/`) and the viewer come in Phase 11B.
+## API
+
+JSON errors look like `{ "error": "<code>" }`. No CORS: only Pewit calls the API and the viewer is same-origin.
+
+| Request                                      | Auth                   | Answer                                                                                                           |
+| -------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/shares?expiresInDays=1\|7\|30` | none, 10 a minute / IP | `201 { id, deleteToken, expiresAt }`. Body: the blob, `content-type: application/octet-stream`, 29 B to 1 MiB+29 |
+| `GET /api/v1/shares/:id`                     | none                   | `200` the blob, `x-pewit-expires-at` (ms); `404` when missing or expired                                         |
+| `PUT /api/v1/shares/:id`                     | `Bearer <deleteToken>` | `200 { expiresAt }`: replaces the blob, keeps the expiry. `401` no token, `403` wrong token, `404`, `409` race   |
+| `DELETE /api/v1/shares/:id`                  | `Bearer <deleteToken>` | `204`, also when it is already gone                                                                              |
+| `GET /d/:id`                                 | none                   | The viewer page, under a strict CSP                                                                              |
+
+Other codes: `400` bad expiry, size or version byte; `405` wrong method (with `Allow`); `413` too large; `415` wrong
+content type; `429` rate limited (`Retry-After: 60`). Reads, updates and deletes are limited to 120 a minute per IP.
+
+The server keeps, per share: the blob, the SHA-256 of the delete token (compared in constant time), the expiry and
+two timestamps. It never sees the key, the title or the text, and logs nothing about a request.
+
+## Work on it
+
+```
+pnpm --filter share test        # builds the viewer, then Worker and viewer tests
+pnpm --filter share typecheck
+pnpm --filter share dev         # local Worker with a local R2 (nothing leaves your Mac)
+pnpm --filter share deploy:dev  # needs `wrangler login` (OAuth) or CLOUDFLARE_API_TOKEN
+node services/share/scripts/smoke.mjs https://share-dev.pewit.my.id [--keep]
+```
+
+A deploy is always `--env dev` or `--env production`. `.github/workflows/share-deploy.yml` deploys dev on a push to
+`main` and production only by hand; it stops with a notice when `CLOUDFLARE_API_TOKEN` is not set.
