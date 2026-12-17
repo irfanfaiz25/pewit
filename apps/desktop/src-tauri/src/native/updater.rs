@@ -34,8 +34,8 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The updater plugin, with the compiled-in key. `UpdaterExt::updater_builder` panics ("state()
 /// called before manage()") when it is not registered. `tauri.conf.json` must carry a
-/// `plugins.updater` entry too (the plugin refuses to start without one); its key is only a
-/// placeholder, since the one here wins.
+/// `plugins.updater` entry too (the plugin refuses to start without one) with the same key: the
+/// Tauri CLI decodes it when it builds the update archive.
 pub fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R, tauri_plugin_updater::Config> {
     tauri_plugin_updater::Builder::new()
         .pubkey(PUBKEY.trim())
@@ -376,6 +376,20 @@ mod tests {
         let config: serde_json::Value =
             serde_json::from_str(include_str!("../../tauri.conf.json")).expect("tauri.conf.json");
         assert!(config["plugins"]["updater"]["pubkey"].is_string());
+    }
+
+    /// The Tauri CLI decodes the key in the config when it builds the update archive, and the
+    /// compiled-in key must be the same one: two copies of one key, never two keys.
+    #[test]
+    fn the_config_key_is_the_compiled_in_key() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../../tauri.conf.json")).expect("tauri.conf.json");
+        assert_eq!(
+            config["plugins"]["updater"]["pubkey"]
+                .as_str()
+                .map(str::trim),
+            Some(PUBKEY.trim())
+        );
     }
 
     #[test]
