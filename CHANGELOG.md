@@ -6,6 +6,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.8] - 2026-12-17
+
 ### Fixed
 
 - The notch panel's tabs ("Check-in" was half hidden by the notch) now fit beside the notch on every Mac: the selected tab shows its name and the others are icons with a tooltip. The list keeps its full height.
