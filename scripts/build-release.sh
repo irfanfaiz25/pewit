@@ -26,7 +26,8 @@ head -c 24 apps/desktop/src-tauri/updater.pub | grep -q '^dW50cnVzdGVkIGNvbW1lbn
 printf 'Password of the updater key: '
 read -rs password
 echo
-export TAURI_SIGNING_PRIVATE_KEY_PATH="$key"
+# Tauri 2 reads the key from this variable; it takes the path of the key file or its content.
+export TAURI_SIGNING_PRIVATE_KEY="$key"
 export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$password"
 # "-" is an ad-hoc signature: it seals the whole bundle. Without it a copy downloaded in a browser is
 # "damaged and can't be opened" instead of the usual unidentified developer window.
@@ -35,7 +36,7 @@ export APPLE_SIGNING_IDENTITY=-
 bundle=apps/desktop/src-tauri/target/release/bundle
 rm -rf "$bundle/dmg" "$bundle/macos"
 pnpm --filter desktop tauri build --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":true}}'
-unset TAURI_SIGNING_PRIVATE_KEY_PASSWORD password
+unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD password
 
 archive=$(ls "$bundle"/macos/*.app.tar.gz)
 mv "$archive" "$bundle/macos/Pewit-$version.app.tar.gz"
