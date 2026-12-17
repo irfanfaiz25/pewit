@@ -402,6 +402,12 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads the bell as "Reminder on/off" and the postpone button by the todo's title; Reduce Motion on changes nothing here.
 - [ ] On a Mac without a notch (or a debug build with `PEWIT_FORCE_NO_NOTCH=1`): choose Notch in Settings and restart; a pill shows at the top center, hover peeks, click opens, Esc closes, and the menu bar items beside it stay usable.
 
+## Check for updates checklist (D-076)
+
+- [ ] Settings, About, "Check for updates": no crash. While no feed is published it ends with a "could not check" message; with a feed it says "up to date" or offers the update.
+- [ ] Turn on the daily check: Pewit stays up after the first check (90 s after start).
+- [ ] After the first published feed: install an older beta, check, "Install and restart" lands on the newer one.
+
 ## Notch header, note move and taller notes checklist (D-075)
 
 - [ ] Mac without a notch (or `PEWIT_FORCE_NO_NOTCH=1` in a debug build), Notch mode, panel open: the tabs "Todos Notes Docs Check-in" show whole on one line, with the Space pill and the three buttons at the right; nothing overlaps. On a notch Mac the header is as before, with the gap under the notch.

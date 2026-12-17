@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Check for updates crashed the app (D-076)
+
+- Done: found from the crash report (`logs/crash-*.log`: `state() called before manage() for UpdaterState`); registered the updater plugin with a config entry; two tests, one proven to fail without the fix.
+- Decided: D-076 (amends D-061).
+- Next: release beta.8; publish the `updater-feed` release so a check has something to read; then the first real update test (beta.8 to the next).
+
 ## 2026-12-17: Notch header without a notch, taller notes, move a note (D-075)
 
 - Done: the notch header uses the whole width without a notch and tabs never wrap; "Move to…" on a note (with Undo); a taller writing area toggle for notes.
