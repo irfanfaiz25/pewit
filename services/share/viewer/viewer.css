@@ -156,3 +156,60 @@ footer a {
     --line: currentcolor;
   }
 }
+
+/* Task lists ("- [ ] item"): a box instead of a bullet. Read-only: the page cannot change the doc. A plain item in
+   the same list keeps its bullet. */
+article li.task {
+  list-style: none;
+  margin-left: -1.25rem;
+}
+
+article li.task > p {
+  display: inline;
+  margin: 0;
+}
+
+article .box {
+  display: inline-block;
+  position: relative;
+  vertical-align: -0.15em;
+  margin-right: 0.6rem;
+  width: 1.05em;
+  height: 1.05em;
+  border: 1.5px solid var(--ink-2);
+  border-radius: 4px;
+  background: var(--card);
+}
+
+article .box.done {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+article .box.done::after {
+  content: '';
+  position: absolute;
+  left: 0.3em;
+  top: 0.1em;
+  width: 0.25em;
+  height: 0.5em;
+  border: solid var(--paper);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Said by a screen reader, not shown. */
+article .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  article .box.done::after {
+    border-color: CanvasText;
+  }
+}

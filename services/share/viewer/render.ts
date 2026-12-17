@@ -28,9 +28,66 @@ export function parsePayload(text: string): SharedPayload | null {
 
 // Raw HTML in the markdown is never turned into HTML, and pictures are shown as their description: the page
 // makes no request but its own (CSP `img-src 'self'`), and a shared doc carries no images (D-078).
-const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false });
+const markdown = new MarkdownIt({ html: false, linkify: true, typographer: false });
+// Only whole web addresses become links, never a bare word that looks like a domain ("README.md").
+markdown.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false });
 markdown.renderer.rules.image = (tokens, index) =>
   markdown.utils.escapeHtml(tokens[index]?.content ?? '');
+
+/** What a screen reader says before a task, in the page's language. */
+export interface TaskLabels {
+  done: string;
+  todo: string;
+}
+interface RenderEnv {
+  labels: TaskLabels;
+}
+const DEFAULT_LABELS: TaskLabels = { done: 'Done: ', todo: 'To do: ' };
+
+/** "[ ] to do", "[x] done" (and "[]") at the start of a list item: shown as a box, read-only. */
+const TASK = /^\[( |x|X|)\]\s+/;
+
+/**
+ * Turns task list items into a box and the words. The page cannot change a doc, so the box is a picture of its
+ * state, not a form control, and a screen reader is told "Done:" or "To do:".
+ */
+type StateCore = Parameters<Parameters<typeof markdown.core.ruler.after>[2]>[0];
+
+function taskLists(state: StateCore): void {
+  const tokens = state.tokens;
+  for (let i = 2; i < tokens.length; i += 1) {
+    const inline = tokens[i];
+    const open = tokens[i - 2];
+    if (inline?.type !== 'inline' || tokens[i - 1]?.type !== 'paragraph_open') continue;
+    if (open?.type !== 'list_item_open') continue;
+    const first = inline.children?.[0];
+    const found = first?.type === 'text' ? TASK.exec(first.content) : null;
+    if (!first || !found) continue;
+    const done = found[1] === 'x' || found[1] === 'X';
+    first.content = first.content.slice(found[0].length);
+    const box = new state.Token('task_box', '', 0);
+    box.meta = { done };
+    inline.children?.unshift(box);
+    if (open.attrGet('class') === null) open.attrSet('class', 'task');
+    // The list that holds it loses its bullets.
+    for (let j = i - 3; j >= 0; j -= 1) {
+      const holder = tokens[j];
+      if (holder && (holder.type === 'bullet_list_open' || holder.type === 'ordered_list_open')) {
+        if (holder.level === open.level - 1) {
+          if (holder.attrGet('class') === null) holder.attrSet('class', 'tasks');
+          break;
+        }
+      }
+    }
+  }
+}
+markdown.core.ruler.after('inline', 'task_lists', taskLists);
+markdown.renderer.rules['task_box'] = (tokens, index, _options, env) => {
+  const done = (tokens[index]?.meta as { done?: boolean } | undefined)?.done === true;
+  const labels = (env as RenderEnv | undefined)?.labels ?? DEFAULT_LABELS;
+  const said = markdown.utils.escapeHtml(done ? labels.done : labels.todo);
+  return `<span class="box${done ? ' done' : ''}"></span><span class="sr">${said}</span>`;
+};
 
 const FORBIDDEN_TAGS = [
   'style',
@@ -77,8 +134,9 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 });
 
 /** Markdown to HTML that is safe to put on the page. Two independent layers: no raw HTML, then DOMPurify. */
-export function renderMarkdown(source: string): string {
-  return DOMPurify.sanitize(markdown.render(source), {
+export function renderMarkdown(source: string, labels: TaskLabels = DEFAULT_LABELS): string {
+  const env: RenderEnv = { labels };
+  return DOMPurify.sanitize(markdown.render(source, { ...env }), {
     USE_PROFILES: { html: true },
     FORBID_TAGS: FORBIDDEN_TAGS,
     FORBID_ATTR: FORBIDDEN_ATTRIBUTES,
