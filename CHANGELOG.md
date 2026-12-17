@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Updates from inside Pewit now work: Settings, About, "Check for updates" finds a newer beta, shows its notes, and "Install and restart" installs it (checked against Pewit's own key first). This is the first version published with update files, so beta.8 can update to it.
+
 ## [1.0.0-beta.8] - 2026-12-17
 
 ### Fixed

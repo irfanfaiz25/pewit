@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: The updater key in the config (D-076)
+
+- Done: building the update archive failed with "failed to decode pubkey" because `plugins.updater.pubkey` in `tauri.conf.json` was a placeholder (my D-076 change); it is now the real public key, `set-updater-key.sh` writes both copies and a test compares them. Release script: the key goes in `TAURI_SIGNING_PRIVATE_KEY` (Tauri 2).
+- Next: beta.9 is the first release with update files, so beta.8 can update to it (the first real updater test).
+
 ## 2026-12-17: Local release script, sealed bundles
 
 - Done: `scripts/build-release.sh` builds the DMG and the signed update archive on this Mac like the workflow; RELEASING.md "On your own Mac". Found that the DMGs built locally for beta.6 and beta.7 had an unsealed app bundle (no `APPLE_SIGNING_IDENTITY=-`); beta.8's DMG was rebuilt and replaced, and the cask updated.

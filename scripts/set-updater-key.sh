@@ -16,5 +16,9 @@ if ! printf '%s' "$text" | base64 -d 2>/dev/null | head -c 40 | grep -q "minisig
   echo "error: this is not a Pewit/Tauri public key (it must be the .pub file)." >&2
   exit 1
 fi
-printf '%s\n' "$text" > "$(cd "$(dirname "$0")/.." && pwd)/apps/desktop/src-tauri/updater.pub"
-echo "Public key written. Commit apps/desktop/src-tauri/updater.pub."
+root="$(cd "$(dirname "$0")/.." && pwd)"
+printf '%s\n' "$text" > "$root/apps/desktop/src-tauri/updater.pub"
+# The Tauri CLI decodes `plugins.updater.pubkey` when it builds the update archive, so it carries the same key.
+conf="$root/apps/desktop/src-tauri/tauri.conf.json"
+KEY="$text" perl -0pi -e 's/("updater":\s*\{\s*"pubkey":\s*")[^"]*(")/$1$ENV{KEY}$2/' "$conf"
+echo "Public key written. Commit apps/desktop/src-tauri/updater.pub and tauri.conf.json."
