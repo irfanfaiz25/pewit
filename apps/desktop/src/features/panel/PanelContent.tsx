@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CheckinBanner } from '@/features/checkin/CheckinBanner';
 import { CheckinSection } from '@/features/checkin/CheckinSection';
 import { CaptureCard } from '@/features/capture/CaptureCard';
@@ -8,8 +9,12 @@ import { NotesSection } from '@/features/notes/NotesSection';
 import { RemindersBar } from '@/features/reminders/RemindersBar';
 import { SearchView } from '@/features/search/SearchView';
 import { tabId, tabPanelId } from '@/features/spaces/PanelTabs';
+import { islandNotice } from '@/features/share/islandNotice';
+import { useShares } from '@/features/share/useShares';
 import { TodoSection } from '@/features/todos/TodoSection';
 import { tauriDataApi, type DataApi } from '@/lib/ipc/data';
+import { tauriIslandApi } from '@/lib/ipc/island';
+import { tauriShareApi } from '@/lib/ipc/share';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import type { PanelSession } from './usePanelSession';
 
@@ -53,6 +58,14 @@ export function PanelContent({
     makeTasks,
     takeIncomingTasks,
   } = session;
+  const { t, i18n } = useTranslation();
+  // A panel has no room for a notice of its own, so the island says what happened to a link.
+  const shares = useShares(tauriShareApi, {
+    onNotice: (notice) => {
+      const { title, detail } = islandNotice(notice, t, i18n.language);
+      void tauriIslandApi.show(title, detail).catch(() => {});
+    },
+  });
   const showCard = capture.state.status === 'done' || capture.state.status === 'error';
   const activeSpaceId = workspace.activeSpace?.id;
   const saveNote = useCallback(
@@ -108,9 +121,10 @@ export function PanelContent({
             now={now}
             reveal={reveal}
             onMakeTasks={makeTasks}
+            shares={shares}
           />
         ) : tab === 'docs' ? (
-          <DocsSection state={docs} reveal={reveal} />
+          <DocsSection state={docs} reveal={reveal} shares={shares} />
         ) : tab === 'checkin' ? (
           <CheckinSection
             checkins={checkins}

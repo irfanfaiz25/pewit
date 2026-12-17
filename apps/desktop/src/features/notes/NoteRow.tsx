@@ -18,6 +18,8 @@ import { openWebLink } from '@/lib/openLink';
 import { checklistOf } from './checklist';
 import { NOTE_COLORS, noteBackground } from './noteColors';
 import { ReminderField } from '@/features/reminders/ReminderField';
+import type { NoteSharing } from '@/features/share/noteSharing';
+import { ShareMark } from '@/features/share/ShareMark';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
 import type { LocalNow } from '@/features/todos/due';
 import type { Note, NoteColor, Reminder, Space } from '@/lib/ipc/data';
@@ -52,6 +54,8 @@ interface NoteRowProps {
   onPopOut?: () => void;
   /** Puts a popped note back in the list. */
   onPopIn?: () => void;
+  /** The note's shared link and what to do with it; absent when sharing is off. */
+  sharing?: NoteSharing;
 }
 
 /** ⌘⇧P pops a note out (on its row, or while it is open to edit). */
@@ -87,6 +91,7 @@ export function NoteRow({
   onMoveTo,
   onPopOut,
   onPopIn,
+  sharing,
 }: NoteRowProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -200,6 +205,17 @@ export function NoteRow({
           onSelect: () => onMoveTo(space),
         })),
       });
+    }
+    if (sharing) {
+      if (sharing.share?.state === 'active') {
+        items.push(
+          { key: 'shareCopy', label: t('share.copy'), onSelect: sharing.onCopy },
+          { key: 'shareUpdate', label: t('share.update'), onSelect: sharing.onUpdate },
+          { key: 'shareRemove', label: t('share.remove'), onSelect: sharing.onRemove },
+        );
+      } else {
+        items.push({ key: 'shareCreate', label: t('share.create'), onSelect: sharing.onCreate });
+      }
     }
     items.push(
       { key: 'promote', label: t('notes.promoteTip'), onSelect: onPromote },
@@ -323,6 +339,11 @@ export function NoteRow({
         {preview && (
           <span className="text-ink-2 block truncate text-[12px]">
             <LinkedText text={preview} />
+          </span>
+        )}
+        {sharing?.share && (
+          <span className="block">
+            <ShareMark share={sharing.share} />
           </span>
         )}
       </button>

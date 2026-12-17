@@ -261,7 +261,6 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
   },
   'note-*': {
     commands: [
-      ...SHARE,
       'appearance_get',
       'copy_text',
       'note_window_set_on_top',
@@ -276,7 +275,6 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
   'reader-*': {
     commands: [
       ...DOC_EXPORT,
-      ...SHARE,
       'appearance_get',
       'copy_text',
       'docs_read',

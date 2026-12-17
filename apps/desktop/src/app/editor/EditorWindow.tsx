@@ -4,7 +4,9 @@ import { DocEditorView } from '@/features/docs/DocEditorView';
 import { useDocEditor, type DocEditor } from '@/features/docs/useDocEditor';
 import { useDocExport } from '@/features/docs/export/useDocExport';
 import { tauriDataApi } from '@/lib/ipc/data';
+import { useShares } from '@/features/share/useShares';
 import { tauriExportApi } from '@/lib/ipc/export';
+import { tauriShareApi } from '@/lib/ipc/share';
 
 /** Keeps the window title in step with the doc, and saves before the window closes. */
 function useEditorWindow(editor: DocEditor) {
@@ -42,10 +44,12 @@ export function EditorWindow({ docId }: { docId: string }) {
     getText: editor.getText,
     flush: editor.flush,
   });
+  const shares = useShares(tauriShareApi);
   return (
     <DocEditorView
       editor={editor}
       exporter={exporter}
+      shares={shares}
       onDiscard={() => void getCurrentWindow().destroy()}
       // The native side opens only http and https addresses, and checks again; a failure is shown.
       onOpenLink={(url) => void exporter.openLink(url)}

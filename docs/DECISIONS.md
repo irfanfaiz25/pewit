@@ -813,6 +813,13 @@ change it often.
   - `reqwest` is a direct dependency with the updater's TLS setup (rustls, ring provider; no OpenSSL, no aws-lc) and the `blocking` feature; `rustls` is a direct dependency only to install that provider first. No new crate except `futures-channel` and `futures-sink`, which `blocking` needs. The client is built on the first request and follows no redirects, sends no cookies and no referrer, and speaks HTTPS only.
   - The key and delete token are never returned to the UI; the link, which holds the key, is built on request and copied by Rust.
   - Backups of the database (Settings → Data) contain the keys, like they contain the documents themselves.
+- **11D result (2026-12-17), how the UI behaves:**
+  - Sharing lives where the item is: a Share menu in the doc window, Share items in the note's menu, a mark on the row. The reader and a popped-out note do not get the commands (least privilege).
+  - The first link ever shows a short explainer (what leaves the Mac, who can read it); it is remembered in `localStorage` and never shown again. Nothing leaves the Mac until "Create link".
+  - Creating a link copies it at once; the panels say so in the island ("Link copied", "Ends Dec 24"), the doc window says it in a line under the menu.
+  - Turning sharing off hides Share and the marks, but Settings still lists the links, so each can be removed.
+  - An ended link no longer blocks a new one for the same item: the new link replaces the old row.
+  - Offline shows "Needs internet" in the dialog and creates nothing; removing while offline is queued and shown as "Removing…".
 - **Plan:** Phase 11 in `IMPLEMENTATION_PLAN.md` (`1.0.0-beta.10`).
 
 ## Open

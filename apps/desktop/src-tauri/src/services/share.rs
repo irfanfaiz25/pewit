@@ -173,10 +173,11 @@ impl Services {
         let expiry = Expiry::from_days(expires_in_days)
             .ok_or_else(|| AppError::invalid(Field::Expiry, Reason::Invalid))?;
         self.require_sharing_on()?;
-        if self
-            .read(|conn, _| Ok(store::active_for_item(conn, kind, item_id)?))?
-            .is_some()
-        {
+        let has_live_link = self.read(|conn, moment| {
+            Ok(store::active_for_item(conn, kind, item_id)?
+                .is_some_and(|row| row.expires_at > moment.now_ms))
+        })?;
+        if has_live_link {
             return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
         }
         let (title, markdown) = self.share_content(kind, item_id)?;
@@ -206,9 +207,13 @@ impl Services {
             stored: Stored::Active,
         };
         let saved = self.write(|tx, _, _| {
-            // Checked again inside the transaction: another call may have made a link meanwhile.
-            if store::active_for_item(tx, kind, item_id)?.is_some() {
-                return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
+            // Checked again inside the transaction: another call may have made a link meanwhile. A link
+            // that has ended is already gone from the service, so it makes room for a new one.
+            if let Some(old) = store::active_for_item(tx, kind, item_id)? {
+                if old.expires_at > now_ms {
+                    return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
+                }
+                store::delete(tx, &old.id)?;
             }
             store::insert(tx, &row)?;
             Ok(())
@@ -645,6 +650,29 @@ mod tests {
         assert_eq!(t.service.stored_ids().len(), 1);
         t.services.share_revoke(&first.id).unwrap();
         assert!(t.services.share_create(ShareKind::Note, &id, 7).is_ok());
+    }
+
+    #[test]
+    fn an_ended_link_makes_room_for_a_new_one() {
+        let t = setup();
+        let id = t.note("n", "b");
+        let first = t.services.share_create(ShareKind::Note, &id, 1).unwrap();
+        t.clock.advance(SignedDuration::from_hours(25));
+        t.service.now_ms.store(
+            t.clock.now_ms_for_test(),
+            std::sync::atomic::Ordering::SeqCst,
+        );
+
+        let second = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        assert_ne!(second.id, first.id);
+        let ids: Vec<String> = t
+            .services
+            .shares_list()
+            .unwrap()
+            .into_iter()
+            .map(|s| s.id)
+            .collect();
+        assert_eq!(ids, [second.id], "the ended one left the list");
     }
 
     #[test]

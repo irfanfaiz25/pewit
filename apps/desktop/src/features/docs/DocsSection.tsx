@@ -4,6 +4,8 @@ import { IconButton } from '@/components/ui/IconButton';
 import { KeyHint } from '@/components/ui/KeyHint';
 import { usePanelSize } from '@/features/panel/panelSize';
 import { errorMessageKey } from '@/lib/ipc/data';
+import { ShareMark } from '@/features/share/ShareMark';
+import type { SharesControl } from '@/features/share/useShares';
 import { ago } from './edited';
 import { useNowMs } from './useNowMs';
 import type { DocsState } from './useDocs';
@@ -12,12 +14,14 @@ interface DocsSectionProps {
   state: DocsState;
   /** Lets a panel animate each part in; the default shows the part as it is. */
   reveal?: (index: number, node: ReactNode) => ReactNode;
+  /** The links to shared docs, for the mark on a row. */
+  shares?: SharesControl;
 }
 
 const plain = (_index: number, node: ReactNode) => node;
 
 /** The docs of the active Space, the undo offer and a line to start a new doc. Shared by both panels. */
-export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
+export function DocsSection({ state, reveal = plain, shares }: DocsSectionProps) {
   const { t, i18n } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   const { docs, error, lastDeleted } = state;
@@ -67,6 +71,7 @@ export function DocsSection({ state, reveal = plain }: DocsSectionProps) {
                       {t('docs.edited', { when: ago(doc.updatedAt, now, i18n.language) })}
                     </span>
                   </button>
+                  {shares?.enabled && <ShareMark share={shares.forItem('doc', doc.id)} />}
                   <IconButton
                     icon="close"
                     size="sm"

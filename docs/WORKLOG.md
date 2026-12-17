@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Share links, 11D: the UI (D-078)
+
+- Done: the Share menu and dialog (explainer, expiry, result, offline and error states) in the doc window, share items and the mark on notes, the mark on docs, island notices from the panels, Settings → Sharing (switch and list with Copy, Update, Remove), EN and ID strings, 20 new Vitest tests. Backend fix: an ended link no longer blocks a new one. The reader and popped-out note windows lose the sharing permission set.
+- Decided: see the "11D result" list in D-078.
+- Changed docs: `IMPLEMENTATION_PLAN`, `DECISIONS`, `WORKLOG`.
+- Next: 11E, end to end against dev, the security review, the remaining docs, then deploy to `share.pewit.my.id` and release beta.10.
+
 ## 2026-12-17: Share links, 11C: Pewit core (D-078)
 
 - Done: `domain/share.rs` (expiry, link, payload that matches the viewer's vector byte for byte, states), migration `0007_shares.sql` with `store/shares.rs`, `services/share.rs` (create, update, revoke, list, copy link, the retry queue, the setting) behind a `ShareTransport` trait, `services/share_http.rs` (the real transport with `reqwest`), seven commands with permissions, and the take-back hooks on every path that deletes a doc or note. 33 new tests with a fake service and a local mock HTTP server; one by-hand test makes, updates and removes a real link on the dev service from Rust.

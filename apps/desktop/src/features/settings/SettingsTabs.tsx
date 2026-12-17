@@ -1,7 +1,15 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export const SETTINGS_TABS = ['general', 'checkin', 'shortcuts', 'docs', 'data', 'about'] as const;
+export const SETTINGS_TABS = [
+  'general',
+  'checkin',
+  'shortcuts',
+  'docs',
+  'sharing',
+  'data',
+  'about',
+] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 const tabId = (tab: SettingsTab) => `settings-tab-${tab}`;
