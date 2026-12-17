@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Share links, 11A: the wire format (D-078)
+
+- Done: `domain/share_crypto.rs` (seal, open, base64url; pure, nonce given), `services/share/format.mjs` (the same on WebCrypto), `vectors/v1.json` made by WebCrypto and checked in Rust and Node (5 and 8 tests); `aes-gcm` added (`cargo deny` clean); CI runs the Node tests; `PRIVACY.md` and `SECURITY.md` drafts marked as planned; plan 11A ticked.
+- Decided: nothing new; the spike confirmed D-078.
+- Next: 11B, the Worker and the viewer (needs the Cloudflare API token for CI, and deploys to `share-dev.pewit.my.id`).
+
 ## 2026-12-17: Share links planned (D-078, Phase 11)
 
 - Done: discussed the feature with the author; D-078 proposed; Phase 11 planned (11A to 11E, beta.10). Created the R2 buckets `pewit-shares-dev` and `pewit-shares`, each with a 31-day expiry rule, after checking no other bucket has those names. The domain `pewit.my.id` is on Cloudflare.

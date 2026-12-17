@@ -12,7 +12,8 @@
     "format": "prettier --write . --log-level warn",
     "format:check": "prettier --check .",
     "check": "pnpm format:check && pnpm --filter desktop check",
-    "test": "pnpm --filter desktop test",
+    "test": "pnpm --filter desktop test && pnpm test:share",
+    "test:share": "node --test services/share/test",
     "build": "pnpm --filter desktop tauri build"
   },
   "devDependencies": {

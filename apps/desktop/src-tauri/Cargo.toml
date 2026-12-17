@@ -28,6 +28,8 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 uuid = { version = "1", features = ["v7"] }
 # Checksums of shipped migrations, to catch an edited migration.
 sha2 = "0.10"
+# AES-256-GCM for shared links (D-078): the same cipher the viewer uses through WebCrypto.
+aes-gcm = "0.10"
 # TypeScript types generated from the Rust types that cross the IPC boundary.
 ts-rs = "12"
 tauri-plugin-global-shortcut = "2"
