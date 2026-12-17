@@ -20,7 +20,7 @@ import { NOTE_COLORS, noteBackground } from './noteColors';
 import { ReminderField } from '@/features/reminders/ReminderField';
 import { draftOf, isComplete, type ReminderDraft } from '@/features/reminders/draft';
 import type { LocalNow } from '@/features/todos/due';
-import type { Note, NoteColor, Reminder } from '@/lib/ipc/data';
+import type { Note, NoteColor, Reminder, Space } from '@/lib/ipc/data';
 import type { EditorControl } from '@/features/docs/editor/MarkdownEditor';
 
 // The Markdown editor is a chunk of its own, loaded the first time a note is opened (D-070).
@@ -42,6 +42,10 @@ interface NoteRowProps {
   onPromote: () => void;
   /** Turns the selected text (or the whole note) into tasks; the note is saved first. */
   onMakeTasks?: (text: string) => void;
+  /** The Spaces, for "Move to…" (the note's own is left out). */
+  spaces?: Space[];
+  /** Moves the note to another Space. */
+  onMoveTo?: (space: Space) => void;
   /** Gives the note a paper colour. */
   onColor?: (color: NoteColor) => void;
   /** Pops the note out into its own window, or brings that window to the front (D-071). */
@@ -79,6 +83,8 @@ export function NoteRow({
   onPromote,
   onMakeTasks,
   onColor,
+  spaces = [],
+  onMoveTo,
   onPopOut,
   onPopIn,
 }: NoteRowProps) {
@@ -87,6 +93,7 @@ export function NoteRow({
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
   const [draft, setDraft] = useState<ReminderDraft | null>(null);
+  const [roomy, setRoomy] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
   const bodyEditor = useRef<EditorControl>(null);
 
@@ -114,6 +121,7 @@ export function NoteRow({
     setTitle(note.title);
     setBody(note.body);
     setDraft(reminder ? draftOf(reminder) : null);
+    setRoomy(false);
     setEditing(true);
   };
   /** Saves the edit; resolves true when it was saved and the editor closed. */
@@ -179,6 +187,18 @@ export function NoteRow({
         hint: '⌘⇧P',
         keyshortcuts: 'Meta+Shift+P',
         onSelect: onPopOut,
+      });
+    }
+    const targets = spaces.filter((space) => space.id !== note.spaceId);
+    if (onMoveTo && targets.length > 0) {
+      items.push({
+        key: 'move',
+        label: t('notes.menu.move'),
+        items: targets.map((space) => ({
+          key: space.id,
+          label: space.name,
+          onSelect: () => onMoveTo(space),
+        })),
       });
     }
     items.push(
@@ -247,6 +267,8 @@ export function NoteRow({
             onChange={setBody}
             onSubmit={() => void finish()}
             control={bodyEditor}
+            roomy={roomy}
+            onToggleRoomy={() => setRoomy((value) => !value)}
           />
         </Suspense>
         <ReminderField draft={draft} onChange={setDraft} now={now} onKeyDown={onKeyDown} />

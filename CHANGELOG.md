@@ -6,6 +6,15 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Move a note to another Space from its "⋯" menu ("Move to…"), with Undo.
+- A button under a note being edited makes its writing area taller (and back), for long notes.
+
+### Fixed
+
+- On a Mac without a notch, the notch panel's header no longer cuts off the tabs ("Check-in" was clipped): the tabs and the buttons share the whole width, and tab names never wrap.
+
 ## [1.0.0-beta.6] - 2026-12-16
 
 ### Added

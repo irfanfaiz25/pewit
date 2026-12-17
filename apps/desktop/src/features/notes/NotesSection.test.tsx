@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DataApi, Doc, Note } from '@/lib/ipc/data';
+import type { DataApi, Doc, Note, Space } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
 import { fakeReminders } from '@/features/reminders/testing';
 import { NotesSection } from './NotesSection';
@@ -63,6 +63,11 @@ const doc: Doc = {
   updatedAt: 0,
 };
 
+const SPACES = [
+  { id: 's1', name: 'Work', color: 'sage', position: 0, archived: false },
+  { id: 's2', name: 'Home', color: 'clay', position: 1, archived: false },
+] as unknown as Space[];
+
 function makeApi(initial: Note[]) {
   return {
     notesList: vi.fn(() => Promise.resolve(initial)),
@@ -87,6 +92,7 @@ function Harness({ api, onMakeTasks }: { api: DataApi; onMakeTasks?: (text: stri
     <NotesSection
       state={state}
       reminders={fakeReminders()}
+      spaces={SPACES}
       now={{ date: '2026-12-16', time: '08:00' }}
       onMakeTasks={onMakeTasks}
     />
@@ -384,5 +390,26 @@ describe('NotesSection pop out', () => {
     expect(
       await screen.findByText('Up to 3 notes can be out at once. Put one back first.'),
     ).toBeInTheDocument();
+  });
+});
+
+describe('NotesSection move to a Space', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('moves a note to another Space from its menu, offers Undo, and leaves its own Space out', async () => {
+    const api = makeApi([note({})]);
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'More for Groceries' }));
+    await user.click(screen.getByRole('menuitem', { name: /Move to/ }));
+    expect(screen.queryByRole('menuitem', { name: 'Work' })).toBeNull();
+    await user.click(screen.getByRole('menuitem', { name: 'Home' }));
+    expect(api.notesUpdate).toHaveBeenCalledWith('n1', { spaceId: 's2' });
+    await waitFor(() => expect(screen.queryByText('milk')).toBeNull());
+    expect(await screen.findByText('Moved “Groceries” to Home')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(api.notesUpdate).toHaveBeenLastCalledWith('n1', { spaceId: 's1' });
   });
 });

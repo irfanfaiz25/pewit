@@ -22,6 +22,11 @@ export interface NotesState {
   /** Gives the note a paper colour (shown at once). */
   setColor: (note: Note, color: NoteColor) => void;
   remove: (note: Note) => void;
+  /** The note that was just moved to another Space, and where; offered for a few seconds. */
+  lastMoved: { note: Note; to: string } | null;
+  /** Moves the note to another Space (undoable). */
+  move: (note: Note, to: { id: string; name: string }) => void;
+  undoMove: () => void;
   /** Pops the note out into a window of its own, or brings that window to the front (D-071). */
   popOut: (note: Note) => void;
   /** Puts a popped note back in the list. */
@@ -42,6 +47,7 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<UiError | null>(null);
   const undo = useUndoOffer<Note>();
+  const moved = useUndoOffer<{ note: Note; to: string }>();
   const promoted = useUndoOffer<PromotedNote>();
   const request = useRef(0);
 
@@ -136,6 +142,29 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     [api, load, undo],
   );
 
+  const move = useCallback(
+    (note: Note, to: { id: string; name: string }) => {
+      setNotes((current) => current.filter((item) => item.id !== note.id));
+      api
+        .notesUpdate(note.id, { spaceId: to.id })
+        .then(() => moved.offer({ note, to: to.name }))
+        .catch((failure: unknown) => {
+          setError(toUiError(failure));
+          void load();
+        });
+    },
+    [api, load, moved],
+  );
+
+  const undoMove = useCallback(() => {
+    const offer = moved.offered;
+    if (!offer) return;
+    moved.clear();
+    api
+      .notesUpdate(offer.note.id, { spaceId: offer.note.spaceId })
+      .catch((failure: unknown) => setError(toUiError(failure)));
+  }, [api, moved]);
+
   const popOut = useCallback(
     (note: Note) => {
       api
@@ -202,6 +231,9 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     setPinned,
     setColor,
     remove,
+    lastMoved: moved.offered,
+    move,
+    undoMove,
     popOut,
     popIn,
     undoDelete,

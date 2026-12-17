@@ -14,6 +14,12 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Notch header without a notch, taller notes, move a note (D-075)
+
+- Done: the notch header uses the whole width without a notch and tabs never wrap; "Move to…" on a note (with Undo); a taller writing area toggle for notes.
+- Decided: D-075.
+- Next: beta feedback.
+
 ## 2026-12-16: Phase 10J, hardening: the budget, journeys and docs (D-074)
 
 - Done:

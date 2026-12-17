@@ -139,8 +139,9 @@ const compact: ThemeSpec = {
   '.cm-scroller': {
     ...page['.cm-scroller'],
     lineHeight: '1.55',
-    minHeight: '5.5em',
-    maxHeight: '18em',
+    // A note card can ask for more room (`--note-min`, `--note-max`) without a new editor.
+    minHeight: 'var(--note-min, 5.5em)',
+    maxHeight: 'var(--note-max, 18em)',
   },
   '.cm-content': { ...page['.cm-content'], padding: '2px 0' },
   '.cm-line': { ...page['.cm-line'], padding: '0', maxWidth: 'none' },

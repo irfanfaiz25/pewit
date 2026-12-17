@@ -1,6 +1,7 @@
-import { useRef, type RefObject } from 'react';
+import { useRef, type CSSProperties, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openWebLink } from '@/lib/openLink';
+import { Icon } from '@/components/ui/Icon';
 import { EditorToolbar } from '@/features/docs/editor/EditorToolbar';
 import { MarkdownEditor, type EditorControl } from '@/features/docs/editor/MarkdownEditor';
 
@@ -11,6 +12,9 @@ export interface NoteBodyEditorProps {
   onSubmit: () => void;
   /** Lets the note read the selection (for Make tasks). */
   control?: RefObject<EditorControl | null>;
+  /** A taller writing area, for a long note. */
+  roomy?: boolean;
+  onToggleRoomy?: () => void;
 }
 
 /**
@@ -23,12 +27,17 @@ export default function NoteBodyEditor({
   onChange,
   onSubmit,
   control,
+  roomy = false,
+  onToggleRoomy,
 }: NoteBodyEditorProps) {
   const { t } = useTranslation();
   const own = useRef<EditorControl>(null);
   const editor = control ?? own;
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      className="flex flex-col gap-1"
+      style={roomy ? ({ '--note-min': '45vh', '--note-max': '65vh' } as CSSProperties) : undefined}
+    >
       <MarkdownEditor
         ref={editor}
         variant="compact"
@@ -42,7 +51,21 @@ export default function NoteBodyEditor({
         linkHint={t('editor.linkHint')}
         onOpenLink={(url) => void openWebLink(url)}
       />
-      <EditorToolbar editor={editor} size="sm" className="-ml-1" />
+      <div className="flex items-center justify-between">
+        <EditorToolbar editor={editor} size="sm" className="-ml-1" />
+        {onToggleRoomy && (
+          <button
+            type="button"
+            onClick={onToggleRoomy}
+            aria-pressed={roomy}
+            aria-label={t(roomy ? 'notes.roomyOff' : 'notes.roomyOn')}
+            title={t(roomy ? 'notes.roomyOff' : 'notes.roomyOn')}
+            className="text-ink-2 hover:text-ink hover:bg-sunken grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors"
+          >
+            <Icon name={roomy ? 'collapse' : 'expand'} size="sm" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

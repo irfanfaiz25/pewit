@@ -4,13 +4,15 @@ import { KeyHint } from '@/components/ui/KeyHint';
 import { usePanelSize } from '@/features/panel/panelSize';
 import type { RemindersState } from '@/features/reminders/useReminders';
 import type { LocalNow } from '@/features/todos/due';
-import { errorMessageKey } from '@/lib/ipc/data';
+import { errorMessageKey, type Space } from '@/lib/ipc/data';
 import { NoteRow } from './NoteRow';
 import type { NotesState } from './useNotes';
 
 interface NotesSectionProps {
   state: NotesState;
   reminders: RemindersState;
+  /** All Spaces, for "Move to…". */
+  spaces?: Space[];
   now: LocalNow;
   /** Lets a panel animate each part in; the default shows the part as it is. */
   reveal?: (index: number, node: ReactNode) => ReactNode;
@@ -24,6 +26,7 @@ const plain = (_index: number, node: ReactNode) => node;
 export function NotesSection({
   state,
   reminders,
+  spaces,
   now,
   reveal = plain,
   onMakeTasks,
@@ -76,6 +79,8 @@ export function NotesSection({
                   onPromote={() => state.promote(note)}
                   onMakeTasks={onMakeTasks}
                   onColor={(color) => state.setColor(note, color)}
+                  spaces={spaces}
+                  onMoveTo={(space) => state.move(note, space)}
                   onPopOut={() => state.popOut(note)}
                   onPopIn={() => state.popIn(note)}
                 />,
@@ -96,6 +101,27 @@ export function NotesSection({
           <button
             type="button"
             onClick={state.undoDelete}
+            className="text-clay-text ml-3 shrink-0 font-semibold"
+          >
+            {t('notes.undo')}
+          </button>
+        </div>
+      )}
+
+      {state.lastMoved && (
+        <div
+          role="status"
+          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
+        >
+          <span className="truncate">
+            {t('notes.moved', {
+              title: state.lastMoved.note.title || t('notes.untitled'),
+              space: state.lastMoved.to,
+            })}
+          </span>
+          <button
+            type="button"
+            onClick={state.undoMove}
             className="text-clay-text ml-3 shrink-0 font-semibold"
           >
             {t('notes.undo')}

@@ -762,6 +762,14 @@ change it often.
 - **Accepted for beta.6 (author, 2026-12-16):** the numbers below stand for now; the 100 / 150 MB targets are unchanged, and a popped note is allowed about 46 MB (amends D-071's 25 MB; its in-sticky fallback stays available). Revisit after the beta feedback. The breaches were: the Both-mode numbers with 5,000 todos, and popped notes above D-071's 25 MB. D-071's fallback is to draw pinned notes inside the sticky. Each web view has a floor of about 32 MB, so a popped note cannot get to 25 MB as a window.
 - **Rejected:** a virtual list library (a dependency, and variable row heights with steps and dates); `content-visibility` alone (10 %); fetching pages from Rust (counts, sort and Cmd+A would need the full list anyway).
 
+## D-075: Notch header without a notch, taller notes, move a note (2026-12-17, accepted)
+
+- **Header without a notch:** the notch panel reserved a 200 pt gap in its header for the hardware notch. A Mac without one has only a drawn pill, so there is nothing to keep clear: with `hasNotch` false the header is two columns (tabs, buttons) using the whole width, and tab labels do not wrap. With a notch nothing changes.
+- **Taller notes:** the compact editor's height limits are CSS variables (`--note-min`, `--note-max`); a toggle under the editor sets them to 45 vh and 65 vh. No second editor and no setting: it resets each time a note is opened.
+- **Move a note:** `notes_update` already took a `spaceId`, so this is menu and undo only ("Move to…", like a todo's). Popped notes keep their menu without it for now.
+- **Check-in scope (answer, not a change):** a template with no Spaces chosen covers all Spaces (the default); choosing some limits it (D-060).
+- **Rejected:** a bold that works with a space inside the markers (`** text**` is not bold in Markdown, in docs too).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

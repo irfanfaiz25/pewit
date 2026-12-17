@@ -360,6 +360,9 @@
     "titleLabel": "Title",
     "bodyLabel": "Note",
     "bodyPlaceholder": "Write your note",
+    "moved": "Moved “{{title}}” to {{space}}",
+    "roomyOn": "Make the writing area taller",
+    "roomyOff": "Back to the normal height",
     "saveHint": "⌘↵ to save, Esc to cancel",
     "done": "Done",
     "edit": "Edit {{title}}",
@@ -387,7 +390,8 @@
       "tip": "More",
       "color": "Colour",
       "popOut": "Pop out",
-      "popIn": "Put back in the list"
+      "popIn": "Put back in the list",
+      "move": "Move to…"
     },
     "colors": {
       "none": "None",

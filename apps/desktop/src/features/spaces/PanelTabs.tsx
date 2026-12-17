@@ -86,7 +86,7 @@ export function PanelTabs({
           aria-controls={tabPanelId(tab)}
           tabIndex={focusable && tab === active ? 0 : -1}
           onClick={() => onChange(tab)}
-          className={`leading-[26px] ${
+          className={`leading-[26px] whitespace-nowrap ${
             tab === active ? 'border-clay border-b-2 font-semibold' : inactiveClass
           }`}
         >

@@ -44,4 +44,33 @@ describe('NoteBodyEditor', () => {
     fireEvent.keyDown(area, { key: 'Enter', keyCode: 13, ctrlKey: true });
     expect(onSubmit).toHaveBeenCalledTimes(1);
   });
+
+  it('asks for a taller writing area with the toggle', async () => {
+    const onToggle = vi.fn();
+    const { rerender } = render(
+      <NoteBodyEditor
+        initialText="x"
+        onChange={vi.fn()}
+        onSubmit={vi.fn()}
+        onToggleRoomy={onToggle}
+      />,
+    );
+    const toggle = screen.getByRole('button', { name: 'Make the writing area taller' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(toggle);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    rerender(
+      <NoteBodyEditor
+        initialText="x"
+        onChange={vi.fn()}
+        onSubmit={vi.fn()}
+        roomy
+        onToggleRoomy={onToggle}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Back to the normal height' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
 });

@@ -104,6 +104,7 @@ export function PanelContent({
           <NotesSection
             state={notes}
             reminders={reminders}
+            spaces={workspace.spaces}
             now={now}
             reveal={reveal}
             onMakeTasks={makeTasks}
