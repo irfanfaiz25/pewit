@@ -21,5 +21,6 @@ pub mod recurrence;
 pub mod reminders;
 pub mod search;
 pub mod series;
+pub mod share_crypto;
 pub mod validation;
 pub mod zone;

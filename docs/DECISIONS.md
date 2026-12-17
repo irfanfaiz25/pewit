@@ -794,6 +794,7 @@ change it often.
 - **Keys and tokens in SQLite, not the Keychain:** they sit next to the documents they unlock, so whoever can read them can read the documents anyway.
 - **No tracking:** no cookies, analytics, view counts or content logs on the Worker or the viewer.
 - **Rejected:** a server-readable link (the server would hold everyone's docs); GitHub Gists (needs an account per user and is public by URL); WebRTC peer-to-peer (both sides online at once); links that never expire in the beta; a password per link (the fragment key already is the secret; later, as an option).
+- **Spike result (11A, 2026-12-17):** the format works across the two implementations. A vector made by Node's WebCrypto (`services/share/vectors/v1.json`) opens in Rust (`aes-gcm` 0.10), and sealing the same key, nonce and text in Rust gives the same bytes; any changed byte, a wrong key, a wrong version and a short blob are refused on both sides. The base64url codec is 30 lines in each language (strict, canonical, tested with the RFC 4648 vectors), so no `base64` dependency is needed. `cargo deny` accepts `aes-gcm` and what it brings (`aes`, `cipher`, `ctr`, `ghash`, `subtle`; all MIT or Apache).
 - **Plan:** Phase 11 in `IMPLEMENTATION_PLAN.md` (`1.0.0-beta.10`).
 
 ## Open

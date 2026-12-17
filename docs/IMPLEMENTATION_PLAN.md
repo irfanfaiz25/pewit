@@ -602,9 +602,10 @@ expires_at, created_at, updated_at, state)`. The key and token live in SQLite ne
 
 #### 11A: Decision and wire format (spike)
 
-- [ ] D-078 accepted: the network rule, E2E encryption, expiry, take-back, the infrastructure and the new crates.
-- [ ] Spike: encrypt in Rust, decrypt in Node's WebCrypto with the same vector; record the vector and the result.
-- [ ] `PRIVACY.md` and `SECURITY.md` drafts: what is sent, to whom, how long it lives, what the server can see.
+- [x] D-078 accepted: the network rule, E2E encryption, expiry, take-back, the infrastructure and the new crates.
+- [x] Spike: encrypt in Rust, decrypt in Node's WebCrypto with the same vector; record the vector and the result.
+      Done: `domain/share_crypto.rs`, `services/share/format.mjs`, `vectors/v1.json`, tests on both sides (D-078).
+- [x] `PRIVACY.md` and `SECURITY.md` drafts: what is sent, to whom, how long it lives, what the server can see.
       Acceptance: the vector passes on both sides; the author approves the decision and the privacy text.
 
 #### 11B: The Worker and the viewer (`services/share/`)
@@ -624,6 +625,7 @@ expires_at, created_at, updated_at, state)`. The key and token live in SQLite ne
 
 #### 11C: Pewit core
 
+- [ ] Remove the temporary `allow(dead_code)` at the top of `domain/share_crypto.rs` once the service uses it.
 - [ ] `domain/share.rs` with unit tests first; `services/share.rs` with a fake transport (create, update, revoke,
       revoke queued while offline and retried, error mapping to friendly messages).
 - [ ] Migration `0007_shares.sql` and `store/shares.rs`; a test that 0006 data survives it.
