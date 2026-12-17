@@ -6,6 +6,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.10] - 2026-12-17
+
 ### Added
 
 - Share a doc or a note as an end-to-end encrypted link that works for 1, 7 or 30 days (a Share menu in the doc window, Share in a note's menu). The text is encrypted on your Mac; the key stays in the link after the `#` and never reaches the server. The link opens in any browser, can be updated or removed at any time, and ends on its own. Settings → Sharing lists your links and can turn sharing off. This is the only feature that uses the network apart from the opt-in update check.
