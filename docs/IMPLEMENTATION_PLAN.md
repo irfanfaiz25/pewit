@@ -639,11 +639,15 @@ expires_at, created_at, updated_at, state)`. The key and token live in SQLite ne
 
 #### 11D: Pewit UI
 
-- [ ] Share in the doc window and the note menu, the dialog, the explainer, the "Shared" mark, the island notice,
-      offline state, the setting to turn sharing off.
-- [ ] Settings → Shared links: the list with copy, update and remove; a removing link shows as such.
-- [ ] EN and ID strings, keyboard and VoiceOver, Reduce Motion, light and dark. Acceptance: Vitest for each state
-      (idle, creating, created, failed, offline, disabled), and the `TESTING.md` checklist.
+- [x] Share in the doc window (a menu) and in the note menu, the dialog with its first-time explainer, the "Shared ·
+      ends in N days" mark on notes and docs, the island notice from the panels, the "needs internet" state, and the
+      setting that turns sharing off (Share then disappears).
+- [x] Settings → Sharing: the switch and the list of links with copy, update and remove; a link being taken back
+      shows as "Removing…".
+- [x] EN and ID strings, keyboard (focus trap, Escape, menus) and an accessibility check. Acceptance: Vitest for
+      each state (idle, creating, created, failed, offline, disabled) and for the Settings list; `permissions.test.ts`
+      now gives sharing to the panels, the doc editor and Settings only (not to the reader or a popped-out note).
+- [ ] The `TESTING.md` manual checklist (done with 11E).
 
 #### 11E: Hardening, docs and release
 

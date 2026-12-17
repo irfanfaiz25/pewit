@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
+import type { ShareKind } from '@/lib/ipc/share';
+import { ShareDialog } from './ShareDialog';
+import { shareErrorKey } from './shareErrors';
+import { endDate } from './shareTime';
+import type { SharesControl } from './useShares';
+
+interface ShareMenuProps {
+  kind: ShareKind;
+  itemId: string;
+  title: string;
+  shares: SharesControl;
+  disabled?: boolean;
+}
+
+/**
+ * The Share menu of a doc window: make a link, or copy, update and remove the one it has. Says what it did for a
+ * moment, or why it could not. Not there at all when sharing is turned off.
+ */
+export function ShareMenu({ kind, itemId, title, shares, disabled = false }: ShareMenuProps) {
+  const { t, i18n } = useTranslation();
+  const [dialog, setDialog] = useState(false);
+  if (!shares.enabled) return null;
+
+  const link = shares.forItem(kind, itemId);
+  const live = link !== undefined && link.state === 'active';
+  const items: DropdownItem[] = live
+    ? [
+        { key: 'copy', label: t('share.copy'), onSelect: () => void shares.copy(link) },
+        { key: 'update', label: t('share.update'), onSelect: () => void shares.update(link) },
+        {
+          key: 'remove',
+          label: t('share.remove'),
+          separatorBefore: true,
+          onSelect: () => void shares.revoke(link),
+        },
+      ]
+    : [{ key: 'create', label: t('share.create'), onSelect: () => setDialog(true) }];
+
+  const { notice, error } = shares;
+  return (
+    <>
+      {notice && !dialog && (
+        <p role="status" className="text-ink-2 font-mono text-[11px]">
+          {t(`share.notice.${notice.kind}`)}
+          {(notice.kind === 'created' || notice.kind === 'copied') &&
+            ` · ${t('share.notice.ends', { date: endDate(notice.share.expiresAt, i18n.language) })}`}
+        </p>
+      )}
+      {error && !dialog && (
+        <p role="alert" className="text-warning font-mono text-[11px]">
+          {t(shareErrorKey(error), { defaultValue: t('errors.unknown') })}
+        </p>
+      )}
+      <DropdownMenu
+        label={t('share.menu')}
+        disabled={disabled || shares.busyId !== null}
+        items={items}
+      >
+        {t('share.menu')}
+      </DropdownMenu>
+      {dialog && (
+        <ShareDialog
+          kind={kind}
+          itemId={itemId}
+          title={title}
+          shares={shares}
+          onClose={() => setDialog(false)}
+        />
+      )}
+    </>
+  );
+}

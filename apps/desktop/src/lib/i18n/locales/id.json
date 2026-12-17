@@ -305,7 +305,8 @@
       "note": "Catatan itu sudah tidak ada.",
       "doc": "Dokumen itu sudah tidak ada.",
       "reminder": "Pengingat itu sudah tidak ada.",
-      "checkin": "Check-in itu sudah tidak ada."
+      "checkin": "Check-in itu sudah tidak ada.",
+      "share": "Tautan itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -342,12 +343,22 @@
       },
       "popped": {
         "too_many": "Paling banyak 3 catatan bisa dikeluarkan sekaligus. Kembalikan salah satunya dulu."
+      },
+      "expiry": {
+        "invalid": "Pilih berapa lama tautan berlaku.",
+        "expired": "Tautan ini sudah berakhir. Buat yang baru."
+      },
+      "link": {
+        "disabled": "Berbagi dimatikan di Pengaturan.",
+        "already_shared": "Ini sudah punya tautan."
       }
     },
     "conflict": {
       "doc": "Dokumen itu diubah di aplikasi lain. Muat ulang untuk melihat teks barunya.",
       "reminder": "Item itu sudah punya pengingat."
-    }
+    },
+    "offline": "Pewit tidak dapat terhubung ke internet. Periksa koneksi Anda lalu coba lagi.",
+    "service": "Layanan berbagi tidak merespons dengan benar. Coba lagi sebentar lagi."
   },
   "notes": {
     "title": "Catatan",
@@ -530,7 +541,8 @@
       "docs": "Docs",
       "data": "Data",
       "about": "Tentang",
-      "checkin": "Check-in"
+      "checkin": "Check-in",
+      "sharing": "Berbagi"
     },
     "language": {
       "label": "Bahasa",
@@ -943,6 +955,79 @@
       "reminder": "Buka pengingat “{{title}}”",
       "checkin": "Buka check-in",
       "update": "Buka Pengaturan untuk memasang pembaruan"
+    }
+  },
+  "share": {
+    "menu": "Bagikan",
+    "create": "Buat tautan…",
+    "copy": "Salin tautan",
+    "update": "Perbarui tautan",
+    "remove": "Hapus tautan",
+    "needsInternet": "Perlu internet",
+    "turnedOff": "Berbagi dimatikan di Pengaturan.",
+    "mark": "Dibagikan · {{when}}",
+    "markEnded": "Tautan bagikan berakhir",
+    "markLabel": "Ini punya tautan bagikan yang {{when}}",
+    "endsInDays_one": "berakhir dalam {{count}} hari",
+    "endsInDays_other": "berakhir dalam {{count}} hari",
+    "endsInHours_one": "berakhir dalam {{count}} jam",
+    "endsInHours_other": "berakhir dalam {{count}} jam",
+    "endsSoon": "berakhir dalam satu jam",
+    "ended": "berakhir",
+    "dialog": {
+      "title": "Bagikan “{{title}}”",
+      "expiry": "Tautan berlaku selama",
+      "day_one": "{{count}} hari",
+      "day_other": "{{count}} hari",
+      "hint": "Siapa pun yang memiliki tautan lengkap dapat membacanya sampai saat itu. Anda dapat menariknya kapan saja.",
+      "create": "Buat tautan",
+      "creating": "Membuat…",
+      "cancel": "Batal",
+      "done": "Selesai",
+      "copyAgain": "Salin lagi",
+      "created": "Tautan disalin",
+      "copyFailed": "Tautan sudah dibuat, tetapi tidak dapat disalin. Salin dari menu.",
+      "ends": "Berakhir {{date}}"
+    },
+    "explainer": {
+      "title": "Sebelum membagikan",
+      "body": "Pewit mengacak ini di Mac Anda dengan kunci yang hanya ada di tautan, lalu menaruh salinan teracak itu secara online. Siapa pun yang memiliki tautan lengkap dapat membacanya; server tidak bisa, dan server melupakannya saat tautan berakhir.",
+      "extra": "Pewit tidak mengirim apa pun sampai Anda menekan Buat tautan.",
+      "continue": "Lanjutkan"
+    },
+    "notice": {
+      "created": "Tautan disalin",
+      "copied": "Tautan disalin",
+      "updated": "Tautan diperbarui",
+      "removed": "Tautan dihapus",
+      "queued": "Tautan akan dihapus saat Anda online",
+      "copyFailed": "Tautan tidak dapat disalin",
+      "ends": "Berakhir {{date}}"
+    },
+    "errors": {
+      "tooLarge": "Ini terlalu besar untuk dibagikan. Satu tautan dapat memuat teks hingga 1 MB."
+    },
+    "settings": {
+      "label": "Tautan bagikan",
+      "hint": "Doc atau catatan yang Anda bagikan menjadi tautan yang berlaku 1, 7 atau 30 hari. Isinya dienkripsi di Mac Anda; server hanya menyimpan salinan teracak.",
+      "enabled": "Izinkan berbagi tautan",
+      "enabledHint": "Saat mati, Pewit tidak pernah menghubungi layanan berbagi. Tautan yang sudah dibuat tetap dapat dihapus.",
+      "empty": "Belum ada tautan bagikan.",
+      "kind": {
+        "doc": "Doc",
+        "note": "Catatan"
+      },
+      "state": {
+        "active": "Aktif",
+        "expired": "Berakhir",
+        "removing": "Menghapus…"
+      },
+      "ends": "Berakhir {{date}}",
+      "removingHint": "Pewit akan menyelesaikan penghapusannya saat Anda online.",
+      "copy": "Salin tautan ke {{title}}",
+      "update": "Perbarui tautan ke {{title}}",
+      "remove": "Hapus tautan ke {{title}}",
+      "untitled": "Tanpa judul"
     }
   }
 }

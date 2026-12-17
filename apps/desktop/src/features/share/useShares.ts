@@ -1,0 +1,208 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toUiError, type UiError } from '@/lib/ipc/data';
+import type { Share, ShareApi, ShareExpiry, ShareKind } from '@/lib/ipc/share';
+
+/** What the last action did, so the window can say so for a moment (or the island, in a panel). */
+export interface ShareNotice {
+  kind: 'created' | 'copied' | 'updated' | 'removed' | 'queued' | 'copyFailed';
+  share: Share;
+}
+
+/** How long a notice stays. */
+export const NOTICE_MS = 3000;
+
+export interface SharesControl {
+  /** Every link, the newest first; empty until loaded. */
+  shares: Share[];
+  loaded: boolean;
+  /** Whether sharing is on in Settings. Unknown (null) counts as on, so Share does not flicker away. */
+  enabled: boolean;
+  /** The link of an item that is working or has ended, if any (one being taken back is not counted). */
+  forItem: (kind: ShareKind, itemId: string) => Share | undefined;
+  /** The id of the link being worked on. */
+  busyId: string | null;
+  error: UiError | null;
+  clearError: () => void;
+  notice: ShareNotice | null;
+  /**
+   * Makes a link and copies it. Resolves with the link and whether it reached the clipboard, or null when
+   * making it failed (see `error`).
+   */
+  create: (
+    kind: ShareKind,
+    itemId: string,
+    days: ShareExpiry,
+  ) => Promise<{ share: Share; copied: boolean } | null>;
+  copy: (share: Share) => Promise<boolean>;
+  update: (share: Share) => Promise<boolean>;
+  revoke: (share: Share) => Promise<boolean>;
+  setEnabled: (enabled: boolean) => Promise<void>;
+}
+
+interface Options {
+  /** Also told of every notice, for a window that shows them elsewhere (the island). */
+  onNotice?: (notice: ShareNotice) => void;
+}
+
+/** The links to shared docs and notes, kept current while the window is open, and what to do with one. */
+export function useShares(api: ShareApi, options: Options = {}): SharesControl {
+  const [shares, setShares] = useState<Share[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [enabled, setEnabledState] = useState<boolean | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [error, setError] = useState<UiError | null>(null);
+  const [notice, setNotice] = useState<ShareNotice | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const onNotice = useRef(options.onNotice);
+  useEffect(() => {
+    onNotice.current = options.onNotice;
+  }, [options.onNotice]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const say = useCallback((next: ShareNotice) => {
+    setNotice(next);
+    onNotice.current?.(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setNotice(null), NOTICE_MS);
+  }, []);
+
+  const load = useCallback(async (): Promise<Share[] | null> => {
+    try {
+      const [list, on] = await Promise.all([api.list(), api.enabled()]);
+      setShares(list);
+      setEnabledState(on);
+      setLoaded(true);
+      return list;
+    } catch (failure) {
+      setError(toUiError(failure));
+      return null;
+    }
+  }, [api]);
+
+  useEffect(() => {
+    // Deferred by one tick so the load never sets state inside the effect body itself.
+    const first = setTimeout(() => void load(), 0);
+    let stop: (() => void) | undefined;
+    let live = true;
+    api
+      .onChanged(() => void load())
+      .then((unlisten) => {
+        if (live) stop = unlisten;
+        else unlisten();
+      })
+      .catch(() => {
+        // Without the event the list is only as fresh as the last time it was read.
+      });
+    return () => {
+      live = false;
+      clearTimeout(first);
+      stop?.();
+    };
+  }, [api, load]);
+
+  const clearError = useCallback(() => setError(null), []);
+
+  const work = useCallback(
+    async <T>(id: string | null, job: () => Promise<T>): Promise<T | null> => {
+      setBusyId(id);
+      setError(null);
+      try {
+        return await job();
+      } catch (failure) {
+        setError(toUiError(failure));
+        return null;
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [],
+  );
+
+  const create = useCallback(
+    async (kind: ShareKind, itemId: string, days: ShareExpiry) => {
+      const made = await work(null, () => api.create(kind, itemId, days));
+      if (!made) return null;
+      setShares((list) => [made, ...list.filter((share) => share.id !== made.id)]);
+      // The link is on the clipboard before anyone is told; if the clipboard refuses, they are told that.
+      const copied = await api.copyLink(made.id).catch(() => false);
+      say({ kind: copied ? 'created' : 'copyFailed', share: made });
+      return { share: made, copied };
+    },
+    [api, say, work],
+  );
+
+  const copy = useCallback(
+    async (share: Share) => {
+      const copied = await work(share.id, () => api.copyLink(share.id));
+      say({ kind: copied ? 'copied' : 'copyFailed', share });
+      return copied === true;
+    },
+    [api, say, work],
+  );
+
+  const update = useCallback(
+    async (share: Share) => {
+      const updated = await work(share.id, () => api.update(share.id));
+      if (!updated) {
+        // The link may have ended or been taken back meanwhile: show the truth.
+        void load();
+        return false;
+      }
+      setShares((list) => list.map((item) => (item.id === updated.id ? updated : item)));
+      say({ kind: 'updated', share: updated });
+      return true;
+    },
+    [api, load, say, work],
+  );
+
+  const revoke = useCallback(
+    async (share: Share) => {
+      const done = await work(share.id, async () => {
+        await api.revoke(share.id);
+        return true;
+      });
+      if (!done) return false;
+      const list = await load();
+      // Still there, "removing": the service could not be reached, and it is finished later.
+      const waiting = list?.find((item) => item.id === share.id)?.state === 'removing';
+      say({ kind: waiting ? 'queued' : 'removed', share });
+      return true;
+    },
+    [api, load, say, work],
+  );
+
+  const setEnabled = useCallback(
+    async (next: boolean) => {
+      const done = await work(null, async () => {
+        await api.setEnabled(next);
+        return true;
+      });
+      if (done) setEnabledState(next);
+    },
+    [api, work],
+  );
+
+  const forItem = useCallback(
+    (kind: ShareKind, itemId: string) =>
+      shares.find(
+        (share) => share.kind === kind && share.itemId === itemId && share.state !== 'removing',
+      ),
+    [shares],
+  );
+
+  return {
+    shares,
+    loaded,
+    enabled: enabled ?? true,
+    forItem,
+    busyId,
+    error,
+    clearError,
+    notice,
+    create,
+    copy,
+    update,
+    revoke,
+    setEnabled,
+  };
+}

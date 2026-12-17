@@ -1,11 +1,15 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyHint } from '@/components/ui/KeyHint';
+import { noteSharing } from '@/features/share/noteSharing';
+import { shareErrorKey } from '@/features/share/shareErrors';
+import { ShareDialog } from '@/features/share/ShareDialog';
+import type { SharesControl } from '@/features/share/useShares';
 import { usePanelSize } from '@/features/panel/panelSize';
 import type { RemindersState } from '@/features/reminders/useReminders';
 import type { LocalNow } from '@/features/todos/due';
-import { errorMessageKey, type Space } from '@/lib/ipc/data';
-import { NoteRow } from './NoteRow';
+import type { Note, Space } from '@/lib/ipc/data';
+import { NoteRow, firstLine } from './NoteRow';
 import type { NotesState } from './useNotes';
 
 interface NotesSectionProps {
@@ -18,6 +22,8 @@ interface NotesSectionProps {
   reveal?: (index: number, node: ReactNode) => ReactNode;
   /** Turns text of a note into tasks (a preview in the Todos tab first). */
   onMakeTasks?: (text: string) => void;
+  /** The links to shared notes; sharing shows in the menu of each note only when this is given. */
+  shares?: SharesControl;
 }
 
 const plain = (_index: number, node: ReactNode) => node;
@@ -30,12 +36,15 @@ export function NotesSection({
   now,
   reveal = plain,
   onMakeTasks,
+  shares,
 }: NotesSectionProps) {
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   const { notes, error, lastDeleted, lastPromoted } = state;
   const [text, setText] = useState('');
-  const shownError = error ?? reminders.error;
+  /** The note the Share dialog is open for. */
+  const [sharing, setSharing] = useState<Note | null>(null);
+  const shownError = error ?? reminders.error ?? shares?.error ?? null;
 
   const submit = async () => {
     const line = text.trim();
@@ -83,6 +92,7 @@ export function NotesSection({
                   onMoveTo={(space) => state.move(note, space)}
                   onPopOut={() => state.popOut(note)}
                   onPopIn={() => state.popIn(note)}
+                  sharing={noteSharing(shares, note.id, () => setSharing(note))}
                 />,
               )}
             </Fragment>
@@ -183,12 +193,22 @@ export function NotesSection({
               className="text-warning mt-1.5 min-h-4 px-1 font-mono text-[11px]"
             >
               {shownError
-                ? t(errorMessageKey(shownError), { defaultValue: t('errors.unknown') })
+                ? t(shareErrorKey(shownError), { defaultValue: t('errors.unknown') })
                 : ''}
             </p>
           </div>,
         )}
       </div>
+
+      {shares && sharing && (
+        <ShareDialog
+          kind="note"
+          itemId={sharing.id}
+          title={sharing.title || firstLine(sharing.body) || t('notes.untitled')}
+          shares={shares}
+          onClose={() => setSharing(null)}
+        />
+      )}
     </>
   );
 }

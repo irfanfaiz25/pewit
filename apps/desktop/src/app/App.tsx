@@ -10,12 +10,14 @@ import { DocsFolderSection } from '@/features/settings/DocsFolderSection';
 import { GeneralSection } from '@/features/settings/GeneralSection';
 import { RecentlyDeletedSection } from '@/features/settings/RecentlyDeletedSection';
 import { SettingsTabs, type SettingsTab } from '@/features/settings/SettingsTabs';
+import { SharedLinksSection } from '@/features/settings/SharedLinksSection';
 import { ShortcutsSection } from '@/features/settings/ShortcutsSection';
 import { useAppearanceSettings } from '@/features/settings/useAppearance';
 import { useArchive } from '@/features/settings/useArchive';
 import { useBackups } from '@/features/settings/useBackups';
 import { useCheckinTemplates } from '@/features/settings/useCheckinTemplates';
 import { useDocsFolder } from '@/features/settings/useDocsFolder';
+import { useShares } from '@/features/share/useShares';
 import { useSettings } from '@/features/settings/useSettings';
 import { useTrash } from '@/features/settings/useTrash';
 import { tauriAboutApi } from '@/lib/ipc/about';
@@ -28,6 +30,7 @@ import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriDocsFolderApi } from '@/lib/ipc/docsFolder';
 import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
+import { tauriShareApi } from '@/lib/ipc/share';
 import { tauriTrashApi } from '@/lib/ipc/trash';
 
 /** The Settings window: its sections are tabs. */
@@ -44,6 +47,7 @@ export function App() {
   const backups = useBackups(tauriBackupsApi);
   const archive = useArchive(tauriArchiveApi);
   const trash = useTrash(tauriTrashApi);
+  const shares = useShares(tauriShareApi);
 
   const settingUp = onboarding.done === false && !leftSetup;
 
@@ -72,6 +76,7 @@ export function App() {
           {tab === 'checkin' && <CheckinSettingsSection checkins={checkinTemplates} />}
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
           {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
+          {tab === 'sharing' && <SharedLinksSection shares={shares} />}
           {tab === 'data' && (
             <>
               <BackupsSection backups={backups} />

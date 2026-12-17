@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { errorMessageKey } from '@/lib/ipc/data';
 import { EditorToolbar } from './editor/EditorToolbar';
 import { MarkdownEditor, type EditorControl } from './editor/MarkdownEditor';
+import { ShareMenu } from '@/features/share/ShareMenu';
+import type { SharesControl } from '@/features/share/useShares';
 import { ExportMenu } from './export/ExportMenu';
 import type { DocExport } from './export/useDocExport';
 import type { DocEditor } from './useDocEditor';
@@ -15,10 +17,18 @@ interface DocEditorViewProps {
   onOpenLink: (url: string) => void;
   /** Taking the doc out of Pewit: save a copy, copy as Markdown or rich text, reading view and PDF. */
   exporter: DocExport;
+  /** The links to shared docs and notes; the Share menu is there only when this is given. */
+  shares?: SharesControl;
 }
 
 /** The editor of one doc: its title and file, the save state, a prompt when saving is blocked, and the text. */
-export function DocEditorView({ editor, onDiscard, onOpenLink, exporter }: DocEditorViewProps) {
+export function DocEditorView({
+  editor,
+  onDiscard,
+  onOpenLink,
+  exporter,
+  shares,
+}: DocEditorViewProps) {
   const { t } = useTranslation();
   const { doc, status, phase } = editor;
   const [title, setTitle] = useState<string | null>(null);
@@ -78,6 +88,15 @@ export function DocEditorView({ editor, onDiscard, onOpenLink, exporter }: DocEd
                 ? t(`export.errors.${exporter.note.key}`)
                 : t(`export.notes.${exporter.note.key}`, { name: exporter.note.name })}
             </p>
+          )}
+          {shares && doc && (
+            <ShareMenu
+              kind="doc"
+              itemId={doc.id}
+              title={doc.title}
+              shares={shares}
+              disabled={phase !== 'ready'}
+            />
           )}
           <ExportMenu exporter={exporter} disabled={phase !== 'ready'} />
           <p

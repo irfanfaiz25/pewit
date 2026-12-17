@@ -362,7 +362,7 @@ export const tauriDataApi: DataApi = {
 /** What the UI shows for a failure: a known Rust error, or something unexpected. */
 export type UiError = AppError | { code: 'unknown' };
 
-const KNOWN_CODES = ['not_found', 'invalid', 'conflict', 'storage'];
+const KNOWN_CODES = ['not_found', 'invalid', 'conflict', 'storage', 'offline', 'service'];
 
 /** `invoke` rejects with the serialized `AppError`; anything else is treated as unknown. */
 export function toUiError(error: unknown): UiError {
@@ -389,6 +389,10 @@ export function errorMessageKey(error: UiError): string {
       return `errors.conflict.${error.entity}`;
     case 'storage':
       return 'errors.storage';
+    case 'offline':
+      return 'errors.offline';
+    case 'service':
+      return 'errors.service';
     default:
       return 'errors.unknown';
   }

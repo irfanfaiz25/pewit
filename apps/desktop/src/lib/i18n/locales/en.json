@@ -305,7 +305,8 @@
       "note": "That note no longer exists.",
       "doc": "That doc no longer exists.",
       "reminder": "That reminder no longer exists.",
-      "checkin": "That check-in no longer exists."
+      "checkin": "That check-in no longer exists.",
+      "share": "That link no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -342,12 +343,22 @@
       },
       "popped": {
         "too_many": "Up to 3 notes can be out at once. Put one back first."
+      },
+      "expiry": {
+        "invalid": "Choose how long the link lasts.",
+        "expired": "This link has ended. Make a new one."
+      },
+      "link": {
+        "disabled": "Sharing is turned off in Settings.",
+        "already_shared": "This already has a link."
       }
     },
     "conflict": {
       "doc": "That doc was changed in another app. Reload it to see the new text.",
       "reminder": "That item already has a reminder."
-    }
+    },
+    "offline": "Pewit could not reach the internet. Check your connection and try again.",
+    "service": "The sharing service did not answer properly. Try again in a moment."
   },
   "notes": {
     "title": "Notes",
@@ -530,7 +541,8 @@
       "docs": "Docs",
       "data": "Data",
       "about": "About",
-      "checkin": "Check-in"
+      "checkin": "Check-in",
+      "sharing": "Sharing"
     },
     "language": {
       "label": "Language",
@@ -943,6 +955,79 @@
       "reminder": "Open the reminder “{{title}}”",
       "checkin": "Open the check-in",
       "update": "Open Settings to install the update"
+    }
+  },
+  "share": {
+    "menu": "Share",
+    "create": "Create link…",
+    "copy": "Copy link",
+    "update": "Update link",
+    "remove": "Remove link",
+    "needsInternet": "Needs internet",
+    "turnedOff": "Sharing is turned off in Settings.",
+    "mark": "Shared · {{when}}",
+    "markEnded": "Shared link ended",
+    "markLabel": "This has a shared link that {{when}}",
+    "endsInDays_one": "ends in {{count}} day",
+    "endsInDays_other": "ends in {{count}} days",
+    "endsInHours_one": "ends in {{count}} hour",
+    "endsInHours_other": "ends in {{count}} hours",
+    "endsSoon": "ends within the hour",
+    "ended": "ended",
+    "dialog": {
+      "title": "Share “{{title}}”",
+      "expiry": "The link works for",
+      "day_one": "{{count}} day",
+      "day_other": "{{count}} days",
+      "hint": "Anyone with the whole link can read it until then. You can take it back at any time.",
+      "create": "Create link",
+      "creating": "Creating…",
+      "cancel": "Cancel",
+      "done": "Done",
+      "copyAgain": "Copy again",
+      "created": "Link copied",
+      "copyFailed": "The link was made, but it could not be copied. Copy it from the menu.",
+      "ends": "Ends {{date}}"
+    },
+    "explainer": {
+      "title": "Before you share",
+      "body": "Pewit scrambles this on your Mac with a key that only the link holds, then puts the scrambled copy online. Anyone with the whole link can read it; the server cannot, and it forgets it when the link ends.",
+      "extra": "Pewit sends nothing until you press Create link.",
+      "continue": "Continue"
+    },
+    "notice": {
+      "created": "Link copied",
+      "copied": "Link copied",
+      "updated": "Link updated",
+      "removed": "Link removed",
+      "queued": "Link will be removed when you are online",
+      "copyFailed": "The link could not be copied",
+      "ends": "Ends {{date}}"
+    },
+    "errors": {
+      "tooLarge": "This is too large to share. A link can hold up to 1 MB of text."
+    },
+    "settings": {
+      "label": "Shared links",
+      "hint": "A doc or note you share becomes a link that works for 1, 7 or 30 days. It is encrypted on your Mac; the server only holds a scrambled copy.",
+      "enabled": "Allow sharing links",
+      "enabledHint": "When off, Pewit never contacts the sharing service. Links you already made can still be removed.",
+      "empty": "No shared links.",
+      "kind": {
+        "doc": "Doc",
+        "note": "Note"
+      },
+      "state": {
+        "active": "Active",
+        "expired": "Ended",
+        "removing": "Removing…"
+      },
+      "ends": "Ends {{date}}",
+      "removingHint": "Pewit will finish removing it when you are online.",
+      "copy": "Copy link to {{title}}",
+      "update": "Update link to {{title}}",
+      "remove": "Remove link to {{title}}",
+      "untitled": "Untitled"
     }
   }
 }
