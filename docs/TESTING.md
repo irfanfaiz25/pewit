@@ -415,6 +415,24 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] Turn on the daily check: Pewit stays up after the first check (90 s after start).
 - [ ] After the first published feed: install an older beta, check, "Install and restart" lands on the newer one.
 
+## Phase 11 checklist: share links (beta.10, D-078)
+
+Use a debug build (`pnpm dev`: it talks to the dev service) before the release build.
+
+- [ ] Doc window: Share → "Create link…". First time: the explainer shows; Continue; pick 7 days; Create. "Link copied" and "Ends <date>" appear; paste the link in a browser: the doc shows with its title, formatted.
+- [ ] Open the same link in Safari and in Chrome (and in a private window): same result. Remove the `#…` part: "This link is incomplete". Change one character of the key: "incomplete" too.
+- [ ] Edit the doc, Share → Update link, reload the browser tab: the new text shows, same link, same end date.
+- [ ] Share → Remove link, reload the tab: "no longer active". Settings → Sharing no longer lists it.
+- [ ] A note: "⋯" → Share link; the row shows "Shared · ends in 7 days"; Copy, Update and Remove from the same menu.
+- [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))`: the viewer shows them as text, no alert, console clean.
+- [ ] A 1-day link: the mark says "ends in 1 day"; (next day) the link says it is no longer active, and the row says "Ended"; Share again makes a new link.
+- [ ] Airplane mode: Create link says "Needs internet" and makes nothing. Remove a link offline: it shows "Removing…" in Settings → Sharing; back online, relaunch: it is gone and the link is dead.
+- [ ] Delete a shared doc or note: its link stops working (offline: after you are back online and Pewit runs).
+- [ ] Settings → Sharing → switch off: Share and the marks disappear from the panels and the doc window; the list still shows links with Remove. Switch on: they come back.
+- [ ] A doc over 1 MB of text: "too large to share"; nothing is sent.
+- [ ] Keyboard only: open the dialog with Enter on "Create link…", Tab stays inside, Escape closes, focus returns to the menu. VoiceOver reads the dialog name and each button. Light, dark and Reduce Motion all look right.
+- [ ] Little Snitch or similar: with sharing never used, Pewit makes no request to `pewit.my.id`.
+
 ## Notch header, note move and taller notes checklist (D-075)
 
 - [ ] Mac without a notch (or `PEWIT_FORCE_NO_NOTCH=1` in a debug build), Notch mode, panel open: the tabs "Todos Notes Docs Check-in" show whole on one line, with the Space pill and the three buttons at the right; nothing overlaps. On a notch Mac the header is as before, with the gap under the notch.

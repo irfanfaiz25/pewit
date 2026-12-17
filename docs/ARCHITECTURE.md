@@ -205,6 +205,17 @@ more than the text in the ranking.
 - Errors: `AppError` is `not_found { entity }`, `invalid { field, reason }` or `storage`. The UI maps
   them to i18n keys (`errors.invalid.<field>.<reason>`); storage details are never sent to the UI.
 
+## Share links (D-078)
+
+- `domain/share.rs` and `domain/share_crypto.rs` are pure: the payload, the link, AES-256-GCM (format v1, shared
+  test vector with the viewer). `store/shares.rs` holds the `shares` table (migration 0007). `services/share.rs`
+  runs the use cases against a `ShareTransport` trait (`share_http.rs` is the real one, a fake serves the tests).
+  A use case never holds the database while it waits for the network.
+- `commands/shares.rs` has seven thin commands. Only the panels, the doc editor and Settings may call them.
+- The UI side is `features/share` (hook, dialog, menu, mark) and `features/settings/SharedLinksSection`.
+- `services/share/` is a separate Cloudflare Worker with R2 storage and the viewer page; it never sees a key.
+  Debug builds use `share-dev.pewit.my.id`, release builds `share.pewit.my.id`.
+
 ## Key dependencies (planned)
 
 Rust: `tauri` 2, `tauri-nspanel`, `tauri-specta`, `rusqlite` (bundled, FTS5), `uuid`,
