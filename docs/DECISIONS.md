@@ -820,6 +820,13 @@ change it often.
   - Turning sharing off hides Share and the marks, but Settings still lists the links, so each can be removed.
   - An ended link no longer blocks a new one for the same item: the new link replaces the old row.
   - Offline shows "Needs internet" in the dialog and creates nothing; removing while offline is queued and shown as "Removing…".
+- **11E result (2026-12-17), review and hardening:**
+  - Logging: neither the Worker nor Pewit prints a link, key, token or text. The one message Pewit prints is a fixed sentence plus an error whose text names no content (`share service unreachable`, `storage error`).
+  - Live headers on the dev service were checked: `no-store`, `nosniff`, `no-referrer`, `noindex`; the viewer page's CSP is `default-src 'none'` with same-origin scripts, styles and connections only.
+  - The daily clean-up is tested past one page (1,100 ended shares), and a share that ends exactly now counts as ended.
+  - Budget: with sharing never used Pewit makes no request (the startup flush sends nothing when nothing waits); the panels read the local list and the setting only, which is a database read.
+  - Cloudflare adds its own edge headers and logs (for example NEL); `PRIVACY.md` says so.
+  - Production: bucket `pewit-shares` (31-day expiry rule) exists; the Worker goes to `share.pewit.my.id` before the app that uses it is released.
 - **Plan:** Phase 11 in `IMPLEMENTATION_PLAN.md` (`1.0.0-beta.10`).
 
 ## Open

@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-17: Share links, 11E: hardening and docs (D-078)
+
+- Done: security review (logging, headers, CSP, token handling), a cron test past one page, the end-to-end run against the dev service (smoke script and the by-hand Rust test), and the docs: `PRIVACY` (no longer "planned"), `SECURITY`, `PRODUCT`, `ARCHITECTURE`, `DESIGN`, `TESTING` (Phase 11 checklist), `KNOWN_ISSUES` (KI-046, KI-047), `ROADMAP` (R-011 done), `CHANGELOG`.
+- Decided: see the "11E result" list in D-078.
+- Changed docs: as above.
+- Next: deploy the Worker to `share.pewit.my.id`, then `chore(release): 1.0.0-beta.10` and the manual checklist in `TESTING.md`.
+
 ## 2026-12-17: Share links, 11D: the UI (D-078)
 
 - Done: the Share menu and dialog (explainer, expiry, result, offline and error states) in the doc window, share items and the mark on notes, the mark on docs, island notices from the panels, Settings → Sharing (switch and list with Copy, Update, Remove), EN and ID strings, 20 new Vitest tests. Backend fix: an ended link no longer blocks a new one. The reader and popped-out note windows lose the sharing permission set.

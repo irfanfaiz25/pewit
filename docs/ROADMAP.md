@@ -44,7 +44,7 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 
 | ID    | Problem                                                             | Proposal                                                                 | Size | I×C÷E | Status  | Links           |
 | ----- | ------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---- | ----- | ------- | --------------- |
-| R-011 | A doc cannot be shared except by exporting a file                   | Share a Markdown doc: a link or a formatted copy (first network feature) | L    | 2×2÷3 | Planned | D-078, Phase 11 |
+| R-011 | A doc cannot be shared except by exporting a file                   | Share a Markdown doc: a link or a formatted copy (first network feature) | L    | 2×2÷3 | Done    | D-078, Phase 11 |
 | R-012 | AI agents (APX) cannot read or add todos and notes                  | A local MCP server (stdio and a socket, read-only first, writes opt-in)  | L    | 3×2÷3 | Planned | after 1.0       |
 | R-013 | Only the last scan is kept                                          | A short local list of recent scans                                       | S    | 2×2÷1 | Idea    |                 |
 | R-014 | Recurring work ("every Friday: send report") can only be a reminder | Recurring todos (the reminder repeat rules, applied to a todo)           | M    | 2×2÷2 | Done    | 10H, D-072      |

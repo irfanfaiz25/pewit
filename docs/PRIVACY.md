@@ -39,12 +39,11 @@ What you export (Settings, Data) goes where you choose.
 - **Reminders** are notifications made on your Mac by macOS.
 - **Launch at login** is off until you turn it on.
 
-## Share links (planned: D-078, not in the app yet)
+## Share links (D-078, from `1.0.0-beta.10`)
 
-> This section describes the share feature planned for `1.0.0-beta.10`. It applies only to a version that has a
-> **Share link** button; no version before that sends anything for sharing.
+> This applies only to a version that has a **Share** menu; no version before beta.10 sends anything for sharing.
 
-When you press **Share link** on a doc or note, and only then:
+When you press **Create link** on a doc or note, and only then:
 
 - **What is sent:** the item, encrypted on your Mac with a key made for that link (AES-256-GCM). The server stores
   the encrypted bytes, when they expire and a fingerprint of the token that lets Pewit remove them. It never has the
@@ -55,10 +54,13 @@ When you press **Share link** on a doc or note, and only then:
   your IP address and when you connected. There are no cookies, no analytics and no view counts, on the service or on
   the page that opens the link.
 - **For how long:** 1, 7 (default) or 30 days, then it is deleted; storage also deletes everything after 31 days.
-  You can remove a link at any time (Settings, Shared links), and deleting the doc or note removes its links too.
+  You can remove a link at any time (Settings, Sharing), and deleting the doc or note removes its links too.
 - **Off switch:** a setting turns sharing off; then Pewit never contacts the share service. Offline, the button
   says it needs internet and everything else works as usual.
 - **Not shared:** images in a doc, and anything else in Pewit.
+- **Cloudflare:** the service runs on Cloudflare, which, like any host, may keep its own network logs and sends its
+  standard error-reporting header (NEL). Pewit adds nothing to them.
+- **Debug builds** talk to a separate development service, never to the real one.
 
 ## Permissions
 

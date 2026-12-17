@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { MAX_PLAINTEXT, fromBase64Url, open, seal, toBase64Url } from '../../format.mjs';
 import { MAX_BLOB } from '../../src/limits';
 import { hashToken } from '../../src/tokens';
+import { sweepExpired } from '../../src/cron';
 import worker from '../../src/index';
 
 // Every route of the share API, with the limits, the auth and the expiry (D-078).
@@ -420,5 +421,28 @@ describe('cron', () => {
     expect(await env.SHARES.head(`s/${live.id}`)).not.toBeNull();
     // Only the share prefix is touched.
     expect(await env.SHARES.head('other/keep')).not.toBeNull();
+  });
+
+  it('sweeps more than one page, and treats the exact end moment as ended', async () => {
+    const now = Date.now();
+    const put = (name: string, e: number) =>
+      env.SHARES.put(`s/${name}`, new Uint8Array(40), {
+        customMetadata: { t: 'x', e: String(e), c: '1', u: '1' },
+      });
+    // 1,100 ended (more than the 1,000 of a page), one ending exactly now, one with a minute left.
+    for (let start = 0; start < 1100; start += 100) {
+      await Promise.all(Array.from({ length: 100 }, (_, i) => put(`old-${start + i}`, now - 1)));
+    }
+    await put('exact', now);
+    await put('later', now + 60_000);
+
+    const removed = await sweepExpired(env, now);
+
+    expect(removed).toBe(1101);
+    expect(await env.SHARES.head('s/old-1099')).toBeNull();
+    expect(await env.SHARES.head('s/exact')).toBeNull();
+    expect(await env.SHARES.head('s/later')).not.toBeNull();
+    // A second sweep finds nothing more to do.
+    expect(await sweepExpired(env, now)).toBe(0);
   });
 });

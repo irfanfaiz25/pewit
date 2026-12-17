@@ -191,6 +191,12 @@ square, fills clay), Switch, SegmentedControl, Tabs (underline in clay), Menu, P
 Toast, ListRow, Pill (Space), NoteCard (pastel), Tape, SpacePicker, DateTimePicker (natural
 language, "tomorrow 9am" / "besok 9 pagi"), KeyHint (mono chip), EmptyState, PermissionPrompt.
 
+**Share dialog (D-078):** a centred card on a dimmed backdrop (`bg-raised`, `border-line`, `rounded-xl`, 340 px
+wide), three steps in one place: a first-time explainer, the expiry as a SegmentedControl (1, 7, 30 days; 7 is
+selected), and the result ("Link copied", "Ends Dec 24"). Focus is trapped, Escape closes it, and the first control of
+each step is focused. The **Shared mark** is quiet mono text, "Shared · ends in 6 days", on the row of a doc or note;
+the Share menu of a doc window says what it did in a line under it. Panels say it in the island.
+
 **Todo row (D-065):** checkbox, title, due pill, reminder bell, then the marks: a sun while it is
 up next, the blocked mark while blocked, the **star** (filled clay when important, shown on hover
 otherwise), the "move to tomorrow" arrow on hover, and a "⋯" menu (the hover actions are laid over the end of

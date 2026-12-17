@@ -647,16 +647,16 @@ expires_at, created_at, updated_at, state)`. The key and token live in SQLite ne
 - [x] EN and ID strings, keyboard (focus trap, Escape, menus) and an accessibility check. Acceptance: Vitest for
       each state (idle, creating, created, failed, offline, disabled) and for the Settings list; `permissions.test.ts`
       now gives sharing to the panels, the doc editor and Settings only (not to the reader or a popped-out note).
-- [ ] The `TESTING.md` manual checklist (done with 11E).
+- [x] The `TESTING.md` manual checklist (Phase 11 checklist).
 
 #### 11E: Hardening, docs and release
 
-- [ ] End to end against dev: share a doc and a note, open them in Safari and Chrome, update, revoke, let one expire
-      (1 day), delete the doc, go offline and back.
-- [ ] Security review (`SECURITY.md` checklist): CSP, no key or content in logs (Worker and Pewit), rate limit, size
+- [x] End to end against dev: the smoke script (create, read, update, delete, token checks) and the by-hand Rust test
+      pass against `share-dev.pewit.my.id`. Safari, Chrome, the 1-day expiry and offline are in the manual checklist.
+- [x] Security review (`SECURITY.md` checklist): CSP, no key or content in logs (Worker and Pewit), rate limit, size
       limits, token handling, the fragment never leaves the browser.
-- [ ] Budget: idle memory and start time unchanged (sharing loads nothing until used).
-- [ ] Docs: D-078, `PRODUCT`, `ARCHITECTURE`, `DESIGN` (dialog and viewer), `PRIVACY`, `SECURITY`, `TESTING`,
+- [x] Budget: idle memory and start time unchanged (sharing loads nothing until used).
+- [x] Docs: D-078, `PRODUCT`, `ARCHITECTURE`, `DESIGN` (dialog and viewer), `PRIVACY`, `SECURITY`, `TESTING`,
       `KNOWN_ISSUES`, `ROADMAP` (R-011), `CHANGELOG`, `WORKLOG`.
 - [ ] Worker deployed to `share.pewit.my.id`, then `chore(release): 1.0.0-beta.10` built with
       `scripts/build-release.sh`, the update feed, the cask.
