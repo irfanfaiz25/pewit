@@ -842,6 +842,14 @@ change it often.
 - **Cost and risk:** a Durable Object is a new Cloudflare product (free tier is enough at this scale); the Worker gains one more write per read, so a viral link costs more. A count in the open is a small leak about the link (a stranger who guesses nothing learns nothing: the stats need the delete token).
 - **Plan if accepted:** Worker (counter, stats, cleanup, tests with Miniflare) then Pewit (transport, store-less: the number is not saved locally, UI in Sharing, EN and ID) then docs. One PR each. Needs the author's decision: A, B or C.
 
+## D-080: A development build never touches the real data; a newer database is explained, not a crash (2026-12-18, accepted)
+
+- **What happened:** `pnpm dev` and debug builds used the installed app's data folder unless `PEWIT_DATA_DIR` was set. Running the next version's code on it migrated the database to schema 7 (D-078), after which the installed beta.9 refused to open it and crashed on every start ("the database is from a newer version").
+- **Decision 1:** a debug build uses `PEWIT_DATA_DIR` when set, and otherwise its own folder beside the real one (`app.pewit.desktop.dev`); its docs live in `<that folder>/Docs`. A release build always uses the real folder and ignores the variable. A development build therefore starts empty (the first-run setup) and cannot move the real database or touch `~/Documents/Pewit`.
+- **Decision 2:** refusing a database from a newer Pewit is kept (opening it could lose data), but it now ends in a window instead of an abort: "This version of Pewit is too old for your data", with "Open the download page" and "Quit", in English or Indonesian. Nothing is written; the process exits normally. The check is the existing `DbError::FromTheFuture`; the window is `native/startup_error.rs`.
+- **Alternatives:** a read-only fallback (data could look lost or be edited on two schemas), a prompt to downgrade the database (no way back), keeping the crash and a better report (does not tell the person what to do).
+- **Cost:** `NSAlert` is one more feature of the `objc2-app-kit` crate already used; no new crate.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

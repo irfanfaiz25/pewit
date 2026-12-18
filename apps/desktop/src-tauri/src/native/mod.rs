@@ -27,6 +27,7 @@ pub mod panels;
 pub mod perf;
 pub mod screen_watch;
 pub mod shortcut;
+pub mod startup_error;
 pub mod sticky;
 pub mod tray;
 pub mod updater;

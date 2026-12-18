@@ -122,7 +122,18 @@ pub fn run() {
             // From here on a panic leaves a report in the data folder (never sent anywhere).
             native::crashlog::install(data_dir.clone());
             // The preferences live in the database, so it is opened first.
-            let services = open_data(handle, &data_dir)?;
+            let services = match open_data(handle, &data_dir) {
+                Ok(services) => services,
+                Err(error) => {
+                    // A database from a newer Pewit is explained in a window and left alone, not a crash.
+                    if native::startup_error::is_newer_database(error.as_ref()) {
+                        let indonesian = native::locale::preferred_language().starts_with("id");
+                        native::startup_error::show_newer_database(indonesian);
+                        std::process::exit(0);
+                    }
+                    return Err(error);
+                }
+            };
             let state = app_state::AppState::new(services, &data_dir, |prefs| {
                 domain::placement::effective_panels(prefs.mode, layout.has_notch)
             });

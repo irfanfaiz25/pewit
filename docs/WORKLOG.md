@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-18: Crash on a newer database, and closing Phase 11 (D-080)
+
+- Done: found the cause of the installed beta.9 crashing at start (its database had been migrated to schema 7 by a development build of beta.10 on the same data folder; Pewit's own crash log said so). Debug builds now use their own data folder; a database from a newer Pewit is explained in a window (EN and ID) instead of an abort. Verified by launching a debug build on a throwaway folder with a future-version database: it waits in the alert and writes nothing. Phase 11 closed: beta.10 is published (DMG, update files, feed, cask).
+- Decided: D-080. D-079 (view counts) stays proposed, deferred by the author.
+- Changed docs: `DECISIONS`, `KNOWN_ISSUES` (KI-048), `DEVELOPMENT`, `ARCHITECTURE`, `TESTING`, `CHANGELOG`, `IMPLEMENTATION_PLAN`, `WORKLOG`.
+- Next: manual Phase 11 checklist on the release build; discuss what comes after.
+
 ## 2026-12-17: Release 1.0.0-beta.10 prepared
 
 - Done: the share Worker is deployed to `share.pewit.my.id` (production) and its smoke test passes; versions bumped to `1.0.0-beta.10`; CHANGELOG dated.

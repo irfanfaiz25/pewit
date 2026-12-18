@@ -6,6 +6,11 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- If Pewit finds data that a newer version of Pewit made (for example after going back to an older version), it now says so in a window, with a button to the download page, instead of crashing. Your data is not touched.
+- Development builds (`pnpm dev`) now keep their data in their own folder, so running them can no longer upgrade the database of the installed app.
+
 ## [1.0.0-beta.10] - 2026-12-17
 
 ### Added
