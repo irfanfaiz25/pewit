@@ -14,7 +14,8 @@ import { isValidId } from './tokens';
 
 const API = /^\/api\/v1\/shares(?:\/([^/]+))?$/;
 const VIEWER = /^\/d\/([^/]+)$/;
-const ASSET_FILES = new Set(['/viewer.js', '/viewer.css']);
+/** The viewer's script and styles carry a fingerprint of their content (`scripts/build-viewer.mjs`). */
+const ASSET_FILE = /^\/viewer\.[0-9a-f]{12}\.(?:js|css)$/;
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -50,9 +51,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       'cache-control': 'no-store, no-transform',
     });
   }
-  if (ASSET_FILES.has(url.pathname)) {
+  if (ASSET_FILE.test(url.pathname)) {
     const asset = await env.ASSETS.fetch(new Request(url, { method: 'GET' }));
-    return withBaseHeaders(asset, { 'cache-control': 'public, max-age=300' });
+    // 304 answers a browser that asks "has it changed?"; anything else but the file itself is a miss.
+    if (asset.status !== 200 && asset.status !== 304) return failure('not_found');
+    // A name is tied to its content, so a browser may keep the file for good.
+    return withBaseHeaders(asset, { 'cache-control': 'public, max-age=31536000, immutable' });
   }
   return failure('not_found');
 }

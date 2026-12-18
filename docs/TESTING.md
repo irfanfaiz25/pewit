@@ -424,6 +424,8 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] Edit the doc, Share → Update link, reload the browser tab: the new text shows, same link, same end date.
 - [ ] Share → Remove link, reload the tab: "no longer active". Settings → Sharing no longer lists it.
 - [ ] A note: "⋯" → Share link; the row shows "Shared · ends in 7 days"; Copy, Update and Remove from the same menu.
+- [ ] A doc with a wide table (6 columns, ids like `MOB-008`, long descriptions): no word is cut in the middle, the table scrolls sideways when the screen is narrow, 390 px and 1280 px, light and dark. A table of 20 rows scrolls inside its box with the header kept.
+- [ ] A doc with `[go](#some-heading)`: a click scrolls to the heading and the address in the bar does not change; reload still opens the doc. A `[x](#nothing)` shows as plain text. A `[file](other.md)` shows as muted text with a tooltip.
 - [ ] A doc with a checklist (`- [ ] a`, `- [x] b`, nested): the page shows boxes, not brackets. Click or press Space on a box: it ticks; reload: it stays; open the link in another browser: the doc's own state shows. Update the doc: ticks of unchanged tasks stay.
 - [ ] A doc with `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>` and `[x](javascript:alert(1))`: the viewer shows them as text, no alert, console clean.
 - [ ] A 1-day link: the mark says "ends in 1 day"; (next day) the link says it is no longer active, and the row says "Ended"; Share again makes a new link.

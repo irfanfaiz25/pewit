@@ -360,7 +360,8 @@ describe('viewer', () => {
     // `no-transform` keeps Cloudflare from injecting its analytics script into the page.
     expect(response.headers.get('cache-control')).toBe('no-store, no-transform');
     const html = await response.text();
-    expect(html).toContain('/viewer.js');
+    expect(html).toMatch(/\/viewer\.[0-9a-f]{12}\.js/);
+    expect(html).toMatch(/\/viewer\.[0-9a-f]{12}\.css/);
     // The CSP forbids inline code, so the page must not rely on any.
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)/);
     expect(html).not.toMatch(/\son[a-z]+=/);
@@ -376,19 +377,66 @@ describe('viewer', () => {
     expect((await call('/d/not-an-id')).status).toBe(404);
   });
 
+  /** The script and styles the page asks for (their names carry a fingerprint of their content). */
+  async function assetPaths(): Promise<{ script: string; css: string }> {
+    const html = await (await call(`/d/${id}`)).text();
+    const script = /\/viewer\.[0-9a-f]{12}\.js/.exec(html)?.[0];
+    const css = /\/viewer\.[0-9a-f]{12}\.css/.exec(html)?.[0];
+    if (script === undefined || css === undefined) throw new Error('the page names no assets');
+    return { script, css };
+  }
+
   it('serves the script and the styles with the safety headers', async () => {
-    const script = await call('/viewer.js');
+    const paths = await assetPaths();
+    const script = await call(paths.script);
     expect(script.status).toBe(200);
     expect(script.headers.get('content-type')).toMatch(/javascript/);
     expect(script.headers.get('x-content-type-options')).toBe('nosniff');
-    const css = await call('/viewer.css');
+    const css = await call(paths.css);
     expect(css.status).toBe(200);
     expect(css.headers.get('content-type')).toContain('text/css');
   });
 
+  it('lets browsers keep a fingerprinted file for good, and never the page itself', async () => {
+    const paths = await assetPaths();
+    for (const path of [paths.script, paths.css]) {
+      const response = await call(path);
+      expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    }
+    expect((await call(`/d/${id}`)).headers.get('cache-control')).toBe('no-store, no-transform');
+  });
+
+  it('answers a browser that asks whether a file changed, never with an error', async () => {
+    const { script } = await assetPaths();
+    const first = await call(script);
+    const tag = first.headers.get('etag');
+    const again = await call(script, tag ? { headers: { 'if-none-match': tag } } : {});
+    expect([200, 304]).toContain(again.status);
+    expect(again.headers.get('content-type') ?? '').not.toContain('json');
+  });
+
+  it('names each file after its content, so a name never changes its content', async () => {
+    const paths = await assetPaths();
+    for (const path of [paths.script, paths.css]) {
+      const bytes = new Uint8Array(await (await call(path)).arrayBuffer());
+      const digest = await crypto.subtle.digest('SHA-256', bytes);
+      const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+      expect(path).toContain(hex.slice(0, 12));
+    }
+  });
+
+  it('does not serve the old, unfingerprinted names or a name that does not exist', async () => {
+    expect((await call('/viewer.js')).status).toBe(404);
+    expect((await call('/viewer.css')).status).toBe(404);
+    expect((await call('/viewer.000000000000.js')).status).toBe(404);
+    expect((await call('/viewer.zzzzzzzzzzzz.js')).status).toBe(404);
+    expect((await call('/viewer.html')).status).toBe(404);
+  });
+
   it('makes no request to any other host', async () => {
-    const script = await (await call('/viewer.js')).text();
-    const css = await (await call('/viewer.css')).text();
+    const paths = await assetPaths();
+    const script = await (await call(paths.script)).text();
+    const css = await (await call(paths.css)).text();
     expect(css).not.toMatch(/url\(|@import|https?:\/\//);
     // The one address the script mentions outside this origin is the report link (a navigation, not a request).
     const hosts = new Set(

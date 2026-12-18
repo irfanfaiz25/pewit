@@ -713,24 +713,25 @@ what the reader chose (task ticks, theme), a strict CSP, DOMPurify after markdow
 
 #### 12A: Fixes (what the first real docs showed)
 
-- [ ] **Tables:** no word is cut in the middle (cells use normal wrapping, not `overflow-wrap: anywhere`); the table
+- [x] **Tables:** no word is cut in the middle (cells use normal wrapping, not `overflow-wrap: anywhere`); the table
       may be wider than the text column and scrolls sideways inside its own box with a visible edge; columns keep a
-      minimum width, short cells (ids, statuses) do not wrap; header row stays visible while scrolling a long table;
+      minimum width, short cells (ids, statuses) do not wrap; in a long table (more than 15 rows) the box scrolls on its own and the header stays in view (a sticky header cannot work
+      inside a box that scrolls sideways, so it is only for tall tables);
       alternate-row tint and a clear header; alignment markers (`:---:`) are honoured.
-- [ ] **Links inside the doc** (`[MOB-008](#mob-008)`): headings get ids the viewer makes itself (a safe prefix, the
+- [x] **Links inside the doc** (`[MOB-008](#mob-008)`): headings get ids the viewer makes itself (a safe prefix, the
       same slug rules as GitHub, duplicates numbered); a `#` link that matches a heading scrolls to it and moves
       focus there. The click is handled in the page and **never changes the URL fragment**, because the fragment
       holds the key (a changed fragment would break a reload and a copy of the address). A `#` link with no matching
       heading shows as plain text. Decision to write down: why ids are ours and not the author's (DOM clobbering).
-- [ ] **Links to other files** (`wifi-cart-api.md`, `./notes/x.md`): shown as plain muted text with a tooltip "Not
+- [x] **Links to other files** (`wifi-cart-api.md`, `./notes/x.md`): shown as plain muted text with a tooltip "Not
       shared with this link", never as a dead link. (12-bundles in Phase 13 makes them work.)
-- [ ] **Caching:** the page's script and styles get content-hashed names and long cache lifetimes, and the page
+- [x] **Caching:** the page's script and styles get content-hashed names and long cache lifetimes, and the page
       itself stays `no-store`. Today a deploy can show the old script for 5 minutes (seen while testing the ticks).
-- [ ] Tests: each case in the viewer's jsdom suite (table markup, id generation and duplicates, anchor click leaves
+- [x] Tests: each case in the viewer's jsdom suite (table markup, id generation and duplicates, anchor click leaves
       `location.hash` unchanged, unmatched anchors, relative links, hostile `href`s); a size budget for the viewer
       files in CI.
 
-Exit: the two screenshots that started this (the table and the file link) look right on the dev service, in light
+Done 2026-12-18 (D-082 for the anchor rules). Exit: the two screenshots that started this (the table and the file link) look right on the dev service, in light
 and dark, at 390 px and 1280 px wide.
 
 #### 12B: Reading aids
