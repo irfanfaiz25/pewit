@@ -1,9 +1,21 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import type { Agent } from './generated/Agent';
+import type { AgentActivity } from './generated/AgentActivity';
+import type { AgentTool } from './generated/AgentTool';
+import type { ItemsChanged } from './generated/ItemsChanged';
 import type { NewAgentToken } from './generated/NewAgentToken';
 import type { Space } from './generated/Space';
 
-export type { Agent, NewAgentToken };
+export type { Agent, AgentActivity, AgentTool, NewAgentToken };
+
+/** The write tools (14D), in the order Settings shows them. Each is off for an agent until turned on. */
+export const AGENT_TOOLS: readonly AgentTool[] = [
+  'todo_add',
+  'todo_complete',
+  'note_add',
+  'reminder_add',
+];
 
 /** The MCP settings an agent needs to start Pewit's helper (the usual `mcpServers` shape). */
 export function mcpConfig(helperPath: string, token: string): string {
@@ -28,8 +40,16 @@ export interface AgentsApi {
   setSpaces(id: string, spaceIds: string[]): Promise<Agent>;
   /** Refuses the agent's token from its next call. */
   revoke(id: string): Promise<Agent>;
-  /** Removes a revoked agent from the list. */
+  /** Removes a revoked agent from the list (and its activity). */
   forget(id: string): Promise<void>;
+  /** Turns these write tools on for the agent and the others off. */
+  setTools(id: string, tools: AgentTool[]): Promise<Agent>;
+  /** The newest changes agents made, newest first. */
+  activity(): Promise<AgentActivity[]>;
+  /** Takes one change back. */
+  undo(id: string): Promise<AgentActivity>;
+  /** Called after an agent changed something or a change was undone. Returns the unsubscribe function. */
+  onChanged(callback: () => void): Promise<() => void>;
   /** The Spaces an agent can be given (the open ones). */
   spaces(): Promise<Space[]>;
   /** Puts text on the clipboard; false when the clipboard refused. */
@@ -49,6 +69,13 @@ export const tauriAgentsApi: AgentsApi = {
   forget: async (id) => {
     await invoke('agent_forget', { id });
   },
+  setTools: (id, tools) => invoke<Agent>('agent_set_tools', { id, tools }),
+  activity: () => invoke<AgentActivity[]>('agent_activity_list'),
+  undo: (id) => invoke<AgentActivity>('agent_activity_undo', { id }),
+  onChanged: (callback) =>
+    listen<ItemsChanged>('items:changed', (event) => {
+      if (event.payload.entity === 'agent') callback();
+    }),
   spaces: () => invoke<Space[]>('spaces_list', { includeArchived: false }),
   copy: (text) => invoke<boolean>('copy_text', { value: text }),
 };

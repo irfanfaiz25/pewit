@@ -9,7 +9,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use super::Services;
-use crate::domain::agent::{self, ToolError};
+use crate::domain::agent::{self, AgentTool, ToolError};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::store::agents::{self as store, AgentRow};
 
@@ -27,6 +27,8 @@ pub struct Agent {
     pub name: String,
     /// The Spaces it may see.
     pub space_ids: Vec<String>,
+    /// The write tools turned on for it (14D); none at first.
+    pub tools: Vec<AgentTool>,
     #[ts(type = "number")]
     pub created_at: i64,
     #[ts(type = "number | null")]
@@ -49,6 +51,11 @@ impl From<AgentRow> for Agent {
             id: row.id,
             name: row.name,
             space_ids: row.spaces,
+            tools: row
+                .tools
+                .iter()
+                .filter_map(|name| AgentTool::parse(name))
+                .collect(),
             created_at: row.created_at,
             last_used_at: row.last_used_at,
             revoked: row.revoked_at.is_some(),

@@ -1,5 +1,6 @@
 //! Persistence: the only place that reads and writes files for app data.
 
+pub mod agent_activity;
 pub mod agents;
 pub mod archive;
 pub mod backup;

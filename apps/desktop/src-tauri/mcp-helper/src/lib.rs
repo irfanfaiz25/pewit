@@ -91,8 +91,11 @@ fn tool_failure(message: &str) -> Value {
 fn tools() -> Value {
     let mut list: Value = serde_json::from_str(TOOLS_JSON).unwrap_or_else(|_| json!([]));
     if let Some(items) = list.as_array_mut() {
+        // A tool without its own annotations only reads; the write tools (14D) carry theirs in `tools.json`.
         for tool in items {
-            tool["annotations"] = json!({"readOnlyHint": true, "openWorldHint": false});
+            if tool.get("annotations").is_none() {
+                tool["annotations"] = json!({"readOnlyHint": true, "openWorldHint": false});
+            }
         }
     }
     list
@@ -271,9 +274,12 @@ mod tests {
             .handle(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}))
             .unwrap();
         let tools = listed["result"]["tools"].as_array().unwrap();
-        assert_eq!(tools.len(), 7);
+        assert_eq!(tools.len(), 11);
         for tool in tools {
-            assert_eq!(tool["annotations"]["readOnlyHint"], true);
+            let writes = ["todo_add", "todo_complete", "note_add", "reminder_add"]
+                .contains(&tool["name"].as_str().unwrap());
+            assert_eq!(tool["annotations"]["readOnlyHint"], !writes);
+            assert_eq!(tool["annotations"]["openWorldHint"], false);
             assert_eq!(tool["inputSchema"]["type"], "object");
             assert!(!tool["description"].as_str().unwrap().is_empty());
         }

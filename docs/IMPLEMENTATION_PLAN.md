@@ -997,13 +997,17 @@ Exit: APX answers "what are my open todos in Work?" from live Pewit data, and a 
 
 #### 14D: Careful writes
 
-- [ ] Per-tool switches in Settings → AI access (each off by default): `todo_add`, `todo_complete`, `note_add`,
+- [x] Per-tool switches in Settings → AI access (each off by default): `todo_add`, `todo_complete`, `note_add`,
       `reminder_add`. Inputs validated like the UI's (length, dates); nothing deletes.
-- [ ] **Activity log** in Settings ("Agent activity"): what each agent did, when, with **Undo** for each change and a
+- [x] **Activity log** in Settings ("Agent activity"): what each agent did, when, with **Undo** for each change and a
       daily summary in the island when it did something; the log lives in the database (append-only migration).
-- [ ] Idempotency keys so a retried call does not create duplicates; limits on writes per minute.
-- [ ] Tests: each write and its undo, duplicates with the same key, the scope filter on writes, limits, the log is
+- [x] Idempotency keys so a retried call does not create duplicates; limits on writes per minute.
+- [x] Tests: each write and its undo, duplicates with the same key, the scope filter on writes, limits, the log is
       complete after a crash mid-write.
+
+- Built as (D-096): `services/agent_writes.rs` and migration 0013 (`agent_tools`, `agent_activity`). One transaction per
+  write covers the switch, the key, the scope, the change and the log entry. `reminder_add` takes a date and time (a
+  title, or a todo in scope) instead of free text. The island says only the first change of each day per agent.
 
 #### 14E: Docs and sharing by agents (Q11)
 

@@ -76,7 +76,9 @@ When you press **Create link** on a doc or note, and only then:
 Off by default. When you turn it on in Settings → AI access, an AI agent you set up (such as APX) can read the Spaces you choose, through a local
 connection on your Mac only: no network port, off by default, one revocable token per agent. Pewit sends nothing
 anywhere for this; what the agent then does with what it read (for example sending it to its model provider) is up to
-the agent, and Settings says so next to the switch. Details: [`MCP.md`](MCP.md).
+the agent, and Settings says so next to the switch. An agent can add todos, notes and reminders or complete todos only
+when you turn that on for it; every change is kept in an activity log in Pewit's own database (on this Mac) with
+Undo, and removing the agent removes its log. Details: [`MCP.md`](MCP.md).
 
 ## Permissions
 

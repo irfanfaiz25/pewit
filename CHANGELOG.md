@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- AI access, careful writes: an agent can add todos, notes and reminders and complete todos, each only after you turn it on for that agent. Agent activity in Settings lists every change with Undo; the first change of the day is said in the notch. A retried request never adds twice, and an agent never deletes or rewrites your text.
 - Settings → AI access (off by default): let an AI agent on this Mac, such as APX, read the Spaces you choose, through a local connection only (no network port). Each agent gets its own token, shown once, which you can revoke at any time. Copy settings gives the ready-to-paste MCP settings for APX or any MCP agent; the `pewit-mcp` helper ships inside Pewit.app.
 - Share dialog: "Preview" shows the doc, note, bundle or list exactly as a reader will see it, before any link is made and without internet. It lists what the reader will not get: pictures, diagrams, links to docs you left out, or that the text is too large.
 - Reading view: task boxes can be ticked. A click (or Space) changes `[ ]` to `[x]` in the file and saves it, with "Undo tick" and ⌘Z. If another app changed the doc meanwhile, nothing is overwritten: the reader shows the new text.

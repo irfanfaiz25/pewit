@@ -1,7 +1,9 @@
 //! Reminders: create, change, snooze, finish, delete and undo, and what the scheduler needs (when
 //! the next one is due, and which ones just fired).
 
-use super::Services;
+use rusqlite::Transaction;
+
+use super::{IdGen, Moment, Services};
 use crate::domain::civil::{format_date, format_hm};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{
@@ -101,6 +103,17 @@ impl Services {
     }
 
     pub fn reminders_create(&self, new: NewReminder) -> Result<Reminder, AppError> {
+        self.write(|tx, moment, ids| self.create_reminder_tx(tx, moment, ids, &new))
+    }
+
+    /// `reminders_create` inside a transaction the caller holds.
+    pub(super) fn create_reminder_tx(
+        &self,
+        tx: &Transaction<'_>,
+        moment: &Moment,
+        ids: &dyn IdGen,
+        new: &NewReminder,
+    ) -> Result<Reminder, AppError> {
         repeat_from_parts(new.repeat, new.repeat_days)?;
         let (date, time) = validation::reminder_when(&new.date, &new.time)?;
         // A linked reminder shows the title of its target; only a standalone one owns a title.
@@ -108,38 +121,36 @@ impl Services {
             Some(_) => String::new(),
             None => validation::reminder_title(new.title.as_deref().unwrap_or_default())?,
         };
-        self.write(|tx, moment, ids| {
-            if let Some(target) = &new.target {
-                if !store::target_exists(tx, target)? {
-                    return Err(AppError::not_found(entity_of(target.kind)));
-                }
-                if store::open_for_target(tx, target, None)?.is_some() {
-                    return Err(AppError::Conflict {
-                        entity: Entity::Reminder,
-                    });
-                }
+        if let Some(target) = &new.target {
+            if !store::target_exists(tx, target)? {
+                return Err(AppError::not_found(entity_of(target.kind)));
             }
-            let id = ids.new_id();
-            store::insert(
-                tx,
-                &Stored {
-                    id: id.clone(),
-                    target: new.target.clone(),
-                    own_title: own_title.clone(),
-                    title: own_title,
-                    space_id: None,
-                    date,
-                    time,
-                    repeat: new.repeat,
-                    repeat_days: new.repeat_days,
-                    snoozed_until: None,
-                    notified_at: None,
-                    created_at: moment.now_ms,
-                    updated_at: moment.now_ms,
-                },
-            )?;
-            shown(self.clock.zone(), &existing(tx, &id)?)
-        })
+            if store::open_for_target(tx, target, None)?.is_some() {
+                return Err(AppError::Conflict {
+                    entity: Entity::Reminder,
+                });
+            }
+        }
+        let id = ids.new_id();
+        store::insert(
+            tx,
+            &Stored {
+                id: id.clone(),
+                target: new.target.clone(),
+                own_title: own_title.clone(),
+                title: own_title,
+                space_id: None,
+                date,
+                time,
+                repeat: new.repeat,
+                repeat_days: new.repeat_days,
+                snoozed_until: None,
+                notified_at: None,
+                created_at: moment.now_ms,
+                updated_at: moment.now_ms,
+            },
+        )?;
+        shown(self.clock.zone(), &existing(tx, &id)?)
     }
 
     pub fn reminders_update(&self, id: &str, patch: ReminderPatch) -> Result<Reminder, AppError> {
@@ -242,11 +253,19 @@ impl Services {
     }
 
     pub fn reminders_delete(&self, id: &str) -> Result<Reminder, AppError> {
-        self.write(|tx, moment, _| {
-            let reminder = shown(self.clock.zone(), &existing(tx, id)?)?;
-            store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
-            Ok(reminder)
-        })
+        self.write(|tx, moment, _| self.delete_reminder_tx(tx, moment, id))
+    }
+
+    /// `reminders_delete` inside a transaction the caller holds.
+    pub(super) fn delete_reminder_tx(
+        &self,
+        tx: &Transaction<'_>,
+        moment: &Moment,
+        id: &str,
+    ) -> Result<Reminder, AppError> {
+        let reminder = shown(self.clock.zone(), &existing(tx, id)?)?;
+        store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
+        Ok(reminder)
     }
 
     pub fn reminders_restore(&self, id: &str) -> Result<Reminder, AppError> {

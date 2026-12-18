@@ -3,7 +3,11 @@
     "name": "spaces_list",
     "title": "List Spaces",
     "description": "The Pewit Spaces this agent may read (for example Work, Personal), with their ids. Call this first to learn the space_id values the other tools take.",
-    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
   },
   {
     "name": "todos_list",
@@ -12,7 +16,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "space_id": { "type": "string", "description": "Only this Space (from spaces_list)." },
+        "space_id": {
+          "type": "string",
+          "description": "Only this Space (from spaces_list)."
+        },
         "status": {
           "type": "string",
           "enum": ["open", "done", "all"],
@@ -26,7 +33,10 @@
           "type": "string",
           "description": "Latest due date, YYYY-MM-DD. Leaves out undated todos."
         },
-        "cursor": { "type": "string", "description": "The `next` value of the previous page." },
+        "cursor": {
+          "type": "string",
+          "description": "The `next` value of the previous page."
+        },
         "limit": {
           "type": "integer",
           "minimum": 1,
@@ -44,8 +54,14 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "space_id": { "type": "string", "description": "Only this Space (from spaces_list)." },
-        "cursor": { "type": "string", "description": "The `next` value of the previous page." },
+        "space_id": {
+          "type": "string",
+          "description": "Only this Space (from spaces_list)."
+        },
+        "cursor": {
+          "type": "string",
+          "description": "The `next` value of the previous page."
+        },
         "limit": {
           "type": "integer",
           "minimum": 1,
@@ -69,7 +85,10 @@
           "maxLength": 200,
           "description": "Words to find."
         },
-        "space_id": { "type": "string", "description": "Only this Space (from spaces_list)." },
+        "space_id": {
+          "type": "string",
+          "description": "Only this Space (from spaces_list)."
+        },
         "limit": {
           "type": "integer",
           "minimum": 1,
@@ -94,7 +113,10 @@
           "maxLength": 200,
           "description": "Words to find."
         },
-        "space_id": { "type": "string", "description": "Only this Space (from spaces_list)." },
+        "space_id": {
+          "type": "string",
+          "description": "Only this Space (from spaces_list)."
+        },
         "limit": {
           "type": "integer",
           "minimum": 1,
@@ -113,7 +135,10 @@
     "inputSchema": {
       "type": "object",
       "properties": {
-        "id": { "type": "string", "description": "The doc's id." },
+        "id": {
+          "type": "string",
+          "description": "The doc's id."
+        },
         "offset": {
           "type": "integer",
           "minimum": 0,
@@ -128,6 +153,156 @@
     "name": "shares_list",
     "title": "List shared links",
     "description": "The share links of items in the Spaces this agent may read: kind, title, when each ends and its state. Never the link itself.",
-    "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "todo_add",
+    "title": "Add a todo",
+    "description": "Adds a todo to a Space this agent may read. Off until the person turns it on for this agent in Pewit (Settings, AI access); then a `forbidden` error says so. The person sees it in the activity log and can undo it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "space_id": {
+          "type": "string",
+          "description": "The Space (from spaces_list)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "What to do."
+        },
+        "due": {
+          "type": "string",
+          "description": "Due date, YYYY-MM-DD."
+        },
+        "time": {
+          "type": "string",
+          "description": "Due time, HH:MM (24 hours). Needs a due date."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["space_id", "title", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "todo_complete",
+    "title": "Complete a todo",
+    "description": "Marks a todo done (one this agent can see in todos_list). A todo already done stays as it is. Off until the person turns it on; undoable from the activity log.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The todo's id (from todos_list)."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["id", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "note_add",
+    "title": "Add a note",
+    "description": "Adds a new note to a Space this agent may read. It never changes an existing note. Off until the person turns it on; undoable from the activity log.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "space_id": {
+          "type": "string",
+          "description": "The Space (from spaces_list)."
+        },
+        "text": {
+          "type": "string",
+          "description": "The note's text (markdown)."
+        },
+        "title": {
+          "type": "string",
+          "description": "A short title (optional)."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["space_id", "text", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reminder_add",
+    "title": "Add a reminder",
+    "description": "Adds a one-time reminder at a local date and time: either one of its own (give `title`) or for a todo this agent can see (give `todo_id`), not both. Off until the person turns it on; undoable from the activity log.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "What to be reminded of (a reminder of its own)."
+        },
+        "todo_id": {
+          "type": "string",
+          "description": "The todo to be reminded of (from todos_list)."
+        },
+        "date": {
+          "type": "string",
+          "description": "Local date, YYYY-MM-DD."
+        },
+        "time": {
+          "type": "string",
+          "description": "Local time, HH:MM (24 hours)."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["date", "time", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
   }
 ]

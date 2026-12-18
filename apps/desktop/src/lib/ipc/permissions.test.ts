@@ -143,8 +143,11 @@ const DOCS = ['create', 'delete', 'list', 'read', 'rename', 'restore', 'save'].m
 );
 const DOC_EXPORT = ['copy_rich_text', 'export_markdown', 'export_pdf', 'reader_print'];
 const SETTINGS = [
+  'agent_activity_list',
+  'agent_activity_undo',
   'agent_create',
   'agent_forget',
+  'agent_set_tools',
   'agent_revoke',
   'agent_set_spaces',
   'agents_enabled',

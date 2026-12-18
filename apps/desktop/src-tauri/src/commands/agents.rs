@@ -2,23 +2,45 @@
 //! and the agents with their tokens and Spaces. Thin: the rules are in `services/agents.rs`, the socket in
 //! `native/mcp.rs`.
 
+use std::sync::Arc;
+
 use tauri::{AppHandle, Manager};
 
-use super::{DataServices, run};
-use crate::domain::error::AppError;
+use super::{DataServices, changed, run};
+use crate::domain::agent::AgentTool;
+use crate::domain::error::{AppError, Entity};
+use crate::domain::island::{IslandKind, agent_notice};
 use crate::native::backup::DataDir;
-use crate::native::mcp::McpControl;
-use crate::services::{Agent, NewAgentToken};
+use crate::native::mcp::{ChangeHook, McpControl};
+use crate::services::{Agent, AgentActivity, AgentChange, NewAgentToken};
+
+/// What happens after an agent changed something: every window reloads the item, Settings reloads the activity log,
+/// and the agent's first change of the day is said in the island (once a day per agent, D-096).
+fn change_hook(app: &AppHandle) -> ChangeHook {
+    let app = app.clone();
+    Arc::new(move |change: &AgentChange| {
+        changed(&app, change.entity, vec![change.id.clone()]);
+        changed(&app, Entity::Agent, vec![]);
+        if change.first_today {
+            let (title, detail) = agent_notice(
+                &crate::native::locale::preferred_language(),
+                &change.agent_name,
+            );
+            // Only the island: the activity log is the record, so no notification waits when it cannot show.
+            crate::native::island::post(&app, IslandKind::Agent, &title, &detail, None);
+        }
+    })
+}
 
 /// Starts or stops the socket to match the switch. A socket that cannot be made is reported, not fatal.
 pub(crate) fn apply_agents_switch(app: &AppHandle, on: bool) -> Result<(), AppError> {
-    let services = std::sync::Arc::clone(&app.state::<DataServices>().0);
+    let services = Arc::clone(&app.state::<DataServices>().0);
     let Some(dir) = app.try_state::<DataDir>() else {
         return Ok(());
     };
     let control = app.state::<McpControl>();
     control
-        .set(on, &services, &dir.0)
+        .set(on, &services, &dir.0, change_hook(app))
         .map_err(AppError::storage)
 }
 
@@ -74,4 +96,33 @@ pub async fn agent_revoke(app: AppHandle, id: String) -> Result<Agent, AppError>
 #[tauri::command]
 pub async fn agent_forget(app: AppHandle, id: String) -> Result<(), AppError> {
     run(&app, move |s| s.agent_forget(&id)).await
+}
+
+/// Turns an agent's write tools on (the ones given) and off (the rest).
+#[tauri::command]
+pub async fn agent_set_tools(
+    app: AppHandle,
+    id: String,
+    tools: Vec<AgentTool>,
+) -> Result<Agent, AppError> {
+    run(&app, move |s| s.agent_set_tools(&id, &tools)).await
+}
+
+/// The newest changes agents made.
+#[tauri::command]
+pub async fn agent_activity_list(app: AppHandle) -> Result<Vec<AgentActivity>, AppError> {
+    run(&app, |s| s.agent_activity_list()).await
+}
+
+/// Takes one change back, then tells the windows (a deleted note also closes its window and takes its links back).
+#[tauri::command]
+pub async fn agent_activity_undo(app: AppHandle, id: String) -> Result<AgentActivity, AppError> {
+    let (activity, entity) = run(&app, move |s| s.agent_activity_undo(&id)).await?;
+    if entity == Entity::Note {
+        crate::native::note_window::close(&app, &activity.item_id);
+        super::flush_in_background(&app);
+    }
+    changed(&app, entity, vec![activity.item_id.clone()]);
+    changed(&app, Entity::Agent, vec![]);
+    Ok(activity)
 }

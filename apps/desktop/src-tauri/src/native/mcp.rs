@@ -19,10 +19,19 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use crate::domain::agent::{
-    self, Answer, CALL_TIME_LIMIT_MS, ErrorCode, MAX_CONNECTIONS, MAX_REQUEST_BYTES,
-    REQUESTS_PER_MINUTE, RateLimiter, ToolError,
+    self, AgentTool, Answer, CALL_TIME_LIMIT_MS, ErrorCode, MAX_CONNECTIONS, MAX_REQUEST_BYTES,
+    REQUESTS_PER_MINUTE, RateLimiter, ToolError, WRITES_PER_MINUTE,
 };
-use crate::services::Services;
+use crate::services::{AgentChange, Services};
+
+/// Told about every change an agent made (14D), so windows reload and the island can say so. Runs on the call's
+/// thread, after the change is saved.
+pub type ChangeHook = Arc<dyn Fn(&AgentChange) + Send + Sync>;
+
+/// A hook that does nothing, for tests and for a server nobody watches.
+pub fn quiet() -> ChangeHook {
+    Arc::new(|_| {})
+}
 
 /// The folder of the socket, inside the data folder.
 pub const SOCKET_DIR: &str = "mcp";
@@ -39,6 +48,9 @@ pub fn socket_path(data_dir: &Path) -> PathBuf {
 pub struct Handler {
     services: Arc<Services>,
     limits: Mutex<HashMap<String, RateLimiter>>,
+    /// Writes have a smaller limit of their own, on top of the one for all requests.
+    write_limits: Mutex<HashMap<String, RateLimiter>>,
+    on_change: ChangeHook,
     now_ms: Box<dyn Fn() -> i64 + Send + Sync>,
     time_limit: Duration,
 }
@@ -48,6 +60,8 @@ impl Handler {
         Self {
             services,
             limits: Mutex::new(HashMap::new()),
+            write_limits: Mutex::new(HashMap::new()),
+            on_change: quiet(),
             now_ms: Box::new(|| {
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -57,6 +71,11 @@ impl Handler {
             }),
             time_limit: Duration::from_millis(CALL_TIME_LIMIT_MS),
         }
+    }
+
+    pub fn with_hook(mut self, on_change: ChangeHook) -> Self {
+        self.on_change = on_change;
+        self
     }
 
     /// One request line in, one answer line out (without the newline).
@@ -77,13 +96,37 @@ impl Handler {
                 .allow((self.now_ms)(), REQUESTS_PER_MINUTE)
                 .map_err(ToolError::rate_limited)?;
         }
+        let write = AgentTool::parse(&request.tool);
+        if write.is_some() {
+            let mut limits = self
+                .write_limits
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            let limiter = limits.entry(scope.agent_id.clone()).or_default();
+            limiter
+                .allow((self.now_ms)(), WRITES_PER_MINUTE)
+                .map_err(ToolError::rate_limited)?;
+        }
         // The call runs on its own thread so a slow one cannot hold the connection past its time limit. It still
-        // finishes in the background (it only reads), and its answer is dropped.
+        // finishes in the background and its answer is dropped. A write that finishes late is saved and logged
+        // like any other; the agent's retry with the same idempotency key gets its answer.
         let (send, receive) = mpsc::channel();
         let services = Arc::clone(&self.services);
+        let on_change = Arc::clone(&self.on_change);
         let tool = request.tool.clone();
         thread::spawn(move || {
-            let _ = send.send(services.agent_call(&scope, &tool, request.args));
+            let outcome = match write {
+                Some(write) => services
+                    .agent_write(&scope, write, request.args)
+                    .map(|outcome| {
+                        if let Some(change) = &outcome.change {
+                            on_change(change);
+                        }
+                        outcome.result
+                    }),
+                None => services.agent_call(&scope, &tool, request.args),
+            };
+            let _ = send.send(outcome);
         });
         let outcome = receive.recv_timeout(self.time_limit).unwrap_or_else(|_| {
             Err(ToolError::new(
@@ -178,7 +221,11 @@ fn clear_stale(path: &Path) -> io::Result<()> {
 
 impl McpServer {
     /// Binds the socket and starts accepting connections.
-    pub fn start(services: Arc<Services>, data_dir: &Path) -> io::Result<Self> {
+    pub fn start(
+        services: Arc<Services>,
+        data_dir: &Path,
+        on_change: ChangeHook,
+    ) -> io::Result<Self> {
         let path = socket_path(data_dir);
         let dir = path.parent().unwrap_or(data_dir);
         fs::create_dir_all(dir)?;
@@ -188,7 +235,7 @@ impl McpServer {
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
 
         let stop = Arc::new(AtomicBool::new(false));
-        let handler = Arc::new(Handler::new(services));
+        let handler = Arc::new(Handler::new(services).with_hook(on_change));
         let active = Arc::new(AtomicUsize::new(0));
         let stopping = Arc::clone(&stop);
         let thread = thread::Builder::new()
@@ -249,10 +296,16 @@ pub struct McpControl {
 
 impl McpControl {
     /// Starts or stops the server to match `on`. Starting twice keeps the one that runs.
-    pub fn set(&self, on: bool, services: &Arc<Services>, data_dir: &Path) -> io::Result<()> {
+    pub fn set(
+        &self,
+        on: bool,
+        services: &Arc<Services>,
+        data_dir: &Path,
+        on_change: ChangeHook,
+    ) -> io::Result<()> {
         let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
         if on && running.is_none() {
-            *running = Some(McpServer::start(Arc::clone(services), data_dir)?);
+            *running = Some(McpServer::start(Arc::clone(services), data_dir, on_change)?);
         } else if !on {
             running.take();
         }
@@ -316,6 +369,49 @@ mod tests {
         assert_eq!(refused["ok"], false);
         assert_eq!(refused["error"]["code"], "unauthorized");
         assert_eq!(parse(&handler.answer("{"))["error"]["code"], "invalid");
+    }
+
+    #[test]
+    fn writes_have_their_own_smaller_limit_and_each_change_reaches_the_hook() {
+        let t = setup();
+        let agent_id = t.services.agents_list().unwrap()[0].id.clone();
+        t.services
+            .agent_set_tools(&agent_id, &[AgentTool::TodoAdd])
+            .unwrap();
+        let seen = Arc::new(Mutex::new(Vec::<AgentChange>::new()));
+        let record = Arc::clone(&seen);
+        let mut handler =
+            Handler::new(Arc::clone(&t.services)).with_hook(Arc::new(move |change| {
+                record.lock().unwrap().push(change.clone());
+            }));
+        handler.now_ms = Box::new(|| 1_000);
+        let add = |key: usize| {
+            request(
+                &t.token,
+                "todo_add",
+                json!({"space_id": t.work, "title": format!("Todo {key}"), "idempotency_key": key.to_string()}),
+            )
+        };
+        // A write tool that is off answers `forbidden`, and the hook hears nothing. It still counts as a write.
+        let note = request(
+            &t.token,
+            "note_add",
+            json!({"space_id": t.work, "text": "x", "idempotency_key": "n"}),
+        );
+        assert_eq!(parse(&handler.answer(&note))["error"]["code"], "forbidden");
+        for key in 1..WRITES_PER_MINUTE {
+            assert_eq!(parse(&handler.answer(&add(key)))["ok"], true, "{key}");
+        }
+        let limited = parse(&handler.answer(&add(WRITES_PER_MINUTE)));
+        assert_eq!(limited["error"]["code"], "rate_limited");
+        // Reading still works: the write limit is its own.
+        assert_eq!(
+            parse(&handler.answer(&request(&t.token, "spaces_list", json!({}))))["ok"],
+            true
+        );
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.len(), WRITES_PER_MINUTE - 1);
+        assert!(seen[0].first_today && !seen[1].first_today);
     }
 
     #[test]
@@ -386,7 +482,7 @@ mod tests {
     fn the_socket_is_private_answers_over_the_wire_and_goes_away_when_stopped() {
         let t = setup();
         let dir = temp_dir("wire");
-        let server = McpServer::start(Arc::clone(&t.services), &dir).unwrap();
+        let server = McpServer::start(Arc::clone(&t.services), &dir, quiet()).unwrap();
         let path = server.path().to_path_buf();
         let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode(&path), 0o600);
@@ -405,14 +501,14 @@ mod tests {
     fn a_stale_socket_is_replaced_but_a_file_in_the_way_is_not() {
         let t = setup();
         let dir = temp_dir("stale");
-        let first = McpServer::start(Arc::clone(&t.services), &dir).unwrap();
+        let first = McpServer::start(Arc::clone(&t.services), &dir, quiet()).unwrap();
         // A crash leaves the socket file behind: simulate by forgetting the server without its cleanup.
         std::mem::forget(first);
-        let second = McpServer::start(Arc::clone(&t.services), &dir).unwrap();
+        let second = McpServer::start(Arc::clone(&t.services), &dir, quiet()).unwrap();
         drop(second);
 
         fs::write(socket_path(&dir), "not a socket").unwrap();
-        assert!(McpServer::start(Arc::clone(&t.services), &dir).is_err());
+        assert!(McpServer::start(Arc::clone(&t.services), &dir, quiet()).is_err());
         let _ = fs::remove_dir_all(dir);
     }
 
@@ -420,7 +516,7 @@ mod tests {
     fn an_oversized_request_is_refused_and_the_connection_closed() {
         let t = setup();
         let dir = temp_dir("big");
-        let server = McpServer::start(Arc::clone(&t.services), &dir).unwrap();
+        let server = McpServer::start(Arc::clone(&t.services), &dir, quiet()).unwrap();
         let stream = UnixStream::connect(server.path()).unwrap();
         let mut writer = stream.try_clone().unwrap();
         let big = vec![b'x'; MAX_REQUEST_BYTES + 10];
@@ -440,7 +536,7 @@ mod tests {
     fn calls_from_several_connections_run_while_the_app_writes() {
         let t = setup();
         let dir = temp_dir("busy");
-        let server = McpServer::start(Arc::clone(&t.services), &dir).unwrap();
+        let server = McpServer::start(Arc::clone(&t.services), &dir, quiet()).unwrap();
         let path = server.path().to_path_buf();
         let writer = {
             let services = Arc::clone(&t.services);
@@ -502,7 +598,7 @@ mod tests {
             .unwrap()
             .id;
         let dir = temp_dir("helper");
-        let server = McpServer::start(Arc::clone(&t.services), &dir).unwrap();
+        let server = McpServer::start(Arc::clone(&t.services), &dir, quiet()).unwrap();
         let mut child = std::process::Command::new(helper)
             .env("PEWIT_SOCKET", server.path())
             .env("PEWIT_TOKEN", &t.token)
@@ -553,10 +649,10 @@ mod tests {
         let t = setup();
         let dir = temp_dir("control");
         let control = McpControl::default();
-        control.set(true, &t.services, &dir).unwrap();
-        control.set(true, &t.services, &dir).unwrap();
+        control.set(true, &t.services, &dir, quiet()).unwrap();
+        control.set(true, &t.services, &dir, quiet()).unwrap();
         assert!(socket_path(&dir).exists());
-        control.set(false, &t.services, &dir).unwrap();
+        control.set(false, &t.services, &dir, quiet()).unwrap();
         assert!(!socket_path(&dir).exists());
         let _ = fs::remove_dir_all(dir);
     }

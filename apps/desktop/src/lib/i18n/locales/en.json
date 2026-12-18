@@ -729,9 +729,9 @@
     },
     "ai": {
       "label": "AI access",
-      "hint": "Let an AI agent on this Mac, such as APX, read the Spaces you choose. Off by default.",
+      "hint": "Let an AI agent on this Mac, such as APX, read the Spaces you choose, and add to them only if you allow it. Off by default.",
       "switch": "Allow AI agents",
-      "privacy": "Pewit talks to the agent only on this Mac, never over the internet, and agents only read. What the agent does with what it reads (for example sending it to its AI provider) is up to the agent.",
+      "privacy": "Pewit talks to the agent only on this Mac, never over the internet. Agents read, and change only what you allow for each one; every change is listed below with Undo. What the agent does with what it reads (for example sending it to its AI provider) is up to the agent.",
       "list": "Agents",
       "empty": "No agents yet. Add one to get a token for it.",
       "add": "Add agent…",
@@ -761,7 +761,31 @@
       "setup": "In the agent (in APX: Integrate & Skills, add an MCP server), use these settings. The token is in them, so keep them private.",
       "config": "MCP settings",
       "copyConfig": "Copy settings",
-      "configCopied": "Settings copied."
+      "configCopied": "Settings copied.",
+      "readOnly": "Reads only",
+      "canChange": "Can also: {{tools}}",
+      "changes": "Changes",
+      "changesLabel": "Choose what {{name}} may change",
+      "toolsLegend": "What it may change",
+      "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete or rewrite your text.",
+      "tools": {
+        "todo_add": "Add todos",
+        "todo_complete": "Complete todos",
+        "note_add": "Add notes",
+        "reminder_add": "Add reminders"
+      },
+      "activity": "Agent activity",
+      "activityEmpty": "No changes by agents yet.",
+      "actions": {
+        "todo_add": "added a todo",
+        "todo_complete": "completed a todo",
+        "note_add": "added a note",
+        "reminder_add": "added a reminder"
+      },
+      "did": "{{name}} {{action}}",
+      "undo": "Undo",
+      "undoLabel": "Undo: {{name}} {{action}} “{{summary}}”",
+      "undone": "Undone"
     }
   },
   "docs": {

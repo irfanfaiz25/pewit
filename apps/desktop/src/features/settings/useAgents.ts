@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { mcpConfig, type Agent, type AgentsApi } from '@/lib/ipc/agents';
+import {
+  mcpConfig,
+  type Agent,
+  type AgentActivity,
+  type AgentsApi,
+  type AgentTool,
+} from '@/lib/ipc/agents';
 import type { Space } from '@/lib/ipc/generated/Space';
 import { toUiError, type UiError } from '@/lib/ipc/data';
 
@@ -7,6 +13,8 @@ export interface Agents {
   /** Null until read. */
   enabled: boolean | null;
   agents: Agent[];
+  /** What agents changed, newest first. */
+  activity: AgentActivity[];
   /** Where the helper is, for the setup snippet; empty until read. */
   helperPath: string;
   /** The open Spaces, to choose from. */
@@ -20,6 +28,8 @@ export interface Agents {
   setSpaces: (agent: Agent, spaceIds: string[]) => Promise<boolean>;
   revoke: (agent: Agent) => Promise<void>;
   forget: (agent: Agent) => Promise<void>;
+  setTools: (agent: Agent, tools: AgentTool[]) => Promise<boolean>;
+  undo: (entry: AgentActivity) => Promise<void>;
   copyToken: () => Promise<boolean>;
   /** Copies the MCP settings with the new token in them. */
   copyConfig: () => Promise<boolean>;
@@ -30,6 +40,7 @@ export interface Agents {
 export function useAgents(api: AgentsApi): Agents {
   const [enabled, setEnabledState] = useState<boolean | null>(null);
   const [agents, setAgents] = useState<Agent[]>([]);
+  const [activity, setActivity] = useState<AgentActivity[]>([]);
   const [spaces, setOpenSpaces] = useState<Space[]>([]);
   const [helperPath, setHelperPath] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,13 +49,15 @@ export function useAgents(api: AgentsApi): Agents {
 
   const load = useCallback(async () => {
     try {
-      const [on, list, open, helper] = await Promise.all([
+      const [on, list, open, helper, log] = await Promise.all([
         api.enabled(),
         api.list(),
         api.spaces(),
         api.helperPath(),
+        api.activity(),
       ]);
       setEnabledState(on);
+      setActivity(log);
       setHelperPath(helper);
       setAgents(list);
       setOpenSpaces(open);
@@ -56,8 +69,21 @@ export function useAgents(api: AgentsApi): Agents {
   useEffect(() => {
     // Deferred by one tick so the load never sets state inside the effect body itself.
     const first = setTimeout(() => void load(), 0);
-    return () => clearTimeout(first);
-  }, [load]);
+    // An agent's change (or an undo in another window) shows up in the log at once.
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void api
+      .onChanged(() => void load())
+      .then((unlisten) => {
+        if (gone) unlisten();
+        else stop = unlisten;
+      });
+    return () => {
+      gone = true;
+      clearTimeout(first);
+      stop?.();
+    };
+  }, [api, load]);
 
   /** Runs one change; reads the list again after it whatever happened. */
   const work = useCallback(
@@ -119,6 +145,23 @@ export function useAgents(api: AgentsApi): Agents {
     [api, work],
   );
 
+  const setTools = useCallback(
+    (agent: Agent, tools: AgentTool[]) =>
+      work(async () => {
+        await api.setTools(agent.id, tools);
+      }),
+    [api, work],
+  );
+
+  const undo = useCallback(
+    async (entry: AgentActivity) => {
+      await work(async () => {
+        await api.undo(entry.id);
+      });
+    },
+    [api, work],
+  );
+
   const copyToken = useCallback(async () => (fresh ? api.copy(fresh.token) : false), [api, fresh]);
   const copyConfig = useCallback(
     async () => (fresh ? api.copy(mcpConfig(helperPath, fresh.token)) : false),
@@ -129,6 +172,7 @@ export function useAgents(api: AgentsApi): Agents {
   return {
     enabled,
     agents,
+    activity,
     helperPath,
     spaces,
     busy,
@@ -139,6 +183,8 @@ export function useAgents(api: AgentsApi): Agents {
     setSpaces,
     revoke,
     forget,
+    setTools,
+    undo,
     copyToken,
     copyConfig,
     dismissToken,

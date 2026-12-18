@@ -1,6 +1,8 @@
 //! Notes: create, edit, pin, move to another Space, delete and undo.
 
-use super::Services;
+use rusqlite::Transaction;
+
+use super::{IdGen, Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::{NewNote, Note, NoteColor, NotePatch};
 use crate::domain::pop::{self, PopFrame};
@@ -24,34 +26,7 @@ impl Services {
     }
 
     pub fn notes_create(&self, new: NewNote) -> Result<Note, AppError> {
-        let title = new
-            .title
-            .as_deref()
-            .map(validation::note_title)
-            .transpose()?
-            .unwrap_or_default();
-        let body = new
-            .body
-            .as_deref()
-            .map(validation::note_body)
-            .transpose()?
-            .unwrap_or_default();
-        self.write(|tx, moment, ids| {
-            require_space(tx, &new.space_id)?;
-            let note = Note {
-                id: ids.new_id(),
-                space_id: new.space_id.clone(),
-                title,
-                body,
-                pinned: false,
-                color: NoteColor::None,
-                popped: false,
-                created_at: moment.now_ms,
-                updated_at: moment.now_ms,
-            };
-            store::insert(tx, &note)?;
-            Ok(note)
-        })
+        self.write(|tx, moment, ids| create_note_tx(tx, moment, ids, &new))
     }
 
     pub fn notes_update(&self, id: &str, patch: NotePatch) -> Result<Note, AppError> {
@@ -108,15 +83,23 @@ impl Services {
     }
 
     pub fn notes_delete(&self, id: &str) -> Result<Note, AppError> {
-        self.write(|tx, moment, _| {
-            let mut note = existing(tx, id)?;
-            // This also puts a popped note back (`store::set_deleted`).
-            store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
-            // Its shared links are taken back with it (the service is told right after, by the command).
-            self.shares_take_back_item(tx, moment, ShareKind::Note, id)?;
-            note.popped = false;
-            Ok(note)
-        })
+        self.write(|tx, moment, _| self.delete_note_tx(tx, moment, id))
+    }
+
+    /// `notes_delete` inside a transaction the caller holds.
+    pub(super) fn delete_note_tx(
+        &self,
+        tx: &Transaction<'_>,
+        moment: &Moment,
+        id: &str,
+    ) -> Result<Note, AppError> {
+        let mut note = existing(tx, id)?;
+        // This also puts a popped note back (`store::set_deleted`).
+        store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
+        // Its shared links are taken back with it (the service is told right after, by the command).
+        self.shares_take_back_item(tx, moment, ShareKind::Note, id)?;
+        note.popped = false;
+        Ok(note)
     }
 
     /// One live note (a popped note's window reads its note with this).
@@ -186,6 +169,43 @@ impl Services {
             store::set_deleted(tx, id, None, moment.now_ms)?;
             existing(tx, id)
         })
+    }
+}
+
+/// `notes_create` inside a transaction the caller holds.
+pub(super) fn create_note_tx(
+    tx: &Transaction<'_>,
+    moment: &Moment,
+    ids: &dyn IdGen,
+    new: &NewNote,
+) -> Result<Note, AppError> {
+    let title = new
+        .title
+        .as_deref()
+        .map(validation::note_title)
+        .transpose()?
+        .unwrap_or_default();
+    let body = new
+        .body
+        .as_deref()
+        .map(validation::note_body)
+        .transpose()?
+        .unwrap_or_default();
+    {
+        require_space(tx, &new.space_id)?;
+        let note = Note {
+            id: ids.new_id(),
+            space_id: new.space_id.clone(),
+            title,
+            body,
+            pinned: false,
+            color: NoteColor::None,
+            popped: false,
+            created_at: moment.now_ms,
+            updated_at: moment.now_ms,
+        };
+        store::insert(tx, &note)?;
+        Ok(note)
     }
 }
 

@@ -173,11 +173,11 @@ export function NotchPanel() {
           ? 'var(--motion-island)'
           : 'var(--motion-expand)';
   // A click on the island opens what it is about: the panel for a reminder or a check-in (they
-  // wait there), Settings for an update.
+  // wait there), Settings for an update or an agent's change.
   const openIsland = () => {
     const shown = island.message;
     if (!shown) return;
-    if (shown.kind === 'update') {
+    if (shown.kind === 'update' || shown.kind === 'agent') {
       island.done();
       void tauriSettingsWindowApi.open();
     } else if (shown.kind === 'copied') {
