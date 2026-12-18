@@ -740,7 +740,11 @@
     "path": "File: {{path}}",
     "open": "Open {{title}}",
     "openTip": "Open in the editor",
-    "edited": "Edited {{when}}"
+    "edited": "Edited {{when}}",
+    "tasks": {
+      "undo": "Undo tick",
+      "conflict": "The doc was changed in another app, so the tick was not saved. It now shows the new text; tick again."
+    }
   },
   "editor": {
     "title": "Title",

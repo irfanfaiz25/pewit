@@ -287,6 +287,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'appearance_get',
       'copy_text',
       'docs_read',
+      'docs_save',
       'editor_open',
       'open_link',
     ],

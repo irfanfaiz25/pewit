@@ -901,11 +901,15 @@ Exit: the doc in the second screenshot shares with `wifi-cart-api.md`, and its l
 
 #### 13F: Task lists inside Pewit
 
-- [ ] The reader and the editor show `- [ ]` and `- [x]` as boxes; a click in the reader changes the markdown source
+- [x] The reader and the editor show `- [ ]` and `- [x]` as boxes; a click in the reader changes the markdown source
       (`[ ]` to `[x]`) and saves it like any edit, with undo; the editor keeps the raw text editable.
-- [ ] A shared doc that changes this way is marked "changed since shared" (13B).
-- [ ] Tests: toggling inside code blocks and quotes is ignored, nested lists, CRLF files, an edit made outside Pewit while
+- [x] A shared doc that changes this way is marked "changed since shared" (13B).
+- [x] Tests: toggling inside code blocks and quotes is ignored, nested lists, CRLF files, an edit made outside Pewit while
       toggling (the sync rules of docs).
+
+- Built as (D-092): the editor already had boxes and ⌘Enter; the work was the reader window. Undo is "Undo tick" and
+  ⌘Z there. A tick is a save with the file's hash, so an outside edit refuses it and the reader reloads. The reader
+  window gains `docs_save`.
 
 #### 13G: Preview before sharing (proposed 2026-12-18)
 

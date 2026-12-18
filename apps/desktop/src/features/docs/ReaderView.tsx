@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Doc } from '@/lib/ipc/data';
 import { errorMessageKey, type UiError } from '@/lib/ipc/data';
 import type { DocExport } from './export/useDocExport';
 import { RenderedMarkdown } from './render/RenderedMarkdown';
+import type { TaskToggle } from './useTaskToggle';
 
 interface ReaderViewProps {
   doc: Doc | null;
@@ -10,14 +12,31 @@ interface ReaderViewProps {
   text: string | null;
   error: UiError | null;
   exporter: DocExport;
+  /** Ticking tasks from the page (13F); without it the boxes are read-only. */
+  tasks?: TaskToggle;
 }
 
 /**
  * The reading view of a doc: the rendered page, for reading, printing and saving as PDF. What is
  * shown went through the sanitizer; only the page itself is printed, not the toolbar.
  */
-export function ReaderView({ doc, text, error, exporter }: ReaderViewProps) {
+export function ReaderView({ doc, text, error, exporter, tasks }: ReaderViewProps) {
   const { t } = useTranslation();
+  const canUndo = tasks?.canUndo ?? false;
+  const undo = tasks?.undo;
+
+  // ⌘Z puts back the last tick made here, as in the editor.
+  useEffect(() => {
+    if (!canUndo || !undo) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === 'z' && event.metaKey && !event.shiftKey) {
+        event.preventDefault();
+        void undo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canUndo, undo]);
   return (
     <main className="bg-paper text-ink flex h-full flex-col">
       <header className="no-print border-line flex shrink-0 items-center gap-4 border-b px-6 py-3">
@@ -36,6 +55,27 @@ export function ReaderView({ doc, text, error, exporter }: ReaderViewProps) {
               ? t(`export.errors.${exporter.note.key}`)
               : t(`export.notes.${exporter.note.key}`, { name: exporter.note.name })}
           </p>
+        )}
+        {tasks?.error && (
+          <p role="alert" className="text-warning font-mono text-[11px]">
+            {t(
+              tasks.error.code === 'conflict'
+                ? 'docs.tasks.conflict'
+                : errorMessageKey(tasks.error),
+              { defaultValue: t('errors.unknown') },
+            )}
+          </p>
+        )}
+        {canUndo && undo && (
+          <button
+            type="button"
+            onClick={() => void undo()}
+            aria-keyshortcuts="Meta+Z"
+            title="⌘Z"
+            className="text-ink-2 hover:text-ink h-7 rounded-md px-2 text-[12px] font-medium"
+          >
+            {t('docs.tasks.undo')}
+          </button>
         )}
         <button
           type="button"
@@ -73,7 +113,11 @@ export function ReaderView({ doc, text, error, exporter }: ReaderViewProps) {
         ) : text.trim() === '' ? (
           <p className="text-ink-2 px-6 py-4">{t('export.reader.empty')}</p>
         ) : (
-          <RenderedMarkdown text={text} className="reading" />
+          <RenderedMarkdown
+            text={text}
+            className="reading"
+            onToggleTask={tasks ? (index) => void tasks.toggle(index) : undefined}
+          />
         )}
       </div>
     </main>

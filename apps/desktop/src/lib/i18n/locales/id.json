@@ -740,7 +740,11 @@
     "path": "Berkas: {{path}}",
     "open": "Buka {{title}}",
     "openTip": "Buka di editor",
-    "edited": "Diubah {{when}}"
+    "edited": "Diubah {{when}}",
+    "tasks": {
+      "undo": "Batalkan centang",
+      "conflict": "Dokumen diubah di aplikasi lain, jadi centangnya tidak disimpan. Sekarang menampilkan teks terbaru; centang lagi."
+    }
   },
   "editor": {
     "title": "Judul",
