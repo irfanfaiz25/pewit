@@ -5,6 +5,7 @@ import { enhanceArticle } from './enhance';
 import { enhanceTasks } from './tasks';
 import { metaLine } from './meta';
 import { buildToc } from './toc';
+import { highlightLater } from './highlighter';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
 // WebCrypto and shows it. The fragment is never sent to a server, and nothing leaves this page but one request to
@@ -154,6 +155,8 @@ async function main(): Promise<void> {
   if (toc) layout.append(toc);
   layout.append(article, footer(t, where.id, loaded.expiresAt, language));
   show([layout]);
+  // After the first paint, and only when a block names a language.
+  void highlightLater(article);
 }
 
 main().catch(() => showFailure('error', stringsFor(navigator.language)));

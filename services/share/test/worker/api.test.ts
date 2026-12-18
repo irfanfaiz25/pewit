@@ -397,6 +397,18 @@ describe('viewer', () => {
     expect(css.headers.get('content-type')).toContain('text/css');
   });
 
+  it('serves the highlighter that the page script names, like any other fingerprinted file', async () => {
+    const script = await (await call((await assetPaths()).script)).text();
+    const named = /\/viewer\.[0-9a-f]{12}\.js/.exec(script)?.[0];
+    expect(named).toBeDefined();
+    const response = await call(named ?? '');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toMatch(/javascript/);
+    expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(await response.text()).toContain('hljs');
+  });
+
   it('lets browsers keep a fingerprinted file for good, and never the page itself', async () => {
     const paths = await assetPaths();
     for (const path of [paths.script, paths.css]) {
