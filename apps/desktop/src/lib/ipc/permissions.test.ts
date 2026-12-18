@@ -191,6 +191,7 @@ const SHARE = [
   'share_create',
   'share_update',
   'share_extend',
+  'share_bundle_offer',
   'share_revoke',
   'share_copy_link',
   'share_copy_link_text',

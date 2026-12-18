@@ -388,3 +388,48 @@ test.describe('the service itself', () => {
     expect(page.headers()['cache-control']).toBe('no-store, no-transform');
   });
 });
+
+test.describe('a link of several docs', () => {
+  const API = { title: 'API', markdown: '# API\n\nBack to the [cart](?doc=0).\n\n- [ ] one\n' };
+
+  async function openBundle(page: Page, baseURL: string, query = '') {
+    const link = await makeLink(baseURL, '# Cart\n\nSee the [API](?doc=1).\n', 'Cart', [API]);
+    await page.goto(link.path.replace('#', `${query}#`));
+    return link;
+  }
+
+  test('opens the doc the query names, moves between docs and keeps the key in the address', async ({
+    page,
+    baseURL,
+  }) => {
+    const seen = watch(page);
+    const link = await openBundle(page, baseURL ?? '');
+    await expect(page.locator('h1.title')).toHaveText('Cart');
+    await expect(page.locator('nav.bundle li')).toHaveText(['Cart', 'API']);
+
+    await page.getByRole('link', { name: 'API' }).first().click();
+    await expect(page.locator('h1.title')).toHaveText('API');
+    await expect(page).toHaveURL(new RegExp(`\\?doc=1#${link.key}$`));
+    // Back goes to the first doc, forward to the second.
+    await page.goBack();
+    await expect(page.locator('h1.title')).toHaveText('Cart');
+    await page.goForward();
+    await expect(page.locator('h1.title')).toHaveText('API');
+    // Moving between docs makes no request at all.
+    expect(seen.requests.filter((url) => url.includes('/api/v1/shares/'))).toHaveLength(1);
+    expect(seen.problems).toEqual([]);
+  });
+
+  test('a reload and a copied address open the same doc', async ({ page, baseURL }) => {
+    await openBundle(page, baseURL ?? '', '?doc=1');
+    await expect(page.locator('h1.title')).toHaveText('API');
+    await page.reload();
+    await expect(page.locator('h1.title')).toHaveText('API');
+    await expect(page.locator('nav.bundle [aria-current="page"]')).toHaveText('API');
+  });
+
+  test('a doc the link does not carry opens the first one', async ({ page, baseURL }) => {
+    await openBundle(page, baseURL ?? '', '?doc=9');
+    await expect(page.locator('h1.title')).toHaveText('Cart');
+  });
+});

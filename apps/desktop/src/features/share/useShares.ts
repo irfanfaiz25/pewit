@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toUiError, type UiError } from '@/lib/ipc/data';
-import type { Share, ShareApi, ShareExpiry, ShareKind, ShareQr } from '@/lib/ipc/share';
+import type {
+  BundleOffer,
+  Share,
+  ShareApi,
+  ShareExpiry,
+  ShareKind,
+  ShareQr,
+} from '@/lib/ipc/share';
 
 /** What the last action did, so the window can say so for a moment (or the island, in a panel). */
 export interface ShareNotice {
@@ -32,7 +39,10 @@ export interface SharesControl {
     kind: ShareKind,
     itemId: string,
     days: ShareExpiry,
+    includeDocIds?: string[],
   ) => Promise<{ share: Share; copied: boolean } | null>;
+  /** The docs a doc links to that can travel with it; null if they could not be found (see `error`). */
+  bundleOffer: (itemId: string) => Promise<BundleOffer | null>;
   copy: (share: Share) => Promise<boolean>;
   /** Copies "Title: link" for a chat. */
   copyText: (share: Share) => Promise<boolean>;
@@ -127,8 +137,8 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
   );
 
   const create = useCallback(
-    async (kind: ShareKind, itemId: string, days: ShareExpiry) => {
-      const made = await work(null, () => api.create(kind, itemId, days));
+    async (kind: ShareKind, itemId: string, days: ShareExpiry, includeDocIds?: string[]) => {
+      const made = await work(null, () => api.create(kind, itemId, days, includeDocIds));
       if (!made) return null;
       setShares((list) => [made, ...list.filter((share) => share.id !== made.id)]);
       // The link is on the clipboard before anyone is told; if the clipboard refuses, they are told that.
@@ -146,6 +156,18 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
       return copied === true;
     },
     [api, say, work],
+  );
+
+  const bundleOffer = useCallback(
+    async (itemId: string) => {
+      try {
+        return await api.bundleOffer(itemId);
+      } catch {
+        // Without the offer the doc is simply shared alone; nothing to tell the person about.
+        return null;
+      }
+    },
+    [api],
   );
 
   const copyText = useCallback(
@@ -257,6 +279,7 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     clearError,
     notice,
     create,
+    bundleOffer,
     copy,
     copyText,
     qr,

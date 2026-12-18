@@ -91,3 +91,17 @@ test('base64url is strict and canonical (RFC 4648 vectors)', () => {
     assert.throws(() => fromBase64Url(bad), undefined, bad);
   }
 });
+
+test('the bundle vector (v2) opens to its plaintext and seals back to its blob', async () => {
+  const bundle = JSON.parse(
+    readFileSync(fileURLToPath(new URL('../vectors/v2.json', import.meta.url)), 'utf8'),
+  );
+  const bundleBlob = fromBase64Url(bundle.blob);
+  assert.equal(new TextDecoder().decode(await open(key, bundleBlob)), bundle.plaintext);
+  assert.deepEqual(
+    await seal(key, new TextEncoder().encode(bundle.plaintext), fromBase64Url(bundle.nonce)),
+    bundleBlob,
+  );
+  // The format itself is unchanged: the same version byte as before.
+  assert.equal(bundleBlob[0], blob[0]);
+});

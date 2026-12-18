@@ -44,6 +44,85 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const bundleVector = JSON.parse(
+  readFileSync(resolve(process.cwd(), 'vectors/v2.json'), 'utf8'),
+) as { key: string; blob: string };
+
+describe('a link of several docs', () => {
+  async function openBundle(search = '') {
+    arrange(`/d/${ID}${search}`, `#${bundleVector.key}`);
+    answer(new Response(fromBase64Url(bundleVector.blob)));
+    await run();
+  }
+  const titleOf = () => document.querySelector('h1.title')?.textContent;
+
+  it('opens the first doc and lists every doc of the link, the open one marked', async () => {
+    await openBundle();
+    expect(titleOf()).toBe('Wi-Fi cart');
+    const names = [...document.querySelectorAll('nav.bundle li')].map((li) => li.textContent);
+    expect(names).toEqual(['Wi-Fi cart', 'API', 'Setup ☕']);
+    expect(document.querySelector('nav.bundle [aria-current="page"]')?.textContent).toBe(
+      'Wi-Fi cart',
+    );
+    expect(document.querySelector('nav.bundle')?.getAttribute('aria-label')).toBe(
+      'Docs in this link',
+    );
+  });
+
+  it('opens the doc the query names, and the first one for a query it cannot use', async () => {
+    await openBundle('?doc=2');
+    expect(titleOf()).toBe('Setup ☕');
+    expect(document.title).toBe('Setup ☕');
+    for (const search of ['?doc=7', '?doc=x', '?doc=-1', '?doc=01x', '?other=1']) {
+      await openBundle(search);
+      expect(titleOf()).toBe('Wi-Fi cart');
+    }
+  });
+
+  it('moves between docs in place, keeps the key in every address and never fetches again', async () => {
+    await openBundle();
+    const fetched = vi.mocked(fetch).mock.calls.length;
+    const link = document.querySelector<HTMLAnchorElement>('article a.bundle-link');
+    expect(link?.getAttribute('href')).toBe(`/d/${ID}?doc=1#${bundleVector.key}`);
+    link?.click();
+    expect(titleOf()).toBe('API');
+    expect(location.search).toBe('?doc=1');
+    expect(location.hash).toBe(`#${bundleVector.key}`);
+    // The doc links back to the first one.
+    document.querySelector<HTMLAnchorElement>('article a.bundle-link')?.click();
+    expect(titleOf()).toBe('Wi-Fi cart');
+    expect(location.search).toBe('');
+    expect(vi.mocked(fetch).mock.calls.length).toBe(fetched);
+    // The browser's back button goes to the doc before.
+    history.back();
+    await vi.waitFor(() => expect(titleOf()).toBe('API'));
+  });
+
+  it('gives each doc its own ticks and leaves the first doc the name it always had', async () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+      key: (index: number) => [...kept.keys()][index] ?? null,
+      get length() {
+        return kept.size;
+      },
+    });
+    await openBundle('?doc=2');
+    expect(document.querySelectorAll('article li.task')).toHaveLength(2);
+    document.querySelector<HTMLElement>('article li.task .box:not(.done)')?.click();
+    expect([...kept.keys()]).toEqual([`pewit.share.ticks.${ID}.2`]);
+  });
+
+  it('shows a plain link of one doc as before: no list of docs', async () => {
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(blobResponse());
+    await run();
+    expect(document.querySelector('nav.bundle')).toBeNull();
+  });
+});
+
 describe('viewer', () => {
   it('opens a link made by the vector: title, content and the end date', async () => {
     arrange(`/d/${ID}`, `#${vector.key}`);

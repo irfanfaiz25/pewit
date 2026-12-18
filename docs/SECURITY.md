@@ -38,6 +38,8 @@ base-uri 'none'; frame-src 'none'; form-action 'none'
 
 ## The shared page (D-078, D-086)
 
+**Links between the docs of a bundle (D-090):** the sanitizer lets through exactly `?doc=` and one or two digits as an in-page address, and nothing else of that shape (no extra query, no path, no other scheme). The page decides what each one does: a number that names a doc the link carries switches doc in place; any other number becomes plain text. The query holds no secret; the key stays in the `#fragment`, which every address the page writes keeps. The size of what is decrypted is still bounded by the 1 MiB plaintext limit, and a payload with more than 20 docs, or docs not numbered in order, is refused as incomplete.
+
 The page that opens a share link runs under its own policy, set by the Worker:
 
 ```

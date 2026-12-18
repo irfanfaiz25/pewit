@@ -26,6 +26,7 @@ export interface Strings {
   copied: string;
   copyFailed: string;
   onThisPage: string;
+  bundle: string;
   updated: (date: string) => string;
   readTime: (minutes: number) => string;
   progress: (done: number, total: number) => string;
@@ -60,6 +61,7 @@ const en: Strings = {
   copied: 'Copied',
   copyFailed: 'Could not copy. The code is selected: press Ctrl or ⌘ + C.',
   onThisPage: 'On this page',
+  bundle: 'Docs in this link',
   updated: (date) => `Updated ${date}`,
   readTime: (minutes) => `${minutes} min read`,
   progress: (done, total) => `${done} of ${total} done`,
@@ -100,6 +102,7 @@ const id: Strings = {
   copied: 'Tersalin',
   copyFailed: 'Tidak dapat menyalin. Kodenya sudah dipilih: tekan Ctrl atau ⌘ + C.',
   onThisPage: 'Di halaman ini',
+  bundle: 'Dokumen dalam tautan ini',
   updated: (date) => `Diperbarui ${date}`,
   readTime: (minutes) => `${minutes} menit baca`,
   progress: (done, total) => `${done} dari ${total} selesai`,

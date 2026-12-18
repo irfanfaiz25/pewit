@@ -948,6 +948,15 @@ The author asked for the recommended answer to every open question of the plan. 
 - **The Settings row stays tidy as actions grow:** Copy link is always in sight, Update link joins it only when the item changed, and everything else (Copy with title, QR code, Update, Extend, Remove) is in a "more actions" menu. New actions go in the menu.
 - **Not done:** a switch in the doc and note menus (Settings only); a live refresh of an open page.
 
+## D-090: Bundles: a doc with the docs it links to (2026-12-19, accepted)
+
+- **What travels:** a doc can be shared with the docs it links to, in one link with one key and one end (D-081 Q5), at most 20 docs and 1 MiB of text in all. Which docs: the markdown links `[text](file.md)` in the doc, and in the docs those link to, that mean a doc of the same Space (the path is worked out from the doc's own folder; `../` may go up to the docs folder and no further; anything with a scheme, an absolute path, an image, or a link inside code is never one). The dialog lists them with their sizes, ticked unless they would not fit; the person can untick any. Over the limit it says so and does not create the link.
+- **Payload:** version 2 (D-090) in the same wire format: the first doc as before plus `docs: [{ id, title, markdown }]` numbered 1 up. Without other docs the payload is exactly version 1, so every old link and viewer keeps working. The Node and Rust test vectors (`vectors/v2.json`) must match byte for byte.
+- **Links:** in what is sent, a link to a doc that travels is rewritten to `?doc=N` (the first doc is 0); a link to a doc that does not travel stays as written and the page shows it as plain text. Your own text is not changed.
+- **The page:** a row of the docs above the title (the open one marked, not a link) and links between docs that switch in place with no new request; the address keeps the key, so a copied address, a new tab and a reload open the same doc. The open doc is in the query `?doc=N`, which holds no secret. The sanitizer allows exactly `?doc=` and one or two digits as an in-page address, nothing else. Each doc keeps its own ticks; the first keeps the name it always had.
+- **Update, changes, revoke:** Update sends the whole bundle again; a doc that was deleted since leaves it and the rest renumber. "Changed since shared" (D-088) now covers every doc of the link, and the fingerprint with no other docs is the one it always was. Taking the link back, or deleting the first doc, takes back all of it; deleting a travelling doc leaves the link and is seen at the next update. The docs of a link are in `share_docs` (migration 0010).
+- **Not done:** adding docs to a link that already exists (make a new one), notes in a bundle, links to a heading of another doc (the heading is dropped: the page cannot scroll to it, and the fragment is the key), a separate Back button (the row and the browser's Back do it).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

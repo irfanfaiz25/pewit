@@ -23,6 +23,7 @@ const share = (over: Partial<Share> = {}): Share => ({
   updatedAt: 1,
   state: 'active',
   changed: false,
+  docs: 0,
   autoSync: false,
   sync: 'off',
   ...over,
@@ -32,6 +33,7 @@ function fakeApi(initial: Share[] = [], on = true) {
   let list = initial;
   const api: ShareApi = {
     list: vi.fn(() => Promise.resolve(list)),
+    bundleOffer: vi.fn(() => Promise.resolve({ mainBytes: 1000, maxBytes: 1048576, docs: [] })),
     create: vi.fn((kind, itemId) => {
       const made = share({ id: 'new', kind, itemId, title: 'Plan' });
       list = [made, ...list];
@@ -137,7 +139,7 @@ describe('the Share dialog', () => {
     const api = fakeApi();
     render(<Dialog api={api} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Create link' }));
-    expect(api.create).toHaveBeenCalledWith('doc', 'd1', 7);
+    expect(api.create).toHaveBeenCalledWith('doc', 'd1', 7, []);
     expect(await screen.findByText(/copied/i)).toBeInTheDocument();
   });
 
@@ -147,7 +149,7 @@ describe('the Share dialog', () => {
     render(<Dialog api={api} />);
     await userEvent.click(await screen.findByRole('button', { name: '30 days' }));
     await userEvent.click(screen.getByRole('button', { name: 'Create link' }));
-    expect(api.create).toHaveBeenCalledWith('doc', 'd1', 30);
+    expect(api.create).toHaveBeenCalledWith('doc', 'd1', 30, []);
   });
 
   it('says it needs internet when the service cannot be reached', async () => {
@@ -213,6 +215,81 @@ describe('copy with title and the QR code', () => {
     const code = await screen.findByRole('img', { name: /QR code of the link to Plan/ });
     expect(code.querySelector('path')?.getAttribute('d')).toMatch(/^M4 4h1v1h-1z/);
     expect(api.qr).toHaveBeenCalledWith('new');
+  });
+});
+
+describe('sharing a doc with the docs it links to', () => {
+  const offer = (sizes: number[], mainBytes = 1000) => ({
+    mainBytes,
+    maxBytes: 1048576,
+    docs: sizes.map((bytes, index) => ({
+      docId: `d${index + 1}`,
+      title: `Linked ${index + 1}`,
+      path: `Work/linked-${index + 1}.md`,
+      bytes,
+    })),
+  });
+
+  function Dialog({ api }: { api: ShareApi }) {
+    const shares = useShares(api);
+    return <ShareDialog kind="doc" itemId="d1" title="Plan" shares={shares} onClose={() => {}} />;
+  }
+
+  it('offers the linked docs, ticked, and sends the ones that stay ticked', async () => {
+    markExplainerSeen();
+    const api = fakeApi();
+    api.bundleOffer = vi.fn(() => Promise.resolve(offer([2048, 4096])));
+    render(<Dialog api={api} />);
+    expect(await screen.findByText(/Also share these 2 docs/)).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Linked 1' })).toBeChecked();
+    expect(screen.getByText('2 KB')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('7 KB of 1.0 MB');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Linked 2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create link' }));
+    expect(api.create).toHaveBeenCalledWith('doc', 'd1', 7, ['d1']);
+  });
+
+  it('leaves out what would not fit, and refuses to create while the choice is too big', async () => {
+    markExplainerSeen();
+    const api = fakeApi();
+    api.bundleOffer = vi.fn(() => Promise.resolve(offer([100, 1048576, 100])));
+    render(<Dialog api={api} />);
+    expect(await screen.findByRole('checkbox', { name: 'Linked 1' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Linked 2' })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Linked 3' })).toBeChecked();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Linked 2' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/too much for one link/);
+    expect(screen.getByRole('button', { name: 'Create link' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Linked 2' }));
+    expect(screen.getByRole('button', { name: 'Create link' })).toBeEnabled();
+  });
+
+  it('shows nothing extra for a doc that links to no other doc, and none for a note or an extension', async () => {
+    markExplainerSeen();
+    const api = fakeApi();
+    const { unmount } = render(<Dialog api={api} />);
+    await screen.findByRole('button', { name: 'Create link' });
+    expect(screen.queryByText(/Also share/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Create link' }));
+    expect(api.create).toHaveBeenCalledWith('doc', 'd1', 7, []);
+    unmount();
+
+    const note = fakeApi();
+    function NoteDialog() {
+      const shares = useShares(note);
+      return <ShareDialog kind="note" itemId="n1" title="N" shares={shares} onClose={() => {}} />;
+    }
+    render(<NoteDialog />);
+    await screen.findByRole('button', { name: 'Create link' });
+    expect(note.bundleOffer).not.toHaveBeenCalled();
+  });
+
+  it('says how many docs travel with a link in Settings', async () => {
+    function Section() {
+      return <SharedLinksSection shares={useShares(fakeApi([share({ docs: 2 })]))} />;
+    }
+    render(<Section />);
+    expect(await screen.findByText(/Doc · \+ 2 linked docs · Active/)).toBeInTheDocument();
   });
 });
 

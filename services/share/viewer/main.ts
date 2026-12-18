@@ -8,6 +8,7 @@ import { buildToc } from './toc';
 import { buildTools } from './tools';
 import { applyPrefs, localStorageOrNull, readPrefs } from './prefs';
 import { highlightLater } from './highlighter';
+import { bundleNav, docAddress, docFromSearch, wireBundleLinks } from './bundle';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
 // WebCrypto and shows it. The fragment is never sent to a server, and nothing leaves this page but one request to
@@ -106,16 +107,16 @@ async function main(): Promise<void> {
   const t = stringsFor(language);
   // Screen readers pick their voice, and browsers their hyphenation and quotes, from this.
   document.documentElement.lang = languageTag(language);
-  const where = readLocation();
-  if (where === null) return showFailure('incomplete', t);
+  const found = readLocation();
+  if (found === null) return showFailure('incomplete', t);
 
-  const loaded = await load(where.id);
+  const loaded = await load(found.id);
   if (typeof loaded === 'string') return showFailure(loaded, t);
 
   let payload;
   try {
     payload = parsePayload(
-      new TextDecoder('utf-8', { fatal: true }).decode(await open(where.key, loaded.blob)),
+      new TextDecoder('utf-8', { fatal: true }).decode(await open(found.key, loaded.blob)),
     );
   } catch {
     // A wrong key and a changed blob look the same, on purpose.
@@ -123,9 +124,51 @@ async function main(): Promise<void> {
   }
   if (payload === null) return showFailure('incomplete', t);
 
-  document.title = payload.title || 'Pewit';
+  // The doc that was shared, then the docs that travel with it (D-090); `?doc=N` says which one is open.
+  const docs = [{ title: payload.title, markdown: payload.markdown }, ...payload.docs];
+  const draw = (position: number): void => {
+    const doc = docs[position] ?? docs[0];
+    if (doc === undefined) return;
+    showDoc(doc, position, {
+      id: found.id,
+      expiresAt: loaded.expiresAt,
+      sharedAt: payload.sharedAt,
+      titles: docs.map((item) => item.title),
+      prefs,
+      storage,
+      language,
+      t,
+      go: (target) => {
+        history.pushState(null, '', docAddress(location, target));
+        draw(target);
+        window.scrollTo(0, 0);
+      },
+    });
+  };
+  window.addEventListener('popstate', () => draw(docFromSearch(location.search, docs.length)));
+  draw(docFromSearch(location.search, docs.length));
+}
+
+interface View {
+  id: string;
+  expiresAt: number;
+  sharedAt: number;
+  /** The titles of every doc of the link, in order. */
+  titles: string[];
+  prefs: ReturnType<typeof readPrefs>;
+  storage: Storage | null;
+  language: string;
+  t: Strings;
+  /** Opens another doc of the link. */
+  go: (position: number) => void;
+}
+
+/** Shows one doc of the link: the same page for a link of one doc or of several. */
+function showDoc(doc: { title: string; markdown: string }, position: number, view: View): void {
+  const { t, prefs, storage, language } = view;
+  document.title = doc.title || 'Pewit';
   const article = element('article');
-  article.innerHTML = renderMarkdown(payload.markdown, {
+  article.innerHTML = renderMarkdown(doc.markdown, {
     done: t.taskDone,
     todo: t.taskTodo,
     callouts: t.callouts,
@@ -140,19 +183,24 @@ async function main(): Promise<void> {
     copied: t.copied,
     copyFailed: t.copyFailed,
   });
+  const here = { pathname: location.pathname, hash: location.hash };
+  wireBundleLinks(article, view.titles.length, here, view.go, t);
   // After the headings have their ids, and before the tasks add their own lines.
-  const toc = buildToc(article, { title: payload.title, label: t.onThisPage });
-  enhanceTasks(article, where.id, storage, t);
+  const toc = buildToc(article, { title: doc.title, label: t.onThisPage });
+  // Each doc keeps its own ticks; the first one keeps the name it always had, so older ticks still count.
+  enhanceTasks(article, position === 0 ? view.id : `${view.id}.${position}`, storage, t);
 
   const head = element('header');
-  head.append(element('h1', payload.title, 'title'));
-  const meta = metaLine(payload.sharedAt, words, t, language);
+  const nav = bundleNav(view.titles, position, here, view.go, t);
+  if (nav) head.append(nav);
+  head.append(element('h1', doc.title, 'title'));
+  const meta = metaLine(view.sharedAt, words, t, language);
   if (meta) head.append(meta);
   head.append(
     buildTools({
       strings: t,
-      markdown: payload.markdown,
-      title: payload.title,
+      markdown: doc.markdown,
+      title: doc.title,
       prefs,
       storage,
       root: document.documentElement,
@@ -162,7 +210,7 @@ async function main(): Promise<void> {
   const layout = element('div', undefined, toc ? 'layout with-toc' : 'layout');
   layout.append(head);
   if (toc) layout.append(toc);
-  layout.append(article, footer(t, where.id, loaded.expiresAt, language));
+  layout.append(article, footer(t, view.id, view.expiresAt, language));
   show([layout]);
   // After the first paint, and only when a block names a language.
   void highlightLater(article);

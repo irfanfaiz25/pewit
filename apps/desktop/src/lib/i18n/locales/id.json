@@ -1059,6 +1059,14 @@
         "tooLarge": "Berhenti: terlalu besar untuk dibagikan (lebih dari 1 MB). Lanjut lagi saat sudah lebih kecil.",
         "stopped": "Berhenti: layanan tidak menerimanya. Nyalakan lagi untuk mencoba."
       }
-    }
+    },
+    "bundle": {
+      "title_one": "Bagikan juga dokumen ini? Ada tautannya dari sini.",
+      "title_other": "Bagikan juga {{count}} dokumen ini? Ada tautannya dari sini.",
+      "size": "{{used}} dari {{max}}. Dibuka di dalam tautan yang sama, dan berakhir pada waktu yang sama.",
+      "tooBig": "{{used}} terlalu besar untuk satu tautan ({{max}}). Kurangi beberapa dokumen."
+    },
+    "docs_one": "+ {{count}} dokumen tertaut",
+    "docs_other": "+ {{count}} dokumen tertaut"
   }
 }

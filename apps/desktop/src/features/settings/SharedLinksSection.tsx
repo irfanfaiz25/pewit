@@ -72,6 +72,7 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                   <span className="text-ink-2 block truncate font-mono text-[11px]">
                     {[
                       t(`share.settings.kind.${share.kind}`),
+                      share.docs > 0 ? t('share.docs', { count: share.docs }) : null,
                       t(`share.settings.state.${state}`),
                       state === 'active' && share.changed ? t('share.changed') : null,
                       removing

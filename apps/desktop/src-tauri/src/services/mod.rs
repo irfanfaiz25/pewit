@@ -22,6 +22,7 @@ mod search;
 mod series;
 mod settings;
 mod share;
+mod share_bundle;
 mod share_http;
 mod spaces;
 mod steps;

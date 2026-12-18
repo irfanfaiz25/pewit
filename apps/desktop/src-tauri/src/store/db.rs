@@ -72,6 +72,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "share_sync",
         sql: include_str!("migrations/0009_share_sync.sql"),
     },
+    Migration {
+        version: 10,
+        name: "share_docs",
+        sql: include_str!("migrations/0010_share_docs.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -337,7 +342,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 9);
+        assert_eq!(schema_version(&conn).unwrap(), 10);
         for table in [
             "spaces",
             "todos",
@@ -652,7 +657,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 9);
+        assert_eq!(schema_version(&conn).unwrap(), 10);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -710,7 +715,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 9);
+        assert_eq!(schema_version(&conn).unwrap(), 10);
 
         let todo: (String, i64) = conn
             .query_row(

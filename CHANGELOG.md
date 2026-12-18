@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Share a doc together with the docs it links to: the dialog lists them with their sizes and you choose which come along. One link, one key, one end for all of them; the page has a row of names to move between docs, and Update and Remove act on the whole link. Up to 20 docs and 1 MB in all.
 - Settings → Sharing: a switch per link, "Update automatically when I save" (off until you turn it on). A save brings the link up to date about a minute later, at most once a minute, and only while there is something new. It waits for internet, stops with a clear message if the item is too large, and switches off when the link ends.
 - Shared page: a recent update reads "Updated 2 minutes ago" (older ones show the date).
 - A shared doc or note that you edit after sharing now says "Changed since shared", with "Update link" beside it (in the lists, the doc window and Settings → Sharing).

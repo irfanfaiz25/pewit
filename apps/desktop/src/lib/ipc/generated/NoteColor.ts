@@ -3,5 +3,4 @@
 /**
  * A note's paper colour: one of the eight note colours of DESIGN.md (the Space colours), or none.
  */
-export type NoteColor =
-  'none' | 'sage' | 'butter' | 'lilac' | 'peach' | 'sky' | 'rose' | 'teal' | 'stone';
+export type NoteColor = "none" | "sage" | "butter" | "lilac" | "peach" | "sky" | "rose" | "teal" | "stone";

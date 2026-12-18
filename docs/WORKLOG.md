@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 13D: bundles (D-090)
+
+- Done: `domain/share_bundle.rs` (finding and rewriting links); payload version 2 with a shared Node and Rust vector; migration 0010 (`share_docs`); the offer, create, update, changed-since-shared and revoke for bundles; the dialog checklist with sizes; the page's row of docs and in-place links, in jsdom and in Chromium and WebKit; EN and ID strings. PR #75 (13C) merged first, after a slow-machine timing test was loosened.
+- Decided: D-090.
+- Changed docs: `IMPLEMENTATION_PLAN` (13D ticked), `DECISIONS`, `ARCHITECTURE`, `TESTING`, `CHANGELOG`, `services/share/README.md`, `WORKLOG`.
+- Next: deploy the Worker (viewer for bundles, 13A, 13C) and release beta.11 when the author is ready; 13E.
+
 ## 2026-12-19: Phase 13C: keep a link in sync (D-089)
 
 - Done: migration 0009; the per-link switch and sync states in Settings; `Services::shares_sync` and a debounce thread poked by every doc and note save; one-at-a-time updates; "Updated 2 minutes ago" on the page; EN and ID strings; tests with the fake service (burst, minute limit, offline and busy recovery, too large, refused, ended, revoke race, no request when idle). PR #74 (13B) merged first; a flaky mark test in it was fixed.
