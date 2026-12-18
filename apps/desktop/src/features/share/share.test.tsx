@@ -175,7 +175,7 @@ describe('changed since shared', () => {
   it('says nothing for a link that is up to date or has ended', () => {
     const { rerender } = render(<ShareMark share={share()} onUpdate={() => {}} />);
     expect(screen.queryByText(/Changed since shared/)).toBeNull();
-    rerender(<ShareMark share={share({ changed: true, expiresAt: Date.now() - 1 })} />);
+    rerender(<ShareMark share={share({ changed: true, expiresAt: Date.now() - DAY })} />);
     expect(screen.queryByText(/Changed since shared/)).toBeNull();
   });
   it('shows in the doc menu and an update clears it', async () => {
