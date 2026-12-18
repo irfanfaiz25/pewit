@@ -59,6 +59,10 @@ When you press **Create link** on a doc or note, and only then:
   says it needs internet and everything else works as usual.
 - **On the page that opens a link:** a reader can tick the boxes of a task list. The ticks stay in that reader's
   browser only, are never sent, and do not change the doc. They are forgotten after about a month.
+- **Theme and text size:** a reader can choose the theme (auto, light, dark) and the text size on the page. The choice
+  stays in that reader's browser only (one entry, `pewit.share.prefs`), is never sent, and applies to every shared
+  page they open. Choosing the defaults again removes it.
+- **Download:** "Download .md" makes the file in the reader's browser from the text just decrypted; nothing is sent.
 - **Not shared:** images in a doc, and anything else in Pewit.
 - **Cloudflare:** the service runs on Cloudflare, which, like any host, may keep its own network logs and sends its
   standard error-reporting header (NEL). Pewit adds nothing to them.

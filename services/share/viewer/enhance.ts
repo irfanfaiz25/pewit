@@ -89,6 +89,8 @@ function wireAnchors(
  */
 export function bindJump(link: HTMLAnchorElement, target: HTMLElement): void {
   link.href = location.href.split('#')[0] + location.hash;
+  // A link inside the page: print shows addresses of other links, never this one (it holds the key).
+  link.classList.add('jump');
   link.addEventListener('click', (event) => {
     event.preventDefault();
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;

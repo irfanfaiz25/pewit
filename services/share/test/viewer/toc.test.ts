@@ -53,6 +53,7 @@ describe('table of contents', () => {
     const toc = buildToc(page('## One\n\n## Two\n\n### Three\n'), options);
     const links = [...(toc?.querySelectorAll('a') ?? [])];
     expect(links.map((a) => a.textContent)).toEqual(['One', 'Two', 'Three']);
+    expect(links[0]?.classList.contains('jump')).toBe(true);
     expect(links[0]?.getAttribute('href')).toBe(`${location.href.split('#')[0]}#KEY`);
     expect(toc?.getAttribute('aria-label')).toBe('On this page');
     expect(toc?.querySelector('summary')?.textContent).toBe('On this page');

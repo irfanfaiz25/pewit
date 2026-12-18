@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-18: Phase 12D: download, print, theme and text size (D-085)
+
+- Done: Download .md, print and PDF styles, theme (Auto, Light, Dark) and text size (three steps) kept in the reader's browser, all in EN and ID; 52 new tests (viewer 290, Worker 43): byte-exact file content (non-ASCII, CRLF, 1 MB), file names, kept and refused storage, theme parity and printed colours. A test found two flaws in the file name (a leading `..` survived) and fixed. Checked on the dev service in a real browser: theme and size change at once, survive a reload, the file is the markdown, the key in the address is unchanged.
+- Decided: D-085.
+- Changed docs: `IMPLEMENTATION_PLAN` (12D ticked), `DECISIONS`, `DESIGN`, `TESTING`, `PRIVACY`, `CHANGELOG`, `WORKLOG`.
+- Next: deploy Phase 12 so far to production (agreed to do it after 12D), then 12E. New ideas to decide: diagrams (mermaid) and a preview mode.
+
 ## 2026-12-18: Phase 12C: syntax highlighting (D-084)
 
 - Done: highlight.js with the 20 languages as a separate file loaded on demand; output checked to be only safe spans with the same text; size, line and time limits; seven colour tokens in light and dark with a contrast test; 79 new tests (viewer 238, Worker 43) including hostile text in nine languages, a faked misbehaving library and slow-regex input. Checked on the dev service in a real browser: the highlighter is fetched only for the doc with code, the CSP holds, the console is clean, hostile HTML shows as text.

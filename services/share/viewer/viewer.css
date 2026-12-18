@@ -28,8 +28,11 @@
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 }
 
+/* The theme. Dark is chosen by the system unless the reader chose light, and by the reader's own choice (12D); the
+   reader's choice is the `data-theme` attribute on <html>. The same dark colours are written twice because a media
+   query and an attribute cannot share one rule; a test checks that they are the same. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --paper: #161513;
     --card: #1f1e1b;
     --sunken: #0f0e0d;
@@ -49,6 +52,60 @@
     --code-title: #8fb8f2;
     --code-type: #c0a5f2;
     --code-removed: #f08a80;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #161513;
+  --card: #1f1e1b;
+  --sunken: #0f0e0d;
+  --ink: #f4efe6;
+  --ink-2: #a8a194;
+  --line: rgb(244 239 230 / 0.14);
+  --accent: #f08a5e;
+  --note: #7fb0f0;
+  --tip: #7fcf8f;
+  --important: #b79af0;
+  --warning: #e0b04a;
+  --caution: #f08a80;
+  --code-comment: #a8a194;
+  --code-keyword: #f08ab8;
+  --code-string: #8fd69e;
+  --code-number: #e8b06a;
+  --code-title: #8fb8f2;
+  --code-type: #c0a5f2;
+  --code-removed: #f08a80;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* A printed page is always light and plain, whatever the screen was set to. */
+@media print {
+  :root:root,
+  :root[data-theme] {
+    color-scheme: light;
+    --paper: #f4efe6;
+    --card: #fbf8f2;
+    --sunken: #ebe4d6;
+    --ink: #1c1b19;
+    --ink-2: #6a655b;
+    --line: rgb(28 27 25 / 0.12);
+    --accent: #b33f1a;
+    --note: #2b5fa8;
+    --tip: #2f6b3a;
+    --important: #6b46a8;
+    --warning: #8a5a00;
+    --caution: #b0302a;
+    --code-comment: #5f5a50;
+    --code-keyword: #9c2f6b;
+    --code-string: #2f6b3a;
+    --code-number: #8a4b00;
+    --code-title: #2b5fa8;
+    --code-type: #6b46a8;
+    --code-removed: #b0302a;
   }
 }
 
@@ -620,6 +677,190 @@ article .callout-title {
 @media (prefers-contrast: more) {
   [class^='hljs-'],
   [class*=' hljs-'] {
+    color: inherit;
+  }
+}
+
+/* Text size (12D): the page is written in rem, so the size of the page's own text scales everything with it. */
+:root[data-size='small'] {
+  font-size: 87.5%;
+}
+
+:root[data-size='large'] {
+  font-size: 118.75%;
+}
+
+/* The page options under the title (12D). */
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin: 0 0 1.5rem;
+}
+
+.tools button {
+  min-height: 2rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink-2);
+  font: 0.8125rem/1.2 var(--font-sans);
+  cursor: pointer;
+}
+
+.tools button:hover {
+  color: var(--ink);
+}
+
+.tools button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tools .group {
+  display: inline-flex;
+}
+
+.tools .group button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.tools .group button:first-child {
+  border-radius: 6px 0 0 6px;
+  margin-left: 0;
+}
+
+.tools .group button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+/* The one that is on: filled, and bold, so it does not rest on colour alone. */
+.tools button[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.tools .size button {
+  min-width: 2rem;
+  padding: 0.2rem 0.5rem;
+  font-family: var(--font-serif);
+}
+.tools .size button[data-value='small'] {
+  font-size: 0.75rem;
+}
+.tools .size button[data-value='medium'] {
+  font-size: 0.9375rem;
+}
+.tools .size button[data-value='large'] {
+  font-size: 1.1875rem;
+}
+
+/* Print and PDF (12D): plain and light (the colours are set above), without what only works on a screen, with
+   tables and code that break across pages, and with the address of each outside link written after it. */
+@media print {
+  body {
+    background: #fff;
+    font-size: 11pt;
+  }
+
+  #app,
+  #app:has(.with-toc) {
+    max-width: none;
+    padding: 0;
+  }
+
+  .tools,
+  .toc,
+  .copy,
+  .progress,
+  .sr {
+    display: none;
+  }
+
+  .layout.with-toc {
+    display: block;
+  }
+
+  h1.title {
+    font-size: 20pt;
+  }
+
+  article h1,
+  article h2,
+  article h3,
+  article h4,
+  article h5,
+  article h6 {
+    break-after: avoid;
+  }
+
+  article .table-wrap,
+  article .table-wrap.tall,
+  .with-toc .table-wrap {
+    width: 100%;
+    max-height: none;
+    margin-left: 0;
+    overflow: visible;
+    transform: none;
+    border-radius: 0;
+  }
+
+  article th {
+    position: static;
+  }
+
+  article thead {
+    display: table-header-group;
+  }
+
+  article tr,
+  article blockquote,
+  article .callout {
+    break-inside: avoid;
+  }
+
+  article th.short,
+  article td.short {
+    white-space: normal;
+  }
+
+  article pre {
+    overflow: visible;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--line);
+    background: #fff;
+    padding-right: 1rem;
+  }
+
+  .code > pre {
+    padding-right: 1rem;
+  }
+
+  article a {
+    color: inherit;
+  }
+
+  /* Links to other sites: their address after the words. A link inside the page holds this page's key in its
+     address, so it never gets one. */
+  article a[href^='http']:not(.jump)::after,
+  article a[href^='mailto:']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.85em;
+    color: var(--ink-2);
+    overflow-wrap: anywhere;
+  }
+
+  article .box {
+    border-color: #000;
+  }
+
+  footer a {
     color: inherit;
   }
 }

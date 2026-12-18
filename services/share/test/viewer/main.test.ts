@@ -192,4 +192,47 @@ describe('viewer', () => {
       expect(document.querySelector('.meta')?.textContent).toMatch(/\b2[01] min read/);
     });
   });
+
+  describe('page options', () => {
+    const KEY = new Uint8Array(32).fill(9);
+    const open = async () => {
+      const payload = JSON.stringify({
+        v: 1,
+        kind: 'doc',
+        title: 'T',
+        markdown: '# Hi\n',
+        sharedAt: 1,
+      });
+      arrange(`/d/${ID}`, `#${toBase64Url(KEY)}`);
+      answer(new Response(await seal(KEY, new TextEncoder().encode(payload))));
+      await run();
+    };
+    beforeEach(() => {
+      document.documentElement.removeAttribute('data-theme');
+      document.documentElement.removeAttribute('data-size');
+    });
+
+    it('shows the options under the title and starts from the system settings', async () => {
+      await open();
+      expect(document.querySelector('header .tools')).not.toBeNull();
+      expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+    });
+
+    it('applies the kept theme and size, even to a page that says the link is gone', async () => {
+      const kept = JSON.stringify({ theme: 'dark', size: 'large' });
+      vi.stubGlobal('localStorage', {
+        getItem: (key: string) => (key === 'pewit.share.prefs' ? kept : null),
+        setItem: () => undefined,
+        removeItem: () => undefined,
+        key: () => null,
+        length: 0,
+      });
+      arrange(`/d/${ID}`, `#${vector.key}`);
+      answer(new Response('', { status: 404 }));
+      await run();
+      expect(document.querySelector('.notice')).not.toBeNull();
+      expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+      expect(document.documentElement.getAttribute('data-size')).toBe('large');
+    });
+  });
 });

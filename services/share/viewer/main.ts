@@ -5,6 +5,8 @@ import { enhanceArticle } from './enhance';
 import { enhanceTasks } from './tasks';
 import { metaLine } from './meta';
 import { buildToc } from './toc';
+import { buildTools } from './tools';
+import { applyPrefs, localStorageOrNull, readPrefs } from './prefs';
 import { highlightLater } from './highlighter';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
@@ -58,15 +60,6 @@ function readLocation(): { id: string; key: Uint8Array } | null {
   }
 }
 
-/** localStorage, or null where the browser refuses it (some private modes). */
-function localStorageOrNull(): Storage | null {
-  try {
-    return window.localStorage ?? null;
-  } catch {
-    return null;
-  }
-}
-
 async function load(id: string): Promise<{ blob: Uint8Array; expiresAt: number } | Failure> {
   let response: Response;
   try {
@@ -105,6 +98,10 @@ function footer(t: Strings, id: string, expiresAt: number, language: string): HT
 }
 
 async function main(): Promise<void> {
+  // The reader's theme and text size first, so even an error page is shown the way they like it.
+  const storage = localStorageOrNull();
+  const prefs = readPrefs(storage);
+  applyPrefs(document.documentElement, prefs);
   const language = navigator.language || 'en';
   const t = stringsFor(language);
   const where = readLocation();
@@ -143,12 +140,22 @@ async function main(): Promise<void> {
   });
   // After the headings have their ids, and before the tasks add their own lines.
   const toc = buildToc(article, { title: payload.title, label: t.onThisPage });
-  enhanceTasks(article, where.id, localStorageOrNull(), t);
+  enhanceTasks(article, where.id, storage, t);
 
   const head = element('header');
   head.append(element('h1', payload.title, 'title'));
   const meta = metaLine(payload.sharedAt, words, t, language);
   if (meta) head.append(meta);
+  head.append(
+    buildTools({
+      strings: t,
+      markdown: payload.markdown,
+      title: payload.title,
+      prefs,
+      storage,
+      root: document.documentElement,
+    }),
+  );
 
   const layout = element('div', undefined, toc ? 'layout with-toc' : 'layout');
   layout.append(head);

@@ -1,6 +1,7 @@
 // The viewer is a public page, so it speaks English and Indonesian like the app (AGENTS.md, rule 6). The
 // language comes from the browser; there is no setting and nothing is stored.
 
+import type { Size, Theme } from './prefs';
 import type { CalloutKind } from './render';
 
 export interface Strings {
@@ -29,6 +30,12 @@ export interface Strings {
   readTime: (minutes: number) => string;
   progress: (done: number, total: number) => string;
   callouts: Record<CalloutKind, string>;
+  tools: string;
+  download: string;
+  theme: string;
+  themes: Record<Theme, string>;
+  textSize: string;
+  sizes: Record<Size, string>;
 }
 
 const en: Strings = {
@@ -63,6 +70,12 @@ const en: Strings = {
     warning: 'Warning',
     caution: 'Caution',
   },
+  tools: 'Page options',
+  download: 'Download .md',
+  theme: 'Theme',
+  themes: { system: 'Auto', light: 'Light', dark: 'Dark' },
+  textSize: 'Text size',
+  sizes: { small: 'Small text', medium: 'Normal text', large: 'Large text' },
 };
 
 const id: Strings = {
@@ -97,6 +110,12 @@ const id: Strings = {
     warning: 'Peringatan',
     caution: 'Awas',
   },
+  tools: 'Pilihan halaman',
+  download: 'Unduh .md',
+  theme: 'Tema',
+  themes: { system: 'Otomatis', light: 'Terang', dark: 'Gelap' },
+  textSize: 'Ukuran teks',
+  sizes: { small: 'Teks kecil', medium: 'Teks normal', large: 'Teks besar' },
 };
 
 /** Indonesian for `id` and `id-*`, English for everything else. */

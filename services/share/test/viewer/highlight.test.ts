@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enhanceArticle } from '../../viewer/enhance';
 import { highlightAll, highlightBlock, languageOf, LIMITS } from '../../viewer/highlight';
@@ -300,56 +298,5 @@ describe('loading it only when needed', () => {
     const plain = article('```\nlet a;\n```\n');
     await highlightLater(plain);
     expect(plain.querySelector('code.hljs')).toBeNull();
-  });
-});
-
-describe('the colours of code', () => {
-  const css = readFileSync(resolve(__dirname, '../../viewer/viewer.css'), 'utf8');
-
-  const luminance = (hex: string) => {
-    const [r, g, b] = [1, 3, 5]
-      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)) as [
-      number,
-      number,
-      number,
-    ];
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const contrast = (a: string, b: string) => {
-    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-    return (high + 0.05) / (low + 0.05);
-  };
-  /** The custom properties of the first `:root` rule, and of the one inside the dark media query. */
-  function theme(source: string): Record<string, string> {
-    const found: Record<string, string> = {};
-    for (const [, name, value] of source.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6});/gi))
-      if (name && value) found[name] = value;
-    return found;
-  }
-  const dark = css.indexOf('prefers-color-scheme: dark');
-  const light = theme(css.slice(0, dark));
-  const night = { ...light, ...theme(css.slice(dark, css.indexOf('}\n}', dark))) };
-
-  it.each([
-    ['light', light],
-    ['dark', night],
-  ])('every code colour reads at 4.5:1 on the code background in %s', (_name, colours) => {
-    const names = Object.keys(colours).filter((name) => name.startsWith('code-'));
-    expect(names.length).toBeGreaterThanOrEqual(7);
-    for (const name of names) {
-      expect(contrast(colours[name] ?? '', colours['sunken'] ?? ''), name).toBeGreaterThanOrEqual(
-        4.5,
-      );
-    }
-  });
-
-  it('gives both themes the same set of code colours', () => {
-    const set = (colours: Record<string, string>) =>
-      Object.keys(colours).filter((name) => name.startsWith('code-'));
-    expect(set(night).sort()).toEqual(set(light).sort());
-    expect(
-      Object.keys(night).filter((n) => n.startsWith('code-') && night[n] === light[n]),
-    ).toEqual([]);
   });
 });
