@@ -14,6 +14,17 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 14B: the read-only MCP server and Settings → AI access (D-094)
+
+- Done: migration 0012 (`agents`, `agent_spaces`); `domain/agent.rs` (wire format, token shape and hash, limits, rate
+  limiter, paging, chunking); `services/agents.rs` (switch, create with a token shown once, Spaces, revoke, remove,
+  authenticate with archived Spaces left out); `services/agent_tools.rs` (seven read-only tools, scope filter, out of
+  scope is `not_found`); `native/mcp.rs` (private socket, bounded lines, 4 connections, 2 s per call, stale socket
+  replaced, removed on off and quit); seven commands for Settings only; the AI access tab; EN and ID. Tests: Rust 729
+  (socket permissions, over the wire, oversized requests, concurrent calls while writing), UI 862.
+- Changed docs: `MCP`, `ARCHITECTURE`, `SECURITY`, `TESTING`, `CHANGELOG`, `IMPLEMENTATION_PLAN` (14B), `WORKLOG`.
+- Next: 14C (the `pewit-mcp` stdio helper and the APX setup).
+
 ## 2026-12-19: Phase 14A: MCP design and threat model (D-094, proposed)
 
 - Done: `docs/MCP.md` (stdio helper to a `0600` Unix socket, tokens and Space scope, read-only tool table, later write

@@ -306,7 +306,8 @@
       "doc": "That doc no longer exists.",
       "reminder": "That reminder no longer exists.",
       "checkin": "That check-in no longer exists.",
-      "share": "That link no longer exists."
+      "share": "That link no longer exists.",
+      "agent": "That agent no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -545,7 +546,8 @@
       "data": "Data",
       "about": "About",
       "checkin": "Check-in",
-      "sharing": "Sharing"
+      "sharing": "Sharing",
+      "ai": "AI access"
     },
     "language": {
       "label": "Language",
@@ -724,6 +726,38 @@
     "island": {
       "label": "Show alerts in the notch",
       "hint": "Reminders, check-ins and updates grow out of the notch. While the Mac is locked they go to Notification Center."
+    },
+    "ai": {
+      "label": "AI access",
+      "hint": "Let an AI agent on this Mac, such as APX, read the Spaces you choose. Off by default.",
+      "switch": "Allow AI agents",
+      "privacy": "Pewit talks to the agent only on this Mac, never over the internet, and agents only read. What the agent does with what it reads (for example sending it to its AI provider) is up to the agent.",
+      "list": "Agents",
+      "empty": "No agents yet. Add one to get a token for it.",
+      "add": "Add agent…",
+      "name": "Name",
+      "namePlaceholder": "APX",
+      "spacesLegend": "Spaces it can read",
+      "create": "Create token",
+      "cancel": "Cancel",
+      "save": "Save",
+      "tokenTitle": "Token for {{name}}",
+      "tokenOnce": "Copy it now and paste it into the agent’s settings. Pewit keeps only a fingerprint of it, so it cannot show it again.",
+      "token": "Token",
+      "copy": "Copy token",
+      "copied": "Copied.",
+      "copyFailed": "Could not copy. Select the token and copy it.",
+      "done": "Done",
+      "spaces": "Spaces",
+      "spacesLabel": "Change the Spaces of {{name}}",
+      "revoke": "Revoke",
+      "revokeLabel": "Revoke the token of {{name}}",
+      "revoked": "Revoked: its token no longer works",
+      "forget": "Remove",
+      "forgetLabel": "Remove {{name}} from the list",
+      "noSpaces": "No Spaces",
+      "lastUsed": "Last used {{when}}",
+      "neverUsed": "Not used yet"
     }
   },
   "docs": {

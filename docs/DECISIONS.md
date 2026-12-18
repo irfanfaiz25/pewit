@@ -993,7 +993,7 @@ The author asked for the recommended answer to every open question of the plan. 
 - **What:** Phase 14 lets an AI agent (APX first) read Pewit and, tool by tool, add to it. The full design, the tool
   table and the limits are in `docs/MCP.md`; the threat model is in `SECURITY.md`.
 - **Transport:** a `pewit-mcp` helper binary in the app bundle speaks MCP over stdio (JSON-RPC 2.0, newline-delimited,
-  protocol version negotiated at `initialize`: 2024-11-05, 2025-03-26, 2025-06-18 or 2025-11-25) and forwards each call to the running Pewit over a Unix socket, `<data folder>/mcp.sock`. The
+  protocol version negotiated at `initialize`: 2024-11-05, 2025-03-26, 2025-06-18 or 2025-11-25) and forwards each call to the running Pewit over a Unix socket, `<data folder>/mcp/pewit.sock`. The
   folder is `0700`, the socket `0600`, so the kernel refuses a connection from another user (a peer-uid check would need `libc`, a new direct dependency; it can be added later). No TCP, no
   network, no new macOS permission; the socket exists only while Settings → AI access is on.
 - **Protocol to the app:** one JSON line per request, `{v, token, tool, args}`, one JSON line per answer. `v` is an

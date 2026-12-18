@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow';
 import { useOnboarding } from '@/features/onboarding/useOnboarding';
 import { AboutSection } from '@/features/settings/AboutSection';
+import { AiAccessSection } from '@/features/settings/AiAccessSection';
 import { ArchiveSection } from '@/features/settings/ArchiveSection';
 import { BackupsSection } from '@/features/settings/BackupsSection';
 import { CheckinSettingsSection } from '@/features/settings/CheckinSettingsSection';
@@ -13,6 +14,7 @@ import { SettingsTabs, type SettingsTab } from '@/features/settings/SettingsTabs
 import { SharedLinksSection } from '@/features/settings/SharedLinksSection';
 import { ShortcutsSection } from '@/features/settings/ShortcutsSection';
 import { useAppearanceSettings } from '@/features/settings/useAppearance';
+import { useAgents } from '@/features/settings/useAgents';
 import { useArchive } from '@/features/settings/useArchive';
 import { useBackups } from '@/features/settings/useBackups';
 import { useCheckinTemplates } from '@/features/settings/useCheckinTemplates';
@@ -21,6 +23,7 @@ import { useShares } from '@/features/share/useShares';
 import { useSettings } from '@/features/settings/useSettings';
 import { useTrash } from '@/features/settings/useTrash';
 import { tauriAboutApi } from '@/lib/ipc/about';
+import { tauriAgentsApi } from '@/lib/ipc/agents';
 import { tauriUpdaterApi } from '@/lib/ipc/updater';
 import { UpdateSection } from '@/features/settings/UpdateSection';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
@@ -48,6 +51,7 @@ export function App() {
   const archive = useArchive(tauriArchiveApi);
   const trash = useTrash(tauriTrashApi);
   const shares = useShares(tauriShareApi);
+  const agents = useAgents(tauriAgentsApi);
 
   const settingUp = onboarding.done === false && !leftSetup;
 
@@ -77,6 +81,7 @@ export function App() {
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
           {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
           {tab === 'sharing' && <SharedLinksSection shares={shares} />}
+          {tab === 'ai' && <AiAccessSection agents={agents} />}
           {tab === 'data' && (
             <>
               <BackupsSection backups={backups} />

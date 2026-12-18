@@ -1,0 +1,298 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { Switch } from '@/components/ui/Switch';
+import type { Agent } from '@/lib/ipc/agents';
+import { errorMessageKey } from '@/lib/ipc/data';
+import type { Space } from '@/lib/ipc/generated/Space';
+import type { Agents } from './useAgents';
+
+interface AiAccessSectionProps {
+  agents: Agents;
+}
+
+const field =
+  'bg-raised border-line text-ink h-8 w-full rounded-md border px-2 text-[13px] focus-visible:outline-2';
+const primary =
+  'bg-clay text-on-clay h-8 shrink-0 rounded-md px-3 text-[12px] font-semibold disabled:opacity-50';
+const quiet =
+  'text-ink-2 hover:text-ink h-7 shrink-0 rounded-md px-2 text-[12px] disabled:opacity-50';
+
+/** Space checkboxes: which Spaces an agent may see. */
+function SpacePicker({
+  spaces,
+  chosen,
+  onChange,
+  legend,
+}: {
+  spaces: Space[];
+  chosen: ReadonlySet<string>;
+  onChange: (next: Set<string>) => void;
+  legend: string;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="text-ink-2 mb-1 text-[12px]">{legend}</legend>
+      {spaces.map((space) => (
+        <label key={space.id} className="flex items-center gap-2 text-[13px]">
+          <Checkbox
+            label={space.name}
+            checked={chosen.has(space.id)}
+            onChange={(on) => {
+              const next = new Set(chosen);
+              if (on) next.add(space.id);
+              else next.delete(space.id);
+              onChange(next);
+            }}
+          />
+          <span aria-hidden="true">{space.name}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/**
+ * Settings → AI access (Phase 14B, D-094): one switch for the local MCP socket, the agents allowed to read Pewit
+ * (each with its own token and Spaces), and what an agent then does with the data said plainly. A new token is shown
+ * once, with a Copy button.
+ */
+export function AiAccessSection({ agents }: AiAccessSectionProps) {
+  const { t, i18n } = useTranslation();
+  const nameId = useId();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState('');
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const [editing, setEditing] = useState<{ agent: Agent; chosen: ReadonlySet<string> } | null>(
+    null,
+  );
+  const [copied, setCopied] = useState<boolean | null>(null);
+  const { enabled, spaces, busy, error, fresh } = agents;
+  const nameField = useRef<HTMLInputElement>(null);
+  // Opening the form puts the cursor in its first field.
+  useEffect(() => {
+    if (adding) nameField.current?.focus();
+  }, [adding]);
+
+  const spaceName = (id: string) => spaces.find((space) => space.id === id)?.name;
+  const when = (ms: number) =>
+    new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(
+      new Date(ms),
+    );
+
+  const submit = async () => {
+    if (await agents.create(name, [...chosen])) {
+      setAdding(false);
+      setName('');
+      setChosen(new Set());
+      setCopied(null);
+    }
+  };
+
+  return (
+    <section aria-labelledby="ai-title" className="flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 id="ai-title" className="text-[14px] font-medium">
+            {t('settings.ai.label')}
+          </h3>
+          <p className="text-ink-2 text-[12px]">{t('settings.ai.hint')}</p>
+        </div>
+        <Switch
+          label={t('settings.ai.switch')}
+          checked={enabled === true}
+          disabled={enabled === null || busy}
+          onChange={(next) => void agents.setEnabled(next)}
+        />
+      </div>
+      <p className="text-ink-2 text-[12px]">{t('settings.ai.privacy')}</p>
+
+      {fresh && (
+        <div
+          role="region"
+          aria-label={t('settings.ai.tokenTitle', { name: fresh.agent.name })}
+          className="bg-clay-soft border-line flex flex-col gap-2 rounded-lg border p-3"
+        >
+          <p className="text-[13px] font-semibold">
+            {t('settings.ai.tokenTitle', { name: fresh.agent.name })}
+          </p>
+          <p className="text-ink-2 text-[12px]">{t('settings.ai.tokenOnce')}</p>
+          <input
+            readOnly
+            aria-label={t('settings.ai.token')}
+            value={fresh.token}
+            onFocus={(event) => event.currentTarget.select()}
+            className={`${field} font-mono text-[11px]`}
+          />
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              className={primary}
+              onClick={() => void agents.copyToken().then(setCopied)}
+            >
+              {t('settings.ai.copy')}
+            </button>
+            <button type="button" className={quiet} onClick={agents.dismissToken}>
+              {t('settings.ai.done')}
+            </button>
+            <span role="status" className="text-ink-2 text-[12px]">
+              {copied === true
+                ? t('settings.ai.copied')
+                : copied === false
+                  ? t('settings.ai.copyFailed')
+                  : ''}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {agents.agents.length === 0 && !adding && (
+        <p className="text-ink-2 text-[12px]">{t('settings.ai.empty')}</p>
+      )}
+      {agents.agents.length > 0 && (
+        <ul aria-label={t('settings.ai.list')} className="flex flex-col gap-1.5">
+          {agents.agents.map((agent) => (
+            <li
+              key={agent.id}
+              className="bg-card border-line flex flex-col gap-2 rounded-lg border px-3 py-2"
+            >
+              <div className="flex items-center gap-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-medium">{agent.name}</span>
+                  <span className="text-ink-2 block text-[11px]">
+                    {agent.revoked
+                      ? t('settings.ai.revoked')
+                      : agent.spaceIds
+                          .map((id) => spaceName(id))
+                          .filter(Boolean)
+                          .join(', ') || t('settings.ai.noSpaces')}
+                    {' · '}
+                    {agent.lastUsedAt
+                      ? t('settings.ai.lastUsed', { when: when(agent.lastUsedAt) })
+                      : t('settings.ai.neverUsed')}
+                  </span>
+                </span>
+                {agent.revoked ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className={quiet}
+                    aria-label={t('settings.ai.forgetLabel', { name: agent.name })}
+                    onClick={() => void agents.forget(agent)}
+                  >
+                    {t('settings.ai.forget')}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={quiet}
+                      aria-label={t('settings.ai.spacesLabel', { name: agent.name })}
+                      onClick={() => setEditing({ agent, chosen: new Set(agent.spaceIds) })}
+                    >
+                      {t('settings.ai.spaces')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={`${quiet} text-warning`}
+                      aria-label={t('settings.ai.revokeLabel', { name: agent.name })}
+                      onClick={() => void agents.revoke(agent)}
+                    >
+                      {t('settings.ai.revoke')}
+                    </button>
+                  </>
+                )}
+              </div>
+              {editing?.agent.id === agent.id && (
+                <div className="flex flex-col gap-2">
+                  <SpacePicker
+                    spaces={spaces}
+                    chosen={editing.chosen}
+                    legend={t('settings.ai.spacesLegend')}
+                    onChange={(next) => setEditing({ agent, chosen: next })}
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className={primary}
+                      disabled={busy || editing.chosen.size === 0}
+                      onClick={() =>
+                        void agents
+                          .setSpaces(agent, [...editing.chosen])
+                          .then((ok) => ok && setEditing(null))
+                      }
+                    >
+                      {t('settings.ai.save')}
+                    </button>
+                    <button type="button" className={quiet} onClick={() => setEditing(null)}>
+                      {t('settings.ai.cancel')}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {adding ? (
+        <form
+          className="border-line flex flex-col gap-3 rounded-lg border p-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <div className="flex flex-col gap-1">
+            <label htmlFor={nameId} className="text-ink-2 text-[12px]">
+              {t('settings.ai.name')}
+            </label>
+            <input
+              id={nameId}
+              value={name}
+              ref={nameField}
+              maxLength={60}
+              placeholder={t('settings.ai.namePlaceholder')}
+              onChange={(event) => setName(event.target.value)}
+              className={field}
+            />
+          </div>
+          <SpacePicker
+            spaces={spaces}
+            chosen={chosen}
+            legend={t('settings.ai.spacesLegend')}
+            onChange={setChosen}
+          />
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              className={primary}
+              disabled={busy || name.trim() === '' || chosen.size === 0}
+            >
+              {t('settings.ai.create')}
+            </button>
+            <button type="button" className={quiet} onClick={() => setAdding(false)}>
+              {t('settings.ai.cancel')}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div>
+          <button
+            type="button"
+            className="bg-raised border-line text-ink h-8 rounded-md border px-3 text-[12px]"
+            onClick={() => setAdding(true)}
+          >
+            {t('settings.ai.add')}
+          </button>
+        </div>
+      )}
+
+      <p role={error ? 'alert' : 'status'} className="text-warning min-h-4 text-[12px]">
+        {error ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') }) : ''}
+      </p>
+    </section>
+  );
+}

@@ -306,7 +306,8 @@
       "doc": "Dokumen itu sudah tidak ada.",
       "reminder": "Pengingat itu sudah tidak ada.",
       "checkin": "Check-in itu sudah tidak ada.",
-      "share": "Tautan itu sudah tidak ada."
+      "share": "Tautan itu sudah tidak ada.",
+      "agent": "Agen itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -545,7 +546,8 @@
       "data": "Data",
       "about": "Tentang",
       "checkin": "Check-in",
-      "sharing": "Berbagi"
+      "sharing": "Berbagi",
+      "ai": "Akses AI"
     },
     "language": {
       "label": "Bahasa",
@@ -724,6 +726,38 @@
     "island": {
       "label": "Tampilkan pemberitahuan di notch",
       "hint": "Pengingat, check-in, dan pembaruan muncul dari notch. Saat Mac terkunci, semuanya masuk ke Pusat Notifikasi."
+    },
+    "ai": {
+      "label": "Akses AI",
+      "hint": "Izinkan agen AI di Mac ini, seperti APX, membaca Space yang Anda pilih. Mati secara bawaan.",
+      "switch": "Izinkan agen AI",
+      "privacy": "Pewit berbicara dengan agen hanya di Mac ini, tidak pernah lewat internet, dan agen hanya membaca. Apa yang dilakukan agen dengan yang dibacanya (misalnya mengirimnya ke penyedia AI-nya) adalah urusan agen tersebut.",
+      "list": "Agen",
+      "empty": "Belum ada agen. Tambahkan satu untuk mendapatkan tokennya.",
+      "add": "Tambah agen…",
+      "name": "Nama",
+      "namePlaceholder": "APX",
+      "spacesLegend": "Space yang bisa dibaca",
+      "create": "Buat token",
+      "cancel": "Batal",
+      "save": "Simpan",
+      "tokenTitle": "Token untuk {{name}}",
+      "tokenOnce": "Salin sekarang dan tempel di pengaturan agen. Pewit hanya menyimpan sidik jarinya, jadi tidak bisa menampilkannya lagi.",
+      "token": "Token",
+      "copy": "Salin token",
+      "copied": "Tersalin.",
+      "copyFailed": "Tidak bisa menyalin. Pilih tokennya lalu salin.",
+      "done": "Selesai",
+      "spaces": "Space",
+      "spacesLabel": "Ubah Space untuk {{name}}",
+      "revoke": "Cabut",
+      "revokeLabel": "Cabut token {{name}}",
+      "revoked": "Dicabut: tokennya tidak berlaku lagi",
+      "forget": "Hapus",
+      "forgetLabel": "Hapus {{name}} dari daftar",
+      "noSpaces": "Tidak ada Space",
+      "lastUsed": "Terakhir dipakai {{when}}",
+      "neverUsed": "Belum dipakai"
     }
   },
   "docs": {

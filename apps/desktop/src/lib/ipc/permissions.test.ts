@@ -143,6 +143,13 @@ const DOCS = ['create', 'delete', 'list', 'read', 'rename', 'restore', 'save'].m
 );
 const DOC_EXPORT = ['copy_rich_text', 'export_markdown', 'export_pdf', 'reader_print'];
 const SETTINGS = [
+  'agent_create',
+  'agent_forget',
+  'agent_revoke',
+  'agent_set_spaces',
+  'agents_enabled',
+  'agents_list',
+  'agents_set_enabled',
   'app_about',
   'app_restart',
   'appearance_set',
@@ -162,6 +169,7 @@ const SETTINGS = [
   'checkin_templates_delete',
   'checkin_templates_list',
   'checkin_templates_update',
+  'copy_text',
   'todo_time_reminder_get',
   'todo_time_reminder_set',
   'updater_check',

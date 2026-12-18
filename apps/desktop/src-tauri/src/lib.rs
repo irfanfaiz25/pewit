@@ -76,6 +76,13 @@ fn open_data(
     ));
     commands::sync_soon(handle);
     handle.manage(native::backup::DataDir(data_dir.to_path_buf()));
+    // The local MCP socket for AI agents (D-094) runs only while Settings → AI access is on.
+    handle.manage(native::mcp::McpControl::default());
+    if services.agents_enabled().unwrap_or(false)
+        && let Err(error) = commands::apply_agents_switch(handle, true)
+    {
+        eprintln!("could not open the socket for AI agents: {error}");
+    }
     native::backup::start(std::sync::Arc::clone(&services), data_dir.to_path_buf());
     // Reminders that were due while Pewit was closed fire as soon as it starts (once each, marked late).
     handle.manage(scheduler::start(
@@ -286,6 +293,13 @@ pub fn run() {
             commands::share_revoke,
             commands::share_copy_link,
             commands::shares_enabled,
+            commands::agents_enabled,
+            commands::agents_set_enabled,
+            commands::agents_list,
+            commands::agent_create,
+            commands::agent_set_spaces,
+            commands::agent_revoke,
+            commands::agent_forget,
             commands::shares_set_enabled,
             commands::reminders_list,
             commands::reminders_parse,
