@@ -913,12 +913,15 @@ Exit: the doc in the second screenshot shares with `wifi-cart-api.md`, and its l
 
 #### 13G: Preview before sharing (proposed 2026-12-18)
 
-- [ ] **Preview** in the Share dialog: shows the doc exactly as a reader will see it, without creating a link. The
+- [x] **Preview** in the Share dialog: shows the doc exactly as a reader will see it, without creating a link. The
       viewer's own render code is reused inside the app, so the two cannot drift apart.
-- [ ] Marks what a reader will not get: images, links to other files (the ones not sent with a bundle, 13D), diagram blocks (until 12F)
+- [x] Marks what a reader will not get: images, links to other files (the ones not sent with a bundle, 13D), diagram blocks (until 12F)
       and anything over the size limit.
-- [ ] Nothing is sent to the network; the preview works offline.
-- [ ] Tests: same output as the viewer for a set of sample docs; the marks; keyboard and Escape.
+- [x] Nothing is sent to the network; the preview works offline.
+- [x] Tests: same output as the viewer for a set of sample docs; the marks; keyboard and Escape.
+
+- Built as (D-093): `share_preview` returns the exact payload; the app draws it with the page's own `page.ts` and
+  stylesheet in a shadow root, loaded only when opened. Links other than those between bundle docs are stopped.
 
 Exit of Phase 13: all sub-phases released in `1.0.0-beta.11` or later, with `PRODUCT`, `ARCHITECTURE`, `DESIGN`,
 `PRIVACY`, `TESTING` and `CHANGELOG` updated.

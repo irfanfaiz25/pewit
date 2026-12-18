@@ -348,3 +348,15 @@ describe('callouts', () => {
     expect(html('> [!NOTE]\n> x\n').querySelectorAll('blockquote')).toHaveLength(1);
   });
 });
+
+describe('what a reader does not get (13G)', () => {
+  it('counts pictures and diagram blocks, and nothing else', async () => {
+    const { missingParts } = await import('../../viewer/render');
+    expect(
+      missingParts(
+        '![a](x.png) text ![b](y.png)\n\n```mermaid\ngraph TD\n```\n\n```js\nx\n```\n\n- ![c](z.png)\n',
+      ),
+    ).toEqual({ images: 3, diagrams: 1 });
+    expect(missingParts('# plain\n\n`![no](code)`\n')).toEqual({ images: 0, diagrams: 0 });
+  });
+});

@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 13G: preview before sharing (D-093)
+
+- Done: `share_preview` (the exact payload, nothing sent, works with sharing off) with Rust tests; the page's view code moved to `viewer/page.ts` (`docView`, `listView`, `previewOf`) and used by both `main.ts` and the app; `missingParts` (pictures, diagram fences); the page's DOMPurify hook on its own instance; `SharePreview` (shadow root with the scoped page stylesheet, marks, links held, Escape, focus back) loaded lazily from the Share dialog; EN and ID strings. Tests: Rust 691, UI 857, Worker 75, viewer 355, Playwright Chromium 25.
+- Decided: D-093.
+- Changed docs: `IMPLEMENTATION_PLAN` (13G ticked), `DECISIONS`, `ARCHITECTURE`, `SECURITY`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: merge #77, #78 and this PR in order, redeploy the Worker (lists and the `page.ts` refactor), manual checklists, then release beta.11 (exit of Phase 13).
+
 ## 2026-12-19: Phase 13F: tick tasks in the reading view (D-092)
 
 - Done: `render/taskToggle.ts` (boxes to source lines with the page's own renderer, quotes flagged, code ignored, the one-character edit with CRLF kept); `useTaskToggle` (save with the file's hash, conflict reload, undo); tickable boxes in `RenderedMarkdown` and `ReaderView` (named by their task, "Undo tick", ⌘Z); `docs_save` for the reader window; EN and ID strings. The editor already had boxes and ⌘Enter. UI tests 845.

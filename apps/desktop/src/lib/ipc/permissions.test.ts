@@ -193,6 +193,7 @@ const SHARE = [
   'share_extend',
   'share_bundle_offer',
   'share_list_offer',
+  'share_preview',
   'share_revoke',
   'share_copy_link',
   'share_copy_link_text',

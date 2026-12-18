@@ -1,15 +1,14 @@
 import { fromBase64Url, open } from '../format.mjs';
-import { parseShared, renderMarkdown } from './render';
+import { parseShared } from './render';
 import { languageTag, stringsFor, type Strings } from './strings';
-import { enhanceArticle } from './enhance';
 import { enhanceTasks } from './tasks';
-import { metaLine } from './meta';
 import { buildToc } from './toc';
 import { buildTools } from './tools';
 import { applyPrefs, localStorageOrNull, readPrefs } from './prefs';
 import { highlightLater } from './highlighter';
-import { bundleNav, docAddress, docFromSearch, wireBundleLinks } from './bundle';
-import { buildList, hideDoneSwitch, listMarkdown, localDate, type SharedList } from './list';
+import { docAddress, docFromSearch } from './bundle';
+import { hideDoneSwitch, listMarkdown, type SharedList } from './list';
+import { docView, docsOf, listView, type PageDoc } from './page';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
 // WebCrypto and shows it. The fragment is never sent to a server, and nothing leaves this page but one request to
@@ -130,11 +129,9 @@ async function main(): Promise<void> {
   }
 
   // The doc that was shared, then the docs that travel with it (D-090); `?doc=N` says which one is open.
-  const docs = [{ title: payload.title, markdown: payload.markdown }, ...payload.docs];
+  const docs = docsOf(payload);
   const draw = (position: number): void => {
-    const doc = docs[position] ?? docs[0];
-    if (doc === undefined) return;
-    showDoc(doc, position, {
+    showDoc(docs, position, {
       id: found.id,
       expiresAt: loaded.expiresAt,
       sharedAt: payload.sharedAt,
@@ -169,38 +166,23 @@ interface View {
 }
 
 /** Shows one doc of the link: the same page for a link of one doc or of several. */
-function showDoc(doc: { title: string; markdown: string }, position: number, view: View): void {
+function showDoc(docs: PageDoc[], position: number, view: View): void {
   const { t, prefs, storage, language } = view;
+  const doc = docs[position] ?? docs[0];
+  if (doc === undefined) return;
   document.title = doc.title || 'Pewit';
-  const article = element('article');
-  article.innerHTML = renderMarkdown(doc.markdown, {
-    done: t.taskDone,
-    todo: t.taskTodo,
-    callouts: t.callouts,
-  });
-  // The doc's own words, before the page adds buttons and labels of its own.
-  const words = article.textContent ?? '';
-  enhanceArticle(article, {
-    notShared: t.notShared,
-    table: t.table,
-    copy: t.copy,
-    copyCode: t.copyCode,
-    copied: t.copied,
-    copyFailed: t.copyFailed,
-  });
   const here = { pathname: location.pathname, hash: location.hash };
-  wireBundleLinks(article, view.titles.length, here, view.go, t);
+  const { head, article } = docView(docs, position, {
+    sharedAt: view.sharedAt,
+    t,
+    language,
+    here,
+    go: view.go,
+  });
   // After the headings have their ids, and before the tasks add their own lines.
   const toc = buildToc(article, { title: doc.title, label: t.onThisPage });
   // Each doc keeps its own ticks; the first one keeps the name it always had, so older ticks still count.
   enhanceTasks(article, position === 0 ? view.id : `${view.id}.${position}`, storage, t);
-
-  const head = element('header');
-  const nav = bundleNav(view.titles, position, here, view.go, t);
-  if (nav) head.append(nav);
-  head.append(element('h1', doc.title, 'title'));
-  const meta = metaLine(view.sharedAt, words, t, language);
-  if (meta) head.append(meta);
   head.append(
     buildTools({
       strings: t,
@@ -228,17 +210,7 @@ function showList(
 ): void {
   const { t, prefs, storage, language } = view;
   document.title = list.title || 'Pewit';
-  const today = localDate(new Date());
-  const article = buildList(list.items, t.list, language, today);
-  // One count for the whole list: its groups are one checklist.
-  enhanceTasks(article, view.id, storage, t, Date.now(), 'all');
-
-  const head = element('header');
-  head.append(element('h1', list.title, 'title'));
-  const meta = metaLine(list.sharedAt, '', t, language);
-  const count = t.list.count(list.items.length);
-  if (meta) meta.append(' · ', count);
-  head.append(meta ?? element('p', count, 'meta'));
+  const { head, article, today } = listView(list, { t, language, storage, tickId: view.id });
   const tools = buildTools({
     strings: t,
     markdown: listMarkdown(list.title, list.items, t.list, language, today),

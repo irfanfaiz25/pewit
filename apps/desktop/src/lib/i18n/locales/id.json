@@ -1087,6 +1087,21 @@
       "tooMany": "Satu daftar memuat paling banyak {{max}} todo. Kurangi beberapa.",
       "none": "Tidak ada todo terbuka di Space ini untuk dibagikan.",
       "privacy": "Daftar menampilkan judul, tanggal jatuh tempo, dan bintang setiap todo. Catatan dan langkah tetap di Mac Anda. Pembaca bisa mencentang untuk dirinya sendiri; itu tidak mengubah apa pun di sini."
+    },
+    "preview": {
+      "open": "Pratinjau",
+      "title": "Pratinjau",
+      "hint": "Inilah yang akan dilihat pembaca. Belum ada yang dikirim.",
+      "back": "Kembali",
+      "loading": "Membuat pratinjau…",
+      "marks": "Yang tidak akan didapat pembaca",
+      "unreadable": "Pratinjau ini tidak bisa ditampilkan.",
+      "images_one": "{{count}} gambar tidak akan tampil: gambar tetap di Mac Anda.",
+      "images_other": "{{count}} gambar tidak akan tampil: gambar tetap di Mac Anda.",
+      "diagrams_one": "{{count}} diagram tampil sebagai teks sumbernya.",
+      "diagrams_other": "{{count}} diagram tampil sebagai teks sumbernya.",
+      "unlinked_one": "{{count}} tautan menuju file yang tidak dibagikan, jadi tidak akan terbuka.",
+      "unlinked_other": "{{count}} tautan menuju file yang tidak dibagikan, jadi tidak akan terbuka."
     }
   }
 }
