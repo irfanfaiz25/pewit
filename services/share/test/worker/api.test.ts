@@ -401,16 +401,20 @@ describe('extending a link', () => {
 
   it('is limited like other changes to an existing link', async () => {
     const { id, deleteToken } = await created(7);
-    let last = 200;
+    // The limiter counts per 60-second window, so a loop that crosses into the next window starts counting again:
+    // check that the limit was hit at some point, not that the very last call was refused.
+    const statuses = new Set<number>();
     for (let i = 0; i < 130; i += 1)
-      last = (
-        await call(
-          `/api/v1/shares/${id}?expiresInDays=7`,
-          { method: 'PATCH', headers: bearer(deleteToken) },
-          '203.0.113.99',
-        )
-      ).status;
-    expect(last).toBe(429);
+      statuses.add(
+        (
+          await call(
+            `/api/v1/shares/${id}?expiresInDays=7`,
+            { method: 'PATCH', headers: bearer(deleteToken) },
+            '203.0.113.99',
+          )
+        ).status,
+      );
+    expect(statuses).toContain(429);
   });
 
   describe('together with an update (PUT with expiresInDays)', () => {
@@ -733,9 +737,11 @@ describe('health check', () => {
   });
 
   it('is limited like other reads, so it cannot be used to run up storage reads', async () => {
-    let last = 200;
-    for (let i = 0; i < 130; i += 1) last = (await call('/healthz', {}, '203.0.113.77')).status;
-    expect(last).toBe(429);
+    // Any refusal counts: the limiter's 60-second window may roll over during the loop.
+    const statuses = new Set<number>();
+    for (let i = 0; i < 130; i += 1)
+      statuses.add((await call('/healthz', {}, '203.0.113.77')).status);
+    expect(statuses).toContain(429);
   });
 
   it('is not mistaken for a viewer page or an asset', async () => {
