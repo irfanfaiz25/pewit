@@ -14,6 +14,11 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-18: Phase 12A to 12D deployed; 12F and 13G proposed
+
+- Done: PR #65 to #68 merged and the Worker deployed to `share.pewit.my.id`; the production smoke test passed. Added 12F (diagrams) and 13G (preview before sharing) to the plan as proposals, to be decided later.
+- Next: 12E.
+
 ## 2026-12-18: Phase 12D: download, print, theme and text size (D-085)
 
 - Done: Download .md, print and PDF styles, theme (Auto, Light, Dark) and text size (three steps) kept in the reader's browser, all in EN and ID; 52 new tests (viewer 290, Worker 43): byte-exact file content (non-ASCII, CRLF, 1 MB), file names, kept and refused storage, theme parity and printed colours. A test found two flaws in the file name (a leading `..` survived) and fixed. Checked on the dev service in a real browser: theme and size change at once, survive a reload, the file is the markdown, the key in the address is unchanged.
