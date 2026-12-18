@@ -142,7 +142,7 @@ describe('viewer', () => {
   describe('the reading aids', () => {
     const KEY = new Uint8Array(32).fill(7);
 
-    async function open(markdown: string, title = 'Plan', sharedAt = Date.UTC(2026, 11, 18)) {
+    async function open(markdown: string, title = 'Plan', sharedAt = Date.UTC(2025, 11, 18)) {
       const payload = JSON.stringify({ v: 1, kind: 'doc', title, markdown, sharedAt });
       arrange(`/d/${ID}`, `#${toBase64Url(KEY)}`);
       answer(new Response(await seal(KEY, new TextEncoder().encode(payload))));
@@ -154,7 +154,7 @@ describe('viewer', () => {
         '## One\n\n> [!WARNING]\n> Careful.\n\n## Two\n\n```\ncode\n```\n\n## Three\n\n- [x] a\n- [ ] b\n',
       );
       expect(document.querySelector('.meta')?.textContent).toBe(
-        'Updated Dec 18, 2026 · 1 min read',
+        'Updated Dec 18, 2025 · 1 min read',
       );
       expect(document.querySelectorAll('nav.toc a')).toHaveLength(3);
       expect(document.querySelector('.layout')?.classList.contains('with-toc')).toBe(true);
@@ -191,7 +191,7 @@ describe('viewer', () => {
       await open('');
       expect(document.querySelector('article')?.textContent).toBe('');
       expect(document.querySelector('nav.toc')).toBeNull();
-      expect(document.querySelector('.meta')?.textContent).toBe('Updated Dec 18, 2026');
+      expect(document.querySelector('.meta')?.textContent).toBe('Updated Dec 18, 2025');
     });
 
     it('opens a long doc with many headings, tables, code and tasks', async () => {

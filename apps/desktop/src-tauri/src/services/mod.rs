@@ -82,6 +82,8 @@ pub struct Services {
     docs: DocFiles,
     /// How shared links reach the share service (D-078). Unreachable until `with_share_transport`.
     share: Arc<dyn share::ShareTransport>,
+    /// Held while a link is being updated, so two updates of one link never overlap.
+    share_push: Mutex<()>,
 }
 
 pub use share::ShareTransport;
@@ -100,6 +102,7 @@ impl Services {
             ids,
             docs,
             share: Arc::new(share::Unreachable),
+            share_push: Mutex::new(()),
         }
     }
 

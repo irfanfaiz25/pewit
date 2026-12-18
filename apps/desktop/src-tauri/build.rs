@@ -117,6 +117,7 @@ const COMMANDS: &[&str] = &[
     "share_create",
     "share_update",
     "share_extend",
+    "share_set_auto_sync",
     "share_copy_link_text",
     "share_qr",
     "share_revoke",

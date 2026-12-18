@@ -5,6 +5,7 @@ permissions = [
   "allow-shares-list",
   "allow-share-update",
   "allow-share-extend",
+  "allow-share-set-auto-sync",
   "allow-share-copy-link-text",
   "allow-share-qr",
   "allow-share-revoke",

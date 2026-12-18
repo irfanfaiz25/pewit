@@ -11,13 +11,15 @@
 
 use aes_gcm::aead::OsRng;
 use aes_gcm::aead::rand_core::RngCore;
+use std::sync::PoisonError;
+
 use rusqlite::Connection;
 
 use super::{Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::share::{
-    self, Expiry, Share, ShareKind, ShareState, Stored, build_link, default_host, is_valid_id,
-    is_valid_token, state_of,
+    self, Expiry, SYNC_MIN_GAP_MS, Share, ShareKind, ShareState, Stored, SyncIssue, SyncState,
+    build_link, default_host, is_valid_id, is_valid_token, state_of, sync_state,
 };
 use crate::domain::share_crypto::{self, ShareCryptoError};
 use crate::store::shares::{self as store, ShareRow};
@@ -101,6 +103,38 @@ fn crypto_error(error: ShareCryptoError) -> AppError {
     }
 }
 
+/// What a pass of `shares_sync` did.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct SyncReport {
+    /// The links whose state may have changed, so the windows read them again.
+    pub touched: Vec<String>,
+    /// Something is still waiting: a link inside its minute, or no connection. Come back later.
+    pub waiting: bool,
+}
+
+/// Why an update did not go through.
+#[derive(Debug, PartialEq, Eq)]
+enum Failure {
+    TooLarge,
+    Unreachable,
+    Refused,
+    Other,
+}
+
+struct UpdateFailed {
+    error: AppError,
+    why: Failure,
+}
+
+impl From<AppError> for UpdateFailed {
+    fn from(error: AppError) -> Self {
+        Self {
+            error,
+            why: Failure::Other,
+        }
+    }
+}
+
 fn view(row: &ShareRow, now_ms: i64, changed: bool) -> Share {
     Share {
         id: row.id.clone(),
@@ -112,6 +146,12 @@ fn view(row: &ShareRow, now_ms: i64, changed: bool) -> Share {
         updated_at: row.updated_at,
         state: state_of(row.stored, row.expires_at, now_ms),
         changed,
+        auto_sync: row.auto_sync,
+        sync: if state_of(row.stored, row.expires_at, now_ms) == ShareState::Active {
+            sync_state(row.auto_sync, row.sync_issue, changed)
+        } else {
+            SyncState::Off
+        },
     }
 }
 
@@ -226,6 +266,8 @@ impl Services {
             updated_at: now_ms,
             stored: Stored::Active,
             shared_hash: Some(shared_hash),
+            auto_sync: false,
+            sync_issue: None,
         };
         let saved = self.write(|tx, _, _| {
             // Checked again inside the transaction: another call may have made a link meanwhile. A link
@@ -252,15 +294,37 @@ impl Services {
     /// Replaces the content of a live link with the item as it is now. The link, the key and the end date stay.
     pub fn share_update(&self, id: &str) -> Result<Share, AppError> {
         self.require_sharing_on()?;
+        self.push_update(id).map_err(|failed| failed.error)
+    }
+
+    /// Puts the item as it is now behind a live link. One at a time, so a manual update and an automatic one
+    /// can never leave the service with an older text than the fingerprint says.
+    fn push_update(&self, id: &str) -> Result<Share, UpdateFailed> {
+        let _one_at_a_time = self
+            .share_push
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         let (row, now_ms) = self.read(|conn, moment| Ok((existing(conn, id)?, moment.now_ms)))?;
         match state_of(row.stored, row.expires_at, now_ms) {
-            ShareState::Removing => return Err(AppError::not_found(Entity::Share)),
-            ShareState::Expired => return Err(AppError::invalid(Field::Expiry, Reason::Expired)),
+            ShareState::Removing => return Err(AppError::not_found(Entity::Share).into()),
+            ShareState::Expired => {
+                return Err(AppError::invalid(Field::Expiry, Reason::Expired).into());
+            }
             ShareState::Active => {}
         }
         let (title, markdown) = self.share_content(row.kind, &row.item_id)?;
         let shared_hash = share::fingerprint(&title, &markdown);
-        let payload = share::payload(row.kind, &title, &markdown, now_ms).map_err(crypto_error)?;
+        let payload = share::payload(row.kind, &title, &markdown, now_ms).map_err(|error| {
+            let too_large = error == ShareCryptoError::TooLarge;
+            UpdateFailed {
+                error: crypto_error(error),
+                why: if too_large {
+                    Failure::TooLarge
+                } else {
+                    Failure::Other
+                },
+            }
+        })?;
         let blob = seal(&row.key, &payload)?;
 
         match self.share.update(&row.id, &row.delete_token, &blob) {
@@ -268,11 +332,19 @@ impl Services {
             Err(TransportError::Gone) => {
                 // It ended or was taken back elsewhere: forget it here too.
                 self.write(|tx, _, _| Ok(store::delete(tx, &row.id)?))?;
-                return Err(AppError::not_found(Entity::Share));
+                return Err(AppError::not_found(Entity::Share).into());
             }
-            Err(error) => return Err(error.for_the_person()),
+            Err(error) => {
+                return Err(UpdateFailed {
+                    why: match error {
+                        TransportError::Refused => Failure::Refused,
+                        _ => Failure::Unreachable,
+                    },
+                    error: error.for_the_person(),
+                });
+            }
         }
-        self.write(|tx, _, _| {
+        Ok(self.write(|tx, _, _| {
             if !store::set_updated(tx, &row.id, &title, now_ms, &shared_hash)? {
                 return Err(AppError::not_found(Entity::Share));
             }
@@ -281,12 +353,95 @@ impl Services {
                     title: title.clone(),
                     updated_at: now_ms,
                     shared_hash: Some(shared_hash.clone()),
+                    sync_issue: None,
                     ..row.clone()
                 },
                 now_ms,
                 false,
             ))
+        })?)
+    }
+
+    /// Turns "Update automatically when I save" on or off for a live link. Off until the person turns it on.
+    /// Turning it on brings the link up to date at the next pass if the item has changed.
+    pub fn share_set_auto_sync(&self, id: &str, on: bool) -> Result<Share, AppError> {
+        self.require_sharing_on()?;
+        let (row, now_ms) = self.read(|conn, moment| Ok((existing(conn, id)?, moment.now_ms)))?;
+        match state_of(row.stored, row.expires_at, now_ms) {
+            ShareState::Removing => return Err(AppError::not_found(Entity::Share)),
+            ShareState::Expired => return Err(AppError::invalid(Field::Expiry, Reason::Expired)),
+            ShareState::Active => {}
+        }
+        let changed = self.changed_since_shared(&row, now_ms);
+        self.write(|tx, _, _| {
+            if !store::set_auto_sync(tx, &row.id, on)? {
+                return Err(AppError::not_found(Entity::Share));
+            }
+            Ok(view(
+                &ShareRow {
+                    auto_sync: on,
+                    sync_issue: None,
+                    ..row.clone()
+                },
+                now_ms,
+                changed,
+            ))
         })
+    }
+
+    /// One pass of keeping links in sync: every live link that updates itself and whose item changed is updated,
+    /// at most once a minute each. It makes no request when nothing changed, stops at the first sign the service
+    /// is out of reach, switches off a link that has ended, and records why one could not be updated. Returns
+    /// whether something is still waiting (a link inside its minute, or no connection), so the caller comes back.
+    pub fn shares_sync(&self) -> Result<SyncReport, AppError> {
+        let mut report = SyncReport::default();
+        if !self.shares_enabled()? {
+            return Ok(report);
+        }
+        let (rows, now_ms) =
+            self.read(|conn, moment| Ok((store::auto_synced(conn)?, moment.now_ms)))?;
+        for row in &rows {
+            if state_of(row.stored, row.expires_at, now_ms) == ShareState::Expired {
+                self.write(|tx, _, _| Ok(store::set_auto_sync(tx, &row.id, false)?))?;
+                report.touched.push(row.id.clone());
+                continue;
+            }
+            if !self.changed_since_shared(row, now_ms) {
+                if row.sync_issue.is_some() {
+                    self.write(|tx, _, _| Ok(store::set_sync_issue(tx, &row.id, None)?))?;
+                    report.touched.push(row.id.clone());
+                }
+                continue;
+            }
+            if row.updated_at + SYNC_MIN_GAP_MS > now_ms {
+                report.waiting = true;
+                continue;
+            }
+            match self.push_update(&row.id) {
+                Ok(_) => {}
+                Err(UpdateFailed { why, .. }) => {
+                    let issue = match why {
+                        Failure::TooLarge => Some(SyncIssue::TooLarge),
+                        Failure::Unreachable => Some(SyncIssue::Offline),
+                        Failure::Refused => Some(SyncIssue::Refused),
+                        // The item is gone or the link was taken back meanwhile: nothing to record.
+                        Failure::Other => None,
+                    };
+                    if let Some(issue) = issue {
+                        self.write(|tx, _, _| {
+                            Ok(store::set_sync_issue(tx, &row.id, Some(issue))?)
+                        })?;
+                    }
+                    if issue == Some(SyncIssue::Offline) {
+                        report.waiting = true;
+                        report.touched.push(row.id.clone());
+                        break;
+                    }
+                }
+            }
+            report.touched.push(row.id.clone());
+        }
+        Ok(report)
     }
 
     /// Keeps a link for 1, 7 or 30 more days from now. The end never moves earlier, and the address, the key and
@@ -862,6 +1017,8 @@ mod tests {
             updated_at: 1,
             stored: Stored::Removing,
             shared_hash: None,
+            auto_sync: false,
+            sync_issue: None,
         };
         t.services
             .write(|tx, _, _| Ok(store::insert(tx, &taken)?))
@@ -1144,6 +1301,222 @@ mod tests {
         assert_eq!(
             t.services.share_qr("missing"),
             Err(AppError::not_found(Entity::Share))
+        );
+    }
+
+    fn tick(t: &Setup, seconds: i64) {
+        t.clock.advance(SignedDuration::from_secs(seconds));
+        t.service.now_ms.store(
+            t.clock.now_ms_for_test(),
+            std::sync::atomic::Ordering::SeqCst,
+        );
+    }
+
+    fn updates(t: &Setup) -> usize {
+        t.service.calls().iter().filter(|c| *c == "update").count()
+    }
+
+    fn synced_note(t: &Setup) -> (String, String) {
+        let id = t.note("n", "one");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        let on = t.services.share_set_auto_sync(&share.id, true).unwrap();
+        assert!(on.auto_sync);
+        assert_eq!(on.sync, SyncState::UpToDate);
+        (id, share.id)
+    }
+
+    fn state(t: &Setup) -> SyncState {
+        t.services.shares_list().unwrap()[0].sync
+    }
+
+    #[test]
+    fn a_link_does_not_update_itself_unless_the_switch_is_on_and_makes_no_request_while_nothing_changes()
+     {
+        let t = setup();
+        let id = t.note("n", "one");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        assert!(!share.auto_sync);
+        assert_eq!(share.sync, SyncState::Off);
+        edit(&t, &id, "two");
+        tick(&t, 120);
+        assert_eq!(t.services.shares_sync().unwrap(), SyncReport::default());
+        assert_eq!(updates(&t), 0);
+
+        t.services.share_set_auto_sync(&share.id, true).unwrap();
+        // Switched on with the item already changed: it is pending, and the pass brings it up to date.
+        assert_eq!(state(&t), SyncState::Pending);
+        let report = t.services.shares_sync().unwrap();
+        assert_eq!(updates(&t), 1);
+        assert_eq!(report.touched, vec![share.id.clone()]);
+        assert_eq!(state(&t), SyncState::UpToDate);
+        // Nothing changed: passes make no request at all.
+        let calls = t.service.calls().len();
+        for _ in 0..3 {
+            tick(&t, 120);
+            assert_eq!(t.services.shares_sync().unwrap(), SyncReport::default());
+        }
+        assert_eq!(t.service.calls().len(), calls);
+    }
+
+    #[test]
+    fn a_burst_of_saves_makes_one_update_and_never_more_than_one_a_minute() {
+        let t = setup();
+        let (id, link) = synced_note(&t);
+        tick(&t, 120);
+        for body in ["a", "b", "c", "d"] {
+            edit(&t, &id, body);
+        }
+        t.services.shares_sync().unwrap();
+        assert_eq!(updates(&t), 1);
+        // Saved again 10 seconds later: it waits for its minute, and says so.
+        tick(&t, 10);
+        edit(&t, &id, "e");
+        let report = t.services.shares_sync().unwrap();
+        assert!(report.waiting);
+        assert_eq!(updates(&t), 1);
+        tick(&t, 51);
+        let report = t.services.shares_sync().unwrap();
+        assert!(!report.waiting);
+        assert_eq!(updates(&t), 2);
+        let opened = t.opened(
+            &t.services
+                .shares_list()
+                .unwrap()
+                .into_iter()
+                .find(|s| s.id == link)
+                .unwrap(),
+        );
+        assert_eq!(opened["markdown"], "e");
+    }
+
+    #[test]
+    fn an_update_that_cannot_reach_the_service_waits_and_recovers() {
+        let t = setup();
+        let (id, _) = synced_note(&t);
+        tick(&t, 120);
+        edit(&t, &id, "two");
+        t.service.set_online(false);
+        let report = t.services.shares_sync().unwrap();
+        assert!(report.waiting);
+        assert_eq!(state(&t), SyncState::Offline);
+        // Still offline a minute later: tried again, still waiting, one request each time.
+        tick(&t, 60);
+        assert!(t.services.shares_sync().unwrap().waiting);
+        t.service.set_online(true);
+        tick(&t, 60);
+        assert!(!t.services.shares_sync().unwrap().waiting);
+        assert_eq!(state(&t), SyncState::UpToDate);
+        // A busy service counts as waiting too.
+        edit(&t, &id, "three");
+        tick(&t, 60);
+        t.service.fail_next(TransportError::Busy);
+        assert!(t.services.shares_sync().unwrap().waiting);
+        assert_eq!(state(&t), SyncState::Offline);
+    }
+
+    #[test]
+    fn an_item_over_the_limit_stops_the_sync_without_a_request_and_resumes_when_smaller() {
+        let t = setup();
+        let id = t.doc("Plan", "one");
+        let link = t.services.share_create(ShareKind::Doc, &id, 7).unwrap().id;
+        t.services.share_set_auto_sync(&link, true).unwrap();
+        let save = |content: &str| {
+            let read = t.services.docs_read(&id).unwrap();
+            t.services
+                .docs_save(&id, content, &read.doc.content_hash)
+                .unwrap();
+        };
+        tick(&t, 120);
+        save(&"x".repeat(1_100_000));
+        let calls = t.service.calls().len();
+        let report = t.services.shares_sync().unwrap();
+        assert!(!report.waiting);
+        assert_eq!(state(&t), SyncState::TooLarge);
+        assert_eq!(t.service.calls().len(), calls);
+        save("small again");
+        tick(&t, 60);
+        t.services.shares_sync().unwrap();
+        assert_eq!(state(&t), SyncState::UpToDate);
+        assert_eq!(updates(&t), 1);
+    }
+
+    #[test]
+    fn a_service_that_refuses_the_token_switches_the_link_off_and_says_stopped() {
+        let t = setup();
+        let (id, link) = synced_note(&t);
+        tick(&t, 120);
+        edit(&t, &id, "two");
+        t.service.fail_next(TransportError::Refused);
+        t.services.shares_sync().unwrap();
+        let listed = &t.services.shares_list().unwrap()[0];
+        assert!(!listed.auto_sync);
+        assert_eq!(listed.sync, SyncState::Stopped);
+        // It is not tried again by itself; turning it on again starts afresh.
+        let calls = t.service.calls().len();
+        tick(&t, 120);
+        t.services.shares_sync().unwrap();
+        assert_eq!(t.service.calls().len(), calls);
+        assert_eq!(
+            t.services.share_set_auto_sync(&link, true).unwrap().sync,
+            SyncState::Pending
+        );
+    }
+
+    #[test]
+    fn an_ended_link_switches_itself_off_and_a_taken_back_one_is_left_alone() {
+        let t = setup();
+        let (id, link) = synced_note(&t);
+        edit(&t, &id, "two");
+        tick(&t, 8 * 24 * 3600);
+        let report = t.services.shares_sync().unwrap();
+        assert_eq!(report.touched, vec![link.clone()]);
+        assert_eq!(updates(&t), 0);
+        assert!(!t.services.shares_list().unwrap()[0].auto_sync);
+        assert_eq!(
+            t.services.share_set_auto_sync(&link, true),
+            Err(AppError::invalid(Field::Expiry, Reason::Expired))
+        );
+
+        let t = setup();
+        let (id, link) = synced_note(&t);
+        edit(&t, &id, "two");
+        tick(&t, 120);
+        t.services.share_revoke(&link).unwrap();
+        assert_eq!(t.services.shares_sync().unwrap(), SyncReport::default());
+        assert_eq!(updates(&t), 0);
+        assert_eq!(
+            t.services.share_set_auto_sync(&link, true),
+            Err(AppError::not_found(Entity::Share))
+        );
+    }
+
+    #[test]
+    fn a_manual_update_and_a_sync_agree_and_the_switch_needs_sharing_on() {
+        let t = setup();
+        let (id, link) = synced_note(&t);
+        tick(&t, 120);
+        edit(&t, &id, "two");
+        // Updated by hand first: the pass then finds nothing to do.
+        t.services.share_update(&link).unwrap();
+        assert_eq!(t.services.shares_sync().unwrap(), SyncReport::default());
+        assert_eq!(updates(&t), 1);
+        // A link that has gone from the service is forgotten, as with a manual update.
+        edit(&t, &id, "three");
+        tick(&t, 60);
+        t.service.forget(&link);
+        t.services.shares_sync().unwrap();
+        assert!(t.rows().is_empty());
+
+        let t = setup();
+        let (id, link) = synced_note(&t);
+        edit(&t, &id, "two");
+        t.services.shares_set_enabled(false).unwrap();
+        tick(&t, 120);
+        assert_eq!(t.services.shares_sync().unwrap(), SyncReport::default());
+        assert_eq!(updates(&t), 0);
+        assert_eq!(
+            t.services.share_set_auto_sync(&link, false),
+            Err(AppError::invalid(Field::Link, Reason::Disabled))
         );
     }
 

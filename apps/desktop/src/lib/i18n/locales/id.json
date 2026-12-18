@@ -1035,7 +1035,8 @@
       "remove": "Hapus tautan ke {{title}}",
       "untitled": "Tanpa judul",
       "extend": "Perpanjang tautan ke {{title}}",
-      "qr": "Tampilkan kode QR tautan ke {{title}}"
+      "qr": "Tampilkan kode QR tautan ke {{title}}",
+      "more": "Aksi lainnya untuk {{title}}"
     },
     "extend": "Perpanjang tautan…",
     "changed": "Berubah sejak dibagikan",
@@ -1044,7 +1045,20 @@
       "button": "Kode QR",
       "label": "Kode QR tautan ke {{title}}",
       "hint": "Pindai dengan ponsel untuk membuka tautan.",
-      "failed": "Kode QR tidak bisa dibuat."
+      "failed": "Kode QR tidak bisa dibuat.",
+      "hide": "Sembunyikan kode QR"
+    },
+    "sync": {
+      "label": "Perbarui otomatis saat saya menyimpan",
+      "switch": "Perbarui tautan ke {{title}} otomatis saat saya menyimpan",
+      "state": {
+        "off": "Mati. Tautan berubah hanya saat Anda menekan Perbarui tautan.",
+        "upToDate": "Terbaru",
+        "pending": "Segera diperbarui…",
+        "offline": "Menunggu internet",
+        "tooLarge": "Berhenti: terlalu besar untuk dibagikan (lebih dari 1 MB). Lanjut lagi saat sudah lebih kecil.",
+        "stopped": "Berhenti: layanan tidak menerimanya. Nyalakan lagi untuk mencoba."
+      }
     }
   }
 }

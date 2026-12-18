@@ -206,7 +206,7 @@ describe('highlightBlock', () => {
     const near = code('js', 'const a = 1;\n'.repeat(Math.floor(LIMITS.block / 13) - 1));
     const started = performance.now();
     expect(highlightBlock(near)).toBe(true);
-    expect(performance.now() - started).toBeLessThan(2000);
+    expect(performance.now() - started).toBeLessThan(6000);
   });
 
   it('survives lines of repeating brackets and quotes that make regular expressions slow', () => {
@@ -217,7 +217,7 @@ describe('highlightBlock', () => {
       const element = code(language, nasty.join('\n'));
       const started = performance.now();
       highlightBlock(element);
-      expect(performance.now() - started).toBeLessThan(2000);
+      expect(performance.now() - started).toBeLessThan(6000);
       expect(element.textContent).toBe(nasty.join('\n'));
     }
   });

@@ -1035,7 +1035,8 @@
       "remove": "Remove link to {{title}}",
       "untitled": "Untitled",
       "extend": "Extend link to {{title}}",
-      "qr": "Show QR code of the link to {{title}}"
+      "qr": "Show QR code of the link to {{title}}",
+      "more": "More actions for {{title}}"
     },
     "extend": "Extend link…",
     "changed": "Changed since shared",
@@ -1044,7 +1045,20 @@
       "button": "QR code",
       "label": "QR code of the link to {{title}}",
       "hint": "Scan with a phone to open the link.",
-      "failed": "The QR code could not be made."
+      "failed": "The QR code could not be made.",
+      "hide": "Hide QR code"
+    },
+    "sync": {
+      "label": "Update automatically when I save",
+      "switch": "Update the link to {{title}} automatically when I save",
+      "state": {
+        "off": "Off. The link changes only when you press Update link.",
+        "upToDate": "Up to date",
+        "pending": "Updating shortly…",
+        "offline": "Waiting for internet",
+        "tooLarge": "Stopped: too large to share (over 1 MB). It resumes when it is smaller.",
+        "stopped": "Stopped: the service did not accept it. Turn it on to try again."
+      }
     }
   }
 }

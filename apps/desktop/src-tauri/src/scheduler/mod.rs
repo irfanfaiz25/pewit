@@ -10,6 +10,8 @@
 //! occurrence) is decided by `Services::reminders_fire_due`; this module only decides when to ask
 //! and hands what fired to a `Notifier`.
 
+pub mod debounce;
+
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;

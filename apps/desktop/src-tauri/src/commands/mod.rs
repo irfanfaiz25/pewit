@@ -42,7 +42,11 @@ where
 
 /// Tells every window that these items changed, so lists can reload.
 pub(crate) fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
+    let sync = matches!(entity, Entity::Note | Entity::Doc);
     let _ = app.emit(ITEMS_CHANGED, ItemsChanged { entity, ids });
+    if sync {
+        shares::sync_soon(app);
+    }
 }
 
 pub use checkins::*;

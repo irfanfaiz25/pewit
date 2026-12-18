@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 13C: keep a link in sync (D-089)
+
+- Done: migration 0009; the per-link switch and sync states in Settings; `Services::shares_sync` and a debounce thread poked by every doc and note save; one-at-a-time updates; "Updated 2 minutes ago" on the page; EN and ID strings; tests with the fake service (burst, minute limit, offline and busy recovery, too large, refused, ended, revoke race, no request when idle). PR #74 (13B) merged first; a flaky mark test in it was fixed.
+- Decided: D-089.
+- Changed docs: `IMPLEMENTATION_PLAN` (13C ticked), `DECISIONS`, `ARCHITECTURE`, `PRIVACY`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: deploy the Worker (13A `PATCH` and the viewer changes) with the next batch; 13D.
+
 ## 2026-12-19: Phase 13B: changed since shared, QR, copy with title (D-088)
 
 - Done: migration 0008 and the fingerprint; `changed` on every link; the marker with Update link on doc rows, note rows, the doc window and Settings; `share_qr` with the `qrcode` crate and a drawn SVG; `share_copy_link_text`; EN and ID strings; Rust and UI tests. PR #73 (13A) merged first.

@@ -125,6 +125,70 @@ pub enum ShareState {
     Removing,
 }
 
+/// A link is not updated by itself more often than this, however often the item is saved.
+pub const SYNC_MIN_GAP_MS: i64 = 60_000;
+
+/// Why the last automatic update did not go through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncIssue {
+    /// No connection, or the service is busy: it is tried again.
+    Offline,
+    /// The item is over the size limit: nothing is sent until it is smaller.
+    TooLarge,
+    /// The service did not accept the link's token: automatic updating is turned off.
+    Refused,
+}
+
+impl SyncIssue {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Offline => "offline",
+            Self::TooLarge => "too_large",
+            Self::Refused => "refused",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "offline" => Some(Self::Offline),
+            "too_large" => Some(Self::TooLarge),
+            "refused" => Some(Self::Refused),
+            _ => None,
+        }
+    }
+}
+
+/// What Settings says about keeping a link in sync.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum SyncState {
+    /// The switch is off.
+    Off,
+    /// On, and the link shows the item as it is.
+    UpToDate,
+    /// On, the item changed, and the update is on its way.
+    Pending,
+    /// On, but there is no connection: it is retried.
+    Offline,
+    /// On, but the item is over the size limit: nothing is sent.
+    TooLarge,
+    /// The service refused it, so the switch was turned off.
+    Stopped,
+}
+
+/// The sync state of a link from its switch, its last problem and whether the item changed.
+pub fn sync_state(auto_sync: bool, issue: Option<SyncIssue>, changed: bool) -> SyncState {
+    match (auto_sync, issue) {
+        (_, Some(SyncIssue::Refused)) => SyncState::Stopped,
+        (false, _) => SyncState::Off,
+        (true, Some(SyncIssue::Offline)) => SyncState::Offline,
+        (true, Some(SyncIssue::TooLarge)) => SyncState::TooLarge,
+        (true, None) if changed => SyncState::Pending,
+        (true, None) => SyncState::UpToDate,
+    }
+}
+
 pub fn state_of(stored: Stored, expires_at: i64, now_ms: i64) -> ShareState {
     match stored {
         Stored::Removing => ShareState::Removing,
@@ -153,6 +217,9 @@ pub struct Share {
     pub state: ShareState,
     /// The doc or note was edited after the link last showed it (so Update link would change what it shows).
     pub changed: bool,
+    /// Whether the link is updated by itself when the item is saved.
+    pub auto_sync: bool,
+    pub sync: SyncState,
 }
 
 /// What the service answers to a new share. Checked before it is trusted.
@@ -285,6 +352,19 @@ pub fn payload(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_sync_state_follows_the_switch_the_problem_and_the_change() {
+        use super::{SyncIssue::*, SyncState, sync_state};
+        assert_eq!(sync_state(false, None, true), SyncState::Off);
+        assert_eq!(sync_state(true, None, false), SyncState::UpToDate);
+        assert_eq!(sync_state(true, None, true), SyncState::Pending);
+        assert_eq!(sync_state(true, Some(Offline), true), SyncState::Offline);
+        assert_eq!(sync_state(true, Some(TooLarge), true), SyncState::TooLarge);
+        assert_eq!(sync_state(false, Some(Refused), false), SyncState::Stopped);
+        assert_eq!(super::SyncIssue::parse("too_large"), Some(TooLarge));
+        assert_eq!(super::SyncIssue::parse("x"), None);
+    }
+
     #[test]
     fn the_link_with_a_title_reads_like_a_chat_line() {
         use super::link_with_title;

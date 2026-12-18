@@ -4,4 +4,9 @@
  * Where an occurrence stands in its series, for the list's badge: "2 of 3", or a repeat mark when
  * the series has no end (`total` is `None`). `index` is `None` for a date moved off the rule.
  */
-export type SeriesBadge = { todoId: string, seriesId: string, index: number | null, total: number | null, };
+export type SeriesBadge = {
+  todoId: string;
+  seriesId: string;
+  index: number | null;
+  total: number | null;
+};

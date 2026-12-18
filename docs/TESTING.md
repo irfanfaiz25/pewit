@@ -569,3 +569,12 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] Indonesian: headings are Selesai, Rencana, Hambatan, Catatan.
 - [ ] VoiceOver reads the sections, the format buttons and the star and block buttons by name; keyboard only works end to end.
 - [ ] Updater (D-061): `bash scripts/make-update-feed.test.sh` passes. A development build says it cannot update itself and makes no request (Little Snitch quiet). After the key is set: install beta.N by hand, publish beta.N+1; Settings, About, "Check for updates" shows it with the notes; "Install and restart" relaunches on the new version. Daily check off by default; turning it on and waiting a day (or clearing `last_checked_at`) gives one notification. A feed with a wrong signature shows "did not match Pewit's key" and keeps the old version. Offline shows a calm network message.
+
+## Phase 13C checklist: keep a link in sync (beta.11, D-089)
+
+- [ ] Share a note, then in Settings → Sharing turn on "Update automatically when I save": the line says "Up to date". Edit the note and wait: it says "Updating shortly…", then "Up to date" within about a minute, and the page (after a reload) shows the new text and "Updated … ago".
+- [ ] Save many times in a row: the page changes once, not once per save. Watch with Little Snitch: no request while nothing changes.
+- [ ] Turn Wi-Fi off, edit, wait: "Waiting for internet". Turn it on: it updates by itself.
+- [ ] A doc over 1 MB with the switch on: "Stopped: too large", and no request. Cut it below 1 MB: it resumes.
+- [ ] Turn sharing off in Settings: nothing is sent, even with switches on. A link with the switch on that ends: the switch turns itself off.
+- [ ] VoiceOver names the switch with the title of the link and reads the state line.

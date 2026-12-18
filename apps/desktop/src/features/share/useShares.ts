@@ -41,6 +41,8 @@ export interface SharesControl {
   qr: (share: Share) => Promise<ShareQr | null>;
   /** Keeps a link for more days from now. Resolves with the link as it is now, or null (see `error`). */
   extend: (share: Share, days: ShareExpiry) => Promise<Share | null>;
+  /** Turns automatic updating on or off for a link. */
+  setAutoSync: (share: Share, on: boolean) => Promise<boolean>;
   revoke: (share: Share) => Promise<boolean>;
   setEnabled: (enabled: boolean) => Promise<void>;
 }
@@ -197,6 +199,19 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     [api, load, say, work],
   );
 
+  const setAutoSync = useCallback(
+    async (share: Share, on: boolean) => {
+      const next = await work(share.id, () => api.setAutoSync(share.id, on));
+      if (!next) {
+        void load();
+        return false;
+      }
+      setShares((list) => list.map((item) => (item.id === next.id ? next : item)));
+      return true;
+    },
+    [api, load, work],
+  );
+
   const revoke = useCallback(
     async (share: Share) => {
       const done = await work(share.id, async () => {
@@ -247,6 +262,7 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     qr,
     update,
     extend,
+    setAutoSync,
     revoke,
     setEnabled,
   };
