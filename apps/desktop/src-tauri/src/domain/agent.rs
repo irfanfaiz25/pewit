@@ -95,6 +95,34 @@ impl AgentTool {
     }
 }
 
+/// Every tool name the app serves, for the log: anything else is written as `unknown`.
+pub const TOOL_NAMES: [&str; 16] = [
+    "spaces_list",
+    "todos_list",
+    "notes_list",
+    "notes_search",
+    "docs_search",
+    "docs_read",
+    "shares_list",
+    "todo_add",
+    "todo_complete",
+    "note_add",
+    "reminder_add",
+    "doc_create",
+    "doc_append",
+    "share_create",
+    "share_status",
+    "share_revoke",
+];
+
+/// A tool name that is safe to log: a known one, or `unknown`.
+pub fn log_name(tool: &str) -> &'static str {
+    TOOL_NAMES
+        .into_iter()
+        .find(|name| *name == tool)
+        .unwrap_or("unknown")
+}
+
 /// Whether a tool counts against the write limit: every switchable tool, and taking a link back.
 pub fn is_write(tool: &str) -> bool {
     AgentTool::parse(tool).is_some() || tool == "share_revoke"
@@ -474,5 +502,15 @@ mod tests {
         assert!(idempotency_key("a\nb").is_err());
         assert!(idempotency_key(&"x".repeat(MAX_KEY_CHARS)).is_ok());
         assert!(idempotency_key(&"x".repeat(MAX_KEY_CHARS + 1)).is_err());
+    }
+
+    #[test]
+    fn only_known_tool_names_reach_the_log() {
+        assert_eq!(log_name("todo_add"), "todo_add");
+        assert_eq!(log_name("x\nmcp: forged line"), "unknown");
+        assert_eq!(log_name(&"a".repeat(10_000)), "unknown");
+        for tool in AgentTool::ALL {
+            assert_eq!(log_name(tool.as_str()), tool.as_str());
+        }
     }
 }

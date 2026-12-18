@@ -1024,9 +1024,10 @@ Exit: APX answers "what are my open todos in Work?" from live Pewit data, and a 
 
 #### 14F: Hardening and release
 
-- [ ] Security review against the 14A threat model; a fuzz run on the socket protocol; the budget check (idle memory and CPU
-      unchanged with the server off, small with it on and idle).
-- [ ] `TESTING` checklist, `KNOWN_ISSUES`, `ROADMAP` (R-012 to Done), `CHANGELOG`, `WORKLOG`, decisions; release.
+- [x] Security review against the 14A threat model; a fuzz run on the socket protocol; the budget check (idle memory and CPU
+      unchanged with the server off, small with it on and idle). (D-098: `SECURITY`, `PERFORMANCE`)
+- [x] `TESTING` checklist, `KNOWN_ISSUES`, `ROADMAP` (R-012 to Done), `CHANGELOG`, `WORKLOG`, decisions.
+- [ ] Release (needs the author's go-ahead; `RELEASING.md`).
 
 Exit: APX can read and, where switched on, add to Pewit; everything it did is visible and undoable.
 

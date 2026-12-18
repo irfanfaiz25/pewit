@@ -14,6 +14,19 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 14F: AI access hardening (D-098)
+
+- Done: security review of 14B to 14E against the threat model (`SECURITY.md`, F1 to F7). Fixed: tool names in the
+  log (only known names), the helper's unbounded reads from the agent and from Pewit, and the helper stopping on
+  invalid UTF-8. Seeded fuzz tests for the socket (3,000 requests, every tool, scope never crossed; random bytes) and
+  the helper (2,000 messages); a test that doc titles stay inside their Space folder; the contract test now checks
+  the tool list against `agent::TOOL_NAMES`. Budget check: idle CPU 0 ms, +0.6 MiB started, +2.4 MiB after a call.
+  Tests: Rust 776 + helper 13, UI 868.
+- Decided: D-098 (accepted: KI-049, KI-050, KI-051; KI-052 recorded for D-097).
+- Changed docs: `SECURITY`, `PERFORMANCE`, `KNOWN_ISSUES`, `ROADMAP` (R-012 Done), `TESTING`, `CHANGELOG`,
+  `DECISIONS`, `IMPLEMENTATION_PLAN` (14F), `WORKLOG`.
+- Next: merge the Phase 14 PRs (#80 to #86) after review, then cut the release with the author's go-ahead.
+
 ## 2026-12-19: Phase 14E: docs and links by agents (D-097)
 
 - Done: `doc_create`, `doc_append` (Undo only while the doc is unchanged), and `share_create`, `share_status`,

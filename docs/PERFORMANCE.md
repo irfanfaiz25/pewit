@@ -5,6 +5,21 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Agent server idle, 2026-12-19 (Phase 14F, D-098)
+
+`cargo test --lib budget_idle -- --ignored --nocapture --test-threads=1` (debug, Apple M1), whole test process from
+`ps`. With AI access off no thread or socket exists, so the off case costs nothing.
+
+| Case                                         | Budget      | Measured       | Result |
+| -------------------------------------------- | ----------- | -------------- | ------ |
+| CPU over 5 s idle, server off                | -           | 0 to 10 ms     | -      |
+| CPU over 5 s idle, server on                 | same as off | 0 ms           | pass   |
+| Memory added by starting the server          | < 1 MiB     | 560 to 576 KiB | pass   |
+| Memory added after the first call, then idle | < 4 MiB     | 2.4 MiB        | pass   |
+
+The first call adds its connection thread, the call's own thread and SQLite's page cache; these are RSS numbers,
+so the footprint is lower (D-015).
+
 ## Beta.6, 2026-12-16 (Phase 10J, D-074)
 
 Debug bundle with the production page (`pnpm tauri build --debug --bundles app`), a temp `PEWIT_DATA_DIR` seeded

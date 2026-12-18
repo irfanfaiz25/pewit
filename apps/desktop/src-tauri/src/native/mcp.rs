@@ -130,9 +130,14 @@ impl Handler {
                 "Pewit took too long. Try a smaller request.",
             ))
         });
-        // Only the tool and the outcome are logged, never what was asked for or returned.
+        // Only the tool and the outcome are logged, never what was asked for or returned. The name is the agent's
+        // text, so only a known name is written (an unknown one could be long or hold line breaks).
         if let Err(error) = &outcome {
-            eprintln!("mcp: {} failed: {:?}", request.tool, error.code);
+            eprintln!(
+                "mcp: {} failed: {:?}",
+                agent::log_name(&request.tool),
+                error.code
+            );
         }
         outcome
     }
@@ -651,6 +656,394 @@ mod tests {
         assert!(socket_path(&dir).exists());
         control.set(false, &t.services, &dir, quiet()).unwrap();
         assert!(!socket_path(&dir).exists());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// A small seeded generator, so a fuzz run is the same every time and needs no new dependency.
+    struct Rng(u64, Vec<String>);
+
+    impl Rng {
+        fn next(&mut self) -> u64 {
+            // xorshift64*
+            self.0 ^= self.0 >> 12;
+            self.0 ^= self.0 << 25;
+            self.0 ^= self.0 >> 27;
+            self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
+        }
+
+        fn below(&mut self, n: usize) -> usize {
+            usize::try_from(self.next() % (n as u64)).unwrap()
+        }
+
+        fn text(&mut self, max: usize) -> String {
+            const PIECES: [&str; 12] = [
+                "a", "Z", " ", "\n", "\"", "\\", "{", "}", "é", "😀", "\u{0}", "../",
+            ];
+            let len = self.below(max + 1);
+            (0..len).map(|_| PIECES[self.below(PIECES.len())]).collect()
+        }
+
+        /// Any JSON value, nested a little.
+        fn value(&mut self, depth: u32) -> Value {
+            match self.below(if depth > 2 { 5 } else { 7 }) {
+                0 => Value::Null,
+                1 => json!(self.below(2) == 0),
+                2 => json!(self.next() as i64),
+                // Real ids and dates now and then, so calls get past the first checks.
+                3 if !self.1.is_empty() && self.below(2) == 0 => {
+                    let pick = self.below(self.1.len());
+                    json!(self.1[pick].clone())
+                }
+                3 => json!(self.text(40)),
+                4 => json!(f64::from(u32::try_from(self.below(1000)).unwrap()) / 7.0),
+                5 => Value::Array((0..self.below(4)).map(|_| self.value(depth + 1)).collect()),
+                _ => {
+                    let mut object = serde_json::Map::new();
+                    for _ in 0..self.below(5) {
+                        let key = match self.below(3) {
+                            0 => self.text(8),
+                            _ => [
+                                "space_id",
+                                "id",
+                                "title",
+                                "text",
+                                "query",
+                                "limit",
+                                "cursor",
+                                "due",
+                                "time",
+                                "date",
+                                "status",
+                                "offset",
+                                "days",
+                                "kind",
+                                "todo_id",
+                                "request_id",
+                                "share_id",
+                                "idempotency_key",
+                            ][self.below(18)]
+                            .to_string(),
+                        };
+                        object.insert(key, self.value(depth + 1));
+                    }
+                    Value::Object(object)
+                }
+            }
+        }
+
+        /// Arguments shaped by the tool's own schema in `tools.json`: right names and types, odd values.
+        fn shaped(&mut self, tool: &str) -> Value {
+            let tools: Value =
+                serde_json::from_str(include_str!("../../mcp-helper/tools.json")).unwrap();
+            let Some(schema) = tools
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|item| item["name"] == tool)
+            else {
+                return json!({});
+            };
+            let mut args = serde_json::Map::new();
+            let properties = schema["inputSchema"]["properties"].as_object().unwrap();
+            for (name, property) in properties {
+                let required = schema["inputSchema"]["required"]
+                    .as_array()
+                    .is_some_and(|list| list.iter().any(|item| item == name));
+                if !required && self.below(2) == 0 {
+                    continue;
+                }
+                let value = if let Some(choices) = property["enum"].as_array() {
+                    choices[self.below(choices.len())].clone()
+                } else if name == "idempotency_key" {
+                    json!(format!("k{}", self.below(400)))
+                } else if property["type"] == "integer" {
+                    json!(self.below(120))
+                } else if self.below(4) == 0 {
+                    json!(self.text(30))
+                } else {
+                    let pick = self.below(self.1.len().max(1));
+                    json!(self.1.get(pick).cloned().unwrap_or_default())
+                };
+                args.insert(name.clone(), value);
+            }
+            Value::Object(args)
+        }
+
+        /// A request line: mostly well formed with odd arguments, sometimes broken on purpose.
+        fn line(&mut self, token: &str) -> String {
+            let tool = match self.below(10) {
+                0 => self.text(20),
+                _ => agent::TOOL_NAMES[self.below(agent::TOOL_NAMES.len())].to_string(),
+            };
+            match self.below(10) {
+                0 => self.text(200),
+                1 => json!({"v": self.value(1), "token": token, "tool": tool, "args": {}})
+                    .to_string(),
+                2 => json!({"v": 1, "token": self.text(50), "tool": tool, "args": {}}).to_string(),
+                3 => json!({"v": 1, "token": token, "tool": tool, "args": self.value(0), "x": 1})
+                    .to_string(),
+                4..=6 => {
+                    json!({"v": 1, "token": token, "tool": tool, "args": self.value(0)}).to_string()
+                }
+                _ => {
+                    let args = self.shaped(&tool);
+                    json!({"v": 1, "token": token, "tool": tool, "args": args}).to_string()
+                }
+            }
+        }
+    }
+
+    fn check_answer(answer: &str, context: &str) {
+        assert!(!answer.contains('\n'), "one line: {context}");
+        assert!(
+            answer.len() <= agent::MAX_ANSWER_BYTES,
+            "bounded: {context}"
+        );
+        let answer: Value =
+            serde_json::from_str(answer).unwrap_or_else(|_| panic!("JSON: {context}"));
+        match answer["ok"].as_bool() {
+            Some(true) => assert!(answer.get("result").is_some(), "{context}"),
+            Some(false) => {
+                let code = answer["error"]["code"].as_str().unwrap_or_default();
+                assert!(
+                    [
+                        "unauthorized",
+                        "forbidden",
+                        "not_found",
+                        "invalid",
+                        "rate_limited",
+                        "too_large",
+                        "timeout",
+                        "version",
+                        "internal",
+                    ]
+                    .contains(&code),
+                    "known code {code}: {context}"
+                );
+                assert!(
+                    !answer["error"]["message"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .is_empty()
+                );
+            }
+            None => panic!("ok must be a boolean: {context}"),
+        }
+    }
+
+    /// Thousands of odd requests: every answer is one line of JSON with a known code, nothing panics, and nothing
+    /// reaches a Space outside the agent's scope, even with every write tool on.
+    #[test]
+    fn fuzzed_requests_get_well_formed_answers_and_never_cross_the_scope() {
+        // A real (temporary) docs folder: the fuzz creates docs too.
+        let (services, _, _docs) = crate::services::testing::docs_fixture();
+        let services = Arc::new(services);
+        let work = services
+            .spaces_create(NewSpace {
+                name: "Work".into(),
+                color: None,
+            })
+            .unwrap()
+            .id;
+        let token = services
+            .agent_create("APX", std::slice::from_ref(&work))
+            .unwrap()
+            .token;
+        let t = Setup {
+            services,
+            token,
+            work,
+        };
+        let home = t
+            .services
+            .spaces_create(NewSpace {
+                name: "Home".into(),
+                color: None,
+            })
+            .unwrap()
+            .id;
+        let agent_id = t.services.agents_list().unwrap()[0].id.clone();
+        let clock = Arc::new(std::sync::atomic::AtomicI64::new(0));
+        let tick = Arc::clone(&clock);
+        let mut handler = Handler::new(Arc::clone(&t.services));
+        // Two seconds between calls, so the limits never hide a bug.
+        handler.now_ms = Box::new(move || tick.fetch_add(2_000, Ordering::SeqCst));
+        let work_todo = t
+            .services
+            .todos_create(crate::domain::model::NewTodo {
+                space_id: t.work.clone(),
+                title: "Seed".into(),
+                notes: None,
+                due_date: None,
+                due_time: None,
+            })
+            .unwrap()
+            .id;
+        let home_todo = t
+            .services
+            .todos_create(crate::domain::model::NewTodo {
+                space_id: home.clone(),
+                title: "Private".into(),
+                notes: None,
+                due_date: None,
+                due_time: None,
+            })
+            .unwrap()
+            .id;
+        let known = vec![
+            t.work.clone(),
+            home.clone(),
+            work_todo,
+            home_todo.clone(),
+            "2026-12-20".into(),
+            "09:30".into(),
+            "Plan".into(),
+        ];
+        let mut rng = Rng(0x5EED_1234_ABCD_0001, known);
+        let mut oks = 0;
+        for round in 0..3_000 {
+            if round == 1_000 {
+                t.services
+                    .agent_set_tools(&agent_id, &AgentTool::ALL)
+                    .unwrap();
+            }
+            let line = rng.line(&t.token);
+            let answer = handler.answer(&line);
+            check_answer(&answer, &line);
+            oks += usize::from(answer.starts_with("{\"ok\":true"));
+        }
+        // The run did reach the tools, writes included.
+        let tools: std::collections::BTreeSet<AgentTool> = t
+            .services
+            .agent_activity_list()
+            .unwrap()
+            .into_iter()
+            .map(|entry| entry.tool)
+            .collect();
+        assert!(oks > 150, "only {oks} calls succeeded");
+        assert!(tools.len() >= 3, "writes reached only {tools:?}");
+        assert!(!t.services.agent_activity_list().unwrap().is_empty());
+        // Whatever the fuzz added, it added in Work only.
+        let hidden = |space: &str| {
+            t.services
+                .todos_list(&crate::domain::model::TodoQuery {
+                    space_id: Some(space.into()),
+                    view: crate::domain::model::TodoView::All,
+                    include_done: true,
+                })
+                .unwrap()
+                .len()
+                + t.services.notes_list(Some(space)).unwrap().len()
+        };
+        // The hidden Space has only its own todo, still open.
+        assert_eq!(hidden(&home), 1);
+        let private = t
+            .services
+            .todos_list(&crate::domain::model::TodoQuery {
+                space_id: Some(home.clone()),
+                view: crate::domain::model::TodoView::All,
+                include_done: true,
+            })
+            .unwrap();
+        assert!(private[0].done_at.is_none() && private[0].id == home_todo);
+        assert!(
+            t.services.agent_approvals().len() <= crate::domain::approval::MAX_WAITING_PER_AGENT
+        );
+    }
+
+    /// Raw bytes over the real socket (broken UTF-8, no newline, over-long lines): the server answers or hangs up,
+    /// and a good request on a new connection still works after each.
+    #[test]
+    fn fuzzed_bytes_on_the_socket_never_stop_the_server() {
+        let t = setup();
+        let dir = temp_dir("fuzz");
+        let server = McpServer::start(Arc::clone(&t.services), &dir, quiet()).unwrap();
+        let path = server.path().to_path_buf();
+        let mut rng = Rng(0xF00D_CAFE_0000_0042, Vec::new());
+        for _ in 0..40 {
+            let stream = UnixStream::connect(&path).unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let mut writer = stream.try_clone().unwrap();
+            let len = match rng.below(4) {
+                0 => MAX_REQUEST_BYTES + 1 + rng.below(1000),
+                _ => rng.below(300),
+            };
+            let bytes: Vec<u8> = (0..len).map(|_| (rng.next() & 0xFF) as u8).collect();
+            let _ = writer.write_all(&bytes);
+            let _ = writer.write_all(b"\n");
+            let _ = writer.shutdown(std::net::Shutdown::Write);
+            let mut reader = BufReader::new(stream);
+            let mut answer = String::new();
+            while reader.read_line(&mut answer).unwrap_or(0) > 0 {
+                check_answer(answer.trim_end(), "raw bytes");
+                answer.clear();
+            }
+        }
+        let answer = ask(&path, &request(&t.token, "spaces_list", json!({})));
+        assert_eq!(answer["ok"], true);
+        drop(server);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// CPU time (ms) and resident memory (KiB) of this process, from `ps`.
+    fn usage() -> (f64, u64) {
+        let out = std::process::Command::new("/bin/ps")
+            .args(["-o", "cputime=,rss=", "-p", &std::process::id().to_string()])
+            .output()
+            .unwrap();
+        let text = String::from_utf8(out.stdout).unwrap();
+        let mut parts = text.split_whitespace();
+        let time = parts.next().unwrap();
+        let rss: u64 = parts.next().unwrap().parse().unwrap();
+        // `[[h:]m]m:ss.cc`
+        let seconds = time.split(':').fold(0.0, |total, part| {
+            total * 60.0 + part.parse::<f64>().unwrap()
+        });
+        (seconds * 1000.0, rss)
+    }
+
+    /// The budget check of 14F (`docs/PERFORMANCE.md`): with the server off nothing runs; with it on and idle it
+    /// costs no CPU and little memory. Run alone, so other tests do not use CPU meanwhile:
+    /// `cargo test --lib budget_idle -- --ignored --nocapture --test-threads=1`.
+    #[test]
+    #[ignore = "measures the whole process; run alone"]
+    fn budget_idle_server() {
+        let t = setup();
+        let dir = temp_dir("budget");
+        let idle = Duration::from_secs(5);
+
+        let (cpu_off, rss_off) = usage();
+        thread::sleep(idle);
+        let (cpu_off_after, _) = usage();
+
+        let server = McpServer::start(Arc::clone(&t.services), &dir, quiet()).unwrap();
+        let (_, rss_started) = usage();
+        // One call, as an agent would make at start, then nothing.
+        assert_eq!(
+            ask(server.path(), &request(&t.token, "spaces_list", json!({})))["ok"],
+            true
+        );
+        let (cpu_on, rss_on) = usage();
+        thread::sleep(idle);
+        let (cpu_on_after, _) = usage();
+        drop(server);
+
+        let off = cpu_off_after - cpu_off;
+        let on = cpu_on_after - cpu_on;
+        let started = rss_started.saturating_sub(rss_off);
+        let grew = rss_on.saturating_sub(rss_off);
+        eprintln!(
+            "budget: idle CPU over {}s: off {off:.0} ms, on {on:.0} ms; memory +{started} KiB when started, \
+             +{grew} KiB after the first call",
+            idle.as_secs()
+        );
+        // `ps` counts in 10 ms steps; an accept loop that spins would use thousands.
+        assert!(on <= off + 20.0, "the idle server used CPU: {on} ms");
+        // Starting is one thread blocked in accept(); the first call adds its threads' stacks and SQLite's cache.
+        assert!(started < 1024, "starting the server added {started} KiB");
+        assert!(grew < 4 * 1024, "the server added {grew} KiB");
         let _ = fs::remove_dir_all(dir);
     }
 }

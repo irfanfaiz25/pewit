@@ -4,7 +4,7 @@
 //!
 //! All the rules (tokens, Spaces, limits) live in the app; this only translates.
 
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -22,6 +22,11 @@ pub const TOOLS_JSON: &str = include_str!("../tools.json");
 
 /// How long to wait for Pewit's answer before giving up, so an agent never hangs.
 const ANSWER_WAIT: Duration = Duration::from_secs(10);
+/// The longest message read from the agent. Pewit refuses requests over 64 KiB anyway; this only keeps a runaway
+/// agent from filling memory.
+pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
+/// The longest answer read from Pewit (it sends at most 256 KiB).
+const MAX_ANSWER_BYTES: usize = 512 * 1024;
 
 const NOT_RUNNING: &str = "Pewit is not running, or AI access is off. Open Pewit and turn on Settings → AI access, then try again.";
 const NO_TOKEN: &str = "No token. Make one in Pewit (Settings → AI access) and set it as PEWIT_TOKEN in this MCP server's environment.";
@@ -63,8 +68,12 @@ impl Pewit for SocketPewit {
         let mut writer = stream.try_clone().ok()?;
         writeln!(writer, "{line}").ok()?;
         writer.flush().ok()?;
-        let mut answer = String::new();
-        BufReader::new(stream).read_line(&mut answer).ok()?;
+        let mut answer = Vec::new();
+        BufReader::new(stream)
+            .take(MAX_ANSWER_BYTES as u64)
+            .read_until(b'\n', &mut answer)
+            .ok()?;
+        let answer = String::from_utf8(answer).ok()?;
         (!answer.is_empty()).then_some(answer)
     }
 }
@@ -173,20 +182,57 @@ impl<P: Pewit> Server<P> {
     }
 }
 
+/// One line of at most `MAX_MESSAGE_BYTES`. `Ok(None)` at the end; a longer line is read to its end and answered
+/// as too large, so the next message is still read in step.
+enum Line {
+    Text(String),
+    Bad(&'static str),
+}
+
+fn next_line(input: &mut impl BufRead) -> io::Result<Option<Line>> {
+    let mut bytes = Vec::new();
+    let read = input
+        .by_ref()
+        .take(MAX_MESSAGE_BYTES as u64 + 1)
+        .read_until(b'\n', &mut bytes)?;
+    if read == 0 {
+        return Ok(None);
+    }
+    if bytes.last() != Some(&b'\n') && bytes.len() > MAX_MESSAGE_BYTES {
+        // Skip the rest of the over-long line.
+        let mut rest = Vec::new();
+        loop {
+            rest.clear();
+            let more = input
+                .by_ref()
+                .take(MAX_MESSAGE_BYTES as u64)
+                .read_until(b'\n', &mut rest)?;
+            if more == 0 || rest.last() == Some(&b'\n') {
+                break;
+            }
+        }
+        return Ok(Some(Line::Bad("Message too large")));
+    }
+    Ok(Some(match String::from_utf8(bytes) {
+        Ok(text) => Line::Text(text),
+        Err(_) => Line::Bad("Parse error"),
+    }))
+}
+
 /// Reads messages from `input` until it ends and writes the answers to `output`, one per line.
 pub fn run<P: Pewit>(
     server: &Server<P>,
-    input: impl BufRead,
+    mut input: impl BufRead,
     mut output: impl Write,
 ) -> io::Result<()> {
-    for line in input.lines() {
-        let line = line?;
-        if line.trim().is_empty() {
-            continue;
-        }
-        let answer = match serde_json::from_str::<Value>(&line) {
-            Ok(message) => server.handle(&message),
-            Err(_) => Some(failure(&Value::Null, -32700, "Parse error")),
+    while let Some(line) = next_line(&mut input)? {
+        let answer = match line {
+            Line::Text(line) if line.trim().is_empty() => continue,
+            Line::Text(line) => match serde_json::from_str::<Value>(&line) {
+                Ok(message) => server.handle(&message),
+                Err(_) => Some(failure(&Value::Null, -32700, "Parse error")),
+            },
+            Line::Bad(message) => Some(failure(&Value::Null, -32700, message)),
         };
         if let Some(answer) = answer {
             writeln!(output, "{answer}")?;
@@ -379,5 +425,91 @@ mod tests {
             Some("/tmp/x.sock".into())
         );
         assert_eq!(socket_path(None, None), None);
+    }
+
+    fn answers(server: &Server<Fake>, input: &[u8]) -> Vec<Value> {
+        let mut output = Vec::new();
+        run(server, input, &mut output).unwrap();
+        String::from_utf8(output)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn broken_text_and_huge_lines_are_answered_and_the_next_message_still_works() {
+        let pewit = server(Some(r#"{"ok":true,"result":{"items":[]}}"#), Some("t"));
+        let ping = br#"{"jsonrpc":"2.0","id":7,"method":"ping"}"#;
+        let mut input = Vec::new();
+        input.extend_from_slice(b"\xff\xfe not utf-8\n");
+        input.extend(std::iter::repeat_n(b'x', MAX_MESSAGE_BYTES + 5));
+        input.push(b'\n');
+        input.extend_from_slice(ping);
+        input.push(b'\n');
+        let got = answers(&pewit, &input);
+        assert_eq!(got.len(), 3);
+        assert_eq!(got[0]["error"]["code"], -32700);
+        assert_eq!(got[1]["error"]["message"], "Message too large");
+        assert_eq!(got[2]["id"], 7);
+        assert!(got[2].get("result").is_some());
+    }
+
+    /// Seeded random lines (bytes, JSON of odd shapes, real methods with odd params): every answer is one line of
+    /// JSON-RPC 2.0 and the helper never stops early.
+    #[test]
+    fn fuzzed_messages_always_get_json_rpc_answers() {
+        let mut state: u64 = 0x1234_5678_9ABC_DEF1;
+        let mut next = move || {
+            state ^= state >> 12;
+            state ^= state << 25;
+            state ^= state >> 27;
+            state.wrapping_mul(0x2545_F491_4F6C_DD1D)
+        };
+        let replies = [
+            None,
+            Some("not json"),
+            Some(r#"{"ok":false,"error":{"code":"forbidden","message":"off"}}"#),
+            Some(r#"{"ok":true,"result":{"x":1}}"#),
+            Some(r#"{"ok":true}"#),
+        ];
+        let methods = [
+            "initialize",
+            "ping",
+            "tools/list",
+            "tools/call",
+            "notifications/initialized",
+            "nope",
+        ];
+        for round in 0..2_000u64 {
+            let reply = replies[usize::try_from(next() % 5).unwrap()];
+            let pewit = server(reply, if round % 7 == 0 { None } else { Some("t") });
+            let method = methods[usize::try_from(next() % 6).unwrap()];
+            let line: Vec<u8> = match next() % 5 {
+                0 => (0..next() % 200).map(|_| u8::try_from(next() % 256).unwrap()).collect(),
+                1 => format!(r#"{{"jsonrpc":"2.0","id":{},"method":"{method}"}}"#, next() % 9).into_bytes(),
+                2 => format!(
+                    r#"{{"jsonrpc":"2.0","id":"x","method":"tools/call","params":{{"name":"todos_list","arguments":{}}}}}"#,
+                    ["1", "null", "[]", "{\"a\":[{}]}", "\"s\""][usize::try_from(next() % 5).unwrap()]
+                )
+                .into_bytes(),
+                3 => format!(r#"{{"jsonrpc":"2.0","id":1,"method":"{method}","params":{}}}"#, next()).into_bytes(),
+                _ => format!(r#"[{},{{"id":null}}]"#, next() % 3).into_bytes(),
+            };
+            let mut input = line.clone();
+            input.extend_from_slice(b"\n{\"jsonrpc\":\"2.0\",\"id\":99,\"method\":\"ping\"}\n");
+            let mut output = Vec::new();
+            run(&pewit, input.as_slice(), &mut output).unwrap();
+            let text = String::from_utf8(output).unwrap();
+            let lines: Vec<&str> = text.lines().collect();
+            for answer in &lines {
+                let answer: Value = serde_json::from_str(answer).unwrap();
+                assert_eq!(answer["jsonrpc"], "2.0", "{line:?}");
+                assert!(answer.get("result").is_some() != answer.get("error").is_some());
+            }
+            // The ping after the odd line is always answered: the helper is still reading in step.
+            let last: Value = serde_json::from_str(lines.last().unwrap()).unwrap();
+            assert_eq!(last["id"], 99, "{line:?}");
+        }
     }
 }
