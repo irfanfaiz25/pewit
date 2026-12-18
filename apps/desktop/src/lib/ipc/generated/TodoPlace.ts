@@ -3,4 +3,4 @@
 /**
  * Where one todo stood: what undoing a move puts back.
  */
-export type TodoPlace = { id: string, spaceId: string, position: number, };
+export type TodoPlace = { id: string; spaceId: string; position: number };

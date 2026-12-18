@@ -945,6 +945,7 @@ The author asked for the recommended answer to every open question of the plan. 
 - **One at a time:** a manual update and an automatic one share a lock, so the service never ends up with an older text than the fingerprint says. A manual update also clears an old problem.
 - **Storage:** migration 0009 adds `auto_sync` and `sync_issue` to `shares`.
 - **The page:** "Updated 2 minutes ago" for the last day (then the date, which stays on hover), worked out when the page opens: no polling and no live connection, so a reader sees a newer text when they reload.
+- **The Settings row stays tidy as actions grow:** Copy link is always in sight, Update link joins it only when the item changed, and everything else (Copy with title, QR code, Update, Extend, Remove) is in a "more actions" menu. New actions go in the menu.
 - **Not done:** a switch in the doc and note menus (Settings only); a live refresh of an open page.
 
 ## Open

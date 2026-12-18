@@ -236,6 +236,12 @@ describe('the links in Settings', () => {
     return <SharedLinksSection shares={useShares(api)} />;
   }
 
+  /** Opens the "more actions" menu of the first link and picks an item. */
+  async function pick(name: string) {
+    await userEvent.click(await screen.findByRole('button', { name: 'More actions for Plan' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name }));
+  }
+
   it('lists the links with their state and end', async () => {
     render(
       <Section api={fakeApi([share(), share({ id: 'r', title: 'Gone', state: 'removing' })])} />,
@@ -252,9 +258,9 @@ describe('the links in Settings', () => {
     render(<Section api={api} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Copy link to Plan' }));
     expect(api.copyLink).toHaveBeenCalledWith('s1');
-    await userEvent.click(screen.getByRole('button', { name: 'Update link to Plan' }));
+    await pick('Update link');
     expect(api.update).toHaveBeenCalledWith('s1');
-    await userEvent.click(screen.getByRole('button', { name: 'Remove link to Plan' }));
+    await pick('Remove link');
     expect(api.revoke).toHaveBeenCalledWith('s1');
     await waitFor(() => expect(screen.queryByText('Plan')).toBeNull());
   });
@@ -262,7 +268,7 @@ describe('the links in Settings', () => {
   it('extends a link from Settings', async () => {
     const api = fakeApi([share()]);
     render(<Section api={api} />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Extend link to Plan' }));
+    await pick('Extend link…');
     await userEvent.click(await screen.findByRole('button', { name: 'Extend link' }));
     expect(api.extend).toHaveBeenCalledWith('s1', 7);
     const dialog = screen.getByRole('dialog');
@@ -274,9 +280,34 @@ describe('the links in Settings', () => {
     render(<Section api={api} />);
     expect(await screen.findByText(/Active · Changed since shared/)).toBeInTheDocument();
     expect(screen.queryByRole('img')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Show QR code of the link to Plan' }));
+    await pick('QR code');
     expect(await screen.findByRole('img', { name: /QR code/ })).toBeInTheDocument();
     expect(api.qr).toHaveBeenCalledWith('s1');
+  });
+
+  it('keeps the main actions in sight: Copy always, Update only after a change, the rest in a menu', async () => {
+    const { unmount } = render(<Section api={fakeApi([share()])} />);
+    expect(await screen.findByRole('button', { name: 'Copy link to Plan' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Update link to Plan' })).toBeNull();
+    for (const name of [
+      'Extend link to Plan',
+      'Remove link to Plan',
+      'Show QR code of the link to Plan',
+    ]) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    unmount();
+    const api = fakeApi([share({ changed: true })]);
+    render(<Section api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Update link to Plan' }));
+    expect(api.update).toHaveBeenCalledWith('s1');
+  });
+
+  it('copies the link with its title from the menu', async () => {
+    const api = fakeApi([share()]);
+    render(<Section api={api} />);
+    await pick('Copy link with title');
+    expect(api.copyLinkText).toHaveBeenCalledWith('s1');
   });
 
   it('turns automatic updating on and says where it stands', async () => {

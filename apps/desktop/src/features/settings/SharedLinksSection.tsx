@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { DropdownMenu } from '@/components/ui/DropdownMenu';
+import { Icon } from '@/components/ui/Icon';
 import { Switch } from '@/components/ui/Switch';
 import { useNowMs } from '@/features/docs/useNowMs';
 import { ShareDialog } from '@/features/share/ShareDialog';
@@ -98,45 +100,61 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                     >
                       {t('share.copy')}
                     </button>
-                    <button
-                      type="button"
-                      aria-expanded={qrFor === share.id}
-                      aria-label={t('share.settings.qr', { title: nameOf(share) })}
-                      onClick={() => setQrFor(qrFor === share.id ? null : share.id)}
-                      className="text-ink-2 hover:text-ink h-7 shrink-0 rounded-md px-2 text-[12px]"
-                    >
-                      {t('share.qr.button')}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={locked}
-                      aria-label={t('share.settings.update', { title: nameOf(share) })}
-                      onClick={() => void shares.update(share)}
-                      className="text-ink-2 hover:text-ink h-7 shrink-0 rounded-md px-2 text-[12px] disabled:opacity-50"
-                    >
-                      {t('share.update')}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={locked}
-                      aria-label={t('share.settings.extend', { title: nameOf(share) })}
-                      onClick={() => setExtending(share)}
-                      className="text-ink-2 hover:text-ink h-7 shrink-0 rounded-md px-2 text-[12px] disabled:opacity-50"
-                    >
-                      {t('share.extend')}
-                    </button>
+                    {share.changed && (
+                      // The likely next step after an edit stays one click away; otherwise it is in the menu.
+                      <button
+                        type="button"
+                        disabled={locked}
+                        aria-label={t('share.settings.update', { title: nameOf(share) })}
+                        onClick={() => void shares.update(share)}
+                        className="text-ink hover:text-clay-text h-7 shrink-0 rounded-md px-2 text-[12px] font-medium disabled:opacity-50"
+                      >
+                        {t('share.update')}
+                      </button>
+                    )}
                   </>
                 )}
                 {!removing && (
-                  <button
-                    type="button"
+                  <DropdownMenu
+                    label={t('share.settings.more', { title: nameOf(share) })}
+                    align="end"
                     disabled={locked}
-                    aria-label={t('share.settings.remove', { title: nameOf(share) })}
-                    onClick={() => void shares.revoke(share)}
-                    className="text-ink-2 hover:text-ink h-7 shrink-0 rounded-md px-2 text-[12px] disabled:opacity-50"
+                    className="text-ink-2 hover:text-ink grid h-7 w-7 shrink-0 place-items-center rounded-md disabled:opacity-40"
+                    items={[
+                      {
+                        key: 'copyText',
+                        label: t('share.copyText'),
+                        disabled: state !== 'active',
+                        onSelect: () => void shares.copyText(share),
+                      },
+                      {
+                        key: 'qr',
+                        label: qrFor === share.id ? t('share.qr.hide') : t('share.qr.button'),
+                        disabled: state !== 'active',
+                        onSelect: () => setQrFor(qrFor === share.id ? null : share.id),
+                      },
+                      {
+                        key: 'update',
+                        label: t('share.update'),
+                        disabled: state !== 'active',
+                        onSelect: () => void shares.update(share),
+                      },
+                      {
+                        key: 'extend',
+                        label: t('share.extend'),
+                        disabled: state !== 'active',
+                        onSelect: () => setExtending(share),
+                      },
+                      {
+                        key: 'remove',
+                        label: t('share.remove'),
+                        separatorBefore: true,
+                        onSelect: () => void shares.revoke(share),
+                      },
+                    ]}
                   >
-                    {t('share.remove')}
-                  </button>
+                    <Icon name="more" size="sm" />
+                  </DropdownMenu>
                 )}
                 {state === 'active' && (
                   <div className="flex basis-full items-center justify-between gap-3">
