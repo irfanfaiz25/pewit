@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Reading view: task boxes can be ticked. A click (or Space) changes `[ ]` to `[x]` in the file and saves it, with "Undo tick" and ⌘Z. If another app changed the doc meanwhile, nothing is overwritten: the reader shows the new text.
 - Share a list of todos: "Share list…" in the Share menu next to the todo list makes a link to a checklist of the open todos you choose (titles, due dates and stars; never notes). The page groups them by due date, readers tick items off for themselves and can hide what is done. Update link shows what you completed since.
 - Share a doc together with the docs it links to: the dialog lists them with their sizes and you choose which come along. One link, one key, one end for all of them; the page has a row of names to move between docs, and Update and Remove act on the whole link. Up to 20 docs and 1 MB in all.
 - Settings → Sharing: a switch per link, "Update automatically when I save" (off until you turn it on). A save brings the link up to date about a minute later, at most once a minute, and only while there is something new. It waits for internet, stops with a clear message if the item is too large, and switches off when the link ends.

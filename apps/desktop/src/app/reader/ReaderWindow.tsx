@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
 import { useDocExport } from '@/features/docs/export/useDocExport';
 import { ReaderView } from '@/features/docs/ReaderView';
+import { useTaskToggle } from '@/features/docs/useTaskToggle';
 import { toUiError, tauriDataApi, type Doc, type UiError } from '@/lib/ipc/data';
 import { tauriExportApi } from '@/lib/ipc/export';
 
@@ -35,12 +36,21 @@ function useReadDoc(id: string) {
   const reload = useCallback(() => void load(), [load]);
   useReloadOnChange(tauriDataApi, reload);
 
-  return { doc, text, error, getText: () => textRef.current };
+  /** After a save made here: show it at once (the change event reads it again too). */
+  const saved = useCallback((next: Doc, content: string) => {
+    request.current += 1;
+    textRef.current = content;
+    setDoc(next);
+    setText(content);
+  }, []);
+
+  return { doc, text, error, getText: () => textRef.current, saved, reload };
 }
 
 /** The reading-view window of one doc (`?w=reader&doc=<id>`). */
 export function ReaderWindow({ docId }: { docId: string }) {
-  const { doc, text, error, getText } = useReadDoc(docId);
+  const { doc, text, error, getText, saved, reload } = useReadDoc(docId);
+  const tasks = useTaskToggle(tauriDataApi, { doc, text, onSaved: saved, reload });
   const exporter = useDocExport(tauriExportApi, {
     docId,
     fileName: doc?.path.split('/').pop() ?? '',
@@ -49,5 +59,5 @@ export function ReaderWindow({ docId }: { docId: string }) {
   useEffect(() => {
     if (doc?.title) void getCurrentWindow().setTitle(doc.title);
   }, [doc?.title]);
-  return <ReaderView doc={doc} text={text} error={error} exporter={exporter} />;
+  return <ReaderView doc={doc} text={text} error={error} exporter={exporter} tasks={tasks} />;
 }

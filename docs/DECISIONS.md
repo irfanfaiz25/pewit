@@ -968,6 +968,15 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Alternatives:** a live list that follows the Space (readers would see todos the author never chose to share); sending markdown made in Rust (the groups would be in the author's language and frozen to the day it was sent); including notes (privacy).
 - **Not done:** sharing a selection from the todo list itself (multi-select → share), done todos in the offer, todos from more than one Space in one link.
 
+## D-092: Ticking tasks from the reading view (2026-12-19, accepted)
+
+- **What:** the reading view (the doc's reader window) shows `- [ ]` and `- [x]` as real checkboxes. A click, or Space on a focused box, changes exactly one character of the markdown (`[ ]` to `[x]` or back) and saves the doc like any edit. The box shows the text, not the click: it changes when the save comes back. "Undo tick" and ⌘Z put back the last tick made there. The editor already drew boxes and ticked with a click or ⌘Enter while the raw text stays editable; that is unchanged.
+- **Which box is which:** the page and a pure function (`taskSources`) parse with the same renderer, so the n-th box on the page is the n-th task listed, with its source line. A `[ ]` in a code block is never a box; a box inside a quote is shown but stays read-only (a quote is someone else's words, and the editor's tick shape does not match a quoted line either). Line endings, CRLF and lone CR, are kept exactly.
+- **Safe with edits elsewhere:** the save carries the hash the file had when it was read. If another app (or the editor) changed it meanwhile, the save is refused, the reader says so and reads the file again, and nothing is overwritten. An open editor sees the tick as an outside change and follows its usual rules (reload when clean, the conflict choice when it has unsaved typing).
+- **Sharing:** a tick is an edit, so a shared doc is marked "changed since shared" and a link with "Update automatically" picks it up.
+- **Permission:** the reader window gains `docs_save` (only that). The boxes stay inputs the sanitizer made `disabled`; the page enables them after rendering, so nothing from the file decides it.
+- **Not done:** ticking in a shared page changing the doc (the page never writes back, D-078); ticking inside quotes.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

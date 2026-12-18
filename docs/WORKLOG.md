@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 13F: tick tasks in the reading view (D-092)
+
+- Done: `render/taskToggle.ts` (boxes to source lines with the page's own renderer, quotes flagged, code ignored, the one-character edit with CRLF kept); `useTaskToggle` (save with the file's hash, conflict reload, undo); tickable boxes in `RenderedMarkdown` and `ReaderView` (named by their task, "Undo tick", ⌘Z); `docs_save` for the reader window; EN and ID strings. The editor already had boxes and ⌘Enter. UI tests 845.
+- Decided: D-092.
+- Changed docs: `IMPLEMENTATION_PLAN` (13F ticked), `DECISIONS`, `TESTING`, `CHANGELOG`, `SECURITY`, `WORKLOG`.
+- Next: 13G (preview before sharing).
+
 ## 2026-12-19: Phase 13E: share a list of todos (D-091)
 
 - Done: `domain/share_list.rs` (payload version 3, item keys, limits, fingerprint) and `services/share_list.rs` (offer, member checks, what a list shows); migration 0011 (`shares` rebuilt for the `todos` kind, `share_todos`), with an upgrade test that a beta.10 bundle survives; the share service now works for every kind through one `Shown` with a body per kind; todo and Space changes poke the sync; viewer `list.ts` (groups by the reader's date, priority, ticks by key, one count, Hide done, Download .md); a shared Node and Rust vector `v3.json`; "Share list…" in the todo header, `ListChoice` in the dialog, "List · N todos" in Settings; EN and ID strings. Tests: Rust 689, UI 832, Worker 75, viewer 354, Playwright Chromium 25 (WebKit clicks fail on this Mac on `main` too, so WebKit is left to CI).

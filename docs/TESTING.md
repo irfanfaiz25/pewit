@@ -590,6 +590,16 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 13F checklist: tick tasks in the reading view (beta.11, D-092)
+
+- [ ] Open a doc with tasks in the reading view: click a box, the file on disk now has `[x]`; press ⌘Z or "Undo tick": back to `[ ]`. Tab to a box and press Space: same.
+- [ ] A task inside a quote shows a box that cannot be ticked; a `- [ ]` in a code block shows as code.
+- [ ] A CRLF file (made on Windows): ticking keeps CRLF (`file` or a hex view shows `\r\n` everywhere).
+- [ ] Edit the doc in another app, then tick in the reader without waiting: the reader says the doc changed, shows the new text, and the other app's edit is still there.
+- [ ] With the doc open in the editor too: a tick in the reader appears in the editor; with unsaved typing in the editor, the editor offers its usual choice.
+- [ ] A shared doc ticked this way says "Changed since shared".
+- [ ] VoiceOver names each box by its task.
+
 ## Phase 13D checklist: share a doc with the docs it links to (beta.11, D-090)
 
 - [ ] Make two docs that link to each other with `[x](other.md)`, and a third that only the second links to. Share the first: the dialog lists the other two with sizes, ticked; untick one and create.
