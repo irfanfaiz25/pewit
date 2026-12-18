@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-18: Plan for Phases 12 to 14
+
+- Done: the plan for the shared page (Phase 12: tables, anchors, file links, contents, callouts, syntax highlighting, download and print, browser tests, CI deploy, health), sharing round 2 (Phase 13: extend, "changed since shared", QR, auto-sync, bundles, checklists, ticks inside Pewit) and a local MCP server for agents such as APX (Phase 14, read-only first). Roadmap cards R-018 and R-019 added, R-012 linked to Phase 14. Open questions are listed per phase with defaults.
+- Decided: nothing yet; the open questions (Q1 to Q12) wait for the author. D-079 (view counts) stays deferred.
+- Changed docs: `IMPLEMENTATION_PLAN`, `ROADMAP`, `WORKLOG`.
+- Next: answer Q1 to Q4, then start 12A.
+
 ## 2026-12-18: Crash on a newer database, and closing Phase 11 (D-080)
 
 - Done: found the cause of the installed beta.9 crashing at start (its database had been migrated to schema 7 by a development build of beta.10 on the same data folder; Pewit's own crash log said so). Debug builds now use their own data folder; a database from a newer Pewit is explained in a window (EN and ID) instead of an abort. Verified by launching a debug build on a throwaway folder with a future-version database: it waits in the alert and writes nothing. Phase 11 closed: beta.10 is published (DMG, update files, feed, cask).

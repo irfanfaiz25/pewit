@@ -690,6 +690,285 @@ Exit: no open S1, the author signs off, the Apple account is approved.
 
 Exit: release acceptance in `PRODUCT.md` met.
 
+### Phase 12: The shared page, round 2 (Worker only, no app release needed) (planned 2026-12-18)
+
+Goal: a shared doc reads well and feels finished: tables that fit, links that work, code that is easy to read. The
+viewer is served by the Worker, so every sub-phase here ships by deploying the Worker; none waits for an app release.
+Rules kept from D-078: no network but its own origin, no cookies, nothing stored in the reader's browser except
+what the reader chose (task ticks, theme), a strict CSP, DOMPurify after markdown-it.
+
+**Open decisions (confirm before the sub-phase that needs them; defaults are what the plan assumes):**
+
+| #   | Question                                                                         | Default                                                                                     | Needed by |
+| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------- |
+| Q1  | A syntax highlighter in the viewer: `highlight.js` core with chosen languages    | Yes, about 30 languages, loaded on demand                                                   | 12C       |
+| Q2  | Which languages (the common set plus the ones you write)                         | js, ts, json, bash, sql, yaml, html, css, php, python, diff, markdown, go, rust, dockerfile | 12C       |
+| Q3  | Browser tests in Chromium and WebKit (Safari's engine) with Playwright, dev only | Yes                                                                                         | 12E       |
+| Q4  | Callout syntax: GitHub alerts (`> [!NOTE]`)                                      | Yes                                                                                         | 12B       |
+
+#### 12A: Fixes (what the first real docs showed)
+
+- [ ] **Tables:** no word is cut in the middle (cells use normal wrapping, not `overflow-wrap: anywhere`); the table
+      may be wider than the text column and scrolls sideways inside its own box with a visible edge; columns keep a
+      minimum width, short cells (ids, statuses) do not wrap; header row stays visible while scrolling a long table;
+      alternate-row tint and a clear header; alignment markers (`:---:`) are honoured.
+- [ ] **Links inside the doc** (`[MOB-008](#mob-008)`): headings get ids the viewer makes itself (a safe prefix, the
+      same slug rules as GitHub, duplicates numbered); a `#` link that matches a heading scrolls to it and moves
+      focus there. The click is handled in the page and **never changes the URL fragment**, because the fragment
+      holds the key (a changed fragment would break a reload and a copy of the address). A `#` link with no matching
+      heading shows as plain text. Decision to write down: why ids are ours and not the author's (DOM clobbering).
+- [ ] **Links to other files** (`wifi-cart-api.md`, `./notes/x.md`): shown as plain muted text with a tooltip "Not
+      shared with this link", never as a dead link. (12-bundles in Phase 13 makes them work.)
+- [ ] **Caching:** the page's script and styles get content-hashed names and long cache lifetimes, and the page
+      itself stays `no-store`. Today a deploy can show the old script for 5 minutes (seen while testing the ticks).
+- [ ] Tests: each case in the viewer's jsdom suite (table markup, id generation and duplicates, anchor click leaves
+      `location.hash` unchanged, unmatched anchors, relative links, hostile `href`s); a size budget for the viewer
+      files in CI.
+
+Exit: the two screenshots that started this (the table and the file link) look right on the dev service, in light
+and dark, at 390 px and 1280 px wide.
+
+#### 12B: Reading aids
+
+- [ ] **Table of contents** from the headings: a sticky side list on wide screens, a collapsible "On this page" on
+      narrow ones; the current section is marked; keyboard reachable; hidden when the doc has fewer than 3 headings.
+- [ ] **Copy button** on every code block (needs the clipboard API; falls back to selecting the text); the result
+      is announced to screen readers.
+- [ ] **Callouts** (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`) as styled blocks with a label, not colour
+      alone; unknown kinds stay as a normal quote.
+- [ ] **Task progress:** a list with tasks shows "3 of 7 done" above it, following the reader's ticks.
+- [ ] **"Updated Dec 18" and reading time** in the header (the payload has `sharedAt`; reading time from the word
+      count, language aware).
+- [ ] **Footnotes and definition lists** if markdown-it's own plugins are not needed (otherwise leave out; a new
+      dependency is a decision).
+- [ ] Tests: each aid, with and without content that triggers it; a long doc and an empty doc.
+
+Exit: a 3,000-word doc with tables, code and a checklist can be navigated by keyboard and by touch.
+
+#### 12C: Syntax highlighting (needs Q1 and Q2)
+
+- [ ] `highlight.js` (core plus the chosen languages, each its own small file loaded only when a block uses it) in the
+      viewer bundle; no network, nothing from a CDN. Fenced blocks with a known language are highlighted; unknown or
+      missing ones stay plain (no guessing that can be slow on 1 MiB of text).
+- [ ] **Safety:** the highlighter writes spans with fixed class names into the already sanitized tree; the CSP stays
+      unchanged (no inline styles); a hostile code block (HTML, huge lines, nested backticks) renders as text; a time
+      limit for very large blocks falls back to plain.
+- [ ] Colours from the design tokens, readable in light, dark and high contrast (AA contrast checked for each token
+      colour on both backgrounds); line wrapping off with a sideways scroll, optional line numbers.
+- [ ] Budget: the first load stays under a set size (proposal: 100 KB of script, gzip) and the highlighter languages load
+      after first paint. The license check (`check-licenses.mjs`) passes; the decision records why this library.
+- [ ] Tests: each language renders something and never alters the text content (`textContent` before and after is
+      identical), plus the hostile corpus.
+
+Exit: a doc with JS, SQL, JSON and bash blocks looks clearly better, and copying a block gives the original text.
+
+#### 12D: Take it with you, and make it yours
+
+- [ ] **Download as `.md`** from the page, made in the browser from the decrypted text (nothing is sent).
+- [ ] **Print and PDF styles:** no side list, page-friendly tables and code, links shown with their address, light
+      colours.
+- [ ] **Theme switch** (system, light, dark) and **text size** (three steps), kept in the reader's browser only and
+      documented in `PRIVACY.md`; the system setting stays the default.
+- [ ] Tests: the file content equals the original markdown byte for byte (including non-ASCII); print stylesheet
+      present; the choices survive reload and a browser that refuses storage.
+
+Exit: a reader can print or download a clean copy and read in the theme they like.
+
+#### 12E: Hardening, browsers and operations
+
+- [ ] **Browser tests** (needs Q3): the viewer opens a real encrypted link in Chromium and WebKit (Safari's engine),
+      renders the sample docs, ticks a box, follows an anchor, copies code; run in CI on the web job.
+- [ ] **Accessibility pass** with the viewer's checklist: landmarks, heading order, focus, contrast (AA), reduced
+      motion, 200% zoom, VoiceOver on one real doc; fixes.
+- [ ] **Security review** again for the new code (CSP unchanged, the sanitizer corpus extended for tables, anchors,
+      callouts and highlighted code, no new request).
+- [ ] **CI deploy:** the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets (scoped token, written steps in
+      `RELEASING.md`) so a merge to `main` deploys dev and a manual run deploys production; until then deploys stay
+      manual from the Mac.
+- [ ] **Health:** a `/healthz` answer with no data, an uptime check on it (APX Uptime), and Cloudflare's own aggregate
+      metrics read for errors and rate-limit hits; nothing that identifies a reader or a link.
+- [ ] Docs: `DESIGN` (viewer), `PRIVACY`, `SECURITY`, `TESTING` (viewer checklist), `CHANGELOG`, `WORKLOG`, decisions.
+
+Exit: every sub-phase is deployed to production with a smoke test, and the viewer passes its browser tests.
+
+Not in this phase: images inside a doc, math, diagrams (Mermaid), comments, any request to another host.
+
+### Phase 13: Sharing, round 2 (Worker and app) (planned 2026-12-18)
+
+Goal: sharing fits how Pewit is used every day: keep a link alive, share more than one doc, share a checklist, and
+see ticks in the app itself. Each sub-phase is its own PR and, where the app changes, goes out in the next beta.
+
+**Open decisions:**
+
+| #   | Question                                                                             | Default                                                                       | Needed by |
+| --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------- |
+| Q5  | Bundles: one link and one key for a doc and the docs it links to (payload version 2) | Yes; the alternative, one link per doc, is rejected (revoke and update chain) | 13D       |
+| Q6  | Auto-sync of a link when its doc is saved: off by default, chosen per link           | Yes                                                                           | 13C       |
+| Q7  | A QR code of the link: a small crate or a tiny hand-written encoder                  | A crate, with its reason in the PR                                            | 13B       |
+| Q8  | View counts (D-079): stay deferred                                                   | Deferred                                                                      | none      |
+
+#### 13A: Extend a link
+
+- [ ] Worker: `PUT` accepts an optional `expiresInDays`; the new end is counted from now, never earlier than the
+      current one, and at most 30 days from now. Tests: shorter, longer, equal, past the cap, an expired link, a missing token.
+- [ ] Pewit: "Extend…" next to Update (menu, note menu, Settings → Sharing) with the same three choices; the list
+      shows the new end. Offline: refused with the usual message (nothing queued: extending is a choice made now).
+- [ ] Docs, API table in `services/share/README.md`, tests in Rust and the UI.
+
+Exit: a link made on Monday for 1 day can be kept to Friday without changing the address.
+
+#### 13B: Small things that remove friction
+
+- [ ] **"Changed since shared"** marker on a doc or note edited after its last share, with "Update link" one click away.
+- [ ] **QR code** of the link in the dialog result and the Settings list (Q7), to open it on a phone.
+- [ ] **Copy as text with title** ("Plan: https://…"), for chat apps.
+- [ ] Tests for the marker (edit, update, delete, restore) and for the QR (decodes back to the link).
+
+#### 13C: Keep a link in sync (needs Q6)
+
+- [ ] A per-link switch "Update automatically when I save", off by default; when on, a save schedules an update after
+      a quiet period (debounce, and at most once a minute), through the same retry queue as take-backs.
+- [ ] Failure rules: offline waits and retries; a doc over 1 MiB stops the sync and says so; an ended link switches
+      it off; a deleted item takes the link back as before.
+- [ ] The viewer shows "Updated 2 minutes ago" (the payload's `sharedAt`), without polling or a live connection.
+- [ ] Settings → Sharing shows the sync state ("Up to date", "Waiting for internet", "Stopped: too large").
+- [ ] Tests with the fake service: bursts of saves make one update, an update failing and recovering, a sync racing a
+      manual update and a revoke; the budget check (no request while nothing changes).
+
+Exit: a doc shared with sync is current in the browser within about a minute of saving.
+
+#### 13D: Bundles: a doc with the docs it links to (needs Q5)
+
+- [ ] **Payload version 2** (backward compatible: viewers read both, old links keep working): the main doc plus up to N
+      linked docs, each with a title and text, inside the same 1 MiB; the wire format version stays 1, only the
+      JSON inside grows (`docs: [{ id, title, markdown }]`).
+- [ ] **Pewit:** when creating a link, relative links to other docs of the Space are found; the dialog lists them
+      ("Also share these 2 docs?") with their total size and a choice per doc; over the size limit it says which to drop.
+      The links inside the text are rewritten to bundle references. A linked doc that cannot be found stays plain text.
+- [ ] **Viewer:** a left list or breadcrumb to move between the docs of the bundle, a back button, the same ticks and
+      table of contents per doc; the address fragment still only holds the key (the current doc is kept in page state
+      and in a `?doc=` query that carries no secret).
+- [ ] **Update and revoke** act on the whole bundle; changing a linked doc marks the bundle "changed since shared".
+- [ ] Tests: size limits at the edge, cycles (A links B links A), a missing doc, a doc linked twice, version 1 links still
+      open, the Rust and viewer test vector for version 2.
+
+Exit: the doc in the second screenshot shares with `wifi-cart-api.md`, and its link opens inside the viewer.
+
+#### 13E: Share a checklist
+
+- [ ] Payload kind `todos`: a Space's open todos (or a chosen selection) as a checklist page with groups by due date;
+      read-only in the viewer with the reader's local ticks; completed items hidden or shown by choice.
+- [ ] Pewit: "Share list…" in the todo section's menu; the same dialog, expiry and take-back rules; the item the link
+      belongs to is the list as it was chosen (a snapshot, then "Update link").
+- [ ] Tests: priority and due-date grouping, long lists near the size limit, an empty list refused.
+
+#### 13F: Task lists inside Pewit
+
+- [ ] The reader and the editor show `- [ ]` and `- [x]` as boxes; a click in the reader changes the markdown source
+      (`[ ]` to `[x]`) and saves it like any edit, with undo; the editor keeps the raw text editable.
+- [ ] A shared doc that changes this way is marked "changed since shared" (13B).
+- [ ] Tests: toggling inside code blocks and quotes is ignored, nested lists, CRLF files, an edit made outside Pewit while
+      toggling (the sync rules of docs).
+
+Exit of Phase 13: all sub-phases released in `1.0.0-beta.11` or later, with `PRODUCT`, `ARCHITECTURE`, `DESIGN`,
+`PRIVACY`, `TESTING` and `CHANGELOG` updated.
+
+### Phase 14: Pewit for AI agents: a local MCP server (R-012) (planned 2026-12-18)
+
+Goal: an AI agent such as APX can read, and carefully add to, the person's todos, notes and docs, without Pewit ever
+opening a network port and without the agent seeing more than the person allowed. Read-only first; every write is a
+separate switch. This needs its own decision record and threat model before any code (14A).
+
+**Open decisions:**
+
+| #   | Question                                                                              | Default                 | Needed by |
+| --- | ------------------------------------------------------------------------------------- | ----------------------- | --------- |
+| Q9  | When Pewit is not running: a clear error ("open Pewit"), or the helper starts it      | A clear error           | 14B       |
+| Q10 | Scope of the first release: read-only (14B and 14C) before any write                  | Yes                     | 14B       |
+| Q11 | Sharing from an agent: allowed at all, and only with an approval in the app each time | Yes, approval each time | 14E       |
+| Q12 | Which agents are known (APX first); one token per agent, revocable                    | APX first               | 14C       |
+
+#### 14A: Design and threat model (no code)
+
+- [ ] `D-0xx` (proposed, then accepted): the transport (a small `pewit-mcp` stdio helper inside the app bundle talking to
+      the running Pewit over a Unix socket in the data folder, mode 0600, so only this user can connect; no TCP, no
+      new macOS permission), the tools and resources, and the approval model.
+- [ ] **Threat model** in `SECURITY.md`: prompt injection through note and doc text (content is data, not
+      instructions: tools return it labelled as untrusted), a malicious or buggy agent (rate limits, size limits,
+      scopes), another local user or process (socket permissions, per-agent tokens), exfiltration through sharing
+      (approval each time), accidental damage (every write undoable and logged).
+- [ ] Privacy: the server is local IPC, so rule 1 of `AGENTS.md` (no network) holds; what the agent does with the data
+      afterwards is the agent's side, said plainly in Settings.
+- [ ] The tool list, with inputs, outputs, limits and errors, written as a table before coding; the Pewit
+      debug data folder (D-080) is what the tests use.
+
+Exit: the design is accepted by the author; tool list and threat model reviewed.
+
+#### 14B: Read-only server
+
+- [ ] A socket server in Rust (`native/mcp.rs` is only transport; the handlers call `services/` like the commands do,
+      thin, no SQL): `spaces_list`, `todos_list` (filters: Space, status, due range), `notes_list` and `notes_search`,
+      `docs_search` and `docs_read`, `shares_list`. Results are paged, capped in size and carry the item ids.
+- [ ] **Access control:** off by default; Settings → AI access has the master switch, one token per agent (shown once,
+      stored hashed), and a Space picker (the agent sees only the chosen Spaces); a revoked or unknown token is refused
+      at the socket.
+- [ ] Limits: requests per minute, response size, and a time limit per call, so a loop cannot starve the app.
+- [ ] Tests: each tool against the fake service, the scope filter (an item of a hidden Space is never returned, in lists,
+      search or by id), a revoked token, oversized and malformed requests, concurrent calls while the UI writes.
+
+#### 14C: The stdio helper and the APX integration
+
+- [ ] `pewit-mcp` helper binary (Rust, in the bundle, signed with the app): speaks MCP over stdio, forwards to the socket,
+      prints a clear error when Pewit is not running (Q9) or the token is wrong; no logging of content.
+- [ ] **APX:** the setup steps and the config snippet (Integrate & Skills), a smoke test that lists Spaces and reads a doc
+      from APX, and an example skill ("add today's meeting tasks to Pewit" is Phase 14D, reading comes first).
+- [ ] Conformance: the MCP protocol's own test client runs against the helper in CI; a version mismatch fails with a
+      message, not a hang.
+- [ ] Docs: `docs/MCP.md` (how to connect, tools, limits, privacy), `PRIVACY`, `SECURITY`.
+
+Exit: APX answers "what are my open todos in Work?" from live Pewit data, and a hidden Space stays invisible.
+
+#### 14D: Careful writes
+
+- [ ] Per-tool switches in Settings → AI access (each off by default): `todo_add`, `todo_complete`, `note_add`,
+      `reminder_add`. Inputs validated like the UI's (length, dates); nothing deletes.
+- [ ] **Activity log** in Settings ("Agent activity"): what each agent did, when, with **Undo** for each change and a
+      daily summary in the island when it did something; the log lives in the database (append-only migration).
+- [ ] Idempotency keys so a retried call does not create duplicates; limits on writes per minute.
+- [ ] Tests: each write and its undo, duplicates with the same key, the scope filter on writes, limits, the log is
+      complete after a crash mid-write.
+
+#### 14E: Docs and sharing by agents (needs Q11)
+
+- [ ] `doc_create` and `doc_append` (a new doc in a chosen Space, or appended text; never an overwrite of a person's text),
+      with the same undo and log.
+- [ ] `share_create` through an **approval in the app every time** (what, for how long, a "Deny" default; a timeout counts
+      as deny); the link is returned to the agent only after approval. `share_revoke` needs none.
+- [ ] Tests: an approval that times out, is denied or arrives after the item changed; the agent cannot approve its own
+      request; the share never contains a Space the agent is not scoped to.
+
+#### 14F: Hardening and release
+
+- [ ] Security review against the 14A threat model; a fuzz run on the socket protocol; the budget check (idle memory and CPU
+      unchanged with the server off, small with it on and idle).
+- [ ] `TESTING` checklist, `KNOWN_ISSUES`, `ROADMAP` (R-012 to Done), `CHANGELOG`, `WORKLOG`, decisions; release.
+
+Exit: APX can read and, where switched on, add to Pewit; everything it did is visible and undoable.
+
+Not in this phase: a network (HTTP) MCP server, agents deleting or editing existing text, syncing Pewit with other
+tools, a cloud account.
+
+### Cross-cutting items (picked up where they fit)
+
+- [ ] **Developer seed:** a `pnpm dev:seed` that fills the debug data folder (D-080) with sample Spaces, todos, notes and
+      docs, because a debug build now starts empty.
+- [ ] **Manual checklists** still open (10A to 10J, Phase 11) are run on one release build and ticked or turned into
+      known issues.
+- [ ] **Release checklist** gains "a development build did not touch the real data" and "the update feed run succeeded
+      before announcing".
+- [ ] **Updater test** from one release to the next on a clean Mac, recorded in `TESTING.md` (done on the first release
+      that follows this plan).
+
 ## After v1.0
 
 The roadmap after 1.0 lives in [`ROADMAP.md`](ROADMAP.md) (Now, Next, Later, Ideas), and is updated as needs and ideas
