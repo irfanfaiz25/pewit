@@ -118,6 +118,11 @@ const id: Strings = {
   sizes: { small: 'Teks kecil', medium: 'Teks normal', large: 'Teks besar' },
 };
 
+/** The `lang` of the page: `id` for Indonesian, `en` for everything else, matching `stringsFor`. */
+export function languageTag(language: string | undefined): 'id' | 'en' {
+  return /^id(-|$)/i.test(language ?? '') ? 'id' : 'en';
+}
+
 /** Indonesian for `id` and `id-*`, English for everything else. */
 export function stringsFor(language: string | undefined): Strings {
   return /^id(-|$)/i.test(language ?? '') ? id : en;

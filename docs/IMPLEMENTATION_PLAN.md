@@ -782,18 +782,18 @@ Exit: a reader can print or download a clean copy and read in the theme they lik
 
 #### 12E: Hardening, browsers and operations
 
-- [ ] **Browser tests** (Q3): Playwright opens a real encrypted link in Chromium and WebKit (Safari's engine), renders
+- [x] **Browser tests** (Q3): Playwright opens a real encrypted link in Chromium and WebKit (Safari's engine), renders
       the sample docs, ticks a box, follows an anchor, copies code; a separate CI job.
-- [ ] **Accessibility pass** with the viewer's checklist: landmarks, heading order, focus, contrast (AA), reduced
+- [x] **Accessibility pass** with the viewer's checklist: landmarks, heading order, focus, contrast (AA), reduced
       motion, 200% zoom, VoiceOver on one real doc; fixes.
-- [ ] **Security review** again for the new code (CSP unchanged, the sanitizer corpus extended for tables, anchors,
+- [x] **Security review** again for the new code (CSP unchanged, the sanitizer corpus extended for tables, anchors,
       callouts and highlighted code, no new request).
 - [ ] **CI deploy:** the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets (scoped token, written steps in
       `RELEASING.md`) so a merge to `main` deploys dev and a manual run deploys production; until then deploys stay
-      manual from the Mac.
-- [ ] **Health:** a `/healthz` answer with no data, an uptime check on it (APX Uptime), and Cloudflare's own aggregate
+      manual from the Mac. (Workflow and written steps are done, D-086; adding the two secrets is the author's step, then tick this.)
+- [x] **Health:** a `/healthz` answer with no data, an uptime check on it (APX Uptime), and Cloudflare's own aggregate
       metrics read for errors and rate-limit hits; nothing that identifies a reader or a link.
-- [ ] Docs: `DESIGN` (viewer), `PRIVACY`, `SECURITY`, `TESTING` (viewer checklist), `CHANGELOG`, `WORKLOG`, decisions.
+- [x] Docs: `DESIGN` (viewer), `PRIVACY`, `SECURITY`, `TESTING` (viewer checklist), `CHANGELOG`, `WORKLOG`, decisions.
 
 Exit: every sub-phase is deployed to production with a smoke test, and the viewer passes its browser tests.
 

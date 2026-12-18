@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-18: Phase 12E: browser tests, health check, operations (D-086)
+
+- Done: Playwright tests in Chromium and WebKit (20 scenarios), a CI job for them, `/healthz` (49 Worker tests), a hostile corpus through the whole viewer pipeline (329 viewer tests), the written steps for CI deploy, a section in `SECURITY.md`. The tests found two real flaws (the last contents entries never marked at the end of a short page; no `lang` on the page), both fixed, and one test problem (the local rate limit stopping a run from one address).
+- Decided: D-086.
+- Changed docs: `IMPLEMENTATION_PLAN` (12E ticked except the CI secrets, which are the author's), `DECISIONS`, `SECURITY`, `PRIVACY`, `RELEASING`, `TESTING`, `CHANGELOG`, `services/share/README`, `WORKLOG`.
+- Next: deploy `/healthz` to production and add the uptime monitor; the author adds the two CI secrets; then Phase 13.
+
 ## 2026-12-18: Phase 12A to 12D deployed; 12F and 13G proposed
 
 - Done: PR #65 to #68 merged and the Worker deployed to `share.pewit.my.id`; the production smoke test passed. Added 12F (diagrams) and 13G (preview before sharing) to the plan as proposals, to be decided later.

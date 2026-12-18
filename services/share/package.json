@@ -7,17 +7,20 @@
   "scripts": {
     "build": "node scripts/build-viewer.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.viewer.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.viewer.json && tsc --noEmit -p tsconfig.e2e.json",
     "test:format": "node --test \"test/*.test.mjs\"",
     "test": "pnpm build && vitest run && vitest run -c vitest.viewer.config.ts",
     "dev": "pnpm build && wrangler dev --env dev",
     "deploy:dev": "pnpm build && wrangler deploy --env dev",
-    "deploy:production": "pnpm build && wrangler deploy --env production"
+    "deploy:production": "pnpm build && wrangler deploy --env production",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.12.0",
     "@cloudflare/workers-types": "^5.20261214.1",
+    "@playwright/test": "^1.66.0",
     "@types/markdown-it": "^14.2.0",
+    "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
     "typescript": "^6.0.3",

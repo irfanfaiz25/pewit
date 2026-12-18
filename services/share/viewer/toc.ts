@@ -38,14 +38,28 @@ function entries(root: ParentNode, title: string): Entry[] {
   return found;
 }
 
-/** The heading the reader is at: the last one that has reached the reading line, or the first. */
-export function currentHeading(headings: HTMLElement[]): HTMLElement | undefined {
+/**
+ * The heading the reader is at: the last one that has reached the reading line, or the first. At the very end of the
+ * page the last sections may never reach the line (there is nothing left to scroll), so there it is the last heading
+ * that is in view: otherwise a click on the last entry would never mark it.
+ */
+export function currentHeading(
+  headings: HTMLElement[],
+  view: { atBottom: boolean; height: number } = { atBottom: false, height: 0 },
+): HTMLElement | undefined {
   let current = headings[0];
   for (const heading of headings) {
-    if (heading.getBoundingClientRect().top <= READING_LINE) current = heading;
+    const top = heading.getBoundingClientRect().top;
+    if (top <= READING_LINE || (view.atBottom && top < view.height)) current = heading;
     else break;
   }
   return current;
+}
+
+/** True when the page is scrolled to its end (a pixel or two of slack for fractional scroll positions). */
+function atBottom(): boolean {
+  const root = document.documentElement;
+  return window.scrollY + window.innerHeight >= root.scrollHeight - 2;
 }
 
 /** Builds the list for `root`, or returns null when the doc has too few headings to need one. */
@@ -93,7 +107,7 @@ export function buildToc(root: ParentNode, options: TocOptions): HTMLElement | n
   const headings = list.map((entry) => entry.heading);
   let marked: HTMLAnchorElement | undefined;
   const mark = () => {
-    const now = currentHeading(headings);
+    const now = currentHeading(headings, { atBottom: atBottom(), height: window.innerHeight });
     const link = now ? links.get(now) : undefined;
     if (link === marked) return;
     marked?.removeAttribute('aria-current');

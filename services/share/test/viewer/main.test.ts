@@ -119,6 +119,18 @@ describe('viewer', () => {
     expect(document.querySelector('.notice h1')?.textContent).toBe('This link is incomplete');
   });
 
+  it('sets the language of the page to the one it speaks', async () => {
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(new Response('', { status: 404 }));
+    await run();
+    expect(document.documentElement.lang).toBe('en');
+    vi.stubGlobal('navigator', { language: 'id-ID' });
+    arrange(`/d/${ID}`, `#${vector.key}`);
+    answer(new Response('', { status: 404 }));
+    await run();
+    expect(document.documentElement.lang).toBe('id');
+  });
+
   it('speaks Indonesian in an Indonesian browser', async () => {
     vi.stubGlobal('navigator', { language: 'id-ID' });
     arrange(`/d/${ID}`, `#${vector.key}`);

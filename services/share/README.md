@@ -26,19 +26,28 @@ key. The plaintext is at most 1 MiB. Inside, Pewit puts JSON: `{ "v": 1, "kind":
 
 JSON errors look like `{ "error": "<code>" }`. No CORS: only Pewit calls the API and the viewer is same-origin.
 
-| Request                                      | Auth                   | Answer                                                                                                           |
-| -------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `POST /api/v1/shares?expiresInDays=1\|7\|30` | none, 10 a minute / IP | `201 { id, deleteToken, expiresAt }`. Body: the blob, `content-type: application/octet-stream`, 29 B to 1 MiB+29 |
-| `GET /api/v1/shares/:id`                     | none                   | `200` the blob, `x-pewit-expires-at` (ms); `404` when missing or expired                                         |
-| `PUT /api/v1/shares/:id`                     | `Bearer <deleteToken>` | `200 { expiresAt }`: replaces the blob, keeps the expiry. `401` no token, `403` wrong token, `404`, `409` race   |
-| `DELETE /api/v1/shares/:id`                  | `Bearer <deleteToken>` | `204`, also when it is already gone                                                                              |
-| `GET /d/:id`                                 | none                   | The viewer page, under a strict CSP                                                                              |
+| Request                                      | Auth                   | Answer                                                                                                                                                                           |
+| -------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/shares?expiresInDays=1\|7\|30` | none, 10 a minute / IP | `201 { id, deleteToken, expiresAt }`. Body: the blob, `content-type: application/octet-stream`, 29 B to 1 MiB+29                                                                 |
+| `GET /api/v1/shares/:id`                     | none                   | `200` the blob, `x-pewit-expires-at` (ms); `404` when missing or expired                                                                                                         |
+| `PUT /api/v1/shares/:id`                     | `Bearer <deleteToken>` | `200 { expiresAt }`: replaces the blob, keeps the expiry. `401` no token, `403` wrong token, `404`, `409` race                                                                   |
+| `DELETE /api/v1/shares/:id`                  | `Bearer <deleteToken>` | `204`, also when it is already gone                                                                                                                                              |
+| `GET /healthz`                               | none                   | `200 {"status":"ok"}`, or `503 {"status":"unavailable"}` when storage does not answer. No data about links or readers; shares the read limit of 120 a minute per address (`429`) |
+| `GET /d/:id`                                 | none                   | The viewer page, under a strict CSP                                                                                                                                              |
 
 Other codes: `400` bad expiry, size or version byte; `405` wrong method (with `Allow`); `413` too large; `415` wrong
 content type; `429` rate limited (`Retry-After: 60`). Reads, updates and deletes are limited to 120 a minute per IP.
 
 The server keeps, per share: the blob, the SHA-256 of the delete token (compared in constant time), the expiry and
 two timestamps. It never sees the key, the title or the text, and logs nothing about a request.
+
+## Health and uptime
+
+`GET /healthz` is for an uptime check (an APX Uptime monitor on `https://share.pewit.my.id/healthz`, expecting `200`
+and the text `ok`). It asks storage one question that has no answer to leak and says only `ok` or `unavailable`. It
+counts against the same per-address limit as other reads, so a check every minute is far below it. Cloudflare's own
+dashboard (Workers, Metrics) holds the aggregate numbers for errors and rate-limit hits; they carry no link and no
+reader.
 
 ## Work on it
 
