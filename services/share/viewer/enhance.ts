@@ -9,7 +9,16 @@ export interface EnhanceStrings {
   notShared: string;
   /** The name of a table's scrolling region. */
   table: string;
+  /** The visible name of the copy button, and the name a screen reader hears. */
+  copy: string;
+  copyCode: string;
+  /** Said after a copy worked, and when it could not be done. */
+  copied: string;
+  copyFailed: string;
 }
+
+/** How long "Copied" stays on the button. */
+const COPIED_MS = 2000;
 
 /** A prefix that no element of the page itself uses, so a heading can never take its place. */
 const ID_PREFIX = 'h-';
@@ -70,15 +79,22 @@ function wireAnchors(
       unlink(link, strings);
       continue;
     }
-    // The address of this very page (key included), so "copy link address" still gives a working link.
-    link.href = location.href.split('#')[0] + location.hash;
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      target.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
-      target.focus({ preventScroll: true });
-    });
+    bindJump(link, target);
   }
+}
+
+/**
+ * Makes `link` scroll to `target` and move focus there. The address is that of this very page (key included), so
+ * "copy link address" still gives a working link, and the click never changes it.
+ */
+export function bindJump(link: HTMLAnchorElement, target: HTMLElement): void {
+  link.href = location.href.split('#')[0] + location.hash;
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    target.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    target.focus({ preventScroll: true });
+  });
 }
 
 /** Turns a link into plain, muted text that says why it goes nowhere. */
@@ -117,9 +133,67 @@ function wrapTables(root: ParentNode, strings: EnhanceStrings): void {
   }
 }
 
+/** Selects the words of `node`, so a copy by hand is one key away. */
+function select(node: Node): void {
+  const selection = window.getSelection();
+  if (!selection) return;
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+/**
+ * A button on every code block that copies its text. Where the browser refuses (an insecure page, no permission),
+ * the code is selected instead and the reader is told. The result is spoken through a status region.
+ */
+function addCopyButtons(root: ParentNode, strings: EnhanceStrings): void {
+  for (const pre of root.querySelectorAll('pre')) {
+    const wrap = document.createElement('div');
+    wrap.className = 'code';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'copy';
+    button.textContent = strings.copy;
+    button.setAttribute('aria-label', strings.copyCode);
+    const status = document.createElement('span');
+    status.className = 'sr';
+    status.setAttribute('role', 'status');
+    // A keyboard can only scroll what it can focus.
+    pre.tabIndex = 0;
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    button.addEventListener('click', () => {
+      const text = (pre.textContent ?? '').replace(/\n$/, '');
+      clearTimeout(timer);
+      // `navigator.clipboard` is missing on an insecure page: that is a refusal like any other.
+      Promise.resolve()
+        .then(() => navigator.clipboard.writeText(text))
+        .then(
+          () => {
+            button.textContent = strings.copied;
+            status.textContent = strings.copied;
+            timer = setTimeout(() => {
+              button.textContent = strings.copy;
+              status.textContent = '';
+            }, COPIED_MS);
+          },
+          () => {
+            select(pre);
+            status.textContent = strings.copyFailed;
+          },
+        );
+    });
+
+    pre.replaceWith(wrap);
+    wrap.append(pre, button, status);
+  }
+}
+
 /** All of it, in the order it needs. */
 export function enhanceArticle(root: ParentNode, strings: EnhanceStrings): void {
   muteDeadLinks(root, strings);
   wireAnchors(root, numberHeadings(root), strings);
   wrapTables(root, strings);
+  addCopyButtons(root, strings);
 }

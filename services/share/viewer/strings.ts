@@ -1,6 +1,8 @@
 // The viewer is a public page, so it speaks English and Indonesian like the app (AGENTS.md, rule 6). The
 // language comes from the browser; there is no setting and nothing is stored.
 
+import type { CalloutKind } from './render';
+
 export interface Strings {
   opening: string;
   goneTitle: string;
@@ -18,6 +20,15 @@ export interface Strings {
   taskTodo: string;
   notShared: string;
   table: string;
+  copy: string;
+  copyCode: string;
+  copied: string;
+  copyFailed: string;
+  onThisPage: string;
+  updated: (date: string) => string;
+  readTime: (minutes: number) => string;
+  progress: (done: number, total: number) => string;
+  callouts: Record<CalloutKind, string>;
 }
 
 const en: Strings = {
@@ -37,6 +48,21 @@ const en: Strings = {
   taskTodo: 'To do: ',
   notShared: 'Not shared with this link',
   table: 'Table',
+  copy: 'Copy',
+  copyCode: 'Copy code',
+  copied: 'Copied',
+  copyFailed: 'Could not copy. The code is selected: press Ctrl or ⌘ + C.',
+  onThisPage: 'On this page',
+  updated: (date) => `Updated ${date}`,
+  readTime: (minutes) => `${minutes} min read`,
+  progress: (done, total) => `${done} of ${total} done`,
+  callouts: {
+    note: 'Note',
+    tip: 'Tip',
+    important: 'Important',
+    warning: 'Warning',
+    caution: 'Caution',
+  },
 };
 
 const id: Strings = {
@@ -56,6 +82,21 @@ const id: Strings = {
   taskTodo: 'Belum: ',
   notShared: 'Tidak ikut dibagikan dengan tautan ini',
   table: 'Tabel',
+  copy: 'Salin',
+  copyCode: 'Salin kode',
+  copied: 'Tersalin',
+  copyFailed: 'Tidak dapat menyalin. Kodenya sudah dipilih: tekan Ctrl atau ⌘ + C.',
+  onThisPage: 'Di halaman ini',
+  updated: (date) => `Diperbarui ${date}`,
+  readTime: (minutes) => `${minutes} menit baca`,
+  progress: (done, total) => `${done} dari ${total} selesai`,
+  callouts: {
+    note: 'Catatan',
+    tip: 'Tips',
+    important: 'Penting',
+    warning: 'Peringatan',
+    caution: 'Awas',
+  },
 };
 
 /** Indonesian for `id` and `id-*`, English for everything else. */

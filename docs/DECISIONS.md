@@ -881,6 +881,16 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Assets:** the script and styles are named after a fingerprint of their content (`viewer.<12 hex>.js`) and cached for a year (`immutable`); the page itself stays `no-store`. A new deploy is seen at once, and a file name never changes its content. The old unfingerprinted names are gone. The Worker answers `304` to a browser's revalidation and `404` (never cached) to anything else it does not have.
 - **Budget:** the viewer is checked in CI against ceilings (gzip: script 75 KB, styles 8 KB, page 1 KB); today 58 KB, 2 KB, under 1 KB.
 
+## D-083: Reading aids on the shared page (2026-12-18, accepted)
+
+- **Contents ("On this page"):** built from the headings the page already numbered (D-082), levels 1 to 4, shown only from 3 headings; a first-level heading that repeats the title is not listed. From 64 rem it sits beside the text, sticky and always open (its title is not a control and the keyboard skips it); below that it is a closed disclosure above the text. The current section is marked with `aria-current="location"`, found on scroll (one `requestAnimationFrame` a frame, passive listener). Its links behave like heading links (D-082): scroll, focus, never change the fragment. Beside the text, tables take the column's width instead of the wider 72 rem box, so they never run under the list.
+- **Copy button** on every code block, a real `<button>` with a name, reachable by keyboard. It copies the text (never HTML) without its last newline. Where the browser refuses or has no clipboard (an insecure page), the code is selected and the reader is told to press Ctrl or ⌘ + C. The result goes through a status region. No `execCommand` fallback: it is deprecated.
+- **Callouts:** `> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION` (any case, alone on the first line) become a quote with a class and a title in words, in the page's language; colour is only the second sign. An unknown kind, or text after the marker, stays a normal quote. Done as a markdown-it core rule, so it works in lists and nested quotes and the marker is never in the output.
+- **Task progress:** "3 of 7 done" above each outer list of tasks (nested tasks count in their outer list) from 2 tasks, following the reader's ticks; a status region.
+- **Header line:** "Updated Dec 18, 2026 · 3 min read". The date is the payload's `sharedAt`; an invalid or out-of-range one is left out rather than failing the page. Reading time counts the doc's own words (before the page adds its labels) at 200 words a minute, and Chinese, Japanese and Korean by character at 400 a minute, never under 1 minute.
+- **Left out:** footnotes and definition lists, because each needs a separate markdown-it plugin (a dependency is a decision). Revisit when a real doc needs them.
+- **Budget:** unchanged ceilings; script 60 KB and styles 3 KB gzip.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

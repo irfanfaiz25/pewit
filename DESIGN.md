@@ -197,6 +197,8 @@ selected), and the result ("Link copied", "Ends Dec 24"). Focus is trapped, Esca
 each step is focused. The **Shared mark** is quiet mono text, "Shared · ends in 6 days", on the row of a doc or note;
 the Share menu of a doc window says what it did in a line under it. Panels say it in the island.
 
+**Shared page reading aids (D-083):** the line under the title is `ink-2`, 0.875 rem. "On this page" is a `card` box with a hairline below 64 rem; from 64 rem it becomes a sticky column left of the text with a right hairline; the current entry is `ink` and semibold, others `ink-2`. Callouts are a `card` box with a 4 px left bar in the kind's colour and a title in the same colour (`note` blue, `tip` green, `important` violet, `warning` amber, `caution` red; each is 4.5:1 or better on `card` in light and dark, and the title says the kind in words). The copy button sits top right of a code block, 28 px high, `card` with a hairline, `ink-2`. The task count is `ink-2`, 0.875 rem, above the list.
+
 **Shared page tables (D-082):** a table sits in its own rounded box (`border-line`), centred on the text column and up to 72 rem wide, scrolling sideways when it must. Header on `sunken`, left-aligned unless the doc says otherwise, every other row on `card`. Cells keep whole words; short cells (an id, a status) never wrap. Over 15 rows the box scrolls on its own (75 vh) and the header stays. A link to a file that was not shared is muted text with a dotted underline and a tooltip.
 
 **Todo row (D-065):** checkbox, title, due pill, reminder bell, then the marks: a sun while it is

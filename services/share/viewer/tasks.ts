@@ -74,16 +74,52 @@ function taskText(item: Element): string {
   return (clone.textContent ?? '').trim();
 }
 
+/** A list with fewer tasks than this shows no count: "1 of 1 done" says nothing. */
+export const MIN_TASKS_FOR_PROGRESS = 2;
+
+/** The words of the count above a list, in the page's language. */
+export interface TaskStrings {
+  progress: (done: number, total: number) => string;
+}
+
+/** "3 of 7 done" above each list of tasks (not above a list inside another), kept in step with the ticks. */
+function addProgress(root: ParentNode, strings: TaskStrings): () => void {
+  const lists = [...root.querySelectorAll<HTMLElement>('.tasks')].filter(
+    (list) => list.parentElement?.closest('.tasks') == null,
+  );
+  const updaters = lists.flatMap((list) => {
+    const boxes = list.querySelectorAll<HTMLElement>('.box');
+    if (boxes.length < MIN_TASKS_FOR_PROGRESS) return [];
+    const line = document.createElement('p');
+    line.className = 'progress';
+    line.setAttribute('role', 'status');
+    list.before(line);
+    return [
+      () => {
+        const done = list.querySelectorAll('.box.done').length;
+        line.textContent = strings.progress(done, boxes.length);
+      },
+    ];
+  });
+  const update = () => updaters.forEach((run) => run());
+  update();
+  return update;
+}
+
 /** Makes the task boxes inside `root` tickable, restoring what this browser kept for `id`. */
 export function enhanceTasks(
   root: ParentNode,
   id: string,
   storage: Storage | null,
+  strings: TaskStrings,
   now: number = Date.now(),
 ): void {
   forgetOld(storage, now);
   const saved = read(storage, id);
   const boxes = [...root.querySelectorAll<HTMLElement>('li.task > .box, li.task > p > .box')];
+
+  // Set once the boxes carry their state; a tick calls it.
+  let refresh: () => void = () => undefined;
 
   boxes.forEach((box, index) => {
     const item = box.closest('li');
@@ -110,6 +146,7 @@ export function enhanceTasks(
       else saved.o[key] = ticked;
       saved.t = now;
       write(storage, id, saved);
+      refresh();
     };
     box.addEventListener('click', toggle);
     box.addEventListener('keydown', (event) => {
@@ -119,4 +156,5 @@ export function enhanceTasks(
       }
     });
   });
+  refresh = addProgress(root, strings);
 }

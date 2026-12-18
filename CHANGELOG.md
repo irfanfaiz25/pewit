@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Shared page: an "On this page" list (beside the text on wide screens, above it on narrow ones, with the current section marked), a Copy button on code blocks, GitHub-style callouts (`> [!NOTE]`, TIP, IMPORTANT, WARNING, CAUTION), "N of M done" above checklists, and "Updated <date> · N min read" under the title. English and Indonesian.
+
 ### Fixed
 
 - Shared page: tables no longer cut words in the middle, scroll on their own when wide (with the header kept in long ones) and keep their column alignment; links to a heading of the same doc now work; links to other files show as muted text instead of looking clickable. A new version of the page now shows at once instead of after five minutes.

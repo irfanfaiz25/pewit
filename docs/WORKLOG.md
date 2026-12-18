@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-18: Phase 12B: reading aids on the shared page (D-083)
+
+- Done: contents list (sticky beside the text from 64 rem, a disclosure above it on narrow screens, current section marked), copy button on code blocks with a spoken result and a select-the-text fallback, five kinds of callouts with titles in EN and ID, "N of M done" above task lists, and "Updated <date> · N min read" under the title. 64 new tests (viewer 159, Worker 42), including an out-of-range date found by a test and fixed. Checked on the dev service in a real browser (desktop light, phone dark): contents, callout colours, ticks and the unchanged key in the address.
+- Decided: D-083 (footnotes and definition lists left out: each needs a new dependency).
+- Changed docs: `IMPLEMENTATION_PLAN` (12B ticked), `DECISIONS`, `DESIGN`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: 12C syntax highlighting.
+
 ## 2026-12-18: Phase 12A: tables, anchors, file links, fingerprinted assets (D-082)
 
 - Done: tables in their own scrolling box with whole words, short cells kept whole, tall tables with a sticky header, alignment kept; `#` links to headings work without touching the key in the fragment; links to other files shown as muted text; the script and styles named by content fingerprint with a year of caching; 54 new tests (Worker 42, viewer 95) including a size budget. Checked on the dev service in a real browser (desktop dark, phone light), console clean.
