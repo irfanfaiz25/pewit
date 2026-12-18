@@ -13,6 +13,7 @@ permissions = [
   "allow-shares-enabled",
   "allow-shares-set-enabled",
   "allow-agents-enabled",
+  "allow-agents-helper-path",
   "allow-agents-set-enabled",
   "allow-agents-list",
   "allow-agent-create",

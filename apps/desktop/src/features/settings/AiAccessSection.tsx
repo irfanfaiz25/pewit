@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Switch } from '@/components/ui/Switch';
-import type { Agent } from '@/lib/ipc/agents';
+import { mcpConfig, type Agent } from '@/lib/ipc/agents';
 import { errorMessageKey } from '@/lib/ipc/data';
 import type { Space } from '@/lib/ipc/generated/Space';
 import type { Agents } from './useAgents';
@@ -66,7 +66,7 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
   const [editing, setEditing] = useState<{ agent: Agent; chosen: ReadonlySet<string> } | null>(
     null,
   );
-  const [copied, setCopied] = useState<boolean | null>(null);
+  const [copied, setCopied] = useState<'token' | 'config' | 'failed' | null>(null);
   const { enabled, spaces, busy, error, fresh } = agents;
   const nameField = useRef<HTMLInputElement>(null);
   // Opening the form puts the cursor in its first field.
@@ -124,11 +124,29 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
             onFocus={(event) => event.currentTarget.select()}
             className={`${field} font-mono text-[11px]`}
           />
-          <div className="flex items-center gap-3">
+          <p className="text-ink-2 text-[12px]">{t('settings.ai.setup')}</p>
+          <pre
+            aria-label={t('settings.ai.config')}
+            className="bg-raised border-line overflow-x-auto rounded-md border p-2 font-mono text-[11px]"
+          >
+            {mcpConfig(agents.helperPath, fresh.token)}
+          </pre>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="bg-raised border-line text-ink h-8 shrink-0 rounded-md border px-3 text-[12px]"
+              onClick={() =>
+                void agents.copyConfig().then((ok) => setCopied(ok ? 'config' : 'failed'))
+              }
+            >
+              {t('settings.ai.copyConfig')}
+            </button>
             <button
               type="button"
               className={primary}
-              onClick={() => void agents.copyToken().then(setCopied)}
+              onClick={() =>
+                void agents.copyToken().then((ok) => setCopied(ok ? 'token' : 'failed'))
+              }
             >
               {t('settings.ai.copy')}
             </button>
@@ -136,11 +154,13 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
               {t('settings.ai.done')}
             </button>
             <span role="status" className="text-ink-2 text-[12px]">
-              {copied === true
+              {copied === 'token'
                 ? t('settings.ai.copied')
-                : copied === false
-                  ? t('settings.ai.copyFailed')
-                  : ''}
+                : copied === 'config'
+                  ? t('settings.ai.configCopied')
+                  : copied === 'failed'
+                    ? t('settings.ai.copyFailed')
+                    : ''}
             </span>
           </div>
         </div>

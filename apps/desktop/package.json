@@ -7,14 +7,15 @@
   "scripts": {
     "dev:web": "node scripts/dev-web.mjs",
     "build:web": "tsc -p tsconfig.json --noEmit && vite build",
+    "build:mcp": "node scripts/build-mcp.mjs",
     "tauri": "tauri",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint .",
-    "check:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml --check && cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings",
+    "check:rust": "cargo fmt --manifest-path src-tauri/Cargo.toml --all --check && cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings",
     "check:web": "pnpm typecheck && pnpm lint",
     "check": "pnpm check:web && pnpm check:rust",
     "test:web": "vitest run",
-    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
+    "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --workspace",
     "test": "pnpm test:web && pnpm test:rust"
   },
   "dependencies": {

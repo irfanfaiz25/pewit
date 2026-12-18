@@ -38,7 +38,7 @@ base-uri 'none'; frame-src 'none'; form-action 'none'
 
 ## The shared page (D-078, D-086)
 
-**AI agents (D-094, proposed):** see the threat model in the section "AI agents through MCP" below.
+**AI agents (D-094, D-095):** see the threat model in the section "AI agents through MCP" below. The helper reads its token from `PEWIT_TOKEN` (never an argument, so it is not in `ps`), keeps nothing and logs no content; it is signed with the app as an `externalBin`, and a release build refuses to bundle anything but the real helper.
 
 **Preview before sharing (D-093):** `share_preview` only reads: it builds the payload and returns it to the window that asked; nothing is encrypted, stored or sent. The preview draws it with the shared page's code, which sanitizes with DOMPurify like the page does, on its own DOMPurify instance so the app's sanitizer is unchanged. It is drawn in a shadow root, not an iframe (the CSP keeps `frame-src 'none'`), and every link click inside it is stopped except moves between the docs of a bundle, so a previewed doc can never navigate the app's window.
 

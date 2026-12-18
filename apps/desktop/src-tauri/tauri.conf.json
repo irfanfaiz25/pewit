@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "pnpm dev:web",
     "devUrl": "http://localhost:1420",
-    "beforeBuildCommand": "pnpm build:web",
+    "beforeBuildCommand": "pnpm build:web && pnpm build:mcp",
     "frontendDist": "../dist"
   },
   "plugins": {
@@ -35,6 +35,7 @@
     ],
     "macOS": {
       "minimumSystemVersion": "14.0"
-    }
+    },
+    "externalBin": ["binaries/pewit-mcp"]
   }
 }

@@ -22,6 +22,14 @@ pub(crate) fn apply_agents_switch(app: &AppHandle, on: bool) -> Result<(), AppEr
         .map_err(AppError::storage)
 }
 
+/// Where the `pewit-mcp` helper is, for the agent's MCP settings: next to Pewit's own binary inside the app.
+#[tauri::command]
+pub fn agents_helper_path() -> Result<String, AppError> {
+    let exe = std::env::current_exe().map_err(AppError::storage)?;
+    let dir = exe.parent().ok_or(AppError::Storage)?;
+    Ok(dir.join("pewit-mcp").to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 pub async fn agents_enabled(app: AppHandle) -> Result<bool, AppError> {
     run(&app, |s| s.agents_enabled()).await

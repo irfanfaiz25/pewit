@@ -757,7 +757,11 @@
       "forgetLabel": "Hapus {{name}} dari daftar",
       "noSpaces": "Tidak ada Space",
       "lastUsed": "Terakhir dipakai {{when}}",
-      "neverUsed": "Belum dipakai"
+      "neverUsed": "Belum dipakai",
+      "setup": "Di agen (di APX: Integrate & Skills, tambah server MCP), pakai pengaturan ini. Tokennya ada di dalamnya, jadi jaga kerahasiaannya.",
+      "config": "Pengaturan MCP",
+      "copyConfig": "Salin pengaturan",
+      "configCopied": "Pengaturan tersalin."
     }
   },
   "docs": {

@@ -35,6 +35,7 @@ Tests and checks:
 pnpm check        # types, lint, formatting, cargo fmt, clippy
 pnpm test         # Vitest (UI) and cargo test (Rust)
 pnpm format       # fix formatting
+pnpm --filter desktop build:mcp   # the pewit-mcp helper for AI agents (tauri build runs it too; D-095)
 ```
 
 Build an app you can double click:

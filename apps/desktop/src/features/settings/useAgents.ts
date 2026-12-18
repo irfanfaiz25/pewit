@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Agent, AgentsApi } from '@/lib/ipc/agents';
+import { mcpConfig, type Agent, type AgentsApi } from '@/lib/ipc/agents';
 import type { Space } from '@/lib/ipc/generated/Space';
 import { toUiError, type UiError } from '@/lib/ipc/data';
 
@@ -7,6 +7,8 @@ export interface Agents {
   /** Null until read. */
   enabled: boolean | null;
   agents: Agent[];
+  /** Where the helper is, for the setup snippet; empty until read. */
+  helperPath: string;
   /** The open Spaces, to choose from. */
   spaces: Space[];
   busy: boolean;
@@ -19,6 +21,8 @@ export interface Agents {
   revoke: (agent: Agent) => Promise<void>;
   forget: (agent: Agent) => Promise<void>;
   copyToken: () => Promise<boolean>;
+  /** Copies the MCP settings with the new token in them. */
+  copyConfig: () => Promise<boolean>;
   dismissToken: () => void;
 }
 
@@ -27,14 +31,21 @@ export function useAgents(api: AgentsApi): Agents {
   const [enabled, setEnabledState] = useState<boolean | null>(null);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [spaces, setOpenSpaces] = useState<Space[]>([]);
+  const [helperPath, setHelperPath] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<UiError | null>(null);
   const [fresh, setFresh] = useState<Agents['fresh']>(null);
 
   const load = useCallback(async () => {
     try {
-      const [on, list, open] = await Promise.all([api.enabled(), api.list(), api.spaces()]);
+      const [on, list, open, helper] = await Promise.all([
+        api.enabled(),
+        api.list(),
+        api.spaces(),
+        api.helperPath(),
+      ]);
       setEnabledState(on);
+      setHelperPath(helper);
       setAgents(list);
       setOpenSpaces(open);
     } catch (failure) {
@@ -109,11 +120,16 @@ export function useAgents(api: AgentsApi): Agents {
   );
 
   const copyToken = useCallback(async () => (fresh ? api.copy(fresh.token) : false), [api, fresh]);
+  const copyConfig = useCallback(
+    async () => (fresh ? api.copy(mcpConfig(helperPath, fresh.token)) : false),
+    [api, fresh, helperPath],
+  );
   const dismissToken = useCallback(() => setFresh(null), []);
 
   return {
     enabled,
     agents,
+    helperPath,
     spaces,
     busy,
     error,
@@ -124,6 +140,7 @@ export function useAgents(api: AgentsApi): Agents {
     revoke,
     forget,
     copyToken,
+    copyConfig,
     dismissToken,
   };
 }

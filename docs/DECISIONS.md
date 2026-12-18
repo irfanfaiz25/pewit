@@ -1019,6 +1019,28 @@ The author asked for the recommended answer to every open question of the plan. 
   MCP SDK crate (a new dependency for a small, stable protocol); letting the agent read the SQLite file (no scope, no
   limits, and it would see everything); starting Pewit from the helper (Q9: surprising).
 
+## D-095: How the MCP helper is built and shipped (2026-12-19, accepted)
+
+- **What:** `pewit-mcp` is its own small package, `src-tauri/mcp-helper` (package `pewit-mcp-helper`, only `serde_json`),
+  a member of the app's Cargo workspace so it shares the lock file and target folder. It ships inside the app as a
+  Tauri `externalBin` (`Contents/MacOS/pewit-mcp`), so Tauri signs and notarizes it with the app.
+- **Build:** `scripts/build-mcp.mjs` (`pnpm build:mcp`) builds it in release mode and copies it to
+  `src-tauri/binaries/pewit-mcp-<target>`; `tauri build` runs it first (`beforeBuildCommand`). The app's `build.rs` refuses
+  a release build without a real Mach-O helper there, and writes a small "not built" script for debug builds so
+  `cargo test`, clippy and `tauri dev` work on a fresh checkout. `binaries/` is not committed.
+- **Name:** the package is not called `pewit-mcp` because tauri-build copies the sidecar into the folder where newer
+  Cargo keeps one build folder per package, and the two collide ("Operation not permitted").
+- **Protocol:** MCP over stdio, newline-delimited JSON-RPC 2.0; `initialize` takes the client's version if it is one of
+  2024-11-05, 2025-03-26, 2025-06-18 or 2025-11-25, else the newest. Tools are listed from `mcp-helper/tools.json`
+  with `readOnlyHint`; a tool's failure is a result with `isError` and a message that says what to do. One socket
+  connection per call (a restarted Pewit is found again), a 10 s wait at most.
+- **Conformance:** instead of adding the MCP Inspector to CI (a new tool and a download on every run), the helper's tests
+  run the real binary over stdio against a fake socket, the app's tests check that `tools.json` and the protocol number
+  match the app, and CI runs the real helper against the real socket (`PEWIT_MCP_HELPER`).
+- **Alternatives:** a second binary in the app package (its build would run Tauri's build script, which needs the
+  sidecar it is building); `bundle.macOS.files` (the helper would not be signed on its own, and notarization refuses
+  unsigned code).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

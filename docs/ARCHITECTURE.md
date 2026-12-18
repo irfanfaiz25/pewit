@@ -222,6 +222,8 @@ more than the text in the ranking.
   the commands and filters by scope; `domain/agent.rs` is the pure wire format, limits, rate limiter and paging.
   `store/agents.rs` holds `agents` and `agent_spaces` (migration 0012). `commands/agents.rs` serves Settings → AI
   access (`features/settings/AiAccessSection`), which only the Settings window may call.
+- `src-tauri/mcp-helper` is the `pewit-mcp` helper (D-095): MCP over stdio to the socket, its own package in the Cargo
+  workspace, shipped as a Tauri `externalBin` in `Contents/MacOS/`. Its tool list is `mcp-helper/tools.json`.
 - `services/share/` is a separate Cloudflare Worker with R2 storage and the viewer page; it never sees a key.
   Debug builds use `share-dev.pewit.my.id`, release builds `share.pewit.my.id`.
 

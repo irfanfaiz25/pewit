@@ -590,6 +590,14 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 14C checklist: the helper and APX (D-095)
+
+- [ ] A release build has `Pewit.app/Contents/MacOS/pewit-mcp`; `codesign -dv` on it shows the same signature as the app; `scripts/check-signing.sh` passes.
+- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists seven Pewit tools.
+- [ ] Ask APX "what are my open todos in Work?": the answer matches the panel. Ask about a Space not chosen for the token: APX cannot see it.
+- [ ] Quit Pewit and ask again: APX says Pewit is not running, at once. Turn AI access off: the same. Revoke the token: `unauthorized`.
+- [ ] Ask APX to read a doc: it reads it by id; a long doc comes in parts.
+
 ## Phase 14B checklist: AI access, read-only (D-094)
 
 - [ ] Settings → AI access is off on a fresh install; `~/Library/Application Support/app.pewit.desktop/mcp/` has no socket.

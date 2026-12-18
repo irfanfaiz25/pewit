@@ -1,7 +1,7 @@
 # Pewit for AI agents (MCP)
 
-Status: the app side is built (Phase 14B: Settings → AI access, the socket and the read-only tools); the `pewit-mcp`
-helper that agents start comes in 14C. Design: D-094.
+Status: read-only, built (Phases 14B and 14C): Settings → AI access, the socket, the read-only tools and the
+`pewit-mcp` helper inside Pewit.app. Writes come later (14D, 14E). Design: D-094 and D-095.
 
 Pewit can let an AI agent (APX first) read, and where you allow it, carefully add to your todos, notes and docs. The
 agent talks to the Pewit that is already running on your Mac. Pewit never opens a network port.
@@ -22,6 +22,33 @@ agent (APX) ──stdio── pewit-mcp ──Unix socket── Pewit (running)
 - The socket exists only while **Settings → AI access** is on. Off is the default.
 - If Pewit is not running, `pewit-mcp` answers every call with "Pewit is not running. Open Pewit, then try again."
   It never starts Pewit (Q9, D-081).
+
+## Connect an agent (APX)
+
+1. In Pewit, open Settings → **AI access** and turn on **Allow AI agents**.
+2. Click **Add agent…**, name it ("APX"), tick the Spaces it may read and click **Create token**.
+3. Click **Copy settings**. They look like this, with your token in them:
+
+   ```json
+   {
+     "mcpServers": {
+       "pewit": {
+         "command": "/Applications/Pewit.app/Contents/MacOS/pewit-mcp",
+         "env": { "PEWIT_TOKEN": "pwt_…" }
+       }
+     }
+   }
+   ```
+
+4. In APX, open **Integrate & Skills**, add an MCP server and paste them (other agents that speak MCP over stdio take
+   the same settings). The token is shown only once; if you lose it, revoke the agent and make a new one.
+5. Ask the agent "what are my open todos in Work?". It calls `spaces_list`, then `todos_list`.
+
+If Pewit is not running, or AI access is off, every call answers "Pewit is not running, or AI access is off" at once;
+the helper never starts Pewit. A wrong or revoked token answers `unauthorized`.
+
+For development: `pnpm --filter desktop build:mcp` builds the helper into `src-tauri/binaries/`; a debug helper looks
+for the development app's socket (`app.pewit.desktop.dev`), and `PEWIT_SOCKET` points it anywhere.
 
 ## Tokens and scope
 
