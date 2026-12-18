@@ -208,11 +208,11 @@ more than the text in the ranking.
 ## Share links (D-078)
 
 - `domain/share.rs` and `domain/share_crypto.rs` are pure: the payload, the link, AES-256-GCM (format v1, shared
-  test vector with the viewer). `store/shares.rs` holds the `shares` table (migrations 0007, 0008, 0009 for the sync switch and 0010 for the docs that travel with a link; 0008: the fingerprint of what a link last showed, so "changed since shared" needs no second copy of the text). `services/share.rs`
+  test vector with the viewer). `store/shares.rs` holds the `shares` table (migrations 0007, 0008, 0009 for the sync switch, 0010 for the docs that travel with a link and 0011 for lists of todos and `share_todos`; 0008: the fingerprint of what a link last showed, so "changed since shared" needs no second copy of the text). `domain/share_list.rs` is the pure part of a list (payload version 3, D-091) and `services/share_list.rs` chooses its todos. `services/share.rs`
   runs the use cases against a `ShareTransport` trait (`share_http.rs` is the real one, a fake serves the tests).
   A use case never holds the database while it waits for the network.
-- `commands/shares.rs` has eleven thin commands (list, create, update, extend, revoke, copy link, copy link with title, QR code, and the on/off switch). Only the panels, the doc editor and Settings may call them.
-- The UI side is `features/share` (hook, dialog, menu, mark) and `features/settings/SharedLinksSection`.
+- `commands/shares.rs` has thirteen thin commands (list, create, update, extend, the offers of linked docs and of a Space's todos, revoke, copy link, copy link with title, QR code, automatic updating, and the on/off switch). Only the panels, the doc editor and Settings may call them.
+- The UI side is `features/share` (hook, dialog, menu, mark, the choice of linked docs and of todos) and `features/settings/SharedLinksSection`; the todo list's header carries a Share menu for its Space.
 - `services/share/` is a separate Cloudflare Worker with R2 storage and the viewer page; it never sees a key.
   Debug builds use `share-dev.pewit.my.id`, release builds `share.pewit.my.id`.
 

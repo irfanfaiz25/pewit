@@ -1,20 +1,20 @@
 # Share service
 
-Share a doc or note as a link (D-078, Phase 11). The server only ever holds ciphertext: Pewit encrypts, the key
+Share a doc, note or list of todos as a link (D-078, Phase 11). The server only ever holds ciphertext: Pewit encrypts, the key
 travels in the link's `#fragment` (never sent to a server), and the viewer in the browser decrypts.
 
-| Path                         | What                                                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/`                       | The Cloudflare Worker (TypeScript): the API, the router, the daily clean-up                                                           |
-| `viewer/`                    | The page that decrypts and renders a link in the browser (built into `public/`, not checked in)                                       |
-| `format.mjs`                 | The wire format (version 1) on WebCrypto: `seal`, `open`, base64url. Used by the viewer and tests                                     |
-| `vectors/v1.json`, `v2.json` | A fixed key, nonce and plaintext and the blob made from them (v2: a doc and the docs it links to). Both sides must keep matching them |
-| `scripts/make-vector.mjs`    | Writes the vectors. Run only to create a new payload or format version                                                                |
-| `scripts/smoke.mjs`          | Walks a deployed service through create, read, update and delete                                                                      |
-| `wrangler.toml`              | Config for tests, `dev` and `production`. No secrets: the Worker has none                                                             |
-| `test/`                      | `format.test.mjs` (node), `worker/` (Miniflare), `viewer/` (jsdom)                                                                    |
+| Path                           | What                                                                                                                                                       |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`                         | The Cloudflare Worker (TypeScript): the API, the router, the daily clean-up                                                                                |
+| `viewer/`                      | The page that decrypts and renders a link in the browser (built into `public/`, not checked in)                                                            |
+| `format.mjs`                   | The wire format (version 1) on WebCrypto: `seal`, `open`, base64url. Used by the viewer and tests                                                          |
+| `vectors/v1.json` to `v3.json` | A fixed key, nonce and plaintext and the blob made from them (v2: a doc and the docs it links to; v3: a list of todos). Both sides must keep matching them |
+| `scripts/make-vector.mjs`      | Writes the vectors. Run only to create a new payload or format version                                                                                     |
+| `scripts/smoke.mjs`            | Walks a deployed service through create, read, update and delete                                                                                           |
+| `wrangler.toml`                | Config for tests, `dev` and `production`. No secrets: the Worker has none                                                                                  |
+| `test/`                        | `format.test.mjs` (node), `worker/` (Miniflare), `viewer/` (jsdom)                                                                                         |
 
-The Rust side is `apps/desktop/src-tauri/src/domain/share_crypto.rs`; its tests read the same `vectors/v1.json` and `v2.json`, so a
+The Rust side is `apps/desktop/src-tauri/src/domain/share_crypto.rs`; its tests read the same `vectors/v1.json`, `v2.json` and `v3.json`, so a
 change to either side that breaks the other fails a test.
 
 **Format (v1):** `blob = 0x01 || nonce (12 bytes) || AES-256-GCM(plaintext, key, AAD "pewit-share-v1")`, where the
@@ -27,6 +27,12 @@ key. The plaintext is at most 1 MiB. Inside, Pewit puts JSON: `{ "v": 1, "kind":
 most 19 (20 with the first). Links between them are written `?doc=<id>` (`?doc=0` is the first doc). A link with no
 other docs is still written as version 1, byte for byte as before; the viewer reads both. The page opens a doc from
 the query `?doc=<id>`, which holds no secret (the key stays in the `#fragment` of every address).
+
+**Payload version 3 (D-091):** a list of todos, in the same wire format and limit:
+`{ "v": 3, "kind": "todos", "title", "sharedAt", "items": [{ "key", "title", "due"?, "time"?, "done", "starred" }] }`.
+`key` is 16 lowercase hex digits, different for each item (a reader's ticks are kept under it); `due` is `YYYY-MM-DD`
+and `time` `HH:MM`, only with a due date. At least 1 item and at most 500. No notes, steps or ids are ever sent. The
+page groups the items by due date in the reader's own calendar and builds them from text only (`viewer/list.ts`).
 
 ## API
 

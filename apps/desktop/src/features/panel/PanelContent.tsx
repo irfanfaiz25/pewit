@@ -139,6 +139,7 @@ export function PanelContent({
             reveal={reveal}
             incoming={incomingTasks}
             onIncomingTaken={takeIncomingTasks}
+            shares={shares}
           />
         )}
       </div>

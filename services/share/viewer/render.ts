@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify';
 import MarkdownIt from 'markdown-it';
 import { MAX_DOCS } from './bundle';
+import { parseList, type SharedList } from './list';
 
 /** What Pewit puts inside the encrypted blob (D-078). The server never sees it. */
 export interface SharedPayload {
@@ -33,6 +34,20 @@ export function parsePayload(text: string): SharedPayload | null {
     return null;
   const more = v === 2 ? readDocs(docs) : [];
   return more === null ? null : { v, kind, title, markdown, sharedAt, docs: more };
+}
+
+/** Reads the decrypted text as a doc or note (versions 1 and 2) or a list of todos (version 3), or null. */
+export function parseShared(text: string): SharedPayload | SharedList | null {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (typeof data !== 'object' || data === null) return null;
+  return (data as { v?: unknown }).v === 3
+    ? parseList(data as Record<string, unknown>)
+    : parsePayload(text);
 }
 
 /** The docs of a version 2 payload, or null when they are not what Pewit makes: numbered 1 up, in order, few. */

@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 13E: share a list of todos (D-091)
+
+- Done: `domain/share_list.rs` (payload version 3, item keys, limits, fingerprint) and `services/share_list.rs` (offer, member checks, what a list shows); migration 0011 (`shares` rebuilt for the `todos` kind, `share_todos`), with an upgrade test that a beta.10 bundle survives; the share service now works for every kind through one `Shown` with a body per kind; todo and Space changes poke the sync; viewer `list.ts` (groups by the reader's date, priority, ticks by key, one count, Hide done, Download .md); a shared Node and Rust vector `v3.json`; "Share list…" in the todo header, `ListChoice` in the dialog, "List · N todos" in Settings; EN and ID strings. Tests: Rust 689, UI 832, Worker 75, viewer 354, Playwright Chromium 25 (WebKit clicks fail on this Mac on `main` too, so WebKit is left to CI).
+- Decided: D-091.
+- Changed docs: `IMPLEMENTATION_PLAN` (13E ticked), `DECISIONS`, `ARCHITECTURE`, `SECURITY`, `TESTING`, `CHANGELOG`, `services/share/README.md`, `WORKLOG`.
+- Next: 13F (task lists inside Pewit), then 13G; deploy the Worker so the page can show lists before beta.11 ships the app side.
+
 ## 2026-12-19: Phase 13D: bundles (D-090)
 
 - Done: `domain/share_bundle.rs` (finding and rewriting links); payload version 2 with a shared Node and Rust vector; migration 0010 (`share_docs`); the offer, create, update, changed-since-shared and revoke for bundles; the dialog checklist with sizes; the page's row of docs and in-place links, in jsdom and in Chromium and WebKit; EN and ID strings. PR #75 (13C) merged first, after a slow-machine timing test was loosened.

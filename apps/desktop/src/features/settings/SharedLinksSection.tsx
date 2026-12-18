@@ -73,6 +73,7 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                     {[
                       t(`share.settings.kind.${share.kind}`),
                       share.docs > 0 ? t('share.docs', { count: share.docs }) : null,
+                      share.kind === 'todos' ? t('share.items', { count: share.items }) : null,
                       t(`share.settings.state.${state}`),
                       state === 'active' && share.changed ? t('share.changed') : null,
                       removing

@@ -21,6 +21,10 @@ changed: boolean,
  */
 docs: number, 
 /**
+ * How many todos a list shows (13E); 0 for a doc or note.
+ */
+items: number, 
+/**
  * Whether the link is updated by itself when the item is saved.
  */
 autoSync: boolean, sync: SyncState, };

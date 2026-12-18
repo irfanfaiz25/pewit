@@ -278,6 +278,7 @@ pub fn run() {
             commands::share_update,
             commands::share_extend,
             commands::share_bundle_offer,
+            commands::share_list_offer,
             commands::share_set_auto_sync,
             commands::share_copy_link_text,
             commands::share_qr,

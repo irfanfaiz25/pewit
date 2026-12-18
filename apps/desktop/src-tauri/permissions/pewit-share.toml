@@ -1,12 +1,13 @@
 [[set]]
 identifier = "pewit-share"
-description = "Share a doc or note as a link (D-078): list the links, make, update, take back and copy one, and whether sharing is on. Turning sharing on or off is a setting (pewit-settings)."
+description = "Share a doc, note or todo list as a link (D-078): list the links, make, update, take back and copy one, and whether sharing is on. Turning sharing on or off is a setting (pewit-settings)."
 permissions = [
   "allow-shares-list",
   "allow-share-create",
   "allow-share-update",
   "allow-share-extend",
   "allow-share-bundle-offer",
+  "allow-share-list-offer",
   "allow-share-copy-link-text",
   "allow-share-qr",
   "allow-share-revoke",
