@@ -2,12 +2,14 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { ItemsChanged } from './generated/ItemsChanged';
 import type { Share } from './generated/Share';
+import type { BundleCandidate } from './generated/BundleCandidate';
+import type { BundleOffer } from './generated/BundleOffer';
 import type { ShareQr } from './generated/ShareQr';
 import type { ShareKind } from './generated/ShareKind';
 import type { ShareState } from './generated/ShareState';
 import type { SyncState } from './generated/SyncState';
 
-export type { Share, ShareKind, ShareQr, ShareState, SyncState };
+export type { BundleCandidate, BundleOffer, Share, ShareKind, ShareQr, ShareState, SyncState };
 
 /** How long a link works, in days (D-078). A week is the default. */
 export const SHARE_EXPIRIES = [1, 7, 30] as const;
@@ -19,7 +21,15 @@ export interface ShareApi {
   /** Every link, the newest first, whatever its state. */
   list(): Promise<Share[]>;
   /** Encrypts the item and makes a link that ends after `expiresInDays`. */
-  create(kind: ShareKind, itemId: string, expiresInDays: ShareExpiry): Promise<Share>;
+  create(
+    kind: ShareKind,
+    itemId: string,
+    expiresInDays: ShareExpiry,
+    /** Docs that travel with a doc, from `bundleOffer`: one link, one key, one end for all of them. */
+    includeDocIds?: string[],
+  ): Promise<Share>;
+  /** The docs a doc links to, which can travel with it, and the sizes to check them against. Sends nothing. */
+  bundleOffer(itemId: string): Promise<BundleOffer>;
   /** Puts the item as it is now behind the same link. */
   update(id: string): Promise<Share>;
   /** Keeps a link for 1, 7 or 30 more days from now (never shorter than it is); what it shows is unchanged. */
@@ -46,8 +56,9 @@ const EDIT_SETTLE_MS = 600;
 
 export const tauriShareApi: ShareApi = {
   list: () => invoke<Share[]>('shares_list'),
-  create: (kind, itemId, expiresInDays) =>
-    invoke<Share>('share_create', { kind, itemId, expiresInDays }),
+  create: (kind, itemId, expiresInDays, includeDocIds) =>
+    invoke<Share>('share_create', { kind, itemId, expiresInDays, includeDocIds }),
+  bundleOffer: (itemId) => invoke<BundleOffer>('share_bundle_offer', { itemId }),
   update: (id) => invoke<Share>('share_update', { id }),
   extend: (id, expiresInDays) => invoke<Share>('share_extend', { id, expiresInDays }),
   setAutoSync: (id, on) => invoke<Share>('share_set_auto_sync', { id, on }),

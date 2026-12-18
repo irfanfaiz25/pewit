@@ -27,7 +27,12 @@ pub struct ShareRow {
     pub auto_sync: bool,
     /// Why the last automatic update did not go through.
     pub sync_issue: Option<SyncIssue>,
+    /// How many docs travel with the first one (13D). Read from `share_docs`; not written by `insert`.
+    pub docs: u32,
 }
+
+/// What a read returns: the stored columns and, last, how many docs travel with the link.
+const SELECT: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, (SELECT COUNT(*) FROM share_docs WHERE share_id = shares.id)";
 
 const COLUMNS: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue";
 
@@ -58,6 +63,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
             .get::<_, Option<String>>(12)?
             .map(|text| SyncIssue::parse(&text).ok_or_else(|| unknown(12, "sync issue")))
             .transpose()?,
+        docs: row.get::<_, u32>(13)?,
     })
 }
 
@@ -87,7 +93,7 @@ pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
 
 pub fn get(conn: &Connection, id: &str) -> rusqlite::Result<Option<ShareRow>> {
     conn.query_row(
-        &format!("SELECT {COLUMNS} FROM shares WHERE id = ?1"),
+        &format!("SELECT {SELECT} FROM shares WHERE id = ?1"),
         [id],
         from_row,
     )
@@ -97,7 +103,7 @@ pub fn get(conn: &Connection, id: &str) -> rusqlite::Result<Option<ShareRow>> {
 /// Every link, the newest first (the list in Settings and the "Shared" marks).
 pub fn list(conn: &Connection) -> rusqlite::Result<Vec<ShareRow>> {
     let mut statement = conn.prepare(&format!(
-        "SELECT {COLUMNS} FROM shares ORDER BY created_at DESC, id"
+        "SELECT {SELECT} FROM shares ORDER BY created_at DESC, id"
     ))?;
     statement.query_map([], from_row)?.collect()
 }
@@ -110,7 +116,7 @@ pub fn active_for_item(
 ) -> rusqlite::Result<Option<ShareRow>> {
     conn.query_row(
         &format!(
-            "SELECT {COLUMNS} FROM shares WHERE item_kind = ?1 AND item_id = ?2 AND state = 'active'"
+            "SELECT {SELECT} FROM shares WHERE item_kind = ?1 AND item_id = ?2 AND state = 'active'"
         ),
         params![kind.as_str(), item_id],
         from_row,
@@ -121,7 +127,7 @@ pub fn active_for_item(
 /// The links whose take-back the service has not confirmed yet.
 pub fn removing(conn: &Connection) -> rusqlite::Result<Vec<ShareRow>> {
     let mut statement = conn.prepare(&format!(
-        "SELECT {COLUMNS} FROM shares WHERE state = 'removing' ORDER BY updated_at, id"
+        "SELECT {SELECT} FROM shares WHERE state = 'removing' ORDER BY updated_at, id"
     ))?;
     statement.query_map([], from_row)?.collect()
 }
@@ -140,6 +146,25 @@ pub fn set_updated(
         params![id, title, updated_at, shared_hash],
     )?;
     Ok(changed > 0)
+}
+
+/// The docs that travel with a link (besides its first), in the order of their numbers on the page.
+pub fn members(conn: &Connection, share_id: &str) -> rusqlite::Result<Vec<String>> {
+    let mut statement =
+        conn.prepare("SELECT doc_id FROM share_docs WHERE share_id = ?1 ORDER BY position")?;
+    statement.query_map([share_id], |row| row.get(0))?.collect()
+}
+
+/// Replaces the docs that travel with a link. Their numbers follow their order, from 1.
+pub fn set_members(conn: &Connection, share_id: &str, doc_ids: &[String]) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM share_docs WHERE share_id = ?1", [share_id])?;
+    for (index, doc_id) in doc_ids.iter().enumerate() {
+        conn.execute(
+            "INSERT INTO share_docs (share_id, doc_id, position) VALUES (?1, ?2, ?3)",
+            params![share_id, doc_id, index as i64 + 1],
+        )?;
+    }
+    Ok(())
 }
 
 /// Turns "Update automatically" on or off for a live link. Either way the last problem is forgotten.
@@ -170,7 +195,7 @@ pub fn set_sync_issue(
 /// The live links that update themselves, oldest first.
 pub fn auto_synced(conn: &Connection) -> rusqlite::Result<Vec<ShareRow>> {
     let mut statement = conn.prepare(&format!(
-        "SELECT {COLUMNS} FROM shares WHERE state = 'active' AND auto_sync = 1 ORDER BY updated_at, id"
+        "SELECT {SELECT} FROM shares WHERE state = 'active' AND auto_sync = 1 ORDER BY updated_at, id"
     ))?;
     statement.query_map([], from_row)?.collect()
 }
@@ -240,6 +265,7 @@ mod tests {
             shared_hash: Some("hash".into()),
             auto_sync: false,
             sync_issue: None,
+            docs: 0,
         }
     }
 

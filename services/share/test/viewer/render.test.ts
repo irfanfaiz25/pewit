@@ -5,22 +5,80 @@ import { stringsFor } from '../../viewer/strings';
 describe('parsePayload', () => {
   const good = { v: 1, kind: 'note', title: 'T', markdown: '# x', sharedAt: 1 };
 
-  it('reads a payload', () => {
-    expect(parsePayload(JSON.stringify(good))).toEqual(good);
+  it('reads a payload of one doc, with no other docs', () => {
+    expect(parsePayload(JSON.stringify(good))).toEqual({ ...good, docs: [] });
     expect(parsePayload(JSON.stringify({ ...good, kind: 'doc' }))?.kind).toBe('doc');
+    // A version 1 payload carries no docs, whatever else it says.
+    expect(
+      parsePayload(JSON.stringify({ ...good, docs: [{ id: '1', title: 'x', markdown: 'y' }] }))
+        ?.docs,
+    ).toEqual([]);
+  });
+
+  it('reads a payload with other docs (version 2)', () => {
+    const bundle = {
+      ...good,
+      v: 2,
+      kind: 'doc',
+      docs: [
+        { id: '1', title: 'A', markdown: 'a' },
+        { id: '2', title: 'B', markdown: 'b' },
+      ],
+    };
+    expect(parsePayload(JSON.stringify(bundle))?.docs).toEqual([
+      { title: 'A', markdown: 'a' },
+      { title: 'B', markdown: 'b' },
+    ]);
+    // Version 2 without a list is one doc.
+    expect(parsePayload(JSON.stringify({ ...good, v: 2 }))?.docs).toEqual([]);
+  });
+
+  it('refuses a version 2 list that is not what Pewit makes', () => {
+    const entry = (over: object) => ({ id: '1', title: 'A', markdown: 'a', ...over });
+    const many = Array.from({ length: 20 }, (_, i) => entry({ id: String(i + 1) }));
+    for (const docs of [
+      'x',
+      [null],
+      [entry({ id: '2' })],
+      [entry({ id: 1 })],
+      [entry({ title: 3 })],
+      [entry({ markdown: undefined })],
+      [entry({}), entry({ id: '3' })],
+      many,
+    ]) {
+      expect(parsePayload(JSON.stringify({ ...good, v: 2, docs }))).toBeNull();
+    }
+    // 19 more docs make 20 with the first: the most there can be.
+    expect(
+      parsePayload(JSON.stringify({ ...good, v: 2, docs: many.slice(0, 19) }))?.docs,
+    ).toHaveLength(19);
   });
 
   it.each([
     ['not json', 'nope'],
     ['an array', '[]'],
     ['null', 'null'],
-    ['a newer version', JSON.stringify({ ...good, v: 2 })],
+    ['a newer version', JSON.stringify({ ...good, v: 3 })],
+    ['no version', JSON.stringify({ ...good, v: undefined })],
     ['an unknown kind', JSON.stringify({ ...good, kind: 'photo' })],
     ['a missing title', JSON.stringify({ ...good, title: undefined })],
     ['a numeric markdown', JSON.stringify({ ...good, markdown: 3 })],
     ['a missing date', JSON.stringify({ ...good, sharedAt: undefined })],
   ])('refuses %s', (_name, text) => {
     expect(parsePayload(text)).toBeNull();
+  });
+});
+
+describe('links to other docs of a bundle', () => {
+  it('keeps only the exact form `?doc=N`', () => {
+    const html = renderMarkdown(
+      '[a](?doc=1) [b](?doc=12) [c](?doc=1&x=2) [d](?doc=x) [e](?doc=123) [f](/d/x?doc=1) [g](other.md)',
+    );
+    expect(html).toContain('href="?doc=1"');
+    expect(html).toContain('href="?doc=12"');
+    for (const bad of ['?doc=1&', 'doc=x', '?doc=123', '/d/x', 'other.md']) {
+      expect(html).not.toContain(`href="${bad}`);
+    }
   });
 });
 

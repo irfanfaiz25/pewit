@@ -1,15 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { Checkbox } from '@/components/ui/Checkbox';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import {
   DEFAULT_SHARE_EXPIRY,
   SHARE_EXPIRIES,
+  type BundleOffer,
   type Share,
   type ShareExpiry,
   type ShareKind,
 } from '@/lib/ipc/share';
+import { defaultChoice, fits, formatSize, totalBytes } from './bundleChoice';
 import { ShareQrCode } from './ShareQrCode';
 import { hasSeenExplainer, markExplainerSeen } from './explainer';
 import { shareErrorKey } from './shareErrors';
@@ -43,6 +46,10 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
   );
   const [days, setDays] = useState<ShareExpiry>(DEFAULT_SHARE_EXPIRY);
   const [creating, setCreating] = useState(false);
+  // The docs this doc links to: offered once, and ticked unless they would not fit.
+  const [offer, setOffer] = useState<BundleOffer | null>(null);
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const { bundleOffer } = shares;
   const [made, setMade] = useState<Share | null>(null);
   const [copied, setCopied] = useState(true);
   const panel = useRef<HTMLDivElement>(null);
@@ -60,6 +67,19 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
   useEffect(() => {
     panel.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
   }, [step]);
+
+  useEffect(() => {
+    if (extend || kind !== 'doc') return;
+    let live = true;
+    void bundleOffer(itemId).then((found) => {
+      if (!live || !found || found.docs.length === 0) return;
+      setOffer(found);
+      setChosen(defaultChoice(found));
+    });
+    return () => {
+      live = false;
+    };
+  }, [bundleOffer, extend, itemId, kind]);
 
   useEscapeLayer(onClose, true);
 
@@ -97,7 +117,7 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
       }
       return;
     }
-    const result = await shares.create(kind, itemId, days);
+    const result = await shares.create(kind, itemId, days, [...chosen]);
     setCreating(false);
     if (result) {
       setMade(result.share);
@@ -162,6 +182,49 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
                 fill
               />
             </div>
+            {offer && (
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="text-ink-2 mb-1 text-[12px]">
+                  {t('share.bundle.title', { count: offer.docs.length })}
+                </legend>
+                <ul className="flex max-h-32 flex-col gap-1 overflow-y-auto">
+                  {offer.docs.map((doc) => (
+                    <li key={doc.docId} className="flex items-center gap-2">
+                      <Checkbox
+                        label={doc.title}
+                        checked={chosen.has(doc.docId)}
+                        onChange={(on) =>
+                          setChosen((current) => {
+                            const next = new Set(current);
+                            if (on) next.add(doc.docId);
+                            else next.delete(doc.docId);
+                            return next;
+                          })
+                        }
+                      />
+                      <span className="min-w-0 flex-1 truncate text-[12px]">{doc.title}</span>
+                      <span className="text-ink-2 shrink-0 font-mono text-[11px]">
+                        {formatSize(doc.bytes)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p
+                  role={fits(offer, chosen) ? 'status' : 'alert'}
+                  className={`font-mono text-[11px] ${fits(offer, chosen) ? 'text-ink-2' : 'text-warning'}`}
+                >
+                  {fits(offer, chosen)
+                    ? t('share.bundle.size', {
+                        used: formatSize(totalBytes(offer, chosen)),
+                        max: formatSize(offer.maxBytes),
+                      })
+                    : t('share.bundle.tooBig', {
+                        used: formatSize(totalBytes(offer, chosen)),
+                        max: formatSize(offer.maxBytes),
+                      })}
+                </p>
+              </fieldset>
+            )}
             <p className="text-ink-2 text-[12px]">
               {extend
                 ? t('share.dialog.extendHint', { date: endDate(extend.expiresAt, i18n.language) })
@@ -179,7 +242,7 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
               <button
                 type="button"
                 data-autofocus
-                disabled={creating}
+                disabled={creating || (offer !== null && !fits(offer, chosen))}
                 onClick={() => void create()}
                 className={primary}
               >

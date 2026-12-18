@@ -146,6 +146,7 @@ fn view(row: &ShareRow, now_ms: i64, changed: bool) -> Share {
         updated_at: row.updated_at,
         state: state_of(row.stored, row.expires_at, now_ms),
         changed,
+        docs: row.docs,
         auto_sync: row.auto_sync,
         sync: if state_of(row.stored, row.expires_at, now_ms) == ShareState::Active {
             sync_state(row.auto_sync, row.sync_issue, changed)
@@ -203,12 +204,19 @@ impl Services {
         ) else {
             return false;
         };
-        self.share_content(row.kind, &row.item_id)
-            .is_ok_and(|(title, markdown)| share::fingerprint(&title, &markdown) != shown)
+        let Ok(members) = self.read(|conn, _| Ok(store::members(conn, &row.id)?)) else {
+            return false;
+        };
+        self.share_shown(row.kind, &row.item_id, &members)
+            .is_ok_and(|now| now.hash != shown)
     }
 
     /// The title and the markdown of a live item, as they would be shared.
-    fn share_content(&self, kind: ShareKind, item_id: &str) -> Result<(String, String), AppError> {
+    pub(super) fn share_content(
+        &self,
+        kind: ShareKind,
+        item_id: &str,
+    ) -> Result<(String, String), AppError> {
         match kind {
             ShareKind::Doc => {
                 let read = self.docs_read(item_id)?;
@@ -221,13 +229,27 @@ impl Services {
         }
     }
 
-    /// Makes a link for a doc or note, which ends after `expires_in_days` (1, 7 or 30). The text is encrypted
-    /// here; only the encrypted blob is uploaded.
+    /// Makes a link for a doc or note on its own (`share_create_with` without other docs), which ends after
+    /// `expires_in_days` (1, 7 or 30). The app always goes through `share_create_with`; this is the short form for
+    /// tests.
+    #[cfg(test)]
     pub fn share_create(
         &self,
         kind: ShareKind,
         item_id: &str,
         expires_in_days: u32,
+    ) -> Result<Share, AppError> {
+        self.share_create_with(kind, item_id, expires_in_days, &[])
+    }
+
+    /// As `share_create`, and the docs in `include` (found by `share_bundle_candidates`) travel with a doc: one
+    /// link, one key, one end for all of them (13D).
+    pub fn share_create_with(
+        &self,
+        kind: ShareKind,
+        item_id: &str,
+        expires_in_days: u32,
+        include: &[String],
     ) -> Result<Share, AppError> {
         let expiry = Expiry::from_days(expires_in_days)
             .ok_or_else(|| AppError::invalid(Field::Expiry, Reason::Invalid))?;
@@ -239,10 +261,11 @@ impl Services {
         if has_live_link {
             return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
         }
-        let (title, markdown) = self.share_content(kind, item_id)?;
-        let shared_hash = share::fingerprint(&title, &markdown);
+        let members = self.share_members_for(kind, item_id, include)?;
+        let shown = self.share_shown(kind, item_id, &members)?;
+        let members: Vec<String> = shown.more.iter().map(|(id, _, _)| id.clone()).collect();
         let now_ms = self.moment().now_ms;
-        let payload = share::payload(kind, &title, &markdown, now_ms).map_err(crypto_error)?;
+        let payload = shown.payload(kind, now_ms).map_err(crypto_error)?;
         let key = share_crypto::to_base64url(&random::<{ share_crypto::KEY_LENGTH }>());
         let blob = seal(&key, &payload)?;
 
@@ -258,16 +281,17 @@ impl Services {
             id: created.id,
             kind,
             item_id: item_id.to_owned(),
-            title,
+            title: shown.title,
             key,
             delete_token: created.delete_token,
             expires_at: created.expires_at,
             created_at: now_ms,
             updated_at: now_ms,
             stored: Stored::Active,
-            shared_hash: Some(shared_hash),
+            shared_hash: Some(shown.hash),
             auto_sync: false,
             sync_issue: None,
+            docs: members.len() as u32,
         };
         let saved = self.write(|tx, _, _| {
             // Checked again inside the transaction: another call may have made a link meanwhile. A link
@@ -279,6 +303,7 @@ impl Services {
                 store::delete(tx, &old.id)?;
             }
             store::insert(tx, &row)?;
+            store::set_members(tx, &row.id, &members)?;
             Ok(())
         });
         match saved {
@@ -312,9 +337,12 @@ impl Services {
             }
             ShareState::Active => {}
         }
-        let (title, markdown) = self.share_content(row.kind, &row.item_id)?;
-        let shared_hash = share::fingerprint(&title, &markdown);
-        let payload = share::payload(row.kind, &title, &markdown, now_ms).map_err(|error| {
+        let members = self.read(|conn, _| Ok(store::members(conn, &row.id)?))?;
+        let shown = self.share_shown(row.kind, &row.item_id, &members)?;
+        // A doc that can no longer be read has left the link; the rest keep their numbers in order.
+        let members: Vec<String> = shown.more.iter().map(|(id, _, _)| id.clone()).collect();
+        let (title, shared_hash) = (shown.title.clone(), shown.hash.clone());
+        let payload = shown.payload(row.kind, now_ms).map_err(|error| {
             let too_large = error == ShareCryptoError::TooLarge;
             UpdateFailed {
                 error: crypto_error(error),
@@ -348,12 +376,14 @@ impl Services {
             if !store::set_updated(tx, &row.id, &title, now_ms, &shared_hash)? {
                 return Err(AppError::not_found(Entity::Share));
             }
+            store::set_members(tx, &row.id, &members)?;
             Ok(view(
                 &ShareRow {
                     title: title.clone(),
                     updated_at: now_ms,
                     shared_hash: Some(shared_hash.clone()),
                     sync_issue: None,
+                    docs: members.len() as u32,
                     ..row.clone()
                 },
                 now_ms,
@@ -1019,6 +1049,7 @@ mod tests {
             shared_hash: None,
             auto_sync: false,
             sync_issue: None,
+            docs: 0,
         };
         t.services
             .write(|tx, _, _| Ok(store::insert(tx, &taken)?))
@@ -1518,6 +1549,261 @@ mod tests {
             t.services.share_set_auto_sync(&link, false),
             Err(AppError::invalid(Field::Link, Reason::Disabled))
         );
+    }
+
+    /// The file name of a doc (the last part of its path), to write a link to it.
+    fn file_of(t: &Setup, id: &str) -> String {
+        let path = t.services.docs_get(id).unwrap().path;
+        path.rsplit('/').next().unwrap().to_owned()
+    }
+
+    /// Two docs that link to each other, and a third that only the second links to.
+    fn trio(t: &Setup) -> (String, String, String) {
+        let a = t.doc("Alpha", "placeholder");
+        let b = t.doc("Beta", "placeholder");
+        let c = t.doc("Gamma", "gamma text");
+        let (fa, fb, fc) = (file_of(t, &a), file_of(t, &b), file_of(t, &c));
+        let save = |id: &str, content: &str| {
+            let read = t.services.docs_read(id).unwrap();
+            t.services
+                .docs_save(id, content, &read.doc.content_hash)
+                .unwrap();
+        };
+        save(
+            &a,
+            &format!(
+                "# Alpha\nSee [beta]({fb}), again [beta]({fb}#x), [missing](nowhere.md), `[code]({fc})`."
+            ),
+        );
+        save(
+            &b,
+            &format!("# Beta\nBack to [alpha]({fa}) and on to [gamma]({fc})."),
+        );
+        (a, b, c)
+    }
+
+    #[test]
+    fn the_docs_a_doc_links_to_are_found_once_each_including_through_other_docs() {
+        let t = setup();
+        let (a, b, c) = trio(&t);
+        let found = t.services.share_bundle_candidates(&a).unwrap();
+        let ids: Vec<&str> = found.iter().map(|c| c.doc_id.as_str()).collect();
+        // Beta is linked twice, Gamma only from Beta, and a link in code or to nothing does not count.
+        assert_eq!(ids, [b.as_str(), c.as_str()]);
+        assert_eq!(found[1].bytes, "gamma text".len() as u64);
+        assert!(found[0].path.ends_with(".md"));
+        // A doc with no links has none; a note has none; a cycle does not loop or list the doc itself.
+        assert!(t.services.share_bundle_candidates(&c).unwrap().is_empty());
+        let beta: Vec<String> = t
+            .services
+            .share_bundle_candidates(&b)
+            .unwrap()
+            .into_iter()
+            .map(|c| c.doc_id)
+            .collect();
+        assert_eq!(beta, [a.clone(), c.clone()]);
+    }
+
+    #[test]
+    fn the_offer_says_how_big_the_doc_is_and_how_much_a_link_holds() {
+        let t = setup();
+        let (a, b, _) = trio(&t);
+        let offer = t.services.share_bundle_offer(&a).unwrap();
+        assert_eq!(offer.docs.len(), 2);
+        assert_eq!(offer.docs[0].doc_id, b);
+        assert_eq!(
+            offer.main_bytes,
+            t.services.docs_read(&a).unwrap().content.len() as u64
+        );
+        assert_eq!(offer.max_bytes, 1_048_576);
+        assert_eq!(
+            t.services.share_bundle_offer("missing"),
+            Err(AppError::not_found(Entity::Doc))
+        );
+    }
+
+    #[test]
+    fn a_link_can_carry_a_doc_and_the_docs_it_links_to_with_their_links_rewritten() {
+        let t = setup();
+        let (a, b, c) = trio(&t);
+        let share = t
+            .services
+            .share_create_with(ShareKind::Doc, &a, 7, std::slice::from_ref(&b))
+            .unwrap();
+        assert_eq!(share.docs, 1);
+        let opened = t.opened(&share);
+        assert_eq!(opened["v"], 2);
+        assert_eq!(opened["docs"].as_array().unwrap().len(), 1);
+        assert_eq!(opened["docs"][0]["id"], "1");
+        assert_eq!(opened["docs"][0]["title"], "Beta");
+        let first = opened["markdown"].as_str().unwrap();
+        // Links to Beta now open it inside the page; the link to a missing file and the code are as written.
+        assert!(
+            first.contains("[beta](?doc=1)") && first.contains("[beta](?doc=1)"),
+            "{first}"
+        );
+        assert!(first.contains("[missing](nowhere.md)"));
+        assert!(first.contains(&format!("`[code]({})`", file_of(&t, &c))));
+        let second = opened["docs"][0]["markdown"].as_str().unwrap();
+        // Beta links back to Alpha (the first, 0) and on to Gamma, which did not come along: plain as written.
+        assert!(second.contains("[alpha](?doc=0)"), "{second}");
+        assert!(second.contains(&format!("[gamma]({})", file_of(&t, &c))));
+        // The same link, key and end for all of it.
+        assert_eq!(t.services.shares_list().unwrap()[0].docs, 1);
+    }
+
+    #[test]
+    fn a_link_of_one_doc_is_exactly_what_it_was_before_bundles() {
+        let t = setup();
+        let (a, _, _) = trio(&t);
+        let share = t.services.share_create(ShareKind::Doc, &a, 7).unwrap();
+        assert_eq!(share.docs, 0);
+        let opened = t.opened(&share);
+        assert_eq!(opened["v"], 1);
+        assert!(opened.get("docs").is_none());
+        // Its links are not rewritten.
+        assert!(!opened["markdown"].as_str().unwrap().contains("?doc="));
+    }
+
+    #[test]
+    fn only_docs_that_the_doc_links_to_can_be_asked_to_come_along() {
+        let t = setup();
+        let (a, b, _) = trio(&t);
+        let stranger = t.doc("Stranger", "x");
+        let invalid = AppError::invalid(Field::Link, Reason::Invalid);
+        assert_eq!(
+            t.services
+                .share_create_with(ShareKind::Doc, &a, 7, &[stranger]),
+            Err(invalid.clone())
+        );
+        assert_eq!(
+            t.services
+                .share_create_with(ShareKind::Doc, &a, 7, &["nope".into()]),
+            Err(invalid.clone())
+        );
+        let note = t.note("n", "body");
+        assert_eq!(
+            t.services
+                .share_create_with(ShareKind::Note, &note, 7, &[b]),
+            Err(invalid)
+        );
+        assert!(t.rows().is_empty());
+        assert!(t.service.calls().is_empty());
+    }
+
+    #[test]
+    fn a_bundle_over_the_size_limit_is_refused_before_anything_is_sent() {
+        let t = setup();
+        let (a, b, c) = trio(&t);
+        let read = t.services.docs_read(&c).unwrap();
+        t.services
+            .docs_save(&c, &"x".repeat(1_000_000), &read.doc.content_hash)
+            .unwrap();
+        let read = t.services.docs_read(&b).unwrap();
+        t.services
+            .docs_save(
+                &b,
+                &format!("{}{}", read.content, "y".repeat(100_000)),
+                &read.doc.content_hash,
+            )
+            .unwrap();
+        let big = t
+            .services
+            .share_create_with(ShareKind::Doc, &a, 7, &[b.clone(), c.clone()]);
+        assert_eq!(big, Err(AppError::invalid(Field::Body, Reason::TooLong)));
+        assert!(t.service.calls().is_empty());
+        // Leaving the big one out fits.
+        assert!(
+            t.services
+                .share_create_with(ShareKind::Doc, &a, 7, &[b])
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn editing_a_doc_that_travels_marks_the_link_changed_and_an_update_sends_all_of_it() {
+        let t = setup();
+        let (a, b, _) = trio(&t);
+        let share = t
+            .services
+            .share_create_with(ShareKind::Doc, &a, 7, std::slice::from_ref(&b))
+            .unwrap();
+        assert!(!changed(&t));
+        let read = t.services.docs_read(&b).unwrap();
+        t.services
+            .docs_save(
+                &b,
+                &format!("{} edited", read.content),
+                &read.doc.content_hash,
+            )
+            .unwrap();
+        assert!(changed(&t));
+        let updated = t.services.share_update(&share.id).unwrap();
+        assert!(!updated.changed);
+        assert_eq!(updated.docs, 1);
+        assert!(
+            t.opened(&updated)["docs"][0]["markdown"]
+                .as_str()
+                .unwrap()
+                .ends_with("edited")
+        );
+        // Editing the first doc counts too.
+        let read = t.services.docs_read(&a).unwrap();
+        t.services
+            .docs_save(&a, &format!("{}!", read.content), &read.doc.content_hash)
+            .unwrap();
+        assert!(changed(&t));
+    }
+
+    #[test]
+    fn a_doc_deleted_after_sharing_leaves_the_link_at_the_next_update_and_the_rest_renumber() {
+        let t = setup();
+        let (a, b, c) = trio(&t);
+        let share = t
+            .services
+            .share_create_with(ShareKind::Doc, &a, 7, &[b.clone(), c.clone()])
+            .unwrap();
+        assert_eq!(share.docs, 2);
+        t.services.docs_delete(&b).unwrap();
+        assert!(changed(&t));
+        let updated = t.services.share_update(&share.id).unwrap();
+        assert_eq!(updated.docs, 1);
+        let opened = t.opened(&updated);
+        assert_eq!(opened["docs"][0]["title"], "Gamma");
+        assert_eq!(opened["docs"][0]["id"], "1");
+        // The link to the deleted doc is plain text again.
+        assert!(!opened["markdown"].as_str().unwrap().contains("?doc="));
+        assert!(!changed(&t));
+    }
+
+    #[test]
+    fn taking_the_link_back_forgets_the_docs_that_travelled_and_deleting_the_first_doc_takes_it_back()
+     {
+        let t = setup();
+        let (a, b, _) = trio(&t);
+        let share = t
+            .services
+            .share_create_with(ShareKind::Doc, &a, 7, std::slice::from_ref(&b))
+            .unwrap();
+        t.services.share_revoke(&share.id).unwrap();
+        let left: i64 = t
+            .services
+            .read(|conn, _| {
+                Ok(conn
+                    .query_row("SELECT COUNT(*) FROM share_docs", [], |r| r.get(0))
+                    .unwrap())
+            })
+            .unwrap();
+        assert_eq!(left, 0);
+
+        let share = t
+            .services
+            .share_create_with(ShareKind::Doc, &a, 7, &[b])
+            .unwrap();
+        t.services.docs_delete(&a).unwrap();
+        t.services.shares_flush().unwrap();
+        assert!(!t.service.stored_ids().contains(&share.id));
+        assert!(t.rows().is_empty());
     }
 
     #[test]

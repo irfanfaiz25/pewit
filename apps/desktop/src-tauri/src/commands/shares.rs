@@ -6,7 +6,7 @@ use tauri::AppHandle;
 
 use super::{DataServices, changed, run};
 use crate::domain::error::{AppError, Entity};
-use crate::domain::share::{Share, ShareKind, ShareQr};
+use crate::domain::share::{BundleOffer, Share, ShareKind, ShareQr};
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::Manager;
@@ -82,9 +82,11 @@ pub async fn share_create(
     kind: ShareKind,
     item_id: String,
     expires_in_days: u32,
+    include_doc_ids: Option<Vec<String>>,
 ) -> Result<Share, AppError> {
+    let include = include_doc_ids.unwrap_or_default();
     let share = run(&app, move |s| {
-        s.share_create(kind, &item_id, expires_in_days)
+        s.share_create_with(kind, &item_id, expires_in_days, &include)
     })
     .await?;
     share_changed(&app, vec![share.id.clone()]);
@@ -96,6 +98,12 @@ pub async fn share_update(app: AppHandle, id: String) -> Result<Share, AppError>
     let share = run(&app, move |s| s.share_update(&id)).await?;
     share_changed(&app, vec![share.id.clone()]);
     Ok(share)
+}
+
+/// The docs that a doc links to, which can travel with it in one link (13D). Nothing is sent.
+#[tauri::command]
+pub async fn share_bundle_offer(app: AppHandle, item_id: String) -> Result<BundleOffer, AppError> {
+    run(&app, move |s| s.share_bundle_offer(&item_id)).await
 }
 
 /// Keeps a link for 1, 7 or 30 more days from now. What the link shows is not changed.

@@ -217,6 +217,8 @@ pub struct Share {
     pub state: ShareState,
     /// The doc or note was edited after the link last showed it (so Update link would change what it shows).
     pub changed: bool,
+    /// How many docs travel with this one (13D).
+    pub docs: u32,
     /// Whether the link is updated by itself when the item is saved.
     pub auto_sync: bool,
     pub sync: SyncState,
@@ -272,6 +274,45 @@ struct Payload<'a> {
     markdown: &'a str,
     #[serde(rename = "sharedAt")]
     shared_at: i64,
+    /// The docs that travel with the first one (version 2 only; 13D). Left out when there are none, so a link
+    /// without them is byte for byte what version 1 made.
+    #[serde(skip_serializing_if = "<[PayloadDoc]>::is_empty")]
+    docs: &'a [PayloadDoc<'a>],
+}
+
+/// One doc of a bundle. `id` is its number on the page (`?doc=<id>`), 1 up; the first doc is 0 and is not listed.
+#[derive(Serialize)]
+pub struct PayloadDoc<'a> {
+    pub id: String,
+    pub title: &'a str,
+    pub markdown: &'a str,
+}
+
+/// A doc that can travel with the one being shared, because that doc links to it (13D).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BundleCandidate {
+    pub doc_id: String,
+    pub title: String,
+    /// Where it is, relative to the docs folder (for example `Work/api.md`).
+    pub path: String,
+    /// The size of its text, to tell whether it all fits in a link.
+    #[ts(type = "number")]
+    pub bytes: u64,
+}
+
+/// What the dialog offers when a doc is shared: the docs it links to, and how big the doc itself is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BundleOffer {
+    #[ts(type = "number")]
+    pub main_bytes: u64,
+    /// The most text one link holds, all docs together.
+    #[ts(type = "number")]
+    pub max_bytes: u64,
+    pub docs: Vec<BundleCandidate>,
 }
 
 /// A QR code as a square of modules, row by row: `true` is a dark module. The UI draws it; it has no
@@ -312,12 +353,21 @@ pub fn link_with_title(title: &str, link: &str) -> String {
 }
 
 /// A fingerprint (SHA-256, hex) of what a link shows, to tell later whether the item has changed since. The
-/// title and the text are length-prefixed so that moving a character between them changes the result.
-pub fn fingerprint(title: &str, markdown: &str) -> String {
+/// title and the text are length-prefixed so that moving a character between them changes the result. `more` is
+/// the title and text of the docs that travel with it, in the order of their numbers; with none, the result is
+/// the same as it was before bundles existed (so older links keep their mark right).
+pub fn fingerprint(title: &str, markdown: &str, more: &[(&str, &str)]) -> String {
     let mut hash = Sha256::new();
     hash.update((title.len() as u64).to_be_bytes());
     hash.update(title.as_bytes());
     hash.update(markdown.as_bytes());
+    for (title, markdown) in more {
+        hash.update([0xFF]);
+        hash.update((title.len() as u64).to_be_bytes());
+        hash.update(title.as_bytes());
+        hash.update((markdown.len() as u64).to_be_bytes());
+        hash.update(markdown.as_bytes());
+    }
     hash.finalize().iter().fold(String::new(), |mut hex, byte| {
         use std::fmt::Write;
         let _ = write!(hex, "{byte:02x}");
@@ -331,17 +381,20 @@ pub fn payload(
     title: &str,
     markdown: &str,
     now_ms: i64,
+    docs: &[PayloadDoc<'_>],
 ) -> Result<Vec<u8>, ShareCryptoError> {
     // A cheap check first, so a huge doc is not encoded only to be refused.
-    if markdown.len() > MAX_PLAINTEXT {
+    let raw = markdown.len() + docs.iter().map(|doc| doc.markdown.len()).sum::<usize>();
+    if raw > MAX_PLAINTEXT {
         return Err(ShareCryptoError::TooLarge);
     }
     let bytes = serde_json::to_vec(&Payload {
-        v: 1,
+        v: if docs.is_empty() { 1 } else { 2 },
         kind: kind.as_str(),
         title,
         markdown,
         shared_at: now_ms,
+        docs,
     })
     .map_err(|_| ShareCryptoError::BadEncoding)?;
     if bytes.len() > MAX_PLAINTEXT {
@@ -399,13 +452,13 @@ mod tests {
     #[test]
     fn a_fingerprint_changes_with_the_title_or_the_text_and_not_otherwise() {
         use super::fingerprint;
-        let base = fingerprint("Plan", "one");
-        assert_eq!(base, fingerprint("Plan", "one"));
+        let base = fingerprint("Plan", "one", &[]);
+        assert_eq!(base, fingerprint("Plan", "one", &[]));
         assert_eq!(base.len(), 64);
-        assert_ne!(base, fingerprint("Plan", "two"));
-        assert_ne!(base, fingerprint("Plans", "one"));
+        assert_ne!(base, fingerprint("Plan", "two", &[]));
+        assert_ne!(base, fingerprint("Plans", "one", &[]));
         // A character moved from the text into the title is a different fingerprint.
-        assert_ne!(fingerprint("ab", "c"), fingerprint("a", "bc"));
+        assert_ne!(fingerprint("ab", "c", &[]), fingerprint("a", "bc", &[]));
     }
 
     use super::*;
@@ -488,6 +541,72 @@ mod tests {
         assert!(!is_valid_token(""));
     }
 
+    /// The bundle vector (`services/share/vectors/v2.json`), made by the Node side, must be the same bytes as the
+    /// Rust payload of a doc with other docs, or the viewer would read something else.
+    #[test]
+    fn a_bundle_payload_is_the_exact_text_the_viewer_is_tested_with() {
+        let vector: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../../services/share/vectors/v2.json"
+        ))
+        .unwrap();
+        let docs = [
+            PayloadDoc {
+                id: "1".into(),
+                title: "API",
+                markdown: "# API\n\nBack to the [cart](?doc=0).\n",
+            },
+            PayloadDoc {
+                id: "2".into(),
+                title: "Setup ☕",
+                markdown: "- [x] plug in\n- [ ] test\n",
+            },
+        ];
+        let made = payload(
+            ShareKind::Doc,
+            "Wi-Fi cart",
+            "# Wi-Fi cart\n\nSee the [API](?doc=1) and the [setup](?doc=2).\n",
+            1_797_500_000_000,
+            &docs,
+        )
+        .unwrap();
+        assert_eq!(
+            String::from_utf8(made).unwrap(),
+            vector["plaintext"].as_str().unwrap()
+        );
+    }
+
+    #[test]
+    fn the_size_limit_counts_every_doc_of_a_bundle() {
+        let big = "x".repeat(MAX_PLAINTEXT / 2 + 1);
+        let docs = [PayloadDoc {
+            id: "1".into(),
+            title: "b",
+            markdown: &big,
+        }];
+        assert_eq!(
+            payload(ShareKind::Doc, "a", &big, 0, &docs),
+            Err(ShareCryptoError::TooLarge)
+        );
+        assert!(payload(ShareKind::Doc, "a", &big, 0, &[]).is_ok());
+    }
+
+    #[test]
+    fn a_fingerprint_counts_the_docs_that_travel_and_their_order() {
+        let alone = fingerprint("A", "a", &[]);
+        let with_b = fingerprint("A", "a", &[("B", "b")]);
+        assert_ne!(alone, with_b);
+        assert_ne!(with_b, fingerprint("A", "a", &[("B", "c")]));
+        assert_ne!(
+            fingerprint("A", "a", &[("B", "b"), ("C", "c")]),
+            fingerprint("A", "a", &[("C", "c"), ("B", "b")])
+        );
+        // Text moved from the first doc into the next is a different fingerprint.
+        assert_ne!(
+            fingerprint("A", "ab", &[("B", "")]),
+            fingerprint("A", "a", &[("B", "b")])
+        );
+    }
+
     #[test]
     fn a_note_without_a_title_is_named_by_its_first_line() {
         assert_eq!(note_title("Plan", "x"), "Plan");
@@ -511,6 +630,7 @@ mod tests {
             "Catatan harian 📝",
             "# Hari ini\n\n- beli kopi ☕\n- **telepon** ibu\n",
             1_797_500_000_000,
+            &[],
         )
         .unwrap();
         assert_eq!(String::from_utf8(made).unwrap(), expected);
@@ -520,16 +640,16 @@ mod tests {
     fn a_payload_over_a_mebibyte_is_refused_before_and_after_encoding() {
         let big = "a".repeat(MAX_PLAINTEXT + 1);
         assert_eq!(
-            payload(ShareKind::Doc, "t", &big, 0),
+            payload(ShareKind::Doc, "t", &big, 0, &[]),
             Err(ShareCryptoError::TooLarge)
         );
         // Under the limit as text, over it once the quotes are escaped.
         let quotes = "\"".repeat(MAX_PLAINTEXT / 2 + 1);
         assert_eq!(
-            payload(ShareKind::Doc, "t", &quotes, 0),
+            payload(ShareKind::Doc, "t", &quotes, 0, &[]),
             Err(ShareCryptoError::TooLarge)
         );
         let fits = "a".repeat(MAX_PLAINTEXT - 200);
-        assert!(payload(ShareKind::Doc, "t", &fits, 0).is_ok());
+        assert!(payload(ShareKind::Doc, "t", &fits, 0, &[]).is_ok());
     }
 }

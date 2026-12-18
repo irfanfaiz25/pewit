@@ -864,3 +864,38 @@ article .callout-title {
     color: inherit;
   }
 }
+
+/* The docs of a link that carries several (D-090): a row of names, the open one marked. */
+nav.bundle {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+}
+nav.bundle ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+nav.bundle a,
+nav.bundle [aria-current='page'] {
+  display: inline-block;
+  max-width: 16rem;
+  overflow: hidden;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+nav.bundle [aria-current='page'] {
+  background: var(--ink-1);
+  color: var(--paper);
+  border-color: var(--ink-1);
+}
+@media print {
+  nav.bundle {
+    display: none;
+  }
+}

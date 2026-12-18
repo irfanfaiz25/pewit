@@ -578,3 +578,13 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] A doc over 1 MB with the switch on: "Stopped: too large", and no request. Cut it below 1 MB: it resumes.
 - [ ] Turn sharing off in Settings: nothing is sent, even with switches on. A link with the switch on that ends: the switch turns itself off.
 - [ ] VoiceOver names the switch with the title of the link and reads the state line.
+
+## Phase 13D checklist: share a doc with the docs it links to (beta.11, D-090)
+
+- [ ] Make two docs that link to each other with `[x](other.md)`, and a third that only the second links to. Share the first: the dialog lists the other two with sizes, ticked; untick one and create.
+- [ ] Open the link in Safari and Chrome: the row of names shows the docs, links between them switch in place, the address keeps `#key`, Back and Forward work, a reload and a copied address open the same doc, and "copy link address" on a link to another doc works in a new tab.
+- [ ] A link to a doc you did not include shows as plain muted text with "Not shared with this link". The text of your own docs is unchanged.
+- [ ] Edit the second doc: the link says "Changed since shared"; Update link makes the page show the edit. Delete that doc, then Update: it leaves the link and the other numbers follow.
+- [ ] A bundle over 1 MB: the dialog says so and "Create link" stays off until you untick docs.
+- [ ] A link of one doc made before this release still opens exactly as before.
+- [ ] VoiceOver reads the row as a navigation named "Docs in this link" and the open doc as the current page.

@@ -1,13 +1,21 @@
 import DOMPurify from 'dompurify';
 import MarkdownIt from 'markdown-it';
+import { MAX_DOCS } from './bundle';
 
 /** What Pewit puts inside the encrypted blob (D-078). The server never sees it. */
 export interface SharedPayload {
-  v: 1;
+  v: 1 | 2;
   kind: 'doc' | 'note';
   title: string;
   markdown: string;
   sharedAt: number;
+  /** The docs that travel with this one (version 2, D-090); none for a link of one doc. Numbered 1 up on the page. */
+  docs: BundleDoc[];
+}
+
+export interface BundleDoc {
+  title: string;
+  markdown: string;
 }
 
 /** Reads the decrypted text as a payload, or null when it is not one this viewer understands. */
@@ -19,11 +27,27 @@ export function parsePayload(text: string): SharedPayload | null {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { v, kind, title, markdown, sharedAt } = data as Record<string, unknown>;
-  if (v !== 1 || (kind !== 'doc' && kind !== 'note')) return null;
+  const { v, kind, title, markdown, sharedAt, docs } = data as Record<string, unknown>;
+  if ((v !== 1 && v !== 2) || (kind !== 'doc' && kind !== 'note')) return null;
   if (typeof title !== 'string' || typeof markdown !== 'string' || typeof sharedAt !== 'number')
     return null;
-  return { v, kind, title, markdown, sharedAt };
+  const more = v === 2 ? readDocs(docs) : [];
+  return more === null ? null : { v, kind, title, markdown, sharedAt, docs: more };
+}
+
+/** The docs of a version 2 payload, or null when they are not what Pewit makes: numbered 1 up, in order, few. */
+function readDocs(value: unknown): BundleDoc[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length >= MAX_DOCS) return null;
+  const found: BundleDoc[] = [];
+  for (const [index, entry] of value.entries()) {
+    if (typeof entry !== 'object' || entry === null) return null;
+    const { id, title, markdown } = entry as Record<string, unknown>;
+    if (id !== String(index + 1) || typeof title !== 'string' || typeof markdown !== 'string')
+      return null;
+    found.push({ title, markdown });
+  }
+  return found;
 }
 
 // Raw HTML in the markdown is never turned into HTML, and pictures are shown as their description: the page
@@ -197,10 +221,11 @@ const FORBIDDEN_ATTRIBUTES = [
 ];
 
 /**
- * Only web and mail links, and links to a heading of the same doc (`#…`), survive; the rest of an address is dropped.
+ * Only web and mail links, links to a heading of the same doc (`#…`) and links to another doc of the bundle
+ * (`?doc=3`, nothing else) survive; the rest of an address is dropped.
  * What a `#` link points at is decided by the page after sanitizing (`enhance.ts`), never by the author's own ids.
  */
-const ALLOWED_LINK = /^(?:https?:|mailto:|#)/i;
+const ALLOWED_LINK = /^(?:https?:|mailto:|#|\?doc=\d{1,2}$)/i;
 
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   if (node.tagName === 'A' && node.hasAttribute('href')) {

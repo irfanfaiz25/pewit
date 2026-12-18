@@ -1059,6 +1059,14 @@
         "tooLarge": "Stopped: too large to share (over 1 MB). It resumes when it is smaller.",
         "stopped": "Stopped: the service did not accept it. Turn it on to try again."
       }
-    }
+    },
+    "bundle": {
+      "title_one": "Also share this doc? It is linked from here.",
+      "title_other": "Also share these {{count}} docs? They are linked from here.",
+      "size": "{{used}} of {{max}}. They open inside the same link, which ends at the same time.",
+      "tooBig": "{{used}} is too much for one link ({{max}}). Leave out some docs."
+    },
+    "docs_one": "+ {{count}} linked doc",
+    "docs_other": "+ {{count}} linked docs"
   }
 }

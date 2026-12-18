@@ -39,9 +39,18 @@ export async function makeLink(
   baseURL: string,
   markdown: string,
   title = 'Plan',
+  docs: { title: string; markdown: string }[] = [],
 ): Promise<{ path: string; id: string; key: string }> {
   const key = crypto.getRandomValues(new Uint8Array(32));
-  const payload = JSON.stringify({ v: 1, kind: 'doc', title, markdown, sharedAt: Date.now() });
+  // With other docs the payload is version 2 (D-090), numbered 1 up like Pewit numbers them.
+  const payload = JSON.stringify({
+    v: docs.length > 0 ? 2 : 1,
+    kind: 'doc',
+    title,
+    markdown,
+    sharedAt: Date.now(),
+    ...(docs.length > 0 && { docs: docs.map((doc, i) => ({ id: String(i + 1), ...doc })) }),
+  });
   const blob = await seal(key, new TextEncoder().encode(payload));
   const response = await fetch(`${baseURL}/api/v1/shares?expiresInDays=1`, {
     method: 'POST',

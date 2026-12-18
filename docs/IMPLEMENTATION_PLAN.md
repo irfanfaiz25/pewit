@@ -867,18 +867,22 @@ Exit: a doc shared with sync is current in the browser within about a minute of 
 
 #### 13D: Bundles: a doc with the docs it links to (Q5)
 
-- [ ] **Payload version 2** (backward compatible: viewers read both, old links keep working): the main doc plus up to N
+- [x] **Payload version 2** (backward compatible: viewers read both, old links keep working): the main doc plus up to N
       linked docs, each with a title and text, inside the same 1 MiB; the wire format version stays 1, only the
       JSON inside grows (`docs: [{ id, title, markdown }]`).
-- [ ] **Pewit:** when creating a link, relative links to other docs of the Space are found; the dialog lists them
+- [x] **Pewit:** when creating a link, relative links to other docs of the Space are found; the dialog lists them
       ("Also share these 2 docs?") with their total size and a choice per doc; over the size limit it says which to drop.
       The links inside the text are rewritten to bundle references. A linked doc that cannot be found stays plain text.
-- [ ] **Viewer:** a left list or breadcrumb to move between the docs of the bundle, a back button, the same ticks and
+- [x] **Viewer:** a left list or breadcrumb to move between the docs of the bundle, a back button, the same ticks and
       table of contents per doc; the address fragment still only holds the key (the current doc is kept in page state
       and in a `?doc=` query that carries no secret).
-- [ ] **Update and revoke** act on the whole bundle; changing a linked doc marks the bundle "changed since shared".
-- [ ] Tests: size limits at the edge, cycles (A links B links A), a missing doc, a doc linked twice, version 1 links still
+- [x] **Update and revoke** act on the whole bundle; changing a linked doc marks the bundle "changed since shared".
+- [x] Tests: size limits at the edge, cycles (A links B links A), a missing doc, a doc linked twice, version 1 links still
       open, the Rust and viewer test vector for version 2.
+
+- Built as (D-090): the docs found are those the first doc links to and, through them, the docs those link to (up to 20 in
+  all). A row of names above the title moves between docs (the open one marked); the browser's Back and Forward work
+  and a link to the first doc is `?doc=0`. There is no separate back button: the row and Back do that.
 
 Exit: the doc in the second screenshot shares with `wifi-cart-api.md`, and its link opens inside the viewer.
 
@@ -902,7 +906,7 @@ Exit: the doc in the second screenshot shares with `wifi-cart-api.md`, and its l
 
 - [ ] **Preview** in the Share dialog: shows the doc exactly as a reader will see it, without creating a link. The
       viewer's own render code is reused inside the app, so the two cannot drift apart.
-- [ ] Marks what a reader will not get: images, links to other files (until bundles, 13D), diagram blocks (until 12F)
+- [ ] Marks what a reader will not get: images, links to other files (the ones not sent with a bundle, 13D), diagram blocks (until 12F)
       and anything over the size limit.
 - [ ] Nothing is sent to the network; the preview works offline.
 - [ ] Tests: same output as the viewer for a set of sample docs; the marks; keyboard and Escape.
