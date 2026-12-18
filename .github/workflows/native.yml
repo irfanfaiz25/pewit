@@ -1,5 +1,7 @@
 # macOS checks for the Rust and native code. macOS minutes cost 10x on GitHub, so this only runs
-# when native code changes (and the PR is not a draft), on main, or when started by hand.
+# when the app changes (a PR that is not a draft, or a push to main), or when started by hand. A change that only
+# touches the share service, the docs or other workflows never starts it (it used to run on every push to main and
+# was queued, then cancelled by the next push, for nothing).
 name: Native
 
 on:
@@ -11,6 +13,11 @@ on:
       - .github/workflows/native.yml
   push:
     branches: [main]
+    # The whole app, because the bundle built here also holds the web part of it.
+    paths:
+      - apps/desktop/**
+      - rust-toolchain.toml
+      - .github/workflows/native.yml
   workflow_dispatch:
 
 concurrency:
