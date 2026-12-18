@@ -158,8 +158,9 @@ It is deployed apart from the app and needs no app release.
   3. Optional: Settings, Environments, `production`, add yourself as a required reviewer so a production run waits for
      a click.
   4. Run **Share service deploy** with `dev` once and read the smoke test.
-     The R2 buckets other than `pewit-shares-dev` and `pewit-shares` are not Pewit's: the token must not be able to
-     change them, and nothing in this repository touches them.
+     The R2 permission is account-wide, so this token can technically reach the account's other R2 buckets. They are
+     not Pewit's: nothing in this repository names them, and the Worker is bound only to `pewit-shares-dev` and
+     `pewit-shares`. If that is not acceptable, keep deploying by hand from the Mac.
 - **Health:** add an uptime monitor on `/healthz` of each host (APX Uptime, or any other), every minute, alerting on
   anything but `200`.
 
