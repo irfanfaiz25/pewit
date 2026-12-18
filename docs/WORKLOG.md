@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: GitHub Actions tidy-up and share service operations
+
+- Done: PR #70 and #71 merged; the share Worker deployed to production through the GitHub workflow (token with four permissions, scoped to `pewit.my.id`, expires 2027-12-18); smoke test 13 of 13; the smoke test now retries `/healthz` while a deploy spreads. The Native (macOS) workflow now runs on a push to `main` only when `apps/desktop/**`, `rust-toolchain.toml` or its own file changed, so Worker and docs merges no longer queue a macOS runner. An APX uptime monitor watches `https://share.pewit.my.id/healthz`; a calendar reminder is set for renewing the Cloudflare token.
+- Decided: none beyond D-086.
+- Changed docs: `ENGINEERING` (when CI runs), `WORKLOG`.
+- Next: Phase 13.
+
 ## 2026-12-18: Phase 12E: browser tests, health check, operations (D-086)
 
 - Done: Playwright tests in Chromium and WebKit (20 scenarios), a CI job for them, `/healthz` (49 Worker tests), a hostile corpus through the whole viewer pipeline (329 viewer tests), the written steps for CI deploy, a section in `SECURITY.md`. The tests found two real flaws (the last contents entries never marked at the end of a short page; no `lang` on the page), both fixed, and one test problem (the local rate limit stopping a run from one address).

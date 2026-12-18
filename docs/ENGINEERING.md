@@ -130,10 +130,10 @@ changelog updated; no stray debug code, secrets or unrelated changes.
 GitHub bills Actions in dollars against an included amount (GitHub Free: $12 of compute per month;
 macOS runners cost about 10 times a Linux runner per minute). Checks are split by cost:
 
-| Workflow     | Runner | Runs when                                                                    | Does                                                         |
-| ------------ | ------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `ci.yml`     | Ubuntu | every PR push (not for docs-only changes), push to `main`, on demand         | format, types, lint, Vitest                                  |
-| `native.yml` | macOS  | PR touches `src-tauri/` and the PR is not a draft, push to `main`, on demand | `cargo fmt`, clippy, `cargo test`; app bundle only on `main` |
+| Workflow     | Runner | Runs when                                                                                                 | Does                                                         |
+| ------------ | ------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `ci.yml`     | Ubuntu | every PR push (not for docs-only changes), push to `main`, on demand                                      | format, types, lint, Vitest                                  |
+| `native.yml` | macOS  | PR touches `src-tauri/` and the PR is not a draft, push to `main` that touches `apps/desktop/`, on demand | `cargo fmt`, clippy, `cargo test`; app bundle only on `main` |
 
 Working habits that keep it cheap:
 
