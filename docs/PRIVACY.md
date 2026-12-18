@@ -71,6 +71,13 @@ When you press **Create link** on a doc or note, and only then:
   standard error-reporting header (NEL). Pewit adds nothing to them.
 - **Debug builds** talk to a separate development service, never to the real one.
 
+## AI agents (planned, Phase 14, D-094)
+
+Not built yet. When it ships, an AI agent you set up (such as APX) can read the Spaces you choose, through a local
+connection on your Mac only: no network port, off by default, one revocable token per agent. Pewit sends nothing
+anywhere for this; what the agent then does with what it read (for example sending it to its model provider) is up to
+the agent, and Settings will say so next to the switch. Details: [`MCP.md`](MCP.md).
+
 ## Permissions
 
 | Permission       | When it is asked                   | Why                                                                            |

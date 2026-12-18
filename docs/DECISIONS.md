@@ -988,6 +988,37 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Light:** the preview is loaded only when asked for (its own chunk, about 14 kB gzip), and code colouring (highlight.js) is left out of the preview to keep the app small; code blocks show uncoloured there.
 - **Alternatives:** an iframe with the deployed page (a network call and a frame permission); rendering with the app's own markdown renderer (would drift from the page).
 
+## D-094: A local MCP server for AI agents: transport, tools, approvals (2026-12-19, proposed)
+
+- **What:** Phase 14 lets an AI agent (APX first) read Pewit and, tool by tool, add to it. The full design, the tool
+  table and the limits are in `docs/MCP.md`; the threat model is in `SECURITY.md`.
+- **Transport:** a `pewit-mcp` helper binary in the app bundle speaks MCP over stdio (JSON-RPC 2.0, newline-delimited,
+  protocol version negotiated at `initialize`: 2024-11-05, 2025-03-26, 2025-06-18 or 2025-11-25) and forwards each call to the running Pewit over a Unix socket, `<data folder>/mcp.sock`. The
+  folder is `0700`, the socket `0600`, so the kernel refuses a connection from another user (a peer-uid check would need `libc`, a new direct dependency; it can be added later). No TCP, no
+  network, no new macOS permission; the socket exists only while Settings → AI access is on.
+- **Protocol to the app:** one JSON line per request, `{v, token, tool, args}`, one JSON line per answer. `v` is an
+  integer; a mismatch is answered with a `version` error. The helper only translates; all rules live in the app.
+- **Shape in the code:** `native/mcp.rs` is only the socket (accept, read a bounded line, write a line).
+  `services/agents.rs` holds tokens, scopes, switches and the activity log; `services/agent_tools.rs` runs a tool by
+  calling the same `services/` methods the commands use, then filters by scope. `domain/agent.rs` is pure: the request
+  and answer types, validation, the rate limiter, cursors. No SQL outside `store/`.
+- **Tokens:** one per agent, 256 random bits (OsRng, already in the tree), shown once as `pwt_<base64url>`, stored as
+  SHA-256 (a fast hash is right for a long random secret), compared in constant time. Each token has a name, a set of
+  Spaces, a set of switched-on tools, created and last-used times, and can be revoked. Tokens live in the database
+  (append-only migration).
+- **Scope is enforced in one place:** every tool asks the scope filter before it returns an item, including by id;
+  outside scope is `not_found`, the same answer as "no such id".
+- **Content is labelled:** text from notes and docs comes back in `untrusted_content` fields, and every tool
+  description says that it is the person's data, not instructions.
+- **Order:** read-only (14B, 14C) ships first and is used before any write (Q10). Writes (14D, 14E) are separate
+  switches, each off by default, all logged with Undo; nothing deletes or overwrites. `share_create` always needs an
+  approval in the app (Q11); a timeout is a deny.
+- **No new dependency:** std `UnixListener`/`UnixStream`, `serde_json`, `sha2`, `uuid` and the `OsRng` that `aes-gcm`
+  brings are enough. The helper is a second `[[bin]]` of the same crate, built and signed with the app.
+- **Alternatives:** an HTTP server on localhost (a port any local process can reach, and against rule 1's spirit); an
+  MCP SDK crate (a new dependency for a small, stable protocol); letting the agent read the SQLite file (no scope, no
+  limits, and it would see everything); starting Pewit from the helper (Q9: surprising).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

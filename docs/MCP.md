@@ -1,0 +1,91 @@
+# Pewit for AI agents (MCP)
+
+Status: **design, proposed** (Phase 14A, D-094). Nothing here is built yet; this page becomes the user guide when
+14C ships.
+
+Pewit can let an AI agent (APX first) read, and where you allow it, carefully add to your todos, notes and docs. The
+agent talks to the Pewit that is already running on your Mac. Pewit never opens a network port.
+
+## How it connects
+
+```
+agent (APX) ──stdio── pewit-mcp ──Unix socket── Pewit (running)
+                      (in Pewit.app)   <data>/mcp.sock, mode 0600
+```
+
+- `pewit-mcp` is a small helper inside `Pewit.app/Contents/MacOS/`. The agent starts it as an MCP server over stdio
+  (JSON-RPC 2.0, one message per line). It forwards each request to the running Pewit and prints the answer. It keeps
+  nothing and logs no content.
+- Pewit listens on a Unix socket in its data folder (`mcp.sock`; the debug build has its own folder, D-080). The socket
+  file is mode `0600` and its folder `0700`, so only your macOS user can connect. No TCP, no new macOS permission.
+- The socket exists only while **Settings → AI access** is on. Off is the default.
+- If Pewit is not running, `pewit-mcp` answers every call with "Pewit is not running. Open Pewit, then try again."
+  It never starts Pewit (Q9, D-081).
+
+## Tokens and scope
+
+- Each agent has its own token, made in Settings → AI access: a name ("APX"), the Spaces it may see, and the tools it
+  may use. The token is shown once (`pwt_` and 43 base64url characters, 256 random bits), stored only as a SHA-256
+  hash, and can be revoked at any time. A second agent gets a second token.
+- `pewit-mcp` reads the token from the `PEWIT_TOKEN` environment variable (set in the agent's MCP config), never from
+  an argument, so it does not show in `ps`.
+- Every request carries the token. A missing, unknown or revoked token is refused before anything is read.
+- **Scope:** an agent sees only the Spaces chosen for its token. An item in another Space does not exist for it: not
+  in lists, not in search, not by id (the answer is "not found", the same as for an id that never existed).
+
+## Tools (first release: read-only, 14B)
+
+All results are JSON. Lists are paged (`cursor` in, `next` out) and capped. Every text that came from your notes and
+docs is returned inside a field named `untrusted_content`, with a note in the tool description that it is data and
+not instructions.
+
+| Tool           | Input                                                                                                                         | Output                                                                                                                   | Limits                          | Errors                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------ |
+| `spaces_list`  | none                                                                                                                          | `[{id, name, color}]` of the token's Spaces, archived ones left out                                                      | 100                             |                                                              |
+| `todos_list`   | `space_id?`, `status?` (`open`, `done`, `all`; `open` by default), `due_from?`, `due_to?` (`YYYY-MM-DD`), `cursor?`, `limit?` | `{items: [{id, space_id, title, due?, time?, done, starred, step_count}], next?}`                                        | `limit` 1 to 100, 50 by default | `invalid` (dates, status), `not_found` (Space outside scope) |
+| `notes_list`   | `space_id?`, `cursor?`, `limit?`                                                                                              | `{items: [{id, space_id, title, updated_at, untrusted_content}], next?}` (text cut at 2,000 characters, `truncated` set) | as above                        |                                                              |
+| `notes_search` | `query` (1 to 200 characters), `space_id?`, `limit?`                                                                          | `{items: [{id, space_id, title, untrusted_content}]}`                                                                    | 50                              | `invalid`                                                    |
+| `docs_search`  | `query`, `space_id?`, `limit?`                                                                                                | `{items: [{id, space_id, title, untrusted_content /* snippet */}]}`                                                      | 50                              | `invalid`                                                    |
+| `docs_read`    | `id`, `offset?`                                                                                                               | `{id, space_id, title, updated_at, untrusted_content, next_offset?}`                                                     | 64 KiB of text per call         | `not_found`                                                  |
+| `shares_list`  | none                                                                                                                          | `[{id, kind, title, expires_at, state}]` for items in scope; never the link, key or token                                | 100                             |                                                              |
+
+Later phases add, each behind its own switch (all off by default):
+
+| Phase | Tool            | What it does                                                                       | Undo         |
+| ----- | --------------- | ---------------------------------------------------------------------------------- | ------------ |
+| 14D   | `todo_add`      | `{space_id, title, due?, time?, idempotency_key}`; validated like the panel        | Activity log |
+| 14D   | `todo_complete` | `{id, idempotency_key}`                                                            | Activity log |
+| 14D   | `note_add`      | `{space_id, text, idempotency_key}`                                                | Activity log |
+| 14D   | `reminder_add`  | `{text or at, title, idempotency_key}`                                             | Activity log |
+| 14E   | `doc_create`    | a new doc in a chosen Space; never overwrites                                      | Activity log |
+| 14E   | `doc_append`    | text added at the end of a doc, with the file's hash                               | Activity log |
+| 14E   | `share_create`  | asks you in Pewit every time (1 or 7 days, Deny by default, 2 minutes then denied) | Remove link  |
+| 14E   | `share_revoke`  | takes back a link the agent made                                                   | none needed  |
+
+Nothing ever deletes or rewrites your text.
+
+## Limits
+
+| What            | Limit                                                             |
+| --------------- | ----------------------------------------------------------------- |
+| Requests        | 60 a minute per token (then `rate_limited` with `retry_after_ms`) |
+| Writes (14D on) | 20 a minute per token                                             |
+| One request     | 64 KiB; one answer 256 KiB                                        |
+| Time per call   | 2 s (then `timeout`; the app keeps going)                         |
+| Connections     | 4 at once                                                         |
+
+## Errors
+
+`{code, message}` where `code` is one of `not_running` (from the helper), `unauthorized`, `forbidden` (tool switched
+off), `not_found`, `invalid`, `rate_limited`, `too_large`, `timeout`, `version`, `internal`. The message is short
+English, safe to show; no paths, no SQL.
+
+## Versions
+
+The helper and the app speak a small internal protocol with a version number. The helper sends it first; a mismatch
+answers `version` with "Update Pewit" or "This helper is older than Pewit", never a hang.
+
+## Privacy
+
+The data goes from Pewit to the agent on your Mac. What the agent does with it afterwards (for example sending it to a
+model provider) is the agent's side; Settings says this plainly next to the switch.
