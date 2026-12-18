@@ -3,4 +3,4 @@
 /**
  * One of the eight Space colors from DESIGN.md.
  */
-export type SpaceColor = 'sage' | 'butter' | 'lilac' | 'peach' | 'sky' | 'rose' | 'teal' | 'stone';
+export type SpaceColor = "sage" | "butter" | "lilac" | "peach" | "sky" | "rose" | "teal" | "stone";

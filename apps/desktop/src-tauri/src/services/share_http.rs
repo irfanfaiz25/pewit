@@ -35,6 +35,12 @@ struct CreatedBody {
     expires_at: i64,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ExtendedBody {
+    expires_at: i64,
+}
+
 impl HttpTransport {
     /// `base` is the service's address, for example `https://share.pewit.my.id`. Only HTTPS is spoken.
     pub fn new(base: &str) -> Self {
@@ -145,6 +151,16 @@ impl ShareTransport for HttpTransport {
                 .body(blob.to_vec())
         })?;
         classify(status)
+    }
+
+    fn extend(&self, id: &str, token: &str, days: u32) -> Result<i64, TransportError> {
+        let url = format!("{}/api/v1/shares/{id}?expiresInDays={days}", self.base);
+        let (status, body) =
+            self.send(|client| client.patch(&url).header("authorization", bearer(token)))?;
+        classify(status)?;
+        let parsed: ExtendedBody =
+            serde_json::from_slice(&body).map_err(|_| TransportError::Refused)?;
+        Ok(parsed.expires_at)
     }
 
     fn delete(&self, id: &str, token: &str) -> Result<(), TransportError> {
@@ -276,6 +292,35 @@ mod tests {
         assert_eq!(delete.line, "DELETE /api/v1/shares/ID HTTP/1.1");
         assert_eq!(delete.header("authorization"), Some("Bearer TOKEN"));
         assert!(delete.body.is_empty());
+    }
+
+    #[test]
+    fn an_extension_patches_with_the_token_and_no_body_and_reads_the_new_end() {
+        let reply = "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: 27\r\nconnection: close\r\n\r\n{\"expiresAt\":1800000000000}";
+        let (base, seen) = serve(reply);
+        let end = HttpTransport::plain_http_for_tests(&base)
+            .extend("ID", "TOKEN", 30)
+            .unwrap();
+        assert_eq!(end, 1_800_000_000_000);
+        let patch = seen.recv().unwrap();
+        assert_eq!(
+            patch.line,
+            "PATCH /api/v1/shares/ID?expiresInDays=30 HTTP/1.1"
+        );
+        assert_eq!(patch.header("authorization"), Some("Bearer TOKEN"));
+        assert!(patch.body.is_empty());
+
+        // A success without a readable answer is not trusted.
+        let (base, _seen) = serve(status_only("200 OK"));
+        assert_eq!(
+            HttpTransport::plain_http_for_tests(&base).extend("ID", "T", 7),
+            Err(TransportError::Refused)
+        );
+        let (base, _seen) = serve(status_only("404 Not Found"));
+        assert_eq!(
+            HttpTransport::plain_http_for_tests(&base).extend("ID", "T", 7),
+            Err(TransportError::Gone)
+        );
     }
 
     #[test]

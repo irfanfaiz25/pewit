@@ -53,6 +53,18 @@ pub async fn share_update(app: AppHandle, id: String) -> Result<Share, AppError>
     Ok(share)
 }
 
+/// Keeps a link for 1, 7 or 30 more days from now. What the link shows is not changed.
+#[tauri::command]
+pub async fn share_extend(
+    app: AppHandle,
+    id: String,
+    expires_in_days: u32,
+) -> Result<Share, AppError> {
+    let share = run(&app, move |s| s.share_extend(&id, expires_in_days)).await?;
+    share_changed(&app, vec![share.id.clone()]);
+    Ok(share)
+}
+
 #[tauri::command]
 pub async fn share_revoke(app: AppHandle, id: String) -> Result<(), AppError> {
     let shared_id = id.clone();

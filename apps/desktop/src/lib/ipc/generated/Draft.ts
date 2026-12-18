@@ -3,9 +3,4 @@
 /**
  * What a check-in says, one line per item. The user edits these lines before copying.
  */
-export type Draft = {
-  done: Array<string>;
-  plan: Array<string>;
-  blockers: Array<string>;
-  notes: string;
-};
+export type Draft = { done: Array<string>, plan: Array<string>, blockers: Array<string>, notes: string, };

@@ -124,6 +124,15 @@ pub fn set_updated(
     Ok(changed > 0)
 }
 
+/// After a successful extension: the end the service now holds.
+pub fn set_expires_at(conn: &Connection, id: &str, expires_at: i64) -> rusqlite::Result<bool> {
+    let changed = conn.execute(
+        "UPDATE shares SET expires_at = ?2 WHERE id = ?1 AND state = 'active'",
+        params![id, expires_at],
+    )?;
+    Ok(changed > 0)
+}
+
 /// Takes one link back, locally: it stays until the service confirms.
 pub fn set_removing(conn: &Connection, id: &str, now_ms: i64) -> rusqlite::Result<bool> {
     let changed = conn.execute(

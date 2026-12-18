@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 13A: extend a link (D-087)
+
+- Done: Worker `PATCH` and `expiresInDays` on `PUT` (75 Worker tests); Rust `share_extend` (transport, store, service, command, permission); "Extend link…" in the doc menu, the note menu and Settings; EN and ID strings; tests in Rust and the UI.
+- Decided: D-087 (a separate `PATCH`, so extending never publishes edits).
+- Changed docs: `IMPLEMENTATION_PLAN` (13A ticked), `DECISIONS`, `services/share/README.md`, `CHANGELOG`, `WORKLOG`.
+- Next: the Worker is not deployed yet (deploy with the next batch); 13B.
+
 ## 2026-12-19: GitHub Actions tidy-up and share service operations
 
 - Done: PR #70 and #71 merged; the share Worker deployed to production through the GitHub workflow (token with four permissions, scoped to `pewit.my.id`, expires 2027-12-18); smoke test 13 of 13; the smoke test now retries `/healthz` while a deploy spreads. The Native (macOS) workflow now runs on a push to `main` only when `apps/desktop/**`, `rust-toolchain.toml` or its own file changed, so Worker and docs merges no longer queue a macOS runner. An APX uptime monitor watches `https://share.pewit.my.id/healthz`; a calendar reminder is set for renewing the Cloudflare token.

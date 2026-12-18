@@ -7,6 +7,7 @@ export interface NoteSharing {
   onCreate: () => void;
   onCopy: () => void;
   onUpdate: () => void;
+  onExtend: () => void;
   onRemove: () => void;
 }
 
@@ -15,6 +16,7 @@ export function noteSharing(
   shares: SharesControl | undefined,
   noteId: string,
   onCreate: () => void,
+  onExtend: () => void,
 ): NoteSharing | undefined {
   if (!shares?.enabled) return undefined;
   const share = shares.forItem('note', noteId);
@@ -23,6 +25,7 @@ export function noteSharing(
     onCreate,
     onCopy: () => share && void shares.copy(share),
     onUpdate: () => share && void shares.update(share),
+    onExtend,
     onRemove: () => share && void shares.revoke(share),
   };
 }

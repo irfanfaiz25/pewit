@@ -1,14 +1,15 @@
 import { sweepExpired } from './cron';
 import type { Env } from './env';
 import { VIEWER_CSP, failure, json, withBaseHeaders } from './http';
-import { createShare, deleteShare, readShare, updateShare } from './shares';
+import { createShare, deleteShare, extendShare, readShare, updateShare } from './shares';
 import { isValidId } from './tokens';
 
 // The Pewit share service (D-078): a small API that stores ciphertext in R2, and the page that decrypts it.
 //
 //   POST   /api/v1/shares?expiresInDays=1|7|30   body: the blob            -> 201 { id, deleteToken, expiresAt }
 //   GET    /api/v1/shares/:id                                              -> the blob; X-Pewit-Expires-At
-//   PUT    /api/v1/shares/:id            Bearer <deleteToken>, body: blob  -> 200 { expiresAt }
+//   PUT    /api/v1/shares/:id[?expiresInDays=1|7|30]  Bearer <deleteToken>, body: blob  -> 200 { expiresAt }
+//   PATCH  /api/v1/shares/:id?expiresInDays=1|7|30  Bearer <deleteToken>       -> 200 { expiresAt } (later, never earlier)
 //   DELETE /api/v1/shares/:id            Bearer <deleteToken>              -> 204 (also when it is already gone)
 //   GET    /healthz                                                        -> 200 or 503, no data (uptime checks)
 //   GET    /d/:id                        the viewer page (the key is in the #fragment, which never reaches us)
@@ -43,7 +44,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (api !== null) {
     const id = api[1];
     const method = request.method;
-    const allowed = id === undefined ? ['POST'] : ['GET', 'PUT', 'DELETE'];
+    const allowed = id === undefined ? ['POST'] : ['GET', 'PUT', 'PATCH', 'DELETE'];
     if (!allowed.includes(method))
       return failure('method_not_allowed', { allow: allowed.join(', ') });
     const limiter = id === undefined ? env.CREATE_LIMITER : env.ACCESS_LIMITER;
@@ -52,6 +53,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (id === undefined) return createShare(request, env, now);
     if (method === 'GET') return readShare(env, ctx, id, now);
     if (method === 'PUT') return updateShare(request, env, ctx, id, now);
+    if (method === 'PATCH') return extendShare(request, env, ctx, id, now);
     return deleteShare(request, env, ctx, id, now);
   }
 

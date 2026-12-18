@@ -4,6 +4,7 @@ description = "Everything the Settings window and the first-run setup change."
 permissions = [
   "allow-shares-list",
   "allow-share-update",
+  "allow-share-extend",
   "allow-share-revoke",
   "allow-share-copy-link",
   "allow-shares-enabled",

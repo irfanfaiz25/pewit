@@ -21,6 +21,8 @@ interface ShareDialogProps {
   /** The name of the doc or note, shown in the heading. */
   title: string;
   shares: SharesControl;
+  /** Set to keep this link for longer instead of making a new one: no explainer, and nothing is published. */
+  extend?: Share;
   onClose: () => void;
 }
 
@@ -33,9 +35,11 @@ const FOCUSABLE =
  * Makes a link for one doc or note: a short explainer the first time, then how long it lasts, then the result.
  * Nothing leaves the Mac until "Create link" is pressed.
  */
-export function ShareDialog({ kind, itemId, title, shares, onClose }: ShareDialogProps) {
+export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: ShareDialogProps) {
   const { t, i18n } = useTranslation();
-  const [step, setStep] = useState<Step>(() => (hasSeenExplainer() ? 'choose' : 'explain'));
+  const [step, setStep] = useState<Step>(() =>
+    extend || hasSeenExplainer() ? 'choose' : 'explain',
+  );
   const [days, setDays] = useState<ShareExpiry>(DEFAULT_SHARE_EXPIRY);
   const [creating, setCreating] = useState(false);
   const [made, setMade] = useState<Share | null>(null);
@@ -83,6 +87,15 @@ export function ShareDialog({ kind, itemId, title, shares, onClose }: ShareDialo
   const create = async () => {
     if (creating) return;
     setCreating(true);
+    if (extend) {
+      const extended = await shares.extend(extend, days);
+      setCreating(false);
+      if (extended) {
+        setMade(extended);
+        setStep('done');
+      }
+      return;
+    }
     const result = await shares.create(kind, itemId, days);
     setCreating(false);
     if (result) {
@@ -107,7 +120,9 @@ export function ShareDialog({ kind, itemId, title, shares, onClose }: ShareDialo
         className="bg-raised border-line text-ink flex w-full max-w-[340px] flex-col gap-3 rounded-xl border p-4"
       >
         <h2 id={headingId} className="truncate font-serif text-[18px] font-semibold">
-          {step === 'explain' ? t('share.explainer.title') : t('share.dialog.title', { title })}
+          {step === 'explain'
+            ? t('share.explainer.title')
+            : t(extend ? 'share.dialog.extendTitle' : 'share.dialog.title', { title })}
         </h2>
 
         {step === 'explain' && (
@@ -146,7 +161,11 @@ export function ShareDialog({ kind, itemId, title, shares, onClose }: ShareDialo
                 fill
               />
             </div>
-            <p className="text-ink-2 text-[12px]">{t('share.dialog.hint')}</p>
+            <p className="text-ink-2 text-[12px]">
+              {extend
+                ? t('share.dialog.extendHint', { date: endDate(extend.expiresAt, i18n.language) })
+                : t('share.dialog.hint')}
+            </p>
             {error && (
               <p role="alert" className="text-warning text-[12px]">
                 {t(shareErrorKey(error), { defaultValue: t('errors.unknown') })}
@@ -164,10 +183,10 @@ export function ShareDialog({ kind, itemId, title, shares, onClose }: ShareDialo
                 className={primary}
               >
                 {creating
-                  ? t('share.dialog.creating')
+                  ? t(extend ? 'share.dialog.extending' : 'share.dialog.creating')
                   : offline
                     ? t('share.needsInternet')
-                    : t('share.dialog.create')}
+                    : t(extend ? 'share.dialog.extend' : 'share.dialog.create')}
               </button>
             </div>
           </>
@@ -176,7 +195,11 @@ export function ShareDialog({ kind, itemId, title, shares, onClose }: ShareDialo
         {step === 'done' && made && (
           <>
             <p role="status" className="text-[13px] font-medium">
-              {copied ? t('share.dialog.created') : t('share.dialog.copyFailed')}
+              {extend
+                ? t('share.dialog.extended')
+                : copied
+                  ? t('share.dialog.created')
+                  : t('share.dialog.copyFailed')}
             </p>
             <p className="text-ink-2 text-[12px]">
               {t('share.dialog.ends', { date: endDate(made.expiresAt, i18n.language) })}

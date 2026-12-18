@@ -20,6 +20,8 @@ export interface ShareApi {
   create(kind: ShareKind, itemId: string, expiresInDays: ShareExpiry): Promise<Share>;
   /** Puts the item as it is now behind the same link. */
   update(id: string): Promise<Share>;
+  /** Keeps a link for 1, 7 or 30 more days from now (never shorter than it is); what it shows is unchanged. */
+  extend(id: string, expiresInDays: ShareExpiry): Promise<Share>;
   /** Takes a link back; if there is no connection it is finished later. */
   revoke(id: string): Promise<void>;
   /** Puts the link on the clipboard. False when the clipboard refused. */
@@ -36,6 +38,7 @@ export const tauriShareApi: ShareApi = {
   create: (kind, itemId, expiresInDays) =>
     invoke<Share>('share_create', { kind, itemId, expiresInDays }),
   update: (id) => invoke<Share>('share_update', { id }),
+  extend: (id, expiresInDays) => invoke<Share>('share_extend', { id, expiresInDays }),
   revoke: async (id) => {
     await invoke('share_revoke', { id });
   },

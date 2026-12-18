@@ -211,6 +211,7 @@ export function NoteRow({
         items.push(
           { key: 'shareCopy', label: t('share.copy'), onSelect: sharing.onCopy },
           { key: 'shareUpdate', label: t('share.update'), onSelect: sharing.onUpdate },
+          { key: 'shareExtend', label: t('share.extend'), onSelect: sharing.onExtend },
           { key: 'shareRemove', label: t('share.remove'), onSelect: sharing.onRemove },
         );
       } else {

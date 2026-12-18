@@ -9,7 +9,11 @@ export function islandNotice(
   language: string,
 ): { title: string; detail: string } {
   const title = t(`share.notice.${notice.kind}`);
-  const gives = notice.kind === 'created' || notice.kind === 'copied' || notice.kind === 'updated';
+  const gives =
+    notice.kind === 'created' ||
+    notice.kind === 'copied' ||
+    notice.kind === 'updated' ||
+    notice.kind === 'extended';
   const detail = gives
     ? t('share.notice.ends', { date: endDate(notice.share.expiresAt, language) })
     : '';

@@ -22,6 +22,7 @@ interface ShareMenuProps {
 export function ShareMenu({ kind, itemId, title, shares, disabled = false }: ShareMenuProps) {
   const { t, i18n } = useTranslation();
   const [dialog, setDialog] = useState(false);
+  const [extending, setExtending] = useState(false);
   if (!shares.enabled) return null;
 
   const link = shares.forItem(kind, itemId);
@@ -30,6 +31,7 @@ export function ShareMenu({ kind, itemId, title, shares, disabled = false }: Sha
     ? [
         { key: 'copy', label: t('share.copy'), onSelect: () => void shares.copy(link) },
         { key: 'update', label: t('share.update'), onSelect: () => void shares.update(link) },
+        { key: 'extend', label: t('share.extend'), onSelect: () => setExtending(true) },
         {
           key: 'remove',
           label: t('share.remove'),
@@ -42,14 +44,14 @@ export function ShareMenu({ kind, itemId, title, shares, disabled = false }: Sha
   const { notice, error } = shares;
   return (
     <>
-      {notice && !dialog && (
+      {notice && !dialog && !extending && (
         <p role="status" className="text-ink-2 font-mono text-[11px]">
           {t(`share.notice.${notice.kind}`)}
           {(notice.kind === 'created' || notice.kind === 'copied') &&
             ` · ${t('share.notice.ends', { date: endDate(notice.share.expiresAt, i18n.language) })}`}
         </p>
       )}
-      {error && !dialog && (
+      {error && !dialog && !extending && (
         <p role="alert" className="text-warning font-mono text-[11px]">
           {t(shareErrorKey(error), { defaultValue: t('errors.unknown') })}
         </p>
@@ -61,6 +63,16 @@ export function ShareMenu({ kind, itemId, title, shares, disabled = false }: Sha
       >
         {t('share.menu')}
       </DropdownMenu>
+      {extending && link && (
+        <ShareDialog
+          kind={kind}
+          itemId={itemId}
+          title={title}
+          shares={shares}
+          extend={link}
+          onClose={() => setExtending(false)}
+        />
+      )}
       {dialog && (
         <ShareDialog
           kind={kind}
