@@ -21,12 +21,29 @@ export interface MetaStrings {
   readTime: (minutes: number) => string;
 }
 
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+/**
+ * How long ago, for something updated in the last day ("2 minutes ago"), or null for anything older, in the
+ * future (a clock that is off) or not a real time. Worked out once when the page opens: no timer, no polling.
+ */
+export function agoText(then: number, now: number, language: string): string | null {
+  const age = now - then;
+  if (!Number.isFinite(age) || age < 0 || age >= DAY_MS) return null;
+  const format = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
+  if (age < HOUR_MS) return format.format(-Math.floor(age / MINUTE_MS), 'minute');
+  return format.format(-Math.floor(age / HOUR_MS), 'hour');
+}
+
 /** The line under the title, or null when there is nothing true to say. */
 export function metaLine(
   sharedAt: number,
   text: string,
   strings: MetaStrings,
   language: string,
+  now: number = Date.now(),
 ): HTMLElement | null {
   const line = document.createElement('p');
   line.className = 'meta';
@@ -36,9 +53,10 @@ export function metaLine(
   if (sharedAt > 0 && !Number.isNaN(when.getTime())) {
     const time = document.createElement('time');
     time.dateTime = when.toISOString();
-    time.textContent = strings.updated(
-      new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(when),
-    );
+    const date = new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(when);
+    time.textContent = strings.updated(agoText(sharedAt, now, language) ?? date);
+    // A relative time hides the date, so the date stays one hover away.
+    time.title = date;
     parts.push(time);
   }
   if (text.trim() !== '')

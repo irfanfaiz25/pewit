@@ -852,13 +852,15 @@ Exit: a link made on Monday for 1 day can be kept to Friday without changing the
 
 #### 13C: Keep a link in sync (Q6)
 
-- [ ] A per-link switch "Update automatically when I save", off by default; when on, a save schedules an update after
+- [x] A per-link switch "Update automatically when I save", off by default; when on, a save schedules an update after
       a quiet period (debounce, and at most once a minute), through the same retry queue as take-backs.
-- [ ] Failure rules: offline waits and retries; a doc over 1 MiB stops the sync and says so; an ended link switches
+- Built as: a debounce thread (15 s quiet, retry every 30 s while something waits) and `Services::shares_sync`, a pass that
+  makes no request when nothing changed (D-089).
+- [x] Failure rules: offline waits and retries; a doc over 1 MiB stops the sync and says so; an ended link switches
       it off; a deleted item takes the link back as before.
-- [ ] The viewer shows "Updated 2 minutes ago" (the payload's `sharedAt`), without polling or a live connection.
-- [ ] Settings → Sharing shows the sync state ("Up to date", "Waiting for internet", "Stopped: too large").
-- [ ] Tests with the fake service: bursts of saves make one update, an update failing and recovering, a sync racing a
+- [x] The viewer shows "Updated 2 minutes ago" (the payload's `sharedAt`), without polling or a live connection.
+- [x] Settings → Sharing shows the sync state ("Up to date", "Waiting for internet", "Stopped: too large").
+- [x] Tests with the fake service: bursts of saves make one update, an update failing and recovering, a sync racing a
       manual update and a revoke; the budget check (no request while nothing changes).
 
 Exit: a doc shared with sync is current in the browser within about a minute of saving.

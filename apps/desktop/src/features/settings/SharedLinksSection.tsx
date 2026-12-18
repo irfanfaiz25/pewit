@@ -138,6 +138,29 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                     {t('share.remove')}
                   </button>
                 )}
+                {state === 'active' && (
+                  <div className="flex basis-full items-center justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block text-[12px]">{t('share.sync.label')}</span>
+                      <span
+                        role="status"
+                        className={`block font-mono text-[11px] ${
+                          share.sync === 'tooLarge' || share.sync === 'stopped'
+                            ? 'text-warning'
+                            : 'text-ink-2'
+                        }`}
+                      >
+                        {t(`share.sync.state.${share.sync}`)}
+                      </span>
+                    </span>
+                    <Switch
+                      label={t('share.sync.switch', { title: nameOf(share) })}
+                      checked={share.autoSync}
+                      disabled={locked}
+                      onChange={(next) => void shares.setAutoSync(share, next)}
+                    />
+                  </div>
+                )}
                 {state === 'active' && qrFor === share.id && (
                   <div className="flex basis-full justify-center py-1">
                     <ShareQrCode share={share} shares={shares} />

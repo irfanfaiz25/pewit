@@ -8,7 +8,52 @@ use super::{DataServices, changed, run};
 use crate::domain::error::{AppError, Entity};
 use crate::domain::share::{Share, ShareKind, ShareQr};
 use std::sync::Arc;
+use std::time::Duration;
 use tauri::Manager;
+
+use crate::scheduler::debounce::{Debouncer, Next};
+use crate::services::Services;
+
+/// How long saves must stop before linked items are brought up to date.
+const SYNC_QUIET: Duration = Duration::from_secs(15);
+/// How long to wait before trying again when something is still waiting (a link inside its minute, no
+/// connection). Short enough that a save is online within about a minute (D-089).
+const SYNC_PAUSE: Duration = Duration::from_secs(30);
+
+/// Keeps links that update themselves in sync (13C). Managed by Tauri; saves poke it.
+pub struct ShareSync(Debouncer);
+
+/// Starts the sync thread. It does nothing, and sends nothing, while no link has the switch on.
+pub fn start_share_sync(app: &AppHandle, services: Arc<Services>) -> ShareSync {
+    let app = app.clone();
+    ShareSync(Debouncer::start(
+        SYNC_QUIET,
+        SYNC_PAUSE,
+        move || match services.shares_sync() {
+            Ok(report) => {
+                if !report.touched.is_empty() {
+                    share_changed(&app, report.touched);
+                }
+                if report.waiting {
+                    Next::Again
+                } else {
+                    Next::Done
+                }
+            }
+            Err(error) => {
+                eprintln!("could not keep shared links up to date: {error}");
+                Next::Done
+            }
+        },
+    ))
+}
+
+/// An item was saved (or Pewit started): check the links that update themselves once things are quiet.
+pub(crate) fn sync_soon(app: &AppHandle) {
+    if let Some(sync) = app.try_state::<ShareSync>() {
+        sync.0.poke();
+    }
+}
 
 fn share_changed(app: &AppHandle, ids: Vec<String>) {
     changed(app, Entity::Share, ids);
@@ -62,6 +107,17 @@ pub async fn share_extend(
 ) -> Result<Share, AppError> {
     let share = run(&app, move |s| s.share_extend(&id, expires_in_days)).await?;
     share_changed(&app, vec![share.id.clone()]);
+    Ok(share)
+}
+
+/// Turns "Update automatically when I save" on or off for a link.
+#[tauri::command]
+pub async fn share_set_auto_sync(app: AppHandle, id: String, on: bool) -> Result<Share, AppError> {
+    let share = run(&app, move |s| s.share_set_auto_sync(&id, on)).await?;
+    share_changed(&app, vec![share.id.clone()]);
+    if on {
+        sync_soon(&app);
+    }
     Ok(share)
 }
 

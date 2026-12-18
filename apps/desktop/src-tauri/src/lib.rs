@@ -69,6 +69,12 @@ fn open_data(
     // Take-backs of shared links that could not reach the service last time are retried now. Nothing is sent
     // when none is waiting (so a Pewit that never shared makes no request).
     commands::flush_in_background(handle);
+    // Links that update themselves are checked soon after start, then whenever a doc or note is saved.
+    handle.manage(commands::start_share_sync(
+        handle,
+        std::sync::Arc::clone(&services),
+    ));
+    commands::sync_soon(handle);
     handle.manage(native::backup::DataDir(data_dir.to_path_buf()));
     native::backup::start(std::sync::Arc::clone(&services), data_dir.to_path_buf());
     // Reminders that were due while Pewit was closed fire as soon as it starts (once each, marked late).
@@ -271,6 +277,7 @@ pub fn run() {
             commands::share_create,
             commands::share_update,
             commands::share_extend,
+            commands::share_set_auto_sync,
             commands::share_copy_link_text,
             commands::share_qr,
             commands::share_revoke,

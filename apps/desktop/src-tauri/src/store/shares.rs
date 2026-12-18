@@ -4,7 +4,7 @@
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
-use crate::domain::share::{ENDED_KEPT_MS, ShareKind, Stored};
+use crate::domain::share::{ENDED_KEPT_MS, ShareKind, Stored, SyncIssue};
 
 /// One row of `shares`, secrets included.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,9 +23,13 @@ pub struct ShareRow {
     pub stored: Stored,
     /// Fingerprint of the title and text the link last showed; none for a link made before 13B.
     pub shared_hash: Option<String>,
+    /// "Update automatically when I save" (13C).
+    pub auto_sync: bool,
+    /// Why the last automatic update did not go through.
+    pub sync_issue: Option<SyncIssue>,
 }
 
-const COLUMNS: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash";
+const COLUMNS: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
     let unknown = |index: usize, what: &str| {
@@ -49,13 +53,18 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
         updated_at: row.get(8)?,
         stored: Stored::parse(&state).ok_or_else(|| unknown(9, "share state"))?,
         shared_hash: row.get(10)?,
+        auto_sync: row.get::<_, i64>(11)? != 0,
+        sync_issue: row
+            .get::<_, Option<String>>(12)?
+            .map(|text| SyncIssue::parse(&text).ok_or_else(|| unknown(12, "sync issue")))
+            .transpose()?,
     })
 }
 
 pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
     conn.execute(
         &format!(
-            "INSERT INTO shares ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
+            "INSERT INTO shares ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
         ),
         params![
             share.id,
@@ -69,6 +78,8 @@ pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
             share.updated_at,
             share.stored.as_str(),
             share.shared_hash,
+            i64::from(share.auto_sync),
+            share.sync_issue.map(SyncIssue::as_str),
         ],
     )?;
     Ok(())
@@ -124,11 +135,44 @@ pub fn set_updated(
     shared_hash: &str,
 ) -> rusqlite::Result<bool> {
     let changed = conn.execute(
-        "UPDATE shares SET title = ?2, updated_at = ?3, shared_hash = ?4
+        "UPDATE shares SET title = ?2, updated_at = ?3, shared_hash = ?4, sync_issue = NULL
          WHERE id = ?1 AND state = 'active'",
         params![id, title, updated_at, shared_hash],
     )?;
     Ok(changed > 0)
+}
+
+/// Turns "Update automatically" on or off for a live link. Either way the last problem is forgotten.
+pub fn set_auto_sync(conn: &Connection, id: &str, on: bool) -> rusqlite::Result<bool> {
+    let changed = conn.execute(
+        "UPDATE shares SET auto_sync = ?2, sync_issue = NULL WHERE id = ?1 AND state = 'active'",
+        params![id, i64::from(on)],
+    )?;
+    Ok(changed > 0)
+}
+
+/// Records why the last automatic update did not go through, or that it is fine now. A refusal also turns
+/// the switch off.
+pub fn set_sync_issue(
+    conn: &Connection,
+    id: &str,
+    issue: Option<SyncIssue>,
+) -> rusqlite::Result<bool> {
+    let changed = conn.execute(
+        "UPDATE shares SET sync_issue = ?2,
+             auto_sync = CASE WHEN ?2 = 'refused' THEN 0 ELSE auto_sync END
+         WHERE id = ?1 AND state = 'active'",
+        params![id, issue.map(SyncIssue::as_str)],
+    )?;
+    Ok(changed > 0)
+}
+
+/// The live links that update themselves, oldest first.
+pub fn auto_synced(conn: &Connection) -> rusqlite::Result<Vec<ShareRow>> {
+    let mut statement = conn.prepare(&format!(
+        "SELECT {COLUMNS} FROM shares WHERE state = 'active' AND auto_sync = 1 ORDER BY updated_at, id"
+    ))?;
+    statement.query_map([], from_row)?.collect()
 }
 
 /// After a successful extension: the end the service now holds.
@@ -194,6 +238,8 @@ mod tests {
             updated_at: created,
             stored: Stored::Active,
             shared_hash: Some("hash".into()),
+            auto_sync: false,
+            sync_issue: None,
         }
     }
 

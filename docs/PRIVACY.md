@@ -55,6 +55,7 @@ When you press **Create link** on a doc or note, and only then:
   the page that opens the link.
 - **For how long:** 1, 7 (default) or 30 days, then it is deleted; storage also deletes everything after 31 days.
   You can remove a link at any time (Settings, Sharing), and deleting the doc or note removes its links too.
+- **Updating by itself:** only for a link whose "Update automatically when I save" you turned on (off by default). Then Pewit sends the new encrypted copy about a minute after you save, at most once a minute, and nothing while the text has not changed.
 - **Off switch:** a setting turns sharing off; then Pewit never contacts the share service. Offline, the button
   says it needs internet and everything else works as usual.
 - **On the page that opens a link:** a reader can tick the boxes of a task list. The ticks stay in that reader's

@@ -936,6 +936,17 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Copy with title:** "Plan: https://…" (a title of only spaces gives the bare link), in the doc menu and the note menu.
 - **Not done:** a QR decoder as a dev dependency (the check is the finder squares and the size; a phone scan is on the manual checklist); a QR in the menus.
 
+## D-089: Keeping a link in sync (2026-12-19, accepted)
+
+- **Switch:** per link, "Update automatically when I save", in Settings → Sharing. Off for every link, and never on at creation (Q6). Turning it on does not publish anything by itself unless the item has already changed, in which case the next pass updates it.
+- **When it runs:** a thread waits until saves have stopped for 15 seconds (every save restarts the wait, so a burst is one update), then makes one pass over the links with the switch on. A link is updated at most once a minute; one inside its minute makes the pass come back 30 seconds later. A save is therefore online within about a minute. It also runs once a short while after Pewit starts.
+- **No traffic when idle:** a pass compares the fingerprint (D-088) of each switched-on link with its item and makes a request only when they differ. A Pewit with no switched-on link does a database read and nothing else. Sharing turned off in Settings stops it completely.
+- **Failure rules:** no connection or a busy service: the link shows "Waiting for internet" and the pass is retried (and stops at the first sign the service is out of reach). Over 1 MiB: no request is made, it shows "Stopped: too large" and resumes by itself when the item is smaller. The service refusing the token: the switch is turned off and it shows "Stopped". An ended link switches itself off. A deleted item takes its link back as before; a link the service no longer has is forgotten, as with a manual update.
+- **One at a time:** a manual update and an automatic one share a lock, so the service never ends up with an older text than the fingerprint says. A manual update also clears an old problem.
+- **Storage:** migration 0009 adds `auto_sync` and `sync_issue` to `shares`.
+- **The page:** "Updated 2 minutes ago" for the last day (then the date, which stays on hover), worked out when the page opens: no polling and no live connection, so a reader sees a newer text when they reload.
+- **Not done:** a switch in the doc and note menus (Settings only); a live refresh of an open page.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

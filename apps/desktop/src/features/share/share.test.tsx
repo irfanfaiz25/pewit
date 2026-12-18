@@ -23,6 +23,8 @@ const share = (over: Partial<Share> = {}): Share => ({
   updatedAt: 1,
   state: 'active',
   changed: false,
+  autoSync: false,
+  sync: 'off',
   ...over,
 });
 
@@ -37,6 +39,9 @@ function fakeApi(initial: Share[] = [], on = true) {
     }),
     update: vi.fn((id) => Promise.resolve(share({ id, updatedAt: 2 }))),
     extend: vi.fn((id, days) => Promise.resolve(share({ id, expiresAt: Date.now() + days * DAY }))),
+    setAutoSync: vi.fn((id, on) =>
+      Promise.resolve(share({ id, autoSync: on, sync: on ? 'upToDate' : 'off' })),
+    ),
     revoke: vi.fn((id) => {
       list = list.filter((item) => item.id !== id);
       return Promise.resolve();
@@ -272,6 +277,31 @@ describe('the links in Settings', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Show QR code of the link to Plan' }));
     expect(await screen.findByRole('img', { name: /QR code/ })).toBeInTheDocument();
     expect(api.qr).toHaveBeenCalledWith('s1');
+  });
+
+  it('turns automatic updating on and says where it stands', async () => {
+    const api = fakeApi([share()]);
+    render(<Section api={api} />);
+    expect(
+      await screen.findByText(/The link changes only when you press Update link/),
+    ).toBeInTheDocument();
+    const toggle = screen.getByRole('switch', {
+      name: 'Update the link to Plan automatically when I save',
+    });
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+    expect(api.setAutoSync).toHaveBeenCalledWith('s1', true);
+    expect(await screen.findByText('Up to date')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['pending', 'Updating shortly…'],
+    ['offline', 'Waiting for internet'],
+    ['tooLarge', /Stopped: too large to share/],
+    ['stopped', /Stopped: the service did not accept it/],
+  ] as const)('shows the %s sync state', async (sync, text) => {
+    render(<Section api={fakeApi([share({ autoSync: sync !== 'stopped', sync })])} />);
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 
   it('turns sharing off with the switch', async () => {

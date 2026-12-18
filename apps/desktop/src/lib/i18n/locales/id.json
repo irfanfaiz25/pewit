@@ -1045,6 +1045,18 @@
       "label": "Kode QR tautan ke {{title}}",
       "hint": "Pindai dengan ponsel untuk membuka tautan.",
       "failed": "Kode QR tidak bisa dibuat."
+    },
+    "sync": {
+      "label": "Perbarui otomatis saat saya menyimpan",
+      "switch": "Perbarui tautan ke {{title}} otomatis saat saya menyimpan",
+      "state": {
+        "off": "Mati. Tautan berubah hanya saat Anda menekan Perbarui tautan.",
+        "upToDate": "Terbaru",
+        "pending": "Segera diperbarui…",
+        "offline": "Menunggu internet",
+        "tooLarge": "Berhenti: terlalu besar untuk dibagikan (lebih dari 1 MB). Lanjut lagi saat sudah lebih kecil.",
+        "stopped": "Berhenti: layanan tidak menerimanya. Nyalakan lagi untuk mencoba."
+      }
     }
   }
 }

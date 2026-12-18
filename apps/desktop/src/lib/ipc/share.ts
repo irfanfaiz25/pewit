@@ -5,8 +5,9 @@ import type { Share } from './generated/Share';
 import type { ShareQr } from './generated/ShareQr';
 import type { ShareKind } from './generated/ShareKind';
 import type { ShareState } from './generated/ShareState';
+import type { SyncState } from './generated/SyncState';
 
-export type { Share, ShareKind, ShareQr, ShareState };
+export type { Share, ShareKind, ShareQr, ShareState, SyncState };
 
 /** How long a link works, in days (D-078). A week is the default. */
 export const SHARE_EXPIRIES = [1, 7, 30] as const;
@@ -23,6 +24,8 @@ export interface ShareApi {
   update(id: string): Promise<Share>;
   /** Keeps a link for 1, 7 or 30 more days from now (never shorter than it is); what it shows is unchanged. */
   extend(id: string, expiresInDays: ShareExpiry): Promise<Share>;
+  /** Turns "Update automatically when I save" on or off for a link (off until turned on). */
+  setAutoSync(id: string, on: boolean): Promise<Share>;
   /** Takes a link back; if there is no connection it is finished later. */
   revoke(id: string): Promise<void>;
   /** Puts the link on the clipboard. False when the clipboard refused. */
@@ -47,6 +50,7 @@ export const tauriShareApi: ShareApi = {
     invoke<Share>('share_create', { kind, itemId, expiresInDays }),
   update: (id) => invoke<Share>('share_update', { id }),
   extend: (id, expiresInDays) => invoke<Share>('share_extend', { id, expiresInDays }),
+  setAutoSync: (id, on) => invoke<Share>('share_set_auto_sync', { id, on }),
   revoke: async (id) => {
     await invoke('share_revoke', { id });
   },

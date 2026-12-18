@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Settings → Sharing: a switch per link, "Update automatically when I save" (off until you turn it on). A save brings the link up to date about a minute later, at most once a minute, and only while there is something new. It waits for internet, stops with a clear message if the item is too large, and switches off when the link ends.
+- Shared page: a recent update reads "Updated 2 minutes ago" (older ones show the date).
 - A shared doc or note that you edit after sharing now says "Changed since shared", with "Update link" beside it (in the lists, the doc window and Settings → Sharing).
 - A QR code for a shared link, after you make it and in Settings → Sharing, to open it on a phone.
 - "Copy link with title" in the Share menus, for chat apps ("Plan: https://…").

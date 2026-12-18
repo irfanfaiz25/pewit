@@ -225,6 +225,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'shares_list',
       'share_update',
       'share_extend',
+      'share_set_auto_sync',
       'share_revoke',
       'share_copy_link',
       'share_copy_link_text',

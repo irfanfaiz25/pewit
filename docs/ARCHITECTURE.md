@@ -208,7 +208,7 @@ more than the text in the ranking.
 ## Share links (D-078)
 
 - `domain/share.rs` and `domain/share_crypto.rs` are pure: the payload, the link, AES-256-GCM (format v1, shared
-  test vector with the viewer). `store/shares.rs` holds the `shares` table (migrations 0007 and 0008: the fingerprint of what a link last showed, so "changed since shared" needs no second copy of the text). `services/share.rs`
+  test vector with the viewer). `store/shares.rs` holds the `shares` table (migrations 0007, 0008 and 0009 for the sync switch: the fingerprint of what a link last showed, so "changed since shared" needs no second copy of the text). `services/share.rs`
   runs the use cases against a `ShareTransport` trait (`share_http.rs` is the real one, a fake serves the tests).
   A use case never holds the database while it waits for the network.
 - `commands/shares.rs` has eleven thin commands (list, create, update, extend, revoke, copy link, copy link with title, QR code, and the on/off switch). Only the panels, the doc editor and Settings may call them.
