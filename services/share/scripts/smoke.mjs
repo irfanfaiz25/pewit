@@ -32,7 +32,14 @@ const payload = (text) =>
     }),
   );
 
-const health = await fetch(`${base}/healthz`);
+// A deploy takes a few seconds to reach every edge, so the first answer after it may still be from the old version.
+// The check is tried a few times before it counts as a failure.
+let health;
+for (let attempt = 0; attempt < 6; attempt += 1) {
+  health = await fetch(`${base}/healthz`);
+  if (health.status === 200) break;
+  await new Promise((done) => setTimeout(done, 2000));
+}
 check(
   'health check answers ok',
   health.status === 200 && (await health.text()) === '{"status":"ok"}',
