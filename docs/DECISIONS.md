@@ -850,6 +850,29 @@ change it often.
 - **Alternatives:** a read-only fallback (data could look lost or be edited on two schemas), a prompt to downgrade the database (no way back), keeping the crash and a better report (does not tell the person what to do).
 - **Cost:** `NSAlert` is one more feature of the `objc2-app-kit` crate already used; no new crate.
 
+## D-081: Choices for Phases 12 to 14: the shared page, sharing round 2, a local MCP server (2026-12-18, accepted)
+
+The author asked for the recommended answer to every open question of the plan. Where a dependency is involved, the PR that adds it names it and says why (rule 11 of `AGENTS.md`).
+
+| #   | Question                      | Decision                                                                                                                         |
+| --- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | Syntax highlighter            | `highlight.js` core, languages registered one by one, no auto-detection, loaded only when needed                                 |
+| Q2  | Languages                     | js, ts, json, bash, sql, yaml, html/xml, css, php, python, diff, markdown, go, rust, dockerfile, swift, kotlin, java, ini, nginx |
+| Q3  | Browser tests                 | Playwright (dev only), Chromium and WebKit, a separate CI job                                                                    |
+| Q4  | Callouts                      | GitHub alert syntax                                                                                                              |
+| Q5  | Linked docs                   | A bundle: one link, one key, up to 20 docs and 1 MiB; not one link per doc                                                       |
+| Q6  | Auto-sync                     | Per link, off by default                                                                                                         |
+| Q7  | QR code                       | The `qrcode` crate returns a matrix; the page draws it                                                                           |
+| Q8  | View counts (D-079)           | Deferred (the author's decision)                                                                                                 |
+| Q9  | MCP when Pewit is not running | A clear error, never an automatic start                                                                                          |
+| Q10 | First MCP release             | Read-only                                                                                                                        |
+| Q11 | Agents sharing                | Only with an approval in the app each time; 1 or 7 days                                                                          |
+| Q12 | Agent identity                | APX first; one revocable token per agent, with its own scope and switches                                                        |
+
+- **Why highlight.js:** it runs in the browser under the strict CSP (it only writes `<span class>`), is mature, and is small when only 20 languages are registered; Shiki ships WASM and grammars, Prism is less maintained, starry-night is very large.
+- **Why bundles and not one link per doc:** one key and one expiry keep revoke, update and expiry whole; a half-revoked set of linked docs is worse than none.
+- **Why not auto-start Pewit from the MCP helper:** it surprises a person who quit the app, and a first start may show dialogs nobody is there to answer.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

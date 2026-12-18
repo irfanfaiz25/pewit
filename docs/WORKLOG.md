@@ -17,9 +17,9 @@ Entry format:
 ## 2026-12-18: Plan for Phases 12 to 14
 
 - Done: the plan for the shared page (Phase 12: tables, anchors, file links, contents, callouts, syntax highlighting, download and print, browser tests, CI deploy, health), sharing round 2 (Phase 13: extend, "changed since shared", QR, auto-sync, bundles, checklists, ticks inside Pewit) and a local MCP server for agents such as APX (Phase 14, read-only first). Roadmap cards R-018 and R-019 added, R-012 linked to Phase 14. Open questions are listed per phase with defaults.
-- Decided: nothing yet; the open questions (Q1 to Q12) wait for the author. D-079 (view counts) stays deferred.
+- Decided: D-081 answers the open questions Q1 to Q12 with the recommended defaults the author asked for. D-079 (view counts) stays deferred.
 - Changed docs: `IMPLEMENTATION_PLAN`, `ROADMAP`, `WORKLOG`.
-- Next: answer Q1 to Q4, then start 12A.
+- Next: start 12A.
 
 ## 2026-12-18: Crash on a newer database, and closing Phase 11 (D-080)
 

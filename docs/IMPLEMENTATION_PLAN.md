@@ -697,14 +697,19 @@ viewer is served by the Worker, so every sub-phase here ships by deploying the W
 Rules kept from D-078: no network but its own origin, no cookies, nothing stored in the reader's browser except
 what the reader chose (task ticks, theme), a strict CSP, DOMPurify after markdown-it.
 
-**Open decisions (confirm before the sub-phase that needs them; defaults are what the plan assumes):**
+**Decisions (D-081, 2026-12-18; each dependency is named, with its reason, in the PR that adds it):**
 
-| #   | Question                                                                         | Default                                                                                     | Needed by |
-| --- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------- |
-| Q1  | A syntax highlighter in the viewer: `highlight.js` core with chosen languages    | Yes, about 30 languages, loaded on demand                                                   | 12C       |
-| Q2  | Which languages (the common set plus the ones you write)                         | js, ts, json, bash, sql, yaml, html, css, php, python, diff, markdown, go, rust, dockerfile | 12C       |
-| Q3  | Browser tests in Chromium and WebKit (Safari's engine) with Playwright, dev only | Yes                                                                                         | 12E       |
-| Q4  | Callout syntax: GitHub alerts (`> [!NOTE]`)                                      | Yes                                                                                         | 12B       |
+- **Q1, highlighter: yes, `highlight.js`** (BSD-3-Clause), the core with languages registered one by one, never its
+  auto-detection. It is the smallest mature option that runs in the browser and works under our strict CSP (it only
+  writes `<span class>`). Rejected: Shiki (WASM and grammars, hundreds of KB), Prism (less maintained),
+  starry-night (very large). The highlighter file is loaded only when a doc has a fenced block with a language, so a
+  doc without code pays nothing.
+- **Q2, languages (20):** js, ts (with jsx and tsx aliases), json, bash (shell, sh, zsh), sql, yaml, html and xml,
+  css, php, python, diff, markdown, go, rust, dockerfile, swift, kotlin, java, ini (toml), nginx. Aliases are
+  explicit; an unknown language stays plain. Adding one later is a one-line change and its test.
+- **Q3, browser tests: yes, Playwright** (Apache-2.0), a dev dependency only, running Chromium and WebKit (Safari's
+  engine) in its own CI job so the fast web job stays fast; it never ships.
+- **Q4, callouts: yes**, GitHub's alert syntax (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`).
 
 #### 12A: Fixes (what the first real docs showed)
 
@@ -745,10 +750,10 @@ and dark, at 390 px and 1280 px wide.
 
 Exit: a 3,000-word doc with tables, code and a checklist can be navigated by keyboard and by touch.
 
-#### 12C: Syntax highlighting (needs Q1 and Q2)
+#### 12C: Syntax highlighting (Q1, Q2)
 
-- [ ] `highlight.js` (core plus the chosen languages, each its own small file loaded only when a block uses it) in the
-      viewer bundle; no network, nothing from a CDN. Fenced blocks with a known language are highlighted; unknown or
+- [ ] `highlight.js` (core plus the 20 languages of Q2, in one file loaded only when a block has a language) served
+      from the viewer's own origin; no network, nothing from a CDN. Fenced blocks with a known language are highlighted; unknown or
       missing ones stay plain (no guessing that can be slow on 1 MiB of text).
 - [ ] **Safety:** the highlighter writes spans with fixed class names into the already sanitized tree; the CSP stays
       unchanged (no inline styles); a hostile code block (HTML, huge lines, nested backticks) renders as text; a time
@@ -776,8 +781,8 @@ Exit: a reader can print or download a clean copy and read in the theme they lik
 
 #### 12E: Hardening, browsers and operations
 
-- [ ] **Browser tests** (needs Q3): the viewer opens a real encrypted link in Chromium and WebKit (Safari's engine),
-      renders the sample docs, ticks a box, follows an anchor, copies code; run in CI on the web job.
+- [ ] **Browser tests** (Q3): Playwright opens a real encrypted link in Chromium and WebKit (Safari's engine), renders
+      the sample docs, ticks a box, follows an anchor, copies code; a separate CI job.
 - [ ] **Accessibility pass** with the viewer's checklist: landmarks, heading order, focus, contrast (AA), reduced
       motion, 200% zoom, VoiceOver on one real doc; fixes.
 - [ ] **Security review** again for the new code (CSP unchanged, the sanitizer corpus extended for tables, anchors,
@@ -798,14 +803,16 @@ Not in this phase: images inside a doc, math, diagrams (Mermaid), comments, any 
 Goal: sharing fits how Pewit is used every day: keep a link alive, share more than one doc, share a checklist, and
 see ticks in the app itself. Each sub-phase is its own PR and, where the app changes, goes out in the next beta.
 
-**Open decisions:**
+**Decisions (D-081, 2026-12-18):**
 
-| #   | Question                                                                             | Default                                                                       | Needed by |
-| --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | --------- |
-| Q5  | Bundles: one link and one key for a doc and the docs it links to (payload version 2) | Yes; the alternative, one link per doc, is rejected (revoke and update chain) | 13D       |
-| Q6  | Auto-sync of a link when its doc is saved: off by default, chosen per link           | Yes                                                                           | 13C       |
-| Q7  | A QR code of the link: a small crate or a tiny hand-written encoder                  | A crate, with its reason in the PR                                            | 13B       |
-| Q8  | View counts (D-079): stay deferred                                                   | Deferred                                                                      | none      |
+- **Q5, bundles: yes.** One link, one key, one expiry for a doc and the docs it links to (payload version 2 inside
+  the same wire format). At most 20 docs and 1 MiB in all. Rejected: one link per doc (revoke, update and expiry
+  would have to be chained, and a half-revoked set is worse than none).
+- **Q6, auto-sync: yes, per link, off by default**, never on at creation, and with a visible state. A link that
+  updates itself changes what readers see without the author deciding each time, so it must be a choice.
+- **Q7, QR code: yes**, with the `qrcode` crate (MIT or Apache-2.0, pure Rust). Rust returns only the module
+  matrix; the page draws squares, so no markup from Rust is injected.
+- **Q8, view counts (D-079): stay deferred**, as the author decided. Revisit only when someone needs it.
 
 #### 13A: Extend a link
 
@@ -820,11 +827,12 @@ Exit: a link made on Monday for 1 day can be kept to Friday without changing the
 #### 13B: Small things that remove friction
 
 - [ ] **"Changed since shared"** marker on a doc or note edited after its last share, with "Update link" one click away.
-- [ ] **QR code** of the link in the dialog result and the Settings list (Q7), to open it on a phone.
+- [ ] **QR code** of the link in the dialog result and the Settings list (Q7: the `qrcode` crate, the page draws the
+      matrix), to open it on a phone.
 - [ ] **Copy as text with title** ("Plan: https://…"), for chat apps.
 - [ ] Tests for the marker (edit, update, delete, restore) and for the QR (decodes back to the link).
 
-#### 13C: Keep a link in sync (needs Q6)
+#### 13C: Keep a link in sync (Q6)
 
 - [ ] A per-link switch "Update automatically when I save", off by default; when on, a save schedules an update after
       a quiet period (debounce, and at most once a minute), through the same retry queue as take-backs.
@@ -837,7 +845,7 @@ Exit: a link made on Monday for 1 day can be kept to Friday without changing the
 
 Exit: a doc shared with sync is current in the browser within about a minute of saving.
 
-#### 13D: Bundles: a doc with the docs it links to (needs Q5)
+#### 13D: Bundles: a doc with the docs it links to (Q5)
 
 - [ ] **Payload version 2** (backward compatible: viewers read both, old links keep working): the main doc plus up to N
       linked docs, each with a title and text, inside the same 1 MiB; the wire format version stays 1, only the
@@ -879,14 +887,15 @@ Goal: an AI agent such as APX can read, and carefully add to, the person's todos
 opening a network port and without the agent seeing more than the person allowed. Read-only first; every write is a
 separate switch. This needs its own decision record and threat model before any code (14A).
 
-**Open decisions:**
+**Decisions (D-081, 2026-12-18):**
 
-| #   | Question                                                                              | Default                 | Needed by |
-| --- | ------------------------------------------------------------------------------------- | ----------------------- | --------- |
-| Q9  | When Pewit is not running: a clear error ("open Pewit"), or the helper starts it      | A clear error           | 14B       |
-| Q10 | Scope of the first release: read-only (14B and 14C) before any write                  | Yes                     | 14B       |
-| Q11 | Sharing from an agent: allowed at all, and only with an approval in the app each time | Yes, approval each time | 14E       |
-| Q12 | Which agents are known (APX first); one token per agent, revocable                    | APX first               | 14C       |
+- **Q9, Pewit not running: a clear error** ("Open Pewit, then try again"), never an automatic start. A helper that
+  launches an app a person quit is surprising, and a first start can show dialogs nobody is there to answer.
+- **Q10, first release: read-only (14B and 14C)** ships and is used before any write exists.
+- **Q11, agents sharing: yes, only with an approval in the app each time.** The card shows what, how big and for how
+  long; "Deny" is the default and a timeout counts as deny. An agent may ask for 1 or 7 days, never 30.
+- **Q12, agents: APX first, one token per agent**, shown once, stored hashed, revocable, with its own Space scope and
+  its own tool switches. A second agent is a new token, not a shared one.
 
 #### 14A: Design and threat model (no code)
 
@@ -938,12 +947,12 @@ Exit: APX answers "what are my open todos in Work?" from live Pewit data, and a 
 - [ ] Tests: each write and its undo, duplicates with the same key, the scope filter on writes, limits, the log is
       complete after a crash mid-write.
 
-#### 14E: Docs and sharing by agents (needs Q11)
+#### 14E: Docs and sharing by agents (Q11)
 
 - [ ] `doc_create` and `doc_append` (a new doc in a chosen Space, or appended text; never an overwrite of a person's text),
       with the same undo and log.
 - [ ] `share_create` through an **approval in the app every time** (what, for how long, a "Deny" default; a timeout counts
-      as deny); the link is returned to the agent only after approval. `share_revoke` needs none.
+      as deny); the link is returned to the agent only after approval; 1 or 7 days only. `share_revoke` needs none.
 - [ ] Tests: an approval that times out, is denied or arrives after the item changed; the agent cannot approve its own
       request; the share never contains a Space the agent is not scoped to.
 
