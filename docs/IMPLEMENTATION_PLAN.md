@@ -799,6 +799,21 @@ Exit: every sub-phase is deployed to production with a smoke test, and the viewe
 
 Not in this phase: images inside a doc, math, diagrams (Mermaid), comments, any request to another host.
 
+#### 12F: Diagrams (` ```mermaid `) (proposed 2026-12-18, after 12E)
+
+Today a `mermaid` block shows as plain code that can be copied. Drawing it needs a decision first.
+
+- [ ] **Spike and decision (D-number):** can the diagram be drawn under the page's CSP (`style-src 'self'`, no inline
+      styles, no SVG in the sanitizer)? Options: Mermaid itself in a sandboxed same-origin frame with its own CSP, or a
+      small drawer of our own for `flowchart` and `sequenceDiagram` only (what most docs use). Measure size (gzip) and the
+      time to draw; a new dependency is a decision.
+- [ ] Loaded only for a doc that has such a block, after first paint, like the highlighter (D-084); a diagram that
+      fails to parse stays as code with a short note; light, dark and print.
+- [ ] The diagram's text stays selectable or copyable, and a screen reader gets the source as text.
+- [ ] Tests: each supported kind draws, bad input falls back, hostile labels stay text, size budget.
+
+Exit: a doc with a flowchart and a sequence diagram shows both, and a broken one still shows its code.
+
 ### Phase 13: Sharing, round 2 (Worker and app) (planned 2026-12-18)
 
 Goal: sharing fits how Pewit is used every day: keep a link alive, share more than one doc, share a checklist, and
@@ -878,6 +893,15 @@ Exit: the doc in the second screenshot shares with `wifi-cart-api.md`, and its l
 - [ ] A shared doc that changes this way is marked "changed since shared" (13B).
 - [ ] Tests: toggling inside code blocks and quotes is ignored, nested lists, CRLF files, an edit made outside Pewit while
       toggling (the sync rules of docs).
+
+#### 13G: Preview before sharing (proposed 2026-12-18)
+
+- [ ] **Preview** in the Share dialog: shows the doc exactly as a reader will see it, without creating a link. The
+      viewer's own render code is reused inside the app, so the two cannot drift apart.
+- [ ] Marks what a reader will not get: images, links to other files (until bundles, 13D), diagram blocks (until 12F)
+      and anything over the size limit.
+- [ ] Nothing is sent to the network; the preview works offline.
+- [ ] Tests: same output as the viewer for a set of sample docs; the marks; keyboard and Escape.
 
 Exit of Phase 13: all sub-phases released in `1.0.0-beta.11` or later, with `PRODUCT`, `ARCHITECTURE`, `DESIGN`,
 `PRIVACY`, `TESTING` and `CHANGELOG` updated.
