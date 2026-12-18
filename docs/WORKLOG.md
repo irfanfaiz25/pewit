@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-18: Phase 12A: tables, anchors, file links, fingerprinted assets (D-082)
+
+- Done: tables in their own scrolling box with whole words, short cells kept whole, tall tables with a sticky header, alignment kept; `#` links to headings work without touching the key in the fragment; links to other files shown as muted text; the script and styles named by content fingerprint with a year of caching; 54 new tests (Worker 42, viewer 95) including a size budget. Checked on the dev service in a real browser (desktop dark, phone light), console clean.
+- Decided: D-082.
+- Changed docs: `IMPLEMENTATION_PLAN` (12A ticked), `DECISIONS`, `DESIGN`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: 12B (contents, copy button, callouts, task progress, updated date).
+
 ## 2026-12-18: Plan for Phases 12 to 14
 
 - Done: the plan for the shared page (Phase 12: tables, anchors, file links, contents, callouts, syntax highlighting, download and print, browser tests, CI deploy, health), sharing round 2 (Phase 13: extend, "changed since shared", QR, auto-sync, bundles, checklists, ticks inside Pewit) and a local MCP server for agents such as APX (Phase 14, read-only first). Roadmap cards R-018 and R-019 added, R-012 linked to Phase 14. Open questions are listed per phase with defaults.

@@ -1,6 +1,7 @@
 import { fromBase64Url, open } from '../format.mjs';
 import { parsePayload, renderMarkdown } from './render';
 import { stringsFor, type Strings } from './strings';
+import { enhanceArticle } from './enhance';
 import { enhanceTasks } from './tasks';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
@@ -123,6 +124,7 @@ async function main(): Promise<void> {
   document.title = payload.title || 'Pewit';
   const article = element('article');
   article.innerHTML = renderMarkdown(payload.markdown, { done: t.taskDone, todo: t.taskTodo });
+  enhanceArticle(article, { notShared: t.notShared, table: t.table });
   enhanceTasks(article, where.id, localStorageOrNull());
   show([
     element('h1', payload.title, 'title'),

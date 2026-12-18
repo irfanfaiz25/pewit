@@ -873,6 +873,14 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Why bundles and not one link per doc:** one key and one expiry keep revoke, update and expiry whole; a half-revoked set of linked docs is worse than none.
 - **Why not auto-start Pewit from the MCP helper:** it surprises a person who quit the app, and a first start may show dialogs nobody is there to answer.
 
+## D-082: Links inside a shared doc, and fingerprinted assets (2026-12-18, accepted)
+
+- **Anchors (`[MOB-008](#mob-008)`):** the page gives each heading an id of its own (`h-` plus a GitHub-style slug, repeated headings numbered) and wires the links itself. The author's `id`, `name` and `style` are still stripped by the sanitizer (they could shadow the page's elements, "DOM clobbering"). A click scrolls and focuses the heading and **never changes the URL fragment**, because the fragment holds the key: a changed one would break a reload and a copied address. The link's address is the page's own (key included), so "copy link address" still gives a working link. A `#` link that matches no heading becomes plain text.
+- **Links to other files** (`other.md`) and addresses the sanitizer drops are shown as muted text with a tooltip ("Not shared with this link"), not as dead links. Linked docs get a real target with bundles (Phase 13D).
+- **Tables:** each table sits in a box that scrolls on its own, wider than the text when the screen has room; words are never cut in the middle; short cells (ids, statuses) never wrap; tables of more than 15 rows scroll inside the box with the header kept in view; `:---:` alignment is kept as a class because inline styles are not allowed.
+- **Assets:** the script and styles are named after a fingerprint of their content (`viewer.<12 hex>.js`) and cached for a year (`immutable`); the page itself stays `no-store`. A new deploy is seen at once, and a file name never changes its content. The old unfingerprinted names are gone. The Worker answers `304` to a browser's revalidation and `404` (never cached) to anything else it does not have.
+- **Budget:** the viewer is checked in CI against ceilings (gzip: script 75 KB, styles 8 KB, page 1 KB); today 58 KB, 2 KB, under 1 KB.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

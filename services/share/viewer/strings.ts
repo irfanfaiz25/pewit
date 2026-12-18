@@ -16,6 +16,8 @@ export interface Strings {
   report: string;
   taskDone: string;
   taskTodo: string;
+  notShared: string;
+  table: string;
 }
 
 const en: Strings = {
@@ -33,6 +35,8 @@ const en: Strings = {
   report: 'Report this link',
   taskDone: 'Done: ',
   taskTodo: 'To do: ',
+  notShared: 'Not shared with this link',
+  table: 'Table',
 };
 
 const id: Strings = {
@@ -50,6 +54,8 @@ const id: Strings = {
   report: 'Laporkan tautan ini',
   taskDone: 'Selesai: ',
   taskTodo: 'Belum: ',
+  notShared: 'Tidak ikut dibagikan dengan tautan ini',
+  table: 'Tabel',
 };
 
 /** Indonesian for `id` and `id-*`, English for everything else. */

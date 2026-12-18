@@ -89,6 +89,22 @@ markdown.renderer.rules['task_box'] = (tokens, index, _options, env) => {
   return `<span class="box${done ? ' done' : ''}"></span><span class="sr">${said}</span>`;
 };
 
+/**
+ * `:---:` in a table makes markdown-it write `style="text-align:…"`, which the sanitizer rightly removes. The same
+ * meaning is kept as a class.
+ */
+function tableAlignment(state: StateCore): void {
+  for (const token of state.tokens) {
+    if (token.type !== 'th_open' && token.type !== 'td_open') continue;
+    const style = String(token.attrGet('style') ?? '');
+    const align = /^text-align:\s*(left|center|right)$/.exec(style)?.[1];
+    if (align === undefined) continue;
+    token.attrs = (token.attrs ?? []).filter(([name]) => name !== 'style');
+    token.attrSet('class', `al-${align}`);
+  }
+}
+markdown.core.ruler.push('table_alignment', tableAlignment);
+
 const FORBIDDEN_TAGS = [
   'style',
   'form',
@@ -124,8 +140,11 @@ const FORBIDDEN_ATTRIBUTES = [
   'name',
 ];
 
-/** Only web and mail links survive; the rest of an address is dropped with its link. */
-const ALLOWED_LINK = /^(?:https?:|mailto:)/i;
+/**
+ * Only web and mail links, and links to a heading of the same doc (`#…`), survive; the rest of an address is dropped.
+ * What a `#` link points at is decided by the page after sanitizing (`enhance.ts`), never by the author's own ids.
+ */
+const ALLOWED_LINK = /^(?:https?:|mailto:|#)/i;
 
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
   if (node.tagName === 'A' && node.hasAttribute('href')) {
