@@ -55,3 +55,40 @@ jobs:
 
       - name: Tests (share service)
         run: pnpm test:share
+
+  # The shared page in real browsers (Phase 12E, D-086): Chromium and WebKit, the engine of Safari, against the Worker
+  # running locally (`wrangler dev`, simulated storage). A separate job so a slow browser download never holds the
+  # quick checks, and so it can be re-run on its own. It needs no secret and no deployed service.
+  viewer-browsers:
+    name: Shared page (Chromium and WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      WRANGLER_HIDE_BANNER: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install the browsers
+        run: pnpm --filter share exec playwright install --with-deps chromium webkit
+
+      - name: Browser tests
+        run: pnpm --filter share test:e2e
+
+      - name: Keep the traces of a failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: services/share/test-results/
+          retention-days: 7

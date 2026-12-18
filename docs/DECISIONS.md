@@ -908,6 +908,19 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Print and PDF:** always light and plain (a test checks the printed colours equal the light ones); no tools, contents, copy buttons or counts; tables and code break across pages with the header repeated; outside links show their address after the words. A link inside the page holds this page's key in its address, so it is marked and never gets one: a printed copy must not carry the key.
 - **Not done:** per-doc choices, a separate font choice.
 
+## D-086: Browser tests, health check and operations for the shared page (2026-12-18, accepted)
+
+- **Browser tests:** Playwright (dev dependency only, D-081 Q3) runs the viewer in Chromium and WebKit against the Worker in `wrangler dev` (simulated storage, no secret, no deployed service). They open a real sealed link and check: every part renders; no request to any origin but the page's own; no dialog, page error or console error; a heading link scrolls and focuses without changing the address; the contents mark the reader's place; ticks and theme survive a reload; the copied text and the downloaded file are the original; printing is light and plain; Indonesian; narrow windows and 200% zoom do not scroll sideways; a hostile doc runs and loads nothing; the CSP has no `unsafe-*` and no host. A separate CI job, so a slow browser download does not hold the quick checks.
+- **Every test has its own client address** (a `cf-connecting-ip` header). The service limits reads to 120 a minute per address, and a whole run from one address was stopped by its own limit and looked like flaky tests.
+- **Found by the tests and fixed:** the last sections of "On this page" were never marked when the page could not scroll far enough; and the page did not set its `lang`.
+- **Safari and Tab:** Safari does not Tab to links and buttons by default, so the keyboard-order test runs in Chromium and Safari is on the manual checklist with VoiceOver.
+- **A footer inside `<main>` is not a landmark** (HTML-AAM); the page has one `main` and a labelled `nav`, which is what matters, so it was left as it is.
+- **Health:** `GET /healthz` returns `{"status":"ok"}` or 503 `{"status":"unavailable"}` after one storage question with nothing to leak; it shares the per-address read limit so it cannot run up storage reads. No data about links or readers. An uptime monitor on it is added after it is deployed.
+- **CI deploy:** the workflow already existed (D-078); the token's exact permissions and the steps are now written in `RELEASING.md`. The two secrets are the author's to add; until then deploys stay manual and the workflow stops with a notice.
+- **Cloudflare's metrics** (errors, rate-limit hits) are read in the dashboard by the author; the agent does not read the stored Cloudflare login.
+- **Security review:** see `SECURITY.md`, "The shared page"; a hostile corpus now runs through the whole pipeline.
+- **Not done:** an automated accessibility scanner (axe) was not added: it is another dependency, and the checks that matter here are written as tests and a manual list. Revisit if a scanner is wanted.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

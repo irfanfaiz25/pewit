@@ -506,3 +506,56 @@ describe('cron', () => {
     expect(await sweepExpired(env, now)).toBe(0);
   });
 });
+
+describe('health check', () => {
+  it('answers ok with nothing else, and is never cached', async () => {
+    const response = await call('/healthz');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: 'ok' });
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  it('answers a HEAD request, and refuses other methods', async () => {
+    expect((await call('/healthz', { method: 'HEAD' })).status).toBe(200);
+    expect((await call('/healthz', { method: 'POST' })).status).toBe(405);
+    expect((await call('/healthz', { method: 'DELETE' })).status).toBe(405);
+  });
+
+  it('says nothing about links: the same answer with shares stored, and no headers that name one', async () => {
+    const before = await (await call('/healthz')).text();
+    await created();
+    const response = await call('/healthz');
+    expect(await response.text()).toBe(before);
+    expect([...response.headers.keys()].filter((name) => name.startsWith('x-pewit'))).toEqual([]);
+  });
+
+  it('answers 503 when storage fails, without the reason', async () => {
+    const failing = {
+      ...env,
+      SHARES: {
+        head: async () => {
+          throw new Error('r2 is down: secret detail');
+        },
+      },
+    };
+    const response = await worker.fetch(
+      new Request('https://share.test/healthz', { headers: { 'cf-connecting-ip': ip } }),
+      failing as unknown as typeof env,
+      createExecutionContext(),
+    );
+    expect(response.status).toBe(503);
+    expect(await response.text()).toBe('{"status":"unavailable"}');
+  });
+
+  it('is limited like other reads, so it cannot be used to run up storage reads', async () => {
+    let last = 200;
+    for (let i = 0; i < 130; i += 1) last = (await call('/healthz', {}, '203.0.113.77')).status;
+    expect(last).toBe(429);
+  });
+
+  it('is not mistaken for a viewer page or an asset', async () => {
+    expect((await call('/healthz/')).status).toBe(404);
+    expect((await call('/healthz.js')).status).toBe(404);
+  });
+});

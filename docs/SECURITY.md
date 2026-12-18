@@ -36,6 +36,24 @@ img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none';
 base-uri 'none'; frame-src 'none'; form-action 'none'
 ```
 
+## The shared page (D-078, D-086)
+
+The page that opens a share link runs under its own policy, set by the Worker:
+
+```
+default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self';
+base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+```
+
+No inline script or style, no other host, no frames, no forms. The page makes no request but its own origin (checked in
+Chromium and WebKit by `pnpm --filter share test:e2e`). Layers, in order: no raw HTML in markdown, DOMPurify with the
+author's `id`, `name` and `style` removed, then only things the page makes itself (ids, classes, handlers, spans from
+the highlighter after its output is checked for plain spans with the same text). The key stays in the URL fragment and
+is never written into a link the page makes or prints. Tests: a hostile corpus through the whole pipeline
+(`test/viewer/security.test.ts`) and in real browsers (`e2e/viewer.spec.ts`). Review of Phase 12 (tables, anchors,
+callouts, highlighting, download, print, preferences): no new request, no new policy source, no new storage beyond one
+preferences key; the dependency added is `highlight.js` (D-084).
+
 ## macOS permissions
 
 | Permission       | When requested                   | Why                       |

@@ -32,3 +32,8 @@ pnpm-debug.log*
 # Share service build output and local Wrangler state
 services/share/public/
 services/share/.wrangler/
+
+# Browser tests
+.wrangler/
+test-results/
+playwright-report/

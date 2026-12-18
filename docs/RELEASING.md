@@ -141,6 +141,28 @@ your Mac with the same result:
 An app bundle built without `APPLE_SIGNING_IDENTITY=-` is only "linker-signed" and a copy downloaded in a browser is
 reported as damaged: beta.6 and beta.7 were built that way, beta.8 was rebuilt with the seal.
 
+## The share service (D-078, D-086)
+
+It is deployed apart from the app and needs no app release.
+
+- **By hand from the Mac** (today): `pnpm --filter share deploy:dev` or `deploy:production`, then
+  `node services/share/scripts/smoke.mjs <https://share-dev.pewit.my.id or https://share.pewit.my.id>`.
+- **From GitHub** (once the author adds two repository secrets): a merge to `main` that touches `services/share/**`
+  deploys dev, and running **Share service deploy** by hand with `production` deploys production. Both run the tests
+  first and the smoke test after. Without the secrets the workflow stops with a notice and deploys nothing.
+  1. Cloudflare dashboard, My Profile, API Tokens, Create Token, custom token, named "pewit-share-ci". Permissions:
+     Account / Workers Scripts / Edit; Account / Workers R2 Storage / Edit; Zone / Workers Routes / Edit and
+     Zone / DNS / Edit. Zone resources: only `pewit.my.id`. Account resources: only the Pewit account.
+  2. GitHub, Settings, Secrets and variables, Actions: add `CLOUDFLARE_API_TOKEN` (the token) and
+     `CLOUDFLARE_ACCOUNT_ID` (shown in the dashboard sidebar).
+  3. Optional: Settings, Environments, `production`, add yourself as a required reviewer so a production run waits for
+     a click.
+  4. Run **Share service deploy** with `dev` once and read the smoke test.
+     The R2 buckets other than `pewit-shares-dev` and `pewit-shares` are not Pewit's: the token must not be able to
+     change them, and nothing in this repository touches them.
+- **Health:** add an uptime monitor on `/healthz` of each host (APX Uptime, or any other), every minute, alerting on
+  anything but `200`.
+
 ## Two tracks
 
 - **Direct (first):** the open source repository, the DMG on GitHub Releases, the updater.

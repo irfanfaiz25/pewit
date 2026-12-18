@@ -1,6 +1,6 @@
 import { sweepExpired } from './cron';
 import type { Env } from './env';
-import { VIEWER_CSP, failure, withBaseHeaders } from './http';
+import { VIEWER_CSP, failure, json, withBaseHeaders } from './http';
 import { createShare, deleteShare, readShare, updateShare } from './shares';
 import { isValidId } from './tokens';
 
@@ -10,12 +10,29 @@ import { isValidId } from './tokens';
 //   GET    /api/v1/shares/:id                                              -> the blob; X-Pewit-Expires-At
 //   PUT    /api/v1/shares/:id            Bearer <deleteToken>, body: blob  -> 200 { expiresAt }
 //   DELETE /api/v1/shares/:id            Bearer <deleteToken>              -> 204 (also when it is already gone)
+//   GET    /healthz                                                        -> 200 or 503, no data (uptime checks)
 //   GET    /d/:id                        the viewer page (the key is in the #fragment, which never reaches us)
 
 const API = /^\/api\/v1\/shares(?:\/([^/]+))?$/;
 const VIEWER = /^\/d\/([^/]+)$/;
 /** The viewer's script and styles carry a fingerprint of their content (`scripts/build-viewer.mjs`). */
 const ASSET_FILE = /^\/viewer\.[0-9a-f]{12}\.(?:js|css)$/;
+
+/**
+ * "Is the service up?" for an uptime check (Phase 12E). It says only `ok` or `unavailable`: nothing about any link, any
+ * reader or the service's contents. It asks storage one question that has no answer to leak (does `.healthz` exist?),
+ * so a broken bucket shows as 503, and it shares the per-address limit so it cannot be used to run up storage reads.
+ */
+async function health(env: Env, ip: string): Promise<Response> {
+  if (!(await env.ACCESS_LIMITER.limit({ key: ip })).success)
+    return failure('rate_limited', { 'retry-after': '60' });
+  try {
+    await env.SHARES.head('.healthz');
+    return json({ status: 'ok' });
+  } catch {
+    return json({ status: 'unavailable' }, 503);
+  }
+}
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -40,6 +57,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
   if (request.method !== 'GET' && request.method !== 'HEAD')
     return failure('method_not_allowed', { allow: 'GET' });
+
+  if (url.pathname === '/healthz') return health(env, ip);
 
   const viewer = VIEWER.exec(url.pathname);
   if (viewer !== null && isValidId(viewer[1] ?? '')) {

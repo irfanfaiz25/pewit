@@ -63,6 +63,8 @@ When you press **Create link** on a doc or note, and only then:
   stays in that reader's browser only (one entry, `pewit.share.prefs`), is never sent, and applies to every shared
   page they open. Choosing the defaults again removes it.
 - **Download:** "Download .md" makes the file in the reader's browser from the text just decrypted; nothing is sent.
+- **Health check:** `/healthz` answers `ok` or `unavailable` and nothing else. It does not mention any link or reader.
+  Cloudflare keeps its usual aggregate request counts for the service; the service itself stores no log of readers.
 - **Not shared:** images in a doc, and anything else in Pewit.
 - **Cloudflare:** the service runs on Cloudflare, which, like any host, may keep its own network logs and sends its
   standard error-reporting header (NEL). Pewit adds nothing to them.

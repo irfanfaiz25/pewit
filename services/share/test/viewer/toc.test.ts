@@ -45,6 +45,7 @@ beforeEach(() => {
   screen(false);
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -165,7 +166,20 @@ describe('the current section', () => {
     expect(currentHeading([])).toBeUndefined();
   });
 
+  it('at the end of the page marks the last heading that is in view, even if it never reached the line', () => {
+    const root = page('## A\n\n## B\n\n## C\n');
+    const headings = [...root.querySelectorAll<HTMLElement>('h2')];
+    stubTops(root, { a: -200, b: 150, c: 300 });
+    expect(currentHeading(headings)?.id).toBe('h-a');
+    expect(currentHeading(headings, { atBottom: true, height: 500 })?.id).toBe('h-c');
+    // A heading below the window is not in view, even at the end.
+    stubTops(root, { a: -200, b: 150, c: 900 });
+    expect(currentHeading(headings, { atBottom: true, height: 500 })?.id).toBe('h-b');
+  });
+
   it('marks one link as current, and moves the mark as the page scrolls', () => {
+    // A long page that is not at its end (jsdom has no layout, so it would otherwise count as "at the end").
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(10_000);
     vi.stubGlobal('requestAnimationFrame', (run: () => void) => {
       run();
       return 1;

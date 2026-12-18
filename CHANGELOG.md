@@ -14,6 +14,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Shared page: in a short document the last sections of "On this page" could never be marked as the one you are reading; they now are when you reach the end. The page now declares its language (English or Indonesian), so screen readers read it in the right voice.
 - Shared page: tables no longer cut words in the middle, scroll on their own when wide (with the header kept in long ones) and keep their column alignment; links to a heading of the same doc now work; links to other files show as muted text instead of looking clickable. A new version of the page now shows at once instead of after five minutes.
 
 - If Pewit finds data that a newer version of Pewit made (for example after going back to an older version), it now says so in a window, with a button to the download page, instead of crashing. Your data is not touched.

@@ -1,6 +1,6 @@
 import { fromBase64Url, open } from '../format.mjs';
 import { parsePayload, renderMarkdown } from './render';
-import { stringsFor, type Strings } from './strings';
+import { languageTag, stringsFor, type Strings } from './strings';
 import { enhanceArticle } from './enhance';
 import { enhanceTasks } from './tasks';
 import { metaLine } from './meta';
@@ -104,6 +104,8 @@ async function main(): Promise<void> {
   applyPrefs(document.documentElement, prefs);
   const language = navigator.language || 'en';
   const t = stringsFor(language);
+  // Screen readers pick their voice, and browsers their hyphenation and quotes, from this.
+  document.documentElement.lang = languageTag(language);
   const where = readLocation();
   if (where === null) return showFailure('incomplete', t);
 

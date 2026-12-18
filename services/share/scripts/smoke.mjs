@@ -32,6 +32,13 @@ const payload = (text) =>
     }),
   );
 
+const health = await fetch(`${base}/healthz`);
+check(
+  'health check answers ok',
+  health.status === 200 && (await health.text()) === '{"status":"ok"}',
+  String(health.status),
+);
+
 const key = crypto.getRandomValues(new Uint8Array(32));
 const first = await seal(key, payload('# First\n\nHello from the smoke test.'));
 
