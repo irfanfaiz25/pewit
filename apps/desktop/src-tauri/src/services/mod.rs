@@ -4,6 +4,7 @@
 //! works in one transaction, takes the current time from the injected `Clock`, and returns the
 //! changed item, so the UI never has to guess what was saved.
 
+mod agent_shares;
 mod agent_tools;
 mod agent_writes;
 mod agents;
@@ -89,6 +90,10 @@ pub struct Services {
     share: Arc<dyn share::ShareTransport>,
     /// Held while a link is being updated, so two updates of one link never overlap.
     share_push: Mutex<()>,
+    /// Links agents asked for, waiting for the person (14E, D-097). In memory only: a restart denies them.
+    approvals: Mutex<crate::domain::approval::Approvals>,
+    /// Held while a link an agent asked for is being made, so one request never makes two links.
+    approve_lock: Mutex<()>,
 }
 
 pub use agent_writes::{AgentActivity, AgentChange};
@@ -110,6 +115,8 @@ impl Services {
             docs,
             share: Arc::new(share::Unreachable),
             share_push: Mutex::new(()),
+            approvals: Mutex::new(crate::domain::approval::Approvals::default()),
+            approve_lock: Mutex::new(()),
         }
     }
 

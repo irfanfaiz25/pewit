@@ -274,12 +274,24 @@ mod tests {
             .handle(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}))
             .unwrap();
         let tools = listed["result"]["tools"].as_array().unwrap();
-        assert_eq!(tools.len(), 11);
+        assert_eq!(tools.len(), 16);
         for tool in tools {
-            let writes = ["todo_add", "todo_complete", "note_add", "reminder_add"]
-                .contains(&tool["name"].as_str().unwrap());
-            assert_eq!(tool["annotations"]["readOnlyHint"], !writes);
-            assert_eq!(tool["annotations"]["openWorldHint"], false);
+            let name = tool["name"].as_str().unwrap();
+            let writes = [
+                "todo_add",
+                "todo_complete",
+                "note_add",
+                "reminder_add",
+                "doc_create",
+                "doc_append",
+                "share_create",
+                "share_revoke",
+            ]
+            .contains(&name);
+            assert_eq!(tool["annotations"]["readOnlyHint"], !writes, "{name}");
+            // Only links reach beyond this Mac.
+            let open_world = name.starts_with("share_c") || name == "share_revoke";
+            assert_eq!(tool["annotations"]["openWorldHint"], open_world, "{name}");
             assert_eq!(tool["inputSchema"]["type"], "object");
             assert!(!tool["description"].as_str().unwrap().is_empty());
         }

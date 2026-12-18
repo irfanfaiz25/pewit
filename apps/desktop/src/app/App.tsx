@@ -52,6 +52,13 @@ export function App() {
   const trash = useTrash(tauriTrashApi);
   const shares = useShares(tauriShareApi);
   const agents = useAgents(tauriAgentsApi);
+  // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).
+  const [askedSeen, setAskedSeen] = useState(0);
+  const asked = agents.approvals.length;
+  if (asked !== askedSeen) {
+    setAskedSeen(asked);
+    if (asked > askedSeen) setTab('ai');
+  }
 
   const settingUp = onboarding.done === false && !leftSetup;
 

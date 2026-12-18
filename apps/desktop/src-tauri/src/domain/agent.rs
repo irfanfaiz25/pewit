@@ -50,8 +50,9 @@ pub const ACTIVITY_SHOWN: usize = 200;
 
 const MINUTE_MS: i64 = 60_000;
 
-/// A tool that changes something (14D). Each is off for an agent until the person turns it on in Settings → AI
-/// access. None of them deletes or rewrites a person's text.
+/// A tool that changes something (14D, 14E). Each is off for an agent until the person turns it on in Settings → AI
+/// access. None of them deletes or rewrites a person's text. `share_create` also needs the person's approval every
+/// time, and turning it on also allows `share_revoke` of the links the agent made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -60,14 +61,20 @@ pub enum AgentTool {
     TodoComplete,
     NoteAdd,
     ReminderAdd,
+    DocCreate,
+    DocAppend,
+    ShareCreate,
 }
 
 impl AgentTool {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 7] = [
         Self::TodoAdd,
         Self::TodoComplete,
         Self::NoteAdd,
         Self::ReminderAdd,
+        Self::DocCreate,
+        Self::DocAppend,
+        Self::ShareCreate,
     ];
 
     /// The tool's name on the wire and in the database.
@@ -77,12 +84,20 @@ impl AgentTool {
             Self::TodoComplete => "todo_complete",
             Self::NoteAdd => "note_add",
             Self::ReminderAdd => "reminder_add",
+            Self::DocCreate => "doc_create",
+            Self::DocAppend => "doc_append",
+            Self::ShareCreate => "share_create",
         }
     }
 
     pub fn parse(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|tool| tool.as_str() == name)
     }
+}
+
+/// Whether a tool counts against the write limit: every switchable tool, and taking a link back.
+pub fn is_write(tool: &str) -> bool {
+    AgentTool::parse(tool).is_some() || tool == "share_revoke"
 }
 
 /// An idempotency key, trimmed: 1 to `MAX_KEY_CHARS` characters, no control characters.

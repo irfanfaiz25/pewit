@@ -78,7 +78,9 @@ connection on your Mac only: no network port, off by default, one revocable toke
 anywhere for this; what the agent then does with what it read (for example sending it to its model provider) is up to
 the agent, and Settings says so next to the switch. An agent can add todos, notes and reminders or complete todos only
 when you turn that on for it; every change is kept in an activity log in Pewit's own database (on this Mac) with
-Undo, and removing the agent removes its log. Details: [`MCP.md`](MCP.md).
+Undo, and removing the agent removes its log. An agent can also create docs or add to their end, and ask for a link
+to one doc or note; nothing is shared until you click Share in Pewit, and no answer in two minutes means no. Details:
+[`MCP.md`](MCP.md).
 
 ## Permissions
 

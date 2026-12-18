@@ -84,6 +84,21 @@ pub fn agent_notice(language: &str, agent: &str) -> (String, String) {
     }
 }
 
+/// The island's words when an agent asks for a link (14E): the person answers in Settings.
+pub fn share_ask_notice(language: &str, agent: &str, title: &str) -> (String, String) {
+    if language.starts_with("id") {
+        (
+            format!("{agent} minta membagikan “{title}”"),
+            "Jawab di Pengaturan, Akses AI. Tanpa jawaban berarti tidak.".into(),
+        )
+    } else {
+        (
+            format!("{agent} asks to share “{title}”"),
+            "Answer in Settings, AI access. No answer means no.".into(),
+        )
+    }
+}
+
 /// Messages that wait while another one shows. A long sleep can fire many reminders at once; the
 /// caller already folds them into a few (see `native/notify.rs`), this is the last guard.
 pub const MAX_WAITING: usize = 4;
@@ -341,5 +356,18 @@ mod tests {
         assert_eq!(title, "APX menambahkan ke Pewit");
         assert!(detail.contains("Pengaturan"));
         assert!(IslandKind::Agent.is_alert());
+    }
+
+    #[test]
+    fn a_share_request_names_the_agent_and_the_item_in_both_languages() {
+        assert_eq!(
+            share_ask_notice("en", "APX", "Plan").0,
+            "APX asks to share “Plan”"
+        );
+        assert!(
+            share_ask_notice("id-ID", "APX", "Plan")
+                .1
+                .contains("Pengaturan")
+        );
     }
 }

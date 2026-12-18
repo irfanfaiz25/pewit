@@ -110,6 +110,23 @@ pub fn by_key(
     .optional()
 }
 
+/// The entry an agent made with this tool for this item (the newest, if several).
+pub fn by_item(
+    conn: &Connection,
+    agent_id: &str,
+    tool: &str,
+    item_id: &str,
+) -> rusqlite::Result<Option<ActivityRow>> {
+    conn.query_row(
+        &format!(
+            "{SELECT} WHERE a.agent_id = ?1 AND a.tool = ?2 AND a.item_id = ?3 ORDER BY a.created_at DESC LIMIT 1"
+        ),
+        params![agent_id, tool, item_id],
+        row,
+    )
+    .optional()
+}
+
 /// The newest entries of every agent, at most `limit`.
 pub fn list(conn: &Connection, limit: usize) -> rusqlite::Result<Vec<ActivityRow>> {
     let mut statement = conn.prepare(&format!(

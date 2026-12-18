@@ -304,5 +304,152 @@
       "idempotentHint": true,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "doc_create",
+    "title": "Create a doc",
+    "description": "Creates a new markdown doc in a Space this agent may read. It never overwrites an existing doc (a taken name gets a number). Off until the person turns it on; undoable from the activity log.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "space_id": {
+          "type": "string",
+          "description": "The Space (from spaces_list)."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The doc's title (also its file name)."
+        },
+        "text": {
+          "type": "string",
+          "description": "The markdown text. Without it the doc starts with its title as a heading."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["space_id", "title", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "doc_append",
+    "title": "Append to a doc",
+    "description": "Adds text at the end of a doc this agent can see, after a blank line. It never changes what is already there. Off until the person turns it on; Undo takes the text off again while the doc is unchanged.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The doc's id (from docs_search)."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The markdown to add."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["id", "text", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "share_create",
+    "title": "Ask to share a doc or note",
+    "description": "Asks the person, in Pewit, to make an end-to-end encrypted link to one doc or note for 1 or 7 days. Nothing is shared until they approve; no answer in 2 minutes means no. Answers at once with a request_id: call share_status every few seconds to learn the answer and, if approved, the link. Off until the person turns it on.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["doc", "note"],
+          "description": "What to share."
+        },
+        "id": {
+          "type": "string",
+          "description": "The doc's or note's id."
+        },
+        "days": {
+          "type": "integer",
+          "enum": [1, 7],
+          "description": "How long the link lasts."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["kind", "id", "days", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
+  },
+  {
+    "name": "share_status",
+    "title": "Check a share request",
+    "description": "The answer to a share_create request: waiting, approved (with the link), denied, expired, changed, failed or removed. Only the agent that asked can see it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "description": "The request_id from share_create."
+        }
+      },
+      "required": ["request_id"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "share_revoke",
+    "title": "Take back a link",
+    "description": "Takes back a link this agent made (only those). The page stops working at once. Needs share_create turned on.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "share_id": {
+          "type": "string",
+          "description": "The share_id from share_status."
+        }
+      },
+      "required": ["share_id"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
+      "openWorldHint": true
+    }
   }
 ]

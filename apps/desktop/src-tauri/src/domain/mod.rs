@@ -1,6 +1,7 @@
 //! Business rules that know nothing about AppKit, Tauri or the file system. Pure and unit tested.
 
 pub mod agent;
+pub mod approval;
 pub mod archive;
 pub mod backups;
 pub mod checkin;

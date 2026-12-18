@@ -7,6 +7,8 @@ import { App } from './App';
 
 /** What the first-run setup answers; a test sets it to false for a fresh install. */
 let onboardingDone = true;
+/** Links agents asked for that wait for an answer (14E). */
+let approvals: unknown[] = [];
 
 const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   if (command === 'shortcut_state') {
@@ -36,6 +38,8 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     });
   }
   if (command === 'backups_list') return Promise.resolve([]);
+  if (command === 'agent_approvals_list') return Promise.resolve(approvals);
+  if (command === 'agents_list' || command === 'agent_activity_list') return Promise.resolve([]);
   if (command === 'app_about') {
     return Promise.resolve({
       name: 'Pewit',
@@ -93,6 +97,34 @@ describe('App (settings window)', () => {
     expect(screen.getByRole('button', { name: 'Export everything…' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Docs' }));
     expect(await screen.findByText('/docs')).toBeInTheDocument();
+  });
+
+  it('brings AI access forward when an agent asks to share something', async () => {
+    approvals = [
+      {
+        id: 'r1',
+        agentId: 'a1',
+        agentName: 'APX',
+        kind: 'doc',
+        itemId: 'd1',
+        title: 'Plan',
+        bytes: 100,
+        days: 1,
+        requestedAt: Date.now(),
+        expiresAt: Date.now() + 120_000,
+        state: { state: 'waiting' },
+      },
+    ];
+    try {
+      await renderApp();
+      expect(await screen.findByRole('tab', { name: 'AI access' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
+    } finally {
+      approvals = [];
+    }
   });
 
   it('saves the look through the native side and applies it here', async () => {

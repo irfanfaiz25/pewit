@@ -1,8 +1,8 @@
 # Pewit for AI agents (MCP)
 
-Status: built through Phase 14D: Settings → AI access, the socket, the read-only tools, the `pewit-mcp` helper inside
-Pewit.app, and careful writes (todos, notes, reminders) with an activity log and Undo. Docs and sharing by agents come
-in 14E. Design: D-094, D-095 and D-096.
+Status: built through Phase 14E: Settings → AI access, the socket, the read-only tools, the `pewit-mcp` helper inside
+Pewit.app, careful writes (todos, notes, reminders, docs) with an activity log and Undo, and links that you approve one
+by one. Design: D-094, D-095, D-096 and D-097.
 
 Pewit can let an AI agent (APX first) read, and where you allow it, carefully add to your todos, notes and docs. The
 agent talks to the Pewit that is already running on your Mac. Pewit never opens a network port.
@@ -117,14 +117,43 @@ The first change an agent makes each day is also said in the island: "APX added 
 access" (only when alerts in the notch are on and someone can see the screen; the log is the record, so no
 notification waits). Windows refresh at once after every change.
 
-## Coming in 14E
+## Docs (14E)
 
-| Tool           | What it does                                                                       | Undo         |
-| -------------- | ---------------------------------------------------------------------------------- | ------------ |
-| `doc_create`   | a new doc in a chosen Space; never overwrites                                      | Activity log |
-| `doc_append`   | text added at the end of a doc, with the file's hash                               | Activity log |
-| `share_create` | asks you in Pewit every time (1 or 7 days, Deny by default, 2 minutes then denied) | Remove link  |
-| `share_revoke` | takes back a link the agent made                                                   | none needed  |
+| Tool         | Input                                                      | Output                                     | Undo                                                      |
+| ------------ | ---------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------- |
+| `doc_create` | `space_id`, `title`, `text?` (markdown), `idempotency_key` | `{id, space_id, title, hash}`              | the doc goes to the Trash                                 |
+| `doc_append` | `id`, `text`, `idempotency_key`                            | `{id, space_id, title, hash, added_bytes}` | the added text comes off, only while the doc is unchanged |
+
+- `doc_create` never overwrites: a title whose file name is taken gets a number, like in the panel. Without `text` the
+  doc starts with its title as a heading.
+- `doc_append` adds the text at the end after a blank line (and a line break after it). It never changes what is
+  already there. If the doc changes between reading and writing, the answer is `invalid` ("read it again"), and
+  nothing is written. Undo takes exactly the added text off, but only while the doc is exactly as the agent left it;
+  after the person edits it, Undo says so and changes nothing.
+- A doc's file is written before its row in the database; if the rest of the write fails (for example the log entry),
+  the file is put back as it was, so no stray file and no half change is left.
+
+## Links, with your approval every time (14E)
+
+| Tool           | Input                                                              | Output                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `share_create` | `kind` (`doc` or `note`), `id`, `days` (1 or 7), `idempotency_key` | at once: `{request_id, status: "waiting", expires_at, title, days}`                                                                    |
+| `share_status` | `request_id`                                                       | `{status, …}`: `waiting`, `approved` (with `link`, `share_id`, `link_expires_at`), `denied`, `expired`, `changed`, `failed`, `removed` |
+| `share_revoke` | `share_id`                                                         | `{share_id, status: "removed"}`                                                                                                        |
+
+- `share_create` never makes a link by itself. Pewit shows the request in Settings → AI access (and says so in the
+  island; when the island cannot show, Settings comes forward): who asks, what, how big, for how long. **Deny** is
+  first and has the focus, so Enter says no. No answer in **2 minutes** counts as no. The agent learns the answer with
+  `share_status`, and only an approved request carries the link.
+- Only the person approves, with a click in Settings. No tool approves, and an agent sees only its own requests.
+- The item is checked when the agent asks (in its Spaces, sharing on, no live link yet, not too large) and again when
+  the person approves: if it changed, or left the agent's Spaces, the answer is `changed` and nothing is shared. A
+  link carries that one doc or note only, never the docs it links to.
+- An agent can have 3 requests waiting at once. Requests live in memory: quitting Pewit says no to them.
+- Revoking an agent says no to what it left waiting.
+- An approved link is in the activity log (Undo takes it back) and in Settings → Sharing like any other link.
+  `share_revoke` takes back only links that agent made, needs no approval, and needs `share_create` to be on.
+- Making the link needs internet, as for your own links (D-078). The content is encrypted on your Mac first.
 
 ## Limits
 

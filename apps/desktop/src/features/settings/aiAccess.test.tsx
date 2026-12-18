@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectAccessible } from '@/test/a11y';
 import i18n from '@/lib/i18n';
-import type { Agent, AgentActivity, AgentsApi, AgentTool } from '@/lib/ipc/agents';
+import type { Agent, AgentActivity, AgentsApi, AgentTool, Approval } from '@/lib/ipc/agents';
 import type { Space } from '@/lib/ipc/generated/Space';
 import { AiAccessSection } from './AiAccessSection';
 import { useAgents } from './useAgents';
@@ -44,9 +44,25 @@ const entry = (patch: Partial<AgentActivity> = {}): AgentActivity => ({
   ...patch,
 });
 
-function makeApi(initial: Agent[] = [], log: AgentActivity[] = []) {
+const asking = (patch: Partial<Approval> = {}): Approval => ({
+  id: 'r1',
+  agentId: 'a1',
+  agentName: 'APX',
+  kind: 'doc',
+  itemId: 'd1',
+  title: 'Plan',
+  bytes: 2048,
+  days: 7,
+  requestedAt: Date.now(),
+  expiresAt: Date.now() + 120_000,
+  state: { state: 'waiting' },
+  ...patch,
+});
+
+function makeApi(initial: Agent[] = [], log: AgentActivity[] = [], asked: Approval[] = []) {
   let list = initial;
   let activity = log;
+  let waiting = asked;
   let on = false;
   let changed: (() => void) | null = null;
   const api = {
@@ -82,6 +98,16 @@ function makeApi(initial: Agent[] = [], log: AgentActivity[] = []) {
     undo: vi.fn((id: string) => {
       activity = activity.map((item) => (item.id === id ? { ...item, undoneAt: 5 } : item));
       return Promise.resolve(activity.find((item) => item.id === id) ?? entry());
+    }),
+    approvals: vi.fn(() => Promise.resolve(waiting)),
+    approve: vi.fn((id: string) => {
+      const found = waiting.find((item) => item.id === id) ?? asking();
+      waiting = waiting.filter((item) => item.id !== id);
+      return Promise.resolve(found);
+    }),
+    deny: vi.fn((id: string) => {
+      waiting = waiting.filter((item) => item.id !== id);
+      return Promise.resolve();
     }),
     onChanged: vi.fn((callback: () => void) => {
       changed = callback;
@@ -210,6 +236,44 @@ describe('Settings → AI access', () => {
     expect(api.undo).toHaveBeenCalledWith('e1');
     expect(await within(log).findByText('Undone')).toBeInTheDocument();
     expect(within(log).queryByRole('button', { name: /Undo/ })).toBeNull();
+  });
+
+  it('asks about a link with Deny first and focused, and approves only on a click', async () => {
+    const api = makeApi([agent()], [], [asking()]);
+    const { container } = render(<Harness api={api} />);
+    const card = await screen.findByRole('listitem', { name: 'APX asks to share “Plan”' });
+    expect(within(card).getByText(/Doc · 2 kB · for 7 days/)).toBeInTheDocument();
+    expect(within(card).getByText(/No answer by .* means no/)).toBeInTheDocument();
+    const deny = within(card).getByRole('button', { name: 'Deny' });
+    await waitFor(() => expect(deny).toHaveFocus());
+    // Deny comes before Share, so the first press of Enter says no.
+    const buttons = within(card).getAllByRole('button');
+    expect(buttons[0]).toBe(deny);
+    await expectAccessible(container);
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Share for 7 days' }));
+    expect(api.approve).toHaveBeenCalledWith('r1');
+    await waitFor(() =>
+      expect(screen.queryByRole('listitem', { name: 'APX asks to share “Plan”' })).toBeNull(),
+    );
+  });
+
+  it('says no with Enter on the focused Deny', async () => {
+    const api = makeApi([agent()], [], [asking()]);
+    render(<Harness api={api} />);
+    const deny = await screen.findByRole('button', { name: 'Deny' });
+    await waitFor(() => expect(deny).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    expect(api.deny).toHaveBeenCalledWith('r1');
+    expect(api.approve).not.toHaveBeenCalled();
+  });
+
+  it('explains a request that is no longer waiting', async () => {
+    const api = makeApi([agent()], [], [asking()]);
+    api.approve.mockRejectedValueOnce({ code: 'conflict', entity: 'share' });
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Share for 7 days' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no longer waiting/);
   });
 
   it('shows a failure in words', async () => {

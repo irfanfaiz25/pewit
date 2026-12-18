@@ -590,6 +590,16 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 14E checklist: docs and links by agents (D-097)
+
+- [ ] Turn on "Create docs" and "Add to the end of docs". Ask APX to create a doc in Work and then add a line to it: the file in the docs folder has the new text at the end after a blank line; nothing above it changed.
+- [ ] Undo the append: the line is gone. Append again, edit the doc yourself, then Undo: Pewit says the doc changed and leaves it as it is.
+- [ ] Turn on "Ask to share". Ask APX to share the doc for 7 days: the island says "APX asks to share “…”"; Settings → AI access shows it with Deny focused. Press Enter: APX is told no. Ask again and click "Share for 7 days": APX gets the link and it opens in Safari.
+- [ ] Ask again and do nothing for 2 minutes: the request leaves the list and APX is told it expired. Ask again, edit the doc, then approve: Pewit says the request is no longer waiting.
+- [ ] Ask APX to take its link back: Settings → Sharing no longer lists it. A link you made yourself cannot be taken back by APX.
+- [ ] With "Show alerts in the notch" off, a request brings Settings forward instead.
+- [ ] VoiceOver reads the request card with the agent and the title, and both buttons; everything works by keyboard.
+
 ## Phase 14D checklist: careful writes (D-096)
 
 - [ ] A new agent's row says "Reads only". Ask APX to add a todo: it answers that the tool is off and says where to turn it on. Nothing is added.
@@ -604,7 +614,7 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 ## Phase 14C checklist: the helper and APX (D-095)
 
 - [ ] A release build has `Pewit.app/Contents/MacOS/pewit-mcp`; `codesign -dv` on it shows the same signature as the app; `scripts/check-signing.sh` passes.
-- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists the Pewit tools (seven at 14C; eleven from 14D).
+- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists the Pewit tools (seven at 14C, eleven from 14D, sixteen from 14E).
 - [ ] Ask APX "what are my open todos in Work?": the answer matches the panel. Ask about a Space not chosen for the token: APX cannot see it.
 - [ ] Quit Pewit and ask again: APX says Pewit is not running, at once. Turn AI access off: the same. Revoke the token: `unauthorized`.
 - [ ] Ask APX to read a doc: it reads it by id; a long doc comes in parts.

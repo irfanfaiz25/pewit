@@ -1011,12 +1011,16 @@ Exit: APX answers "what are my open todos in Work?" from live Pewit data, and a 
 
 #### 14E: Docs and sharing by agents (Q11)
 
-- [ ] `doc_create` and `doc_append` (a new doc in a chosen Space, or appended text; never an overwrite of a person's text),
+- [x] `doc_create` and `doc_append` (a new doc in a chosen Space, or appended text; never an overwrite of a person's text),
       with the same undo and log.
-- [ ] `share_create` through an **approval in the app every time** (what, for how long, a "Deny" default; a timeout counts
+- [x] `share_create` through an **approval in the app every time** (what, for how long, a "Deny" default; a timeout counts
       as deny); the link is returned to the agent only after approval; 1 or 7 days only. `share_revoke` needs none.
-- [ ] Tests: an approval that times out, is denied or arrives after the item changed; the agent cannot approve its own
+- [x] Tests: an approval that times out, is denied or arrives after the item changed; the agent cannot approve its own
       request; the share never contains a Space the agent is not scoped to.
+
+- Built as (D-097): `services/agent_shares.rs`, `domain/approval.rs` and migration 0014 (new tools and item kinds). The
+  approval is asynchronous: `share_create` answers at once with a request, and `share_status` gives the answer and the
+  link, because a call is limited to 2 s and an answer can take 2 minutes. Requests live in memory only.
 
 #### 14F: Hardening and release
 

@@ -5,6 +5,7 @@ import {
   type AgentActivity,
   type AgentsApi,
   type AgentTool,
+  type Approval,
 } from '@/lib/ipc/agents';
 import type { Space } from '@/lib/ipc/generated/Space';
 import { toUiError, type UiError } from '@/lib/ipc/data';
@@ -15,6 +16,8 @@ export interface Agents {
   agents: Agent[];
   /** What agents changed, newest first. */
   activity: AgentActivity[];
+  /** Links agents asked for, waiting for an answer. */
+  approvals: Approval[];
   /** Where the helper is, for the setup snippet; empty until read. */
   helperPath: string;
   /** The open Spaces, to choose from. */
@@ -30,6 +33,8 @@ export interface Agents {
   forget: (agent: Agent) => Promise<void>;
   setTools: (agent: Agent, tools: AgentTool[]) => Promise<boolean>;
   undo: (entry: AgentActivity) => Promise<void>;
+  approve: (approval: Approval) => Promise<boolean>;
+  deny: (approval: Approval) => Promise<void>;
   copyToken: () => Promise<boolean>;
   /** Copies the MCP settings with the new token in them. */
   copyConfig: () => Promise<boolean>;
@@ -41,6 +46,7 @@ export function useAgents(api: AgentsApi): Agents {
   const [enabled, setEnabledState] = useState<boolean | null>(null);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [activity, setActivity] = useState<AgentActivity[]>([]);
+  const [approvals, setApprovals] = useState<Approval[]>([]);
   const [spaces, setOpenSpaces] = useState<Space[]>([]);
   const [helperPath, setHelperPath] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,15 +55,17 @@ export function useAgents(api: AgentsApi): Agents {
 
   const load = useCallback(async () => {
     try {
-      const [on, list, open, helper, log] = await Promise.all([
+      const [on, list, open, helper, log, asked] = await Promise.all([
         api.enabled(),
         api.list(),
         api.spaces(),
         api.helperPath(),
         api.activity(),
+        api.approvals(),
       ]);
       setEnabledState(on);
       setActivity(log);
+      setApprovals(asked);
       setHelperPath(helper);
       setAgents(list);
       setOpenSpaces(open);
@@ -87,6 +95,14 @@ export function useAgents(api: AgentsApi): Agents {
       stop?.();
     };
   }, [api, load]);
+
+  // A request nobody answers ends after two minutes: read again just after the first one ends, so it leaves.
+  useEffect(() => {
+    if (approvals.length === 0) return;
+    const first = Math.min(...approvals.map((approval) => approval.expiresAt));
+    const timer = setTimeout(() => void load(), Math.max(0, first - Date.now()) + 250);
+    return () => clearTimeout(timer);
+  }, [approvals, load]);
 
   /** Runs one change; reads the list again after it whatever happened. */
   const work = useCallback(
@@ -165,6 +181,21 @@ export function useAgents(api: AgentsApi): Agents {
     [api, work],
   );
 
+  const approve = useCallback(
+    (approval: Approval) =>
+      work(async () => {
+        await api.approve(approval.id);
+      }),
+    [api, work],
+  );
+
+  const deny = useCallback(
+    async (approval: Approval) => {
+      await work(() => api.deny(approval.id));
+    },
+    [api, work],
+  );
+
   const copyToken = useCallback(async () => (fresh ? api.copy(fresh.token) : false), [api, fresh]);
   const copyConfig = useCallback(
     async () => (fresh ? api.copy(mcpConfig(helperPath, fresh.token)) : false),
@@ -176,6 +207,7 @@ export function useAgents(api: AgentsApi): Agents {
     enabled,
     agents,
     activity,
+    approvals,
     helperPath,
     spaces,
     busy,
@@ -188,6 +220,8 @@ export function useAgents(api: AgentsApi): Agents {
     forget,
     setTools,
     undo,
+    approve,
+    deny,
     copyToken,
     copyConfig,
     dismissToken,

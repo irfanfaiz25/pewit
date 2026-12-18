@@ -359,7 +359,8 @@
     },
     "conflict": {
       "doc": "Dokumen itu diubah di aplikasi lain. Muat ulang untuk melihat teks barunya.",
-      "reminder": "Item itu sudah punya pengingat."
+      "reminder": "Item itu sudah punya pengingat.",
+      "share": "Permintaan ini sudah tidak menunggu: waktunya habis, atau isinya berubah. Agen bisa meminta lagi."
     },
     "offline": "Pewit tidak dapat terhubung ke internet. Periksa koneksi Anda lalu coba lagi.",
     "service": "Layanan berbagi tidak merespons dengan benar. Coba lagi sebentar lagi."
@@ -772,7 +773,10 @@
         "todo_add": "Tambah todo",
         "todo_complete": "Selesaikan todo",
         "note_add": "Tambah catatan",
-        "reminder_add": "Tambah pengingat"
+        "reminder_add": "Tambah pengingat",
+        "doc_create": "Buat dokumen",
+        "doc_append": "Tambah di akhir dokumen",
+        "share_create": "Minta membagikan (Anda menyetujui tiap tautan)"
       },
       "activity": "Aktivitas agen",
       "activityEmpty": "Belum ada perubahan oleh agen.",
@@ -780,12 +784,28 @@
         "todo_add": "menambahkan todo",
         "todo_complete": "menyelesaikan todo",
         "note_add": "menambahkan catatan",
-        "reminder_add": "menambahkan pengingat"
+        "reminder_add": "menambahkan pengingat",
+        "doc_create": "membuat dokumen",
+        "doc_append": "menambahkan ke dokumen",
+        "share_create": "membagikan"
       },
       "did": "{{name}} {{action}}",
       "undo": "Batalkan",
       "undoLabel": "Batalkan: {{name}} {{action}} “{{summary}}”",
-      "undone": "Dibatalkan"
+      "undone": "Dibatalkan",
+      "asks": "Menunggu jawaban Anda",
+      "askTitle": "{{name}} minta membagikan “{{title}}”",
+      "askKind": {
+        "doc": "Dokumen",
+        "note": "Catatan",
+        "todos": "Daftar"
+      },
+      "askDays_one": "selama {{count}} hari",
+      "askDays_other": "selama {{count}} hari",
+      "askHint": "Siapa pun yang punya tautannya bisa membacanya. Tanpa jawaban sampai {{until}} berarti tidak.",
+      "deny": "Tolak",
+      "approve_one": "Bagikan {{count}} hari",
+      "approve_other": "Bagikan {{count}} hari"
     }
   },
   "docs": {

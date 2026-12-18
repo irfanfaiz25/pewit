@@ -2,7 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Switch } from '@/components/ui/Switch';
-import { AGENT_TOOLS, mcpConfig, type Agent, type AgentTool } from '@/lib/ipc/agents';
+import {
+  AGENT_TOOLS,
+  mcpConfig,
+  type Agent,
+  type AgentTool,
+  type Approval,
+} from '@/lib/ipc/agents';
 import { errorMessageKey } from '@/lib/ipc/data';
 import type { Space } from '@/lib/ipc/generated/Space';
 import type { Agents } from './useAgents';
@@ -85,6 +91,69 @@ function ToolPicker({
 }
 
 /**
+ * A link an agent asked for (14E, D-097): what, how big and for how long, with Deny first and focused, so Enter or
+ * Space says no. Nobody answering in two minutes is also no.
+ */
+function ApprovalCard({
+  approval,
+  busy,
+  onApprove,
+  onDeny,
+  first,
+}: {
+  approval: Approval;
+  busy: boolean;
+  onApprove: () => void;
+  onDeny: () => void;
+  first: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const denyButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (first) denyButton.current?.focus();
+  }, [first]);
+  const size = new Intl.NumberFormat(i18n.language, {
+    style: 'unit',
+    unit: 'kilobyte',
+    maximumFractionDigits: 1,
+  }).format(Math.max(0.1, approval.bytes / 1024));
+  const until = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'short' }).format(
+    new Date(approval.expiresAt),
+  );
+  const question = t('settings.ai.askTitle', {
+    name: approval.agentName,
+    title: approval.title,
+  });
+  return (
+    <li
+      aria-label={question}
+      className="bg-clay-soft border-line flex flex-col gap-2 rounded-lg border p-3"
+    >
+      <p className="text-[13px] font-semibold">{question}</p>
+      <p className="text-ink-2 text-[12px]">
+        {t(`settings.ai.askKind.${approval.kind}`)} · {size} ·{' '}
+        {t('settings.ai.askDays', { count: approval.days })}
+      </p>
+      <p className="text-ink-2 text-[12px]">{t('settings.ai.askHint', { until })}</p>
+      <div className="flex gap-2">
+        <button
+          ref={denyButton}
+          type="button"
+          disabled={busy}
+          className="bg-raised border-line text-ink h-8 shrink-0 rounded-md border px-3 text-[12px] font-semibold"
+          onClick={onDeny}
+        >
+          {t('settings.ai.deny')}
+        </button>
+        <button type="button" disabled={busy} className={quiet} onClick={onApprove}>
+          {t('settings.ai.approve', { count: approval.days })}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+/**
  * Settings → AI access (Phase 14B, D-094): one switch for the local MCP socket, the agents allowed to read Pewit
  * (each with its own token and Spaces), and what an agent then does with the data said plainly. A new token is shown
  * once, with a Copy button. Since 14D (D-096): what each agent may change, and the activity log with Undo.
@@ -142,6 +211,26 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
         />
       </div>
       <p className="text-ink-2 text-[12px]">{t('settings.ai.privacy')}</p>
+
+      {agents.approvals.length > 0 && (
+        <section aria-labelledby="ai-asks" className="flex flex-col gap-2">
+          <h4 id="ai-asks" className="text-[13px] font-medium">
+            {t('settings.ai.asks')}
+          </h4>
+          <ul aria-labelledby="ai-asks" className="flex flex-col gap-2">
+            {agents.approvals.map((approval, index) => (
+              <ApprovalCard
+                key={approval.id}
+                approval={approval}
+                busy={busy}
+                first={index === 0}
+                onApprove={() => void agents.approve(approval)}
+                onDeny={() => void agents.deny(approval)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {fresh && (
         <div
