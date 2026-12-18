@@ -21,10 +21,11 @@ pub struct ShareRow {
     pub created_at: i64,
     pub updated_at: i64,
     pub stored: Stored,
+    /// Fingerprint of the title and text the link last showed; none for a link made before 13B.
+    pub shared_hash: Option<String>,
 }
 
-const COLUMNS: &str =
-    "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state";
+const COLUMNS: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
     let unknown = |index: usize, what: &str| {
@@ -47,12 +48,15 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
         created_at: row.get(7)?,
         updated_at: row.get(8)?,
         stored: Stored::parse(&state).ok_or_else(|| unknown(9, "share state"))?,
+        shared_hash: row.get(10)?,
     })
 }
 
 pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
     conn.execute(
-        &format!("INSERT INTO shares ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"),
+        &format!(
+            "INSERT INTO shares ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"
+        ),
         params![
             share.id,
             share.kind.as_str(),
@@ -64,6 +68,7 @@ pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
             share.created_at,
             share.updated_at,
             share.stored.as_str(),
+            share.shared_hash,
         ],
     )?;
     Ok(())
@@ -116,10 +121,12 @@ pub fn set_updated(
     id: &str,
     title: &str,
     updated_at: i64,
+    shared_hash: &str,
 ) -> rusqlite::Result<bool> {
     let changed = conn.execute(
-        "UPDATE shares SET title = ?2, updated_at = ?3 WHERE id = ?1 AND state = 'active'",
-        params![id, title, updated_at],
+        "UPDATE shares SET title = ?2, updated_at = ?3, shared_hash = ?4
+         WHERE id = ?1 AND state = 'active'",
+        params![id, title, updated_at, shared_hash],
     )?;
     Ok(changed > 0)
 }
@@ -186,6 +193,7 @@ mod tests {
             created_at: created,
             updated_at: created,
             stored: Stored::Active,
+            shared_hash: Some("hash".into()),
         }
     }
 
@@ -256,15 +264,15 @@ mod tests {
     fn an_update_changes_the_title_and_time_of_a_live_link_only() {
         let conn = db::open_in_memory().unwrap();
         insert(&conn, &row("a", "d1", 1)).unwrap();
-        assert!(set_updated(&conn, "a", "New", 50).unwrap());
+        assert!(set_updated(&conn, "a", "New", 50, "h2").unwrap());
         let got = get(&conn, "a").unwrap().unwrap();
         assert_eq!(
             (got.title.as_str(), got.updated_at, got.created_at),
             ("New", 50, 1)
         );
         set_removing(&conn, "a", 60).unwrap();
-        assert!(!set_updated(&conn, "a", "Later", 70).unwrap());
-        assert!(!set_updated(&conn, "missing", "x", 70).unwrap());
+        assert!(!set_updated(&conn, "a", "Later", 70, "h3").unwrap());
+        assert!(!set_updated(&conn, "missing", "x", 70, "h").unwrap());
     }
 
     #[test]

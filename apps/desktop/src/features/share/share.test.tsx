@@ -22,6 +22,7 @@ const share = (over: Partial<Share> = {}): Share => ({
   createdAt: 1,
   updatedAt: 1,
   state: 'active',
+  changed: false,
   ...over,
 });
 
@@ -41,6 +42,10 @@ function fakeApi(initial: Share[] = [], on = true) {
       return Promise.resolve();
     }),
     copyLink: vi.fn(() => Promise.resolve(true)),
+    copyLinkText: vi.fn(() => Promise.resolve(true)),
+    qr: vi.fn(() =>
+      Promise.resolve({ size: 21, modules: Array.from({ length: 441 }, (_, i) => i % 3 === 0) }),
+    ),
     enabled: vi.fn(() => Promise.resolve(on)),
     setEnabled: vi.fn(() => Promise.resolve()),
     onChanged: vi.fn(() => Promise.resolve(() => {})),
@@ -159,6 +164,53 @@ describe('the Share dialog', () => {
   });
 });
 
+describe('changed since shared', () => {
+  it('says so, and updates the link in one click', async () => {
+    const onUpdate = vi.fn();
+    render(<ShareMark share={share({ changed: true })} onUpdate={onUpdate} />);
+    expect(screen.getByText(/Changed since shared/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Update link' }));
+    expect(onUpdate).toHaveBeenCalled();
+  });
+  it('says nothing for a link that is up to date or has ended', () => {
+    const { rerender } = render(<ShareMark share={share()} onUpdate={() => {}} />);
+    expect(screen.queryByText(/Changed since shared/)).toBeNull();
+    rerender(<ShareMark share={share({ changed: true, expiresAt: Date.now() - 1 })} />);
+    expect(screen.queryByText(/Changed since shared/)).toBeNull();
+  });
+  it('shows in the doc menu and an update clears it', async () => {
+    const api = fakeApi([share({ changed: true })]);
+    render(<Menu api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Update link' }));
+    expect(api.update).toHaveBeenCalledWith('s1');
+  });
+});
+
+describe('copy with title and the QR code', () => {
+  it('copies the link with its title from the menu', async () => {
+    const api = fakeApi([share()]);
+    render(<Menu api={api} />);
+    await waitFor(() => expect(api.list).toHaveBeenCalled());
+    await userEvent.click(await screen.findByRole('button', { name: 'Share' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Copy link with title' }));
+    expect(api.copyLinkText).toHaveBeenCalledWith('s1');
+  });
+
+  it('shows the QR code in the dialog once the link is made and in Settings on request', async () => {
+    markExplainerSeen();
+    const api = fakeApi();
+    function Dialog() {
+      const shares = useShares(api);
+      return <ShareDialog kind="doc" itemId="d1" title="Plan" shares={shares} onClose={() => {}} />;
+    }
+    render(<Dialog />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Create link' }));
+    const code = await screen.findByRole('img', { name: /QR code of the link to Plan/ });
+    expect(code.querySelector('path')?.getAttribute('d')).toMatch(/^M4 4h1v1h-1z/);
+    expect(api.qr).toHaveBeenCalledWith('new');
+  });
+});
+
 describe('the mark on a shared item', () => {
   it('says how long the link has left', () => {
     render(<ShareMark share={share()} />);
@@ -210,6 +262,16 @@ describe('the links in Settings', () => {
     expect(api.extend).toHaveBeenCalledWith('s1', 7);
     const dialog = screen.getByRole('dialog');
     expect(await within(dialog).findByText('Link extended')).toBeInTheDocument();
+  });
+
+  it('marks a changed link and shows its QR code on request', async () => {
+    const api = fakeApi([share({ changed: true })]);
+    render(<Section api={api} />);
+    expect(await screen.findByText(/Active · Changed since shared/)).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Show QR code of the link to Plan' }));
+    expect(await screen.findByRole('img', { name: /QR code/ })).toBeInTheDocument();
+    expect(api.qr).toHaveBeenCalledWith('s1');
   });
 
   it('turns sharing off with the switch', async () => {

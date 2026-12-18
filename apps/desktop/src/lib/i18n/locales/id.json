@@ -1034,8 +1034,17 @@
       "update": "Perbarui tautan ke {{title}}",
       "remove": "Hapus tautan ke {{title}}",
       "untitled": "Tanpa judul",
-      "extend": "Perpanjang tautan ke {{title}}"
+      "extend": "Perpanjang tautan ke {{title}}",
+      "qr": "Tampilkan kode QR tautan ke {{title}}"
     },
-    "extend": "Perpanjang tautan…"
+    "extend": "Perpanjang tautan…",
+    "changed": "Berubah sejak dibagikan",
+    "copyText": "Salin tautan dengan judul",
+    "qr": {
+      "button": "Kode QR",
+      "label": "Kode QR tautan ke {{title}}",
+      "hint": "Pindai dengan ponsel untuk membuka tautan.",
+      "failed": "Kode QR tidak bisa dibuat."
+    }
   }
 }

@@ -1034,8 +1034,17 @@
       "update": "Update link to {{title}}",
       "remove": "Remove link to {{title}}",
       "untitled": "Untitled",
-      "extend": "Extend link to {{title}}"
+      "extend": "Extend link to {{title}}",
+      "qr": "Show QR code of the link to {{title}}"
     },
-    "extend": "Extend link…"
+    "extend": "Extend link…",
+    "changed": "Changed since shared",
+    "copyText": "Copy link with title",
+    "qr": {
+      "button": "QR code",
+      "label": "QR code of the link to {{title}}",
+      "hint": "Scan with a phone to open the link.",
+      "failed": "The QR code could not be made."
+    }
   }
 }

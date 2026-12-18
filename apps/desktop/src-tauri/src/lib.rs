@@ -271,6 +271,8 @@ pub fn run() {
             commands::share_create,
             commands::share_update,
             commands::share_extend,
+            commands::share_copy_link_text,
+            commands::share_qr,
             commands::share_revoke,
             commands::share_copy_link,
             commands::shares_enabled,

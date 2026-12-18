@@ -2,10 +2,11 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { ItemsChanged } from './generated/ItemsChanged';
 import type { Share } from './generated/Share';
+import type { ShareQr } from './generated/ShareQr';
 import type { ShareKind } from './generated/ShareKind';
 import type { ShareState } from './generated/ShareState';
 
-export type { Share, ShareKind, ShareState };
+export type { Share, ShareKind, ShareQr, ShareState };
 
 /** How long a link works, in days (D-078). A week is the default. */
 export const SHARE_EXPIRIES = [1, 7, 30] as const;
@@ -26,12 +27,19 @@ export interface ShareApi {
   revoke(id: string): Promise<void>;
   /** Puts the link on the clipboard. False when the clipboard refused. */
   copyLink(id: string): Promise<boolean>;
+  /** Puts the link with its title ("Plan: https://…") on the clipboard. False when the clipboard refused. */
+  copyLinkText(id: string): Promise<boolean>;
+  /** The QR code of a live link. It holds the key: show it, never keep it. */
+  qr(id: string): Promise<ShareQr>;
   /** Whether sharing is turned on in Settings. */
   enabled(): Promise<boolean>;
   setEnabled(enabled: boolean): Promise<void>;
   /** Called when any link changes, in any window. Returns an unsubscribe function. */
   onChanged(callback: () => void): Promise<() => void>;
 }
+
+/** How long edits must be quiet before the links are read again. */
+const EDIT_SETTLE_MS = 600;
 
 export const tauriShareApi: ShareApi = {
   list: () => invoke<Share[]>('shares_list'),
@@ -43,13 +51,27 @@ export const tauriShareApi: ShareApi = {
     await invoke('share_revoke', { id });
   },
   copyLink: (id) => invoke<boolean>('share_copy_link', { id }),
+  copyLinkText: (id) => invoke<boolean>('share_copy_link_text', { id }),
+  qr: (id) => invoke<ShareQr>('share_qr', { id }),
   enabled: () => invoke<boolean>('shares_enabled'),
   setEnabled: async (enabled) => {
     await invoke('shares_set_enabled', { enabled });
   },
-  // Only a change to a link matters here; the event is also sent for every edit of every item.
-  onChanged: (callback) =>
-    listen<ItemsChanged>('items:changed', (event) => {
-      if (event.payload.entity === 'share') callback();
-    }),
+  // A change to a link, or to a doc or note (which can make a link "changed since shared"). Edits come in
+  // bursts while typing, so those are gathered into one call.
+  onChanged: async (callback) => {
+    let pending: ReturnType<typeof setTimeout> | undefined;
+    const stop = await listen<ItemsChanged>('items:changed', (event) => {
+      const { entity } = event.payload;
+      if (entity === 'share') callback();
+      else if (entity === 'note' || entity === 'doc') {
+        clearTimeout(pending);
+        pending = setTimeout(callback, EDIT_SETTLE_MS);
+      }
+    });
+    return () => {
+      clearTimeout(pending);
+      stop();
+    };
+  },
 };

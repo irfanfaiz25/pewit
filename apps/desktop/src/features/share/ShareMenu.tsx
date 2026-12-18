@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
 import type { ShareKind } from '@/lib/ipc/share';
 import { ShareDialog } from './ShareDialog';
+import { ShareMark } from './ShareMark';
 import { shareErrorKey } from './shareErrors';
 import { endDate } from './shareTime';
 import type { SharesControl } from './useShares';
@@ -30,6 +31,11 @@ export function ShareMenu({ kind, itemId, title, shares, disabled = false }: Sha
   const items: DropdownItem[] = live
     ? [
         { key: 'copy', label: t('share.copy'), onSelect: () => void shares.copy(link) },
+        {
+          key: 'copyText',
+          label: t('share.copyText'),
+          onSelect: () => void shares.copyText(link),
+        },
         { key: 'update', label: t('share.update'), onSelect: () => void shares.update(link) },
         { key: 'extend', label: t('share.extend'), onSelect: () => setExtending(true) },
         {
@@ -44,6 +50,13 @@ export function ShareMenu({ kind, itemId, title, shares, disabled = false }: Sha
   const { notice, error } = shares;
   return (
     <>
+      {live && (
+        <ShareMark
+          share={link}
+          disabled={disabled || shares.busyId !== null}
+          onUpdate={() => void shares.update(link)}
+        />
+      )}
       {notice && !dialog && !extending && (
         <p role="status" className="text-ink-2 font-mono text-[11px]">
           {t(`share.notice.${notice.kind}`)}

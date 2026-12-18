@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toUiError, type UiError } from '@/lib/ipc/data';
-import type { Share, ShareApi, ShareExpiry, ShareKind } from '@/lib/ipc/share';
+import type { Share, ShareApi, ShareExpiry, ShareKind, ShareQr } from '@/lib/ipc/share';
 
 /** What the last action did, so the window can say so for a moment (or the island, in a panel). */
 export interface ShareNotice {
@@ -34,7 +34,11 @@ export interface SharesControl {
     days: ShareExpiry,
   ) => Promise<{ share: Share; copied: boolean } | null>;
   copy: (share: Share) => Promise<boolean>;
+  /** Copies "Title: link" for a chat. */
+  copyText: (share: Share) => Promise<boolean>;
   update: (share: Share) => Promise<boolean>;
+  /** The QR code of a live link, or null if it could not be made (see `error`). Not kept anywhere. */
+  qr: (share: Share) => Promise<ShareQr | null>;
   /** Keeps a link for more days from now. Resolves with the link as it is now, or null (see `error`). */
   extend: (share: Share, days: ShareExpiry) => Promise<Share | null>;
   revoke: (share: Share) => Promise<boolean>;
@@ -142,6 +146,27 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     [api, say, work],
   );
 
+  const copyText = useCallback(
+    async (share: Share) => {
+      const copied = await work(share.id, () => api.copyLinkText(share.id));
+      say({ kind: copied ? 'copied' : 'copyFailed', share });
+      return copied === true;
+    },
+    [api, say, work],
+  );
+
+  const qr = useCallback(
+    async (share: Share) => {
+      try {
+        return await api.qr(share.id);
+      } catch (failure) {
+        setError(toUiError(failure));
+        return null;
+      }
+    },
+    [api],
+  );
+
   const update = useCallback(
     async (share: Share) => {
       const updated = await work(share.id, () => api.update(share.id));
@@ -218,6 +243,8 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     notice,
     create,
     copy,
+    copyText,
+    qr,
     update,
     extend,
     revoke,

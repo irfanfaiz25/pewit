@@ -843,11 +843,12 @@ Exit: a link made on Monday for 1 day can be kept to Friday without changing the
 
 #### 13B: Small things that remove friction
 
-- [ ] **"Changed since shared"** marker on a doc or note edited after its last share, with "Update link" one click away.
-- [ ] **QR code** of the link in the dialog result and the Settings list (Q7: the `qrcode` crate, the page draws the
+- [x] **"Changed since shared"** marker on a doc or note edited after its last share, with "Update link" one click away.
+- [x] **QR code** of the link in the dialog result and the Settings list (Q7: the `qrcode` crate, the page draws the
       matrix), to open it on a phone.
-- [ ] **Copy as text with title** ("Plan: https://…"), for chat apps.
-- [ ] Tests for the marker (edit, update, delete, restore) and for the QR (decodes back to the link).
+- [x] **Copy as text with title** ("Plan: https://…"), for chat apps.
+- [x] Tests for the marker (edit, update, delete, ended, older link) and for the QR (the finder squares and the size; a
+      decoder was not added as a dependency just for a test, so scanning on a phone is on the manual checklist).
 
 #### 13C: Keep a link in sync (Q6)
 

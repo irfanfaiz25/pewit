@@ -8,6 +8,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- A shared doc or note that you edit after sharing now says "Changed since shared", with "Update link" beside it (in the lists, the doc window and Settings → Sharing).
+- A QR code for a shared link, after you make it and in Settings → Sharing, to open it on a phone.
+- "Copy link with title" in the Share menus, for chat apps ("Plan: https://…").
 - "Extend link…" for a shared doc or note (in the doc menu, the note menu and Settings → Sharing): keep it for 1, 7 or 30 more days from now without changing the address or what it shows. It needs internet and never shortens a link.
 - Shared page: a "Download .md" button, a theme choice (Auto, Light, Dark) and a text size (three steps), kept only in the reader's browser, and a clean light layout for printing and PDF (no side list or buttons, tables and code that fit the page, the address written after outside links).
 - Shared page: code blocks with a language (JavaScript, TypeScript, JSON, bash, SQL, YAML, HTML, CSS, PHP, Python, diff, Markdown, Go, Rust, Dockerfile, Swift, Kotlin, Java, INI/TOML, nginx) are now coloured, in light and dark. Copying a block still gives the original text.

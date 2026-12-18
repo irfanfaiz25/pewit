@@ -101,7 +101,7 @@ fn crypto_error(error: ShareCryptoError) -> AppError {
     }
 }
 
-fn view(row: &ShareRow, now_ms: i64) -> Share {
+fn view(row: &ShareRow, now_ms: i64, changed: bool) -> Share {
     Share {
         id: row.id.clone(),
         kind: row.kind,
@@ -111,6 +111,7 @@ fn view(row: &ShareRow, now_ms: i64) -> Share {
         created_at: row.created_at,
         updated_at: row.updated_at,
         state: state_of(row.stored, row.expires_at, now_ms),
+        changed,
     }
 }
 
@@ -146,12 +147,24 @@ impl Services {
 
     /// Every link, the newest first, with what state each is in. No secrets.
     pub fn shares_list(&self) -> Result<Vec<Share>, AppError> {
-        self.read(|conn, moment| {
-            Ok(store::list(conn)?
-                .iter()
-                .map(|row| view(row, moment.now_ms))
-                .collect())
-        })
+        let (rows, now_ms) = self.read(|conn, moment| Ok((store::list(conn)?, moment.now_ms)))?;
+        Ok(rows
+            .iter()
+            .map(|row| view(row, now_ms, self.changed_since_shared(row, now_ms)))
+            .collect())
+    }
+
+    /// Whether the doc or note was edited after its link last showed it. A link made before the fingerprint
+    /// existed, one that is not live, or an item that cannot be read says nothing (false).
+    fn changed_since_shared(&self, row: &ShareRow, now_ms: i64) -> bool {
+        let (Some(shown), ShareState::Active) = (
+            row.shared_hash.as_deref(),
+            state_of(row.stored, row.expires_at, now_ms),
+        ) else {
+            return false;
+        };
+        self.share_content(row.kind, &row.item_id)
+            .is_ok_and(|(title, markdown)| share::fingerprint(&title, &markdown) != shown)
     }
 
     /// The title and the markdown of a live item, as they would be shared.
@@ -187,6 +200,7 @@ impl Services {
             return Err(AppError::invalid(Field::Link, Reason::AlreadyShared));
         }
         let (title, markdown) = self.share_content(kind, item_id)?;
+        let shared_hash = share::fingerprint(&title, &markdown);
         let now_ms = self.moment().now_ms;
         let payload = share::payload(kind, &title, &markdown, now_ms).map_err(crypto_error)?;
         let key = share_crypto::to_base64url(&random::<{ share_crypto::KEY_LENGTH }>());
@@ -211,6 +225,7 @@ impl Services {
             created_at: now_ms,
             updated_at: now_ms,
             stored: Stored::Active,
+            shared_hash: Some(shared_hash),
         };
         let saved = self.write(|tx, _, _| {
             // Checked again inside the transaction: another call may have made a link meanwhile. A link
@@ -225,7 +240,7 @@ impl Services {
             Ok(())
         });
         match saved {
-            Ok(()) => Ok(view(&row, now_ms)),
+            Ok(()) => Ok(view(&row, now_ms, false)),
             Err(error) => {
                 // The link exists on the service but Pewit cannot remember it: take it back at once.
                 let _ = self.share.delete(&row.id, &row.delete_token);
@@ -244,6 +259,7 @@ impl Services {
             ShareState::Active => {}
         }
         let (title, markdown) = self.share_content(row.kind, &row.item_id)?;
+        let shared_hash = share::fingerprint(&title, &markdown);
         let payload = share::payload(row.kind, &title, &markdown, now_ms).map_err(crypto_error)?;
         let blob = seal(&row.key, &payload)?;
 
@@ -257,16 +273,18 @@ impl Services {
             Err(error) => return Err(error.for_the_person()),
         }
         self.write(|tx, _, _| {
-            if !store::set_updated(tx, &row.id, &title, now_ms)? {
+            if !store::set_updated(tx, &row.id, &title, now_ms, &shared_hash)? {
                 return Err(AppError::not_found(Entity::Share));
             }
             Ok(view(
                 &ShareRow {
                     title: title.clone(),
                     updated_at: now_ms,
+                    shared_hash: Some(shared_hash.clone()),
                     ..row.clone()
                 },
                 now_ms,
+                false,
             ))
         })
     }
@@ -283,6 +301,7 @@ impl Services {
             ShareState::Expired => return Err(AppError::invalid(Field::Expiry, Reason::Expired)),
             ShareState::Active => {}
         }
+        let changed = self.changed_since_shared(&row, now_ms);
         let held = match self.share.extend(&row.id, &row.delete_token, expiry.days()) {
             Ok(held) => held,
             Err(TransportError::Gone) => {
@@ -301,6 +320,7 @@ impl Services {
                     ..row.clone()
                 },
                 now_ms,
+                changed,
             ))
         })
     }
@@ -359,6 +379,18 @@ impl Services {
                 ShareState::Removing => Err(AppError::not_found(Entity::Share)),
             }
         })
+    }
+
+    /// The QR code of the link of a live share, to open it on a phone. It holds the key, like the link itself.
+    pub fn share_qr(&self, id: &str) -> Result<share::ShareQr, AppError> {
+        share::qr_of(&self.share_link(id)?).ok_or(AppError::Service)
+    }
+
+    /// The link with the title in front, for a chat: `Plan: https://…`. Same rules as `share_link`.
+    pub fn share_link_text(&self, id: &str) -> Result<String, AppError> {
+        let link = self.share_link(id)?;
+        let title = self.read(|conn, _| Ok(existing(conn, id)?.title))?;
+        Ok(share::link_with_title(&title, &link))
     }
 
     /// Called by the delete of a doc or note, inside its transaction: its live links start being taken back.
@@ -829,6 +861,7 @@ mod tests {
             created_at: 1,
             updated_at: 1,
             stored: Stored::Removing,
+            shared_hash: None,
         };
         t.services
             .write(|tx, _, _| Ok(store::insert(tx, &taken)?))
@@ -992,6 +1025,126 @@ mod tests {
             Err(AppError::not_found(Entity::Share))
         );
         assert!(t.rows().is_empty());
+    }
+
+    fn edit(t: &Setup, note: &str, body: &str) {
+        t.services
+            .notes_update(
+                note,
+                crate::domain::model::NotePatch {
+                    body: Some(body.into()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+    }
+
+    fn changed(t: &Setup) -> bool {
+        t.services.shares_list().unwrap()[0].changed
+    }
+
+    #[test]
+    fn a_note_edited_after_sharing_is_marked_changed_until_it_is_updated_or_put_back() {
+        let t = setup();
+        let id = t.note("n", "one");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        assert!(!share.changed);
+        assert!(!changed(&t));
+
+        edit(&t, &id, "two");
+        assert!(changed(&t));
+        // Pinning or colouring is not a change to what the link shows.
+        t.services.notes_set_pinned(&id, true).unwrap();
+        assert!(changed(&t));
+        // Going back to what was shared is no change.
+        edit(&t, &id, "one");
+        assert!(!changed(&t));
+
+        edit(&t, &id, "three");
+        assert!(changed(&t));
+        let updated = t.services.share_update(&share.id).unwrap();
+        assert!(!updated.changed);
+        assert!(!changed(&t));
+        edit(&t, &id, "four");
+        assert!(changed(&t));
+    }
+
+    #[test]
+    fn pinning_alone_does_not_mark_a_note_changed() {
+        let t = setup();
+        let id = t.note("n", "one");
+        t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        t.services.notes_set_pinned(&id, true).unwrap();
+        assert!(!changed(&t));
+    }
+
+    #[test]
+    fn a_doc_edited_after_sharing_is_marked_changed() {
+        let t = setup();
+        let id = t.doc("Plan", "v1");
+        t.services.share_create(ShareKind::Doc, &id, 7).unwrap();
+        assert!(!changed(&t));
+        let read = t.services.docs_read(&id).unwrap();
+        t.services
+            .docs_save(&id, "v2", &read.doc.content_hash)
+            .unwrap();
+        assert!(changed(&t));
+        t.services.docs_rename(&id, "Plan B").unwrap();
+        t.services
+            .share_update(&t.services.shares_list().unwrap()[0].id)
+            .unwrap();
+        assert!(!changed(&t));
+    }
+
+    #[test]
+    fn a_deleted_item_or_an_ended_or_older_link_is_never_marked_changed() {
+        let t = setup();
+        let id = t.note("n", "one");
+        let share = t.services.share_create(ShareKind::Note, &id, 1).unwrap();
+        edit(&t, &id, "two");
+        assert!(changed(&t));
+        // An ended link: nothing to update.
+        t.clock.advance(SignedDuration::from_hours(25));
+        assert!(!changed(&t));
+        t.clock.advance(SignedDuration::from_hours(-25));
+        // A link made before the fingerprint existed cannot tell.
+        t.services
+            .write(|tx, _, _| Ok(tx.execute("UPDATE shares SET shared_hash = NULL", [])?))
+            .unwrap();
+        assert!(!changed(&t));
+        // A deleted note: its link is being taken back.
+        t.services.notes_delete(&id).unwrap();
+        assert!(
+            !t.services
+                .shares_list()
+                .unwrap()
+                .iter()
+                .any(|s| s.id == share.id && s.changed)
+        );
+    }
+
+    #[test]
+    fn the_qr_decodes_to_the_same_link_rules_as_copy_and_the_text_has_the_title() {
+        let t = setup();
+        let id = t.note("n", "one");
+        let share = t.services.share_create(ShareKind::Note, &id, 1).unwrap();
+        let link = t.services.share_link(&share.id).unwrap();
+        assert_eq!(
+            t.services.share_qr(&share.id).unwrap(),
+            share::qr_of(&link).unwrap()
+        );
+        assert_eq!(
+            t.services.share_link_text(&share.id).unwrap(),
+            format!("{}: {link}", share.title)
+        );
+        t.clock.advance(SignedDuration::from_hours(25));
+        let ended = AppError::invalid(Field::Expiry, Reason::Expired);
+        assert_eq!(t.services.share_qr(&share.id), Err(ended.clone()));
+        assert_eq!(t.services.share_link_text(&share.id), Err(ended));
+        assert_eq!(
+            t.services.share_qr("missing"),
+            Err(AppError::not_found(Entity::Share))
+        );
     }
 
     #[test]
