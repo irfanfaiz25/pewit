@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/Switch';
 import { useNowMs } from '@/features/docs/useNowMs';
+import { ShareDialog } from '@/features/share/ShareDialog';
 import { endDate } from '@/features/share/shareTime';
 import { shareErrorKey } from '@/features/share/shareErrors';
 import type { SharesControl } from '@/features/share/useShares';
@@ -18,6 +20,7 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
   const { t, i18n } = useTranslation();
   const now = useNowMs();
   const { busyId, error, notice } = shares;
+  const [extending, setExtending] = useState<Share | null>(null);
 
   const nameOf = (share: Share) => share.title || t('share.settings.untitled');
   const stateOf = (share: Share) =>
@@ -101,6 +104,15 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                     >
                       {t('share.update')}
                     </button>
+                    <button
+                      type="button"
+                      disabled={locked}
+                      aria-label={t('share.settings.extend', { title: nameOf(share) })}
+                      onClick={() => setExtending(share)}
+                      className="text-ink-2 hover:text-ink h-7 shrink-0 rounded-md px-2 text-[12px] disabled:opacity-50"
+                    >
+                      {t('share.extend')}
+                    </button>
                   </>
                 )}
                 {!removing && (
@@ -123,6 +135,16 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
       <p role={error ? 'alert' : 'status'} className="text-warning min-h-4 font-mono text-[11px]">
         {error ? t(shareErrorKey(error)) : notice ? t(`share.notice.${notice.kind}`) : ''}
       </p>
+      {extending && (
+        <ShareDialog
+          kind={extending.kind}
+          itemId={extending.itemId}
+          title={nameOf(extending)}
+          shares={shares}
+          extend={extending}
+          onClose={() => setExtending(null)}
+        />
+      )}
     </section>
   );
 }

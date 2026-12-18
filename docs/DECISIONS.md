@@ -921,6 +921,13 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Security review:** see `SECURITY.md`, "The shared page"; a hostile corpus now runs through the whole pipeline.
 - **Not done:** an automated accessibility scanner (axe) was not added: it is another dependency, and the checks that matter here are written as tests and a manual list. Revisit if a scanner is wanted.
 
+## D-087: Extending a link has its own endpoint (2026-12-19, accepted)
+
+- **Why:** the plan said `PUT` takes `expiresInDays`. But `PUT` replaces the content, and Extend must publish nothing: if the doc was edited since the last share, extending through `PUT` would either publish those edits or need the old content again (which Pewit does not keep).
+- **What:** `PATCH /api/v1/shares/:id?expiresInDays=1|7|30` moves only the end (now + days, never earlier than it is, so it cannot shorten a link) and keeps the blob, the token and the updated time. `PUT` also accepts the parameter, as planned.
+- **App:** `share_extend` (Rust service, command, permission), "Extend link…" in the doc Share menu, the note menu and Settings → Sharing, with the same 1, 7, 30 choices. Offline it is refused with the usual message and nothing is queued. An ended link cannot be extended (as with Update).
+- **Alternatives:** only `PUT` (publishes edits by surprise); letting the person pick any number of days (breaks D-078's three choices and the 30-day cap).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

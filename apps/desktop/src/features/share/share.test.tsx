@@ -35,6 +35,7 @@ function fakeApi(initial: Share[] = [], on = true) {
       return Promise.resolve(made);
     }),
     update: vi.fn((id) => Promise.resolve(share({ id, updatedAt: 2 }))),
+    extend: vi.fn((id, days) => Promise.resolve(share({ id, expiresAt: Date.now() + days * DAY }))),
     revoke: vi.fn((id) => {
       list = list.filter((item) => item.id !== id);
       return Promise.resolve();
@@ -75,6 +76,36 @@ describe('the Share menu of a doc', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Copy link' }));
     expect(api.copyLink).toHaveBeenCalledWith('s1');
     expect(await screen.findByRole('status')).toHaveTextContent('Link copied');
+  });
+
+  it('extends the link with the three choices and says the new end', async () => {
+    const api = fakeApi([share()]);
+    render(<Menu api={api} />);
+    await waitFor(() => expect(api.list).toHaveBeenCalled());
+    await userEvent.click(await screen.findByRole('button', { name: 'Share' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Extend link…' }));
+    const dialog = await screen.findByRole('dialog');
+    // No explainer: nothing new is published.
+    expect(within(dialog).queryByRole('button', { name: 'Continue' })).toBeNull();
+    expectAccessible(dialog);
+    await userEvent.click(within(dialog).getByRole('button', { name: '30 days' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Extend link' }));
+    expect(api.extend).toHaveBeenCalledWith('s1', 30);
+    expect(await within(dialog).findByText('Link extended')).toBeInTheDocument();
+    expect(api.create).not.toHaveBeenCalled();
+    expect(api.update).not.toHaveBeenCalled();
+  });
+
+  it('says it needs internet when extending offline, and keeps the dialog open', async () => {
+    const api = fakeApi([share()]);
+    api.extend = vi.fn(() => Promise.reject({ code: 'offline' }));
+    render(<Menu api={api} />);
+    await waitFor(() => expect(api.list).toHaveBeenCalled());
+    await userEvent.click(await screen.findByRole('button', { name: 'Share' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Extend link…' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Extend link' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('is not there when sharing is turned off', async () => {
@@ -169,6 +200,16 @@ describe('the links in Settings', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove link to Plan' }));
     expect(api.revoke).toHaveBeenCalledWith('s1');
     await waitFor(() => expect(screen.queryByText('Plan')).toBeNull());
+  });
+
+  it('extends a link from Settings', async () => {
+    const api = fakeApi([share()]);
+    render(<Section api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Extend link to Plan' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Extend link' }));
+    expect(api.extend).toHaveBeenCalledWith('s1', 7);
+    const dialog = screen.getByRole('dialog');
+    expect(await within(dialog).findByText('Link extended')).toBeInTheDocument();
   });
 
   it('turns sharing off with the switch', async () => {

@@ -4,7 +4,7 @@ import type { Share, ShareApi, ShareExpiry, ShareKind } from '@/lib/ipc/share';
 
 /** What the last action did, so the window can say so for a moment (or the island, in a panel). */
 export interface ShareNotice {
-  kind: 'created' | 'copied' | 'updated' | 'removed' | 'queued' | 'copyFailed';
+  kind: 'created' | 'copied' | 'updated' | 'extended' | 'removed' | 'queued' | 'copyFailed';
   share: Share;
 }
 
@@ -35,6 +35,8 @@ export interface SharesControl {
   ) => Promise<{ share: Share; copied: boolean } | null>;
   copy: (share: Share) => Promise<boolean>;
   update: (share: Share) => Promise<boolean>;
+  /** Keeps a link for more days from now. Resolves with the link as it is now, or null (see `error`). */
+  extend: (share: Share, days: ShareExpiry) => Promise<Share | null>;
   revoke: (share: Share) => Promise<boolean>;
   setEnabled: (enabled: boolean) => Promise<void>;
 }
@@ -155,6 +157,21 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     [api, load, say, work],
   );
 
+  const extend = useCallback(
+    async (share: Share, days: ShareExpiry) => {
+      const extended = await work(share.id, () => api.extend(share.id, days));
+      if (!extended) {
+        // The link may have ended or been taken back meanwhile: show the truth.
+        void load();
+        return null;
+      }
+      setShares((list) => list.map((item) => (item.id === extended.id ? extended : item)));
+      say({ kind: 'extended', share: extended });
+      return extended;
+    },
+    [api, load, say, work],
+  );
+
   const revoke = useCallback(
     async (share: Share) => {
       const done = await work(share.id, async () => {
@@ -202,6 +219,7 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     create,
     copy,
     update,
+    extend,
     revoke,
     setEnabled,
   };

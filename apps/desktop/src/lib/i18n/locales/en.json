@@ -987,7 +987,12 @@
       "copyAgain": "Copy again",
       "created": "Link copied",
       "copyFailed": "The link was made, but it could not be copied. Copy it from the menu.",
-      "ends": "Ends {{date}}"
+      "ends": "Ends {{date}}",
+      "extendTitle": "Keep “{{title}}” longer",
+      "extendHint": "Now it ends {{date}}. The new end counts from today and is never earlier than that. The address and what it shows stay the same.",
+      "extend": "Extend link",
+      "extending": "Extending…",
+      "extended": "Link extended"
     },
     "explainer": {
       "title": "Before you share",
@@ -1002,7 +1007,8 @@
       "removed": "Link removed",
       "queued": "Link will be removed when you are online",
       "copyFailed": "The link could not be copied",
-      "ends": "Ends {{date}}"
+      "ends": "Ends {{date}}",
+      "extended": "Link extended"
     },
     "errors": {
       "tooLarge": "This is too large to share. A link can hold up to 1 MB of text."
@@ -1027,7 +1033,9 @@
       "copy": "Copy link to {{title}}",
       "update": "Update link to {{title}}",
       "remove": "Remove link to {{title}}",
-      "untitled": "Untitled"
-    }
+      "untitled": "Untitled",
+      "extend": "Extend link to {{title}}"
+    },
+    "extend": "Extend link…"
   }
 }

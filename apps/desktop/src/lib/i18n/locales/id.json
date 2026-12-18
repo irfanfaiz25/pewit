@@ -987,7 +987,12 @@
       "copyAgain": "Salin lagi",
       "created": "Tautan disalin",
       "copyFailed": "Tautan sudah dibuat, tetapi tidak dapat disalin. Salin dari menu.",
-      "ends": "Berakhir {{date}}"
+      "ends": "Berakhir {{date}}",
+      "extendTitle": "Perpanjang “{{title}}”",
+      "extendHint": "Sekarang berakhir {{date}}. Batas baru dihitung dari hari ini dan tidak pernah lebih awal dari itu. Alamat dan isinya tetap sama.",
+      "extend": "Perpanjang tautan",
+      "extending": "Memperpanjang…",
+      "extended": "Tautan diperpanjang"
     },
     "explainer": {
       "title": "Sebelum membagikan",
@@ -1002,7 +1007,8 @@
       "removed": "Tautan dihapus",
       "queued": "Tautan akan dihapus saat Anda online",
       "copyFailed": "Tautan tidak dapat disalin",
-      "ends": "Berakhir {{date}}"
+      "ends": "Berakhir {{date}}",
+      "extended": "Tautan diperpanjang"
     },
     "errors": {
       "tooLarge": "Ini terlalu besar untuk dibagikan. Satu tautan dapat memuat teks hingga 1 MB."
@@ -1027,7 +1033,9 @@
       "copy": "Salin tautan ke {{title}}",
       "update": "Perbarui tautan ke {{title}}",
       "remove": "Hapus tautan ke {{title}}",
-      "untitled": "Tanpa judul"
-    }
+      "untitled": "Tanpa judul",
+      "extend": "Perpanjang tautan ke {{title}}"
+    },
+    "extend": "Perpanjang tautan…"
   }
 }

@@ -44,6 +44,7 @@ export function NotesSection({
   const [text, setText] = useState('');
   /** The note the Share dialog is open for. */
   const [sharing, setSharing] = useState<Note | null>(null);
+  const [extending, setExtending] = useState<Note | null>(null);
   const shownError = error ?? reminders.error ?? shares?.error ?? null;
 
   const submit = async () => {
@@ -92,7 +93,12 @@ export function NotesSection({
                   onMoveTo={(space) => state.move(note, space)}
                   onPopOut={() => state.popOut(note)}
                   onPopIn={() => state.popIn(note)}
-                  sharing={noteSharing(shares, note.id, () => setSharing(note))}
+                  sharing={noteSharing(
+                    shares,
+                    note.id,
+                    () => setSharing(note),
+                    () => setExtending(note),
+                  )}
                 />,
               )}
             </Fragment>
@@ -200,6 +206,16 @@ export function NotesSection({
         )}
       </div>
 
+      {shares && extending && shares.forItem('note', extending.id) && (
+        <ShareDialog
+          kind="note"
+          itemId={extending.id}
+          title={extending.title || firstLine(extending.body) || t('notes.untitled')}
+          shares={shares}
+          extend={shares.forItem('note', extending.id)}
+          onClose={() => setExtending(null)}
+        />
+      )}
       {shares && sharing && (
         <ShareDialog
           kind="note"

@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- "Extend link…" for a shared doc or note (in the doc menu, the note menu and Settings → Sharing): keep it for 1, 7 or 30 more days from now without changing the address or what it shows. It needs internet and never shortens a link.
 - Shared page: a "Download .md" button, a theme choice (Auto, Light, Dark) and a text size (three steps), kept only in the reader's browser, and a clean light layout for printing and PDF (no side list or buttons, tables and code that fit the page, the address written after outside links).
 - Shared page: code blocks with a language (JavaScript, TypeScript, JSON, bash, SQL, YAML, HTML, CSS, PHP, Python, diff, Markdown, Go, Rust, Dockerfile, Swift, Kotlin, Java, INI/TOML, nginx) are now coloured, in light and dark. Copying a block still gives the original text.
 - Shared page: an "On this page" list (beside the text on wide screens, above it on narrow ones, with the current section marked), a Copy button on code blocks, GitHub-style callouts (`> [!NOTE]`, TIP, IMPORTANT, WARNING, CAUTION), "N of M done" above checklists, and "Updated <date> · N min read" under the title. English and Indonesian.

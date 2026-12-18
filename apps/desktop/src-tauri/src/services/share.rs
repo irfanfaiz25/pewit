@@ -64,6 +64,9 @@ impl TransportError {
 pub trait ShareTransport: Send + Sync {
     fn create(&self, blob: &[u8], days: u32) -> Result<Created, TransportError>;
     fn update(&self, id: &str, token: &str, blob: &[u8]) -> Result<(), TransportError>;
+    /// Asks the service to keep a link for `days` more from now (never shorter than it already is), without
+    /// touching what it holds. Returns the end the service now holds, in milliseconds.
+    fn extend(&self, id: &str, token: &str, days: u32) -> Result<i64, TransportError>;
     fn delete(&self, id: &str, token: &str) -> Result<(), TransportError>;
 }
 
@@ -75,6 +78,9 @@ impl ShareTransport for Unreachable {
         Err(TransportError::Offline)
     }
     fn update(&self, _: &str, _: &str, _: &[u8]) -> Result<(), TransportError> {
+        Err(TransportError::Offline)
+    }
+    fn extend(&self, _: &str, _: &str, _: u32) -> Result<i64, TransportError> {
         Err(TransportError::Offline)
     }
     fn delete(&self, _: &str, _: &str) -> Result<(), TransportError> {
@@ -265,6 +271,40 @@ impl Services {
         })
     }
 
+    /// Keeps a link for 1, 7 or 30 more days from now. The end never moves earlier, and the address, the key and
+    /// what the link shows stay as they are: unlike an update, nothing is published.
+    pub fn share_extend(&self, id: &str, days: u32) -> Result<Share, AppError> {
+        let expiry = Expiry::from_days(days)
+            .ok_or_else(|| AppError::invalid(Field::Expiry, Reason::Invalid))?;
+        self.require_sharing_on()?;
+        let (row, now_ms) = self.read(|conn, moment| Ok((existing(conn, id)?, moment.now_ms)))?;
+        match state_of(row.stored, row.expires_at, now_ms) {
+            ShareState::Removing => return Err(AppError::not_found(Entity::Share)),
+            ShareState::Expired => return Err(AppError::invalid(Field::Expiry, Reason::Expired)),
+            ShareState::Active => {}
+        }
+        let held = match self.share.extend(&row.id, &row.delete_token, expiry.days()) {
+            Ok(held) => held,
+            Err(TransportError::Gone) => {
+                self.write(|tx, _, _| Ok(store::delete(tx, &row.id)?))?;
+                return Err(AppError::not_found(Entity::Share));
+            }
+            Err(error) => return Err(error.for_the_person()),
+        };
+        self.write(|tx, _, _| {
+            if !store::set_expires_at(tx, &row.id, held)? {
+                return Err(AppError::not_found(Entity::Share));
+            }
+            Ok(view(
+                &ShareRow {
+                    expires_at: held,
+                    ..row.clone()
+                },
+                now_ms,
+            ))
+        })
+    }
+
     /// Takes a link back. It is recorded at once; if the service cannot be reached it is retried later, and the
     /// link shows as "removing" until then. Taking back a link that is already gone is not an error.
     pub fn share_revoke(&self, id: &str) -> Result<(), AppError> {
@@ -446,6 +486,19 @@ pub mod testing {
                 Some(entry) => {
                     entry.1 = blob.to_vec();
                     Ok(())
+                }
+            }
+        }
+
+        fn extend(&self, id: &str, token: &str, days: u32) -> Result<i64, TransportError> {
+            let mut state = self.enter("extend")?;
+            let now = self.now_ms.load(Ordering::SeqCst);
+            match state.stored.get_mut(id) {
+                None => Err(TransportError::Gone),
+                Some(entry) if entry.0 != token => Err(TransportError::Refused),
+                Some(entry) => {
+                    entry.2 = entry.2.max(now + i64::from(days) * share::DAY_MS);
+                    Ok(entry.2)
                 }
             }
         }
@@ -736,6 +789,9 @@ mod tests {
             fn update(&self, _: &str, _: &str, _: &[u8]) -> Result<(), TransportError> {
                 Ok(())
             }
+            fn extend(&self, _: &str, _: &str, _: u32) -> Result<i64, TransportError> {
+                Ok(1)
+            }
             fn delete(&self, _: &str, _: &str) -> Result<(), TransportError> {
                 Ok(())
             }
@@ -852,6 +908,89 @@ mod tests {
         assert_eq!(t.services.share_link(&share.id), Err(ended));
         // It can still be removed from the list.
         t.services.share_revoke(&share.id).unwrap();
+        assert!(t.rows().is_empty());
+    }
+
+    #[test]
+    fn extending_a_link_moves_its_end_and_changes_nothing_else() {
+        let t = setup();
+        let id = t.note("n", "one");
+        let share = t.services.share_create(ShareKind::Note, &id, 1).unwrap();
+        let link = t.services.share_link(&share.id).unwrap();
+        let before = t.service.blob(&share.id);
+        t.clock.advance(SignedDuration::from_hours(5));
+        t.service.now_ms.store(
+            t.clock.now_ms_for_test(),
+            std::sync::atomic::Ordering::SeqCst,
+        );
+
+        let extended = t.services.share_extend(&share.id, 7).unwrap();
+        assert!(extended.expires_at > share.expires_at);
+        assert_eq!(extended.expires_at, t.clock.now_ms_for_test() + 7 * DAY_MS);
+        assert_eq!(extended.updated_at, share.updated_at);
+        assert_eq!(t.services.share_link(&share.id).unwrap(), link);
+        assert_eq!(t.service.blob(&share.id), before);
+        assert_eq!(
+            t.services.shares_list().unwrap()[0].expires_at,
+            extended.expires_at
+        );
+    }
+
+    #[test]
+    fn extending_never_shortens_a_link() {
+        let t = setup();
+        let id = t.note("n", "one");
+        let share = t.services.share_create(ShareKind::Note, &id, 30).unwrap();
+        let kept = t.services.share_extend(&share.id, 1).unwrap();
+        assert_eq!(kept.expires_at, share.expires_at);
+    }
+
+    #[test]
+    fn extending_is_refused_offline_for_a_bad_choice_an_ended_link_and_when_sharing_is_off() {
+        let t = setup();
+        let id = t.note("n", "one");
+        let share = t.services.share_create(ShareKind::Note, &id, 1).unwrap();
+        assert_eq!(
+            t.services.share_extend(&share.id, 3),
+            Err(AppError::invalid(Field::Expiry, Reason::Invalid))
+        );
+        t.service.set_online(false);
+        assert_eq!(
+            t.services.share_extend(&share.id, 7),
+            Err(AppError::Offline)
+        );
+        assert_eq!(
+            t.services.shares_list().unwrap()[0].expires_at,
+            share.expires_at
+        );
+        t.service.set_online(true);
+        t.services.shares_set_enabled(false).unwrap();
+        assert_eq!(
+            t.services.share_extend(&share.id, 7),
+            Err(AppError::invalid(Field::Link, Reason::Disabled))
+        );
+        t.services.shares_set_enabled(true).unwrap();
+        assert_eq!(
+            t.services.share_extend("missing", 7),
+            Err(AppError::not_found(Entity::Share))
+        );
+        t.clock.advance(SignedDuration::from_hours(25));
+        assert_eq!(
+            t.services.share_extend(&share.id, 7),
+            Err(AppError::invalid(Field::Expiry, Reason::Expired))
+        );
+    }
+
+    #[test]
+    fn extending_a_link_the_service_no_longer_has_forgets_it() {
+        let t = setup();
+        let id = t.note("n", "b");
+        let share = t.services.share_create(ShareKind::Note, &id, 7).unwrap();
+        t.service.forget(&share.id);
+        assert_eq!(
+            t.services.share_extend(&share.id, 7),
+            Err(AppError::not_found(Entity::Share))
+        );
         assert!(t.rows().is_empty());
     }
 

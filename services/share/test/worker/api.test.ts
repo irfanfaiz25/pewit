@@ -9,6 +9,7 @@ import { MAX_PLAINTEXT, fromBase64Url, open, seal, toBase64Url } from '../../for
 import { MAX_BLOB } from '../../src/limits';
 import { hashToken } from '../../src/tokens';
 import { sweepExpired } from '../../src/cron';
+import { extendedExpiry } from '../../src/shares';
 import worker from '../../src/index';
 
 // Every route of the share API, with the limits, the auth and the expiry (D-078).
@@ -272,6 +273,189 @@ describe('update', () => {
   });
 });
 
+describe('extending a link', () => {
+  const extend = (id: string, token: string | null, query: string, method = 'PATCH') =>
+    call(`/api/v1/shares/${id}${query}`, {
+      method,
+      headers: token === null ? {} : bearer(token),
+    });
+  const endOf = async (response: Response) =>
+    ((await response.json()) as { expiresAt: number }).expiresAt;
+
+  describe('the rule', () => {
+    const NOW = 1_000 * DAY;
+    it.each([
+      ['a longer choice moves the end to now plus the choice', 1 * DAY, 7, NOW + 7 * DAY],
+      ['the longest choice from a short link', NOW + 1000, 30, NOW + 30 * DAY],
+      ['a shorter choice changes nothing', NOW + 20 * DAY, 7, NOW + 20 * DAY],
+      ['an equal end changes nothing', NOW + 7 * DAY, 7, NOW + 7 * DAY],
+      ['an end past the longest choice stays', NOW + 40 * DAY, 30, NOW + 40 * DAY],
+    ])('%s', (_name, current, days, expected) => {
+      expect(extendedExpiry(current, days, NOW)).toBe(expected);
+    });
+
+    it('is never earlier than the current end and never more than 30 days from now, for any choice', () => {
+      for (const current of [NOW - DAY, NOW + 1, NOW + 15 * DAY, NOW + 30 * DAY])
+        for (const days of [1, 7, 30]) {
+          const end = extendedExpiry(current, days, NOW);
+          expect(end).toBeGreaterThanOrEqual(current);
+          expect(end).toBeLessThanOrEqual(Math.max(current, NOW + 30 * DAY));
+        }
+    });
+  });
+
+  it('moves the end later from now, and keeps the content, the token and the time of the last update', async () => {
+    const { id, deleteToken, expiresAt, sent } = await created(1);
+    const before = await env.SHARES.head(`s/${id}`);
+    const response = await extend(id, deleteToken, '?expiresInDays=30');
+    expect(response.status).toBe(200);
+    const end = await endOf(response);
+    expect(end).toBeGreaterThan(expiresAt + 28 * DAY);
+    expect(end).toBeLessThanOrEqual(Date.now() + 30 * DAY);
+    const read = await call(`/api/v1/shares/${id}`);
+    expect(new Uint8Array(await read.arrayBuffer())).toEqual(sent);
+    expect(read.headers.get('x-pewit-expires-at')).toBe(String(end));
+    const after = await env.SHARES.head(`s/${id}`);
+    expect(after?.customMetadata?.['u']).toBe(before?.customMetadata?.['u']);
+    expect(after?.customMetadata?.['c']).toBe(before?.customMetadata?.['c']);
+    expect(after?.customMetadata?.['t']).toBe(before?.customMetadata?.['t']);
+    // The same token still works: it can be extended again, and updated.
+    expect((await extend(id, deleteToken, '?expiresInDays=30')).status).toBe(200);
+  });
+
+  it('never shortens: a shorter choice answers with the current end and writes nothing', async () => {
+    const { id, deleteToken, expiresAt } = await created(30);
+    const before = await env.SHARES.head(`s/${id}`);
+    const response = await extend(id, deleteToken, '?expiresInDays=1');
+    expect(response.status).toBe(200);
+    expect(await endOf(response)).toBe(expiresAt);
+    expect((await env.SHARES.head(`s/${id}`))?.etag).toBe(before?.etag);
+  });
+
+  it('keeps a link a week from now when asked for a week twice in a row', async () => {
+    const { id, deleteToken } = await created(7);
+    const first = await endOf(await extend(id, deleteToken, '?expiresInDays=7'));
+    const second = await endOf(await extend(id, deleteToken, '?expiresInDays=7'));
+    expect(second).toBeGreaterThanOrEqual(first);
+    expect(second).toBeLessThanOrEqual(Date.now() + 7 * DAY);
+  });
+
+  it.each([
+    '',
+    '?expiresInDays=',
+    '?expiresInDays=0',
+    '?expiresInDays=2',
+    '?expiresInDays=31',
+    '?expiresInDays=abc',
+    '?expiresInDays=7.5',
+    '?expiresInDays=-7',
+    '?expiresInDays=7&expiresInDays=1x',
+  ])('refuses the choice %j', async (query) => {
+    const { id, deleteToken, expiresAt } = await created(7);
+    const response = await extend(id, deleteToken, query);
+    expect([400]).toContain(response.status);
+    expect((await call(`/api/v1/shares/${id}`)).headers.get('x-pewit-expires-at')).toBe(
+      String(expiresAt),
+    );
+  });
+
+  it('needs the token: 401 without one or with a malformed one, 403 with another', async () => {
+    const { id, expiresAt } = await created(7);
+    expect((await extend(id, null, '?expiresInDays=30')).status).toBe(401);
+    expect((await extend(id, 'nope', '?expiresInDays=30')).status).toBe(401);
+    const other = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+    expect((await extend(id, other, '?expiresInDays=30')).status).toBe(403);
+    expect((await call(`/api/v1/shares/${id}`)).headers.get('x-pewit-expires-at')).toBe(
+      String(expiresAt),
+    );
+  });
+
+  it('answers 404 for a missing, malformed or expired link, and for one that was taken back', async () => {
+    const token = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+    const missing = toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
+    expect((await extend(missing, token, '?expiresInDays=30')).status).toBe(404);
+    expect((await extend('not-an-id', token, '?expiresInDays=30')).status).toBe(404);
+
+    // An expired one cannot be brought back, even with its own token.
+    const { id, deleteToken } = await created(1);
+    const head = await env.SHARES.head(`s/${id}`);
+    await env.SHARES.put(`s/${id}`, new Uint8Array(40), {
+      customMetadata: { ...head?.customMetadata, e: String(Date.now() - 1000) },
+    });
+    expect((await extend(id, deleteToken, '?expiresInDays=30')).status).toBe(404);
+
+    const gone = await created(7);
+    await call(`/api/v1/shares/${gone.id}`, {
+      method: 'DELETE',
+      headers: bearer(gone.deleteToken),
+    });
+    expect((await extend(gone.id, gone.deleteToken, '?expiresInDays=30')).status).toBe(404);
+  });
+
+  it('sets the safety headers and never caches the answer', async () => {
+    const { id, deleteToken } = await created(7);
+    const response = await extend(id, deleteToken, '?expiresInDays=30');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
+  it('is limited like other changes to an existing link', async () => {
+    const { id, deleteToken } = await created(7);
+    let last = 200;
+    for (let i = 0; i < 130; i += 1)
+      last = (
+        await call(
+          `/api/v1/shares/${id}?expiresInDays=7`,
+          { method: 'PATCH', headers: bearer(deleteToken) },
+          '203.0.113.99',
+        )
+      ).status;
+    expect(last).toBe(429);
+  });
+
+  describe('together with an update (PUT with expiresInDays)', () => {
+    const put = (id: string, token: string, query: string, blob: Uint8Array) =>
+      call(`/api/v1/shares/${id}${query}`, {
+        method: 'PUT',
+        headers: { ...octets, ...bearer(token) },
+        body: blob,
+      });
+
+    it('replaces the content and moves the end later in one call', async () => {
+      const { id, deleteToken } = await created(1);
+      const next = await makeBlob('second');
+      const response = await put(id, deleteToken, '?expiresInDays=7', next.blob);
+      expect(response.status).toBe(200);
+      const end = await endOf(response);
+      expect(end).toBeGreaterThan(Date.now() + 6 * DAY);
+      const read = await call(`/api/v1/shares/${id}`);
+      expect(new Uint8Array(await read.arrayBuffer())).toEqual(next.blob);
+      expect(read.headers.get('x-pewit-expires-at')).toBe(String(end));
+    });
+
+    it('never shortens either', async () => {
+      const { id, deleteToken, expiresAt } = await created(30);
+      const response = await put(id, deleteToken, '?expiresInDays=1', (await makeBlob('x')).blob);
+      expect(await endOf(response)).toBe(expiresAt);
+    });
+
+    it('refuses a bad choice before anything is written', async () => {
+      const { id, deleteToken, sent } = await created(7);
+      const response = await put(id, deleteToken, '?expiresInDays=9', (await makeBlob('x')).blob);
+      expect(response.status).toBe(400);
+      const read = await call(`/api/v1/shares/${id}`);
+      expect(new Uint8Array(await read.arrayBuffer())).toEqual(sent);
+    });
+
+    it('still keeps the end when no choice is given', async () => {
+      const { id, deleteToken, expiresAt } = await created(7);
+      expect(await endOf(await put(id, deleteToken, '', (await makeBlob('x')).blob))).toBe(
+        expiresAt,
+      );
+    });
+  });
+});
+
 describe('delete', () => {
   it('removes the share, and is idempotent', async () => {
     const { id, deleteToken } = await created();
@@ -316,7 +500,7 @@ describe('routing', () => {
       body: new Uint8Array(40),
     });
     expect(post.status).toBe(405);
-    expect(post.headers.get('allow')).toBe('GET, PUT, DELETE');
+    expect(post.headers.get('allow')).toBe('GET, PUT, PATCH, DELETE');
   });
 
   it('answers 404 elsewhere, and 405 to a write outside the API', async () => {

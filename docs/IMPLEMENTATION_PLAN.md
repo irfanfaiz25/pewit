@@ -832,11 +832,12 @@ see ticks in the app itself. Each sub-phase is its own PR and, where the app cha
 
 #### 13A: Extend a link
 
-- [ ] Worker: `PUT` accepts an optional `expiresInDays`; the new end is counted from now, never earlier than the
+- [x] Worker: `PUT` accepts an optional `expiresInDays`; the new end is counted from now, never earlier than the
       current one, and at most 30 days from now. Tests: shorter, longer, equal, past the cap, an expired link, a missing token.
-- [ ] Pewit: "Extend…" next to Update (menu, note menu, Settings → Sharing) with the same three choices; the list
+- [x] Pewit: "Extend…" next to Update (menu, note menu, Settings → Sharing) with the same three choices; the list
       shows the new end. Offline: refused with the usual message (nothing queued: extending is a choice made now).
-- [ ] Docs, API table in `services/share/README.md`, tests in Rust and the UI.
+- [x] Docs, API table in `services/share/README.md`, tests in Rust and the UI.
+- Added beyond the plan: `PATCH` (D-087), which the app uses; `PUT` with `expiresInDays` is there as the plan said.
 
 Exit: a link made on Monday for 1 day can be kept to Friday without changing the address.
 
