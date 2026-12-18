@@ -901,6 +901,13 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Left out:** line numbers (they make selecting and copying worse).
 - **Budget:** page script 60 KB (ceiling 75), highlighter 35 KB (ceiling 60), styles 3 KB (ceiling 8), all gzip.
 
+## D-085: Download, print and the reader's own theme and text size (2026-12-18, accepted)
+
+- **Download .md:** a button under the title. The file is made in the browser (`Blob`, UTF-8, no byte-order mark) from the markdown that was just decrypted, so it is the doc as shared, byte for byte. Nothing is sent. The name comes from the title: path and control characters removed, no leading dots, at most 80 characters, `document.md` when nothing is left.
+- **Theme and text size:** Auto (system, the default), Light, Dark; small, normal, large (87.5%, 100%, 118.75% of the root size, so the whole page scales). Kept in this browser only, in one `localStorage` key (`pewit.share.prefs`), for every shared page the reader opens; choosing the defaults again removes the key. Applied before the doc loads, so even the "link ended" page follows them. A browser that refuses storage keeps the choice for the visit. The system theme is written once for the media query and once for the attribute; a test checks that they are the same.
+- **Print and PDF:** always light and plain (a test checks the printed colours equal the light ones); no tools, contents, copy buttons or counts; tables and code break across pages with the header repeated; outside links show their address after the words. A link inside the page holds this page's key in its address, so it is marked and never gets one: a printed copy must not carry the key.
+- **Not done:** per-doc choices, a separate font choice.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

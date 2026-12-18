@@ -770,12 +770,12 @@ Exit: a doc with JS, SQL, JSON and bash blocks looks clearly better, and copying
 
 #### 12D: Take it with you, and make it yours
 
-- [ ] **Download as `.md`** from the page, made in the browser from the decrypted text (nothing is sent).
-- [ ] **Print and PDF styles:** no side list, page-friendly tables and code, links shown with their address, light
+- [x] **Download as `.md`** from the page, made in the browser from the decrypted text (nothing is sent).
+- [x] **Print and PDF styles:** no side list, page-friendly tables and code, links shown with their address, light
       colours.
-- [ ] **Theme switch** (system, light, dark) and **text size** (three steps), kept in the reader's browser only and
-      documented in `PRIVACY.md`; the system setting stays the default.
-- [ ] Tests: the file content equals the original markdown byte for byte (including non-ASCII); print stylesheet
+- [x] **Theme switch** (system, light, dark) and **text size** (three steps), kept in the reader's browser only and
+      documented in `docs/PRIVACY.md`; the system setting stays the default.
+- [x] Tests: the file content equals the original markdown byte for byte (including non-ASCII); print stylesheet
       present; the choices survive reload and a browser that refuses storage.
 
 Exit: a reader can print or download a clean copy and read in the theme they like.
