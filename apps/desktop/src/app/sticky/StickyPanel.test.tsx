@@ -63,7 +63,10 @@ const invoke = vi.fn((command: string, ...rest: unknown[]): Promise<unknown> => 
     case 'reminders_list':
     case 'notes_list':
     case 'docs_list':
+    case 'shares_list':
       return Promise.resolve([]);
+    case 'shares_enabled':
+      return Promise.resolve(true);
     case 'todos_counts':
       return Promise.resolve({ today: 0, upcoming: 0, open: todos.length, done: 0 });
     case 'todos_set_done':

@@ -1,5 +1,5 @@
 import { fromBase64Url, open } from '../format.mjs';
-import { parsePayload, renderMarkdown } from './render';
+import { parseShared, renderMarkdown } from './render';
 import { languageTag, stringsFor, type Strings } from './strings';
 import { enhanceArticle } from './enhance';
 import { enhanceTasks } from './tasks';
@@ -9,6 +9,7 @@ import { buildTools } from './tools';
 import { applyPrefs, localStorageOrNull, readPrefs } from './prefs';
 import { highlightLater } from './highlighter';
 import { bundleNav, docAddress, docFromSearch, wireBundleLinks } from './bundle';
+import { buildList, hideDoneSwitch, listMarkdown, localDate, type SharedList } from './list';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
 // WebCrypto and shows it. The fragment is never sent to a server, and nothing leaves this page but one request to
@@ -115,7 +116,7 @@ async function main(): Promise<void> {
 
   let payload;
   try {
-    payload = parsePayload(
+    payload = parseShared(
       new TextDecoder('utf-8', { fatal: true }).decode(await open(found.key, loaded.blob)),
     );
   } catch {
@@ -123,6 +124,10 @@ async function main(): Promise<void> {
     return showFailure('incomplete', t);
   }
   if (payload === null) return showFailure('incomplete', t);
+  if (payload.kind === 'todos') {
+    showList(payload, { id: found.id, expiresAt: loaded.expiresAt, prefs, storage, language, t });
+    return;
+  }
 
   // The doc that was shared, then the docs that travel with it (D-090); `?doc=N` says which one is open.
   const docs = [{ title: payload.title, markdown: payload.markdown }, ...payload.docs];
@@ -214,6 +219,40 @@ function showDoc(doc: { title: string; markdown: string }, position: number, vie
   show([layout]);
   // After the first paint, and only when a block names a language.
   void highlightLater(article);
+}
+
+/** Shows a shared list of todos (13E): one page, grouped by due date, with the reader's own ticks. */
+function showList(
+  list: SharedList,
+  view: Pick<View, 'id' | 'expiresAt' | 'prefs' | 'storage' | 'language' | 't'>,
+): void {
+  const { t, prefs, storage, language } = view;
+  document.title = list.title || 'Pewit';
+  const today = localDate(new Date());
+  const article = buildList(list.items, t.list, language, today);
+  // One count for the whole list: its groups are one checklist.
+  enhanceTasks(article, view.id, storage, t, Date.now(), 'all');
+
+  const head = element('header');
+  head.append(element('h1', list.title, 'title'));
+  const meta = metaLine(list.sharedAt, '', t, language);
+  const count = t.list.count(list.items.length);
+  if (meta) meta.append(' · ', count);
+  head.append(meta ?? element('p', count, 'meta'));
+  const tools = buildTools({
+    strings: t,
+    markdown: listMarkdown(list.title, list.items, t.list, language, today),
+    title: list.title,
+    prefs,
+    storage,
+    root: document.documentElement,
+  });
+  tools.append(hideDoneSwitch(article, t.list));
+  head.append(tools);
+
+  const layout = element('div', undefined, 'layout');
+  layout.append(head, article, footer(t, view.id, view.expiresAt, language));
+  show([layout]);
 }
 
 main().catch(() => showFailure('error', stringsFor(navigator.language)));

@@ -1,6 +1,7 @@
 // Ticking a task on the shared page (D-078): the boxes of a task list can be ticked by the reader. The choice is
 // kept only in this browser (localStorage, under this page's id), never sent anywhere, and it does not change the
-// shared doc. A task is matched by its place and its text, so an update that rewrites a task starts it afresh.
+// shared doc. A task is matched by its place and its text, so an update that rewrites a task starts it afresh; a
+// task that names itself (`data-tick`, the items of a shared list, 13E) is matched by that name alone.
 
 const PREFIX = 'pewit.share.ticks.';
 /** A link lives 30 days at most, so what was kept for it is forgotten a little after. */
@@ -69,8 +70,8 @@ export function forgetOld(storage: Storage | null, now: number): void {
 /** The words of a task, without the screen-reader prefix. */
 function taskText(item: Element): string {
   const clone = item.cloneNode(true) as Element;
-  // Nested lists are other tasks.
-  clone.querySelectorAll('ul, ol, .sr').forEach((node) => node.remove());
+  // Nested lists are other tasks; an aside (a list item's time or star) is not part of its name.
+  clone.querySelectorAll('ul, ol, .sr, .aside').forEach((node) => node.remove());
   return (clone.textContent ?? '').trim();
 }
 
@@ -82,8 +83,27 @@ export interface TaskStrings {
   progress: (done: number, total: number) => string;
 }
 
-/** "3 of 7 done" above each list of tasks (not above a list inside another), kept in step with the ticks. */
-function addProgress(root: ParentNode, strings: TaskStrings): () => void {
+/**
+ * Where the counts go: `lists` puts "3 of 7 done" above each list of tasks (not above a list inside another); `all`
+ * puts one count for every task of `root` at its top (a shared list, whose groups are one checklist).
+ */
+export type ProgressFor = 'lists' | 'all';
+
+/** Adds the counts and keeps them in step with the ticks. */
+function addProgress(root: ParentNode, strings: TaskStrings, where: ProgressFor): () => void {
+  if (where === 'all') {
+    const boxes = root.querySelectorAll<HTMLElement>('.box');
+    if (boxes.length < MIN_TASKS_FOR_PROGRESS) return () => undefined;
+    const line = document.createElement('p');
+    line.className = 'progress';
+    line.setAttribute('role', 'status');
+    root.prepend(line);
+    const update = () => {
+      line.textContent = strings.progress(root.querySelectorAll('.box.done').length, boxes.length);
+    };
+    update();
+    return update;
+  }
   const lists = [...root.querySelectorAll<HTMLElement>('.tasks')].filter(
     (list) => list.parentElement?.closest('.tasks') == null,
   );
@@ -113,6 +133,7 @@ export function enhanceTasks(
   storage: Storage | null,
   strings: TaskStrings,
   now: number = Date.now(),
+  progressFor: ProgressFor = 'lists',
 ): void {
   forgetOld(storage, now);
   const saved = read(storage, id);
@@ -125,7 +146,7 @@ export function enhanceTasks(
     const item = box.closest('li');
     if (!item) return;
     const text = taskText(item);
-    const key = `${index}:${fingerprint(text)}`;
+    const key = item.dataset['tick'] ?? `${index}:${fingerprint(text)}`;
     const fromDoc = box.classList.contains('done');
 
     const set = (ticked: boolean) => {
@@ -156,5 +177,5 @@ export function enhanceTasks(
       }
     });
   });
-  refresh = addProgress(root, strings);
+  refresh = addProgress(root, strings, progressFor);
 }

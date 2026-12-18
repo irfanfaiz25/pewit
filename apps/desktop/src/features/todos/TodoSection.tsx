@@ -2,6 +2,8 @@ import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } fr
 import { useTranslation } from 'react-i18next';
 import { UNDO_MS } from '@/features/data/undo';
 import type { RemindersState } from '@/features/reminders/useReminders';
+import { ShareMenu } from '@/features/share/ShareMenu';
+import type { SharesControl } from '@/features/share/useShares';
 import type { DataApi } from '@/lib/ipc/data';
 import type { LocalNow } from './due';
 import { QuickAdd } from './QuickAdd';
@@ -31,6 +33,8 @@ interface TodoSectionProps {
   /** Text sent from a note or a scan to make tasks from; previewed in quick add. */
   incoming?: string | null;
   onIncomingTaken?: () => void;
+  /** The links to shared items; "Share list…" for the Space's todos shows only when this is given (13E). */
+  shares?: SharesControl;
 }
 
 /** How long a moved todo plays its settle animation. */
@@ -54,6 +58,7 @@ export function TodoSection({
   reveal = plain,
   incoming,
   onIncomingTaken,
+  shares,
 }: TodoSectionProps) {
   const { t } = useTranslation();
   const { todos, counts, lastUndo } = workspace;
@@ -231,6 +236,15 @@ export function TodoSection({
               showDone={canHideDone(workspace.view) ? !workspace.doneHidden : undefined}
               onShowDone={(show) => workspace.setDoneHidden(!show)}
             />
+            {shares && workspace.activeSpace && (
+              <ShareMenu
+                kind="todos"
+                itemId={workspace.activeSpace.id}
+                title={workspace.activeSpace.name}
+                shares={shares}
+                createLabel={t('share.list.create')}
+              />
+            )}
           </div>
         </div>,
       )}

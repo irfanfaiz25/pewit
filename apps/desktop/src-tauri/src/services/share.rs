@@ -1,4 +1,4 @@
-//! Sharing a doc or note as an end-to-end encrypted link (D-078).
+//! Sharing a doc, note or todo list as an end-to-end encrypted link (D-078).
 //!
 //! The flow of every operation: read what is needed (one short database lock), talk to the share service
 //! with the lock released, then write the result in one transaction. Nothing waits on the network while
@@ -22,6 +22,7 @@ use crate::domain::share::{
     build_link, default_host, is_valid_id, is_valid_token, state_of, sync_state,
 };
 use crate::domain::share_crypto::{self, ShareCryptoError};
+use crate::domain::share_list::ListError;
 use crate::store::shares::{self as store, ShareRow};
 
 /// The setting that turns sharing off. On until the person turns it off.
@@ -96,10 +97,34 @@ fn random<const N: usize>() -> [u8; N] {
     bytes
 }
 
-fn crypto_error(error: ShareCryptoError) -> AppError {
+pub(super) fn crypto_error(error: ShareCryptoError) -> AppError {
     match error {
         ShareCryptoError::TooLarge => AppError::invalid(Field::Body, Reason::TooLong),
         other => AppError::storage(other),
+    }
+}
+
+/// Why a list cannot become a link, as the person is told: no todos, too many, or too large.
+pub(super) fn list_error(error: ListError) -> AppError {
+    match error {
+        ListError::Empty => AppError::invalid(Field::Link, Reason::Empty),
+        ListError::TooMany => AppError::invalid(Field::Link, Reason::TooMany),
+        ListError::Crypto(error) => crypto_error(error),
+    }
+}
+
+/// Whether a payload was refused for being over the size limit (an automatic update then waits, D-089).
+fn is_too_large(error: &AppError) -> bool {
+    *error == AppError::invalid(Field::Body, Reason::TooLong)
+}
+
+/// The counts a link keeps of its members: (docs that travel with a doc, todos of a list).
+fn member_counts(kind: ShareKind, members: &[String]) -> (u32, u32) {
+    let count = members.len() as u32;
+    match kind {
+        ShareKind::Doc => (count, 0),
+        ShareKind::Todos => (0, count),
+        ShareKind::Note => (0, 0),
     }
 }
 
@@ -147,6 +172,7 @@ fn view(row: &ShareRow, now_ms: i64, changed: bool) -> Share {
         state: state_of(row.stored, row.expires_at, now_ms),
         changed,
         docs: row.docs,
+        items: row.items,
         auto_sync: row.auto_sync,
         sync: if state_of(row.stored, row.expires_at, now_ms) == ShareState::Active {
             sync_state(row.auto_sync, row.sync_issue, changed)
@@ -204,7 +230,7 @@ impl Services {
         ) else {
             return false;
         };
-        let Ok(members) = self.read(|conn, _| Ok(store::members(conn, &row.id)?)) else {
+        let Ok(members) = self.read(|conn, _| Ok(store::members(conn, row.kind, &row.id)?)) else {
             return false;
         };
         self.share_shown(row.kind, &row.item_id, &members)
@@ -226,6 +252,8 @@ impl Services {
                 let note = self.notes_get(item_id)?;
                 Ok((share::note_title(&note.title, &note.body), note.body))
             }
+            // A list has no markdown; `share_shown` builds it from its todos.
+            ShareKind::Todos => Err(AppError::invalid(Field::Link, Reason::Invalid)),
         }
     }
 
@@ -263,9 +291,10 @@ impl Services {
         }
         let members = self.share_members_for(kind, item_id, include)?;
         let shown = self.share_shown(kind, item_id, &members)?;
-        let members: Vec<String> = shown.more.iter().map(|(id, _, _)| id.clone()).collect();
+        let members = shown.members.clone();
+        let (docs, items) = member_counts(kind, &members);
         let now_ms = self.moment().now_ms;
-        let payload = shown.payload(kind, now_ms).map_err(crypto_error)?;
+        let payload = shown.payload(kind, now_ms)?;
         let key = share_crypto::to_base64url(&random::<{ share_crypto::KEY_LENGTH }>());
         let blob = seal(&key, &payload)?;
 
@@ -291,7 +320,8 @@ impl Services {
             shared_hash: Some(shown.hash),
             auto_sync: false,
             sync_issue: None,
-            docs: members.len() as u32,
+            docs,
+            items,
         };
         let saved = self.write(|tx, _, _| {
             // Checked again inside the transaction: another call may have made a link meanwhile. A link
@@ -303,7 +333,7 @@ impl Services {
                 store::delete(tx, &old.id)?;
             }
             store::insert(tx, &row)?;
-            store::set_members(tx, &row.id, &members)?;
+            store::set_members(tx, kind, &row.id, &members)?;
             Ok(())
         });
         match saved {
@@ -337,22 +367,22 @@ impl Services {
             }
             ShareState::Active => {}
         }
-        let members = self.read(|conn, _| Ok(store::members(conn, &row.id)?))?;
+        let members = self.read(|conn, _| Ok(store::members(conn, row.kind, &row.id)?))?;
         let shown = self.share_shown(row.kind, &row.item_id, &members)?;
-        // A doc that can no longer be read has left the link; the rest keep their numbers in order.
-        let members: Vec<String> = shown.more.iter().map(|(id, _, _)| id.clone()).collect();
+        // A doc or todo that can no longer be read has left the link; the rest keep their order.
+        let members = shown.members.clone();
+        let (docs, items) = member_counts(row.kind, &members);
         let (title, shared_hash) = (shown.title.clone(), shown.hash.clone());
-        let payload = shown.payload(row.kind, now_ms).map_err(|error| {
-            let too_large = error == ShareCryptoError::TooLarge;
-            UpdateFailed {
-                error: crypto_error(error),
-                why: if too_large {
+        let payload = shown
+            .payload(row.kind, now_ms)
+            .map_err(|error| UpdateFailed {
+                why: if is_too_large(&error) {
                     Failure::TooLarge
                 } else {
                     Failure::Other
                 },
-            }
-        })?;
+                error,
+            })?;
         let blob = seal(&row.key, &payload)?;
 
         match self.share.update(&row.id, &row.delete_token, &blob) {
@@ -376,14 +406,15 @@ impl Services {
             if !store::set_updated(tx, &row.id, &title, now_ms, &shared_hash)? {
                 return Err(AppError::not_found(Entity::Share));
             }
-            store::set_members(tx, &row.id, &members)?;
+            store::set_members(tx, row.kind, &row.id, &members)?;
             Ok(view(
                 &ShareRow {
                     title: title.clone(),
                     updated_at: now_ms,
                     shared_hash: Some(shared_hash.clone()),
                     sync_issue: None,
-                    docs: members.len() as u32,
+                    docs,
+                    items,
                     ..row.clone()
                 },
                 now_ms,
@@ -1050,6 +1081,7 @@ mod tests {
             auto_sync: false,
             sync_issue: None,
             docs: 0,
+            items: 0,
         };
         t.services
             .write(|tx, _, _| Ok(store::insert(tx, &taken)?))
@@ -2025,5 +2057,190 @@ mod tests {
             services.share_create(ShareKind::Note, &note, 7),
             Err(AppError::Offline)
         );
+    }
+
+    // ---- 13E: a list of todos ----
+
+    fn todo(t: &Setup, title: &str, due: Option<&str>) -> String {
+        t.services
+            .todos_create(crate::domain::model::NewTodo {
+                space_id: t.space.clone(),
+                title: title.into(),
+                notes: Some("private notes".into()),
+                due_date: due.map(Into::into),
+                due_time: None,
+            })
+            .unwrap()
+            .id
+    }
+
+    fn share_list(t: &Setup, ids: &[&str]) -> Result<Share, AppError> {
+        let ids: Vec<String> = ids.iter().map(|id| (*id).to_owned()).collect();
+        t.services
+            .share_create_with(ShareKind::Todos, &t.space, 7, &ids)
+    }
+
+    #[test]
+    fn the_list_offer_is_the_open_todos_of_the_space_in_their_order() {
+        let t = setup();
+        let a = todo(&t, "Send the report", Some("2027-01-04"));
+        let b = todo(&t, "Call the bank", None);
+        let done = todo(&t, "Old", None);
+        t.services.todos_set_done(&done, true).unwrap();
+        let offer = t.services.share_list_offer(&t.space).unwrap();
+        assert_eq!(offer.title, "Work");
+        assert_eq!(offer.max_items, 500);
+        let ids: Vec<&str> = offer.todos.iter().map(|c| c.todo_id.as_str()).collect();
+        assert_eq!(ids, [a.as_str(), b.as_str()]);
+        assert_eq!(offer.todos[0].due_date.as_deref(), Some("2027-01-04"));
+        assert_eq!(
+            t.services.share_list_offer("nope"),
+            Err(AppError::not_found(Entity::Space))
+        );
+        assert!(t.service.calls().is_empty(), "an offer sends nothing");
+    }
+
+    #[test]
+    fn a_list_becomes_a_link_of_its_chosen_todos_without_their_notes() {
+        let t = setup();
+        let a = todo(&t, "Send the report", Some("2027-01-04"));
+        let b = todo(&t, "Call the bank", None);
+        let _left_out = todo(&t, "Not this one", None);
+        let share = share_list(&t, &[&b, &a]).unwrap();
+        assert_eq!(
+            (share.kind, share.item_id.as_str(), share.title.as_str()),
+            (ShareKind::Todos, t.space.as_str(), "Work")
+        );
+        assert_eq!((share.items, share.docs), (2, 0));
+        let opened = t.opened(&share);
+        assert_eq!(opened["v"], 3);
+        assert_eq!(opened["kind"], "todos");
+        assert_eq!(opened["title"], "Work");
+        let titles: Vec<&str> = opened["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["title"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            titles,
+            ["Call the bank", "Send the report"],
+            "the chosen order"
+        );
+        assert_eq!(opened["items"][1]["due"], "2027-01-04");
+        let text = opened.to_string();
+        assert!(!text.contains("private notes") && !text.contains(&a));
+    }
+
+    #[test]
+    fn a_list_must_hold_open_todos_of_its_space_and_at_least_one() {
+        let t = setup();
+        let a = todo(&t, "A", None);
+        assert_eq!(
+            share_list(&t, &[]),
+            Err(AppError::invalid(Field::Link, Reason::Empty))
+        );
+        assert_eq!(
+            share_list(&t, &["nope"]),
+            Err(AppError::invalid(Field::Link, Reason::Invalid))
+        );
+        assert_eq!(
+            share_list(&t, &[&a, &a]),
+            Err(AppError::invalid(Field::Link, Reason::Invalid)),
+            "a todo twice"
+        );
+        let done = todo(&t, "Done", None);
+        t.services.todos_set_done(&done, true).unwrap();
+        assert_eq!(
+            share_list(&t, &[&done]),
+            Err(AppError::invalid(Field::Link, Reason::Invalid)),
+            "a done todo is not offered"
+        );
+        // A todo of another Space is not one of this list.
+        let other = t
+            .services
+            .spaces_create(NewSpace {
+                name: "Home".into(),
+                color: None,
+            })
+            .unwrap()
+            .id;
+        let elsewhere = t
+            .services
+            .todos_create(crate::domain::model::NewTodo {
+                space_id: other,
+                title: "Elsewhere".into(),
+                notes: None,
+                due_date: None,
+                due_time: None,
+            })
+            .unwrap()
+            .id;
+        assert_eq!(
+            share_list(&t, &[&elsewhere]),
+            Err(AppError::invalid(Field::Link, Reason::Invalid))
+        );
+        assert!(t.service.calls().is_empty(), "nothing was sent");
+        assert!(share_list(&t, &[&a]).is_ok());
+        assert_eq!(
+            share_list(&t, &[&a]),
+            Err(AppError::invalid(Field::Link, Reason::AlreadyShared)),
+            "one live list per Space"
+        );
+    }
+
+    #[test]
+    fn a_list_is_a_snapshot_that_update_brings_up_to_date() {
+        let t = setup();
+        let a = todo(&t, "A", None);
+        let b = todo(&t, "B", None);
+        let share = share_list(&t, &[&a, &b]).unwrap();
+        assert!(!changed(&t));
+        // A todo added later is not part of the list and does not mark it.
+        let _c = todo(&t, "C", None);
+        assert!(!changed(&t));
+        // Ticking one off, or renaming the Space, does.
+        t.services.todos_set_done(&a, true).unwrap();
+        assert!(changed(&t));
+        let updated = t.services.share_update(&share.id).unwrap();
+        assert!(!updated.changed);
+        let opened = t.opened(&share);
+        assert_eq!(opened["items"][0]["done"], true);
+        assert_eq!(opened["items"].as_array().unwrap().len(), 2);
+        t.services
+            .spaces_update(
+                &t.space,
+                crate::domain::model::SpacePatch {
+                    name: Some("Office".into()),
+                    color: None,
+                },
+            )
+            .unwrap();
+        assert!(changed(&t));
+        // A deleted todo leaves the list at the next update; the key stays the same for the one left.
+        let key_of_b = opened["items"][1]["key"].clone();
+        t.services.todos_delete(&b).unwrap();
+        let updated = t.services.share_update(&share.id).unwrap();
+        assert_eq!((updated.items, updated.title.as_str()), (1, "Office"));
+        let opened = t.opened(&share);
+        assert_eq!(opened["items"].as_array().unwrap().len(), 1);
+        assert_ne!(opened["items"][0]["key"], key_of_b);
+        assert_eq!(opened["title"], "Office");
+    }
+
+    #[test]
+    fn a_list_whose_todos_are_all_gone_cannot_be_updated() {
+        let t = setup();
+        let a = todo(&t, "A", None);
+        let share = share_list(&t, &[&a]).unwrap();
+        t.services.todos_delete(&a).unwrap();
+        assert_eq!(
+            t.services.share_update(&share.id),
+            Err(AppError::invalid(Field::Link, Reason::Empty))
+        );
+        // The link still works and still shows the list as it was; it can be taken back as usual.
+        assert!(t.services.share_link(&share.id).is_ok());
+        t.services.share_revoke(&share.id).unwrap();
+        assert!(t.rows().is_empty());
     }
 }

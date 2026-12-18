@@ -14,13 +14,22 @@ interface ShareMenuProps {
   title: string;
   shares: SharesControl;
   disabled?: boolean;
+  /** What the item that makes a link says; "Create link…" unless given (a todo list says "Share list…"). */
+  createLabel?: string;
 }
 
 /**
- * The Share menu of a doc window: make a link, or copy, update and remove the one it has. Says what it did for a
+ * The Share menu of a doc window (and of a Space's todos): make a link, or copy, update and remove the one it has. Says what it did for a
  * moment, or why it could not. Not there at all when sharing is turned off.
  */
-export function ShareMenu({ kind, itemId, title, shares, disabled = false }: ShareMenuProps) {
+export function ShareMenu({
+  kind,
+  itemId,
+  title,
+  shares,
+  disabled = false,
+  createLabel,
+}: ShareMenuProps) {
   const { t, i18n } = useTranslation();
   const [dialog, setDialog] = useState(false);
   const [extending, setExtending] = useState(false);
@@ -45,7 +54,7 @@ export function ShareMenu({ kind, itemId, title, shares, disabled = false }: Sha
           onSelect: () => void shares.revoke(link),
         },
       ]
-    : [{ key: 'create', label: t('share.create'), onSelect: () => setDialog(true) }];
+    : [{ key: 'create', label: createLabel ?? t('share.create'), onSelect: () => setDialog(true) }];
 
   const { notice, error } = shares;
   return (

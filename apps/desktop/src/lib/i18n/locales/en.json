@@ -350,7 +350,10 @@
       },
       "link": {
         "disabled": "Sharing is turned off in Settings.",
-        "already_shared": "This already has a link."
+        "already_shared": "This already has a link.",
+        "empty": "There is nothing on the list to share.",
+        "too_many": "A list can hold up to 500 todos.",
+        "invalid": "That cannot be shared this way."
       }
     },
     "conflict": {
@@ -1021,7 +1024,8 @@
       "empty": "No shared links.",
       "kind": {
         "doc": "Doc",
-        "note": "Note"
+        "note": "Note",
+        "todos": "List"
       },
       "state": {
         "active": "Active",
@@ -1067,6 +1071,18 @@
       "tooBig": "{{used}} is too much for one link ({{max}}). Leave out some docs."
     },
     "docs_one": "+ {{count}} linked doc",
-    "docs_other": "+ {{count}} linked docs"
+    "docs_other": "+ {{count}} linked docs",
+    "items_one": "{{count}} todo",
+    "items_other": "{{count}} todos",
+    "list": {
+      "create": "Share list…",
+      "title": "Todos on the list",
+      "all": "All open todos",
+      "count": "{{count}} of {{total}} todos",
+      "empty": "Choose at least one todo.",
+      "tooMany": "A list can hold up to {{max}} todos. Leave out some.",
+      "none": "There are no open todos in this Space to share.",
+      "privacy": "The list shows each title, due date and star. Notes and steps stay on your Mac. Readers can tick items off for themselves; that changes nothing here."
+    }
   }
 }

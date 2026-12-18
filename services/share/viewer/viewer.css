@@ -396,6 +396,51 @@ article .sr {
   }
 }
 
+/* A shared list of todos (13E): groups by due date, each a heading and a list of tasks. */
+article.list section.group + section.group {
+  margin-top: 1.75rem;
+}
+
+article.list h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+article.list ul.tasks {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+article.list li.task {
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+article.list li.task:last-child {
+  border-bottom: 0;
+}
+
+article.list li.task:has(> .box.done) > .words {
+  color: var(--ink-2);
+  text-decoration: line-through;
+}
+
+article.list .when {
+  margin-left: 0.5rem;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+article.list .star {
+  margin-left: 0.4rem;
+  color: var(--accent);
+}
+
+article.list [hidden] {
+  display: none;
+}
+
 /* Header line under the title (12B). */
 header h1.title {
   margin-bottom: 0.4rem;

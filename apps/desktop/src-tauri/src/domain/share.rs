@@ -1,4 +1,4 @@
-//! The rules of sharing a doc or note as a link (D-078). Pure: no network, no database, no clock of its own.
+//! The rules of sharing a doc, note or todo list as a link (D-078). Pure: no network, no database, no clock of its own.
 //!
 //! A share is a doc or note encrypted with a random key and stored on the share service; the link carries the
 //! service's id and, after the `#`, the key. This module knows the expiry choices, the link format (build and
@@ -40,6 +40,8 @@ const TITLE_CHARS: usize = 120;
 pub enum ShareKind {
     Doc,
     Note,
+    /// A list of a Space's todos, as a checklist (13E); the item is the Space.
+    Todos,
 }
 
 impl ShareKind {
@@ -48,6 +50,7 @@ impl ShareKind {
         match self {
             Self::Doc => "doc",
             Self::Note => "note",
+            Self::Todos => "todos",
         }
     }
 
@@ -55,6 +58,7 @@ impl ShareKind {
         match text {
             "doc" => Some(Self::Doc),
             "note" => Some(Self::Note),
+            "todos" => Some(Self::Todos),
             _ => None,
         }
     }
@@ -219,6 +223,8 @@ pub struct Share {
     pub changed: bool,
     /// How many docs travel with this one (13D).
     pub docs: u32,
+    /// How many todos a list shows (13E); 0 for a doc or note.
+    pub items: u32,
     /// Whether the link is updated by itself when the item is saved.
     pub auto_sync: bool,
     pub sync: SyncState,
@@ -479,7 +485,7 @@ mod tests {
 
     #[test]
     fn kinds_and_stored_states_round_trip_through_text() {
-        for kind in [ShareKind::Doc, ShareKind::Note] {
+        for kind in [ShareKind::Doc, ShareKind::Note, ShareKind::Todos] {
             assert_eq!(ShareKind::parse(kind.as_str()), Some(kind));
         }
         for stored in [Stored::Active, Stored::Removing] {

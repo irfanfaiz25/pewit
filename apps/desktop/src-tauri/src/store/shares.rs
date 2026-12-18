@@ -1,4 +1,4 @@
-//! SQL for the links to shared docs and notes (D-078). No rules here (those are in `domain/share.rs` and
+//! SQL for the links to shared docs, notes and todo lists (D-078). No rules here (those are in `domain/share.rs` and
 //! `services/share.rs`). The key and the delete token are secrets: they are read only by the service, never
 //! returned to the UI.
 
@@ -29,10 +29,13 @@ pub struct ShareRow {
     pub sync_issue: Option<SyncIssue>,
     /// How many docs travel with the first one (13D). Read from `share_docs`; not written by `insert`.
     pub docs: u32,
+    /// How many todos a list link shows (13E). Read from `share_todos`; not written by `insert`.
+    pub items: u32,
 }
 
-/// What a read returns: the stored columns and, last, how many docs travel with the link.
-const SELECT: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, (SELECT COUNT(*) FROM share_docs WHERE share_id = shares.id)";
+/// What a read returns: the stored columns and, last, how many docs travel with the link and how many todos it
+/// shows.
+const SELECT: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, (SELECT COUNT(*) FROM share_docs WHERE share_id = shares.id), (SELECT COUNT(*) FROM share_todos WHERE share_id = shares.id)";
 
 const COLUMNS: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue";
 
@@ -64,6 +67,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
             .map(|text| SyncIssue::parse(&text).ok_or_else(|| unknown(12, "sync issue")))
             .transpose()?,
         docs: row.get::<_, u32>(13)?,
+        items: row.get::<_, u32>(14)?,
     })
 }
 
@@ -148,20 +152,50 @@ pub fn set_updated(
     Ok(changed > 0)
 }
 
-/// The docs that travel with a link (besides its first), in the order of their numbers on the page.
-pub fn members(conn: &Connection, share_id: &str) -> rusqlite::Result<Vec<String>> {
-    let mut statement =
-        conn.prepare("SELECT doc_id FROM share_docs WHERE share_id = ?1 ORDER BY position")?;
+/// Where the members of a link of this kind are kept: the docs that travel with a doc (13D), or the todos of a
+/// list (13E). A note has none.
+fn member_table(kind: ShareKind) -> Option<(&'static str, &'static str)> {
+    match kind {
+        ShareKind::Doc => Some(("share_docs", "doc_id")),
+        ShareKind::Todos => Some(("share_todos", "todo_id")),
+        ShareKind::Note => None,
+    }
+}
+
+/// The members of a link, in order: for a doc, the docs that travel with it (besides the first) in the order of
+/// their numbers on the page; for a list, its todos in the order the author chose them.
+pub fn members(
+    conn: &Connection,
+    kind: ShareKind,
+    share_id: &str,
+) -> rusqlite::Result<Vec<String>> {
+    let Some((table, column)) = member_table(kind) else {
+        return Ok(Vec::new());
+    };
+    let mut statement = conn.prepare(&format!(
+        "SELECT {column} FROM {table} WHERE share_id = ?1 ORDER BY position"
+    ))?;
     statement.query_map([share_id], |row| row.get(0))?.collect()
 }
 
-/// Replaces the docs that travel with a link. Their numbers follow their order, from 1.
-pub fn set_members(conn: &Connection, share_id: &str, doc_ids: &[String]) -> rusqlite::Result<()> {
-    conn.execute("DELETE FROM share_docs WHERE share_id = ?1", [share_id])?;
-    for (index, doc_id) in doc_ids.iter().enumerate() {
+/// Replaces the members of a link. Their positions follow their order, from 1. A note keeps none.
+pub fn set_members(
+    conn: &Connection,
+    kind: ShareKind,
+    share_id: &str,
+    ids: &[String],
+) -> rusqlite::Result<()> {
+    let Some((table, column)) = member_table(kind) else {
+        return Ok(());
+    };
+    conn.execute(
+        &format!("DELETE FROM {table} WHERE share_id = ?1"),
+        [share_id],
+    )?;
+    for (index, id) in ids.iter().enumerate() {
         conn.execute(
-            "INSERT INTO share_docs (share_id, doc_id, position) VALUES (?1, ?2, ?3)",
-            params![share_id, doc_id, index as i64 + 1],
+            &format!("INSERT INTO {table} (share_id, {column}, position) VALUES (?1, ?2, ?3)"),
+            params![share_id, id, index as i64 + 1],
         )?;
     }
     Ok(())
@@ -266,6 +300,7 @@ mod tests {
             auto_sync: false,
             sync_issue: None,
             docs: 0,
+            items: 0,
         }
     }
 
@@ -275,6 +310,38 @@ mod tests {
         insert(&conn, &row("a", "doc-1", 5)).unwrap();
         assert_eq!(get(&conn, "a").unwrap(), Some(row("a", "doc-1", 5)));
         assert_eq!(get(&conn, "missing").unwrap(), None);
+    }
+
+    #[test]
+    fn the_members_of_a_link_are_kept_per_kind_in_order() {
+        let conn = db::open_in_memory().unwrap();
+        insert(&conn, &row("a", "d1", 1)).unwrap();
+        let mut list = row("l", "space-1", 2);
+        list.kind = ShareKind::Todos;
+        insert(&conn, &list).unwrap();
+        let ids = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+        set_members(&conn, ShareKind::Doc, "a", &ids(&["d3", "d2"])).unwrap();
+        set_members(&conn, ShareKind::Todos, "l", &ids(&["t2", "t1", "t3"])).unwrap();
+        assert_eq!(members(&conn, ShareKind::Doc, "a").unwrap(), ["d3", "d2"]);
+        assert_eq!(
+            members(&conn, ShareKind::Todos, "l").unwrap(),
+            ["t2", "t1", "t3"]
+        );
+        assert_eq!(
+            members(&conn, ShareKind::Todos, "a").unwrap(),
+            Vec::<String>::new()
+        );
+        let got = get(&conn, "l").unwrap().unwrap();
+        assert_eq!((got.docs, got.items), (0, 3));
+        assert_eq!(get(&conn, "a").unwrap().unwrap().docs, 2);
+        // Replacing them renumbers; a note keeps none and asking is not an error.
+        set_members(&conn, ShareKind::Todos, "l", &ids(&["t3"])).unwrap();
+        assert_eq!(members(&conn, ShareKind::Todos, "l").unwrap(), ["t3"]);
+        set_members(&conn, ShareKind::Note, "a", &ids(&["x"])).unwrap();
+        assert_eq!(
+            members(&conn, ShareKind::Note, "a").unwrap(),
+            Vec::<String>::new()
+        );
     }
 
     #[test]

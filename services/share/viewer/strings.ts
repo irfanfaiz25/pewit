@@ -3,6 +3,7 @@
 
 import type { Size, Theme } from './prefs';
 import type { CalloutKind } from './render';
+import type { ListStrings } from './list';
 
 export interface Strings {
   opening: string;
@@ -37,6 +38,8 @@ export interface Strings {
   themes: Record<Theme, string>;
   textSize: string;
   sizes: Record<Size, string>;
+  /** The page of a shared list of todos (13E). */
+  list: ListStrings;
 }
 
 const en: Strings = {
@@ -78,6 +81,18 @@ const en: Strings = {
   themes: { system: 'Auto', light: 'Light', dark: 'Dark' },
   textSize: 'Text size',
   sizes: { small: 'Small text', medium: 'Normal text', large: 'Large text' },
+  list: {
+    groups: {
+      overdue: 'Overdue',
+      today: 'Today',
+      tomorrow: 'Tomorrow',
+      none: 'No date',
+      done: 'Done',
+    },
+    starred: 'Starred',
+    hideDone: 'Hide done',
+    count: (total) => (total === 1 ? '1 to-do' : `${total} to-dos`),
+  },
 };
 
 const id: Strings = {
@@ -119,6 +134,18 @@ const id: Strings = {
   themes: { system: 'Otomatis', light: 'Terang', dark: 'Gelap' },
   textSize: 'Ukuran teks',
   sizes: { small: 'Teks kecil', medium: 'Teks normal', large: 'Teks besar' },
+  list: {
+    groups: {
+      overdue: 'Terlambat',
+      today: 'Hari ini',
+      tomorrow: 'Besok',
+      none: 'Tanpa tanggal',
+      done: 'Selesai',
+    },
+    starred: 'Berbintang',
+    hideDone: 'Sembunyikan yang selesai',
+    count: (total) => `${total} tugas`,
+  },
 };
 
 /** The `lang` of the page: `id` for Indonesian, `en` for everything else, matching `stringsFor`. */

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toUiError, type UiError } from '@/lib/ipc/data';
 import type {
   BundleOffer,
+  ListOffer,
   Share,
   ShareApi,
   ShareExpiry,
@@ -43,6 +44,8 @@ export interface SharesControl {
   ) => Promise<{ share: Share; copied: boolean } | null>;
   /** The docs a doc links to that can travel with it; null if they could not be found (see `error`). */
   bundleOffer: (itemId: string) => Promise<BundleOffer | null>;
+  /** The open todos of a Space that can be shared as a list; null if they could not be read (see `error`). */
+  listOffer: (spaceId: string) => Promise<ListOffer | null>;
   copy: (share: Share) => Promise<boolean>;
   /** Copies "Title: link" for a chat. */
   copyText: (share: Share) => Promise<boolean>;
@@ -62,7 +65,7 @@ interface Options {
   onNotice?: (notice: ShareNotice) => void;
 }
 
-/** The links to shared docs and notes, kept current while the window is open, and what to do with one. */
+/** The links to shared docs, notes and todo lists, kept current while the window is open, and what to do with one. */
 export function useShares(api: ShareApi, options: Options = {}): SharesControl {
   const [shares, setShares] = useState<Share[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -164,6 +167,19 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
         return await api.bundleOffer(itemId);
       } catch {
         // Without the offer the doc is simply shared alone; nothing to tell the person about.
+        return null;
+      }
+    },
+    [api],
+  );
+
+  const listOffer = useCallback(
+    async (spaceId: string) => {
+      try {
+        return await api.listOffer(spaceId);
+      } catch (failure) {
+        // Unlike a doc's linked docs, a list has nothing to share without its todos: say why.
+        setError(toUiError(failure));
         return null;
       }
     },
@@ -280,6 +296,7 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     notice,
     create,
     bundleOffer,
+    listOffer,
     copy,
     copyText,
     qr,

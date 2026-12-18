@@ -1,45 +1,59 @@
 //! A link that carries a doc and the docs it links to (Phase 13D, D-090): finding those docs, and working out
-//! exactly what a link shows. The rules of reading links are in `domain/share_bundle.rs`; the sending is in
-//! `share.rs`.
+//! exactly what a link shows, for every kind (a list's part is in `share_list.rs`). The rules of reading links are
+//! in `domain/share_bundle.rs`; the sending is in `share.rs`.
 
 use std::collections::{HashMap, HashSet};
 
 use super::Services;
+use super::share::{crypto_error, list_error};
 use crate::domain::error::AppError;
 use crate::domain::model::Doc;
 use crate::domain::share::{self, BundleCandidate, BundleOffer, ShareKind};
 use crate::domain::share_bundle::{MAX_DOCS, resolve, rewrite, scan_links};
+use crate::domain::share_list::{ListItem, list_payload};
 
-/// What a link shows: the first doc and the docs that travel with it, exactly as they are sent.
+/// What a link shows, exactly as it is sent: a doc (alone or with the docs it links to), a note, or a list.
 pub(super) struct Shown {
-    /// The title of the first doc (for a note, made from its first line).
+    /// The title of the first doc (for a note, made from its first line; for a list, the Space's name).
     pub title: String,
-    /// The text of the first doc, with its links to the other docs of the link rewritten.
-    pub markdown: String,
-    /// The docs that travel with it, in the order of their numbers on the page: id, title and rewritten text.
-    pub more: Vec<(String, String, String)>,
-    /// The fingerprint of the text as the author wrote it (not rewritten), so it matches the items as they are.
+    /// The fingerprint of what the link shows, from the items as the author wrote them (for docs, not rewritten).
     pub hash: String,
+    /// The members the link now has, in order: the docs that travel with a doc, or the todos of a list. One that
+    /// can no longer be read has been left out.
+    pub members: Vec<String>,
+    pub body: Body,
+}
+
+pub(super) enum Body {
+    /// A doc or note. `more` holds the docs that travel with it, in the order of their numbers on the page: title
+    /// and text, with the links between them rewritten.
+    Doc {
+        markdown: String,
+        more: Vec<(String, String)>,
+    },
+    /// A list of todos (13E).
+    List(Vec<ListItem>),
 }
 
 impl Shown {
-    /// The text that goes inside the encrypted blob (version 1 for one doc, version 2 for several).
-    pub fn payload(
-        &self,
-        kind: ShareKind,
-        now_ms: i64,
-    ) -> Result<Vec<u8>, crate::domain::share_crypto::ShareCryptoError> {
-        let docs: Vec<share::PayloadDoc<'_>> = self
-            .more
-            .iter()
-            .enumerate()
-            .map(|(index, (_, title, markdown))| share::PayloadDoc {
-                id: (index + 1).to_string(),
-                title,
-                markdown,
-            })
-            .collect();
-        share::payload(kind, &self.title, &self.markdown, now_ms, &docs)
+    /// The text that goes inside the encrypted blob: version 1 for one doc, 2 for several, 3 for a list. Over the
+    /// size limit it is `Invalid { Body, TooLong }`, which `is_too_large` tells apart.
+    pub fn payload(&self, kind: ShareKind, now_ms: i64) -> Result<Vec<u8>, AppError> {
+        match &self.body {
+            Body::Doc { markdown, more } => {
+                let docs: Vec<share::PayloadDoc<'_>> = more
+                    .iter()
+                    .enumerate()
+                    .map(|(index, (title, markdown))| share::PayloadDoc {
+                        id: (index + 1).to_string(),
+                        title,
+                        markdown,
+                    })
+                    .collect();
+                share::payload(kind, &self.title, markdown, now_ms, &docs).map_err(crypto_error)
+            }
+            Body::List(items) => list_payload(&self.title, items, now_ms).map_err(list_error),
+        }
     }
 }
 
@@ -104,14 +118,20 @@ impl Services {
         item_id: &str,
         members: &[String],
     ) -> Result<Shown, AppError> {
+        if kind == ShareKind::Todos {
+            return self.share_list_shown(item_id, members);
+        }
         if kind == ShareKind::Note || members.is_empty() {
             let (title, markdown) = self.share_content(kind, item_id)?;
             let hash = share::fingerprint(&title, &markdown, &[]);
             return Ok(Shown {
                 title,
-                markdown,
-                more: Vec::new(),
                 hash,
+                members: Vec::new(),
+                body: Body::Doc {
+                    markdown,
+                    more: Vec::new(),
+                },
             });
         }
         let main = self.docs_read(item_id)?;
@@ -143,18 +163,19 @@ impl Services {
         let markdown = rewritten(&docs[0].2, &docs[0].3);
         let more = docs[1..]
             .iter()
-            .map(|(id, title, path, content)| (id.clone(), title.clone(), rewritten(path, content)))
+            .map(|(_, title, path, content)| (title.clone(), rewritten(path, content)))
             .collect();
         Ok(Shown {
             title: docs[0].1.clone(),
-            markdown,
-            more,
             hash,
+            members: docs[1..].iter().map(|(id, ..)| id.clone()).collect(),
+            body: Body::Doc { markdown, more },
         })
     }
 
-    /// Checks that the docs asked to travel with a doc are ones that can: found by its links, and only for a doc.
-    /// Returns them in the order they were found, which fixes their numbers on the page.
+    /// Checks the members asked for a new link: for a doc, the docs to travel with it, which must be found by its
+    /// links (returned in the order they were found, which fixes their numbers on the page); for a list, its todos
+    /// (`share_list_members`). A note takes none.
     pub(super) fn share_members_for(
         &self,
         kind: ShareKind,
@@ -162,6 +183,9 @@ impl Services {
         include: &[String],
     ) -> Result<Vec<String>, AppError> {
         use crate::domain::error::{Field, Reason};
+        if kind == ShareKind::Todos {
+            return self.share_list_members(item_id, include);
+        }
         if include.is_empty() {
             return Ok(Vec::new());
         }

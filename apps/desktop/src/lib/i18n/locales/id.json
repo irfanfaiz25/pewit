@@ -350,7 +350,10 @@
       },
       "link": {
         "disabled": "Berbagi dimatikan di Pengaturan.",
-        "already_shared": "Ini sudah punya tautan."
+        "already_shared": "Ini sudah punya tautan.",
+        "empty": "Tidak ada isi daftar untuk dibagikan.",
+        "too_many": "Satu daftar memuat paling banyak 500 todo.",
+        "invalid": "Itu tidak bisa dibagikan dengan cara ini."
       }
     },
     "conflict": {
@@ -1021,7 +1024,8 @@
       "empty": "Belum ada tautan bagikan.",
       "kind": {
         "doc": "Doc",
-        "note": "Catatan"
+        "note": "Catatan",
+        "todos": "Daftar"
       },
       "state": {
         "active": "Aktif",
@@ -1067,6 +1071,18 @@
       "tooBig": "{{used}} terlalu besar untuk satu tautan ({{max}}). Kurangi beberapa dokumen."
     },
     "docs_one": "+ {{count}} dokumen tertaut",
-    "docs_other": "+ {{count}} dokumen tertaut"
+    "docs_other": "+ {{count}} dokumen tertaut",
+    "items_one": "{{count}} todo",
+    "items_other": "{{count}} todo",
+    "list": {
+      "create": "Bagikan daftar…",
+      "title": "Todo dalam daftar",
+      "all": "Semua todo yang terbuka",
+      "count": "{{count}} dari {{total}} todo",
+      "empty": "Pilih minimal satu todo.",
+      "tooMany": "Satu daftar memuat paling banyak {{max}} todo. Kurangi beberapa.",
+      "none": "Tidak ada todo terbuka di Space ini untuk dibagikan.",
+      "privacy": "Daftar menampilkan judul, tanggal jatuh tempo, dan bintang setiap todo. Catatan dan langkah tetap di Mac Anda. Pembaca bisa mencentang untuk dirinya sendiri; itu tidak mengubah apa pun di sini."
+    }
   }
 }

@@ -579,6 +579,17 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] Turn sharing off in Settings: nothing is sent, even with switches on. A link with the switch on that ends: the switch turns itself off.
 - [ ] VoiceOver names the switch with the title of the link and reads the state line.
 
+## Phase 13E checklist: share a list of todos (beta.11, D-091)
+
+- [ ] In a Space with a few open todos (one starred, one due today with a time, one due tomorrow, one with no date), open the Share menu next to the sort menu and choose "Share list…": every open todo is ticked; untick one and create.
+- [ ] Open the link in Safari and Chrome: groups Today, Tomorrow, No date in that order; the starred todo first in its group; the time beside it. No notes are shown anywhere.
+- [ ] Tick an item on the page and reload: still ticked. "Hide done" hides it (and a group left empty); a reload shows everything again.
+- [ ] Complete a todo in Pewit: the link says "Changed since shared"; Update link moves it to "Done" on the page. Delete one and update: it leaves the list. Add a new todo: the link is not marked and the new todo is not added.
+- [ ] Untick everything: "Create link" stays off. A Space with no open todos says so.
+- [ ] Settings → Sharing lists it as "List · N todos". Renaming the Space marks it changed.
+- [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
+- [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
+
 ## Phase 13D checklist: share a doc with the docs it links to (beta.11, D-090)
 
 - [ ] Make two docs that link to each other with `[x](other.md)`, and a third that only the second links to. Share the first: the dialog lists the other two with sizes, ticked; untick one and create.

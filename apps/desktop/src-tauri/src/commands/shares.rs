@@ -1,4 +1,4 @@
-//! Commands for links to shared docs and notes (D-078). Thin: the rules and the talking to the share service
+//! Commands for links to shared docs, notes and todo lists (D-078). Thin: the rules and the talking to the share service
 //! are in `services/share.rs`. Each change tells every window, so the "Shared" marks and the list in Settings
 //! read again.
 
@@ -7,6 +7,7 @@ use tauri::AppHandle;
 use super::{DataServices, changed, run};
 use crate::domain::error::{AppError, Entity};
 use crate::domain::share::{BundleOffer, Share, ShareKind, ShareQr};
+use crate::domain::share_list::ListOffer;
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::Manager;
@@ -104,6 +105,12 @@ pub async fn share_update(app: AppHandle, id: String) -> Result<Share, AppError>
 #[tauri::command]
 pub async fn share_bundle_offer(app: AppHandle, item_id: String) -> Result<BundleOffer, AppError> {
     run(&app, move |s| s.share_bundle_offer(&item_id)).await
+}
+
+/// The open todos of a Space, which can be shared as a list (13E). Nothing is sent.
+#[tauri::command]
+pub async fn share_list_offer(app: AppHandle, space_id: String) -> Result<ListOffer, AppError> {
+    run(&app, move |s| s.share_list_offer(&space_id)).await
 }
 
 /// Keeps a link for 1, 7 or 30 more days from now. What the link shows is not changed.

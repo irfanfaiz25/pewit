@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, makeLink, randomAddress, SAMPLE, test } from './link';
+import { expect, makeLink, makeListLink, randomAddress, SAMPLE, test } from './link';
 
 // The viewer in two real browsers. Each test opens its own freshly sealed link. What is checked here cannot be
 // checked in jsdom: layout, focus, scrolling, the clipboard, downloads, storage across a reload and what the
@@ -431,5 +431,68 @@ test.describe('a link of several docs', () => {
   test('a doc the link does not carry opens the first one', async ({ page, baseURL }) => {
     await openBundle(page, baseURL ?? '', '?doc=9');
     await expect(page.locator('h1.title')).toHaveText('Cart');
+  });
+});
+
+test.describe('a shared list of todos', () => {
+  const today = () => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  };
+  const items = () => [
+    {
+      key: 'aaaaaaaaaaaaaaaa',
+      title: 'Send the report',
+      due: today(),
+      time: '09:30',
+      done: false,
+      starred: true,
+    },
+    { key: 'bbbbbbbbbbbbbbbb', title: 'Call the bank', done: false, starred: false },
+    { key: 'cccccccccccccccc', title: 'Buy coffee', done: true, starred: false },
+  ];
+
+  test('groups the todos, ticks with the keyboard, remembers it and hides what is done', async ({
+    page,
+    baseURL,
+  }) => {
+    const seen = watch(page);
+    const link = await makeListLink(baseURL ?? '', 'Office', items());
+    await page.goto(link.path);
+    await expect(page.locator('h1.title')).toHaveText('Office');
+    await expect(page.locator('article.list h2')).toHaveText(['Today', 'No date', 'Done']);
+    await expect(page.locator('.progress')).toHaveText('1 of 3 done');
+
+    const bank = page.getByRole('checkbox', { name: 'Call the bank' });
+    await bank.focus();
+    await page.keyboard.press('Space');
+    await expect(bank).toHaveAttribute('aria-checked', 'true');
+
+    const hide = page.getByRole('button', { name: 'Hide done' });
+    await hide.click();
+    await expect(hide).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('article.list li.task:visible')).toHaveCount(1);
+    await expect(page.locator('article.list h2:visible')).toHaveText(['Today']);
+
+    // After a reload the tick is still there; hiding is a choice for this visit only.
+    await page.reload();
+    await expect(page.getByRole('checkbox', { name: 'Call the bank' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await expect(page.locator('article.list li.task:visible')).toHaveCount(3);
+    expect(seen.problems).toEqual([]);
+  });
+
+  test('fits a narrow window without sideways scrolling', async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const link = await makeListLink(baseURL ?? '', 'Office', items());
+    await page.goto(link.path);
+    await expect(page.locator('h1.title')).toHaveText('Office');
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth,
+    );
+    expect(wide).toBe(false);
   });
 });

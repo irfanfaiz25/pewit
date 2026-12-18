@@ -62,6 +62,32 @@ export async function makeLink(
   return { path: `/d/${id}#${toBase64Url(key)}`, id, key: toBase64Url(key) };
 }
 
+/** Seals a list of todos (payload version 3, D-091) and stores it; returns the path to open. */
+export async function makeListLink(
+  baseURL: string,
+  title: string,
+  items: {
+    key: string;
+    title: string;
+    due?: string;
+    time?: string;
+    done: boolean;
+    starred: boolean;
+  }[],
+): Promise<{ path: string }> {
+  const key = crypto.getRandomValues(new Uint8Array(32));
+  const payload = JSON.stringify({ v: 3, kind: 'todos', title, sharedAt: Date.now(), items });
+  const blob = await seal(key, new TextEncoder().encode(payload));
+  const response = await fetch(`${baseURL}/api/v1/shares?expiresInDays=1`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream', 'cf-connecting-ip': randomAddress() },
+    body: blob,
+  });
+  if (response.status !== 201) throw new Error(`create failed: ${response.status}`);
+  const { id } = (await response.json()) as { id: string };
+  return { path: `/d/${id}#${toBase64Url(key)}` };
+}
+
 /** Each test uses its own address, so the rate limit of one never counts against another. */
 export function randomAddress(): string {
   const n = () => Math.floor(Math.random() * 250) + 1;

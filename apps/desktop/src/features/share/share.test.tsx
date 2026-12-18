@@ -24,6 +24,7 @@ const share = (over: Partial<Share> = {}): Share => ({
   state: 'active',
   changed: false,
   docs: 0,
+  items: 0,
   autoSync: false,
   sync: 'off',
   ...over,
@@ -34,6 +35,7 @@ function fakeApi(initial: Share[] = [], on = true) {
   const api: ShareApi = {
     list: vi.fn(() => Promise.resolve(list)),
     bundleOffer: vi.fn(() => Promise.resolve({ mainBytes: 1000, maxBytes: 1048576, docs: [] })),
+    listOffer: vi.fn(() => Promise.resolve({ title: 'Work', maxItems: 500, todos: [] })),
     create: vi.fn((kind, itemId) => {
       const made = share({ id: 'new', kind, itemId, title: 'Plan' });
       list = [made, ...list];
@@ -290,6 +292,107 @@ describe('sharing a doc with the docs it links to', () => {
     }
     render(<Section />);
     expect(await screen.findByText(/Doc · \+ 2 linked docs · Active/)).toBeInTheDocument();
+  });
+});
+
+describe('sharing a Space’s todos as a list', () => {
+  const todos = (count: number) => ({
+    title: 'Work',
+    maxItems: 500,
+    todos: Array.from({ length: count }, (_, index) => ({
+      todoId: `t${index + 1}`,
+      title: `Todo ${index + 1}`,
+      dueDate: index === 0 ? '2027-01-04' : null,
+      dueTime: index === 0 ? '09:30' : null,
+      starred: false,
+    })),
+  });
+
+  function ListDialog({ api }: { api: ShareApi }) {
+    const shares = useShares(api);
+    return <ShareDialog kind="todos" itemId="s1" title="Work" shares={shares} onClose={() => {}} />;
+  }
+
+  it('offers every open todo, ticked, and sends the ones that stay ticked in the Space’s order', async () => {
+    markExplainerSeen();
+    const api = fakeApi();
+    api.listOffer = vi.fn(() => Promise.resolve(todos(3)));
+    render(<ListDialog api={api} />);
+    expect(await screen.findByRole('checkbox', { name: 'Todo 1' })).toBeChecked();
+    expect(api.listOffer).toHaveBeenCalledWith('s1');
+    expect(screen.getByText('2027-01-04 09:30')).toBeInTheDocument();
+    expect(screen.getByText('3 of 3 todos')).toBeInTheDocument();
+    expect(screen.getByText(/Notes and steps stay on your Mac/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Todo 2' }));
+    expect(screen.getByRole('checkbox', { name: 'All open todos' })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Create link' }));
+    expect(api.create).toHaveBeenCalledWith('todos', 's1', 7, ['t1', 't3']);
+  });
+
+  it('refuses an empty list, and says so when the Space has no open todos', async () => {
+    markExplainerSeen();
+    const api = fakeApi();
+    api.listOffer = vi.fn(() => Promise.resolve(todos(2)));
+    const { unmount } = render(<ListDialog api={api} />);
+    const all = await screen.findByRole('checkbox', { name: 'All open todos' });
+    await userEvent.click(all);
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose at least one todo.');
+    expect(screen.getByRole('button', { name: 'Create link' })).toBeDisabled();
+    await userEvent.click(all);
+    expect(screen.getByRole('button', { name: 'Create link' })).toBeEnabled();
+    unmount();
+
+    const empty = fakeApi();
+    render(<ListDialog api={empty} />);
+    expect(await screen.findByText(/no open todos in this Space/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create link' })).toBeDisabled();
+  });
+
+  it('can be worked by keyboard and names every control', async () => {
+    markExplainerSeen();
+    const api = fakeApi();
+    api.listOffer = vi.fn(() => Promise.resolve(todos(2)));
+    render(<ListDialog api={api} />);
+    await screen.findByRole('checkbox', { name: 'Todo 1' });
+    expectAccessible(screen.getByRole('dialog'));
+    // Tab moves from the expiry through every todo to the buttons.
+    screen.getByRole('checkbox', { name: 'All open todos' }).focus();
+    await userEvent.keyboard('{Tab}');
+    expect(screen.getByRole('checkbox', { name: 'Todo 1' })).toHaveFocus();
+    await userEvent.keyboard(' ');
+    expect(screen.getByRole('checkbox', { name: 'Todo 1' })).not.toBeChecked();
+  });
+
+  it('says it is a list, and how many todos it shows, in Settings', async () => {
+    function Section() {
+      return (
+        <SharedLinksSection
+          shares={useShares(
+            fakeApi([share({ kind: 'todos', itemId: 's1', title: 'Work', items: 4 })]),
+          )}
+        />
+      );
+    }
+    render(<Section />);
+    expect(await screen.findByText(/List · 4 todos · Active/)).toBeInTheDocument();
+  });
+
+  it('names the menu item "Share list…"', async () => {
+    function ListMenu({ api }: { api: ShareApi }) {
+      const shares = useShares(api);
+      return (
+        <ShareMenu
+          kind="todos"
+          itemId="s1"
+          title="Work"
+          shares={shares}
+          createLabel="Share list…"
+        />
+      );
+    }
+    render(<ListMenu api={fakeApi()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Share' }));
+    expect(screen.getByRole('menuitem', { name: 'Share list…' })).toBeInTheDocument();
   });
 });
 

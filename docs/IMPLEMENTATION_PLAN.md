@@ -888,11 +888,16 @@ Exit: the doc in the second screenshot shares with `wifi-cart-api.md`, and its l
 
 #### 13E: Share a checklist
 
-- [ ] Payload kind `todos`: a Space's open todos (or a chosen selection) as a checklist page with groups by due date;
+- [x] Payload kind `todos`: a Space's open todos (or a chosen selection) as a checklist page with groups by due date;
       read-only in the viewer with the reader's local ticks; completed items hidden or shown by choice.
-- [ ] Pewit: "Share list…" in the todo section's menu; the same dialog, expiry and take-back rules; the item the link
+- [x] Pewit: "Share list…" in the todo section's menu; the same dialog, expiry and take-back rules; the item the link
       belongs to is the list as it was chosen (a snapshot, then "Update link").
-- [ ] Tests: priority and due-date grouping, long lists near the size limit, an empty list refused.
+- [x] Tests: priority and due-date grouping, long lists near the size limit, an empty list refused.
+
+- Built as (D-091): payload version 3 with each todo's title, due date and time, done and starred (never notes or
+  steps); a key per item from a hash of its id, so ticks survive an update. "Share list…" is the Share menu next to the
+  sort menu (the same menu a doc window has), not an item inside the sort menu. Migration 0011 rebuilds `shares` for
+  the new kind and adds `share_todos`. At most 500 todos per list.
 
 #### 13F: Task lists inside Pewit
 

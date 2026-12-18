@@ -8,11 +8,13 @@ import {
   DEFAULT_SHARE_EXPIRY,
   SHARE_EXPIRIES,
   type BundleOffer,
+  type ListOffer,
   type Share,
   type ShareExpiry,
   type ShareKind,
 } from '@/lib/ipc/share';
 import { defaultChoice, fits, formatSize, totalBytes } from './bundleChoice';
+import { canShareList, chosenInOrder, ListChoice } from './ListChoice';
 import { ShareQrCode } from './ShareQrCode';
 import { hasSeenExplainer, markExplainerSeen } from './explainer';
 import { shareErrorKey } from './shareErrors';
@@ -22,7 +24,7 @@ import type { SharesControl } from './useShares';
 interface ShareDialogProps {
   kind: ShareKind;
   itemId: string;
-  /** The name of the doc or note, shown in the heading. */
+  /** The name of the doc or note (for a list, the Space), shown in the heading. */
   title: string;
   shares: SharesControl;
   /** Set to keep this link for longer instead of making a new one: no explainer, and nothing is published. */
@@ -36,8 +38,9 @@ const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Makes a link for one doc or note: a short explainer the first time, then how long it lasts, then the result.
- * Nothing leaves the Mac until "Create link" is pressed.
+ * Makes a link for one doc, note or todo list: a short explainer the first time, then how long it lasts (and, for a
+ * doc, the docs it links to; for a list, which todos), then the result. Nothing leaves the Mac until "Create link"
+ * is pressed.
  */
 export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: ShareDialogProps) {
   const { t, i18n } = useTranslation();
@@ -49,7 +52,10 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
   // The docs this doc links to: offered once, and ticked unless they would not fit.
   const [offer, setOffer] = useState<BundleOffer | null>(null);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
-  const { bundleOffer } = shares;
+  // The open todos of the Space, for a list: all chosen to start with.
+  const [list, setList] = useState<ListOffer | null>(null);
+  const [todos, setTodos] = useState<ReadonlySet<string>>(new Set());
+  const { bundleOffer, listOffer } = shares;
   const [made, setMade] = useState<Share | null>(null);
   const [copied, setCopied] = useState(true);
   const panel = useRef<HTMLDivElement>(null);
@@ -80,6 +86,19 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
       live = false;
     };
   }, [bundleOffer, extend, itemId, kind]);
+
+  useEffect(() => {
+    if (extend || kind !== 'todos') return;
+    let live = true;
+    void listOffer(itemId).then((found) => {
+      if (!live || !found) return;
+      setList(found);
+      setTodos(new Set(found.todos.map((todo) => todo.todoId)));
+    });
+    return () => {
+      live = false;
+    };
+  }, [listOffer, extend, itemId, kind]);
 
   useEscapeLayer(onClose, true);
 
@@ -117,7 +136,8 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
       }
       return;
     }
-    const result = await shares.create(kind, itemId, days, [...chosen]);
+    const members = kind === 'todos' ? (list ? chosenInOrder(list, todos) : []) : [...chosen];
+    const result = await shares.create(kind, itemId, days, members);
     setCreating(false);
     if (result) {
       setMade(result.share);
@@ -225,6 +245,9 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
                 </p>
               </fieldset>
             )}
+            {kind === 'todos' && !extend && list && (
+              <ListChoice offer={list} chosen={todos} onChange={setTodos} />
+            )}
             <p className="text-ink-2 text-[12px]">
               {extend
                 ? t('share.dialog.extendHint', { date: endDate(extend.expiresAt, i18n.language) })
@@ -242,7 +265,11 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
               <button
                 type="button"
                 data-autofocus
-                disabled={creating || (offer !== null && !fits(offer, chosen))}
+                disabled={
+                  creating ||
+                  (offer !== null && !fits(offer, chosen)) ||
+                  (kind === 'todos' && !extend && !canShareList(list, todos))
+                }
                 onClick={() => void create()}
                 className={primary}
               >

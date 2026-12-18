@@ -77,6 +77,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "share_docs",
         sql: include_str!("migrations/0010_share_docs.sql"),
     },
+    Migration {
+        version: 11,
+        name: "share_lists",
+        sql: include_str!("migrations/0011_share_lists.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -342,7 +347,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 10);
+        assert_eq!(schema_version(&conn).unwrap(), 11);
         for table in [
             "spaces",
             "todos",
@@ -657,7 +662,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 10);
+        assert_eq!(schema_version(&conn).unwrap(), 11);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -715,7 +720,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 10);
+        assert_eq!(schema_version(&conn).unwrap(), 11);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -750,8 +755,9 @@ mod tests {
         };
         assert!(
             insert("a", "todo", "x", "active").is_err(),
-            "only docs and notes"
+            "only docs, notes and todo lists"
         );
+        assert!(insert("t", "todos", "space", "active").is_ok());
         assert!(
             insert("a", "doc", "x", "paused").is_err(),
             "only known states"
@@ -769,6 +775,65 @@ mod tests {
             insert("d", "note", "x", "active").is_ok(),
             "another kind may share the item id"
         );
+    }
+
+    #[test]
+    fn a_beta10_database_keeps_its_links_and_their_docs_when_shares_is_rebuilt() {
+        // A database as beta.10 left it: migrations 1 to 10, with a bundle link (one doc travelling with it).
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrate(&conn, &MIGRATIONS[..10], 0, None).unwrap();
+        conn.execute(
+            "INSERT INTO shares (id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at,
+                                 state, shared_hash, auto_sync, sync_issue)
+             VALUES ('s1', 'doc', 'd1', 'Plan', 'k', 't', 100, 1, 2, 'active', 'h', 1, 'offline')",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO share_docs (share_id, doc_id, position) VALUES ('s1', 'd2', 1)",
+            [],
+        )
+        .unwrap();
+
+        migrate(&conn, MIGRATIONS, 30, None).unwrap();
+        assert_eq!(schema_version(&conn).unwrap(), 11);
+        let kept: (String, String, i64, String, i64, String) = conn
+            .query_row(
+                "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            kept,
+            (
+                "doc".into(),
+                "Plan".into(),
+                2,
+                "h".into(),
+                1,
+                "offline".into()
+            )
+        );
+        let doc: (String, i64) = conn
+            .query_row(
+                "SELECT doc_id, position FROM share_docs WHERE share_id = 's1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(doc, ("d2".into(), 1));
+        // The rebuilt table still cascades to the docs and the todos of a link.
+        conn.execute(
+            "INSERT INTO share_todos (share_id, todo_id, position) VALUES ('s1', 't1', 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute("DELETE FROM shares WHERE id = 's1'", [])
+            .unwrap();
+        assert_eq!(count(&conn, "share_docs"), 0);
+        assert_eq!(count(&conn, "share_todos"), 0);
     }
 
     #[test]
