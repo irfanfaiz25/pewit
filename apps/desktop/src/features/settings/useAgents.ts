@@ -77,6 +77,9 @@ export function useAgents(api: AgentsApi): Agents {
       .then((unlisten) => {
         if (gone) unlisten();
         else stop = unlisten;
+      })
+      .catch(() => {
+        // Without the event the log is only as fresh as the last time it was read.
       });
     return () => {
       gone = true;
