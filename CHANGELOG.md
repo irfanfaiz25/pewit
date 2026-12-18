@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Shared page: code blocks with a language (JavaScript, TypeScript, JSON, bash, SQL, YAML, HTML, CSS, PHP, Python, diff, Markdown, Go, Rust, Dockerfile, Swift, Kotlin, Java, INI/TOML, nginx) are now coloured, in light and dark. Copying a block still gives the original text.
 - Shared page: an "On this page" list (beside the text on wide screens, above it on narrow ones, with the current section marked), a Copy button on code blocks, GitHub-style callouts (`> [!NOTE]`, TIP, IMPORTANT, WARNING, CAUTION), "N of M done" above checklists, and "Updated <date> · N min read" under the title. English and Indonesian.
 
 ### Fixed

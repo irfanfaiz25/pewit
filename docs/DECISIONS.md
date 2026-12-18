@@ -891,6 +891,16 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Left out:** footnotes and definition lists, because each needs a separate markdown-it plugin (a dependency is a decision). Revisit when a real doc needs them.
 - **Budget:** unchanged ceilings; script 60 KB and styles 3 KB gzip.
 
+## D-084: Syntax highlighting with highlight.js (2026-12-18, accepted)
+
+- **Library:** `highlight.js` 11 (BSD-3-Clause, on the license list), core plus the 20 languages of D-081, no auto-detection: a block is highlighted only when its fence names a known language or alias (`js`, `sh`, `yml`, `html`, `toml`, `docker`, `kt`, `rs`…). Why this one: no dependency of its own, small per-language modules, output is plain `<span class="hljs-…">`, the same one the author knows from GitHub-like pages. Alternatives: Shiki (needs WASM and large grammars, too heavy for a page of 60 KB), Prism (older, needs more setup for the same languages), a hand-written tokenizer (a lot of code to get wrong).
+- **Delivery:** the highlighter is a file of its own (`viewer.<fingerprint>.js`, 35 KB gzip, same cache rules as the rest), named in the page script at build time and fetched only for a doc that has a block with a language, after the page is shown. The page script stays at 60 KB gzip and a test checks that highlight.js is not in it. The CSP is unchanged (`script-src 'self'`).
+- **Safety:** highlight.js is not trusted. Its output is kept only when it is made of `<span class="…">` (letters, digits, `_`, `-`, spaces, nothing else, no other attribute) and its text is exactly the input; otherwise the block stays plain. The copy button reads the text, so it still copies the original. Tested with hostile text in nine languages, with the library faked to return markup of its own, and with a library that throws.
+- **Cost limits** (highlight.js cannot be interrupted): a block over 100,000 characters, or with a line over 2,000 characters (what makes a regular expression slow), stays plain; all blocks of a doc together are capped at 400,000 characters; highlighting stops after 250 ms and the rest stays plain; the blocks are done one by one with a pause between so the page stays responsive.
+- **Colours:** seven tokens (`--code-*`) in both themes, each at least 4.5:1 on the code background (a test reads the CSS and checks every one). Comments are italic and keywords bold, so a block reads without colour; high contrast turns all of them to the text colour.
+- **Left out:** line numbers (they make selecting and copying worse).
+- **Budget:** page script 60 KB (ceiling 75), highlighter 35 KB (ceiling 60), styles 3 KB (ceiling 8), all gzip.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

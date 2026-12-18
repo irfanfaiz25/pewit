@@ -15,6 +15,14 @@
   --important: #6b46a8;
   --warning: #8a5a00;
   --caution: #b0302a;
+  /* Code (12C). Each reads at 4.5:1 or better on --sunken, where code blocks sit (checked by a test). */
+  --code-comment: #5f5a50;
+  --code-keyword: #9c2f6b;
+  --code-string: #2f6b3a;
+  --code-number: #8a4b00;
+  --code-title: #2b5fa8;
+  --code-type: #6b46a8;
+  --code-removed: #b0302a;
   --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   --font-serif: ui-serif, 'New York', Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
@@ -34,6 +42,13 @@
     --important: #b79af0;
     --warning: #e0b04a;
     --caution: #f08a80;
+    --code-comment: #a8a194;
+    --code-keyword: #f08ab8;
+    --code-string: #8fd69e;
+    --code-number: #e8b06a;
+    --code-title: #8fb8f2;
+    --code-type: #c0a5f2;
+    --code-removed: #f08a80;
   }
 }
 
@@ -531,5 +546,80 @@ article .callout-title {
     width: 100%;
     margin-left: 0;
     transform: none;
+  }
+}
+
+/* Highlighted code (12C). Six colours by kind of word; the page makes the spans, highlight.js only names them. A
+   block can be read without any colour: comments are slanted and keywords are bold. */
+.hljs-comment,
+.hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-meta .hljs-keyword {
+  color: var(--code-keyword);
+  font-weight: 600;
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition,
+.hljs-template-tag,
+.hljs-selector-attr,
+.hljs-selector-pseudo {
+  color: var(--code-string);
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-link {
+  color: var(--code-number);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-function {
+  color: var(--code-title);
+}
+
+.hljs-type,
+.hljs-built_in,
+.hljs-class,
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-property,
+.hljs-params,
+.hljs-meta,
+.hljs-tag {
+  color: var(--code-type);
+}
+
+.hljs-deletion {
+  color: var(--code-removed);
+}
+
+.hljs-emphasis {
+  font-style: italic;
+}
+
+.hljs-strong {
+  font-weight: 700;
+}
+
+@media (prefers-contrast: more) {
+  [class^='hljs-'],
+  [class*=' hljs-'] {
+    color: inherit;
   }
 }

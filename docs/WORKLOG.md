@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-18: Phase 12C: syntax highlighting (D-084)
+
+- Done: highlight.js with the 20 languages as a separate file loaded on demand; output checked to be only safe spans with the same text; size, line and time limits; seven colour tokens in light and dark with a contrast test; 79 new tests (viewer 238, Worker 43) including hostile text in nine languages, a faked misbehaving library and slow-regex input. Checked on the dev service in a real browser: the highlighter is fetched only for the doc with code, the CSP holds, the console is clean, hostile HTML shows as text.
+- Decided: D-084 (library, delivery, limits, no line numbers). The new dependency was agreed with the plan (D-081, Q1).
+- Changed docs: `IMPLEMENTATION_PLAN` (12C ticked), `DECISIONS`, `DESIGN`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: 12D download, print and theme.
+
 ## 2026-12-18: Phase 12B: reading aids on the shared page (D-083)
 
 - Done: contents list (sticky beside the text from 64 rem, a disclosure above it on narrow screens, current section marked), copy button on code blocks with a spoken result and a select-the-text fallback, five kinds of callouts with titles in EN and ID, "N of M done" above task lists, and "Updated <date> · N min read" under the title. 64 new tests (viewer 159, Worker 42), including an out-of-range date found by a test and fixed. Checked on the dev service in a real browser (desktop light, phone dark): contents, callout colours, ticks and the unchanged key in the address.

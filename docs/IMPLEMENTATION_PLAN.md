@@ -753,17 +753,17 @@ Exit: a 3,000-word doc with tables, code and a checklist can be navigated by key
 
 #### 12C: Syntax highlighting (Q1, Q2)
 
-- [ ] `highlight.js` (core plus the 20 languages of Q2, in one file loaded only when a block has a language) served
+- [x] `highlight.js` (core plus the 20 languages of Q2, in one file loaded only when a block has a language) served
       from the viewer's own origin; no network, nothing from a CDN. Fenced blocks with a known language are highlighted; unknown or
       missing ones stay plain (no guessing that can be slow on 1 MiB of text).
-- [ ] **Safety:** the highlighter writes spans with fixed class names into the already sanitized tree; the CSP stays
+- [x] **Safety:** the highlighter writes spans with fixed class names into the already sanitized tree; the CSP stays
       unchanged (no inline styles); a hostile code block (HTML, huge lines, nested backticks) renders as text; a time
       limit for very large blocks falls back to plain.
-- [ ] Colours from the design tokens, readable in light, dark and high contrast (AA contrast checked for each token
-      colour on both backgrounds); line wrapping off with a sideways scroll, optional line numbers.
-- [ ] Budget: the first load stays under a set size (proposal: 100 KB of script, gzip) and the highlighter languages load
+- [x] Colours from the design tokens, readable in light, dark and high contrast (AA contrast checked for each token
+      colour on both backgrounds); line wrapping off with a sideways scroll. Line numbers were left out (D-084): they get in the way of selecting and copying.
+- [x] Budget: the first load stays under a set size (proposal: 100 KB of script, gzip) and the highlighter languages load
       after first paint. The license check (`check-licenses.mjs`) passes; the decision records why this library.
-- [ ] Tests: each language renders something and never alters the text content (`textContent` before and after is
+- [x] Tests: each language renders something and never alters the text content (`textContent` before and after is
       identical), plus the hostile corpus.
 
 Exit: a doc with JS, SQL, JSON and bash blocks looks clearly better, and copying a block gives the original text.

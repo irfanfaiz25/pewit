@@ -16,18 +16,31 @@ const fingerprint = (bytes) => createHash('sha256').update(bytes).digest('hex').
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
-const built = await build({
-  entryPoints: [`${root}viewer/main.ts`],
-  write: false,
-  outfile: 'viewer.js',
-  bundle: true,
-  minify: true,
-  format: 'esm',
-  target: 'es2022',
-  legalComments: 'none',
-  logLevel: 'warning',
+/** One bundle, in memory. */
+async function bundle(entry, define = {}) {
+  const built = await build({
+    entryPoints: [`${root}viewer/${entry}`],
+    write: false,
+    outfile: 'viewer.js',
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    target: 'es2022',
+    legalComments: 'none',
+    logLevel: 'warning',
+    define,
+  });
+  return built.outputFiles[0].contents;
+}
+
+// The highlighter (highlight.js and its languages) is a file of its own, fetched only for a doc that has code with a
+// language. The page's script is told its name, which is why it is built first.
+const highlighter = await bundle('highlight.ts');
+const highlighterName = `viewer.${fingerprint(highlighter)}.js`;
+writeFileSync(`${out}/${highlighterName}`, highlighter);
+const script = await bundle('main.ts', {
+  __HIGHLIGHT_URL__: JSON.stringify(`/${highlighterName}`),
 });
-const script = built.outputFiles[0].contents;
 const styles = readFileSync(`${root}viewer/viewer.css`);
 
 const scriptName = `viewer.${fingerprint(script)}.js`;
@@ -42,4 +55,4 @@ if (!page.includes(scriptName) || !page.includes(stylesName)) {
   throw new Error('viewer.html does not mention /viewer.js and /viewer.css');
 }
 writeFileSync(`${out}/viewer.html`, page);
-console.log(`viewer built into public/ (${scriptName}, ${stylesName})`);
+console.log(`viewer built into public/ (${scriptName}, ${highlighterName}, ${stylesName})`);
