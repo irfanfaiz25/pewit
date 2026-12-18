@@ -76,7 +76,7 @@ Manual, on a real Mac:
 ## Sticky panel and shortcut checklist
 
 Debug builds help: `PEWIT_FORCE_NO_NOTCH=1` pretends the Mac has no notch, `PEWIT_DATA_DIR=<folder>`
-keeps preferences out of the real app data, `PEWIT_PERF_LOG=1` prints the latency in any build.
+chooses the data folder (without it a debug build already uses its own, `app.pewit.desktop.dev`, D-080), `PEWIT_PERF_LOG=1` prints the latency in any build.
 
 - [x] On a Mac without a notch (or with `PEWIT_FORCE_NO_NOTCH=1`) the sticky panel appears at the top right.
 - [x] Control+Option+Space opens the notch panel (or shows and hides the sticky panel) from any app.

@@ -22,7 +22,7 @@ What to try, with the app running:
    (hover peek).
 2. Click it: the panel opens. Press `Esc` or click anywhere else to close it.
 3. Type a todo in the bar at the bottom (try `call vendor tomorrow 9am`) and press Enter. Data is
-   stored in a local SQLite file; `PEWIT_DATA_DIR=<folder>` (debug builds) keeps it elsewhere.
+   stored in a local SQLite file; a debug build (`pnpm dev`) uses its own folder, `app.pewit.desktop.dev` beside the real one (D-080), so it never touches the installed app's data; `PEWIT_DATA_DIR=<folder>` (debug builds) picks another folder.
 4. Settings: the sticky or notch panel has a Settings button (or use the menu bar icon, Open the Pewit window).
    Switch Look (System, Paper, Ink) and Language (English, Indonesia) there.
 

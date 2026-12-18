@@ -523,7 +523,7 @@ Exit: every toast and reminder appears in the island in both panel modes, idle C
 
 Exit: beta.6 published and reached by beta.5 users through the updater (the first end-to-end updater test).
 
-### Phase 11: Share a doc or note as a link (`1.0.0-beta.10`) (planned 2026-12-17, D-078)
+### Phase 11: Share a doc or note as a link (`1.0.0-beta.10`) (released 2026-12-17, D-078)
 
 Goal: a doc or note can be shared as a link that anyone opens in a browser, without the server being able to read
 it. This is Pewit's second network feature (after the update check, D-061) and the first with a service of our own,

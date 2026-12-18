@@ -150,7 +150,7 @@ more than the text in the ranking.
 ## Docs storage
 
 - Files: `<docsRoot>/<Space folder>/<slug>.md`. The DB holds an index (`docs`, `doc_folders`), not the content.
-  `docsRoot` is `~/Documents/Pewit` (debug builds with `PEWIT_DATA_DIR`: `<that folder>/Docs`).
+  `docsRoot` is `~/Documents/Pewit` (debug builds, D-080: `<their own data folder>/Docs`).
 - A Space gets its folder the first time it holds a doc, named after the Space, and keeps it for life
   (renaming the Space moves nothing). Folder and file names are unique ignoring case (APFS is
   case-insensitive); a taken file name gets `-2`, `-3`, and a file already on disk is never overwritten.

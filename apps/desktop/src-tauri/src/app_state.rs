@@ -77,27 +77,58 @@ impl AppState {
     }
 }
 
-/// Folder for app data. Debug builds honor `PEWIT_DATA_DIR`, so tests never touch real data.
+/// Folder for app data. Debug builds never use the real one (D-080): they use `PEWIT_DATA_DIR` when it is set
+/// (tests, a try-out folder) and otherwise a folder beside the real one, so running `pnpm dev` cannot move the
+/// installed app's database to a newer schema.
 pub fn data_dir(app: &AppHandle) -> Result<PathBuf, tauri::Error> {
-    if cfg!(debug_assertions)
-        && let Some(dir) = std::env::var_os("PEWIT_DATA_DIR")
-    {
-        return Ok(PathBuf::from(dir));
-    }
-    app.path().app_data_dir()
+    let real = app.path().app_data_dir()?;
+    Ok(data_dir_for(
+        real,
+        cfg!(debug_assertions),
+        std::env::var_os("PEWIT_DATA_DIR"),
+    ))
 }
 
-/// Where the markdown docs live, in plain view of the user: `~/Documents/Pewit`. Debug builds with
-/// `PEWIT_DATA_DIR` keep them inside that folder, so tests never touch real documents. The folder
-/// is only created when the first doc is, so macOS asks for access to Documents at that moment.
+/// The choice behind [`data_dir`], with its inputs given so it can be tested.
+fn data_dir_for(real: PathBuf, debug: bool, chosen: Option<std::ffi::OsString>) -> PathBuf {
+    if !debug {
+        return real;
+    }
+    if let Some(dir) = chosen {
+        return PathBuf::from(dir);
+    }
+    let mut name = real
+        .file_name()
+        .map_or_else(|| std::ffi::OsString::from("pewit"), ToOwned::to_owned);
+    name.push(".dev");
+    real.with_file_name(name)
+}
+
+/// Where the markdown docs live, in plain view of the user: `~/Documents/Pewit`. Debug builds keep them inside
+/// their own data folder (D-080), so a development build never reads or writes the real documents. The folder is
+/// only created when the first doc is, so macOS asks for access to Documents at that moment.
 pub fn docs_root(data_dir: &Path, chosen: Option<&str>) -> PathBuf {
+    docs_root_for(
+        data_dir,
+        chosen,
+        cfg!(debug_assertions),
+        std::env::var_os("HOME"),
+    )
+}
+
+fn docs_root_for(
+    data_dir: &Path,
+    chosen: Option<&str>,
+    debug: bool,
+    home: Option<std::ffi::OsString>,
+) -> PathBuf {
     if let Some(folder) = chosen {
         return PathBuf::from(folder);
     }
-    if cfg!(debug_assertions) && std::env::var_os("PEWIT_DATA_DIR").is_some() {
+    if debug {
         return data_dir.join("Docs");
     }
-    match std::env::var_os("HOME") {
+    match home {
         Some(home) => PathBuf::from(home).join("Documents").join("Pewit"),
         None => data_dir.join("Docs"),
     }
@@ -113,6 +144,60 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("pewit-state-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn a_release_build_uses_the_real_folder_whatever_the_environment_says() {
+        let real = PathBuf::from("/data/app.pewit.desktop");
+        assert_eq!(data_dir_for(real.clone(), false, None), real);
+        assert_eq!(
+            data_dir_for(real.clone(), false, Some("/tmp/other".into())),
+            real
+        );
+    }
+
+    #[test]
+    fn a_debug_build_uses_its_own_folder_beside_the_real_one() {
+        let real = PathBuf::from("/data/app.pewit.desktop");
+        let dev = data_dir_for(real.clone(), true, None);
+        assert_eq!(dev, PathBuf::from("/data/app.pewit.desktop.dev"));
+        assert_ne!(dev, real);
+        assert!(
+            !dev.starts_with(&real),
+            "beside the real folder, never inside it"
+        );
+    }
+
+    #[test]
+    fn a_debug_build_obeys_the_chosen_folder() {
+        let real = PathBuf::from("/data/app.pewit.desktop");
+        assert_eq!(
+            data_dir_for(real, true, Some("/tmp/pewit-try".into())),
+            PathBuf::from("/tmp/pewit-try")
+        );
+    }
+
+    #[test]
+    fn docs_stay_inside_the_data_folder_of_a_debug_build_and_in_documents_otherwise() {
+        let data = Path::new("/data/dev");
+        let home = Some("/Users/me".into());
+        assert_eq!(
+            docs_root_for(data, None, true, home.clone()),
+            PathBuf::from("/data/dev/Docs")
+        );
+        assert_eq!(
+            docs_root_for(data, None, false, home.clone()),
+            PathBuf::from("/Users/me/Documents/Pewit")
+        );
+        assert_eq!(
+            docs_root_for(data, None, false, None),
+            PathBuf::from("/data/dev/Docs")
+        );
+        // A folder chosen in Settings wins in both.
+        assert_eq!(
+            docs_root_for(data, Some("/Volumes/x"), true, home),
+            PathBuf::from("/Volumes/x")
+        );
     }
 
     #[test]
