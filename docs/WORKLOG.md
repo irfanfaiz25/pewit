@@ -14,6 +14,13 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 13B: changed since shared, QR, copy with title (D-088)
+
+- Done: migration 0008 and the fingerprint; `changed` on every link; the marker with Update link on doc rows, note rows, the doc window and Settings; `share_qr` with the `qrcode` crate and a drawn SVG; `share_copy_link_text`; EN and ID strings; Rust and UI tests. PR #73 (13A) merged first.
+- Decided: D-088.
+- Changed docs: `IMPLEMENTATION_PLAN` (13B ticked), `DECISIONS`, `ARCHITECTURE`, `CHANGELOG`, `WORKLOG`.
+- Next: 13C (keep a link in sync). Scan a QR with a phone when beta.11 is built.
+
 ## 2026-12-19: Phase 13A: extend a link (D-087)
 
 - Done: Worker `PATCH` and `expiresInDays` on `PUT` (75 Worker tests); Rust `share_extend` (transport, store, service, command, permission); "Extend link…" in the doc menu, the note menu and Settings; EN and ID strings; tests in Rust and the UI.

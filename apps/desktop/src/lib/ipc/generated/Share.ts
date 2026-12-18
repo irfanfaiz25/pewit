@@ -10,4 +10,8 @@ export type Share = { id: string, kind: ShareKind, itemId: string,
 /**
  * The title when it was last shared or updated.
  */
-title: string, expiresAt: number, createdAt: number, updatedAt: number, state: ShareState, };
+title: string, expiresAt: number, createdAt: number, updatedAt: number, state: ShareState, 
+/**
+ * The doc or note was edited after the link last showed it (so Update link would change what it shows).
+ */
+changed: boolean, };

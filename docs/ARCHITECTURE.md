@@ -208,10 +208,10 @@ more than the text in the ranking.
 ## Share links (D-078)
 
 - `domain/share.rs` and `domain/share_crypto.rs` are pure: the payload, the link, AES-256-GCM (format v1, shared
-  test vector with the viewer). `store/shares.rs` holds the `shares` table (migration 0007). `services/share.rs`
+  test vector with the viewer). `store/shares.rs` holds the `shares` table (migrations 0007 and 0008: the fingerprint of what a link last showed, so "changed since shared" needs no second copy of the text). `services/share.rs`
   runs the use cases against a `ShareTransport` trait (`share_http.rs` is the real one, a fake serves the tests).
   A use case never holds the database while it waits for the network.
-- `commands/shares.rs` has seven thin commands. Only the panels, the doc editor and Settings may call them.
+- `commands/shares.rs` has eleven thin commands (list, create, update, extend, revoke, copy link, copy link with title, QR code, and the on/off switch). Only the panels, the doc editor and Settings may call them.
 - The UI side is `features/share` (hook, dialog, menu, mark) and `features/settings/SharedLinksSection`.
 - `services/share/` is a separate Cloudflare Worker with R2 storage and the viewer page; it never sees a key.
   Debug builds use `share-dev.pewit.my.id`, release builds `share.pewit.my.id`.
@@ -220,6 +220,6 @@ more than the text in the ranking.
 
 Rust: `tauri` 2, `tauri-nspanel`, `tauri-specta`, `rusqlite` (bundled, FTS5), `uuid`,
 `jiff` (dates and time zones, behind `domain/civil.rs`), `notify`, `swift-rs`, `tauri-plugin-notification`,
-`tauri-plugin-global-shortcut`, `tauri-plugin-autostart`, `tauri-plugin-updater` (release only).
+`tauri-plugin-global-shortcut`, `tauri-plugin-autostart`, `tauri-plugin-updater` (release only), `qrcode` (QR of a share link; no dependencies of its own, D-088).
 TS: `react`, `zustand`, `@radix-ui/*`, `lucide-react`, `@codemirror/*`, `markdown-it`,
 `dompurify`, `i18next`, `tailwindcss` v4.

@@ -210,6 +210,7 @@ export function NoteRow({
       if (sharing.share?.state === 'active') {
         items.push(
           { key: 'shareCopy', label: t('share.copy'), onSelect: sharing.onCopy },
+          { key: 'shareCopyText', label: t('share.copyText'), onSelect: sharing.onCopyText },
           { key: 'shareUpdate', label: t('share.update'), onSelect: sharing.onUpdate },
           { key: 'shareExtend', label: t('share.extend'), onSelect: sharing.onExtend },
           { key: 'shareRemove', label: t('share.remove'), onSelect: sharing.onRemove },
@@ -344,7 +345,7 @@ export function NoteRow({
         )}
         {sharing?.share && (
           <span className="block">
-            <ShareMark share={sharing.share} />
+            <ShareMark share={sharing.share} onUpdate={sharing.onUpdate} />
           </span>
         )}
       </button>

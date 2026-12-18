@@ -928,6 +928,14 @@ The author asked for the recommended answer to every open question of the plan. 
 - **App:** `share_extend` (Rust service, command, permission), "Extend link…" in the doc Share menu, the note menu and Settings → Sharing, with the same 1, 7, 30 choices. Offline it is refused with the usual message and nothing is queued. An ended link cannot be extended (as with Update).
 - **Alternatives:** only `PUT` (publishes edits by surprise); letting the person pick any number of days (breaks D-078's three choices and the 30-day cap).
 
+## D-088: Changed since shared, QR code, copy with title (2026-12-19, accepted)
+
+- **Changed since shared:** each link keeps a SHA-256 fingerprint of the title and text it last showed (migration 0008, `shares.shared_hash`). The list compares it with the item as it is now, so only an edit to what is shown counts: pinning, colour, moving a note do not, and putting the text back as it was clears the mark. No second copy of the text is kept. A link made before this has no fingerprint and says nothing until it is next updated. An ended link, or an item that cannot be read, is never marked.
+- **Where it shows:** "Changed since shared" next to "Shared · ends in…" on the doc and note rows and in the doc window, with "Update link" beside it; in Settings it is in the link's line. The windows re-read the links half a second after edits stop.
+- **QR code:** the `qrcode` crate (Q7; MIT or Apache-2.0, no dependencies of its own, no default features). Rust returns only the module matrix (`ShareQr`); the UI draws it as an SVG path, so no markup from Rust is injected. Always dark on light in both themes (scanners need it), with the standard four-module quiet zone. It holds the key like the link does: it is made on request, drawn while shown and not stored. Shown in the dialog after a link is made and in Settings on request.
+- **Copy with title:** "Plan: https://…" (a title of only spaces gives the bare link), in the doc menu and the note menu.
+- **Not done:** a QR decoder as a dev dependency (the check is the finder squares and the size; a phone scan is on the manual checklist); a QR in the menus.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

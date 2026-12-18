@@ -71,7 +71,16 @@ export function DocsSection({ state, reveal = plain, shares }: DocsSectionProps)
                       {t('docs.edited', { when: ago(doc.updatedAt, now, i18n.language) })}
                     </span>
                   </button>
-                  {shares?.enabled && <ShareMark share={shares.forItem('doc', doc.id)} />}
+                  {shares?.enabled && (
+                    <ShareMark
+                      share={shares.forItem('doc', doc.id)}
+                      disabled={shares.busyId !== null}
+                      onUpdate={() => {
+                        const link = shares.forItem('doc', doc.id);
+                        if (link) void shares.update(link);
+                      }}
+                    />
+                  )}
                   <IconButton
                     icon="close"
                     size="sm"

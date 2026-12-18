@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/Switch';
 import { useNowMs } from '@/features/docs/useNowMs';
 import { ShareDialog } from '@/features/share/ShareDialog';
+import { ShareQrCode } from '@/features/share/ShareQrCode';
 import { endDate } from '@/features/share/shareTime';
 import { shareErrorKey } from '@/features/share/shareErrors';
 import type { SharesControl } from '@/features/share/useShares';
@@ -21,6 +22,7 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
   const now = useNowMs();
   const { busyId, error, notice } = shares;
   const [extending, setExtending] = useState<Share | null>(null);
+  const [qrFor, setQrFor] = useState<string | null>(null);
 
   const nameOf = (share: Share) => share.title || t('share.settings.untitled');
   const stateOf = (share: Share) =>
@@ -61,7 +63,7 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
             return (
               <li
                 key={share.id}
-                className="bg-card border-line flex items-center gap-3 rounded-lg border px-3 py-2"
+                className="bg-card border-line flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px]">{nameOf(share)}</span>
@@ -69,6 +71,7 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                     {[
                       t(`share.settings.kind.${share.kind}`),
                       t(`share.settings.state.${state}`),
+                      state === 'active' && share.changed ? t('share.changed') : null,
                       removing
                         ? null
                         : t('share.settings.ends', {
@@ -94,6 +97,15 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                       className="text-clay-text h-7 shrink-0 rounded-md px-2 text-[12px] font-semibold disabled:opacity-50"
                     >
                       {t('share.copy')}
+                    </button>
+                    <button
+                      type="button"
+                      aria-expanded={qrFor === share.id}
+                      aria-label={t('share.settings.qr', { title: nameOf(share) })}
+                      onClick={() => setQrFor(qrFor === share.id ? null : share.id)}
+                      className="text-ink-2 hover:text-ink h-7 shrink-0 rounded-md px-2 text-[12px]"
+                    >
+                      {t('share.qr.button')}
                     </button>
                     <button
                       type="button"
@@ -125,6 +137,11 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                   >
                     {t('share.remove')}
                   </button>
+                )}
+                {state === 'active' && qrFor === share.id && (
+                  <div className="flex basis-full justify-center py-1">
+                    <ShareQrCode share={share} shares={shares} />
+                  </div>
                 )}
               </li>
             );

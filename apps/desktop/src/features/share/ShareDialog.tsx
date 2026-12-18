@@ -10,6 +10,7 @@ import {
   type ShareExpiry,
   type ShareKind,
 } from '@/lib/ipc/share';
+import { ShareQrCode } from './ShareQrCode';
 import { hasSeenExplainer, markExplainerSeen } from './explainer';
 import { shareErrorKey } from './shareErrors';
 import { endDate } from './shareTime';
@@ -204,6 +205,7 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
             <p className="text-ink-2 text-[12px]">
               {t('share.dialog.ends', { date: endDate(made.expiresAt, i18n.language) })}
             </p>
+            {!extend && <ShareQrCode share={made} shares={shares} />}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => void shares.copy(made)} className={secondary}>
                 {t('share.dialog.copyAgain')}

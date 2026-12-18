@@ -193,6 +193,8 @@ const SHARE = [
   'share_extend',
   'share_revoke',
   'share_copy_link',
+  'share_copy_link_text',
+  'share_qr',
   'shares_enabled',
 ];
 const PANEL = [
@@ -225,6 +227,8 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'share_extend',
       'share_revoke',
       'share_copy_link',
+      'share_copy_link_text',
+      'share_qr',
       'shares_enabled',
       'shares_set_enabled',
     ],

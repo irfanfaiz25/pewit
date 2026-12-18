@@ -50,6 +50,7 @@ notify = "8.2.1"
 tauri-plugin-notification = "2"
 jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system"] }
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "zip"] }
+qrcode = { version = "0.15.0", default-features = false }
 
 [lints.rust]
 unsafe_code = "deny" # native macOS code will opt in per module in `native/`

@@ -6,6 +6,7 @@
 //! `share_crypto`; the talking to the service is `services/share.rs`.
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
 use super::share_crypto::{self, MAX_PLAINTEXT, ShareCryptoError};
@@ -150,6 +151,8 @@ pub struct Share {
     #[ts(type = "number")]
     pub updated_at: i64,
     pub state: ShareState,
+    /// The doc or note was edited after the link last showed it (so Update link would change what it shows).
+    pub changed: bool,
 }
 
 /// What the service answers to a new share. Checked before it is trusted.
@@ -204,6 +207,57 @@ struct Payload<'a> {
     shared_at: i64,
 }
 
+/// A QR code as a square of modules, row by row: `true` is a dark module. The UI draws it; it has no
+/// quiet zone of its own.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct ShareQr {
+    /// Modules along one side.
+    pub size: u32,
+    /// `size * size` modules.
+    pub modules: Vec<bool>,
+}
+
+/// The QR code of a link, to open it on a phone. `None` only if the text cannot be encoded (it always can for a
+/// link Pewit made).
+pub fn qr_of(link: &str) -> Option<ShareQr> {
+    use qrcode::{Color, EcLevel, QrCode};
+    let code = QrCode::with_error_correction_level(link.as_bytes(), EcLevel::M).ok()?;
+    Some(ShareQr {
+        size: u32::try_from(code.width()).ok()?,
+        modules: code
+            .to_colors()
+            .into_iter()
+            .map(|color| color == Color::Dark)
+            .collect(),
+    })
+}
+
+/// The link with the title in front, for a chat. A title that is only spaces, or has line breaks, is cleaned up.
+pub fn link_with_title(title: &str, link: &str) -> String {
+    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    if title.is_empty() {
+        link.to_owned()
+    } else {
+        format!("{title}: {link}")
+    }
+}
+
+/// A fingerprint (SHA-256, hex) of what a link shows, to tell later whether the item has changed since. The
+/// title and the text are length-prefixed so that moving a character between them changes the result.
+pub fn fingerprint(title: &str, markdown: &str) -> String {
+    let mut hash = Sha256::new();
+    hash.update((title.len() as u64).to_be_bytes());
+    hash.update(title.as_bytes());
+    hash.update(markdown.as_bytes());
+    hash.finalize().iter().fold(String::new(), |mut hex, byte| {
+        use std::fmt::Write;
+        let _ = write!(hex, "{byte:02x}");
+        hex
+    })
+}
+
 /// The payload as JSON bytes, or `TooLarge` when it is over the 1 MiB limit (counted after encoding).
 pub fn payload(
     kind: ShareKind,
@@ -231,6 +285,49 @@ pub fn payload(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_link_with_a_title_reads_like_a_chat_line() {
+        use super::link_with_title;
+        assert_eq!(
+            link_with_title("Plan", "https://x/d/1#k"),
+            "Plan: https://x/d/1#k"
+        );
+        assert_eq!(link_with_title("  A\n b  ", "L"), "A b: L");
+        assert_eq!(link_with_title("   ", "L"), "L");
+    }
+
+    #[test]
+    fn a_qr_is_a_square_that_has_the_three_finder_corners() {
+        let link = build_link(
+            PRODUCTION_HOST,
+            "AAAAAAAAAAAAAAAAAAAAAA",
+            "k".repeat(43).as_str(),
+        );
+        let qr = super::qr_of(&link).unwrap();
+        let side = qr.size as usize;
+        assert!(side >= 21 && side % 4 == 1);
+        assert_eq!(qr.modules.len(), side * side);
+        let at = |row: usize, col: usize| qr.modules[row * side + col];
+        // The 7x7 finder pattern: a dark ring, a light ring, a dark 3x3 centre, in three corners.
+        for (row, col) in [(0, 0), (0, side - 7), (side - 7, 0)] {
+            assert!(at(row, col) && at(row + 6, col + 6) && at(row + 3, col + 3));
+            assert!(!at(row + 1, col + 1));
+        }
+        assert_eq!(super::qr_of(&link), Some(qr));
+    }
+
+    #[test]
+    fn a_fingerprint_changes_with_the_title_or_the_text_and_not_otherwise() {
+        use super::fingerprint;
+        let base = fingerprint("Plan", "one");
+        assert_eq!(base, fingerprint("Plan", "one"));
+        assert_eq!(base.len(), 64);
+        assert_ne!(base, fingerprint("Plan", "two"));
+        assert_ne!(base, fingerprint("Plans", "one"));
+        // A character moved from the text into the title is a different fingerprint.
+        assert_ne!(fingerprint("ab", "c"), fingerprint("a", "bc"));
+    }
+
     use super::*;
 
     const ID: &str = "AAAAAAAAAAAAAAAAAAAAAA";

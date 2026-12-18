@@ -6,7 +6,7 @@ use tauri::AppHandle;
 
 use super::{DataServices, changed, run};
 use crate::domain::error::{AppError, Entity};
-use crate::domain::share::{Share, ShareKind};
+use crate::domain::share::{Share, ShareKind, ShareQr};
 use std::sync::Arc;
 use tauri::Manager;
 
@@ -78,6 +78,19 @@ pub async fn share_revoke(app: AppHandle, id: String) -> Result<(), AppError> {
 pub async fn share_copy_link(app: AppHandle, id: String) -> Result<bool, AppError> {
     let link = run(&app, move |s| s.share_link(&id)).await?;
     Ok(crate::native::capture::copy_to_clipboard(&link))
+}
+
+/// Puts the link with its title (`Plan: https://…`) on the clipboard, for a chat.
+#[tauri::command]
+pub async fn share_copy_link_text(app: AppHandle, id: String) -> Result<bool, AppError> {
+    let text = run(&app, move |s| s.share_link_text(&id)).await?;
+    Ok(crate::native::capture::copy_to_clipboard(&text))
+}
+
+/// The QR code of a live link, for the window to draw. It holds the key: it is shown, never stored or logged.
+#[tauri::command]
+pub async fn share_qr(app: AppHandle, id: String) -> Result<ShareQr, AppError> {
+    run(&app, move |s| s.share_qr(&id)).await
 }
 
 #[tauri::command]
