@@ -13,10 +13,7 @@ const doc = (hash: string): Doc => ({
   updatedAt: 0,
 });
 
-function setup(
-  text: string,
-  save: DataApi['docsSave'] = vi.fn(() => Promise.resolve(doc('h2'))),
-) {
+function setup(text: string, save: DataApi['docsSave'] = vi.fn(() => Promise.resolve(doc('h2')))) {
   const onSaved = vi.fn();
   const reload = vi.fn();
   const view = renderHook(
