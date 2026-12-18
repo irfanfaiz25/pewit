@@ -10,7 +10,11 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      // The shared page's own render code, for the preview before sharing (13G, D-093): one code path for both.
+      '@viewer': fileURLToPath(new URL('../../services/share/viewer', import.meta.url)),
+    },
   },
 
   // Tauri-specific options, applied in `tauri dev` and `tauri build`.

@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Share dialog: "Preview" shows the doc, note, bundle or list exactly as a reader will see it, before any link is made and without internet. It lists what the reader will not get: pictures, diagrams, links to docs you left out, or that the text is too large.
 - Reading view: task boxes can be ticked. A click (or Space) changes `[ ]` to `[x]` in the file and saves it, with "Undo tick" and ⌘Z. If another app changed the doc meanwhile, nothing is overwritten: the reader shows the new text.
 - Share a list of todos: "Share list…" in the Share menu next to the todo list makes a link to a checklist of the open todos you choose (titles, due dates and stars; never notes). The page groups them by due date, readers tick items off for themselves and can hide what is done. Update link shows what you completed since.
 - Share a doc together with the docs it links to: the dialog lists them with their sizes and you choose which come along. One link, one key, one end for all of them; the page has a row of names to move between docs, and Update and Remove act on the whole link. Up to 20 docs and 1 MB in all.

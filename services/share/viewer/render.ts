@@ -242,7 +242,10 @@ const FORBIDDEN_ATTRIBUTES = [
  */
 const ALLOWED_LINK = /^(?:https?:|mailto:|#|\?doc=\d{1,2}$)/i;
 
-DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+// Its own sanitizer, so its hook never reaches another one on the same page (Pewit's preview, 13G, runs this file
+// inside the app, which has a sanitizer of its own).
+const purify = DOMPurify(window);
+purify.addHook('afterSanitizeAttributes', (node) => {
   if (node.tagName === 'A' && node.hasAttribute('href')) {
     node.setAttribute('rel', 'noopener noreferrer');
   }
@@ -251,7 +254,7 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 /** Markdown to HTML that is safe to put on the page. Two independent layers: no raw HTML, then DOMPurify. */
 export function renderMarkdown(source: string, labels: Partial<RenderLabels> = {}): string {
   const env: RenderEnv = { labels: { ...DEFAULT_LABELS, ...labels } };
-  return DOMPurify.sanitize(markdown.render(source, { ...env }), {
+  return purify.sanitize(markdown.render(source, { ...env }), {
     USE_PROFILES: { html: true },
     FORBID_TAGS: FORBIDDEN_TAGS,
     FORBID_ATTR: FORBIDDEN_ATTRIBUTES,
@@ -259,4 +262,31 @@ export function renderMarkdown(source: string, labels: Partial<RenderLabels> = {
     ALLOW_ARIA_ATTR: false,
     ALLOWED_URI_REGEXP: ALLOWED_LINK,
   });
+}
+
+/** Fenced code in these languages is a diagram on GitHub; the page shows it as code (until 12F). */
+const DIAGRAM_LANGUAGES = new Set(['mermaid', 'plantuml', 'graphviz', 'dot', 'd2']);
+
+/** What a reader of this markdown does not get: pictures (shown as their description) and diagrams (as code). */
+export interface MissingParts {
+  images: number;
+  diagrams: number;
+}
+
+/** Counts the parts of `source` the page cannot show as written (13G: the preview marks them). */
+export function missingParts(source: string): MissingParts {
+  const found: MissingParts = { images: 0, diagrams: 0 };
+  const walk = (tokens: ReturnType<typeof markdown.parse>) => {
+    for (const token of tokens) {
+      if (token.type === 'image') found.images += 1;
+      if (
+        token.type === 'fence' &&
+        DIAGRAM_LANGUAGES.has(token.info.trim().split(/\s+/)[0]?.toLowerCase() ?? '')
+      )
+        found.diagrams += 1;
+      if (token.children) walk(token.children);
+    }
+  };
+  walk(markdown.parse(source, {}));
+  return found;
 }

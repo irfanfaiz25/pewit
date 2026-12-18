@@ -1087,6 +1087,21 @@
       "tooMany": "A list can hold up to {{max}} todos. Leave out some.",
       "none": "There are no open todos in this Space to share.",
       "privacy": "The list shows each title, due date and star. Notes and steps stay on your Mac. Readers can tick items off for themselves; that changes nothing here."
+    },
+    "preview": {
+      "open": "Preview",
+      "title": "Preview",
+      "hint": "This is what a reader will see. Nothing has been sent.",
+      "back": "Back",
+      "loading": "Making the preview…",
+      "marks": "What the reader will not get",
+      "unreadable": "This preview could not be shown.",
+      "images_one": "{{count}} picture will not show: pictures stay on your Mac.",
+      "images_other": "{{count}} pictures will not show: pictures stay on your Mac.",
+      "diagrams_one": "{{count}} diagram shows as its source text.",
+      "diagrams_other": "{{count}} diagrams show as their source text.",
+      "unlinked_one": "{{count}} link goes to a file that is not shared, so it will not open.",
+      "unlinked_other": "{{count}} links go to files that are not shared, so they will not open."
     }
   }
 }

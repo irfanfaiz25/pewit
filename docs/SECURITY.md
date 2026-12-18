@@ -38,6 +38,8 @@ base-uri 'none'; frame-src 'none'; form-action 'none'
 
 ## The shared page (D-078, D-086)
 
+**Preview before sharing (D-093):** `share_preview` only reads: it builds the payload and returns it to the window that asked; nothing is encrypted, stored or sent. The preview draws it with the shared page's code, which sanitizes with DOMPurify like the page does, on its own DOMPurify instance so the app's sanitizer is unchanged. It is drawn in a shadow root, not an iframe (the CSP keeps `frame-src 'none'`), and every link click inside it is stopped except moves between the docs of a bundle, so a previewed doc can never navigate the app's window.
+
 **Ticking tasks in the reading view (D-092):** the reader window may now save its doc (`docs_save`, nothing else new). It only ever saves the text it read with one character inside a task's brackets changed, and always with the hash it read, so it cannot overwrite an edit made elsewhere. The boxes come out of the sanitizer `disabled`; the page enables those outside quotes after rendering.
 
 **A shared list of todos (D-091):** the list page is built from DOM nodes with `textContent`, never from HTML or markdown, so a todo's title is only ever text. The payload is checked field by field before anything is shown (keys of 16 hex digits and unique, dates and times in their exact shape, 1 to 500 items); anything else is "incomplete". Only titles, due dates, done and starred are sent: notes, steps and ids stay on the Mac.

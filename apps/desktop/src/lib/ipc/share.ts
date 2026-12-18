@@ -47,6 +47,11 @@ export interface ShareApi {
   bundleOffer(itemId: string): Promise<BundleOffer>;
   /** The open todos of a Space, which can be shared as a list (13E). Sends nothing. */
   listOffer(spaceId: string): Promise<ListOffer>;
+  /**
+   * The exact text a link to this item would carry (13G): nothing is encrypted or sent, and it works with sharing
+   * off. `includeDocIds` as for `create`.
+   */
+  preview(kind: ShareKind, itemId: string, includeDocIds?: string[]): Promise<string>;
   /** Puts the item as it is now behind the same link. */
   update(id: string): Promise<Share>;
   /** Keeps a link for 1, 7 or 30 more days from now (never shorter than it is); what it shows is unchanged. */
@@ -77,6 +82,8 @@ export const tauriShareApi: ShareApi = {
     invoke<Share>('share_create', { kind, itemId, expiresInDays, includeDocIds }),
   bundleOffer: (itemId) => invoke<BundleOffer>('share_bundle_offer', { itemId }),
   listOffer: (spaceId) => invoke<ListOffer>('share_list_offer', { spaceId }),
+  preview: (kind, itemId, includeDocIds) =>
+    invoke<string>('share_preview', { kind, itemId, includeDocIds }),
   update: (id) => invoke<Share>('share_update', { id }),
   extend: (id, expiresInDays) => invoke<Share>('share_extend', { id, expiresInDays }),
   setAutoSync: (id, on) => invoke<Share>('share_set_auto_sync', { id, on }),

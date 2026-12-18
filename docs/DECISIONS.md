@@ -977,6 +977,17 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Permission:** the reader window gains `docs_save` (only that). The boxes stay inputs the sanitizer made `disabled`; the page enables them after rendering, so nothing from the file decides it.
 - **Not done:** ticking in a shared page changing the doc (the page never writes back, D-078); ticking inside quotes.
 
+## D-093: Preview before sharing (2026-12-19, accepted)
+
+- **What:** the Share dialog has a "Preview" button (not when extending a link). It shows the doc, note, bundle or list as a reader will see it, before any link exists. Nothing is encrypted or sent, and it works offline and with sharing turned off.
+- **Same text as the link:** a new command, `share_preview`, returns the exact payload a link would carry (the same `Shown` and payload code as create and update). So what is previewed is what would be sent, byte for byte, including the docs and todos chosen in the dialog.
+- **Same page as the reader:** the app imports the shared page's own code (`services/share/viewer/page.ts`, through a `@viewer` alias) and its stylesheet. `main.ts` of the page and the preview both build the header and the article with `docView` and `listView`, so the two cannot drift. The stylesheet is scoped to a shadow root (`:root` and `body` become the wrapper, `#app` the box inside it), so it styles the preview and nothing else. No iframe: the app's CSP keeps `frame-src 'none'`.
+- **Marks:** above the preview, what a reader will not get: pictures (they stay on the Mac), diagram blocks (shown as their source until 12F) and links to docs left out of a bundle. A text over the size limit says so with the same message as Create link.
+- **Links go nowhere:** inside the preview, links between the docs of a bundle switch the doc in place; every other click on a link is stopped, so the preview never moves the window or opens a site. Ticks on a previewed list are not kept.
+- **Sanitizer:** the page's DOMPurify hook now lives on its own instance (`DOMPurify(window)`), so importing the page's code into the app cannot change how the app sanitizes its own markdown.
+- **Light:** the preview is loaded only when asked for (its own chunk, about 14 kB gzip), and code colouring (highlight.js) is left out of the preview to keep the app small; code blocks show uncoloured there.
+- **Alternatives:** an iframe with the deployed page (a network call and a frame permission); rendering with the app's own markdown renderer (would drift from the page).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

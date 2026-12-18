@@ -36,6 +36,7 @@ function fakeApi(initial: Share[] = [], on = true) {
     list: vi.fn(() => Promise.resolve(list)),
     bundleOffer: vi.fn(() => Promise.resolve({ mainBytes: 1000, maxBytes: 1048576, docs: [] })),
     listOffer: vi.fn(() => Promise.resolve({ title: 'Work', maxItems: 500, todos: [] })),
+    preview: vi.fn(() => Promise.resolve('{}')),
     create: vi.fn((kind, itemId) => {
       const made = share({ id: 'new', kind, itemId, title: 'Plan' });
       list = [made, ...list];

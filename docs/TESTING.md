@@ -590,6 +590,15 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 13G checklist: preview before sharing (beta.11, D-093)
+
+- [ ] Share a doc with a picture, a mermaid block and a link to a doc you leave out: Preview lists the three, and the page looks like the shared page (title, "N min read", callouts, tables).
+- [ ] Preview a bundle: the row of names and the links between docs switch the doc; a link to a website does nothing; ⌘-click does nothing.
+- [ ] Preview a list of todos: groups and stars as on the page; ticking there changes nothing after closing.
+- [ ] A doc over 1 MB: Preview says it is too large.
+- [ ] Turn Wi-Fi off and sharing off: Preview still works. Escape closes the preview and leaves the dialog open with focus on Preview.
+- [ ] Light and dark: the preview follows the app's theme.
+
 ## Phase 13F checklist: tick tasks in the reading view (beta.11, D-092)
 
 - [ ] Open a doc with tasks in the reading view: click a box, the file on disk now has `[x]`; press ⌘Z or "Undo tick": back to `[ ]`. Tab to a box and press Space: same.

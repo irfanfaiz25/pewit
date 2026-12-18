@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { useEscapeLayer } from '@/lib/escapeLayers';
+import type { UiError } from '@/lib/ipc/data';
 import {
   DEFAULT_SHARE_EXPIRY,
   SHARE_EXPIRIES,
@@ -34,6 +35,11 @@ interface ShareDialogProps {
 
 type Step = 'explain' | 'choose' | 'done';
 
+// The preview carries the shared page's renderer and stylesheet: loaded only when it is asked for (startup budget).
+const SharePreview = lazy(() =>
+  import('./SharePreview').then((module) => ({ default: module.SharePreview })),
+);
+
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -58,6 +64,10 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
   const { bundleOffer, listOffer } = shares;
   const [made, setMade] = useState<Share | null>(null);
   const [copied, setCopied] = useState(true);
+  // The preview (13G): open while `previewing`, with the text a link would carry once it is made.
+  const [previewing, setPreviewing] = useState(false);
+  const [previewText, setPreviewText] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<UiError | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const headingId = useId();
   const { error, clearError } = shares;
@@ -100,6 +110,7 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
     };
   }, [listOffer, extend, itemId, kind]);
 
+  // The preview, when open, is the newer layer: Escape closes it first.
   useEscapeLayer(onClose, true);
 
   // Tab stays inside the dialog: from the last control it goes to the first, and back.
@@ -124,6 +135,17 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
     return () => node.removeEventListener('keydown', keepFocusInside);
   }, []);
 
+  const members = () => (kind === 'todos' ? (list ? chosenInOrder(list, todos) : []) : [...chosen]);
+
+  const openPreview = async () => {
+    setPreviewText(null);
+    setPreviewError(null);
+    setPreviewing(true);
+    const result = await shares.preview(kind, itemId, members());
+    if ('text' in result) setPreviewText(result.text);
+    else setPreviewError(result.error);
+  };
+
   const create = async () => {
     if (creating) return;
     setCreating(true);
@@ -136,8 +158,7 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
       }
       return;
     }
-    const members = kind === 'todos' ? (list ? chosenInOrder(list, todos) : []) : [...chosen];
-    const result = await shares.create(kind, itemId, days, members);
+    const result = await shares.create(kind, itemId, days, members());
     setCreating(false);
     if (result) {
       setMade(result.share);
@@ -259,6 +280,16 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
               </p>
             )}
             <div className="flex justify-end gap-2">
+              {!extend && (
+                <button
+                  type="button"
+                  onClick={() => void openPreview()}
+                  disabled={kind === 'todos' && !canShareList(list, todos)}
+                  className={`${secondary} mr-auto disabled:opacity-50`}
+                >
+                  {t('share.preview.open')}
+                </button>
+              )}
               <button type="button" onClick={onClose} className={secondary}>
                 {t('share.dialog.cancel')}
               </button>
@@ -307,6 +338,15 @@ export function ShareDialog({ kind, itemId, title, shares, extend, onClose }: Sh
           </>
         )}
       </div>
+      {previewing && (
+        <Suspense fallback={null}>
+          <SharePreview
+            text={previewText}
+            error={previewError}
+            onClose={() => setPreviewing(false)}
+          />
+        </Suspense>
+      )}
     </div>,
     document.body,
   );

@@ -46,6 +46,15 @@ export interface SharesControl {
   bundleOffer: (itemId: string) => Promise<BundleOffer | null>;
   /** The open todos of a Space that can be shared as a list; null if they could not be read (see `error`). */
   listOffer: (spaceId: string) => Promise<ListOffer | null>;
+  /**
+   * What a link would carry, for the preview (13G). Its failure is returned, not kept in `error`, so the dialog's
+   * own message is left alone.
+   */
+  preview: (
+    kind: ShareKind,
+    itemId: string,
+    includeDocIds?: string[],
+  ) => Promise<{ text: string } | { error: UiError }>;
   copy: (share: Share) => Promise<boolean>;
   /** Copies "Title: link" for a chat. */
   copyText: (share: Share) => Promise<boolean>;
@@ -186,6 +195,17 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     [api],
   );
 
+  const preview = useCallback(
+    async (kind: ShareKind, itemId: string, includeDocIds?: string[]) => {
+      try {
+        return { text: await api.preview(kind, itemId, includeDocIds) };
+      } catch (failure) {
+        return { error: toUiError(failure) };
+      }
+    },
+    [api],
+  );
+
   const copyText = useCallback(
     async (share: Share) => {
       const copied = await work(share.id, () => api.copyLinkText(share.id));
@@ -297,6 +317,7 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     create,
     bundleOffer,
     listOffer,
+    preview,
     copy,
     copyText,
     qr,

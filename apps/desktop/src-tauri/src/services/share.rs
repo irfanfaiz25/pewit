@@ -346,6 +346,21 @@ impl Services {
         }
     }
 
+    /// The exact text a new link of this item would carry (the payload, before it is encrypted), for the preview
+    /// in the Share dialog (13G). Nothing is encrypted, stored or sent, so it works offline and with sharing off.
+    /// Over the size limit it is the same error as creating the link would be.
+    pub fn share_preview(
+        &self,
+        kind: ShareKind,
+        item_id: &str,
+        include: &[String],
+    ) -> Result<String, AppError> {
+        let members = self.share_members_for(kind, item_id, include)?;
+        let shown = self.share_shown(kind, item_id, &members)?;
+        let bytes = shown.payload(kind, self.moment().now_ms)?;
+        String::from_utf8(bytes).map_err(AppError::storage)
+    }
+
     /// Replaces the content of a live link with the item as it is now. The link, the key and the end date stay.
     pub fn share_update(&self, id: &str) -> Result<Share, AppError> {
         self.require_sharing_on()?;
@@ -2242,5 +2257,46 @@ mod tests {
         assert!(t.services.share_link(&share.id).is_ok());
         t.services.share_revoke(&share.id).unwrap();
         assert!(t.rows().is_empty());
+    }
+
+    // ---- 13G: preview ----
+
+    #[test]
+    fn a_preview_is_the_exact_payload_a_link_would_carry_and_sends_nothing() {
+        let t = setup();
+        let id = t.doc("Plan", "# Plan\n\nShip it.\n");
+        let text = t.services.share_preview(ShareKind::Doc, &id, &[]).unwrap();
+        let preview: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert!(t.service.calls().is_empty(), "nothing was sent");
+        assert!(t.rows().is_empty(), "nothing was stored");
+        let share = t.services.share_create(ShareKind::Doc, &id, 7).unwrap();
+        let opened = t.opened(&share);
+        for field in ["v", "kind", "title", "markdown"] {
+            assert_eq!(preview[field], opened[field], "{field}");
+        }
+    }
+
+    #[test]
+    fn a_preview_works_with_sharing_off_and_says_when_it_is_too_large() {
+        let t = setup();
+        t.services.shares_set_enabled(false).unwrap();
+        let note = t.note("n", "hello");
+        assert!(
+            t.services
+                .share_preview(ShareKind::Note, &note, &[])
+                .is_ok()
+        );
+        let big = t.doc("Big", &"a".repeat(share_crypto::MAX_PLAINTEXT + 1));
+        assert_eq!(
+            t.services.share_preview(ShareKind::Doc, &big, &[]),
+            Err(AppError::invalid(Field::Body, Reason::TooLong))
+        );
+        let a = todo(&t, "A", None);
+        let list = t
+            .services
+            .share_preview(ShareKind::Todos, &t.space, &[a])
+            .unwrap();
+        assert!(list.contains("\"kind\":\"todos\""));
+        assert!(t.service.calls().is_empty());
     }
 }

@@ -107,6 +107,18 @@ pub async fn share_bundle_offer(app: AppHandle, item_id: String) -> Result<Bundl
     run(&app, move |s| s.share_bundle_offer(&item_id)).await
 }
 
+/// What a new link would show, as the payload text the page reads (13G). Nothing is sent.
+#[tauri::command]
+pub async fn share_preview(
+    app: AppHandle,
+    kind: ShareKind,
+    item_id: String,
+    include_doc_ids: Option<Vec<String>>,
+) -> Result<String, AppError> {
+    let include = include_doc_ids.unwrap_or_default();
+    run(&app, move |s| s.share_preview(kind, &item_id, &include)).await
+}
+
 /// The open todos of a Space, which can be shared as a list (13E). Nothing is sent.
 #[tauri::command]
 pub async fn share_list_offer(app: AppHandle, space_id: String) -> Result<ListOffer, AppError> {
