@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { enhanceArticle, slugify, TALL_TABLE_ROWS } from '../../viewer/enhance';
 import { renderMarkdown } from '../../viewer/render';
 
-const strings = { notShared: 'Not shared with this link', table: 'Table' };
+const strings = {
+  notShared: 'Not shared with this link',
+  table: 'Table',
+  copy: 'Copy',
+  copyCode: 'Copy code',
+  copied: 'Copied',
+  copyFailed: 'Could not copy',
+};
 
 function article(markdown: string): HTMLElement {
   const root = document.createElement('article');
@@ -177,5 +184,78 @@ describe('tables', () => {
 
   it('does not wrap a table that is not there', () => {
     expect(article('Just text.\n').querySelector('.table-wrap')).toBeNull();
+  });
+});
+
+describe('copy buttons', () => {
+  const written: string[] = [];
+
+  function withClipboard(writeText: (text: string) => Promise<void>) {
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+  }
+  const settle = () => new Promise((done) => setTimeout(done, 0));
+
+  beforeEach(() => {
+    written.length = 0;
+    vi.useRealTimers();
+  });
+
+  it('puts a named button on each code block, and makes the block reachable by keyboard', () => {
+    const root = article('```js\none\n```\n\ntext\n\n```\ntwo\n```\n');
+    const buttons = root.querySelectorAll('.code > button.copy');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]?.getAttribute('aria-label')).toBe('Copy code');
+    expect(buttons[0]?.textContent).toBe('Copy');
+    expect(root.querySelector('.code > pre')?.getAttribute('tabindex')).toBe('0');
+    expect((buttons[0] as HTMLButtonElement).type).toBe('button');
+  });
+
+  it('adds nothing to a doc without code, and leaves inline code alone', () => {
+    const root = article('Some `inline` code.\n');
+    expect(root.querySelector('.code')).toBeNull();
+    expect(root.querySelector('button')).toBeNull();
+  });
+
+  it('copies the text without its final newline, then says so and goes back', async () => {
+    vi.useFakeTimers();
+    withClipboard(async (text) => void written.push(text));
+    const root = article('```\nline 1\nline 2\n```\n');
+    const button = root.querySelector<HTMLButtonElement>('button.copy');
+    button?.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(written).toEqual(['line 1\nline 2']);
+    expect(button?.textContent).toBe('Copied');
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('Copied');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(button?.textContent).toBe('Copy');
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('');
+  });
+
+  it('copies markup as text, never as HTML', async () => {
+    withClipboard(async (text) => void written.push(text));
+    const root = article('```html\n<script>alert(1)</script>\n```\n');
+    root.querySelector<HTMLButtonElement>('button.copy')?.click();
+    await settle();
+    expect(written).toEqual(['<script>alert(1)</script>']);
+  });
+
+  it('selects the code and says so when the browser refuses', async () => {
+    withClipboard(async () => {
+      throw new Error('denied');
+    });
+    const root = article('```\nsecret\n```\n');
+    root.querySelector<HTMLButtonElement>('button.copy')?.click();
+    await settle();
+    expect(window.getSelection()?.toString()).toContain('secret');
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('Could not copy');
+    expect(root.querySelector('button.copy')?.textContent).toBe('Copy');
+  });
+
+  it('treats a missing clipboard (an insecure page) as a refusal', async () => {
+    vi.stubGlobal('navigator', { ...navigator, clipboard: undefined });
+    const root = article('```\nplain\n```\n');
+    root.querySelector<HTMLButtonElement>('button.copy')?.click();
+    await settle();
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('Could not copy');
   });
 });

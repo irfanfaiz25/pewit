@@ -34,15 +34,31 @@ markdown.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false });
 markdown.renderer.rules.image = (tokens, index) =>
   markdown.utils.escapeHtml(tokens[index]?.content ?? '');
 
-/** What a screen reader says before a task, in the page's language. */
-export interface TaskLabels {
+export const CALLOUT_KINDS = ['note', 'tip', 'important', 'warning', 'caution'] as const;
+export type CalloutKind = (typeof CALLOUT_KINDS)[number];
+
+/** The words the renderer writes itself, in the page's language. */
+export interface RenderLabels {
+  /** What a screen reader says before a task. */
   done: string;
   todo: string;
+  /** The title of each kind of callout. */
+  callouts: Record<CalloutKind, string>;
 }
 interface RenderEnv {
-  labels: TaskLabels;
+  labels: RenderLabels;
 }
-const DEFAULT_LABELS: TaskLabels = { done: 'Done: ', todo: 'To do: ' };
+const DEFAULT_LABELS: RenderLabels = {
+  done: 'Done: ',
+  todo: 'To do: ',
+  callouts: {
+    note: 'Note',
+    tip: 'Tip',
+    important: 'Important',
+    warning: 'Warning',
+    caution: 'Caution',
+  },
+};
 
 /** "[ ] to do", "[x] done" (and "[]") at the start of a list item: shown as a box, read-only. */
 const TASK = /^\[( |x|X|)\]\s+/;
@@ -105,6 +121,46 @@ function tableAlignment(state: StateCore): void {
 }
 markdown.core.ruler.push('table_alignment', tableAlignment);
 
+/** `[!NOTE]` alone on the first line of a quote, as GitHub writes a callout. */
+const CALLOUT = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]$/i;
+
+/**
+ * A quote that starts with `> [!NOTE]` (or TIP, IMPORTANT, WARNING, CAUTION) becomes a callout with a title. The
+ * kind is said in words, so it never rests on colour alone. An unknown kind, or a marker with text after it on the
+ * same line, stays an ordinary quote.
+ */
+function callouts(state: StateCore): void {
+  const tokens = state.tokens;
+  for (let i = 0; i + 2 < tokens.length; i += 1) {
+    const open = tokens[i];
+    const inline = tokens[i + 2];
+    if (open?.type !== 'blockquote_open' || tokens[i + 1]?.type !== 'paragraph_open') continue;
+    if (inline?.type !== 'inline') continue;
+    const children = inline.children ?? [];
+    const [first, second] = children;
+    const found = first?.type === 'text' ? CALLOUT.exec(first.content) : null;
+    const kind = found?.[1]?.toLowerCase() as CalloutKind | undefined;
+    if (kind === undefined) continue;
+    if (second !== undefined && second.type !== 'softbreak' && second.type !== 'hardbreak')
+      continue;
+
+    children.splice(0, second === undefined ? 1 : 2);
+    // A quote with nothing after the marker keeps no empty paragraph.
+    if (children.length === 0) tokens.splice(i + 1, 3);
+    const title = new state.Token('callout_title', '', 0);
+    title.level = open.level + 1;
+    title.meta = { kind };
+    tokens.splice(i + 1, 0, title);
+    open.attrSet('class', `callout callout-${kind}`);
+  }
+}
+markdown.core.ruler.push('callouts', callouts);
+markdown.renderer.rules['callout_title'] = (tokens, index, _options, env) => {
+  const kind = (tokens[index]?.meta as { kind?: CalloutKind } | undefined)?.kind ?? 'note';
+  const labels = (env as RenderEnv | undefined)?.labels ?? DEFAULT_LABELS;
+  return `<p class="callout-title">${markdown.utils.escapeHtml(labels.callouts[kind])}</p>\n`;
+};
+
 const FORBIDDEN_TAGS = [
   'style',
   'form',
@@ -153,8 +209,8 @@ DOMPurify.addHook('afterSanitizeAttributes', (node) => {
 });
 
 /** Markdown to HTML that is safe to put on the page. Two independent layers: no raw HTML, then DOMPurify. */
-export function renderMarkdown(source: string, labels: TaskLabels = DEFAULT_LABELS): string {
-  const env: RenderEnv = { labels };
+export function renderMarkdown(source: string, labels: Partial<RenderLabels> = {}): string {
+  const env: RenderEnv = { labels: { ...DEFAULT_LABELS, ...labels } };
   return DOMPurify.sanitize(markdown.render(source, { ...env }), {
     USE_PROFILES: { html: true },
     FORBID_TAGS: FORBIDDEN_TAGS,

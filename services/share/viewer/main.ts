@@ -3,6 +3,8 @@ import { parsePayload, renderMarkdown } from './render';
 import { stringsFor, type Strings } from './strings';
 import { enhanceArticle } from './enhance';
 import { enhanceTasks } from './tasks';
+import { metaLine } from './meta';
+import { buildToc } from './toc';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
 // WebCrypto and shows it. The fragment is never sent to a server, and nothing leaves this page but one request to
@@ -123,14 +125,35 @@ async function main(): Promise<void> {
 
   document.title = payload.title || 'Pewit';
   const article = element('article');
-  article.innerHTML = renderMarkdown(payload.markdown, { done: t.taskDone, todo: t.taskTodo });
-  enhanceArticle(article, { notShared: t.notShared, table: t.table });
-  enhanceTasks(article, where.id, localStorageOrNull());
-  show([
-    element('h1', payload.title, 'title'),
-    article,
-    footer(t, where.id, loaded.expiresAt, language),
-  ]);
+  article.innerHTML = renderMarkdown(payload.markdown, {
+    done: t.taskDone,
+    todo: t.taskTodo,
+    callouts: t.callouts,
+  });
+  // The doc's own words, before the page adds buttons and labels of its own.
+  const words = article.textContent ?? '';
+  enhanceArticle(article, {
+    notShared: t.notShared,
+    table: t.table,
+    copy: t.copy,
+    copyCode: t.copyCode,
+    copied: t.copied,
+    copyFailed: t.copyFailed,
+  });
+  // After the headings have their ids, and before the tasks add their own lines.
+  const toc = buildToc(article, { title: payload.title, label: t.onThisPage });
+  enhanceTasks(article, where.id, localStorageOrNull(), t);
+
+  const head = element('header');
+  head.append(element('h1', payload.title, 'title'));
+  const meta = metaLine(payload.sharedAt, words, t, language);
+  if (meta) head.append(meta);
+
+  const layout = element('div', undefined, toc ? 'layout with-toc' : 'layout');
+  layout.append(head);
+  if (toc) layout.append(toc);
+  layout.append(article, footer(t, where.id, loaded.expiresAt, language));
+  show([layout]);
 }
 
 main().catch(() => showFailure('error', stringsFor(navigator.language)));

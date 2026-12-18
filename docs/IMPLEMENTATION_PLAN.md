@@ -736,18 +736,18 @@ and dark, at 390 px and 1280 px wide.
 
 #### 12B: Reading aids
 
-- [ ] **Table of contents** from the headings: a sticky side list on wide screens, a collapsible "On this page" on
+- [x] **Table of contents** from the headings: a sticky side list on wide screens, a collapsible "On this page" on
       narrow ones; the current section is marked; keyboard reachable; hidden when the doc has fewer than 3 headings.
-- [ ] **Copy button** on every code block (needs the clipboard API; falls back to selecting the text); the result
+- [x] **Copy button** on every code block (needs the clipboard API; falls back to selecting the text); the result
       is announced to screen readers.
-- [ ] **Callouts** (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`) as styled blocks with a label, not colour
+- [x] **Callouts** (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`) as styled blocks with a label, not colour
       alone; unknown kinds stay as a normal quote.
-- [ ] **Task progress:** a list with tasks shows "3 of 7 done" above it, following the reader's ticks.
-- [ ] **"Updated Dec 18" and reading time** in the header (the payload has `sharedAt`; reading time from the word
+- [x] **Task progress:** a list with tasks shows "3 of 7 done" above it, following the reader's ticks.
+- [x] **"Updated Dec 18" and reading time** in the header (the payload has `sharedAt`; reading time from the word
       count, language aware).
-- [ ] **Footnotes and definition lists** if markdown-it's own plugins are not needed (otherwise leave out; a new
-      dependency is a decision).
-- [ ] Tests: each aid, with and without content that triggers it; a long doc and an empty doc.
+- [x] **Footnotes and definition lists**: left out on purpose (D-083). Both need a separate markdown-it plugin, and a
+      new dependency is a decision of its own; revisit if a real doc needs them.
+- [x] Tests: each aid, with and without content that triggers it; a long doc and an empty doc.
 
 Exit: a 3,000-word doc with tables, code and a checklist can be navigated by keyboard and by touch.
 

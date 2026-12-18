@@ -202,3 +202,91 @@ describe('markdown on the shared page', () => {
     });
   });
 });
+
+describe('callouts', () => {
+  const html = (source: string) => {
+    const root = document.createElement('div');
+    root.innerHTML = renderMarkdown(source);
+    return root;
+  };
+
+  it.each(['NOTE', 'TIP', 'IMPORTANT', 'WARNING', 'CAUTION'])(
+    'turns [!%s] into a titled callout',
+    (kind) => {
+      const quote = html(`> [!${kind}]\n> Read this.\n`).querySelector('blockquote');
+      expect(quote?.className).toBe(`callout callout-${kind.toLowerCase()}`);
+      expect(quote?.querySelector('.callout-title')?.textContent).toBe(
+        kind[0] + kind.slice(1).toLowerCase(),
+      );
+      expect(quote?.textContent).toContain('Read this.');
+      expect(quote?.textContent).not.toContain('[!');
+    },
+  );
+
+  it('accepts the marker in any case', () => {
+    expect(html('> [!warning]\n> x\n').querySelector('.callout-warning')).not.toBeNull();
+  });
+
+  it('says the title in the page’s language', () => {
+    const root = document.createElement('div');
+    root.innerHTML = renderMarkdown('> [!CAUTION]\n> x\n', {
+      callouts: { note: 'a', tip: 'b', important: 'c', warning: 'd', caution: 'Awas' },
+    });
+    expect(root.querySelector('.callout-title')?.textContent).toBe('Awas');
+  });
+
+  it('keeps several paragraphs, lists and code inside the callout', () => {
+    const root = html('> [!TIP]\n> One\n>\n> - a\n> - b\n>\n> ```\n> code\n> ```\n');
+    const quote = root.querySelector('.callout-tip');
+    expect(quote?.querySelectorAll('p:not(.callout-title)')).toHaveLength(1);
+    expect(quote?.querySelectorAll('li')).toHaveLength(2);
+    expect(quote?.querySelector('pre')?.textContent).toContain('code');
+  });
+
+  it('leaves no empty paragraph when only the marker is there', () => {
+    const quote = html('> [!NOTE]\n').querySelector('blockquote');
+    expect(quote?.className).toContain('callout-note');
+    expect(quote?.querySelectorAll('p')).toHaveLength(1);
+  });
+
+  it('works inside a list and a nested quote', () => {
+    expect(
+      html('- item\n\n  > [!NOTE]\n  > inside\n').querySelector('li .callout-note'),
+    ).not.toBeNull();
+    expect(
+      html('> outer\n>\n> > [!NOTE]\n> > inner\n').querySelector('blockquote .callout-note'),
+    ).not.toBeNull();
+  });
+
+  it.each([
+    ['an unknown kind', '> [!DANGER]\n> x\n'],
+    ['text after the marker', '> [!NOTE] same line\n'],
+    ['a marker that is not first', '> hello\n> [!NOTE]\n'],
+    ['a marker outside a quote', '[!NOTE]\n'],
+    ['a plain quote', '> just a quote\n'],
+    ['a marker with a space inside', '> [! NOTE]\n> x\n'],
+  ])('keeps %s as a normal quote', (_name, source) => {
+    const root = html(source);
+    expect(root.querySelector('.callout')).toBeNull();
+    expect(root.querySelector('.callout-title')).toBeNull();
+  });
+
+  it('never lets a label break out as markup', () => {
+    const root = document.createElement('div');
+    root.innerHTML = renderMarkdown('> [!NOTE]\n> x\n', {
+      callouts: {
+        note: '<img src=x onerror=alert(1)>',
+        tip: '',
+        important: '',
+        warning: '',
+        caution: '',
+      },
+    });
+    expect(root.querySelector('img')).toBeNull();
+    expect(root.querySelector('.callout-title')?.textContent).toContain('<img');
+  });
+
+  it('does not let the author set the class from markdown', () => {
+    expect(html('> [!NOTE]\n> x\n').querySelectorAll('blockquote')).toHaveLength(1);
+  });
+});

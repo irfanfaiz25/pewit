@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fromBase64Url } from '../../format.mjs';
+import { fromBase64Url, seal, toBase64Url } from '../../format.mjs';
 
 // The whole viewer against the shared test vector: the page a person sees for each kind of link.
 
@@ -125,5 +125,71 @@ describe('viewer', () => {
     answer(new Response('', { status: 404 }));
     await run();
     expect(document.querySelector('.notice h1')?.textContent).toBe('Tautan ini tidak aktif lagi');
+  });
+
+  describe('the reading aids', () => {
+    const KEY = new Uint8Array(32).fill(7);
+
+    async function open(markdown: string, title = 'Plan', sharedAt = Date.UTC(2026, 11, 18)) {
+      const payload = JSON.stringify({ v: 1, kind: 'doc', title, markdown, sharedAt });
+      arrange(`/d/${ID}`, `#${toBase64Url(KEY)}`);
+      answer(new Response(await seal(KEY, new TextEncoder().encode(payload))));
+      await run();
+    }
+
+    it('shows the date, the reading time, the contents, a callout, a copy button and the task count', async () => {
+      await open(
+        '## One\n\n> [!WARNING]\n> Careful.\n\n## Two\n\n```\ncode\n```\n\n## Three\n\n- [x] a\n- [ ] b\n',
+      );
+      expect(document.querySelector('.meta')?.textContent).toBe(
+        'Updated Dec 18, 2026 · 1 min read',
+      );
+      expect(document.querySelectorAll('nav.toc a')).toHaveLength(3);
+      expect(document.querySelector('.layout')?.classList.contains('with-toc')).toBe(true);
+      expect(document.querySelector('.callout-warning .callout-title')?.textContent).toBe(
+        'Warning',
+      );
+      expect(document.querySelector('.code button.copy')).not.toBeNull();
+      expect(document.querySelector('.progress')?.textContent).toBe('1 of 2 done');
+    });
+
+    it('keeps the key in the address after all of it', async () => {
+      await open('## One\n\n## Two\n\n## Three\n');
+      document.querySelector<HTMLAnchorElement>('nav.toc a')?.click();
+      expect(location.hash).toBe(`#${toBase64Url(KEY)}`);
+    });
+
+    it('leaves out the contents of a short doc, in the page’s own layout', async () => {
+      await open('Just a line.\n');
+      expect(document.querySelector('nav.toc')).toBeNull();
+      expect(document.querySelector('.layout')?.classList.contains('with-toc')).toBe(false);
+      expect(document.querySelector('.meta')).not.toBeNull();
+    });
+
+    it('speaks Indonesian in the aids', async () => {
+      vi.stubGlobal('navigator', { language: 'id-ID' });
+      await open('## A\n\n## B\n\n## C\n\n> [!TIP]\n> x\n\n- [ ] a\n- [x] b\n');
+      expect(document.querySelector('nav.toc')?.getAttribute('aria-label')).toBe('Di halaman ini');
+      expect(document.querySelector('.callout-title')?.textContent).toBe('Tips');
+      expect(document.querySelector('.progress')?.textContent).toBe('1 dari 2 selesai');
+      expect(document.querySelector('.meta')?.textContent).toContain('menit baca');
+    });
+
+    it('handles an empty doc', async () => {
+      await open('');
+      expect(document.querySelector('article')?.textContent).toBe('');
+      expect(document.querySelector('nav.toc')).toBeNull();
+      expect(document.querySelector('.meta')?.textContent).toBe('Updated Dec 18, 2026');
+    });
+
+    it('opens a long doc with many headings, tables, code and tasks', async () => {
+      const section = (n: number) =>
+        `## Section ${n}\n\n${'word '.repeat(150)}\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n\`\`\`\ncode ${n}\n\`\`\`\n\n- [ ] task ${n}a\n- [ ] task ${n}b\n`;
+      await open(Array.from({ length: 25 }, (_, n) => section(n)).join('\n'));
+      expect(document.querySelectorAll('nav.toc a')).toHaveLength(25);
+      expect(document.querySelectorAll('.code')).toHaveLength(25);
+      expect(document.querySelectorAll('.progress')).toHaveLength(25);
+      expect(document.querySelector('.meta')?.textContent).toMatch(/\b2[01] min read/);
+    });
   });
 });
