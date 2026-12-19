@@ -12,6 +12,8 @@ const layout: NotchLayout = {
   expanded: { x: 607, y: 0, width: 588, height: 530 },
   dock: 90,
   island: { x: 677, y: 0, width: 448, height: 90 },
+  gap: 0,
+  floatOffset: 0,
 };
 
 function fakeApi() {
@@ -26,10 +28,13 @@ function fakeApi() {
       calls.push(state);
       return Promise.resolve();
     },
+    setDock: () => Promise.resolve(),
+    floatTo: () => Promise.resolve(),
     onPointer: (callback) => {
       pointer = callback;
       return Promise.resolve(() => {});
     },
+    onMenuBar: () => Promise.resolve(() => {}),
     onLayoutChanged: (callback) => {
       relayout = callback;
       return Promise.resolve(() => {});

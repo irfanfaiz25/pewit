@@ -15,6 +15,7 @@ use objc2_app_kit::NSScreen;
 use crate::commands::run;
 use crate::domain::error::AppError;
 use crate::domain::hover::NotchHover;
+use crate::domain::pill;
 use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, State, WebviewUrl,
@@ -26,6 +27,8 @@ use tauri_nspanel::{
 const PANEL_LABEL: &str = "notch";
 /// Event the UI listens to; payload is `true` when the pointer enters the panel, `false` on exit.
 const POINTER_EVENT: &str = "notch://pointer";
+/// Sent to the page when the menu bar of a full-screen app slides down over the closed notch (D-113).
+const MENU_BAR_EVENT: &str = "notch://menubar";
 /// Room for text on each side of the notch in the peek strip ("12 today" and a time fit). The
 /// strip used to be a fixed 420 pt wide, which covered about 113 pt of menu bar items on each
 /// side of a 221 pt notch (KI-002); this covers `PEEK_SIDE + EAR`, about 94 pt.
@@ -64,7 +67,7 @@ tauri_panel! {
     })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Rect {
     pub x: f64,
     pub y: f64,
@@ -90,6 +93,11 @@ pub struct NotchLayout {
     pub dock: f64,
     /// A message growing out of the notch (D-073); its frame includes the ears like peek's.
     pub island: Rect,
+    /// Space between the top of the screen and the shape: the floating pill (a Mac without a
+    /// notch, D-112) floats, a notch is glued to the edge.
+    pub gap: f64,
+    /// Where the floating pill rests: points from the middle of the display (0 with a notch).
+    pub float_offset: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -135,15 +143,42 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
             ISLAND_WIDTH.max(notch.width + 2.0 * PEEK_SIDE) + 2.0 * EAR,
             notch.height + ISLAND_ROW,
         ),
+        gap: if has_notch { 0.0 } else { pill::GAP },
+        float_offset: 0.0,
     }
 }
 
+/// The layout for what `detect` found.
+fn layout_of(found: Found) -> NotchLayout {
+    NotchLayout {
+        float_offset: found.float_offset,
+        ..layout_from(found.has_notch, found.notch)
+    }
+}
+
+/// What the displays show: whether there is a notch, where the notch (or the floating pill) is,
+/// and how far the pill was slid from the middle.
+#[derive(Debug, Clone, Copy)]
+struct Found {
+    has_notch: bool,
+    notch: Rect,
+    float_offset: f64,
+}
+
+/// Where the floating pill rests, in points from the middle of the display (D-112). Set when the
+/// person slides it, and read back from the database at start.
+static FLOAT_OFFSET: Mutex<f64> = Mutex::new(0.0);
+
 /// Reads the notch from the displays. Must run on the main thread.
-fn detect(mtm: MainThreadMarker) -> (bool, Rect) {
+fn detect(mtm: MainThreadMarker) -> Found {
     let screens = NSScreen::screens(mtm);
     let count = screens.count();
     if count == 0 {
-        return (false, fallback_rect(0.0, 0.0, 1440.0));
+        return Found {
+            has_notch: false,
+            notch: fallback_rect(0.0, 0.0, 1440.0, 0.0),
+            float_offset: 0.0,
+        };
     }
     let primary_height = screens.objectAtIndex(0).frame().size.height;
     // Debug builds can pretend there is no notch, to test the sticky fallback on a notch Mac.
@@ -173,16 +208,17 @@ fn detect(mtm: MainThreadMarker) -> (bool, Rect) {
                     height: frame.size.height,
                 });
             }
-            return (
-                true,
-                Rect {
+            return Found {
+                has_notch: true,
+                notch: Rect {
                     x: notch_left,
                     // Convert from AppKit (bottom-left origin) to top-left of the primary display.
                     y: primary_height - (frame.origin.y + frame.size.height),
                     width: notch_right - notch_left,
                     height: top_inset,
                 },
-            );
+                float_offset: 0.0,
+            };
         }
     }
 
@@ -196,12 +232,19 @@ fn detect(mtm: MainThreadMarker) -> (bool, Rect) {
             height: first.size.height,
         });
     }
-    (false, fallback_rect(first.origin.x, 0.0, first.size.width))
+    // The window of every state is as wide as the open panel; it must stay on the display.
+    let wanted = FLOAT_OFFSET.lock().map_or(0.0, |offset| *offset);
+    let float_offset = pill::clamp_offset(wanted, first.size.width, EXPANDED_WIDTH + 2.0 * EAR);
+    Found {
+        has_notch: false,
+        notch: fallback_rect(first.origin.x, 0.0, first.size.width, float_offset),
+        float_offset,
+    }
 }
 
-fn fallback_rect(screen_x: f64, top: f64, screen_width: f64) -> Rect {
+fn fallback_rect(screen_x: f64, top: f64, screen_width: f64, float_offset: f64) -> Rect {
     Rect {
-        x: screen_x + (screen_width - FALLBACK_NOTCH.0) / 2.0,
+        x: screen_x + (screen_width - FALLBACK_NOTCH.0) / 2.0 + float_offset,
         y: top,
         width: FALLBACK_NOTCH.0,
         height: FALLBACK_NOTCH.1,
@@ -235,8 +278,7 @@ impl NotchLayoutState {
 /// Whether the Mac has a notch decides which panels are shown, so this runs before `create`.
 pub fn prepare(app: &AppHandle) -> Result<NotchLayout, Box<dyn std::error::Error>> {
     let mtm = MainThreadMarker::new().ok_or("the notch layout must be read on the main thread")?;
-    let (has_notch, notch) = detect(mtm);
-    let layout = layout_from(has_notch, notch);
+    let layout = layout_of(detect(mtm));
     app.manage(NotchLayoutState(Mutex::new(layout)));
     Ok(layout)
 }
@@ -247,8 +289,7 @@ fn refresh_layout(app: &AppHandle) {
     let Some(mtm) = MainThreadMarker::new() else {
         return;
     };
-    let (has_notch, notch) = detect(mtm);
-    let next = layout_from(has_notch, notch);
+    let next = layout_of(detect(mtm));
     let Some(state) = app.try_state::<NotchLayoutState>() else {
         return;
     };
@@ -348,29 +389,89 @@ impl ScreenRect {
     }
 }
 
+/// Points added around the dock on every side, so the pointer need not hit its edge exactly.
+const DOCK_MARGIN: f64 = 8.0;
+
 /// Where the notch panel takes the pointer now.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct PointerZone {
+    state: NotchState,
     rect: ScreenRect,
+    /// The open panel's dock (D-110): the transparent gap beside it is not part of the zone.
+    extra: Option<ScreenRect>,
     /// The closed and peek states stay quiet while a full-screen app is in front (D-109): the
     /// pointer at the top of the screen is reaching for that app's menu bar, not for Pewit.
     quiet_in_full_screen: bool,
 }
 
 impl PointerZone {
-    fn new(layout: &NotchLayout, state: NotchState, primary_height: f64) -> Self {
+    /// `dock` is the dock's box in the window's own coordinates (top-left, as the page measures
+    /// it). Until the page has said where the dock is, the open panel takes the whole window.
+    fn new(
+        layout: &NotchLayout,
+        state: NotchState,
+        dock: Option<Rect>,
+        primary_height: f64,
+    ) -> Self {
+        let mut frame = zone(layout, state);
+        let mut extra = None;
+        if let Some(dock) = dock_in_screen(layout, dock).filter(|_| state == NotchState::Expanded) {
+            // The body hangs `gap` lower on a floating pill, so its zone reaches that far.
+            frame.height -= layout.dock - layout.gap;
+            extra = Some(ScreenRect::from_top_left(dock, primary_height));
+        }
         Self {
-            rect: ScreenRect::from_top_left(zone(layout, state), primary_height),
+            state,
+            rect: ScreenRect::from_top_left(frame, primary_height),
+            extra,
             quiet_in_full_screen: matches!(
                 state,
                 NotchState::Collapsed | NotchState::Pill | NotchState::Peek
             ),
         }
     }
+
+    fn contains(&self, x: f64, y: f64) -> bool {
+        self.rect.contains(x, y) || self.extra.is_some_and(|extra| extra.contains(x, y))
+    }
+
+    fn distance(&self, x: f64, y: f64) -> f64 {
+        let near = self.rect.distance(x, y);
+        self.extra
+            .map_or(near, |extra| near.min(extra.distance(x, y)))
+    }
+}
+
+/// The dock's box the page measured (relative to the window), moved to the screen and made a
+/// little bigger. `None` for anything that cannot be a box inside the window (not a number, empty,
+/// or outside the window): the zone then stays the whole window, which is always safe.
+fn dock_in_screen(layout: &NotchLayout, dock: Option<Rect>) -> Option<Rect> {
+    let dock = dock?;
+    let window = canvas(layout);
+    let numbers = [dock.x, dock.y, dock.width, dock.height];
+    if numbers.iter().any(|value| !value.is_finite()) || dock.width <= 0.0 || dock.height <= 0.0 {
+        return None;
+    }
+    let left = (dock.x - DOCK_MARGIN).max(0.0);
+    let top = (dock.y - DOCK_MARGIN).max(0.0);
+    let right = (dock.x + dock.width + DOCK_MARGIN).min(window.width);
+    let bottom = (dock.y + dock.height + DOCK_MARGIN).min(window.height);
+    if right <= left || bottom <= top {
+        return None;
+    }
+    Some(Rect {
+        x: window.x + left,
+        y: window.y + top,
+        width: right - left,
+        height: bottom - top,
+    })
 }
 
 /// `None` before the page set a state.
 static POINTER_ZONE: Mutex<Option<PointerZone>> = Mutex::new(None);
+/// The open panel's dock, in the window's coordinates, as the page last measured it. Only kept
+/// while the panel is open.
+static DOCK_BOX: Mutex<Option<Rect>> = Mutex::new(None);
 /// The frame of the display with the notch, top-left coordinates (the ones `CGWindowList` uses).
 static NOTCH_DISPLAY: Mutex<Option<Rect>> = Mutex::new(None);
 /// Poll interval while the pointer is near the zone: one 60 Hz frame, so hover feels immediate.
@@ -411,6 +512,30 @@ fn follow(
         inside: !held,
         held,
     }
+}
+
+/// Height (points) of the top strip where the pointer makes a full-screen app's menu bar slide down.
+const MENU_BAR_STRIP: f64 = 40.0;
+
+/// One look at whether a full-screen app's menu bar is down over the closed notch (D-113): the
+/// pointer is in the top strip of the display, the notch is closed, and a full-screen app is in
+/// front. `full_screen` is asked only when the pointer has just come into the strip.
+fn menu_bar_revealed(
+    previous: bool,
+    in_strip: bool,
+    closed: bool,
+    full_screen: impl FnOnce() -> bool,
+) -> bool {
+    if !in_strip || !closed {
+        return false;
+    }
+    previous || full_screen()
+}
+
+/// Whether the pointer is in the top strip of the notch display, in AppKit coordinates. `top` is
+/// the display's top edge (the notch window is glued to it).
+fn in_menu_bar_strip(display: Rect, top: f64, x: f64, y: f64) -> bool {
+    x >= display.x && x <= display.x + display.width && y <= top && y >= top - MENU_BAR_STRIP
 }
 
 /// Whether a window covers the whole display, menu bar area included: a full-screen app (or a
@@ -487,10 +612,12 @@ fn watch_pointer(app: &AppHandle) {
         .name("pewit-notch-pointer".into())
         .spawn(move || {
             let mut state = Follow::default();
+            let mut menu_bar = false;
             loop {
                 let zone = POINTER_ZONE.lock().map(|zone| *zone).unwrap_or(None);
                 let point = NSEvent::mouseLocation();
-                let in_zone = zone.is_some_and(|zone| zone.rect.contains(point.x, point.y));
+                let in_zone =
+                    dragging_pill() || zone.is_some_and(|zone| zone.contains(point.x, point.y));
                 let quiet = zone.is_some_and(|zone| zone.quiet_in_full_screen);
                 let next = follow(state, in_zone, quiet, full_screen_app_in_front);
                 if next.inside != state.inside {
@@ -507,8 +634,23 @@ fn watch_pointer(app: &AppHandle) {
                     }
                 }
                 state = next;
-                let near =
-                    zone.is_some_and(|zone| zone.rect.distance(point.x, point.y) < POINTER_NEAR);
+                let display = NOTCH_DISPLAY.lock().ok().and_then(|display| *display);
+                let in_strip = zone.zip(display).is_some_and(|(zone, display)| {
+                    in_menu_bar_strip(display, zone.rect.y + zone.rect.height, point.x, point.y)
+                });
+                let revealed =
+                    menu_bar_revealed(menu_bar, in_strip, quiet, full_screen_app_in_front);
+                if revealed != menu_bar {
+                    menu_bar = revealed;
+                    let handle = app.clone();
+                    let sent = app.run_on_main_thread(move || {
+                        let _ = handle.emit_to(PANEL_LABEL, MENU_BAR_EVENT, revealed);
+                    });
+                    if sent.is_err() {
+                        return; // the app is closing
+                    }
+                }
+                let near = zone.is_some_and(|zone| zone.distance(point.x, point.y) < POINTER_NEAR);
                 std::thread::sleep(if near {
                     POINTER_POLL_NEAR
                 } else {
@@ -591,6 +733,186 @@ pub async fn notch_hover_set(app: AppHandle, hover: NotchHover) -> Result<NotchH
     Ok(saved)
 }
 
+/// Event the notch page listens to; the payload is whether swipes are on.
+const SWIPE_EVENT: &str = "notch://swipe";
+
+/// "Swipe to open and close" (D-111).
+#[tauri::command]
+pub async fn notch_swipe_get(app: AppHandle) -> Result<bool, AppError> {
+    run(&app, |s| s.notch_swipe_get()).await
+}
+
+/// Saves the setting and tells the notch page, which follows it at once.
+#[tauri::command]
+pub async fn notch_swipe_set(app: AppHandle, enabled: bool) -> Result<(), AppError> {
+    run(&app, move |s| s.notch_swipe_set(enabled)).await?;
+    let _ = app.emit_to(PANEL_LABEL, SWIPE_EVENT, enabled);
+    Ok(())
+}
+
+/// Puts the pointer zone of `state` in place and the window in the layout's frame. The window keeps
+/// one frame (D-108); a state only moves the zone. The frame is set again because the layout may
+/// have changed (another display, or the floating pill slid), which is a no-op otherwise.
+/// Main thread only.
+fn apply_state(app: &AppHandle, layout: &NotchLayout, state: NotchState) {
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    let Some(screen_height) = super::island_panel::primary_height(mtm) else {
+        return;
+    };
+    // The dock belongs to one opening of the panel: leaving it forgets the box.
+    let dock = DOCK_BOX.lock().ok().and_then(|mut dock| {
+        if state != NotchState::Expanded {
+            *dock = None;
+        }
+        *dock
+    });
+    if let Ok(mut current) = POINTER_ZONE.lock() {
+        *current = Some(PointerZone::new(layout, state, dock, screen_height));
+    }
+    if let Ok(panel) = app.get_webview_panel(PANEL_LABEL) {
+        let frame = ScreenRect::from_top_left(canvas(layout), screen_height).ns_rect();
+        if panel.as_panel().frame() != frame {
+            panel.as_panel().setFrame_display(frame, true);
+        }
+    }
+}
+
+/// How long after the last move of the floating pill the pointer still counts as in the zone: the
+/// window follows the pointer a frame late, and losing the mouse would end the drag.
+const DRAG_HOLD_MS: u64 = 300;
+/// When the floating pill was last moved (milliseconds from `now_ms`'s start), or 0 when it is not
+/// being dragged.
+static FLOAT_MOVED_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Milliseconds since the first call, never 0.
+fn now_ms() -> u64 {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let elapsed = START.get_or_init(std::time::Instant::now).elapsed();
+    u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX - 1) + 1
+}
+
+/// Whether the floating pill is being dragged right now.
+fn dragging_pill() -> bool {
+    let moved = FLOAT_MOVED_AT.load(std::sync::atomic::Ordering::Relaxed);
+    moved != 0 && now_ms().saturating_sub(moved) < DRAG_HOLD_MS
+}
+
+/// Moves the floating pill to `wanted` points from the middle of the display, on the main thread:
+/// the layout is made again with the new place, stored, and the window and zone follow in the
+/// state they are in. Returns the place it took (kept inside the display), or `None` when there is
+/// no floating pill (a Mac with a notch).
+fn move_pill(app: &AppHandle, wanted: f64) -> Option<(f64, NotchLayout)> {
+    let mtm = MainThreadMarker::new()?;
+    let state = app.try_state::<NotchLayoutState>()?;
+    if state.has_notch() {
+        return None;
+    }
+    if let Ok(mut offset) = FLOAT_OFFSET.lock() {
+        *offset = wanted;
+    }
+    let found = detect(mtm);
+    if found.has_notch {
+        return None;
+    }
+    // `detect` kept the place inside the display; remember that, not what was asked.
+    if let Ok(mut offset) = FLOAT_OFFSET.lock() {
+        *offset = found.float_offset;
+    }
+    let layout = layout_of(found);
+    if let Ok(mut current) = state.0.lock() {
+        *current = layout;
+    }
+    let shown = POINTER_ZONE
+        .lock()
+        .ok()
+        .and_then(|zone| zone.map(|zone| zone.state))
+        .unwrap_or(NotchState::Collapsed);
+    apply_state(app, &layout, shown);
+    Some((found.float_offset, layout))
+}
+
+/// Slides the floating pill (D-112). `done` ends a drag: the place is saved and the page told.
+/// Ignored on a Mac with a notch.
+#[tauri::command]
+pub fn notch_float_to(app: AppHandle, offset: f64, done: bool) -> Result<(), NotchError> {
+    if !offset.is_finite() {
+        return Ok(());
+    }
+    FLOAT_MOVED_AT.store(
+        if done { 0 } else { now_ms() },
+        std::sync::atomic::Ordering::Relaxed,
+    );
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let Some((placed, layout)) = move_pill(&handle, offset) else {
+            return;
+        };
+        if !done {
+            return;
+        }
+        let _ = handle.emit_to(PANEL_LABEL, LAYOUT_EVENT, layout);
+        let saved = handle.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = run(&saved, move |s| s.notch_pill_offset_set(placed)).await;
+        });
+    })
+    .map_err(|_| NotchError::PanelMissing)
+}
+
+/// Puts the floating pill where it was left, before the panel is made (a Mac without a notch).
+/// Returns the layout to build the panel with.
+pub fn place_pill(app: &AppHandle, layout: NotchLayout, offset: f64) -> NotchLayout {
+    if layout.has_notch {
+        return layout;
+    }
+    match move_pill(app, offset) {
+        Some((_, placed)) => placed,
+        None => layout,
+    }
+}
+
+/// Tells where the open panel's dock is (window coordinates, top-left), so the empty space beside
+/// it lets clicks through (D-110). `None` when the dock is not shown. Ignored unless the panel is
+/// open: a late report from a panel that has closed must not shrink the next zone.
+#[tauri::command]
+pub fn notch_set_dock(
+    app: AppHandle,
+    layout: State<'_, NotchLayoutState>,
+    dock: Option<Rect>,
+) -> Result<(), NotchError> {
+    let layout = layout
+        .0
+        .lock()
+        .map(|guard| *guard)
+        .map_err(|_| NotchError::LayoutMissing)?;
+    app.run_on_main_thread(move || {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        let Some(screen_height) = super::island_panel::primary_height(mtm) else {
+            return;
+        };
+        let Ok(mut current) = POINTER_ZONE.lock() else {
+            return;
+        };
+        if current.is_none_or(|zone| zone.state != NotchState::Expanded) {
+            return;
+        }
+        if let Ok(mut stored) = DOCK_BOX.lock() {
+            *stored = dock;
+        }
+        *current = Some(PointerZone::new(
+            &layout,
+            NotchState::Expanded,
+            dock,
+            screen_height,
+        ));
+    })
+    .map_err(|_| NotchError::PanelMissing)
+}
+
 #[tauri::command]
 pub fn notch_set_state(
     app: AppHandle,
@@ -605,27 +927,9 @@ pub fn notch_set_state(
     app.get_webview_window(PANEL_LABEL)
         .ok_or(NotchError::PanelMissing)?;
 
-    // The window keeps one frame (D-108); a state only moves the pointer zone. The frame is set
-    // again because the layout may have changed (another display), which is a no-op otherwise.
     let handle = app.clone();
-    app.run_on_main_thread(move || {
-        let Some(mtm) = MainThreadMarker::new() else {
-            return;
-        };
-        let Some(screen_height) = super::island_panel::primary_height(mtm) else {
-            return;
-        };
-        if let Ok(mut current) = POINTER_ZONE.lock() {
-            *current = Some(PointerZone::new(&layout, state, screen_height));
-        }
-        if let Ok(panel) = handle.get_webview_panel(PANEL_LABEL) {
-            let frame = ScreenRect::from_top_left(canvas(&layout), screen_height).ns_rect();
-            if panel.as_panel().frame() != frame {
-                panel.as_panel().setFrame_display(frame, true);
-            }
-        }
-    })
-    .map_err(|_| NotchError::PanelMissing)?;
+    app.run_on_main_thread(move || apply_state(&handle, &layout, state))
+        .map_err(|_| NotchError::PanelMissing)?;
 
     // An expanded panel must be the key window so Esc and click-away work, also when it was
     // opened by code (for example after a capture) and not by a click.
@@ -728,6 +1032,33 @@ mod tests {
     }
 
     #[test]
+    fn the_menu_bar_is_down_only_in_the_top_strip_over_a_closed_notch_and_a_full_screen_app() {
+        let display = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 1512.0,
+            height: 982.0,
+        };
+        let top = 982.0;
+        assert!(in_menu_bar_strip(display, top, 100.0, 975.0));
+        assert!(!in_menu_bar_strip(display, top, 100.0, 900.0));
+        assert!(!in_menu_bar_strip(display, top, 2000.0, 975.0));
+
+        assert!(menu_bar_revealed(false, true, true, || true));
+        // No full-screen app: the pill stays.
+        assert!(!menu_bar_revealed(false, true, true, || false));
+        // Once down it stays down, without reading the window list again.
+        assert!(menu_bar_revealed(true, true, true, || panic!("not asked")));
+        // Leaving the strip, or an open panel, ends it.
+        assert!(!menu_bar_revealed(true, false, true, || panic!(
+            "not asked"
+        )));
+        assert!(!menu_bar_revealed(true, true, false, || panic!(
+            "not asked"
+        )));
+    }
+
+    #[test]
     fn only_a_window_over_the_whole_display_is_full_screen() {
         let display = Rect {
             x: 0.0,
@@ -749,6 +1080,114 @@ mod tests {
             ..display
         };
         assert!(!covers_display(other, display));
+    }
+
+    #[test]
+    fn the_open_panel_leaves_the_gap_beside_its_dock_to_the_apps_under_it() {
+        let layout = layout_from(true, notch());
+        let window = canvas(&layout);
+        // A dock 300 wide in the middle of the bottom band, as the page measures it.
+        let dock = Rect {
+            x: (window.width - 300.0) / 2.0,
+            y: window.height - 78.0,
+            width: 300.0,
+            height: 48.0,
+        };
+        let zone = PointerZone::new(&layout, NotchState::Expanded, Some(dock), 982.0);
+        let middle = window.x + window.width / 2.0;
+        let band = 982.0 - (window.y + window.height - 54.0);
+        let body = 982.0 - 100.0;
+        assert!(zone.contains(middle, body), "the body takes the pointer");
+        assert!(zone.contains(middle, band), "the dock takes the pointer");
+        assert!(
+            !zone.contains(window.x + 20.0, band),
+            "the gap beside the dock lets it through"
+        );
+        assert!(
+            !zone.contains(middle, 982.0 - window.height - 1.0),
+            "nothing under the window"
+        );
+        // Without the box (not measured yet) the whole window takes the pointer.
+        let whole = PointerZone::new(&layout, NotchState::Expanded, None, 982.0);
+        assert!(whole.contains(window.x + 20.0, band));
+        // A dock box does not change the other states.
+        let peek = PointerZone::new(&layout, NotchState::Peek, Some(dock), 982.0);
+        assert_eq!(peek.extra, None);
+    }
+
+    #[test]
+    fn the_body_of_a_floating_pill_takes_the_pointer_down_to_its_lower_edge() {
+        let layout = layout_from(false, notch());
+        let window = canvas(&layout);
+        let dock = Rect {
+            x: (window.width - 300.0) / 2.0,
+            y: window.height - 78.0,
+            width: 300.0,
+            height: 48.0,
+        };
+        let zone = PointerZone::new(&layout, NotchState::Expanded, Some(dock), 982.0);
+        // The body ends `gap` below where a notch's would, and the zone follows it.
+        let edge = 982.0 - (window.y + EXPANDED_HEIGHT + layout.gap - 1.0);
+        assert!(zone.contains(window.x + 20.0, edge));
+        assert!(!zone.contains(window.x + 20.0, edge - layout.gap - 40.0));
+    }
+
+    #[test]
+    fn a_dock_box_that_cannot_be_right_is_ignored() {
+        let layout = layout_from(true, notch());
+        let window = canvas(&layout);
+        let at = |x: f64, y: f64, width: f64, height: f64| {
+            dock_in_screen(
+                &layout,
+                Some(Rect {
+                    x,
+                    y,
+                    width,
+                    height,
+                }),
+            )
+        };
+        assert_eq!(dock_in_screen(&layout, None), None);
+        assert_eq!(at(f64::NAN, 0.0, 10.0, 10.0), None);
+        assert_eq!(at(0.0, 0.0, 0.0, 10.0), None);
+        assert_eq!(at(0.0, 0.0, 10.0, -3.0), None);
+        assert_eq!(at(window.width + 50.0, 10.0, 20.0, 20.0), None);
+        // A box that sticks out of the window is cut to it.
+        let cut = at(window.width - 10.0, window.height - 10.0, 500.0, 500.0).unwrap_or(window);
+        assert!(cut.x + cut.width <= window.x + window.width + f64::EPSILON);
+        assert!(cut.y + cut.height <= window.y + window.height + f64::EPSILON);
+    }
+
+    #[test]
+    fn a_notch_is_glued_to_the_top_and_a_floating_pill_is_not() {
+        assert!(layout_from(true, notch()).gap.abs() < f64::EPSILON);
+        let floating = layout_from(false, notch());
+        assert!((floating.gap - pill::GAP).abs() < f64::EPSILON);
+        assert!(floating.float_offset.abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn the_pill_slides_with_every_state_of_the_window() {
+        let middle = fallback_rect(0.0, 0.0, 1440.0, 0.0);
+        let moved = fallback_rect(0.0, 0.0, 1440.0, -120.0);
+        assert!((moved.x - (middle.x - 120.0)).abs() < f64::EPSILON);
+        let layout = layout_of(Found {
+            has_notch: false,
+            notch: moved,
+            float_offset: -120.0,
+        });
+        assert!((layout.float_offset + 120.0).abs() < f64::EPSILON);
+        // Every state keeps its centre on the pill, so the window moves as one.
+        let centre = moved.x + moved.width / 2.0;
+        for frame in [
+            layout.collapsed,
+            layout.pill,
+            layout.peek,
+            layout.expanded,
+            layout.island,
+        ] {
+            assert!((frame.x + frame.width / 2.0 - centre).abs() < f64::EPSILON);
+        }
     }
 
     #[test]
@@ -841,7 +1280,7 @@ mod tests {
             let outline = if has_notch {
                 notch()
             } else {
-                fallback_rect(0.0, 0.0, 1440.0)
+                fallback_rect(0.0, 0.0, 1440.0, 0.0)
             };
             let layout = layout_from(has_notch, outline);
             assert!((layout.island.height - (outline.height + ISLAND_ROW)).abs() < f64::EPSILON);
@@ -861,7 +1300,7 @@ mod tests {
 
     #[test]
     fn fallback_is_centered_on_the_screen() {
-        let rect = fallback_rect(0.0, 0.0, 1440.0);
+        let rect = fallback_rect(0.0, 0.0, 1440.0, 0.0);
         assert!((rect.x + rect.width / 2.0 - 720.0).abs() < f64::EPSILON);
     }
 }

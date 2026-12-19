@@ -58,6 +58,8 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     islandAlertsSet: vi.fn(() => Promise.resolve()),
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
+    notchSwipeGet: vi.fn(() => Promise.resolve(true)),
+    notchSwipeSet: vi.fn(() => Promise.resolve()),
     notchHoverGet: vi.fn(() => Promise.resolve({ openMs: 100, closeMs: 250 })),
     notchHoverSet: vi.fn((hover: { openMs: number; closeMs: number }) =>
       Promise.resolve({ ...hover, closeMs: Math.min(hover.closeMs, 1000) }),
@@ -199,6 +201,18 @@ describe('settings sections', () => {
     // The open wait is kept when the close wait changes.
     await user.click(within(close).getByRole('button', { name: '1 s' }));
     expect(api.notchHoverSet).toHaveBeenLastCalledWith({ openMs: 500, closeMs: 1000 });
+  });
+
+  it('turns swipe to open and close off and on', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} only="general" />);
+    const swipe = await screen.findByRole('switch', { name: 'Swipe to open and close' });
+    await waitFor(() => expect(swipe).toBeEnabled());
+    expect(swipe).toBeChecked();
+    await user.click(swipe);
+    expect(api.notchSwipeSet).toHaveBeenCalledWith(false);
+    await waitFor(() => expect(swipe).not.toBeChecked());
   });
 
   it('turns launch at login on', async () => {

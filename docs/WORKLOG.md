@@ -8,6 +8,26 @@ Entry format:
 
 ```
 
+
+## 2026-12-19: The notch steps aside under a full-screen app's menu bar (D-113)
+
+- Pointer follower: `menu_bar_revealed` and `in_menu_bar_strip` (pure, tested); event `notch://menubar`
+  (`onMenuBar`); the page fades the closed notch out while that menu bar is down. Branch `feat/notch-gestures-floating-pill`.
+
+## 2026-12-19: Phase 16C part 2, the rest (stacked on #103)
+
+- Click-through beside the dock (D-110): `PointerZone` has an extra box (the dock) and the body without the dock band;
+  `notch_set_dock` (only while open; the box is forgotten when the panel leaves the open state); the page measures the
+  dock from layout offsets (`useDockZone`), and `Dock` is now as wide as its content so it can be measured. Tests for
+  the zone, bad boxes and the hook.
+- Swipes (D-111): `swipe.ts` (pure: distance, one swipe per gesture, direction from natural scrolling, lists keep their
+  scroll), `useSwipe` on the root's `onWheel`, the setting `notch_swipe` (`notch_swipe_get/set`, `notch://swipe`),
+  a switch in Settings, EN and ID. Tests for each layer and for the panel.
+- Floating pill (D-112): `domain/pill.rs` (gap, clamp, parse), `Found` and `layout_of` (the layout has `gap` and
+  `floatOffset`), the offset in `detect`; `notch_float_to` (moves the layout, window and zone as one, saves on release),
+  `place_pill` at start, `apply_state` shared with `notch_set_state`; the pointer follower holds the zone while a drag
+  goes on. Page: `useFloatDrag`, round top corners, no ears, a gap. Tests for each layer.
+
 ## 2026-12-19: Phase 16C part 2, hover waits and full screen (D-109)
 
 - Merged #102 (closed pill, fixed notch window D-108, motion). Branch `feat/notch-hover-settings`.

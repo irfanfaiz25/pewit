@@ -788,5 +788,43 @@ Automated: `useNotch.test.ts` (hover waits), `useNotchHover.test.ts`, `settings.
 - [ ] Pick 1 s for closing: the peek stays a second after the pointer leaves; coming back in time keeps it.
 - [ ] Put an app in full screen (Safari, ⌃⌘F): the pointer at the top shows that app's menu bar, the notch does not
       peek and a click there reaches the app. The shortcut still opens the panel, which takes clicks and keys.
+- [ ] In full screen, move the pointer to the top so the menu bar slides down: the dot and count fade out and do not sit over the menu bar; move away: they come back (D-113).
 - [ ] Leave full screen: hover opens the peek again. A zoomed (not full-screen) window does not keep the notch quiet.
 - [ ] Indonesian: the labels and "0,5 dtk" fit on one row.
+
+## Floating pill checklist (Phase 16C part 2, D-112)
+
+Automated: `useFloatDrag.test.ts`, `NotchPanel.test.tsx` (floating and notch shape), `domain/pill.rs`, the layout and zone tests in `native/notch.rs`. By hand, on a Mac without a notch, or a debug build with `PEWIT_FORCE_NO_NOTCH=1`, Notch mode:
+
+- [ ] The closed pill is a capsule about 6 pt under the top edge, round on every corner, with no ears. With something
+      urgent it widens with the dot and the count; hover shows the peek with round corners; click opens the panel.
+- [ ] Press on the pill and move sideways: it follows the pointer without jumping or flicker, and stops before the
+      window would leave the display. Releasing does not open the panel.
+- [ ] Quit and start Pewit again: the pill is where it was left. Put it near the right edge and open the panel: the
+      whole panel and the dock are on the display.
+- [ ] A press that hardly moves still opens the panel. The menu bar items outside the pill take their clicks.
+- [ ] Unplug or change the display to a narrower one: the pill is kept on it (or in the middle).
+- [ ] On a Mac with a notch nothing can be dragged, and the shape is as before.
+
+## Swipe checklist (Phase 16C part 2, D-111)
+
+Automated: `swipe.test.ts`, `useSwipe.test.ts`, `useNotchSwipe.test.ts`, `NotchPanel.test.tsx`, `settings.test.tsx`. By hand, notch Mac with a trackpad:
+
+- [ ] Two fingers down on the closed notch (or the pill, or the peek): the panel opens. Two fingers up on the open panel's
+      header or an empty area: it closes. The other direction does nothing.
+- [ ] Todos with a long list: two fingers up scroll the list and do not close the panel; at the end of the list a second,
+      separate swipe up closes it.
+- [ ] Settings → General, "Swipe to open and close" off: swipes do nothing at once; on: they work again.
+- [ ] System Settings, Trackpad, Natural scrolling off: two fingers down still open the panel.
+- [ ] A sideways swipe, and a mouse wheel scroll with the switch off, do nothing.
+
+## Click-through beside the dock checklist (Phase 16C part 2, D-110)
+
+Automated: `useDockZone.test.tsx`, the `PointerZone` and `dock_in_screen` tests in `native/notch.rs`. By hand, notch Mac:
+
+- [ ] Open the panel. Click in the empty space left and right of the dock (under the panel): the click reaches the
+      app or the desktop under it, and the panel closes as it does for any click away.
+- [ ] Click the dock's tabs and "+": they work. Pick a tab with a long name (Check-in): its edges still take clicks.
+- [ ] Open and close the panel quickly several times: the space beside the dock is never stuck taking clicks, and the
+      dock never stops taking them.
+- [ ] Indonesian, where the tab names are longer: the dock and the "+" take clicks over their whole width.

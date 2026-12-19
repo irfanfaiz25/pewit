@@ -1217,6 +1217,76 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Cost:** one read of the window list each time the pointer enters a quiet zone; never while it rests there.
 - **See:** `native/notch.rs` (`follow`, `full_screen_app_in_front`), `app/notch/useNotchHover.ts`.
 
+## D-110: The open panel's pointer zone is its body and its dock, not the whole window (2026-12-19, accepted)
+
+- **What:** while the panel is open, the window takes the pointer over the black body and over the dock (with 8 pt around
+  it); the transparent space beside the dock lets clicks through. The page measures the dock (`useDockZone`, from layout
+  offsets, so the reveal animation's transform does not matter) and reports it with `notch_set_dock` when it opens and
+  when it changes size; it reports `null` when the panel closes. Until a box arrives, or if it cannot be right (not a
+  number, empty, outside the window), the whole window takes the pointer, which is always safe.
+- **Why:** since D-108 the window always has the open panel's size, so the 90 pt band under the body took clicks all
+  along its 668 pt width, although only the dock (about 300 pt) is drawn there.
+- **Alternatives:** a fixed dock width in Rust (the chosen tab shows its name, so the width differs per tab and language);
+  reading the web view's hit testing (not available for a transparent window); two windows (a second web view costs
+  40 to 50 MB).
+- **Cost:** a late or lost report leaves the whole window as the zone for that opening. A report that arrives after the
+  panel closed is ignored.
+- **See:** `native/notch.rs` (`PointerZone`, `dock_in_screen`, `notch_set_dock`), `app/notch/useDockZone.ts`.
+
+## D-111: Two-finger swipes open and close the notch, with a switch (2026-12-19, accepted)
+
+- **What:** two fingers down over the closed notch, the pill or the peek open the panel; two fingers up over the open
+  panel close it. The page reads the wheel events the window gets while the pointer is in its zone (so nothing is
+  listened to globally and no permission is asked). A swipe needs 36 px of travel, counts once per gesture (the momentum
+  after the fingers lift is part of it, and a pause of 180 ms ends it), and ignores sideways moves. The direction follows
+  the system's natural scrolling (`webkitDirectionInvertedFromDevice`, on when the page cannot tell). A list under the
+  fingers that can still scroll that way takes the gesture until the fingers rest, so reaching its end by momentum does
+  not close the panel. Settings, General has "Swipe to open and close" (on by default).
+- **Why:** the plan (D-100) asked for swipes like the reference notches have; the switch is there because a mouse wheel
+  sends the same events and a person who scrolls over the notch by habit would open it by accident.
+- **Alternatives:** a global event monitor (`NSEvent` scroll, works over other apps but also needs a monitor to be
+  removed and added with the zone, and sees every scroll on the Mac); only trackpad (the web view cannot tell a trackpad
+  from a wheel, and a wheel is a valid way to swipe); closing only from the header (list scroll would never conflict,
+  but the gesture would feel dead over the list).
+- **Cost:** none while idle; a few comparisons per wheel event inside the zone.
+- **See:** `app/notch/swipe.ts`, `useSwipe.ts`, `useNotchSwipe.ts`; `notch_swipe_get/set`.
+
+## D-112: On a Mac without a notch the closed notch is a floating pill that can be slid along the top (2026-12-19, accepted)
+
+- **What:** when there is no hardware notch (and the person chose the Notch panel), the shape is a capsule: round on every
+  corner, 6 pt below the top of the screen (`NotchLayout.gap`), with no ears, instead of a notch glued to the edge. The
+  person slides it sideways by pressing on it and moving the pointer; it follows at most once per frame, stays where the
+  whole 668 pt window fits on the display (`domain/pill.rs`), and the place is saved on release (`notch_pill_offset`,
+  points from the middle) and restored at start. A press that hardly moves is still a click, and the click that ends a
+  drag is swallowed. The closed states (plain pill, status pill, peek) and the open panel hang from it as before.
+- **Why:** the plan (D-100) asked for the same closed states on a Mac without a notch, in a pill the person can put
+  where it does not cover a menu bar item. The window never resizes (D-108), so moving it as a whole is safe: only its
+  position changes, and the page draws nothing from the window's position.
+- **How the drag works:** the page sends the place it wants (`notch_float_to`); Rust makes the layout again with it,
+  moves the window and the pointer zone in one step, and, when the drag ends, tells the page and saves. While a drag
+  goes on (a move in the last 300 ms) the pointer follower counts the pointer as inside, because the window follows the
+  pointer a frame late and losing the mouse would end the drag.
+- **Alternatives:** the system's own window drag (`startDragging`: smooth, but it cannot be kept to the top or inside
+  the display, and Rust would fight the move); also sliding up and down (the open panel would hang off the bottom of
+  the screen); moving the shape in CSS and the window after the drop (a one-frame jump, the flicker of D-108 again);
+  a double click to reset (a click opens the panel, so it would open and move).
+- **Not decided yet:** a way to put the pill back in the middle from Settings (dragging it back works); a place per
+  display; sliding on a second display.
+- **See:** `native/notch.rs` (`move_pill`, `notch_float_to`, `place_pill`), `app/notch/useFloatDrag.ts`, `NotchPanel.tsx`.
+
+## D-113: The closed notch steps aside while a full-screen app's menu bar is down (2026-12-19, accepted)
+
+- **Decision:** when another app is full screen and the pointer reaches the top strip of the notch display (40 pt), macOS
+  slides that app's menu bar down. While it is down, and the notch is closed (collapsed, pill or peek), the page fades the
+  whole notch out (`notch://menubar`), so the dot and the count do not sit over the menu bar. It comes back when the
+  pointer leaves the strip. The strip itself stays black and the pill stays drawn while the menu bar is hidden.
+- **Why:** the pill dot overlapped the menu bar (near "Help") and could not be clicked, which looked like a glitch.
+  Hover and click were already quiet (D-109); only the drawing was left.
+- **How:** the pointer follower asks `menu_bar_revealed` on each look; the window list is read once when the pointer
+  enters the strip (as in D-109). The open panel and the island never step aside.
+- **Alternatives:** hide the pill for the whole time a full-screen app is in front (loses the status); leave it as is.
+- **See:** `native/notch.rs` (`menu_bar_revealed`, `in_menu_bar_strip`), `NotchPanel.tsx`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

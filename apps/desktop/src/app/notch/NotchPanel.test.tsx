@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
@@ -21,6 +21,8 @@ const layout = {
   expanded: { x: 400, y: 0, width: 668, height: 530 },
   dock: 90,
   island: { x: 500, y: 0, width: 448, height: 90 },
+  gap: 0,
+  floatOffset: 0,
 };
 
 const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
@@ -167,6 +169,60 @@ describe('NotchPanel (the open panel)', () => {
     const clip = shape?.getAttribute('style') ?? '';
     // Percentages of the window, never pixel insets worked out from the window's size.
     expect(clip).toMatch(/clip-path:\s*inset\(0px calc\(50% - [\d.]+px\) calc\(100% - [\d.]+px\)/);
+  });
+
+  it('opens on a swipe down over the notch, and closes on a swipe up', async () => {
+    const { container } = render(<NotchPanel />);
+    await act(async () => {});
+    const root = container.firstElementChild as HTMLElement;
+    // Natural scrolling: two fingers down is a negative delta.
+    await act(async () => {
+      fireEvent.wheel(root, { deltaY: -60 });
+    });
+    await waitFor(() => expect(screen.getByRole('tablist', { name: 'Sections' })).toBeVisible());
+    expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'expanded' });
+    // A pause ends the gesture; then two fingers up close it.
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    await act(async () => {
+      fireEvent.wheel(root, { deltaY: 60 });
+    });
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'collapsed' }),
+    );
+  });
+
+  it('is a floating capsule on a Mac without a notch: a gap above it, round on top, no ears', async () => {
+    const floating = { ...layout, hasNotch: false, gap: 6, floatOffset: -40 };
+    const first = invoke.getMockImplementation();
+    invoke.mockImplementation((command: string, args?: unknown) =>
+      command === 'notch_layout'
+        ? Promise.resolve(floating)
+        : (first?.(command, args) ?? Promise.resolve(null)),
+    );
+    try {
+      const { container } = render(<NotchPanel />);
+      await act(async () => {});
+      const shape = container.querySelector<HTMLElement>('.bg-notch.absolute');
+      expect(shape?.style.top).toBe('6px');
+      expect(shape?.style.height).toBe('524px');
+      // Round on every corner, not only at the bottom as a notch's.
+      expect(shape?.style.clipPath).toMatch(/round 16px\)/);
+      const ears = container.querySelectorAll<HTMLElement>(
+        'span[aria-hidden="true"].absolute.top-0',
+      );
+      expect(ears.length).toBe(2);
+      for (const ear of ears) expect(ear.style.opacity).toBe('0');
+    } finally {
+      invoke.mockImplementation(first as never);
+    }
+  });
+
+  it('keeps a notch glued to the top with square top corners', async () => {
+    const { container } = render(<NotchPanel />);
+    await act(async () => {});
+    const shape = container.querySelector<HTMLElement>('.bg-notch.absolute');
+    expect(shape?.style.top).toBe('0px');
+    expect(shape?.style.clipPath).toMatch(/round 0px 0px 14px 14px\)/);
   });
 
   it('lays the shape out in the open frame in every state, as the window never resizes (D-108)', async () => {

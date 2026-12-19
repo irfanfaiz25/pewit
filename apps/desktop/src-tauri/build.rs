@@ -6,8 +6,12 @@
 const COMMANDS: &[&str] = &[
     "notch_layout",
     "notch_set_state",
+    "notch_set_dock",
+    "notch_float_to",
     "notch_hover_get",
     "notch_hover_set",
+    "notch_swipe_get",
+    "notch_swipe_set",
     "sticky_state",
     "sticky_resize",
     "sticky_settle",

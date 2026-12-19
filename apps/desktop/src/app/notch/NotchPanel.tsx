@@ -16,6 +16,7 @@ import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriIslandApi } from '@/lib/ipc/island';
 import { tauriIslandStatusApi } from '@/lib/ipc/islandStatus';
 import { tauriNotchHoverApi } from '@/lib/ipc/notchHover';
+import { tauriNotchSwipeApi } from '@/lib/ipc/notchSwipe';
 import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
@@ -23,7 +24,11 @@ import { revealDelayMs, revealStyle, useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { useNotch } from './useNotch';
+import { useDockZone } from './useDockZone';
+import { useFloatDrag } from './useFloatDrag';
 import { useNotchHover } from './useNotchHover';
+import { useNotchSwipe } from './useNotchSwipe';
+import { useSwipe } from './useSwipe';
 
 /** How long the result card of a scan that only copied is kept, so the panel can still save it. */
 const RESULT_KEPT_MS = 30_000;
@@ -107,11 +112,32 @@ export function NotchPanel() {
     };
   }, []);
   const urgent = nowList.list.urgent;
+  // A full-screen app's menu bar slid down over the closed notch: the notch steps aside (D-113).
+  const [menuBarDown, setMenuBarDown] = useState(false);
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void tauriNotchApi.onMenuBar(setMenuBarDown).then((stop) => {
+      if (gone) stop();
+      else off = stop;
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, []);
   const hover = useNotchHover(tauriNotchHoverApi);
   const notch = useNotch(tauriNotchApi, {
     pill: statusOn && urgent > 0,
     openDelayMs: hover.openMs,
     closeDelayMs: hover.closeMs,
+  });
+  const swipeOn = useNotchSwipe(tauriNotchSwipeApi);
+  const onWheel = useSwipe({
+    enabled: swipeOn,
+    visual: notch.visual,
+    open: notch.expand,
+    close: notch.collapse,
   });
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
@@ -153,6 +179,14 @@ export function NotchPanel() {
       capture.dismiss();
     }
   }, [notch.visual, capture]);
+
+  // The space beside the open panel's dock lets clicks through (D-110).
+  const dockHolder = useRef<HTMLDivElement>(null);
+  const dockBox = useRef<HTMLDivElement>(null);
+  useDockZone(tauriNotchApi, visual === 'expanded', dockHolder, dockBox);
+  // A Mac without a notch has a floating pill that can be slid along the top (D-112).
+  const floating = layout !== null && !layout.hasNotch;
+  const float = useFloatDrag(tauriNotchApi, floating, layout?.floatOffset ?? 0);
 
   const reducedMotion = useReducedMotion();
   const island = useIsland({
@@ -201,8 +235,12 @@ export function NotchPanel() {
   const expanded = visual === 'expanded';
   const peek = visual === 'peek';
   const islandShown = visual === 'island';
-  const showEars = visual !== 'collapsed';
-  const bottomRadius = expanded ? 22 : islandShown ? 20 : peek ? 16 : 14;
+  // The ears blend a notch into the menu bar; a floating pill is a capsule and has none.
+  const showEars = visual !== 'collapsed' && !floating;
+  const closed = visual === 'collapsed' || visual === 'pill';
+  const bottomRadius = expanded ? 22 : islandShown ? 20 : peek ? 16 : floating && closed ? 16 : 14;
+  // Floating: the top corners are round too, as the shape hangs free of the screen's edge.
+  const topRadius = floating ? bottomRadius : 0;
   // Opening is a calm ease-out, the island a soft spring; closing is quicker so the panel gets
   // out of the way.
   const motion =
@@ -243,7 +281,7 @@ export function NotchPanel() {
   // from numbers that depend on the window's size. The native window is resized at the ends of a move
   // and can lag the page by a frame; with this, a resize changes nothing that is drawn (before, the
   // shape jumped sideways for one frame, and the insets animated again after a shrink).
-  const clip = `inset(0px calc(50% - ${targetWidth / 2}px) calc(100% - ${bodyHeight(visual)}px) calc(50% - ${targetWidth / 2}px) round 0px 0px ${bottomRadius}px ${bottomRadius}px)`;
+  const clip = `inset(0px calc(50% - ${targetWidth / 2}px) calc(100% - ${bodyHeight(visual)}px) calc(50% - ${targetWidth / 2}px) round ${topRadius}px ${topRadius}px ${bottomRadius}px ${bottomRadius}px)`;
 
   // Concave top corners: the black body flows into the menu bar instead of ending in a hard edge.
   const earStyle = (side: 'left' | 'right'): CSSProperties => ({
@@ -278,16 +316,26 @@ export function NotchPanel() {
   const nextDue = nextDueToday(workspace.todos, now);
 
   return (
-    <div className="fixed inset-0">
+    <div
+      className="fixed inset-0"
+      onWheel={onWheel}
+      style={{
+        // Closed, with the menu bar of a full-screen app down: leave the menu bar clean.
+        opacity: menuBarDown && closed ? 0 : 1,
+        transition: reducedMotion ? 'none' : 'opacity var(--motion-content-out)',
+      }}
+    >
       <span aria-hidden="true" className="absolute top-0" style={earStyle('left')} />
       <span aria-hidden="true" className="absolute top-0" style={earStyle('right')} />
 
       <div
-        className="bg-notch text-ink absolute top-0"
+        className="bg-notch text-ink absolute"
         style={{
+          // A floating pill hangs `gap` below the edge of the screen; a notch is glued to it.
+          top: layout.gap,
           left: earPad,
           width: containerWidth,
-          height: windowFrame.height,
+          height: windowFrame.height - layout.gap,
           clipPath: clip,
           // Reduce Motion: the shape does not grow, it is just there (the island content fades).
           transition: reducedMotion ? 'none' : `clip-path ${motion}`,
@@ -298,8 +346,12 @@ export function NotchPanel() {
           <button
             type="button"
             aria-label={visual === 'pill' ? t('notch.pill', { count: urgent }) : t('notch.open')}
-            onClick={notch.expand}
-            className="absolute inset-0 z-10 cursor-default"
+            onClick={() => {
+              // The click that ends a drag of the floating pill is not a click.
+              if (!float.wasDragged()) notch.expand();
+            }}
+            {...float.handlers}
+            className={`absolute inset-0 z-10 ${floating ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'}`}
           />
         )}
 
@@ -476,7 +528,7 @@ export function NotchPanel() {
           style={{
             left: earPad + containerWidth / 2 - 150,
             width: 300,
-            top: bodyHeight('expanded') - 28,
+            top: bodyHeight('expanded') - 28 + layout.gap,
             height: 56,
             background:
               'radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-fill) 55%, transparent), transparent 70%)',
@@ -484,7 +536,8 @@ export function NotchPanel() {
         />
       )}
       <div
-        className="absolute"
+        ref={dockHolder}
+        className="absolute flex justify-center"
         style={{
           left: earPad,
           width: containerWidth,
@@ -503,6 +556,7 @@ export function NotchPanel() {
             setTab(next);
           }}
           onAdd={addTodo}
+          rootRef={dockBox}
           focusable={expanded}
           attention={{ todos: overdue > 0 }}
           style={revealStyle(
