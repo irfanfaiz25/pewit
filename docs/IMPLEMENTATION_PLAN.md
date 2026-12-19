@@ -306,7 +306,7 @@ today with a manual update.
       beta channels. `PRIVACY.md` and `SECURITY.md` updated in the same PR.
 - [x] **Dependency** `tauri-plugin-updater` (needs the author's yes, rule 11), with its capability only for the window
       that shows updates (D-046).
-- [ ] **Keys (the author's part: generate the key, set the two secrets, run `scripts/set-updater-key.sh`):** a Tauri updater key pair; the public key in `tauri.conf.json`, the private key and its password only as
+- [x] **Keys (the author's part: generate the key, set the two secrets, run `scripts/set-updater-key.sh`):** a Tauri updater key pair; the public key in `tauri.conf.json`, the private key and its password only as
       repository secrets. Backup of the private key in a password manager (losing it means users cannot update).
 - [x] **Release workflow:** build the update bundle and its signature, write `latest.json` (stable) and
       `latest-beta.json` (beta), attach them to the release; refuse a release whose update signature does not verify.
@@ -519,7 +519,7 @@ Exit: every toast and reminder appears in the island in both panel modes, idle C
       "unpinned sticky over a full-screen app" (`services/journeys.rs`; the last one is manual, `TESTING.md` 10J).
 - [x] Docs in the same PR: `PRODUCT` (features), `ARCHITECTURE` (migration, windows), `DESIGN` (colours, island,
       collapse), `TESTING` checklists, `KNOWN_ISSUES`, `ROADMAP` (cards to Done), `CHANGELOG`, `WORKLOG`, decisions.
-- [ ] `pnpm check`, `pnpm test`, the bundle build green; the PR, then `chore(release): 1.0.0-beta.6`.
+- [x] `pnpm check`, `pnpm test`, the bundle build green; the PR, then `chore(release): 1.0.0-beta.6`.
 
 Exit: beta.6 published and reached by beta.5 users through the updater (the first end-to-end updater test).
 
@@ -658,7 +658,7 @@ expires_at, created_at, updated_at, state)`. The key and token live in SQLite ne
 - [x] Budget: idle memory and start time unchanged (sharing loads nothing until used).
 - [x] Docs: D-078, `PRODUCT`, `ARCHITECTURE`, `DESIGN` (dialog and viewer), `PRIVACY`, `SECURITY`, `TESTING`,
       `KNOWN_ISSUES`, `ROADMAP` (R-011), `CHANGELOG`, `WORKLOG`.
-- [ ] Worker deployed to `share.pewit.my.id`, then `chore(release): 1.0.0-beta.10` built with
+- [x] Worker deployed to `share.pewit.my.id`, then `chore(release): 1.0.0-beta.10` built with
       `scripts/build-release.sh`, the update feed, the cask.
 
 Exit: beta.10 reaches beta.9 through the updater, and a link made by it opens, updates, expires and is revoked as
@@ -690,7 +690,7 @@ Exit: no open S1, the author signs off, the Apple account is approved.
 
 Exit: release acceptance in `PRODUCT.md` met.
 
-### Phase 12: The shared page, round 2 (Worker only, no app release needed) (planned 2026-12-18)
+### Phase 12: The shared page, round 2 (Worker only, no app release needed) (planned 2026-12-18; shipped in `1.0.0-beta.10` except diagrams and the CI deploy)
 
 Goal: a shared doc reads well and feels finished: tables that fit, links that work, code that is easy to read. The
 viewer is served by the Worker, so every sub-phase here ships by deploying the Worker; none waits for an app release.
@@ -1027,7 +1027,7 @@ Exit: APX answers "what are my open todos in Work?" from live Pewit data, and a 
 - [x] Security review against the 14A threat model; a fuzz run on the socket protocol; the budget check (idle memory and CPU
       unchanged with the server off, small with it on and idle). (D-098: `SECURITY`, `PERFORMANCE`)
 - [x] `TESTING` checklist, `KNOWN_ISSUES`, `ROADMAP` (R-012 to Done), `CHANGELOG`, `WORKLOG`, decisions.
-- [ ] Release (needs the author's go-ahead; `RELEASING.md`).
+- [x] Release (needs the author's go-ahead; `RELEASING.md`). _Shipped in `1.0.0-beta.11` (2026-12-19)._
 
 Exit: APX can read and, where switched on, add to Pewit; everything it did is visible and undoable.
 
