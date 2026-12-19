@@ -306,7 +306,7 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
   rest), the title (13 px semibold `white/95`), a line of detail (12 px `white/60`), and one action as a 24 pt pill on the
   right. At most four rows, then "N more". Rows come in with `.island-rise`, 35 ms apart.
 - **Cards:** `white/6`, 14 pt radius, 12 pt padding; a mono 11 px `white/50` heading in capitals, one number or line of
-  content, one action. Two columns in the open island, one in a narrow floating pill.
+  content, one action. One row of four under the Now list (next reminder, today, notes, docs) at the foot of Home (D-114).
 - **Empty and quiet:** "Nothing needs you" in `white/60` with one small action ("Add a todo"); no illustration.
 
 **Repeat (D-072):** a "Repeat" row in the todo editor above the reminder: a select (Does not repeat,

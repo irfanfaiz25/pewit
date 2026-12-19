@@ -9,6 +9,13 @@ Entry format:
 ```
 
 
+## 2026-12-19: Home cards (16D, D-114)
+
+- Merged #103 and #104 (squash; #104 rebased onto main first). Branch `feat/island-home-cards`.
+- `features/island/HomeCards.tsx` (next reminder, today, notes, docs; one row of four), `HomeView` takes `cards`, wired in
+  `NotchPanel` from the session. EN and ID strings, tests (content, quiet reminder, tab opens, tab order, a11y).
+- Left for its own change: per-tab panel height (fixed window, D-108).
+
 ## 2026-12-19: The notch steps aside under a full-screen app's menu bar (D-113)
 
 - Pointer follower: `menu_bar_revealed` and `in_menu_bar_strip` (pure, tested); event `notch://menubar`

@@ -1354,6 +1354,17 @@
       "more_other": "{{count}} lagi",
       "failed": "Tidak bisa memperbarui. Menampilkan daftar terakhir.",
       "more_one": "{{count}} lagi"
+    },
+    "cards": {
+      "title": "Sekilas",
+      "reminder": "Pengingat berikutnya",
+      "none": "Belum ada",
+      "today": "Hari ini",
+      "todos_one": "{{count}} tugas",
+      "todos_other": "{{count}} tugas",
+      "notes": "Catatan",
+      "docs": "Dokumen",
+      "open": "Buka {{name}}: {{value}}"
     }
   }
 }

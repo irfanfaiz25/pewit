@@ -7,6 +7,7 @@ import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { Dock } from '@/features/island/Dock';
+import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
 import { NOW_LIMIT, useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
@@ -499,6 +500,22 @@ export function NotchPanel() {
                       setTab('todos');
                     }}
                     onOpenAgents={() => void tauriSettingsWindowApi.open()}
+                    cards={
+                      <HomeCards
+                        summary={{
+                          nextReminder: session.reminders.next,
+                          today: workspace.counts?.today ?? 0,
+                          notes: session.notes.notes.length,
+                          docs: session.docs.docs.length,
+                        }}
+                        now={now}
+                        focusable={expanded}
+                        onOpenTab={(next) => {
+                          setHome(false);
+                          setTab(next);
+                        }}
+                      />
+                    }
                   />
                 ) : undefined
               }

@@ -1354,6 +1354,17 @@
       "more_one": "{{count}} more",
       "more_other": "{{count}} more",
       "failed": "Could not refresh. Showing the last list."
+    },
+    "cards": {
+      "title": "At a glance",
+      "reminder": "Next reminder",
+      "none": "None coming",
+      "today": "Today",
+      "todos_one": "{{count}} todo",
+      "todos_other": "{{count}} todos",
+      "notes": "Notes",
+      "docs": "Docs",
+      "open": "Open {{name}}: {{value}}"
     }
   }
 }

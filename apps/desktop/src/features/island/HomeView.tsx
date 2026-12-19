@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { formatTime } from '@/features/todos/due';
@@ -22,6 +22,8 @@ interface HomeViewProps {
   onOpenAgents: () => void;
   /** Keeps the buttons out of the tab order while the panel is closed. */
   focusable: boolean;
+  /** Small cards under the list (`HomeCards`); kept at the foot of the tab. */
+  cards?: ReactNode;
 }
 
 const quiet =
@@ -33,7 +35,7 @@ const loud =
  * Home (D-100): the few things that need the person right now, each with one clear action, and
  * "N more" when there are more. Nothing needs them: one calm line, no counters, no nagging.
  */
-export function HomeView({ now, api, onOpenTodos, onOpenAgents, focusable }: HomeViewProps) {
+export function HomeView({ now, api, onOpenTodos, onOpenAgents, focusable, cards }: HomeViewProps) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
   const tab = focusable ? 0 : -1;
@@ -152,6 +154,7 @@ export function HomeView({ now, api, onOpenTodos, onOpenAgents, focusable }: Hom
           {t('home.now.failed')}
         </p>
       )}
+      {cards && <div className="mt-auto pt-1">{cards}</div>}
     </div>
   );
 }
