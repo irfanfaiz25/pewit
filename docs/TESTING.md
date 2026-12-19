@@ -590,6 +590,15 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 15C checklist: top toolbar and the / menu (D-099)
+
+- [ ] Doc window: the toolbar shows every group; put the cursor in bold text, a heading, a list, a quote, a code block and a table: the matching buttons show as on and Text style shows the heading's icon.
+- [ ] A note in the notch and a popped note at its narrowest: the last groups fold into "⋯"; the menu lists them with their keys and each one works. Widen the window: they come back.
+- [ ] Text style menu: pick Heading 1, then Text; the cursor stays in the text.
+- [ ] Type `/` at the start of a line: the list opens under it. Type `jud` or `head`: only headings. ↓ and Enter make a Heading 2 and the `/jud` is gone. `/tab` + Enter makes a table.
+- [ ] `/` then Esc: the list closes and the `/` stays; in a note the Esc does not close the note. `/zzz`: "No matches"; a space closes it. `a/b` and `/` inside code never open it.
+- [ ] VoiceOver: typing `/` announces the list; the arrows read each block. Keyboard only, Paper and Ink, Reduce Motion.
+
 ## Phase 15B checklist: floating toolbar (D-099)
 
 - [ ] In a doc, a note in the notch and a popped note: drag over a word; the bar appears when the mouse is released (not while dragging), above the word, and fully inside the window (try a word at the left and right edges and on the first line).

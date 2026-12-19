@@ -20,6 +20,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Editor: type `/` at the start of a line (or after a space) for a list of blocks: text, headings, lists, quote, code block, divider and table. It filters as you type, in English or Indonesian.
+- Editor: the toolbar now has every format (text style menu, strikethrough, code, quote, code block, divider, table), shows which ones are on where the cursor is, and folds the rest into "More" in a narrow note.
 - Editor: a toolbar over the selected text, in notes and docs: bold, italic, strikethrough, code, link (type the address in place, or ⌘K), headings and quote. ⌥F10 reaches it from the keyboard.
 - Editor: strikethrough (⇧⌘X), inline code (⌘E), headings 1 to 3 (⌥⌘1/2/3, ⌥⌘0 for text), quote (⌥⌘Q) and code block (⌥⌘C) in notes and docs.
 

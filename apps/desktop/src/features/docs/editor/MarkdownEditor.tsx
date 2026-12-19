@@ -14,6 +14,7 @@ import { useMarkdownMarks } from '@/lib/editorPrefs';
 import { caretFocus } from './caretFocus';
 import { compactEditorTheme, editorTheme, paneEditorTheme } from './editorTheme';
 import { FloatingToolbar } from './FloatingToolbar';
+import { SlashMenu } from './SlashMenu';
 import { formattingKeymap } from './commands';
 import { linkOpener } from './links';
 import { markdownSupport } from './markdownSupport';
@@ -36,6 +37,10 @@ export interface EditorControl {
   /** The text of the main selection; empty when nothing is selected. */
   selectedText: () => string;
   focus: () => void;
+  /** The editor's state now (for pressed buttons); null before it exists. */
+  state: () => EditorState | null;
+  /** Calls back after every change of text, selection or focus; returns the unsubscribe. */
+  subscribe: (listener: () => void) => () => void;
 }
 
 interface MarkdownEditorProps {
@@ -62,6 +67,8 @@ interface MarkdownEditorProps {
   placeholder?: string;
   /** The toolbar over a selection (15B). Default true. */
   floatingToolbar?: boolean;
+  /** The `/` menu of blocks (15C). Default true. */
+  slashMenu?: boolean;
   ref?: Ref<EditorControl>;
 }
 
@@ -81,6 +88,7 @@ export function MarkdownEditor({
   variant = 'page',
   placeholder,
   floatingToolbar = true,
+  slashMenu = true,
   ref,
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -127,8 +135,10 @@ export function MarkdownEditor({
         return state.sliceDoc(from, to);
       },
       focus: () => editor.current?.focus(),
+      state: () => editor.current?.state ?? null,
+      subscribe: (listener) => subscribe(() => listener()),
     }),
-    [],
+    [subscribe],
   );
 
   useEffect(() => {
@@ -221,6 +231,7 @@ export function MarkdownEditor({
     <>
       <div ref={host} className={variant === 'compact' ? 'min-h-0' : 'h-full min-h-0'} />
       {floatingToolbar && shownView && <FloatingToolbar view={shownView} subscribe={subscribe} />}
+      {slashMenu && shownView && <SlashMenu view={shownView} subscribe={subscribe} />}
     </>
   );
 }

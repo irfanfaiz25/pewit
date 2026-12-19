@@ -5,6 +5,7 @@ import {
   cursorHeading,
   headingLevel,
   insertDivider,
+  insertTable,
   insideNode,
   isList,
   isQuote,
@@ -122,6 +123,36 @@ describe('dividers', () => {
     expect(after(below, insertDivider(below))).toBe('Para\n\n---\n|');
     const spaced = at('Para\n\n|');
     expect(after(spaced, insertDivider(spaced))).toBe('Para\n\n---\n|');
+  });
+});
+
+describe('tables', () => {
+  const TABLE = '|     |     |\n| --- | --- |\n|     |     |';
+
+  it('puts a table on an empty line with the cursor in the first header cell', () => {
+    const state = at('|');
+    expect(after(state, insertTable(state, 1, 2))).toBe(
+      '| |    |     |\n| --- | --- |\n|     |     |',
+    );
+  });
+
+  it('keeps a blank line between the table and the text around it', () => {
+    const above = at('Intro te|xt');
+    expect(above.update(insertTable(above, 1, 2)).state.doc.toString()).toBe(
+      `Intro text\n\n${TABLE}`,
+    );
+    const between = at('Intro\n|\nOutro');
+    expect(between.update(insertTable(between, 1, 2)).state.doc.toString()).toBe(
+      `Intro\n\n${TABLE}\n\nOutro`,
+    );
+  });
+
+  it('makes a table the Markdown parser reads as one', () => {
+    const state = at('|');
+    const next = state.update(insertTable(state, 2, 3)).state;
+    ensureSyntaxTree(next, next.doc.length, 5000);
+    const moved = next.update({ selection: { anchor: 2 } }).state;
+    expect(insideNode(moved, 'Table')).toBe(true);
   });
 });
 

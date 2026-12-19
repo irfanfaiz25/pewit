@@ -243,6 +243,39 @@ export function insertDivider(state: EditorState): TransactionSpec {
   };
 }
 
+/** A Markdown table of empty cells: a header row, the delimiter row and `rows` body rows. */
+export function tableMarkdown(rows: number, cols: number): string {
+  const count = Math.max(1, Math.min(cols, 20));
+  const row = `|${Array.from({ length: count }, () => '     ').join('|')}|`;
+  const delimiter = `|${Array.from({ length: count }, () => ' --- ').join('|')}|`;
+  const body = Array.from({ length: Math.max(0, Math.min(rows, 50)) }, () => row);
+  return [row, delimiter, ...body].join('\n');
+}
+
+/**
+ * Puts an empty table with `rows` body rows and `cols` columns on the cursor's line (when it is
+ * empty) or after it, with the blank lines a table needs around it, and the cursor in the first
+ * header cell.
+ */
+export function insertTable(state: EditorState, rows: number, cols: number): TransactionSpec {
+  const doc = state.doc;
+  const line = doc.lineAt(state.selection.main.head);
+  const empty = !line.text.trim();
+  const before = empty
+    ? line.number > 1 && doc.line(line.number - 1).text.trim()
+      ? '\n'
+      : ''
+    : '\n\n';
+  // A line right under a table would be read as one more row.
+  const next = line.number < doc.lines ? doc.line(line.number + 1).text.trim() : '';
+  const after = next ? '\n' : '';
+  const from = empty ? line.from : line.to;
+  return {
+    changes: { from, to: line.to, insert: `${before}${tableMarkdown(rows, cols)}${after}` },
+    selection: EditorSelection.cursor(from + before.length + 2),
+  };
+}
+
 /** True when the cursor (or the start of the selection) is inside a node called `name`. */
 export function insideNode(state: EditorState, name: string): boolean {
   const { head } = state.selection.main;
@@ -298,3 +331,4 @@ export const heading = (level: number) => command((state) => setHeading(state, l
 export const quote = command(toggleQuote);
 export const codeBlock = command(toggleCodeBlock);
 export const divider = command(insertDivider);
+export const table = command((state) => insertTable(state, 2, 3));

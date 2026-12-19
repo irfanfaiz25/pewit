@@ -14,6 +14,17 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 15C: the top toolbar and the `/` menu (D-099)
+
+- Done: `EditorToolbar` in groups with a text style menu, pressed states that follow the cursor
+  (`EditorControl.state`/`subscribe`) and a "More" menu for groups that do not fit (`groupsThatFit`);
+  `DropdownMenu` takes `tabIndex`/`onFocus` so it can be a toolbar stop. `SlashMenu` with `slash.ts` (opens after a
+  `/` at a line start or after a space, never in code, links or tables; filters by EN and ID words; arrows,
+  Enter/Tab, Esc; ARIA combobox on the text). `insertTable` (2×3 for now) and a `table` command. EN and ID. Tests:
+  UI 944.
+- Changed docs: `IMPLEMENTATION_PLAN` (15C), `ARCHITECTURE`, `DESIGN`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: 15D (tables).
+
 ## 2026-12-19: Phase 15B: the floating toolbar (D-099)
 
 - Done: `FloatingToolbar.tsx` over a resting selection in every editor (doc, panel note, popped note): bold,
