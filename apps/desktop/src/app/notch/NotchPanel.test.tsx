@@ -15,8 +15,8 @@ const layout = {
   ear: 14,
   collapsed: { x: 610, y: 0, width: 220, height: 38 },
   peek: { x: 500, y: 0, width: 448, height: 40 },
-  expanded: { x: 400, y: 0, width: 668, height: 518 },
-  dock: 78,
+  expanded: { x: 400, y: 0, width: 668, height: 530 },
+  dock: 90,
   island: { x: 500, y: 0, width: 448, height: 90 },
 };
 

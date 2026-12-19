@@ -1273,7 +1273,7 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 - [ ] **Height follows the tab** (moved to 16D, where Home gives the tabs different heights): the page measures its content and asks Rust for a height (clamped to the screen minus
       the menu bar and the dock); the shape animates to it (`motion.shape`). No per-frame window resizing.
 - [x] **Dock** (floating capsule of the tabs, outside the shape, with a round "+" for a new todo): the chosen tab shows
-      its label; Left, Right, Home and End move; a dot on a tab that needs the person. The window is 78 pt taller
+      its label; Left, Right, Home and End move; a dot on a tab that needs the person. The window is 90 pt taller
       for it (`NotchLayout.dock`). The notch page is always Ink (`useAppearanceSync(api, 'ink')`); the Space moved to the
       header's left flank.
 - [x] **Glow:** while a todo is overdue, a soft clay glow between the body and the dock (`motion.status`); still with

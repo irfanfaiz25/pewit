@@ -161,8 +161,8 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
   200px middle stays empty (hardware notch). The tabs moved out of the strip into the floating dock under the
   panel (Phase 16C, D-100; before that they were on the left flank, D-077). The notch panel is always Ink, in both
   themes: its page forces the Ink theme, and the body is `bg.notch` (black) with `raised` fields on it.
-- The window is 78 pt taller than the black body: the dock (a capsule of tabs, 48 pt, and a round clay "+" for a new
-  todo, 16 pt above the window's bottom) hangs in that transparent space, outside the shape, and rises in with the
+- The window is 90 pt taller than the black body: the dock (a capsule of tabs, 48 pt, and a round clay "+" for a new
+  todo, 30 pt above the window's bottom, so its shadow fades out inside the window) hangs in that transparent space, outside the shape, and rises in with the
   content (`revealDelayMs(2)`). While a todo is overdue a soft clay glow (`.island-glow`) sits between the body and the
   dock; it never shows when the panel is closed.
 - Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,

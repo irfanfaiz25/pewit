@@ -387,7 +387,7 @@ export function NotchPanel() {
         style={{
           left: earPad,
           width: containerWidth,
-          bottom: 16,
+          bottom: 30,
           pointerEvents: expanded ? 'auto' : 'none',
         }}
       >

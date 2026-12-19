@@ -35,9 +35,9 @@ const EAR: f64 = 14.0;
 const EXPANDED_WIDTH: f64 = 640.0;
 /// The height of the open panel's black body (the shape). The window is `DOCK_SPACE` taller.
 const EXPANDED_HEIGHT: f64 = 440.0;
-/// Room under the open panel for the floating dock (D-100): a gap, the dock itself and some
-/// air for its shadow. The page draws it in the transparent part of the window, outside the shape.
-const DOCK_SPACE: f64 = 78.0;
+/// Room under the open panel for the floating dock (D-100): a 12 pt gap, the dock (48 pt) and 30 pt
+/// of air under it, so its shadow fades out inside the window instead of being cut off at the edge. The page draws it in the transparent part of the window, outside the shape.
+const DOCK_SPACE: f64 = 90.0;
 /// The island (D-073): the visible body is this wide, and a row this high hangs under the notch.
 const ISLAND_WIDTH: f64 = 360.0;
 pub const ISLAND_ROW: f64 = super::island_panel::ROW;

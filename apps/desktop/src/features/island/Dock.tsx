@@ -26,6 +26,8 @@ interface DockProps {
  * The dock (D-100): a capsule of the panel's tabs that floats under the open panel, outside its
  * black shape, with a round "+" beside it. The chosen tab shows its name; the rest are icons.
  * Left and Right (and Home and End) move between the tabs, as in the WAI-ARIA tabs pattern.
+ * Its shadows must stay inside the 30 pt under it (`DOCK_SPACE` in `notch.rs`): the window ends
+ * there and would cut a bigger one.
  */
 export function Dock({ active, onChange, onAdd, focusable, attention, style }: DockProps) {
   const { t } = useTranslation();
@@ -49,7 +51,7 @@ export function Dock({ active, onChange, onAdd, focusable, attention, style }: D
       <div
         role="tablist"
         aria-label={t('notch.tabs.label')}
-        className="bg-raised border-line-strong flex h-12 items-center gap-1 rounded-full border p-1.5 shadow-[0_16px_48px_rgb(0_0_0/0.6)]"
+        className="bg-raised border-line-strong flex h-12 items-center gap-1 rounded-full border p-1.5 shadow-[0_6px_20px_rgb(0_0_0/0.55)]"
       >
         {TABS.map((tab) => {
           const selected = tab === active;
@@ -98,7 +100,7 @@ export function Dock({ active, onChange, onAdd, focusable, attention, style }: D
         aria-label={t('notch.dock.add')}
         title={t('notch.dock.add')}
         onClick={onAdd}
-        className="bg-clay text-on-clay hover:bg-clay-hover grid h-12 w-12 place-items-center rounded-full shadow-[0_10px_28px_color-mix(in_srgb,var(--accent-fill)_50%,transparent)] transition-[background-color,transform] duration-[180ms] ease-[var(--ease-standard)] active:scale-95"
+        className="bg-clay text-on-clay hover:bg-clay-hover grid h-12 w-12 place-items-center rounded-full shadow-[0_6px_18px_color-mix(in_srgb,var(--accent-fill)_45%,transparent)] transition-[background-color,transform] duration-[180ms] ease-[var(--ease-standard)] active:scale-95"
       >
         <Icon name="plus" className="h-5 w-5" aria-hidden="true" />
       </button>
