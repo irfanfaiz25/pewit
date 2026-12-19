@@ -402,4 +402,33 @@ describe('useNotch', () => {
       expect(result.current.visual).toBe('collapsed');
     });
   });
+
+  it('says the window changed size in exactly one commit per resize, and then says it no more', async () => {
+    const { api } = fakeApi();
+    const seen: boolean[] = [];
+    const { result } = renderHook(() => {
+      const notch = useNotch(api);
+      seen.push(notch.windowJump);
+      return notch;
+    });
+    await act(async () => {});
+    seen.length = 0;
+    // Growing: the window changes first, in one commit that must not animate the shape.
+    await act(async () => result.current.expand());
+    await act(async () => {
+      await paint();
+    });
+    expect(seen.filter(Boolean)).toHaveLength(1);
+    expect(result.current.windowJump).toBe(false);
+    expect(result.current.windowState).toBe('expanded');
+    // Shrinking: the window changes last, again in one commit.
+    seen.length = 0;
+    await act(async () => result.current.collapse());
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(COLLAPSE_MS + 60);
+    });
+    expect(seen.filter(Boolean)).toHaveLength(1);
+    expect(result.current.windowJump).toBe(false);
+    expect(result.current.windowState).toBe('collapsed');
+  });
 });

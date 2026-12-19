@@ -25,6 +25,12 @@ Entry format:
 - Not done: the floating pill without a notch (draggable, remembers its place), hover delay settings, swipe gestures,
   hiding in a full-screen app, click-through beside the dock. All native; they need a Mac with a notch to check.
 - Next: those, as their own PR, with the author checking the real panel.
+- Fix after a screen recording (frames cut with ffmpeg at 60 fps): going from the peek back to the pill the shape's
+  width dipped (338, 286, 228 pt) and grew to 272. Cause: the shape is a `clip-path` inset measured from the native
+  window, and the window shrank in the middle of the transition, so the inset animated again. `useNotch` now says
+  `windowJump` for the one commit in which the window changed, and the page draws that commit without a transition
+  (shape and ears). Measured reference notch (Vorssaint): open about 400 ms in all, shape about 170 ms, content
+  fades in from about 170 ms; Pewit's is 420 ms for the shape and ends near 800 ms. Timing tokens not changed yet.
 
 ## 2026-12-19: Phase 16D (first slice), Home and the Now list
 

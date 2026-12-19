@@ -105,6 +105,10 @@ export function NotchPanel() {
   const notch = useNotch(tauriNotchApi, { pill: statusOn && urgent > 0 });
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
+  // The shape's insets are measured from the native window, so when the window is resized the same
+  // shape gets new inset numbers. Animating that change draws a dip (the pill shrank below its size
+  // and grew back); it must jump, not animate (`useNotch` says when).
+  const windowMoved = notch.windowJump;
   const session = usePanelSession();
   const { workspace, now, tab, setTab, setSearching } = session;
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
@@ -241,7 +245,9 @@ export function NotchPanel() {
     opacity: showEars ? 1 : 0,
     transform: showEars ? 'scale(1)' : 'scale(0.4)',
     transformOrigin: side === 'left' ? 'right top' : 'left top',
-    transition: `left ${motion}, opacity var(--motion-content-out), transform ${motion}`,
+    transition: windowMoved
+      ? `opacity var(--motion-content-out)`
+      : `left ${motion}, opacity var(--motion-content-out), transform ${motion}`,
   });
 
   const dueToday = workspace.counts?.today ?? 0;
@@ -271,7 +277,7 @@ export function NotchPanel() {
           height: windowFrame.height,
           clipPath: clip,
           // Reduce Motion: the shape does not grow, it is just there (the island content fades).
-          transition: reducedMotion ? 'none' : `clip-path ${motion}`,
+          transition: reducedMotion || windowMoved ? 'none' : `clip-path ${motion}`,
           willChange: 'clip-path',
         }}
       >
