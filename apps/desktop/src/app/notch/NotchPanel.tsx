@@ -196,7 +196,7 @@ export function NotchPanel() {
   // Opening is a calm ease-out, the island a soft spring; closing is quicker so the panel gets
   // out of the way.
   const motion =
-    visual === 'collapsed'
+    visual === 'collapsed' || visual === 'pill'
       ? 'var(--motion-collapse)'
       : visual === 'peek'
         ? 'var(--motion-peek)'
@@ -298,11 +298,13 @@ export function NotchPanel() {
           }}
         >
           <Reveal show={visual === 'pill'} from="left" className="min-w-0 justify-self-center">
-            <span className={`bg-clay h-2 w-2 rounded-full ${reducedMotion ? '' : 'soft-pulse'}`} />
+            <span
+              className={`bg-clay block h-2 w-2 rounded-full ${reducedMotion ? '' : 'soft-pulse'}`}
+            />
           </Reveal>
           <span />
           <Reveal show={visual === 'pill'} from="right" index={1} className="justify-self-center">
-            <span className="bg-clay text-on-clay min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
+            <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
               {urgent > 9 ? '9+' : urgent}
             </span>
           </Reveal>
