@@ -1,21 +1,21 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, type IconName } from '@/components/ui/Icon';
-import { tabId, tabPanelId, TABS } from '@/features/spaces/PanelTabs';
+import { Icon } from '@/components/ui/Icon';
+import { tabId, tabPanelId } from '@/features/spaces/PanelTabs';
+import { MODULES, type ModuleId } from './modules';
 
-/** The dock has one more tab than the sticky panel: Home, the Now list (D-100). */
-export const DOCK_TABS = ['home', ...TABS] as const;
-export type DockTab = (typeof DOCK_TABS)[number];
+/** A tab of the dock: one of the island's modules (D-116). Home is the one the sticky panel does not have. */
+export type DockTab = ModuleId;
 
-const TAB_ICONS: Record<DockTab, IconName> = {
-  home: 'home',
-  todos: 'listChecks',
-  notes: 'edit',
-  docs: 'doc',
-  checkin: 'sun',
-};
+const ALL_TABS: readonly DockTab[] = MODULES.map((module) => module.id);
+const ICONS = Object.fromEntries(MODULES.map((module) => [module.id, module.icon])) as Record<
+  DockTab,
+  (typeof MODULES)[number]['icon']
+>;
 
 interface DockProps {
+  /** The tabs to show, in order (the person's choice, D-116). Default: all of them. */
+  tabs?: readonly DockTab[];
   active: DockTab;
   onChange: (tab: DockTab) => void;
   /** The "+" orb: start a new todo. */
@@ -36,18 +36,26 @@ interface DockProps {
  * Its shadows must stay inside the 30 pt under it (`DOCK_SPACE` in `notch.rs`): the window ends
  * there and would cut a bigger one.
  */
-export function Dock({ active, onChange, onAdd, focusable, attention, style, rootRef }: DockProps) {
+export function Dock({
+  tabs = ALL_TABS,
+  active,
+  onChange,
+  onAdd,
+  focusable,
+  attention,
+  style,
+  rootRef,
+}: DockProps) {
   const { t } = useTranslation();
   const buttons = useRef(new Map<DockTab, HTMLButtonElement>());
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const at = DOCK_TABS.indexOf(active);
+    const at = Math.max(0, tabs.indexOf(active));
     let next: DockTab | undefined;
-    if (event.key === 'ArrowRight') next = DOCK_TABS[(at + 1) % DOCK_TABS.length];
-    else if (event.key === 'ArrowLeft')
-      next = DOCK_TABS[(at - 1 + DOCK_TABS.length) % DOCK_TABS.length];
-    else if (event.key === 'Home') next = DOCK_TABS[0];
-    else if (event.key === 'End') next = DOCK_TABS[DOCK_TABS.length - 1];
+    if (event.key === 'ArrowRight') next = tabs[(at + 1) % tabs.length];
+    else if (event.key === 'ArrowLeft') next = tabs[(at - 1 + tabs.length) % tabs.length];
+    else if (event.key === 'Home') next = tabs[0];
+    else if (event.key === 'End') next = tabs[tabs.length - 1];
     if (!next) return;
     event.preventDefault();
     onChange(next);
@@ -61,8 +69,10 @@ export function Dock({ active, onChange, onAdd, focusable, attention, style, roo
         aria-label={t('notch.tabs.label')}
         className="bg-raised border-line-strong flex h-12 items-center gap-1 rounded-full border p-1.5 shadow-[0_6px_20px_rgb(0_0_0/0.55)]"
       >
-        {DOCK_TABS.map((tab) => {
+        {tabs.map((tab) => {
           const selected = tab === active;
+          // A tab opened from elsewhere (a search hit) may not be in the dock: the first one takes the focus.
+          const entry = tabs.includes(active) ? selected : tab === tabs[0];
           return (
             <button
               key={tab}
@@ -77,7 +87,7 @@ export function Dock({ active, onChange, onAdd, focusable, attention, style, roo
               aria-controls={tab === 'home' ? 'panel-tabpanel-home' : tabPanelId(tab)}
               aria-label={t(`notch.tabs.${tab}`)}
               title={t(`notch.tabs.${tab}`)}
-              tabIndex={focusable && selected ? 0 : -1}
+              tabIndex={focusable && entry ? 0 : -1}
               onKeyDown={onKeyDown}
               onClick={() => onChange(tab)}
               className={`relative flex h-9 items-center gap-2 rounded-full text-[13px] transition-[background-color,color,padding] duration-[180ms] ease-[var(--ease-standard)] ${
@@ -87,7 +97,7 @@ export function Dock({ active, onChange, onAdd, focusable, attention, style, roo
               }`}
             >
               <Icon
-                name={TAB_ICONS[tab]}
+                name={ICONS[tab]}
                 className={`h-4 w-4 shrink-0 ${selected ? 'text-clay-text' : ''}`}
                 aria-hidden="true"
               />

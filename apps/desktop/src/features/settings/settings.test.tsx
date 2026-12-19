@@ -59,6 +59,8 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
     notchSwipeGet: vi.fn(() => Promise.resolve(true)),
+    islandModulesGet: vi.fn(() => Promise.resolve({ order: [], hidden: [] })),
+    islandModulesSet: vi.fn((modules) => Promise.resolve(modules)),
     notchSwipeSet: vi.fn(() => Promise.resolve()),
     notchHoverGet: vi.fn(() => Promise.resolve({ openMs: 100, closeMs: 250 })),
     notchHoverSet: vi.fn((hover: { openMs: number; closeMs: number }) =>
@@ -213,6 +215,31 @@ describe('settings sections', () => {
     await user.click(swipe);
     expect(api.notchSwipeSet).toHaveBeenCalledWith(false);
     await waitFor(() => expect(swipe).not.toBeChecked());
+  });
+
+  it('hides a dock tab and moves another, and Home cannot be touched', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} only="general" />);
+    const notes = await screen.findByRole('switch', { name: 'Show Notes' });
+    await waitFor(() => expect(notes).toBeEnabled());
+    expect(notes).toBeChecked();
+    expect(screen.queryByRole('switch', { name: 'Show Home' })).toBeNull();
+    expect(screen.getByText('Always shown')).toBeInTheDocument();
+    await user.click(notes);
+    expect(api.islandModulesSet).toHaveBeenLastCalledWith({
+      order: ['todos', 'notes', 'docs', 'checkin'],
+      hidden: ['notes'],
+    });
+    await waitFor(() => expect(notes).not.toBeChecked());
+    // The first tab after Home cannot go earlier; the last cannot go later.
+    expect(screen.getByRole('button', { name: 'Move Todos earlier' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Check-in later' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Move Docs earlier' }));
+    expect(api.islandModulesSet).toHaveBeenLastCalledWith({
+      order: ['todos', 'docs', 'notes', 'checkin'],
+      hidden: ['notes'],
+    });
   });
 
   it('turns launch at login on', async () => {

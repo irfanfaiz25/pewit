@@ -1,0 +1,72 @@
+import { useTranslation } from 'react-i18next';
+import { IconButton } from '@/components/ui/IconButton';
+import { Switch } from '@/components/ui/Switch';
+import { moduleRows, moveModule, setModuleVisible } from '@/features/island/modules';
+import { DEFAULT_MODULES, type IslandModules } from '@/lib/ipc/islandModules';
+
+interface DockTabsSettingProps {
+  /** The stored choice; `null` until it is known. */
+  modules: IslandModules | null;
+  onChange: (modules: IslandModules) => void;
+}
+
+/**
+ * "Dock tabs" (D-116): which tabs the island's dock shows and in what order. Home is first and
+ * always there. Each other tab can be hidden (nothing is deleted) and moved earlier or later.
+ */
+export function DockTabsSetting({ modules, onChange }: DockTabsSettingProps) {
+  const { t } = useTranslation();
+  const pref = modules ?? DEFAULT_MODULES;
+  const rows = moduleRows(pref);
+  return (
+    <div className="flex flex-col gap-2">
+      <div>
+        <p className="text-[14px] font-medium" id="dock-tabs-label">
+          {t('settings.dock.label')}
+        </p>
+        <p className="text-ink-2 text-[12px]">{t('settings.dock.hint')}</p>
+      </div>
+      <ul aria-labelledby="dock-tabs-label" className="flex flex-col gap-1">
+        {rows.map(({ module, visible }, at) => {
+          const name = t(module.titleKey);
+          const first = rows[at - 1]?.module.locked ?? true;
+          const last = at === rows.length - 1;
+          return (
+            <li
+              key={module.id}
+              className="border-line flex items-center gap-2 rounded-lg border px-3 py-1.5"
+            >
+              <span className="flex-1 text-[13px]">{name}</span>
+              {module.locked ? (
+                <span className="text-ink-3 text-[12px]">{t('settings.dock.always')}</span>
+              ) : (
+                <>
+                  <IconButton
+                    icon="chevronLeft"
+                    size="sm"
+                    label={t('settings.dock.earlier', { name })}
+                    disabled={modules === null || first}
+                    onClick={() => onChange(moveModule(pref, module.id, -1))}
+                  />
+                  <IconButton
+                    icon="chevronRight"
+                    size="sm"
+                    label={t('settings.dock.later', { name })}
+                    disabled={modules === null || last}
+                    onClick={() => onChange(moveModule(pref, module.id, 1))}
+                  />
+                  <Switch
+                    label={t('settings.dock.show', { name })}
+                    checked={visible}
+                    disabled={modules === null}
+                    onChange={(show) => onChange(setModuleVisible(pref, module.id, show))}
+                  />
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

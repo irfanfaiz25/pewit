@@ -13,6 +13,7 @@ pub mod docpath;
 pub mod error;
 pub mod hover;
 pub mod island;
+pub mod island_modules;
 pub mod model;
 pub mod now;
 pub mod ordering;

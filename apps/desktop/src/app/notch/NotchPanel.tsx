@@ -7,6 +7,7 @@ import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { Dock } from '@/features/island/Dock';
+import { visibleModules } from '@/features/island/modules';
 import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
 import { NOW_LIMIT, useNow } from '@/features/island/useNow';
@@ -20,6 +21,7 @@ import { tauriNotchHoverApi } from '@/lib/ipc/notchHover';
 import { tauriNotchSwipeApi } from '@/lib/ipc/notchSwipe';
 import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
+import { tauriIslandModulesApi } from '@/lib/ipc/islandModules';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { revealDelayMs, revealStyle, useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
@@ -29,6 +31,7 @@ import { useDockZone } from './useDockZone';
 import { usePanelHeight } from './usePanelHeight';
 import { useFloatDrag } from './useFloatDrag';
 import { useNotchHover } from './useNotchHover';
+import { useIslandModules } from './useIslandModules';
 import { useNotchSwipe } from './useNotchSwipe';
 import { useSwipe } from './useSwipe';
 
@@ -135,6 +138,8 @@ export function NotchPanel() {
     closeDelayMs: hover.closeMs,
   });
   const swipeOn = useNotchSwipe(tauriNotchSwipeApi);
+  const modules = useIslandModules(tauriIslandModulesApi);
+  const dockTabs = visibleModules(modules).map((module) => module.id);
   const onWheel = useSwipe({
     enabled: swipeOn,
     visual: notch.visual,
@@ -154,6 +159,14 @@ export function NotchPanel() {
     setHome(false);
   }
   if (session.searching && home) setHome(false);
+  // A tab the person just hid in Settings leaves the dock: if it was open, Home takes over. A tab
+  // that a search result opens is not in the dock either, and that is fine, so only a change counts.
+  const hiddenKey = modules.hidden.join(',');
+  const [lastHidden, setLastHidden] = useState(hiddenKey);
+  if (hiddenKey !== lastHidden) {
+    setLastHidden(hiddenKey);
+    if (!home && modules.hidden.includes(tab)) setHome(true);
+  }
 
   // Search starts empty each time the panel opens (state reset while rendering, not in an effect).
   const isOpen = notch.visual === 'expanded';
@@ -589,6 +602,7 @@ export function NotchPanel() {
         }}
       >
         <Dock
+          tabs={dockTabs}
           active={home ? 'home' : tab}
           onChange={(next) => {
             if (next === 'home') {

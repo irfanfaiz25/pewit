@@ -3,6 +3,7 @@
 use super::Services;
 use crate::domain::error::AppError;
 use crate::domain::hover::NotchHover;
+use crate::domain::island_modules::IslandModules;
 use crate::domain::pill;
 use crate::store::settings as store;
 
@@ -18,6 +19,9 @@ const HOVER_CLOSE_MS: &str = "notch_hover_close_ms";
 
 /// "Swipe to open and close" (D-111): two-finger swipes on the notch.
 const NOTCH_SWIPE: &str = "notch_swipe";
+
+/// Which tabs the dock shows and in what order (D-116), as JSON.
+const ISLAND_MODULES: &str = "island_modules";
 
 /// Where the floating pill rests (D-112): points from the middle of the display, along the top.
 const PILL_OFFSET: &str = "notch_pill_offset";
@@ -67,6 +71,21 @@ impl Services {
         self.settings_set(NOTCH_SWIPE, if enabled { "true" } else { "false" })
     }
 
+    /// The dock's tabs: the person's order and the ones they hid (the default until changed).
+    pub fn island_modules_get(&self) -> Result<IslandModules, AppError> {
+        Ok(IslandModules::parse(
+            self.settings_get(ISLAND_MODULES)?.as_deref(),
+        ))
+    }
+
+    /// Saves the choice with bad entries dropped, and returns what was saved.
+    pub fn island_modules_set(&self, modules: IslandModules) -> Result<IslandModules, AppError> {
+        let modules = modules.sanitized();
+        let json = serde_json::to_string(&modules).map_err(AppError::storage)?;
+        self.settings_set(ISLAND_MODULES, &json)?;
+        Ok(modules)
+    }
+
     /// Where the floating pill rests, as a distance from the middle (the middle until it is moved).
     pub fn notch_pill_offset_get(&self) -> Result<f64, AppError> {
         Ok(pill::parse_offset(
@@ -98,6 +117,7 @@ impl Services {
 
 #[cfg(test)]
 mod tests {
+    use crate::domain::island_modules::IslandModules;
     use crate::services::testing::fixture;
 
     #[test]
@@ -150,6 +170,24 @@ mod tests {
         assert!(services.island_status_get().unwrap());
         services.notch_swipe_set(true).unwrap();
         assert!(services.notch_swipe_get().unwrap());
+    }
+
+    #[test]
+    fn the_dock_is_the_default_until_the_person_changes_it() {
+        let (services, _) = fixture();
+        assert_eq!(
+            services.island_modules_get().unwrap(),
+            IslandModules::default()
+        );
+        let saved = services
+            .island_modules_set(IslandModules {
+                order: vec!["notes".into(), "Bad Id".into()],
+                hidden: vec!["home".into(), "docs".into()],
+            })
+            .unwrap();
+        assert_eq!(saved.order, vec!["notes".to_owned()]);
+        assert_eq!(saved.hidden, vec!["docs".to_owned()]);
+        assert_eq!(services.island_modules_get().unwrap(), saved);
     }
 
     #[test]

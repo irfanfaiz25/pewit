@@ -66,6 +66,8 @@ permissions = [
   "allow-notch-hover-set",
   "allow-notch-swipe-get",
   "allow-notch-swipe-set",
+  "allow-island-modules-get",
+  "allow-island-modules-set",
   "allow-checkin-templates-list",
   "allow-checkin-templates-create",
   "allow-checkin-templates-update",

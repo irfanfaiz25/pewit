@@ -186,6 +186,8 @@ pub fn run() {
             native::notch::notch_hover_set,
             native::notch::notch_swipe_get,
             native::notch::notch_swipe_set,
+            native::notch::island_modules_get,
+            native::notch::island_modules_set,
             native::sticky::sticky_state,
             native::sticky::sticky_resize,
             native::sticky::sticky_settle,

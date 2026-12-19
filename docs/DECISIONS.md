@@ -1320,6 +1320,25 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Not decided yet:** whether Notes or Docs should also fit when they hold few items.
 - **See:** `app/notch/usePanelHeight.ts`, `useDockZone.ts`, `NotchPanel.tsx`, `native/notch.rs` (`body_height`, `BODY_HEIGHT`).
 
+## D-116: The dock is built from a module list; the person chooses the order and what shows (2026-12-19, accepted)
+
+- **Decision:** the dock's tabs come from one list in `features/island/modules.ts` (id, icon, name key, `locked`). The
+  dock, the Settings list and the keyboard order all read it. Settings → General has "Dock tabs": each tab except Home
+  can be hidden and moved earlier or later. Home is locked: first and always shown (D-100). The choice is the `island`
+  preference, stored as JSON (`island_modules`: `order` and `hidden`), read with `island_modules_get`, saved with
+  `island_modules_set` (which tells the notch page with `notch://modules`).
+- **Why:** 16E asked for a registry and a preference, so a tab can be added in one place and a person who never uses
+  Check-in can hide it. Nothing is deleted by hiding: the tab's data and shortcuts stay.
+- **Robust by design:** Rust only keeps the shape small and clean (valid ids, no repeats, at most 16, Home never
+  hidden); the page knows the tabs, drops ids it does not know and adds new ones after the chosen ones, so a new tab
+  appears for everyone without a migration. A tab that the person hides while it is open is replaced by Home; a tab
+  opened by a search result may not be in the dock, and then the first tab takes the focus.
+- **Alternatives:** a Rust list of tab ids (a second place to edit for each new tab); a migration per new tab; letting
+  Home be moved or hidden (the island would have no front door); drag and drop in Settings (later; the buttons work by
+  keyboard).
+- **Not done here:** the sticky panel keeps its own layout (D-100); it takes the same tokens in its own change.
+- **See:** `domain/island_modules.rs`, `features/island/modules.ts`, `Dock.tsx`, `settings/DockTabsSetting.tsx`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
