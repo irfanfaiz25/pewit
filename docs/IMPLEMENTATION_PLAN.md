@@ -944,19 +944,23 @@ separate switch. This needs its own decision record and threat model before any 
 
 #### 14A: Design and threat model (no code)
 
-- [ ] `D-0xx` (proposed, then accepted): the transport (a small `pewit-mcp` stdio helper inside the app bundle talking to
+- [x] `D-094` (proposed, then accepted): the transport (a small `pewit-mcp` stdio helper inside the app bundle talking to
       the running Pewit over a Unix socket in the data folder, mode 0600, so only this user can connect; no TCP, no
       new macOS permission), the tools and resources, and the approval model.
-- [ ] **Threat model** in `SECURITY.md`: prompt injection through note and doc text (content is data, not
+- [x] **Threat model** in `SECURITY.md`: prompt injection through note and doc text (content is data, not
       instructions: tools return it labelled as untrusted), a malicious or buggy agent (rate limits, size limits,
       scopes), another local user or process (socket permissions, per-agent tokens), exfiltration through sharing
       (approval each time), accidental damage (every write undoable and logged).
-- [ ] Privacy: the server is local IPC, so rule 1 of `AGENTS.md` (no network) holds; what the agent does with the data
+- [x] Privacy: the server is local IPC, so rule 1 of `AGENTS.md` (no network) holds; what the agent does with the data
       afterwards is the agent's side, said plainly in Settings.
-- [ ] The tool list, with inputs, outputs, limits and errors, written as a table before coding; the Pewit
+- [x] The tool list, with inputs, outputs, limits and errors, written as a table before coding; the Pewit
       debug data folder (D-080) is what the tests use.
 
 Exit: the design is accepted by the author; tool list and threat model reviewed.
+
+- Written as (D-094, proposed 2026-12-19): `docs/MCP.md` (transport, tokens, tool table, limits, errors), the threat
+  model in `SECURITY.md`, a note in `PRIVACY.md`. No peer-uid check (it would need `libc`): the socket's file mode
+  keeps other users out and a token is always needed. Waiting for the author's acceptance in the PR.
 
 #### 14B: Read-only server
 

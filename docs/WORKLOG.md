@@ -14,6 +14,14 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 14A: MCP design and threat model (D-094, proposed)
+
+- Done: `docs/MCP.md` (stdio helper to a `0600` Unix socket, tokens and Space scope, read-only tool table, later write
+  tools, limits, errors, versions); threat model in `SECURITY.md`; `PRIVACY.md` note; docs map in `AGENTS.md`. No code.
+- Decided: D-094 (proposed; accepted when the author approves the PR).
+- Changed docs: `MCP`, `DECISIONS`, `SECURITY`, `PRIVACY`, `IMPLEMENTATION_PLAN` (14A), `AGENTS`, `WORKLOG`.
+- Next: 14B (read-only server and Settings → AI access).
+
 ## 2026-12-19: Phase 13G: preview before sharing (D-093)
 
 - Done: `share_preview` (the exact payload, nothing sent, works with sharing off) with Rust tests; the page's view code moved to `viewer/page.ts` (`docView`, `listView`, `previewOf`) and used by both `main.ts` and the app; `missingParts` (pictures, diagram fences); the page's DOMPurify hook on its own instance; `SharePreview` (shadow root with the scoped page stylesheet, marks, links held, Escape, focus back) loaded lazily from the Share dialog; EN and ID strings. Tests: Rust 691, UI 857, Worker 75, viewer 355, Playwright Chromium 25.
