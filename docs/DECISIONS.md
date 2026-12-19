@@ -1084,6 +1084,22 @@ The author asked for the recommended answer to every open question of the plan. 
   through a notification action (needs the notification permission and is easy to click by mistake); letting
   `doc_append` take an expected hash from the agent (reading and writing happen in one transaction anyway).
 
+## D-098: AI access hardening and what stays accepted (2026-12-19, accepted)
+
+- **What:** the 14F review of the agent server (`SECURITY.md`). The helper reads at most 1 MiB per message from an
+  agent and 512 KiB per answer from Pewit; an over-long line is skipped and answered `-32700` "Message too large", invalid UTF-8 `-32700` "Parse error",
+  and the helper keeps reading. Pewit logs a tool name only if it is one of the 16 known names. Seeded fuzz tests of
+  the socket and the helper run in every `cargo test`. Budget: the idle server costs no CPU, under 1 MiB to start
+  and under 4 MiB after its first call (`PERFORMANCE.md`, an ignored test run by hand).
+- **Accepted, not changed:** wrong-token requests are not rate limited (KI-049), titles are plain fields (KI-050), a
+  same-user process can hold the 4 connections (KI-051). Each is bounded by an existing limit and needs the same
+  access as reading the agent's token.
+- **Why:** an agent is a separate program; the helper must not be stopped or swollen by one bad message, and the log
+  is read by people, so it must not carry text a caller chose.
+- **Alternatives:** a fuzzing crate such as `cargo-fuzz` (nightly, a new dependency, not run in CI); rate limiting by
+  peer process id (`getpeereid` gives the user, not the process, on macOS); closing the helper on bad input (the
+  agent would lose every later call).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

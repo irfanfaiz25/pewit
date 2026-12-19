@@ -109,3 +109,22 @@ the person's text (never lost or overwritten); the share links (a link publishes
 
 Out of scope: what the agent does with data after it receives it (Settings says so); a compromised macOS user account
 (it can read the database directly).
+
+### Security review (14F, 2026-12-19, D-098)
+
+The code of 14B to 14E was read against the table above, and the socket protocol and the helper were fuzzed.
+
+| #   | Finding                                                                                                         | Result                                                                                                                                |
+| --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| F1  | The app's log line printed the tool name as sent, so a caller could write any text (new lines too) into the log | fixed: only the 16 known names are logged, anything else is `unknown` (`agent::log_name`)                                             |
+| F2  | The helper read a line from the agent without a limit, and invalid UTF-8 stopped it                             | fixed: lines over 1 MiB are skipped and answered "Message too large", broken text is answered "Parse error"; the helper keeps reading |
+| F3  | The helper read the app's answer without a limit                                                                | fixed: at most 512 KiB (the app sends 256 KiB at most), then the call fails as unavailable                                            |
+| F4  | A request with a wrong token is not counted against any limit                                                   | accepted: 4 connections and one line per connection bound it; tokens are 256 bits, so guessing is not a risk (KI-049)                 |
+| F5  | Titles and Space names come back as plain fields, outside `untrusted_content`                                   | accepted: they are short and the tool descriptions say all returned text is data; the person wrote them (KI-050)                      |
+| F6  | Any process of the same user can open 4 idle connections and hold them for the 120 s read limit                 | accepted: the same process could read the agent's token anyway; agents see "Pewit is busy" and retry (KI-051)                         |
+| F7  | A doc title such as `../../x` could lead a file out of its Space folder                                         | not a problem: titles become file names inside the Space folder; a test keeps it so                                                   |
+
+Fuzzing (in `cargo test`, seeded so a failure repeats): 3,000 random and schema-shaped requests to every tool, with
+the write tools turned on part way; every answer is well formed and nothing outside the agent's Space is read or
+changed. Random bytes on the socket never stop the server. 2,000 random messages to the helper each get a JSON-RPC
+answer.

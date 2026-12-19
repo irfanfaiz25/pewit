@@ -1168,6 +1168,30 @@ mod doc_tests {
     }
 
     #[test]
+    fn a_title_cannot_lead_a_doc_out_of_its_space_folder() {
+        let t = setup();
+        for (n, title) in ["../../evil", "/etc/passwd", "..", "a/../../b", "~/.ssh/x"]
+            .iter()
+            .enumerate()
+        {
+            let made = t
+                .run(
+                    "doc_create",
+                    json!({"space_id": t.work, "title": title, "idempotency_key": format!("k{n}")}),
+                )
+                .unwrap();
+            let id = made.result["id"].as_str().unwrap();
+            let path = t.services.docs_get(id).unwrap().path;
+            let (folder, file) = path.split_once('/').unwrap();
+            assert_eq!(folder, "Work", "{title}");
+            assert!(
+                !file.contains('/') && !file.starts_with('.'),
+                "{title} -> {path}"
+            );
+        }
+    }
+
+    #[test]
     fn a_failed_log_entry_puts_the_files_back() {
         let t = setup();
         let id = t.doc(&t.work, "# Plan\n");

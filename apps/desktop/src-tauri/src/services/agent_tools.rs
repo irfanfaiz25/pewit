@@ -610,6 +610,7 @@ mod tests {
                 "share_revoke"
             ]
         );
+        assert_eq!(names, agent::TOOL_NAMES.to_vec());
         // The write tools are exactly the ones the app knows as writes.
         for tool in AgentTool::ALL {
             assert!(names.contains(&tool.as_str()));

@@ -590,6 +590,17 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 14F checklist: hardening (D-098)
+
+Automated, in `pnpm test`: the protocol fuzz tests (`fuzzed_requests_get_well_formed_answers_and_never_cross_the_scope`,
+`fuzzed_bytes_on_the_socket_never_stop_the_server`, and the helper's `fuzzed_messages_always_get_json_rpc_answers`),
+the log-name test and the doc title traversal test. By hand:
+
+- [ ] Run the budget check alone: `cd apps/desktop/src-tauri && cargo test --lib budget_idle -- --ignored --nocapture --test-threads=1`; compare with `PERFORMANCE.md`.
+- [ ] Pipe a line of 2 MB and then a valid `tools/list` into `pewit-mcp`: the first gets "Message too large", the second the tool list.
+- [ ] Send `{"v":1,"token":"x","tool":"a\nb","args":{}}` to the socket: the Console line for Pewit says `unknown`, on one line.
+- [ ] Activity Monitor with AI access on and no agent calling: Pewit's CPU stays at 0 %.
+
 ## Phase 14E checklist: docs and links by agents (D-097)
 
 - [ ] Turn on "Create docs" and "Add to the end of docs". Ask APX to create a doc in Work and then add a line to it: the file in the docs folder has the new text at the end after a blank line; nothing above it changed.
