@@ -6,18 +6,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
-### Fixed
-
-- Popped notes: the window moves when you grab anywhere on its title row, including the title itself; a click on the title still renames it.
-- Editor: the cursor no longer goes missing in a note in the notch or sticky panel, or after switching back to a window.
-
-### Changed
-
-- Editor: Markdown marks (`**`, `_`, `#`) now show only on the part the cursor is in, not on the whole line. Settings → General → "Markdown marks" can hide them always.
-
-### Security
-
-- AI access hardening: the `pewit-mcp` helper limits the size of what it reads from an agent and from Pewit, skips a message that is too large or not valid text and keeps working; Pewit's log shows only known tool names. The socket protocol is now fuzz-tested in every test run.
+## [1.0.0-beta.11] - 2026-12-19
 
 ### Added
 
@@ -26,7 +15,6 @@ All notable changes to Pewit are documented here. The format follows
 - Editor: the toolbar now has every format (text style menu, strikethrough, code, quote, code block, divider, table), shows which ones are on where the cursor is, and folds the rest into "More" in a narrow note.
 - Editor: a toolbar over the selected text, in notes and docs: bold, italic, strikethrough, code, link (type the address in place, or ⌘K), headings and quote. ⌥F10 reaches it from the keyboard.
 - Editor: strikethrough (⇧⌘X), inline code (⌘E), headings 1 to 3 (⌥⌘1/2/3, ⌥⌘0 for text), quote (⌥⌘Q) and code block (⌥⌘C) in notes and docs.
-
 - AI access, docs and links: an agent can create docs and add to their end (Undo takes the text off while the doc is unchanged), and ask to share one doc or note for 1 or 7 days. Nothing is shared until you click Share in Settings → AI access; Deny is the default and no answer in two minutes means no.
 - AI access, careful writes: an agent can add todos, notes and reminders and complete todos, each only after you turn it on for that agent. Agent activity in Settings lists every change with Undo; the first change of the day is said in the notch. A retried request never adds twice, and an agent never deletes or rewrites your text.
 - Settings → AI access (off by default): let an AI agent on this Mac, such as APX, read the Spaces you choose, through a local connection only (no network port). Each agent gets its own token, shown once, which you can revoke at any time. Copy settings gives the ready-to-paste MCP settings for APX or any MCP agent; the `pewit-mcp` helper ships inside Pewit.app.
@@ -44,13 +32,22 @@ All notable changes to Pewit are documented here. The format follows
 - Shared page: code blocks with a language (JavaScript, TypeScript, JSON, bash, SQL, YAML, HTML, CSS, PHP, Python, diff, Markdown, Go, Rust, Dockerfile, Swift, Kotlin, Java, INI/TOML, nginx) are now coloured, in light and dark. Copying a block still gives the original text.
 - Shared page: an "On this page" list (beside the text on wide screens, above it on narrow ones, with the current section marked), a Copy button on code blocks, GitHub-style callouts (`> [!NOTE]`, TIP, IMPORTANT, WARNING, CAUTION), "N of M done" above checklists, and "Updated <date> · N min read" under the title. English and Indonesian.
 
+### Changed
+
+- Editor: Markdown marks (`**`, `_`, `#`) now show only on the part the cursor is in, not on the whole line. Settings → General → "Markdown marks" can hide them always.
+
 ### Fixed
 
+- Popped notes: the window moves when you grab anywhere on its title row, including the title itself; a click on the title still renames it.
+- Editor: the cursor no longer goes missing in a note in the notch or sticky panel, or after switching back to a window.
 - Shared page: in a short document the last sections of "On this page" could never be marked as the one you are reading; they now are when you reach the end. The page now declares its language (English or Indonesian), so screen readers read it in the right voice.
 - Shared page: tables no longer cut words in the middle, scroll on their own when wide (with the header kept in long ones) and keep their column alignment; links to a heading of the same doc now work; links to other files show as muted text instead of looking clickable. A new version of the page now shows at once instead of after five minutes.
-
 - If Pewit finds data that a newer version of Pewit made (for example after going back to an older version), it now says so in a window, with a button to the download page, instead of crashing. Your data is not touched.
 - Development builds (`pnpm dev`) now keep their data in their own folder, so running them can no longer upgrade the database of the installed app.
+
+### Security
+
+- AI access hardening: the `pewit-mcp` helper limits the size of what it reads from an agent and from Pewit, skips a message that is too large or not valid text and keeps working; Pewit's log shows only known tool names. The socket protocol is now fuzz-tested in every test run.
 
 ## [1.0.0-beta.10] - 2026-12-17
 

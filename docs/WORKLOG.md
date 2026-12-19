@@ -14,6 +14,14 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Release 1.0.0-beta.11 prepared
+
+- Done: PRs #88 to #93 (Phase 15) merged to `main`; on `main` UI tests 980, Rust 778 + 9 + 4, checks clean. Version
+  set to `1.0.0-beta.11` in the app, Tauri, Cargo and the MCP helper; `CHANGELOG` section dated, with its headings
+  merged (Added, Changed, Fixed, Security). The release holds Phases 13, 14 and 15.
+- Changed docs: `CHANGELOG`, `IMPLEMENTATION_PLAN` (phase headings), `ROADMAP` (the Phase 15 card done and renumbered R-021: R-017 was already the beta feedback card), `WORKLOG`.
+- Next: merge the release PR, tag `v1.0.0-beta.11`, read the draft release and publish it; update the Homebrew cask.
+
 ## 2026-12-19: Phase 15F: editor review and budget (D-099 accepted)
 
 - Done: UX review round 2 for the editor journeys (no S1; U-010 to U-013). Budget: `MarkdownEditor` chunk +36.1 kB

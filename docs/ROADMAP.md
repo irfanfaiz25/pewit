@@ -52,7 +52,7 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 | R-014 | Recurring work ("every Friday: send report") can only be a reminder                | Recurring todos (the reminder repeat rules, applied to a todo)                                   | M    | 2×2÷2 | Done    | 10H, D-072      |
 | R-015 | A checklist written in a note cannot become todos                                  | Turn `- [ ]` lines of a note into todos                                                          | S    | 2×3÷1 | Planned | 10F, D-062      |
 | R-016 | Weekly reviews and end-of-day logs                                                 | More Check-in templates on the same engine                                                       | S    | 2×3÷1 | Idea    | after R-006     |
-| R-017 | Formatting needs Markdown typed by hand; tables are hard; marks show while writing | Floating toolbar, `/` menu, table tools, marks shown only where the cursor is (Markdown on disk) | L    | 3×3÷3 | Planned | Phase 15, D-099 |
+| R-021 | Formatting needs Markdown typed by hand; tables are hard; marks show while writing | Floating toolbar, `/` menu, table tools, marks shown only where the cursor is (Markdown on disk) | L    | 3×3÷3 | Done    | Phase 15, D-099 |
 | R-020 | Some people want a true WYSIWYG editor                                             | Reconsider a document-model editor (Tiptap, Milkdown) after Phase 15 is used                     | L    | 2×2÷3 | Idea    | after Phase 15  |
 
 ## Ideas
