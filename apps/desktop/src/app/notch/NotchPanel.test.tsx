@@ -160,4 +160,12 @@ describe('NotchPanel (the open panel)', () => {
     expect(screen.getByRole('button', { name: 'Open Pewit' })).toBeInTheDocument();
     expect(invoke).not.toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
   });
+
+  it('sizes the shape from the window centre, so a window resize changes nothing drawn', async () => {
+    await openPanel();
+    const shape = document.querySelector<HTMLElement>('.bg-notch.absolute');
+    const clip = shape?.getAttribute('style') ?? '';
+    // Percentages of the window, never pixel insets worked out from the window's size.
+    expect(clip).toMatch(/clip-path:\s*inset\(0px calc\(50% - [\d.]+px\) calc\(100% - [\d.]+px\)/);
+  });
 });

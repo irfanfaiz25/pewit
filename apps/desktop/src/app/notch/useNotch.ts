@@ -36,8 +36,6 @@ export interface NotchController {
   layout: NotchLayout | null;
   /** What the user sees: the size the shape animates towards. */
   visual: NotchState;
-  /** True only for the one commit in which the native window changed size: the shape must not animate then. */
-  windowJump: boolean;
   /** The frame the native window currently has. It leads `visual` when growing and lags when shrinking. */
   windowState: NotchState;
   /** Milliseconds the last native resize took (spike measurement). */
@@ -64,7 +62,6 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
   const [layout, setLayout] = useState<NotchLayout | null>(null);
   const [visual, setVisual] = useState<NotchState>('collapsed');
   const [windowState, setWindowState] = useState<NotchState>('collapsed');
-  const [windowJump, setWindowJump] = useState(false);
   const [lastResizeMs, setLastResizeMs] = useState<number | null>(null);
   const [shortcutMs, setShortcutMs] = useState<number | null>(null);
   /** Set when the global shortcut asked for the panel, until its first frame has been reported. */
@@ -147,13 +144,7 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
         if (id !== token.current) return;
         await api.setState(next);
         lastShrinkAt.current = performance.now();
-        if (id === token.current) {
-          commitNow(() => {
-            setWindowState(next);
-            setWindowJump(true);
-          });
-          setWindowJump(false);
-        }
+        if (id === token.current) setWindowState(next);
         return;
       }
       const started = performance.now();
@@ -162,11 +153,7 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
       setLastResizeMs(Math.round(performance.now() - started));
       // Grow the window first and commit it, so the change of `visual` below is a real transition
       // that grows from the notch, not a jump.
-      commitNow(() => {
-        setWindowState(next);
-        setWindowJump(true);
-      });
-      setWindowJump(false);
+      commitNow(() => setWindowState(next));
       show(next);
     },
     [api, show],
@@ -299,7 +286,6 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
     layout,
     visual,
     windowState,
-    windowJump,
     lastResizeMs,
     shortcutMs,
     onPointerEnter,

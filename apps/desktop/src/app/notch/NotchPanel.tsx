@@ -105,10 +105,6 @@ export function NotchPanel() {
   const notch = useNotch(tauriNotchApi, { pill: statusOn && urgent > 0 });
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
-  // The shape's insets are measured from the native window, so when the window is resized the same
-  // shape gets new inset numbers. Animating that change draws a dip (the pill shrank below its size
-  // and grew back); it must jump, not animate (`useNotch` says when).
-  const windowMoved = notch.windowJump;
   const session = usePanelSession();
   const { workspace, now, tab, setTab, setSearching } = session;
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
@@ -229,25 +225,28 @@ export function NotchPanel() {
   const earPad = windowState === 'collapsed' ? 0 : layout.ear;
   const containerWidth = windowFrame.width - 2 * earPad;
   const targetWidth = bodyWidth(layout, visual);
-  const insetX = Math.max(0, (containerWidth - targetWidth) / 2);
   // The open window is taller than its black body: the floating dock hangs in the extra space.
   const bodyHeight = (state: NotchState) =>
     state === 'expanded' ? layout.expanded.height - layout.dock : layout[state].height;
-  const insetBottom = Math.max(0, windowFrame.height - bodyHeight(visual));
-  const clip = `inset(0px ${insetX}px ${insetBottom}px ${insetX}px round 0px 0px ${bottomRadius}px ${bottomRadius}px)`;
+  // The shape is sized from the window's centre and top, in percentages of the window itself, never
+  // from numbers that depend on the window's size. The native window is resized at the ends of a move
+  // and can lag the page by a frame; with this, a resize changes nothing that is drawn (before, the
+  // shape jumped sideways for one frame, and the insets animated again after a shrink).
+  const clip = `inset(0px calc(50% - ${targetWidth / 2}px) calc(100% - ${bodyHeight(visual)}px) calc(50% - ${targetWidth / 2}px) round 0px 0px ${bottomRadius}px ${bottomRadius}px)`;
 
   // Concave top corners: the black body flows into the menu bar instead of ending in a hard edge.
   const earStyle = (side: 'left' | 'right'): CSSProperties => ({
-    left: side === 'left' ? earPad + insetX - layout.ear : earPad + containerWidth - insetX,
+    left:
+      side === 'left'
+        ? `calc(50% - ${targetWidth / 2 + layout.ear}px)`
+        : `calc(50% + ${targetWidth / 2}px)`,
     width: layout.ear,
     height: layout.ear,
     background: `radial-gradient(circle at ${side === 'left' ? '0' : '100%'} 100%, transparent ${layout.ear}px, var(--bg-notch) ${layout.ear + 0.5}px)`,
     opacity: showEars ? 1 : 0,
     transform: showEars ? 'scale(1)' : 'scale(0.4)',
     transformOrigin: side === 'left' ? 'right top' : 'left top',
-    transition: windowMoved
-      ? `opacity var(--motion-content-out)`
-      : `left ${motion}, opacity var(--motion-content-out), transform ${motion}`,
+    transition: `left ${motion}, opacity var(--motion-content-out), transform ${motion}`,
   });
 
   const dueToday = workspace.counts?.today ?? 0;
@@ -277,7 +276,7 @@ export function NotchPanel() {
           height: windowFrame.height,
           clipPath: clip,
           // Reduce Motion: the shape does not grow, it is just there (the island content fades).
-          transition: reducedMotion || windowMoved ? 'none' : `clip-path ${motion}`,
+          transition: reducedMotion ? 'none' : `clip-path ${motion}`,
           willChange: 'clip-path',
         }}
       >
