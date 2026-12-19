@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Switch } from '@/components/ui/Switch';
-import { mcpConfig, type Agent } from '@/lib/ipc/agents';
+import { AGENT_TOOLS, mcpConfig, type Agent, type AgentTool } from '@/lib/ipc/agents';
 import { errorMessageKey } from '@/lib/ipc/data';
 import type { Space } from '@/lib/ipc/generated/Space';
 import type { Agents } from './useAgents';
@@ -52,10 +52,42 @@ function SpacePicker({
   );
 }
 
+/** Write-tool checkboxes: what an agent may change (14D). Each is off until ticked. */
+function ToolPicker({
+  chosen,
+  onChange,
+}: {
+  chosen: ReadonlySet<AgentTool>;
+  onChange: (next: Set<AgentTool>) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="text-ink-2 mb-1 text-[12px]">{t('settings.ai.toolsLegend')}</legend>
+      {AGENT_TOOLS.map((tool) => (
+        <label key={tool} className="flex items-center gap-2 text-[13px]">
+          <Checkbox
+            label={t(`settings.ai.tools.${tool}`)}
+            checked={chosen.has(tool)}
+            onChange={(on) => {
+              const next = new Set(chosen);
+              if (on) next.add(tool);
+              else next.delete(tool);
+              onChange(next);
+            }}
+          />
+          <span aria-hidden="true">{t(`settings.ai.tools.${tool}`)}</span>
+        </label>
+      ))}
+      <p className="text-ink-2 mt-1 text-[12px]">{t('settings.ai.toolsHint')}</p>
+    </fieldset>
+  );
+}
+
 /**
  * Settings → AI access (Phase 14B, D-094): one switch for the local MCP socket, the agents allowed to read Pewit
  * (each with its own token and Spaces), and what an agent then does with the data said plainly. A new token is shown
- * once, with a Copy button.
+ * once, with a Copy button. Since 14D (D-096): what each agent may change, and the activity log with Undo.
  */
 export function AiAccessSection({ agents }: AiAccessSectionProps) {
   const { t, i18n } = useTranslation();
@@ -66,6 +98,10 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
   const [editing, setEditing] = useState<{ agent: Agent; chosen: ReadonlySet<string> } | null>(
     null,
   );
+  const [editingTools, setEditingTools] = useState<{
+    agent: Agent;
+    chosen: ReadonlySet<AgentTool>;
+  } | null>(null);
   const [copied, setCopied] = useState<'token' | 'config' | 'failed' | null>(null);
   const { enabled, spaces, busy, error, fresh } = agents;
   const nameField = useRef<HTMLInputElement>(null);
@@ -191,6 +227,17 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
                       ? t('settings.ai.lastUsed', { when: when(agent.lastUsedAt) })
                       : t('settings.ai.neverUsed')}
                   </span>
+                  {!agent.revoked && (
+                    <span className="text-ink-2 block text-[11px]">
+                      {agent.tools.length === 0
+                        ? t('settings.ai.readOnly')
+                        : t('settings.ai.canChange', {
+                            tools: agent.tools
+                              .map((tool) => t(`settings.ai.tools.${tool}`))
+                              .join(', '),
+                          })}
+                    </span>
+                  )}
                 </span>
                 {agent.revoked ? (
                   <button
@@ -212,6 +259,15 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
                       onClick={() => setEditing({ agent, chosen: new Set(agent.spaceIds) })}
                     >
                       {t('settings.ai.spaces')}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={quiet}
+                      aria-label={t('settings.ai.changesLabel', { name: agent.name })}
+                      onClick={() => setEditingTools({ agent, chosen: new Set(agent.tools) })}
+                    >
+                      {t('settings.ai.changes')}
                     </button>
                     <button
                       type="button"
@@ -247,6 +303,34 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
                       {t('settings.ai.save')}
                     </button>
                     <button type="button" className={quiet} onClick={() => setEditing(null)}>
+                      {t('settings.ai.cancel')}
+                    </button>
+                  </div>
+                </div>
+              )}
+              {editingTools?.agent.id === agent.id && (
+                <div className="flex flex-col gap-2">
+                  <ToolPicker
+                    chosen={editingTools.chosen}
+                    onChange={(next) => setEditingTools({ agent, chosen: next })}
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className={primary}
+                      disabled={busy}
+                      onClick={() =>
+                        void agents
+                          .setTools(
+                            agent,
+                            AGENT_TOOLS.filter((tool) => editingTools.chosen.has(tool)),
+                          )
+                          .then((ok) => ok && setEditingTools(null))
+                      }
+                    >
+                      {t('settings.ai.save')}
+                    </button>
+                    <button type="button" className={quiet} onClick={() => setEditingTools(null)}>
                       {t('settings.ai.cancel')}
                     </button>
                   </div>
@@ -309,6 +393,55 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
           </button>
         </div>
       )}
+
+      <section aria-labelledby="ai-activity" className="flex flex-col gap-2">
+        <h4 id="ai-activity" className="text-[13px] font-medium">
+          {t('settings.ai.activity')}
+        </h4>
+        {agents.activity.length === 0 ? (
+          <p className="text-ink-2 text-[12px]">{t('settings.ai.activityEmpty')}</p>
+        ) : (
+          <ul aria-labelledby="ai-activity" className="flex flex-col gap-1">
+            {agents.activity.map((entry) => {
+              const action = t(`settings.ai.actions.${entry.tool}`);
+              return (
+                <li
+                  key={entry.id}
+                  className="border-line flex items-center gap-3 border-b py-1.5 last:border-b-0"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={`block truncate text-[13px] ${entry.undoneAt ? 'text-ink-2 line-through' : ''}`}
+                    >
+                      {t('settings.ai.did', { name: entry.agentName, action })}: {entry.summary}
+                    </span>
+                    <span className="text-ink-2 block text-[11px]">{when(entry.createdAt)}</span>
+                  </span>
+                  {entry.undoneAt ? (
+                    <span className="text-ink-2 shrink-0 text-[12px]">
+                      {t('settings.ai.undone')}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className={quiet}
+                      aria-label={t('settings.ai.undoLabel', {
+                        name: entry.agentName,
+                        action,
+                        summary: entry.summary,
+                      })}
+                      onClick={() => void agents.undo(entry)}
+                    >
+                      {t('settings.ai.undo')}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <p role={error ? 'alert' : 'status'} className="text-warning min-h-4 text-[12px]">
         {error ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') }) : ''}

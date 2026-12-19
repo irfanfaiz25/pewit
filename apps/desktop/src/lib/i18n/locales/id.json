@@ -729,9 +729,9 @@
     },
     "ai": {
       "label": "Akses AI",
-      "hint": "Izinkan agen AI di Mac ini, seperti APX, membaca Space yang Anda pilih. Mati secara bawaan.",
+      "hint": "Izinkan agen AI di Mac ini, seperti APX, membaca Space yang Anda pilih, dan menambahkan isinya hanya jika Anda izinkan. Mati secara bawaan.",
       "switch": "Izinkan agen AI",
-      "privacy": "Pewit berbicara dengan agen hanya di Mac ini, tidak pernah lewat internet, dan agen hanya membaca. Apa yang dilakukan agen dengan yang dibacanya (misalnya mengirimnya ke penyedia AI-nya) adalah urusan agen tersebut.",
+      "privacy": "Pewit berbicara dengan agen hanya di Mac ini, tidak pernah lewat internet. Agen membaca, dan hanya mengubah yang Anda izinkan untuk masing-masing; setiap perubahan tercatat di bawah dan bisa dibatalkan. Apa yang dilakukan agen dengan yang dibacanya (misalnya mengirimnya ke penyedia AI-nya) adalah urusan agen tersebut.",
       "list": "Agen",
       "empty": "Belum ada agen. Tambahkan satu untuk mendapatkan tokennya.",
       "add": "Tambah agen…",
@@ -761,7 +761,31 @@
       "setup": "Di agen (di APX: Integrate & Skills, tambah server MCP), pakai pengaturan ini. Tokennya ada di dalamnya, jadi jaga kerahasiaannya.",
       "config": "Pengaturan MCP",
       "copyConfig": "Salin pengaturan",
-      "configCopied": "Pengaturan tersalin."
+      "configCopied": "Pengaturan tersalin.",
+      "readOnly": "Hanya membaca",
+      "canChange": "Juga bisa: {{tools}}",
+      "changes": "Perubahan",
+      "changesLabel": "Pilih yang boleh diubah {{name}}",
+      "toolsLegend": "Yang boleh diubah",
+      "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus atau menulis ulang teks Anda.",
+      "tools": {
+        "todo_add": "Tambah todo",
+        "todo_complete": "Selesaikan todo",
+        "note_add": "Tambah catatan",
+        "reminder_add": "Tambah pengingat"
+      },
+      "activity": "Aktivitas agen",
+      "activityEmpty": "Belum ada perubahan oleh agen.",
+      "actions": {
+        "todo_add": "menambahkan todo",
+        "todo_complete": "menyelesaikan todo",
+        "note_add": "menambahkan catatan",
+        "reminder_add": "menambahkan pengingat"
+      },
+      "did": "{{name}} {{action}}",
+      "undo": "Batalkan",
+      "undoLabel": "Batalkan: {{name}} {{action}} “{{summary}}”",
+      "undone": "Dibatalkan"
     }
   },
   "docs": {

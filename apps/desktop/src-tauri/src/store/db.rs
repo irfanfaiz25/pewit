@@ -87,6 +87,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "agents",
         sql: include_str!("migrations/0012_agents.sql"),
     },
+    Migration {
+        version: 13,
+        name: "agent_writes",
+        sql: include_str!("migrations/0013_agent_writes.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -352,7 +357,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 12);
+        assert_eq!(schema_version(&conn).unwrap(), 13);
         for table in [
             "spaces",
             "todos",
@@ -369,6 +374,8 @@ mod tests {
             "shares",
             "agents",
             "agent_spaces",
+            "agent_tools",
+            "agent_activity",
         ] {
             assert_eq!(count(&conn, table), 0, "{table} should exist and be empty");
         }
@@ -669,7 +676,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 12);
+        assert_eq!(schema_version(&conn).unwrap(), 13);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -727,7 +734,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 12);
+        assert_eq!(schema_version(&conn).unwrap(), 13);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -804,7 +811,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 12);
+        assert_eq!(schema_version(&conn).unwrap(), 13);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",

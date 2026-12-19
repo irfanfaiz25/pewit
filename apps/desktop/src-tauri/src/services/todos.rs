@@ -1,7 +1,9 @@
 //! Todos: create, edit, complete, delete and undo, reorder, views and counts, and quick add.
 
 use super::series as series_rules;
-use super::{Services, todo_reminders};
+use rusqlite::Transaction;
+
+use super::{IdGen, Moment, Services, todo_reminders};
 use crate::domain::civil::{format_date, format_hm, parse_date};
 use crate::domain::dates::parse_quick_add;
 use crate::domain::error::{AppError, Entity, Field, Reason};
@@ -184,6 +186,18 @@ impl Services {
     }
 
     fn create_todo(&self, new: NewTodo, remind: bool) -> Result<Todo, AppError> {
+        self.write(|tx, moment, ids| self.create_todo_tx(tx, moment, ids, &new, remind))
+    }
+
+    /// `todos_create` inside a transaction the caller holds (an agent's write and its log entry are one transaction).
+    pub(super) fn create_todo_tx(
+        &self,
+        tx: &Transaction<'_>,
+        moment: &Moment,
+        ids: &dyn IdGen,
+        new: &NewTodo,
+        remind: bool,
+    ) -> Result<Todo, AppError> {
         let title = validation::todo_title(&new.title)?;
         let notes = new
             .notes
@@ -192,7 +206,7 @@ impl Services {
             .transpose()?
             .unwrap_or_default();
         let (due_date, due_time) = due_from(new.due_date.as_deref(), new.due_time.as_deref())?;
-        self.write(|tx, moment, ids| {
+        {
             spaces::get(tx, &new.space_id)?.ok_or_else(|| AppError::not_found(Entity::Space))?;
             let position =
                 position_between(store::max_position(tx, &new.space_id)?, None).unwrap_or(STEP);
@@ -217,7 +231,7 @@ impl Services {
                 todo_reminders::sync(tx, moment, ids, self.clock.zone(), &todo, None, true)?;
             }
             Ok(todo)
-        })
+        }
     }
 
     /// "call vendor tomorrow 9am": the words become the title, the date and time become the due.
@@ -371,8 +385,20 @@ impl Services {
     /// Completing twice keeps the first completion time; reopening clears it. An occurrence of a
     /// repeat series makes the next one when completed, and takes it back when reopened (D-072).
     pub fn todos_set_done(&self, id: &str, done: bool) -> Result<Todo, AppError> {
+        self.write(|tx, moment, ids| self.set_done_tx(tx, moment, ids, id, done))
+    }
+
+    /// `todos_set_done` inside a transaction the caller holds.
+    pub(super) fn set_done_tx(
+        &self,
+        tx: &Transaction<'_>,
+        moment: &Moment,
+        ids: &dyn IdGen,
+        id: &str,
+        done: bool,
+    ) -> Result<Todo, AppError> {
         let zone = self.clock.zone();
-        self.write(|tx, moment, ids| {
+        {
             let mut todo = existing(tx, id)?;
             if done == todo.done_at.is_some() {
                 return Ok(todo);
@@ -388,19 +414,14 @@ impl Services {
                 Some(at) => series_rules::retract(tx, moment.now_ms, &todo, at)?,
             }
             Ok(todo)
-        })
+        }
     }
 
     /// Soft delete: the todo disappears from lists and search, and can be brought back with
     /// `todos_restore` for 30 days.
     /// The open occurrence of a repeat series takes its series along (D-072).
     pub fn todos_delete(&self, id: &str) -> Result<Todo, AppError> {
-        self.write(|tx, moment, _| {
-            let todo = existing(tx, id)?;
-            store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
-            series_rules::follow_delete(tx, &todo, Some(moment.now_ms), moment.now_ms)?;
-            Ok(todo)
-        })
+        self.write(|tx, moment, _| delete_todo_tx(tx, moment, id))
     }
 
     pub fn todos_restore(&self, id: &str) -> Result<Todo, AppError> {
@@ -681,6 +702,18 @@ pub(super) fn place_after(
         }
     }
     Ok(())
+}
+
+/// `todos_delete` inside a transaction the caller holds.
+pub(super) fn delete_todo_tx(
+    tx: &Transaction<'_>,
+    moment: &Moment,
+    id: &str,
+) -> Result<Todo, AppError> {
+    let todo = existing(tx, id)?;
+    store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
+    series_rules::follow_delete(tx, &todo, Some(moment.now_ms), moment.now_ms)?;
+    Ok(todo)
 }
 
 #[cfg(test)]

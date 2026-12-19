@@ -8,6 +8,7 @@ const ICONS: Record<IslandKind, IconName> = {
   reminder: 'bell',
   checkin: 'message',
   update: 'download',
+  agent: 'edit',
 };
 
 interface IslandViewProps {

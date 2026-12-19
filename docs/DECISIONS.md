@@ -1041,6 +1041,27 @@ The author asked for the recommended answer to every open question of the plan. 
   sidecar it is building); `bundle.macOS.files` (the helper would not be signed on its own, and notarization refuses
   unsigned code).
 
+## D-096: Careful writes by agents (2026-12-19, accepted)
+
+- **What:** four write tools, `todo_add`, `todo_complete`, `note_add` and `reminder_add`, each **off per agent** until
+  the person turns it on (`agent_tools`, migration 0013). Nothing deletes or rewrites a person's text. A reminder is
+  either one of its own (`title`) or for a todo in scope (`todo_id`); the planned free-text `text` input was left out
+  so the agent sends a plain date and time and the result is never a guess.
+- **One transaction per write:** the switch, the idempotency key, the scope, the change (through the same `_tx`
+  functions the panel's commands use) and the log entry commit together, so a crash leaves neither a change without a
+  log entry nor the reverse. Refusals are checked before the first change.
+- **Idempotency:** the key (1 to 100 characters) is unique per agent in `agent_activity`; a repeat returns the stored
+  answer. A key reused for another tool is `invalid`. A completed todo that was already done is not logged.
+- **Limits:** 20 writes a minute per token, counted on top of the 60 requests (a refused write still counts). A write
+  that passes the 2 s limit still commits; the retry gets its answer.
+- **Activity log and Undo:** Settings → AI access lists the last 200 changes. Undo moves an added item to the Trash
+  (restorable) or reopens a completed todo; an item already gone counts as undone. Removing an agent removes its log.
+- **Notice:** the agent's first change of the local day is said in the island (`IslandKind::Agent`), and only there:
+  the log is the record, so no macOS notification waits. Every change refreshes the windows (`items:changed`).
+- **Alternatives:** an approval card for every write (too slow for "add today's meeting tasks"; kept for sharing in
+  14E); a separate log written after the change (could lose entries on a crash); keeping the log after an agent is
+  removed (the person asked to forget it).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

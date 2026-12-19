@@ -1,9 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectAccessible } from '@/test/a11y';
 import i18n from '@/lib/i18n';
-import type { Agent, AgentsApi } from '@/lib/ipc/agents';
+import type { Agent, AgentActivity, AgentsApi, AgentTool } from '@/lib/ipc/agents';
 import type { Space } from '@/lib/ipc/generated/Space';
 import { AiAccessSection } from './AiAccessSection';
 import { useAgents } from './useAgents';
@@ -24,15 +24,31 @@ const agent = (patch: Partial<Agent> = {}): Agent => ({
   id: 'a1',
   name: 'APX',
   spaceIds: ['work'],
+  tools: [],
   createdAt: 1,
   lastUsedAt: null,
   revoked: false,
   ...patch,
 });
 
-function makeApi(initial: Agent[] = []) {
+const entry = (patch: Partial<AgentActivity> = {}): AgentActivity => ({
+  id: 'e1',
+  agentId: 'a1',
+  agentName: 'APX',
+  tool: 'todo_add',
+  itemKind: 'todo',
+  itemId: 't1',
+  summary: 'Call the vendor',
+  createdAt: Date.UTC(2026, 11, 16, 10),
+  undoneAt: null,
+  ...patch,
+});
+
+function makeApi(initial: Agent[] = [], log: AgentActivity[] = []) {
   let list = initial;
+  let activity = log;
   let on = false;
+  let changed: (() => void) | null = null;
   const api = {
     enabled: vi.fn(() => Promise.resolve(on)),
     helperPath: vi.fn(() => Promise.resolve('/Applications/Pewit.app/Contents/MacOS/pewit-mcp')),
@@ -58,10 +74,30 @@ function makeApi(initial: Agent[] = []) {
       list = list.filter((item) => item.id !== id);
       return Promise.resolve();
     }),
+    setTools: vi.fn((id: string, tools: AgentTool[]) => {
+      list = list.map((item) => (item.id === id ? { ...item, tools } : item));
+      return Promise.resolve(list.find((item) => item.id === id) ?? agent());
+    }),
+    activity: vi.fn(() => Promise.resolve(activity)),
+    undo: vi.fn((id: string) => {
+      activity = activity.map((item) => (item.id === id ? { ...item, undoneAt: 5 } : item));
+      return Promise.resolve(activity.find((item) => item.id === id) ?? entry());
+    }),
+    onChanged: vi.fn((callback: () => void) => {
+      changed = callback;
+      return Promise.resolve(() => {
+        changed = null;
+      });
+    }),
     spaces: vi.fn(() => Promise.resolve([space('work', 'Work'), space('home', 'Home')])),
     copy: vi.fn(() => Promise.resolve(true)),
   } satisfies AgentsApi;
-  return api;
+  /** An agent changed something while Settings is open. */
+  const agentChanged = (next: AgentActivity[]) => {
+    activity = next;
+    changed?.();
+  };
+  return Object.assign(api, { agentChanged });
 }
 
 function Harness({ api }: { api: AgentsApi }) {
@@ -139,6 +175,41 @@ describe('Settings → AI access', () => {
     expect(await screen.findByText(/Revoked: its token no longer works/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Remove APX from the list' }));
     await waitFor(() => expect(screen.queryByRole('list', { name: 'Agents' })).toBeNull());
+  });
+
+  it('lets an agent change only the tools turned on for it', async () => {
+    const api = makeApi([agent()]);
+    render(<Harness api={api} />);
+    expect(await screen.findByText('Reads only')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Choose what APX may change' }));
+    // Every tool starts off.
+    for (const name of ['Add todos', 'Complete todos', 'Add notes', 'Add reminders']) {
+      expect(screen.getByRole('checkbox', { name })).not.toBeChecked();
+    }
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Add notes' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Add todos' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    // Saved in the fixed order, whatever order they were ticked in.
+    expect(api.setTools).toHaveBeenCalledWith('a1', ['todo_add', 'note_add']);
+    expect(await screen.findByText('Can also: Add todos, Add notes')).toBeInTheDocument();
+  });
+
+  it('lists what agents changed, with Undo, and refreshes when an agent changes something', async () => {
+    const api = makeApi([agent()]);
+    const { container } = render(<Harness api={api} />);
+    expect(await screen.findByText('No changes by agents yet.')).toBeInTheDocument();
+
+    act(() => api.agentChanged([entry()]));
+    const log = await screen.findByRole('list', { name: 'Agent activity' });
+    expect(within(log).getByText('APX added a todo: Call the vendor')).toBeInTheDocument();
+    await expectAccessible(container);
+
+    await userEvent.click(
+      within(log).getByRole('button', { name: 'Undo: APX added a todo “Call the vendor”' }),
+    );
+    expect(api.undo).toHaveBeenCalledWith('e1');
+    expect(await within(log).findByText('Undone')).toBeInTheDocument();
+    expect(within(log).queryByRole('button', { name: /Undo/ })).toBeNull();
   });
 
   it('shows a failure in words', async () => {

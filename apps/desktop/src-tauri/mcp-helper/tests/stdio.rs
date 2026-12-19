@@ -92,7 +92,7 @@ fn an_agent_lists_the_tools_and_reads_through_the_socket() {
     assert_eq!(answers.len(), 3);
     assert_eq!(answers[0]["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(answers[0]["result"]["serverInfo"]["name"], "pewit");
-    assert_eq!(answers[1]["result"]["tools"].as_array().unwrap().len(), 7);
+    assert_eq!(answers[1]["result"]["tools"].as_array().unwrap().len(), 11);
     assert_eq!(answers[2]["id"], 3);
     assert_eq!(answers[2]["result"]["isError"], false);
     assert_eq!(

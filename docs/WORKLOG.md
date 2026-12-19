@@ -14,6 +14,20 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 14D: careful writes by agents (D-096)
+
+- Done: `todo_add`, `todo_complete`, `note_add` and `reminder_add`, each off per agent (Settings → AI access →
+  Changes); migration 0013 (`agent_tools`, `agent_activity`); one transaction per write for the switch, the
+  idempotency key, the scope, the change and the log entry; 20 writes a minute; Agent activity with Undo in Settings;
+  `IslandKind::Agent` for the first change of the day; windows reload after every change. The todo, note and reminder
+  services now expose `_tx` functions so a write and its log share one transaction. Helper lists 11 tools with
+  `readOnlyHint: false` on the writes. EN and ID. Tests: Rust 751 + helper 11, UI 864 (each write and its undo, keys,
+  scope, limits, a crash between the change and the log entry).
+- Decided: D-096.
+- Changed docs: `MCP`, `DECISIONS`, `ARCHITECTURE`, `SECURITY`, `PRIVACY`, `TESTING`, `CHANGELOG`,
+  `IMPLEMENTATION_PLAN` (14D), `WORKLOG`.
+- Next: 14E (docs and sharing by agents, with an approval in the app).
+
 ## 2026-12-19: Phase 14C: the pewit-mcp helper and APX setup (D-095)
 
 - Done: `src-tauri/mcp-helper` (MCP over stdio: initialize with version choice, tools/list from `tools.json`, tools/call

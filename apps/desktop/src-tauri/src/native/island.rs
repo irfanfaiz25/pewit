@@ -216,7 +216,7 @@ fn showing(app: &AppHandle) -> Option<IslandMessage> {
 fn open_for(app: &AppHandle, kind: IslandKind) {
     match kind {
         IslandKind::Copied => {}
-        IslandKind::Update => main_window::open(app),
+        IslandKind::Update | IslandKind::Agent => main_window::open(app),
         IslandKind::Reminder | IslandKind::Checkin => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);

@@ -220,6 +220,10 @@ more than the text in the ranking.
   a line out, 4 connections, a time limit per call); `services/agents.rs` keeps tokens (SHA-256 only), Spaces and the
   switch, and checks a token; `services/agent_tools.rs` runs the read-only tools through the same service methods as
   the commands and filters by scope; `domain/agent.rs` is the pure wire format, limits, rate limiter and paging.
+  `services/agent_writes.rs` runs the write tools (14D, D-096): one transaction per write for the switch, the
+  idempotency key, the scope, the change (the same `_tx` functions as the commands) and the log entry, plus Undo;
+  `store/agent_activity.rs` holds `agent_tools` and `agent_activity` (migration 0013). The socket handler tells
+  `commands/agents.rs` about each change (windows reload, the first change of a day goes to the island).
   `store/agents.rs` holds `agents` and `agent_spaces` (migration 0012). `commands/agents.rs` serves Settings → AI
   access (`features/settings/AiAccessSection`), which only the Settings window may call.
 - `src-tauri/mcp-helper` is the `pewit-mcp` helper (D-095): MCP over stdio to the socket, its own package in the Cargo

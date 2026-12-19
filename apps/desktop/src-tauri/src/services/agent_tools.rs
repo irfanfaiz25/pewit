@@ -313,7 +313,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
-    use crate::domain::agent::ErrorCode;
+    use crate::domain::agent::{AgentTool, ErrorCode};
     use crate::domain::model::{NewDoc, NewNote, NewSpace, NewTodo};
     use crate::services::share::testing::FakeService;
     use crate::services::testing::docs_fixture;
@@ -598,10 +598,21 @@ mod tests {
                 "notes_search",
                 "docs_search",
                 "docs_read",
-                "shares_list"
+                "shares_list",
+                "todo_add",
+                "todo_complete",
+                "note_add",
+                "reminder_add"
             ]
         );
-        for name in names {
+        // The write tools are exactly the ones the app knows as writes.
+        for tool in AgentTool::ALL {
+            assert!(names.contains(&tool.as_str()));
+        }
+        for name in names
+            .into_iter()
+            .filter(|name| AgentTool::parse(name).is_none())
+        {
             // Any answer but "no such tool" means the app knows it (some need arguments).
             if let Err(error) = t.call(name, json!({})) {
                 assert_ne!(error.message, "There is no tool with that name.", "{name}");

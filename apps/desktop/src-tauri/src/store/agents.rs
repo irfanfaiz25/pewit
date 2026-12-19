@@ -13,6 +13,8 @@ pub struct AgentRow {
     pub revoked_at: Option<i64>,
     /// The Spaces it may see, by id, sorted.
     pub spaces: Vec<String>,
+    /// The write tools turned on for it, by name, sorted (14D).
+    pub tools: Vec<String>,
 }
 
 fn spaces_of(conn: &Connection, agent_id: &str) -> rusqlite::Result<Vec<String>> {
@@ -28,6 +30,7 @@ fn row(
 ) -> rusqlite::Result<AgentRow> {
     let (id, name, created_at, last_used_at, revoked_at) = found;
     let spaces = spaces_of(conn, &id)?;
+    let tools = super::agent_activity::tools_of(conn, &id)?;
     Ok(AgentRow {
         id,
         name,
@@ -35,6 +38,7 @@ fn row(
         last_used_at,
         revoked_at,
         spaces,
+        tools,
     })
 }
 

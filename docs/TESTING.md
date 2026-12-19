@@ -590,10 +590,21 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 14D checklist: careful writes (D-096)
+
+- [ ] A new agent's row says "Reads only". Ask APX to add a todo: it answers that the tool is off and says where to turn it on. Nothing is added.
+- [ ] Changes → tick "Add todos", Save: the row says "Can also: Add todos". Ask APX "add 'Call the vendor' to Work for tomorrow 9:00": the todo appears in the panel at once, with its reminder when "Remind me at a todo's time" is on.
+- [ ] The first change of the day shows "APX added to Pewit" in the island; a second change does not. With "Show alerts in the notch" off, nothing shows and nothing waits in Notification Center.
+- [ ] Agent activity lists the change with APX's name and the title; Undo moves the todo to the Trash (restorable) and the row says "Undone".
+- [ ] Turn on "Complete todos", "Add notes" and "Add reminders"; ask APX to complete a todo, add a note and add a reminder for a todo: each appears in the log, and each Undo takes it back (the todo is open again).
+- [ ] Ask APX to add to a Space not chosen for it: it is told the Space does not exist; the log is empty for it.
+- [ ] Revoke the agent: its log stays. Remove it: its log goes, what it added stays.
+- [ ] VoiceOver reads each tool checkbox and each Undo button with the agent, the action and the title; everything works by keyboard.
+
 ## Phase 14C checklist: the helper and APX (D-095)
 
 - [ ] A release build has `Pewit.app/Contents/MacOS/pewit-mcp`; `codesign -dv` on it shows the same signature as the app; `scripts/check-signing.sh` passes.
-- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists seven Pewit tools.
+- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists the Pewit tools (seven at 14C; eleven from 14D).
 - [ ] Ask APX "what are my open todos in Work?": the answer matches the panel. Ask about a Space not chosen for the token: APX cannot see it.
 - [ ] Quit Pewit and ask again: APX says Pewit is not running, at once. Turn AI access off: the same. Revoke the token: `unauthorized`.
 - [ ] Ask APX to read a doc: it reads it by id; a long doc comes in parts.

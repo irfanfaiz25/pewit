@@ -5,6 +5,7 @@
 //! changed item, so the UI never has to guess what was saved.
 
 mod agent_tools;
+mod agent_writes;
 mod agents;
 mod archive;
 mod backup;
@@ -90,6 +91,7 @@ pub struct Services {
     share_push: Mutex<()>,
 }
 
+pub use agent_writes::{AgentActivity, AgentChange};
 pub use agents::{Agent, NewAgentToken};
 pub use share::ShareTransport;
 pub use share_http::HttpTransport;

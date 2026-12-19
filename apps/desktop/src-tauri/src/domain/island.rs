@@ -32,6 +32,8 @@ pub enum IslandKind {
     Checkin,
     /// An update of Pewit was found by the daily check.
     Update,
+    /// An AI agent changed something today for the first time (14D); a click opens Settings.
+    Agent,
 }
 
 impl IslandKind {
@@ -40,7 +42,7 @@ impl IslandKind {
         match self {
             Self::Copied => 2_200,
             Self::Reminder => 8_000,
-            Self::Checkin | Self::Update => 6_000,
+            Self::Checkin | Self::Update | Self::Agent => 6_000,
         }
     }
 
@@ -65,6 +67,21 @@ pub struct IslandMessage {
     /// The reminder a reminder message is about, for Done and Snooze.
     pub reminder_id: Option<String>,
     pub stay_ms: u32,
+}
+
+/// The island's words for an agent's first change of the day (14D): who did it, and where to undo it.
+pub fn agent_notice(language: &str, agent: &str) -> (String, String) {
+    if language.starts_with("id") {
+        (
+            format!("{agent} menambahkan ke Pewit"),
+            "Batalkan di Pengaturan, Akses AI.".into(),
+        )
+    } else {
+        (
+            format!("{agent} added to Pewit"),
+            "Undo it in Settings, AI access.".into(),
+        )
+    }
 }
 
 /// Messages that wait while another one shows. A long sleep can fire many reminders at once; the
@@ -313,5 +330,16 @@ mod tests {
     fn a_reminder_stays_longer_than_a_copy() {
         assert!(IslandKind::Reminder.stay_ms() > IslandKind::Copied.stay_ms());
         assert!(IslandKind::Copied.is_alert().eq(&false));
+    }
+
+    #[test]
+    fn an_agent_notice_names_the_agent_and_where_to_undo_in_both_languages() {
+        let (title, detail) = agent_notice("en-US", "APX");
+        assert_eq!(title, "APX added to Pewit");
+        assert!(detail.contains("Settings"));
+        let (title, detail) = agent_notice("id", "APX");
+        assert_eq!(title, "APX menambahkan ke Pewit");
+        assert!(detail.contains("Pengaturan"));
+        assert!(IslandKind::Agent.is_alert());
     }
 }

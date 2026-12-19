@@ -1,11 +1,12 @@
 //! The pure part of the local MCP server (D-094, `docs/MCP.md`): the wire format between the `pewit-mcp` helper and
-//! the app, tokens, errors, limits, paging and the rate limiter. No I/O here.
+//! the app, tokens, errors, limits, paging, the rate limiter and the write tools (14D). No I/O here.
 
 use std::collections::VecDeque;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use ts_rs::TS;
 
 use super::share_crypto;
 
@@ -40,7 +41,60 @@ pub const MAX_QUERY_CHARS: usize = 200;
 /// Length of an agent's name, in characters.
 pub const MAX_NAME_CHARS: usize = 60;
 
+/// Writes per minute per token (14D), counted on top of the requests per minute.
+pub const WRITES_PER_MINUTE: usize = 20;
+/// The longest idempotency key, in characters.
+pub const MAX_KEY_CHARS: usize = 100;
+/// How many activity entries Settings shows, newest first.
+pub const ACTIVITY_SHOWN: usize = 200;
+
 const MINUTE_MS: i64 = 60_000;
+
+/// A tool that changes something (14D). Each is off for an agent until the person turns it on in Settings → AI
+/// access. None of them deletes or rewrites a person's text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AgentTool {
+    TodoAdd,
+    TodoComplete,
+    NoteAdd,
+    ReminderAdd,
+}
+
+impl AgentTool {
+    pub const ALL: [Self; 4] = [
+        Self::TodoAdd,
+        Self::TodoComplete,
+        Self::NoteAdd,
+        Self::ReminderAdd,
+    ];
+
+    /// The tool's name on the wire and in the database.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::TodoAdd => "todo_add",
+            Self::TodoComplete => "todo_complete",
+            Self::NoteAdd => "note_add",
+            Self::ReminderAdd => "reminder_add",
+        }
+    }
+
+    pub fn parse(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|tool| tool.as_str() == name)
+    }
+}
+
+/// An idempotency key, trimmed: 1 to `MAX_KEY_CHARS` characters, no control characters.
+pub fn idempotency_key(key: &str) -> Result<&str, ToolError> {
+    let key = key.trim();
+    if key.is_empty() || key.chars().count() > MAX_KEY_CHARS || key.chars().any(char::is_control) {
+        return Err(ToolError::invalid(format!(
+            "idempotency_key must have 1 to {MAX_KEY_CHARS} characters."
+        )));
+    }
+    Ok(key)
+}
 
 /// Makes a token from fresh random bytes: `pwt_` and the bytes in base64url.
 pub fn token_from_bytes(bytes: &[u8; TOKEN_BYTES]) -> String {
@@ -119,6 +173,14 @@ impl ToolError {
         Self::new(
             ErrorCode::Unauthorized,
             "This token is not valid. Make a new one in Pewit: Settings, AI access.",
+        )
+    }
+
+    /// A write tool the person has not turned on for this agent.
+    pub fn forbidden() -> Self {
+        Self::new(
+            ErrorCode::Forbidden,
+            "This tool is off for this agent. The person can turn it on in Pewit: Settings, AI access.",
         )
     }
 
@@ -384,5 +446,18 @@ mod tests {
         assert_eq!(clean_name("  APX "), Some("APX".into()));
         assert_eq!(clean_name("   "), None);
         assert_eq!(clean_name(&"a".repeat(MAX_NAME_CHARS + 1)), None);
+    }
+
+    #[test]
+    fn write_tools_have_stable_names_and_keys_are_checked() {
+        for tool in AgentTool::ALL {
+            assert_eq!(AgentTool::parse(tool.as_str()), Some(tool));
+        }
+        assert_eq!(AgentTool::parse("todos_list"), None);
+        assert_eq!(idempotency_key("  k-1 ").unwrap(), "k-1");
+        assert!(idempotency_key("   ").is_err());
+        assert!(idempotency_key("a\nb").is_err());
+        assert!(idempotency_key(&"x".repeat(MAX_KEY_CHARS)).is_ok());
+        assert!(idempotency_key(&"x".repeat(MAX_KEY_CHARS + 1)).is_err());
     }
 }
