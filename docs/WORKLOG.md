@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 15B: the floating toolbar (D-099)
+
+- Done: `FloatingToolbar.tsx` over a resting selection in every editor (doc, panel note, popped note): bold,
+  italic, strikethrough, code, link field in place (`linkEdit.ts`: http, https, mailto, #heading; bare domains get
+  https), a text style row, quote; pressed states; hides while typing, composing, dragging, in code and tables;
+  Esc closes it without reaching the note; `⌥F10` focuses it; `⌘K` with a selection opens the link field. Pure show
+  and place rules in `bubble.ts`; a shared `useRovingFocus` for both toolbars. EN and ID. Tests: UI 925.
+- Changed docs: `IMPLEMENTATION_PLAN` (15B), `ARCHITECTURE`, `DESIGN`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: 15C (full top toolbar and the `/` menu).
+
 ## 2026-12-19: Phase 15A: cursor fix, quiet marks, one command list (D-099)
 
 - Done: the missing cursor traced to CodeMirror drawing it only while `document.hasFocus()` is true (false in a

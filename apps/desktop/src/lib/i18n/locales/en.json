@@ -876,6 +876,18 @@
       "quote": "Quote",
       "codeBlock": "Code block",
       "divider": "Divider"
+    },
+    "floating": {
+      "label": "Format the selection",
+      "style": "Text style",
+      "back": "Back"
+    },
+    "link": {
+      "label": "Link address",
+      "placeholder": "Paste or type a link",
+      "apply": "Apply link",
+      "remove": "Remove link",
+      "invalid": "Use a web address, mailto: or #heading"
     }
   },
   "export": {

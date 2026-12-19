@@ -1100,18 +1100,22 @@ the existing toolbar runs from the command list with no change in behaviour.
 
 #### 15B: The floating toolbar on a selection
 
-- [ ] Appears above a non-empty selection about 150 ms after the mouse is released or the selection stops growing
+- [x] Appears above a non-empty selection about 150 ms after the mouse is released or the selection stops growing
       with Shift and the arrows; flips below when there is no room; clamped inside the editor and the window (a narrow
       popped note too). Hidden while typing, during IME composition, while dragging a selection, and on Esc.
-- [ ] Tools: Bold, Italic, Strikethrough, Code, Link, a Text style menu (Text, Heading 1 to 3), Quote. A tool shows
+- [x] Tools: Bold, Italic, Strikethrough, Code, Link, a Text style menu (Text, Heading 1 to 3), Quote. A tool shows
       as pressed when the selection already has that style (`aria-pressed`); pressing it again removes it.
-- [ ] Link: the bar turns into an address field in place (Enter applies, Esc goes back), instead of inserting
+- [x] Link: the bar turns into an address field in place (Enter applies, Esc goes back), instead of inserting
       `[text](https://)` to edit by hand. The address is checked as with links today (`http`, `https`, `mailto`).
-- [ ] Keyboard: focus stays in the text; `⌥F10` moves focus into the bar (ARIA toolbar, arrows between buttons, Esc
+- [x] Keyboard: focus stays in the text; `⌥F10` moves focus into the bar (ARIA toolbar, arrows between buttons, Esc
       returns to the text with the selection intact). VoiceOver announces "Formatting, toolbar".
-- [ ] After a press the selection and focus come back to the text (ties to the 15A cursor fix).
-- [ ] Not shown inside a table grid's cell editing or a code block where styling makes no sense (code block: only
+- [x] After a press the selection and focus come back to the text (ties to the 15A cursor fix).
+- [x] Not shown inside a table grid's cell editing or a code block where styling makes no sense (code block: only
       "Code" off).
+      _Done as:_ hidden in code blocks and tables altogether (one "Code off" button was not worth a second bar).
+      The text style "menu" opens as a row in place of the tools (‹ Back, Text, H1 to H3), so it needs no popup
+      over a popup. `⌘K` with a selection opens the link field too; links take `http`, `https`, `mailto` and
+      `#heading`, a bare domain gets `https://`. The bar is in `FloatingToolbar.tsx`, its rules in `bubble.ts`.
 
 Exit: select a word with the mouse or the keyboard in a doc, a panel note and a popped note, and bold, link or turn
 it into a heading without moving to the top toolbar.

@@ -590,6 +590,17 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 15B checklist: floating toolbar (D-099)
+
+- [ ] In a doc, a note in the notch and a popped note: drag over a word; the bar appears when the mouse is released (not while dragging), above the word, and fully inside the window (try a word at the left and right edges and on the first line).
+- [ ] Shift+arrows select a word: the bar appears once the selection rests. Typing replaces the text and the bar goes away.
+- [ ] Bold, then Italic on the same word: both apply, the bar stays and both show as on; pressing again takes them off.
+- [ ] Text style → Heading 2: the line becomes a heading; ‹ Back returns to the tools.
+- [ ] Link (or ⌘K): type `example.com`, Enter: the word links to `https://example.com`. On that link, the field shows its address; empty it and Enter, or Remove: the link goes and the text stays. `javascript:x` is refused with a message.
+- [ ] ⌥F10 moves the focus into the bar; arrows move between buttons; Esc returns to the text with the word still selected; another Esc closes the bar. In a note, the Esc that closes the bar does not close the note.
+- [ ] No bar inside a code block or a table. With Japanese or Chinese input, no bar while composing.
+- [ ] VoiceOver: "Format the selection, toolbar"; each button with its name, shortcut and pressed state. Reduce Motion: it appears without a fade. Paper, Ink and Increase Contrast.
+
 ## Phase 15A checklist: cursor, quiet marks, new formats (D-099)
 
 - [ ] A note in the notch panel and in the sticky panel: click into the text and type; the cursor shows and blinks every time, also right after the panel opens and after switching to another app and back.

@@ -1,8 +1,9 @@
-import { useRef, useState, type KeyboardEvent, type RefObject } from 'react';
+import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { COMMANDS, type CommandId } from './commands';
 import type { EditorControl } from './MarkdownEditor';
+import { useRovingFocus } from './roving';
 
 /** The tools shown when the owner does not choose. */
 const DEFAULT_TOOLS: readonly CommandId[] = ['bold', 'italic', 'link', 'bullet', 'ordered', 'task'];
@@ -30,37 +31,14 @@ export function EditorToolbar({
 }: EditorToolbarProps) {
   const { t } = useTranslation();
   const shown = tools.map((id) => COMMANDS[id]);
-  const [current, setCurrent] = useState(0);
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const move = (event: KeyboardEvent) => {
-    const last = shown.length - 1;
-    const next =
-      event.key === 'ArrowRight'
-        ? current === last
-          ? 0
-          : current + 1
-        : event.key === 'ArrowLeft'
-          ? current === 0
-            ? last
-            : current - 1
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? last
-              : null;
-    if (next === null) return;
-    event.preventDefault();
-    setCurrent(next);
-    buttons.current[next]?.focus();
-  };
+  const roving = useRovingFocus(shown.length);
 
   const box = size === 'sm' ? 'h-6 w-6' : 'h-7 w-7';
   return (
     <div
       role="toolbar"
       aria-label={t('editor.toolbar.label')}
-      onKeyDown={move}
+      onKeyDown={roving.onKeyDown}
       className={`flex items-center gap-0.5 ${className}`}
     >
       {shown.map((tool, index) => {
@@ -68,18 +46,15 @@ export function EditorToolbar({
         return (
           <button
             key={tool.id}
-            ref={(node) => {
-              buttons.current[index] = node;
-            }}
+            {...roving.props(index)}
             type="button"
-            tabIndex={index === current ? 0 : -1}
             aria-label={name}
             aria-keyshortcuts={tool.aria}
             title={tool.keys ? `${name} (${tool.keys})` : name}
             // A mouse press must not move the focus out of the text, or the selection is lost.
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
-              setCurrent(index);
+              roving.select(index);
               editor.current?.run(tool.run);
             }}
             className={`text-ink-2 hover:text-ink hover:bg-sunken grid shrink-0 place-items-center rounded-md transition-colors ${box}`}
