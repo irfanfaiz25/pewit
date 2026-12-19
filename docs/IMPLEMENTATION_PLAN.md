@@ -1301,7 +1301,7 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
       "N more" opens Todos. A calm line when nothing needs the person.
 - [x] Quick actions on a row: complete and move to tomorrow (todos), done (reminders), review (agent requests, opens Settings).
 - [x] Small cards under the list (next reminder, today's todos, notes, docs), one row of four (D-114).
-- [ ] Per-tab panel height (the window stays fixed, D-108: the body, the dock and the pointer zone follow together).
+- [x] Per-tab panel height (D-115): Home is as high as its content, the list tabs keep the full height; the window stays fixed (D-108) and the body, the dock and the pointer zone follow together.
 - [ ] While a timer or macOS Focus is on, non-urgent rows wait and arrive as one summary (needs the timers of Phase 18).
 
 #### 16E: Existing features in the new shell

@@ -45,6 +45,8 @@ const EAR: f64 = 14.0;
 const EXPANDED_WIDTH: f64 = 640.0;
 /// The height of the open panel's black body (the shape). The window is `DOCK_SPACE` taller.
 const EXPANDED_HEIGHT: f64 = 440.0;
+/// The least height the open panel's body is drawn at when its height follows the tab (D-115).
+const MIN_BODY: f64 = 120.0;
 /// Room under the open panel for the floating dock (D-100): a 12 pt gap, the dock (48 pt) and 30 pt
 /// of air under it, so its shadow fades out inside the window instead of being cut off at the edge. The page draws it in the transparent part of the window, outside the shape.
 const DOCK_SPACE: f64 = 90.0;
@@ -411,13 +413,14 @@ impl PointerZone {
         layout: &NotchLayout,
         state: NotchState,
         dock: Option<Rect>,
+        body: Option<f64>,
         primary_height: f64,
     ) -> Self {
         let mut frame = zone(layout, state);
         let mut extra = None;
         if let Some(dock) = dock_in_screen(layout, dock).filter(|_| state == NotchState::Expanded) {
             // The body hangs `gap` lower on a floating pill, so its zone reaches that far.
-            frame.height -= layout.dock - layout.gap;
+            frame.height = body_height(layout, body) + layout.gap;
             extra = Some(ScreenRect::from_top_left(dock, primary_height));
         }
         Self {
@@ -439,6 +442,16 @@ impl PointerZone {
         let near = self.rect.distance(x, y);
         self.extra
             .map_or(near, |extra| near.min(extra.distance(x, y)))
+    }
+}
+
+/// The open panel's body is at most the layout's frame without the dock band, and never thinner than
+/// `MIN_BODY` (D-115). Anything that is not a number, or no height at all, is the full body.
+fn body_height(layout: &NotchLayout, body: Option<f64>) -> f64 {
+    let full = layout.expanded.height - layout.dock;
+    match body {
+        Some(height) if height.is_finite() => height.clamp(MIN_BODY.min(full), full),
+        _ => full,
     }
 }
 
@@ -472,6 +485,8 @@ static POINTER_ZONE: Mutex<Option<PointerZone>> = Mutex::new(None);
 /// The open panel's dock, in the window's coordinates, as the page last measured it. Only kept
 /// while the panel is open.
 static DOCK_BOX: Mutex<Option<Rect>> = Mutex::new(None);
+/// The height of the open panel's body as the page last said (D-115); `None` is the full height.
+static BODY_HEIGHT: Mutex<Option<f64>> = Mutex::new(None);
 /// The frame of the display with the notch, top-left coordinates (the ones `CGWindowList` uses).
 static NOTCH_DISPLAY: Mutex<Option<Rect>> = Mutex::new(None);
 /// Poll interval while the pointer is near the zone: one 60 Hz frame, so hover feels immediate.
@@ -768,8 +783,14 @@ fn apply_state(app: &AppHandle, layout: &NotchLayout, state: NotchState) {
         }
         *dock
     });
+    let body = BODY_HEIGHT.lock().ok().and_then(|mut body| {
+        if state != NotchState::Expanded {
+            *body = None;
+        }
+        *body
+    });
     if let Ok(mut current) = POINTER_ZONE.lock() {
-        *current = Some(PointerZone::new(layout, state, dock, screen_height));
+        *current = Some(PointerZone::new(layout, state, dock, body, screen_height));
     }
     if let Ok(panel) = app.get_webview_panel(PANEL_LABEL) {
         let frame = ScreenRect::from_top_left(canvas(layout), screen_height).ns_rect();
@@ -881,6 +902,7 @@ pub fn notch_set_dock(
     app: AppHandle,
     layout: State<'_, NotchLayoutState>,
     dock: Option<Rect>,
+    body: Option<f64>,
 ) -> Result<(), NotchError> {
     let layout = layout
         .0
@@ -903,10 +925,14 @@ pub fn notch_set_dock(
         if let Ok(mut stored) = DOCK_BOX.lock() {
             *stored = dock;
         }
+        if let Ok(mut stored) = BODY_HEIGHT.lock() {
+            *stored = body;
+        }
         *current = Some(PointerZone::new(
             &layout,
             NotchState::Expanded,
             dock,
+            body,
             screen_height,
         ));
     })
@@ -1093,7 +1119,7 @@ mod tests {
             width: 300.0,
             height: 48.0,
         };
-        let zone = PointerZone::new(&layout, NotchState::Expanded, Some(dock), 982.0);
+        let zone = PointerZone::new(&layout, NotchState::Expanded, Some(dock), None, 982.0);
         let middle = window.x + window.width / 2.0;
         let band = 982.0 - (window.y + window.height - 54.0);
         let body = 982.0 - 100.0;
@@ -1108,10 +1134,10 @@ mod tests {
             "nothing under the window"
         );
         // Without the box (not measured yet) the whole window takes the pointer.
-        let whole = PointerZone::new(&layout, NotchState::Expanded, None, 982.0);
+        let whole = PointerZone::new(&layout, NotchState::Expanded, None, None, 982.0);
         assert!(whole.contains(window.x + 20.0, band));
         // A dock box does not change the other states.
-        let peek = PointerZone::new(&layout, NotchState::Peek, Some(dock), 982.0);
+        let peek = PointerZone::new(&layout, NotchState::Peek, Some(dock), None, 982.0);
         assert_eq!(peek.extra, None);
     }
 
@@ -1125,11 +1151,54 @@ mod tests {
             width: 300.0,
             height: 48.0,
         };
-        let zone = PointerZone::new(&layout, NotchState::Expanded, Some(dock), 982.0);
+        let zone = PointerZone::new(&layout, NotchState::Expanded, Some(dock), None, 982.0);
         // The body ends `gap` below where a notch's would, and the zone follows it.
         let edge = 982.0 - (window.y + EXPANDED_HEIGHT + layout.gap - 1.0);
         assert!(zone.contains(window.x + 20.0, edge));
         assert!(!zone.contains(window.x + 20.0, edge - layout.gap - 40.0));
+    }
+
+    #[test]
+    fn a_shorter_body_leaves_what_is_under_it_to_the_apps_below() {
+        let layout = layout_from(true, notch());
+        let window = canvas(&layout);
+        let dock = Rect {
+            x: (window.width - 300.0) / 2.0,
+            y: window.height - 78.0,
+            width: 300.0,
+            height: 48.0,
+        };
+        let middle = window.x + window.width / 2.0;
+        let at = |y_from_top: f64| 982.0 - (window.y + y_from_top);
+        let zone = PointerZone::new(
+            &layout,
+            NotchState::Expanded,
+            Some(dock),
+            Some(200.0),
+            982.0,
+        );
+        assert!(
+            zone.contains(window.x + 20.0, at(150.0)),
+            "inside the shorter body"
+        );
+        assert!(
+            !zone.contains(window.x + 20.0, at(260.0)),
+            "below it the pointer goes through"
+        );
+        assert!(
+            zone.contains(middle, at(window.height - 50.0)),
+            "the dock keeps its own box"
+        );
+    }
+
+    #[test]
+    fn the_body_height_stays_between_the_least_and_the_full_height() {
+        let layout = layout_from(true, notch());
+        assert!((body_height(&layout, None) - EXPANDED_HEIGHT).abs() < f64::EPSILON);
+        assert!((body_height(&layout, Some(9999.0)) - EXPANDED_HEIGHT).abs() < f64::EPSILON);
+        assert!((body_height(&layout, Some(10.0)) - MIN_BODY).abs() < f64::EPSILON);
+        assert!((body_height(&layout, Some(f64::NAN)) - EXPANDED_HEIGHT).abs() < f64::EPSILON);
+        assert!((body_height(&layout, Some(250.0)) - 250.0).abs() < f64::EPSILON);
     }
 
     #[test]

@@ -9,6 +9,13 @@ Entry format:
 ```
 
 
+## 2026-12-19: Panel height follows Home (16D, D-115)
+
+- Branch `feat/island-panel-height`, stacked on #105. `usePanelHeight` (measures Home's column, `fitBody`), `useDockZone`
+  takes `{ lift, body }` and reports the body too (shrinks after 260 ms), `notch_set_dock(dock, body)`, `body_height`
+  and `BODY_HEIGHT` in `notch.rs`; the page lifts the dock and the glow. Tests for each layer.
+- 16D is done except the focus/timer item (needs Phase 18).
+
 ## 2026-12-19: Home cards (16D, D-114)
 
 - Merged #103 and #104 (squash; #104 rebased onto main first). Branch `feat/island-home-cards`.
