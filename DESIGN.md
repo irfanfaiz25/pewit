@@ -170,6 +170,9 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
   as tall as the notch: a clay dot on the left, a count on the right (9+ above nine). It is the plain notch when
   nothing is urgent. The dot pulses only without Reduce Motion. Hover opens the peek and returns to the pill. The button
   is named for VoiceOver ("Open Pewit: 3 need you").
+- **Hover (D-109):** the peek opens after the pointer rests on the notch for "Open the peek after" (0.1 s by default)
+  and closes "Close the peek after" (0.25 s) after it leaves; Settings offers 0.1, 0.25, 0.5 and 1 s as a segmented
+  row. While a full-screen app is in front the closed notch does not answer hover, and the app's menu bar shows instead.
 - Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,
   next reminder on the right. Reminder due = clay dot and "Due now", soft clay glow.
 - Expanded height up to 440. Quick-input bar always focused on open.

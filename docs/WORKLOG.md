@@ -7,6 +7,19 @@ link to them here. Keep entries short and factual.
 Entry format:
 
 ```
+
+## 2026-12-19: Phase 16C part 2, hover waits and full screen (D-109)
+
+- Merged #102 (closed pill, fixed notch window D-108, motion). Branch `feat/notch-hover-settings`.
+- `domain/hover.rs` (limits 100 to 1000 ms, defaults 100/250, parsing, 4 tests); `Services::notch_hover_get/set` (one
+  transaction); commands `notch_hover_get/set` (emits `notch://hover`); permissions: notch gets, Settings gets and sets.
+- Pointer follower: `PointerZone` knows whether its state is quiet in full screen; `follow()` is pure (enter, leave, held
+  until the pointer leaves, never held when open), with tests; `covers_display()` with tests; the window list is read
+  once per entry. The display is also recorded on a Mac without a notch.
+- UI: `useNotch` takes `openDelayMs` (a pass over the notch does not open it) and `closeDelayMs`; `useNotchHover` reads
+  and follows the setting and ignores bad values; Settings → General has two rows of four steps. EN and ID.
+- Not yet checked on a Mac: the full-screen guard and the waits (checklist in `TESTING.md`).
+
 ## YYYY-MM-DD: short title
 - Done: ...
 - Decided: ... (D-xxx)

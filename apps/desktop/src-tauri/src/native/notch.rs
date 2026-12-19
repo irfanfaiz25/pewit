@@ -11,6 +11,10 @@
 use std::sync::Mutex;
 
 use objc2_app_kit::NSScreen;
+
+use crate::commands::run;
+use crate::domain::error::AppError;
+use crate::domain::hover::NotchHover;
 use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, State, WebviewUrl,
@@ -161,6 +165,14 @@ fn detect(mtm: MainThreadMarker) -> (bool, Rect) {
         let notch_left = left.origin.x + left.size.width;
         let notch_right = right.origin.x;
         if notch_right > notch_left {
+            if let Ok(mut display) = NOTCH_DISPLAY.lock() {
+                *display = Some(Rect {
+                    x: frame.origin.x,
+                    y: primary_height - (frame.origin.y + frame.size.height),
+                    width: frame.size.width,
+                    height: frame.size.height,
+                });
+            }
             return (
                 true,
                 Rect {
@@ -175,6 +187,15 @@ fn detect(mtm: MainThreadMarker) -> (bool, Rect) {
     }
 
     let first = screens.objectAtIndex(0).frame();
+    if let Ok(mut display) = NOTCH_DISPLAY.lock() {
+        // The drawn notch sits on the primary display, whose top-left is the origin.
+        *display = Some(Rect {
+            x: first.origin.x,
+            y: 0.0,
+            width: first.size.width,
+            height: first.size.height,
+        });
+    }
     (false, fallback_rect(first.origin.x, 0.0, first.size.width))
 }
 
@@ -327,14 +348,134 @@ impl ScreenRect {
     }
 }
 
-/// Where the notch panel takes the pointer now; `None` before the page set a state.
-static POINTER_ZONE: Mutex<Option<ScreenRect>> = Mutex::new(None);
+/// Where the notch panel takes the pointer now.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct PointerZone {
+    rect: ScreenRect,
+    /// The closed and peek states stay quiet while a full-screen app is in front (D-109): the
+    /// pointer at the top of the screen is reaching for that app's menu bar, not for Pewit.
+    quiet_in_full_screen: bool,
+}
+
+impl PointerZone {
+    fn new(layout: &NotchLayout, state: NotchState, primary_height: f64) -> Self {
+        Self {
+            rect: ScreenRect::from_top_left(zone(layout, state), primary_height),
+            quiet_in_full_screen: matches!(
+                state,
+                NotchState::Collapsed | NotchState::Pill | NotchState::Peek
+            ),
+        }
+    }
+}
+
+/// `None` before the page set a state.
+static POINTER_ZONE: Mutex<Option<PointerZone>> = Mutex::new(None);
+/// The frame of the display with the notch, top-left coordinates (the ones `CGWindowList` uses).
+static NOTCH_DISPLAY: Mutex<Option<Rect>> = Mutex::new(None);
 /// Poll interval while the pointer is near the zone: one 60 Hz frame, so hover feels immediate.
 const POINTER_POLL_NEAR: std::time::Duration = std::time::Duration::from_millis(16);
 /// Poll interval while the pointer is far away; it cannot reach the zone in less than this.
 const POINTER_POLL_FAR: std::time::Duration = std::time::Duration::from_millis(80);
 /// Points from the zone within which the fast interval is used.
 const POINTER_NEAR: f64 = 160.0;
+
+/// What the pointer follower remembers between two looks.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct Follow {
+    /// The window takes the mouse and the page was told the pointer is in.
+    inside: bool,
+    /// The pointer is in the zone, but a full-screen app keeps the notch quiet until it leaves.
+    held: bool,
+}
+
+/// One look at the pointer: the next state, from whether it is in the zone. `full_screen` is asked
+/// only when the pointer has just come in to a quiet zone, so the window list is read once per entry.
+fn follow(
+    previous: Follow,
+    in_zone: bool,
+    quiet_in_full_screen: bool,
+    full_screen: impl FnOnce() -> bool,
+) -> Follow {
+    if !in_zone {
+        return Follow::default();
+    }
+    let held = if previous.inside || previous.held {
+        previous.held
+    } else {
+        quiet_in_full_screen && full_screen()
+    };
+    // An open panel (the shortcut works in full screen too) is never held.
+    let held = held && quiet_in_full_screen;
+    Follow {
+        inside: !held,
+        held,
+    }
+}
+
+/// Whether a window covers the whole display, menu bar area included: a full-screen app (or a
+/// borderless game). A zoomed window stops under the menu bar, so it does not count.
+fn covers_display(window: Rect, display: Rect) -> bool {
+    const SLACK: f64 = 1.0;
+    window.x <= display.x + SLACK
+        && window.y <= display.y + SLACK
+        && window.x + window.width >= display.x + display.width - SLACK
+        && window.y + window.height >= display.y + display.height - SLACK
+}
+
+/// Whether an app shows a window over the whole notch display, on the current Space. Reads the
+/// window list (bounds, layer and owner only, which need no Screen Recording permission).
+fn full_screen_app_in_front() -> bool {
+    use objc2_core_graphics::{CGWindowListCopyWindowInfo, CGWindowListOption, kCGNullWindowID};
+    use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString};
+
+    let Some(display) = NOTCH_DISPLAY.lock().ok().and_then(|display| *display) else {
+        return false;
+    };
+    let Some(list) = CGWindowListCopyWindowInfo(
+        CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements,
+        kCGNullWindowID,
+    ) else {
+        return false;
+    };
+    let pointer: *const _ = &*list;
+    // SAFETY: a CFArray is toll-free bridged to NSArray, and each element of this one is a
+    // CFDictionary (bridged to NSDictionary) with CFString keys. `list` outlives the borrow.
+    let windows: &NSArray<NSDictionary> = unsafe { &*pointer.cast() };
+    let value =
+        |info: &NSDictionary, key: &str| info.objectForKey(NSString::from_str(key).as_ref());
+    let number = |info: &NSDictionary, key: &str| {
+        value(info, key)
+            .and_then(|found| found.downcast::<NSNumber>().ok())
+            .map(|found| found.doubleValue())
+    };
+    let own = f64::from(std::process::id());
+    windows.iter().any(|info| {
+        if number(&info, "kCGWindowLayer") != Some(0.0)
+            || number(&info, "kCGWindowOwnerPID") == Some(own)
+        {
+            return false;
+        }
+        let Some(bounds) =
+            value(&info, "kCGWindowBounds").and_then(|found| found.downcast::<NSDictionary>().ok())
+        else {
+            return false;
+        };
+        let part = |key| number(&bounds, key);
+        match (part("X"), part("Y"), part("Width"), part("Height")) {
+            (Some(x), Some(y), Some(width), Some(height)) => covers_display(
+                Rect {
+                    x,
+                    y,
+                    width,
+                    height,
+                },
+                display,
+            ),
+            _ => false,
+        }
+    })
+}
 
 /// Follows the pointer for the notch panel. The window is larger than what is drawn, so it ignores
 /// the mouse except over the zone of its state (clicks elsewhere reach the menu bar and the apps
@@ -345,25 +486,29 @@ fn watch_pointer(app: &AppHandle) {
     let spawned = std::thread::Builder::new()
         .name("pewit-notch-pointer".into())
         .spawn(move || {
-            let mut inside = false;
+            let mut state = Follow::default();
             loop {
                 let zone = POINTER_ZONE.lock().map(|zone| *zone).unwrap_or(None);
                 let point = NSEvent::mouseLocation();
-                let now_inside = zone.is_some_and(|zone| zone.contains(point.x, point.y));
-                if now_inside != inside {
-                    inside = now_inside;
+                let in_zone = zone.is_some_and(|zone| zone.rect.contains(point.x, point.y));
+                let quiet = zone.is_some_and(|zone| zone.quiet_in_full_screen);
+                let next = follow(state, in_zone, quiet, full_screen_app_in_front);
+                if next.inside != state.inside {
+                    let inside = next.inside;
                     let handle = app.clone();
                     let sent = app.run_on_main_thread(move || {
                         if let Ok(panel) = handle.get_webview_panel(PANEL_LABEL) {
-                            panel.as_panel().setIgnoresMouseEvents(!now_inside);
+                            panel.as_panel().setIgnoresMouseEvents(!inside);
                         }
-                        let _ = handle.emit_to(PANEL_LABEL, POINTER_EVENT, now_inside);
+                        let _ = handle.emit_to(PANEL_LABEL, POINTER_EVENT, inside);
                     });
                     if sent.is_err() {
                         return; // the app is closing
                     }
                 }
-                let near = zone.is_some_and(|zone| zone.distance(point.x, point.y) < POINTER_NEAR);
+                state = next;
+                let near =
+                    zone.is_some_and(|zone| zone.rect.distance(point.x, point.y) < POINTER_NEAR);
                 std::thread::sleep(if near {
                     POINTER_POLL_NEAR
                 } else {
@@ -429,6 +574,23 @@ pub fn notch_layout(layout: State<'_, NotchLayoutState>) -> Result<NotchLayout, 
         .map_err(|_| NotchError::LayoutMissing)
 }
 
+/// Event the notch page listens to; the payload is the new `NotchHover`.
+const HOVER_EVENT: &str = "notch://hover";
+
+/// How long the notch waits before the peek opens and closes (D-109).
+#[tauri::command]
+pub async fn notch_hover_get(app: AppHandle) -> Result<NotchHover, AppError> {
+    run(&app, |s| s.notch_hover_get()).await
+}
+
+/// Saves the waits (brought inside the limits), tells the notch page, and returns what was saved.
+#[tauri::command]
+pub async fn notch_hover_set(app: AppHandle, hover: NotchHover) -> Result<NotchHover, AppError> {
+    let saved = run(&app, move |s| s.notch_hover_set(hover)).await?;
+    let _ = app.emit_to(PANEL_LABEL, HOVER_EVENT, saved);
+    Ok(saved)
+}
+
 #[tauri::command]
 pub fn notch_set_state(
     app: AppHandle,
@@ -454,10 +616,7 @@ pub fn notch_set_state(
             return;
         };
         if let Ok(mut current) = POINTER_ZONE.lock() {
-            *current = Some(ScreenRect::from_top_left(
-                zone(&layout, state),
-                screen_height,
-            ));
+            *current = Some(PointerZone::new(&layout, state, screen_height));
         }
         if let Ok(panel) = handle.get_webview_panel(PANEL_LABEL) {
             let frame = ScreenRect::from_top_left(canvas(&layout), screen_height).ns_rect();
@@ -523,6 +682,73 @@ mod tests {
         assert!(!rect.contains(790.0, 970.0));
         assert!(rect.distance(900.0, 970.0).abs() < f64::EPSILON);
         assert!((rect.distance(771.0, 970.0) - 20.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn the_pointer_comes_in_and_out_of_a_zone() {
+        let start = Follow::default();
+        let entered = follow(start, true, true, || false);
+        assert_eq!(
+            entered,
+            Follow {
+                inside: true,
+                held: false
+            }
+        );
+        assert_eq!(follow(entered, false, true, || false), Follow::default());
+    }
+
+    #[test]
+    fn a_full_screen_app_keeps_the_closed_notch_quiet_until_the_pointer_leaves() {
+        let held = follow(Follow::default(), true, true, || true);
+        assert_eq!(
+            held,
+            Follow {
+                inside: false,
+                held: true
+            }
+        );
+        // Still in the zone: the window list is not read again, and the notch stays quiet.
+        let again = follow(held, true, true, || panic!("read only once per entry"));
+        assert_eq!(again, held);
+        assert_eq!(follow(again, false, true, || true), Follow::default());
+    }
+
+    #[test]
+    fn an_open_panel_takes_the_pointer_in_full_screen_too() {
+        // Opened by the shortcut while the pointer rested in a held zone.
+        let held = Follow {
+            inside: false,
+            held: true,
+        };
+        let open = follow(held, true, false, || true);
+        assert!(open.inside);
+        // The window list is never read for a zone that is not quiet.
+        assert!(follow(Follow::default(), true, false, || panic!("not asked")).inside);
+    }
+
+    #[test]
+    fn only_a_window_over_the_whole_display_is_full_screen() {
+        let display = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 1512.0,
+            height: 982.0,
+        };
+        assert!(covers_display(display, display));
+        // A zoomed window starts under the menu bar.
+        let zoomed = Rect {
+            y: 38.0,
+            height: 944.0,
+            ..display
+        };
+        assert!(!covers_display(zoomed, display));
+        // A full-screen window on another display.
+        let other = Rect {
+            x: 1512.0,
+            ..display
+        };
+        assert!(!covers_display(other, display));
     }
 
     #[test]

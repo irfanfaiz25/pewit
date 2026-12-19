@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
@@ -58,6 +58,10 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     islandAlertsSet: vi.fn(() => Promise.resolve()),
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
+    notchHoverGet: vi.fn(() => Promise.resolve({ openMs: 100, closeMs: 250 })),
+    notchHoverSet: vi.fn((hover: { openMs: number; closeMs: number }) =>
+      Promise.resolve({ ...hover, closeMs: Math.min(hover.closeMs, 1000) }),
+    ),
     autoCopySet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),
@@ -168,6 +172,33 @@ describe('settings sections', () => {
     expect(api.islandStatusSet).toHaveBeenCalledWith(false);
     expect(api.islandAlertsSet).not.toHaveBeenCalled();
     await waitFor(() => expect(status).not.toBeChecked());
+  });
+
+  it('sets how long the notch waits before the peek opens and closes', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} only="general" />);
+    const open = await screen.findByRole('group', { name: 'Open the peek after' });
+    const close = screen.getByRole('group', { name: 'Close the peek after' });
+    expect(within(open).getByRole('button', { name: '0.1 s' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(close).getByRole('button', { name: '0.25 s' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(within(open).getByRole('button', { name: '0.5 s' }));
+    expect(api.notchHoverSet).toHaveBeenCalledWith({ openMs: 500, closeMs: 250 });
+    await waitFor(() =>
+      expect(within(open).getByRole('button', { name: '0.5 s' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    // The open wait is kept when the close wait changes.
+    await user.click(within(close).getByRole('button', { name: '1 s' }));
+    expect(api.notchHoverSet).toHaveBeenLastCalledWith({ openMs: 500, closeMs: 1000 });
   });
 
   it('turns launch at login on', async () => {

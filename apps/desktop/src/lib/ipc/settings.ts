@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { tauriNotchHoverApi, type NotchHover } from './notchHover';
 
 /** Mirrors `LoginState` in `src-tauri/src/native/login.rs`. */
 export interface LoginState {
@@ -63,6 +64,9 @@ export interface SettingsApi {
   /** "Show status in the closed notch" (D-107). */
   islandStatusGet(): Promise<boolean>;
   islandStatusSet(enabled: boolean): Promise<void>;
+  /** How long the notch waits before the peek opens and closes (D-109). */
+  notchHoverGet(): Promise<NotchHover>;
+  notchHoverSet(hover: NotchHover): Promise<NotchHover>;
   loginState(): Promise<LoginState>;
   loginSet(enabled: boolean): Promise<LoginState>;
   panelModeGet(): Promise<PanelModeState>;
@@ -83,6 +87,8 @@ export const tauriSettingsApi: SettingsApi = {
   islandStatusGet: () => invoke<boolean>('island_status_get'),
   islandStatusSet: (enabled) =>
     invoke<null>('island_status_set', { enabled }).then(() => undefined),
+  notchHoverGet: () => tauriNotchHoverApi.get(),
+  notchHoverSet: (hover) => tauriNotchHoverApi.set(hover),
   todoReminderSet: (enabled) =>
     invoke<null>('todo_time_reminder_set', { enabled }).then(() => undefined),
   loginState: () => invoke<LoginState>('login_state'),

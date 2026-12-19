@@ -776,3 +776,17 @@ Automated: `useNotch.test.ts` (pill), `NotchPanel.test.tsx`, `settings.test.tsx`
 - [ ] Settings → General, "Show status in the closed notch" off: the pill goes back to the plain notch at once; on: it returns.
 - [ ] Reduce Motion: the dot does not pulse. VoiceOver reads "Open Pewit: N need you".
 - [ ] A reminder due in 30 minutes makes the pill appear without any other change (within a minute).
+
+## Hover waits and full screen checklist (Phase 16C part 2, D-109)
+
+Automated: `useNotch.test.ts` (hover waits), `useNotchHover.test.ts`, `settings.test.tsx`, `domain/hover.rs`, the
+`follow` and `covers_display` tests in `native/notch.rs`. By hand, on a Mac with a notch:
+
+- [ ] Settings → General shows "Open the peek after" (0.1 s) and "Close the peek after" (0.25 s). Pick 1 s for opening:
+      the peek opens a second after the pointer rests on the notch, at once in the notch page (no restart).
+- [ ] With 1 s to open, sweep the pointer across the notch to a menu bar item: the peek does not open on the way.
+- [ ] Pick 1 s for closing: the peek stays a second after the pointer leaves; coming back in time keeps it.
+- [ ] Put an app in full screen (Safari, ⌃⌘F): the pointer at the top shows that app's menu bar, the notch does not
+      peek and a click there reaches the app. The shortcut still opens the panel, which takes clicks and keys.
+- [ ] Leave full screen: hover opens the peek again. A zoomed (not full-screen) window does not keep the notch quiet.
+- [ ] Indonesian: the labels and "0,5 dtk" fit on one row.

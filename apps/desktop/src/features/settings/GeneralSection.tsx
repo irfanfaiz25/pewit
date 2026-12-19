@@ -2,17 +2,49 @@ import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { ChoiceRow } from './ChoiceRow';
 import { Switch } from '@/components/ui/Switch';
+import { HOVER_DEFAULT, HOVER_STEPS_MS, type NotchHover } from '@/lib/ipc/notchHover';
 import { PANEL_MODES, type PanelMode } from '@/lib/ipc/settings';
 import type { Settings } from './useSettings';
+
+const HOVER_STEPS = HOVER_STEPS_MS.map(String);
+
+/** The step shown for a stored wait: the nearest one (Rust may keep a value between two steps). */
+function nearestStep(ms: number): string {
+  const nearest = HOVER_STEPS_MS.reduce((best, step) =>
+    Math.abs(step - ms) < Math.abs(best - ms) ? step : best,
+  );
+  return String(nearest);
+}
 
 interface GeneralSectionProps {
   settings: Settings;
 }
 
-/** Which panels to show, alerts, and opening at login. */
+/** Which panels to show, alerts, how the notch answers hover, and opening at login. */
 export function GeneralSection({ settings }: GeneralSectionProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { login, panelMode, error } = settings;
+  const hover = settings.notchHover ?? HOVER_DEFAULT;
+  const seconds = (step: string) =>
+    t('settings.hover.seconds', {
+      value: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(
+        Number(step) / 1000,
+      ),
+    });
+  const hoverRow = (key: keyof NotchHover, name: 'open' | 'close') => (
+    <ChoiceRow label={t(`settings.hover.${name}.label`)} hint={t(`settings.hover.${name}.hint`)}>
+      {settings.notchHover && (
+        <SegmentedControl
+          fill
+          label={t(`settings.hover.${name}.label`)}
+          options={HOVER_STEPS}
+          value={nearestStep(hover[key])}
+          onChange={(step) => void settings.setNotchHover({ ...hover, [key]: Number(step) })}
+          renderOption={seconds}
+        />
+      )}
+    </ChoiceRow>
+  );
   // Every Mac can have the notch panel: without a hardware notch it is drawn as one at the top
   // center of the screen. Automatic still picks the sticky panel there.
   const modes: readonly PanelMode[] = PANEL_MODES;
@@ -73,6 +105,9 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
           onChange={(enabled) => void settings.setIslandStatus(enabled)}
         />
       </div>
+
+      {hoverRow('openMs', 'open')}
+      {hoverRow('closeMs', 'close')}
 
       <div className="flex items-center justify-between gap-3">
         <div>

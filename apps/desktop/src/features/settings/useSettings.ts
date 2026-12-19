@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { NotchHover } from '@/lib/ipc/notchHover';
 import {
   toSettingsError,
   type LoginState,
@@ -23,6 +24,8 @@ export interface Settings {
   islandAlerts: boolean | null;
   /** Whether the closed notch shows a status when something needs the person. Null until known. */
   islandStatus: boolean | null;
+  /** How long the notch waits before the peek opens and closes (D-109). Null until known. */
+  notchHover: NotchHover | null;
   login: LoginState | null;
   panelMode: PanelModeState | null;
   error: SettingsErrorCode | null;
@@ -32,6 +35,7 @@ export interface Settings {
   setTodoReminder: (enabled: boolean) => Promise<void>;
   setIslandAlerts: (enabled: boolean) => Promise<void>;
   setIslandStatus: (enabled: boolean) => Promise<void>;
+  setNotchHover: (hover: NotchHover) => Promise<void>;
   setLaunchAtLogin: (enabled: boolean) => Promise<void>;
   setPanelMode: (mode: PanelMode) => Promise<void>;
   clearError: () => void;
@@ -47,6 +51,7 @@ export function useSettings(api: SettingsApi): Settings {
   const [todoReminder, setTodoReminderState] = useState<boolean | null>(null);
   const [islandAlerts, setIslandAlertsState] = useState<boolean | null>(null);
   const [islandStatus, setIslandStatusState] = useState<boolean | null>(null);
+  const [notchHover, setNotchHoverState] = useState<NotchHover | null>(null);
   const [login, setLogin] = useState<LoginState | null>(null);
   const [panelMode, setPanelModeState] = useState<PanelModeState | null>(null);
   const [error, setError] = useState<SettingsErrorCode | null>(null);
@@ -60,6 +65,7 @@ export function useSettings(api: SettingsApi): Settings {
       api.todoReminderGet(),
       api.islandAlertsGet(),
       api.islandStatusGet(),
+      api.notchHoverGet(),
       api.loginState(),
       api.panelModeGet(),
     ])
@@ -71,6 +77,7 @@ export function useSettings(api: SettingsApi): Settings {
           nextTodoReminder,
           nextIslandAlerts,
           nextIslandStatus,
+          nextNotchHover,
           nextLogin,
           nextPanelMode,
         ]) => {
@@ -83,6 +90,7 @@ export function useSettings(api: SettingsApi): Settings {
           setTodoReminderState(nextTodoReminder);
           setIslandAlertsState(nextIslandAlerts);
           setIslandStatusState(nextIslandStatus);
+          setNotchHoverState(nextNotchHover);
           setLogin(nextLogin);
           setPanelModeState(nextPanelMode);
         },
@@ -177,6 +185,19 @@ export function useSettings(api: SettingsApi): Settings {
     [api],
   );
 
+  const setNotchHover = useCallback(
+    async (hover: NotchHover) => {
+      try {
+        // Rust keeps the waits inside its limits; show what it saved.
+        setNotchHoverState(await api.notchHoverSet(hover));
+        setError(null);
+      } catch (failure) {
+        setError(toSettingsError(failure));
+      }
+    },
+    [api],
+  );
+
   const setLaunchAtLogin = useCallback(
     async (enabled: boolean) => {
       try {
@@ -210,6 +231,7 @@ export function useSettings(api: SettingsApi): Settings {
     todoReminder,
     islandAlerts,
     islandStatus,
+    notchHover,
     login,
     panelMode,
     error,
@@ -219,6 +241,7 @@ export function useSettings(api: SettingsApi): Settings {
     setTodoReminder,
     setIslandAlerts,
     setIslandStatus,
+    setNotchHover,
     setLaunchAtLogin,
     setPanelMode,
     clearError: useCallback(() => setError(null), []),

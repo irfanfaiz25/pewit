@@ -1202,6 +1202,21 @@ The author asked for the recommended answer to every open question of the plan. 
   A click in the first 16 ms after the pointer enters the zone can still reach the app under it.
 - **See:** `native/notch.rs` (`canvas`, `zone`, `watch_pointer`), `ARCHITECTURE.md`.
 
+## D-109: Hover waits are settings, and a full-screen app keeps the closed notch quiet (2026-12-19, accepted)
+
+- **What:** "Open the peek after" (default 0.1 s) and "Close the peek after" (default 0.25 s) in Settings, General, as
+  four steps (0.1, 0.25, 0.5, 1 s); Rust keeps any value in 0.1 to 1.0 s (`domain/hover.rs`) and tells the notch page,
+  which applies it at once. While a window covers the whole notch display (a full-screen app or a borderless game), the
+  closed and peek zones of the pointer follower stay quiet: no hover, and the window lets clicks through. The open panel
+  and the island are never quiet, so the shortcut still works.
+- **Why:** a notch that opens on every pass of the pointer to the menu bar feels jumpy, and the right wait differs per
+  person. In full screen the top of the screen belongs to the app's own menu bar; a peek there is in the way.
+- **Alternatives:** a free slider (harder by keyboard, and steps are enough); 0 s as the shortest wait (opens on every
+  pass); full screen from `NSScreen.visibleFrame` (wrong for people who always hide the menu bar); the frontmost app's
+  pid with `NSRunningApplication` (a new crate feature, and a covering window is the real test).
+- **Cost:** one read of the window list each time the pointer enters a quiet zone; never while it rests there.
+- **See:** `native/notch.rs` (`follow`, `full_screen_app_in_front`), `app/notch/useNotchHover.ts`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
