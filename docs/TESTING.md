@@ -740,3 +740,16 @@ Automated: `Dock.test.tsx`, `NotchPanel.test.tsx`, the Ink override in `useAppea
 - [ ] Close (Esc, click away, shortcut): the dock leaves with the panel; the window shrinks and nothing is left over the menu bar.
 - [ ] Click on the gap beside the dock: known to take the click (click-through comes in part 2).
 - [ ] VoiceOver: the dock is read as a tab list, the chosen tab announced.
+
+## MCP onboarding checklist (Phase 16F)
+
+Automated: `aiAccess.test.tsx`, `agentAccess.test.ts`, and the `agents.rs` and `mcp.rs` tests (first use, create with tools, rotate). By hand:
+
+- [ ] Add an agent with **Read and add**: Create token shows the token, the setup tabs (JSON, Claude Code, Codex) and "Waiting for the first call…".
+- [ ] Paste the setup into a real agent and ask for your todos: the line turns to "Connected" without reopening Settings.
+- [ ] Wait 60 s with no call: the list of usual causes appears.
+- [ ] Ask the agent to add a todo: it works at once, no extra step; with **Read only** it is refused with a message that points to Settings.
+- [ ] Turn Allow AI agents off: Create token is disabled and a "Turn on" button shows.
+- [ ] **Show setup** on an old agent: `<your-token>` is in the setup; **Make a new token** asks first, shows the new token once, and the old one gets `unauthorized`.
+- [ ] Change an agent's access in **Changes**: it works on the agent's next call, without restarting it.
+- [ ] Indonesian, Paper and Ink: nothing is cut off; keyboard only works.

@@ -152,6 +152,7 @@ const SETTINGS = [
   'agent_forget',
   'agent_set_tools',
   'agent_revoke',
+  'agent_rotate',
   'agent_set_spaces',
   'agents_enabled',
   'agents_helper_path',

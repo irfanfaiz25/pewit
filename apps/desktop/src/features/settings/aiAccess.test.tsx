@@ -59,11 +59,16 @@ const asking = (patch: Partial<Approval> = {}): Approval => ({
   ...patch,
 });
 
-function makeApi(initial: Agent[] = [], log: AgentActivity[] = [], asked: Approval[] = []) {
+function makeApi(
+  initial: Agent[] = [],
+  log: AgentActivity[] = [],
+  asked: Approval[] = [],
+  startOn = true,
+) {
   let list = initial;
   let activity = log;
   let waiting = asked;
-  let on = false;
+  let on = startOn;
   let changed: (() => void) | null = null;
   const api = {
     enabled: vi.fn(() => Promise.resolve(on)),
@@ -73,9 +78,15 @@ function makeApi(initial: Agent[] = [], log: AgentActivity[] = [], asked: Approv
       return Promise.resolve();
     }),
     list: vi.fn(() => Promise.resolve(list)),
-    create: vi.fn((name: string, spaceIds: string[]) => {
-      const made = agent({ id: 'new', name, spaceIds });
+    create: vi.fn((name: string, spaceIds: string[], tools: AgentTool[]) => {
+      const made = agent({ id: 'new', name, spaceIds, tools });
       list = [...list, made];
+      return Promise.resolve({ agent: made, token: TOKEN });
+    }),
+    rotate: vi.fn((id: string) => {
+      const old = list.find((item) => item.id === id) ?? agent();
+      const made = { ...old, id: 'rotated', lastUsedAt: null };
+      list = [...list.map((item) => (item.id === id ? { ...item, revoked: true } : item)), made];
       return Promise.resolve({ agent: made, token: TOKEN });
     }),
     setSpaces: vi.fn((id: string, spaceIds: string[]) => {
@@ -136,7 +147,7 @@ beforeEach(() => {
 
 describe('Settings → AI access', () => {
   it('is off until switched on, and says plainly what an agent does with the data', async () => {
-    const api = makeApi();
+    const api = makeApi([], [], [], false);
     const { container } = render(<Harness api={api} />);
     const toggle = await screen.findByRole('switch', { name: 'Allow AI agents' });
     await waitFor(() => expect(toggle).not.toBeDisabled());
@@ -158,7 +169,7 @@ describe('Settings → AI access', () => {
     expect(create).toBeDisabled();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Work' }));
     await userEvent.click(create);
-    expect(api.create).toHaveBeenCalledWith('APX', ['work']);
+    expect(api.create).toHaveBeenCalledWith('APX', ['work'], []);
 
     const shown = await screen.findByRole('region', { name: 'Token for APX' });
     expect(within(shown).getByLabelText('Token')).toHaveValue(TOKEN);
@@ -166,7 +177,7 @@ describe('Settings → AI access', () => {
     expect(api.copy).toHaveBeenCalledWith(TOKEN);
     expect(await within(shown).findByText('Copied.')).toBeInTheDocument();
 
-    // The MCP settings carry the helper's path and the token, ready to paste into the agent.
+    // The setup carries the helper's path and the token, ready to paste into the agent.
     const config = within(shown).getByLabelText('MCP settings');
     expect(JSON.parse(config.textContent ?? '')).toEqual({
       mcpServers: {
@@ -176,9 +187,10 @@ describe('Settings → AI access', () => {
         },
       },
     });
-    await userEvent.click(within(shown).getByRole('button', { name: 'Copy settings' }));
+    await userEvent.click(within(shown).getByRole('button', { name: 'Copy setup' }));
     expect(api.copy).toHaveBeenLastCalledWith(config.textContent);
-    expect(await within(shown).findByText('Settings copied.')).toBeInTheDocument();
+    expect(await within(shown).findByText('Setup copied.')).toBeInTheDocument();
+    expect(within(shown).getByText('Waiting for the first call…')).toBeInTheDocument();
 
     await userEvent.click(within(shown).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('region', { name: 'Token for APX' })).toBeNull();
@@ -208,16 +220,71 @@ describe('Settings → AI access', () => {
     render(<Harness api={api} />);
     expect(await screen.findByText('Reads only')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Choose what APX may change' }));
-    // Every tool starts off.
-    for (const name of ['Add todos', 'Complete todos', 'Add notes', 'Add reminders']) {
-      expect(screen.getByRole('checkbox', { name })).not.toBeChecked();
-    }
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Add notes' }));
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Add todos' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }));
+    // Custom starts from the add tools; untick two to keep the rest.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Add reminders' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Create docs' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     // Saved in the fixed order, whatever order they were ticked in.
     expect(api.setTools).toHaveBeenCalledWith('a1', ['todo_add', 'note_add']);
     expect(await screen.findByText('Can also: Add todos, Add notes')).toBeInTheDocument();
+  });
+
+  it('makes an agent that can already add, with a preset', async () => {
+    const api = makeApi();
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add agent…' }));
+    await userEvent.type(screen.getByLabelText('Name'), 'APX');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Work' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Read and add' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
+    expect(api.create).toHaveBeenCalledWith(
+      'APX',
+      ['work'],
+      ['todo_add', 'note_add', 'reminder_add', 'doc_create'],
+    );
+  });
+
+  it('will not make an agent while Allow AI agents is off', async () => {
+    const api = makeApi([], [], [], false);
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add agent…' }));
+    await userEvent.type(screen.getByLabelText('Name'), 'APX');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Work' }));
+    expect(screen.getByRole('button', { name: 'Create token' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Turn on' }));
+    expect(api.setEnabled).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create token' })).toBeEnabled());
+  });
+
+  it('shows the setup again with a placeholder, and makes a new token only after a confirm', async () => {
+    const api = makeApi([agent()]);
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Show setup for APX' }));
+    const panel = screen.getByRole('region', { name: 'Setup for APX' });
+    expect(within(panel).getByLabelText('MCP settings').textContent).toContain('<your-token>');
+    expect(within(panel).queryByLabelText('Token')).toBeNull();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Make a new token' }));
+    expect(api.rotate).not.toHaveBeenCalled();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Make new token' }));
+    expect(api.rotate).toHaveBeenCalledWith('a1');
+    const fresh = await screen.findByRole('region', { name: 'Token for APX' });
+    expect(within(fresh).getByLabelText('Token')).toHaveValue(TOKEN);
+  });
+
+  it('turns "waiting" into "connected" when the agent first calls', async () => {
+    const api = makeApi();
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add agent…' }));
+    await userEvent.type(screen.getByLabelText('Name'), 'APX');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Work' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
+    expect(await screen.findByText('Waiting for the first call…')).toBeInTheDocument();
+    // The server announces the first call; the list then carries lastUsedAt.
+    const list = (await api.list()) as Agent[];
+    api.list.mockResolvedValue(list.map((item) => ({ ...item, lastUsedAt: 5 })));
+    act(() => api.agentChanged([]));
+    expect(await screen.findByText(/Connected\. The agent has called Pewit/)).toBeInTheDocument();
   });
 
   it('lists what agents changed, with Undo, and refreshes when an agent changes something', async () => {

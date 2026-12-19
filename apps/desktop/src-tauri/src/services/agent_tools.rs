@@ -345,6 +345,7 @@ mod tests {
             agent_id: "a".into(),
             name: "APX".into(),
             spaces: BTreeSet::from([work.clone()]),
+            first_use: false,
         };
         Setup {
             services,

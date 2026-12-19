@@ -1133,7 +1133,7 @@ The author asked for the recommended answer to every open question of the plan. 
   security design); reading the vendor plan limits (a network call, rule 1); Windows (R-029, later).
 - **See:** `docs/ISLAND.md`, Phases 16 to 18.
 
-## D-101: Connecting an agent should work at once (2026-12-19, proposed)
+## D-101: Connecting an agent should work at once (2026-12-19, accepted)
 
 - **What:** the add-agent form gets an access level (Read only, Read and add, Custom) so no later "Changes" step is
   needed; after the token comes a Connect screen with a copyable setup per client and a "Waiting for the first call"
@@ -1143,6 +1143,10 @@ The author asked for the recommended answer to every open question of the plan. 
   needs its own spike and decision.
 - **Why:** a person who copied the setup into an agent found it could read but not add anything until they found the
   Changes button, and nothing said whether the agent had connected.
+- **How it landed (16F):** the first authenticated call of an agent sends one `agent` change event, so "Connected"
+  needs no polling; "Make a new token" is one transaction that ends the old agent and makes a new one with the same
+  name, Spaces and tools. The "not allowed yet" hint on an agent row was left out: the server does not record refused
+  calls, and the Changes editor already shows what is allowed.
 - **Alternatives:** write tools on by default (against least privilege); hiding unallowed tools from the tool list
   (goes stale without a list-changed notification); keeping the token readable (weakens D-094).
 

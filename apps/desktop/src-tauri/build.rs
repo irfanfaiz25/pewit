@@ -132,6 +132,7 @@ const COMMANDS: &[&str] = &[
     "agents_set_enabled",
     "agents_list",
     "agent_create",
+    "agent_rotate",
     "agent_set_spaces",
     "agent_revoke",
     "agent_forget",

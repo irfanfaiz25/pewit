@@ -771,16 +771,60 @@
       "noSpaces": "No Spaces",
       "lastUsed": "Last used {{when}}",
       "neverUsed": "Not used yet",
-      "setup": "In the agent (in APX: Integrate & Skills, add an MCP server), use these settings. The token is in them, so keep them private.",
       "config": "MCP settings",
-      "copyConfig": "Copy settings",
-      "configCopied": "Settings copied.",
       "readOnly": "Reads only",
       "canChange": "Can also: {{tools}}",
       "changes": "Changes",
       "changesLabel": "Choose what {{name}} may change",
       "toolsLegend": "What it may change",
       "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete or rewrite your text.",
+      "setupTitle": "Setup for {{name}}",
+      "turnOn": "Turn on",
+      "showSetup": "Show setup",
+      "showSetupLabel": "Show setup for {{name}}",
+      "appliesNext": "Takes effect on the agent’s next call. No restart needed.",
+      "access": {
+        "legend": "What may this agent do?",
+        "read": "Read only",
+        "add": "Read and add",
+        "custom": "Custom",
+        "readHint": "It can read your todos, notes and docs in the chosen Spaces, and nothing else.",
+        "addHint": "It can also add todos, notes, reminders and docs. It cannot change or delete what exists.",
+        "customHint": "Choose exactly which things it may add or change.",
+        "noneChosen": "Nothing is ticked yet, so this agent can only read."
+      },
+      "connect": {
+        "canRead": "It can read: {{spaces}}. It cannot change anything.",
+        "canAlso": "It can read: {{spaces}}. It can also: {{tools}}.",
+        "off": "Allow AI agents is off, so no agent can connect. Turn it on first.",
+        "noToken": "The token is not shown again, since Pewit keeps only a fingerprint. Use the placeholder below, or make a new token.",
+        "pick": "Which kind of agent are you connecting?",
+        "client": "Kind of agent",
+        "clients": {
+          "json": "APX, Claude Desktop, Cursor",
+          "claudeCode": "Claude Code",
+          "codex": "Codex"
+        },
+        "where": {
+          "json": "Add this to the agent’s MCP servers (JSON).",
+          "claudeCode": "Run this once in a terminal.",
+          "codex": "Add this to ~/.codex/config.toml."
+        },
+        "copySetup": "Copy setup",
+        "copiedSetup": "Setup copied.",
+        "changeLater": "It cannot add anything yet. You can allow more later under Changes.",
+        "connected": "Connected. The agent has called Pewit.",
+        "waiting": "Waiting for the first call…",
+        "slow": {
+          "switch": "Check that Allow AI agents is on.",
+          "restart": "Restart the agent so it reads the new setup.",
+          "path": "Check that the path to pewit-mcp is right.",
+          "ask": "Ask the agent to list your Pewit Spaces."
+        },
+        "newToken": "Make a new token",
+        "newTokenAsk": "The old token stops working. Continue?",
+        "newTokenYes": "Make new token"
+      },
       "tools": {
         "todo_add": "Add todos",
         "todo_complete": "Complete todos",

@@ -1305,26 +1305,26 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 
 #### 16F: AI access, first hour (R-025, D-101)
 
-- [ ] **One step to a working agent:** the add form holds the name, the Spaces and an **access level**: _Read only_
+- [x] **One step to a working agent:** the add form holds the name, the Spaces and an **access level**: _Read only_
       (default), _Read and add_ (add todos, notes, reminders, create docs) or _Custom_ (today's list). A line under it says
       what the agent will be able to do. No separate **Changes** step after creating. The edit panels stay for later changes
       and say that a change takes effect on the agent's next call (the server checks each call, so no restart is needed).
-- [ ] **Connect screen** after Create token: tabs for APX, Claude Code (`claude mcp add ...`), Claude Desktop and Cursor
+- [x] **Connect screen** after Create token: tabs for APX, Claude Code (`claude mcp add ...`), Claude Desktop and Cursor
       (JSON) and Codex (TOML), each with a Copy button and the token already inside; the exact syntax of each is checked
       against that client's documentation while building. A one-line summary of what this agent can do, with a link to
       change it.
-- [ ] **Connected indicator:** "Waiting for the first call..." that turns into "Connected: APX read your Spaces" on the
+- [x] **Connected indicator:** "Waiting for the first call..." that turns into "Connected: APX read your Spaces" on the
       agent's first call (an event from the socket server; a window that missed it shows "Last used"). A timeout hint
       after 60 s lists the usual causes (Allow AI agents is off, the agent was not restarted, the path).
-- [ ] **Setup again:** "Show setup" on an agent row shows the config with a `PEWIT_TOKEN` placeholder and says why the
+- [x] **Setup again:** "Show setup" on an agent row shows the config with a `PEWIT_TOKEN` placeholder and says why the
       token cannot be shown again (only a fingerprint is kept); **Make a new token** revokes the old one and creates a
       new one with the same name, Spaces and access, and shows it once.
-- [ ] **Switch off:** "Add agent" while Allow AI agents is off shows "Turn on Allow AI agents first" with a button that
+- [x] **Switch off:** "Add agent" while Allow AI agents is off shows "Turn on Allow AI agents first" with a button that
       turns it on and continues.
 - [ ] An agent row lists what is **not allowed yet** ("Cannot add todos yet") with a one-click link to the access level.
       The MCP tool list stays complete (a filtered list would go stale without a `tools/list_changed` notification);
       the error text keeps pointing to Settings, AI access.
-- [ ] Tests (the create flow, presets, the connected event, rotate, the switch-off path), EN and ID strings, `MCP.md` and
+- [x] Tests (the create flow, presets, the connected event, rotate, the switch-off path), EN and ID strings, `MCP.md` and
       `TESTING.md` updated.
 
 #### 16G: Review, budget and release

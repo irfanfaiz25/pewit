@@ -24,26 +24,40 @@ agent (APX) ──stdio── pewit-mcp ──Unix socket── Pewit (running)
 - If Pewit is not running, `pewit-mcp` answers every call with "Pewit is not running. Open Pewit, then try again."
   It never starts Pewit (Q9, D-081).
 
-## Connect an agent (APX)
+## Connect an agent (D-101)
 
-1. In Pewit, open Settings → **AI access** and turn on **Allow AI agents**.
-2. Click **Add agent…**, name it ("APX"), tick the Spaces it may read and click **Create token**.
-3. Click **Copy settings**. They look like this, with your token in them:
+1. In Pewit, open Settings → **AI access** and turn on **Allow AI agents** (Add agent shows a "Turn on" button while it is off).
+2. Click **Add agent…**, name it ("APX"), tick the Spaces it may read and pick what it may do: **Read only** (default),
+   **Read and add** (add todos, notes, reminders and create docs) or **Custom**. Click **Create token**. No separate
+   "Changes" step is needed.
+3. The Connect screen shows the token once, then the setup for each kind of agent, with a Copy button:
+   - **APX, Claude Desktop, Cursor** (JSON `mcpServers`):
 
-   ```json
-   {
-     "mcpServers": {
-       "pewit": {
-         "command": "/Applications/Pewit.app/Contents/MacOS/pewit-mcp",
-         "env": { "PEWIT_TOKEN": "pwt_…" }
+     ```json
+     {
+       "mcpServers": {
+         "pewit": {
+           "command": "/Applications/Pewit.app/Contents/MacOS/pewit-mcp",
+           "env": { "PEWIT_TOKEN": "pwt_…" }
+         }
        }
      }
-   }
-   ```
+     ```
 
-4. In APX, open **Integrate & Skills**, add an MCP server and paste them (other agents that speak MCP over stdio take
-   the same settings). The token is shown only once; if you lose it, revoke the agent and make a new one.
+   - **Claude Code**: `claude mcp add --transport stdio --env PEWIT_TOKEN=pwt_… pewit -- /path/to/pewit-mcp`
+   - **Codex**: a `[mcp_servers.pewit]` table in `~/.codex/config.toml` with `command` and `env`.
+
+4. Paste it into the agent (in APX: Integrate & Skills, add an MCP server). The screen says "Waiting for the first
+   call…" and changes to "Connected" when the agent first calls Pewit (the server sends one `agent` change event on an
+   agent's first authenticated call; no polling). After 60 s without a call it lists the usual causes.
 5. Ask the agent "what are my open todos in Work?". It calls `spaces_list`, then `todos_list`.
+
+Later: **Show setup** on an agent shows the same setup with `<your-token>` where the token was (only a fingerprint is
+kept, D-094). **Make a new token** (after a confirm) ends the old token and makes a new one with the same name, Spaces
+and tools, shown once. **Changes** edits what the agent may do and takes effect on its next call, with no restart,
+because the server checks every call.
+
+ChatGPT's custom MCP server needs a server URL and OAuth, which Pewit does not offer (no network port, D-094); it is an idea only (R-026).
 
 If Pewit is not running, or AI access is off, every call answers "Pewit is not running, or AI access is off" at once;
 the helper never starts Pewit. A wrong or revoked token answers `unauthorized`.
