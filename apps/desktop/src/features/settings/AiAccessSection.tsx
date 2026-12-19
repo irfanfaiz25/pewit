@@ -7,7 +7,7 @@ import { errorMessageKey } from '@/lib/ipc/data';
 import type { Space } from '@/lib/ipc/generated/Space';
 import { AccessPicker } from './AccessPicker';
 import { ConnectPanel } from './ConnectPanel';
-import { levelOf, toolsOf, type AccessLevel } from './agentAccess';
+import { levelOf, missingAddTools, toolsOf, type AccessLevel } from './agentAccess';
 import type { Agents } from './useAgents';
 
 interface AiAccessSectionProps {
@@ -255,6 +255,30 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
                       ? t('settings.ai.lastUsed', { when: when(agent.lastUsedAt) })
                       : t('settings.ai.neverUsed')}
                   </span>
+                  {!agent.revoked && missingAddTools(agent.tools).length > 0 && (
+                    <span className="text-ink-2 block text-[11px]">
+                      {t('settings.ai.cannotAdd', {
+                        what: missingAddTools(agent.tools)
+                          .map((tool) => t(`settings.ai.addKinds.${tool}`))
+                          .join(', '),
+                      })}{' '}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        className="text-clay-text underline underline-offset-2"
+                        aria-label={t('settings.ai.changeAccessLabel', { name: agent.name })}
+                        onClick={() =>
+                          setEditingTools({
+                            agent,
+                            level: levelOf(agent.tools),
+                            custom: new Set(agent.tools),
+                          })
+                        }
+                      >
+                        {t('settings.ai.changeAccess')}
+                      </button>
+                    </span>
+                  )}
                   {!agent.revoked && (
                     <span className="text-ink-2 block text-[11px]">
                       {agent.tools.length === 0

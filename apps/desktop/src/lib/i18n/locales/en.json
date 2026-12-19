@@ -864,7 +864,16 @@
       "askHint": "Anyone with the link can read it. No answer by {{until}} means no.",
       "deny": "Deny",
       "approve_one": "Share for {{count}} day",
-      "approve_other": "Share for {{count}} days"
+      "approve_other": "Share for {{count}} days",
+      "cannotAdd": "Cannot add {{what}} yet.",
+      "changeAccess": "Change access",
+      "changeAccessLabel": "Change what {{name}} may do",
+      "addKinds": {
+        "todo_add": "todos",
+        "note_add": "notes",
+        "reminder_add": "reminders",
+        "doc_create": "docs"
+      }
     },
     "nav": {
       "label": "Settings sections",

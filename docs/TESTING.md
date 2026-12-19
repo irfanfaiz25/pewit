@@ -777,6 +777,51 @@ Automated: `useNotch.test.ts` (pill), `NotchPanel.test.tsx`, `settings.test.tsx`
 - [ ] Reduce Motion: the dot does not pulse. VoiceOver reads "Open Pewit: N need you".
 - [ ] A reminder due in 30 minutes makes the pill appear without any other change (within a minute).
 
+## Phase 16G checklist: review, budget and release
+
+Run it on the release build (not `pnpm dev`), on a notch Mac, then on a Mac or display without a notch. Score the
+journeys with `UX_REVIEW.md` (2 good, 1 friction, 0 fails) and write each finding as a U-number there. Items that
+need a person (VoiceOver, a stranger for the timed test, the go-ahead to release) are marked **you**.
+
+### 1. UX review of the island (`UX_REVIEW.md`, round 3)
+
+- [ ] Open and close: hover, click, the shortcut, two-finger swipes, Esc; with a notch and without (the floating pill).
+- [ ] The closed pill: nothing to say (plain notch), something needs you (dot and count), Show status turned off.
+- [ ] Home: the Now list with 0, 1 and 4+ rows, "N more", the four cards, a quiet day (short panel), each row's action.
+- [ ] Every tab from the dock, with the panel height going back and forth (Home to Todos to Home).
+- [ ] Dock tabs in Settings: hide, move, quit and reopen; open a note from search while Notes is hidden.
+- [ ] Keyboard only: reach the dock, the header buttons, a Now row and a card without the mouse; Esc closes.
+- [ ] **you** VoiceOver: the pill's name, the tab list ("Sections"), a Now row's buttons, the cards, Dock tabs in Settings.
+- [ ] Reduce Motion (nothing slides or fades in), Increase Contrast, Paper and Ink for the sticky panel and the pill.
+- [ ] A full-screen app (hover quiet, the menu bar stays clean, the shortcut still opens) and two displays (the notch on
+      the right one, the floating pill per display is not done yet: note what happens).
+
+### 2. Budget (`PRODUCT.md`, Performance budget)
+
+- [ ] Idle CPU about 0% with the island closed, and with it open and untouched (Activity Monitor, 60 s each; the pointer
+      follower polls every 80 ms when far from the notch, so a flat line near 0 is the check).
+- [ ] No new web view: Activity Monitor lists the same WebContent processes as the last release (the notch page is the only one the island uses).
+- [ ] Footprint idle (panel only) is not above the last release's number, and with one window open stays under 150 MB
+      (`footprint -p <pid>`, summed over Pewit and its WebKit helpers). Re-measure KI-044 and KI-045 and update them.
+- [ ] Open and close animations hold 60 fps in WebKit (Safari, Develop, the notch page, Timelines: no long frames
+      while opening, closing and switching Home to Todos).
+- [ ] Shortcut to panel visible under 100 ms (the dev build shows the number in the panel's footer).
+
+### 3. A person who has never used MCP connects an agent (under two minutes)
+
+- [ ] **you** Ask someone other than the author. Give them only: "Connect an AI agent to Pewit." Start the clock when
+      they open Settings → AI access; stop it when the agent's row says "Connected".
+- [ ] Note where they stopped or asked (the switch, the access level, copying the setup, restarting the agent) as findings.
+- [ ] Also run it once with the add-access preset and check the agent row says what it cannot do yet, with "Change access".
+
+### 4. Docs and release
+
+- [ ] Docs match the code: `DESIGN`, `ARCHITECTURE`, `PRODUCT` (the island as the front door), `MCP`, `PRIVACY` (nothing
+      new is read), `TESTING`, `CHANGELOG`, `WORKLOG`, `KNOWN_ISSUES` (new findings), `IMPLEMENTATION_PLAN` (tick 16G).
+- [ ] `pnpm check` and `pnpm test` pass on `main`; CI, Native and Audit are green.
+- [ ] **you** Say go: then `chore(release): 1.0.0-beta.12` per `RELEASING.md` (version in the three files, the
+      `Unreleased` changelog becomes the release, tag, draft release, smoke test of the DMG on a clean Mac).
+
 ## Dock tabs checklist (16E, D-116)
 
 - [ ] Settings → General → Dock tabs lists Home (always shown), Todos, Notes, Docs, Check-in, each with earlier, later and a switch.

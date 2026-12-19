@@ -1330,13 +1330,15 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
       new one with the same name, Spaces and access, and shows it once.
 - [x] **Switch off:** "Add agent" while Allow AI agents is off shows "Turn on Allow AI agents first" with a button that
       turns it on and continues.
-- [ ] An agent row lists what is **not allowed yet** ("Cannot add todos yet") with a one-click link to the access level.
+- [x] An agent row lists what is **not allowed yet** ("Cannot add todos yet") with a one-click link to the access level.
       The MCP tool list stays complete (a filtered list would go stale without a `tools/list_changed` notification);
       the error text keeps pointing to Settings, AI access.
 - [x] Tests (the create flow, presets, the connected event, rotate, the switch-off path), EN and ID strings, `MCP.md` and
       `TESTING.md` updated.
 
 #### 16G: Review, budget and release
+
+The step-by-step list to run is in `TESTING.md` (Phase 16G checklist).
 
 - [ ] UX review (`UX_REVIEW.md`): open and close, the pill with and without a notch, keyboard only, VoiceOver, Reduce
       Motion, Increase Contrast, Paper and Ink for the pill and sticky panel, a full-screen app, two displays.

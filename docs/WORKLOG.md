@@ -9,6 +9,14 @@ Entry format:
 ```
 
 
+## 2026-12-20: Agent row says what is not allowed yet (16F) and the 16G checklist
+
+- Merged #107. Branch `feat/agent-not-allowed-yet`. `AiAccessSection`: a line "Cannot add ... yet." (from
+  `missingAddTools`) with "Change access", which opens the agent's access editor; not shown for a revoked agent or one
+  that can already add everything. EN and ID, three tests. 16F is done.
+- `TESTING.md`: Phase 16G checklist (UX review, budget, the timed MCP test, docs and release), marked where it needs
+  the author. The MCP tool list stays complete, as the plan says.
+
 ## 2026-12-19: Module registry and dock tabs setting (16E, D-116)
 
 - Merged #105 and #106. Branch `feat/island-modules`.

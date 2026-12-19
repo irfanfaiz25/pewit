@@ -230,6 +230,29 @@ describe('Settings → AI access', () => {
     expect(await screen.findByText('Can also: Add todos, Add notes')).toBeInTheDocument();
   });
 
+  it('says what an agent cannot do yet, with a link to the access level', async () => {
+    const api = makeApi([agent({ tools: ['todo_add'] })]);
+    render(<Harness api={api} />);
+    expect(await screen.findByText(/Cannot add notes, reminders, docs yet\./)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Change what APX may do' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Add todos' })).toBeChecked();
+  });
+
+  it('says nothing about what it cannot do once an agent can add everything', async () => {
+    const api = makeApi([agent({ tools: ['todo_add', 'note_add', 'reminder_add', 'doc_create'] })]);
+    render(<Harness api={api} />);
+    expect(await screen.findByText(/Can also:/)).toBeInTheDocument();
+    expect(screen.queryByText(/Cannot add/)).toBeNull();
+  });
+
+  it('does not list what a revoked agent cannot do', async () => {
+    const api = makeApi([agent({ revoked: true })]);
+    render(<Harness api={api} />);
+    expect(await screen.findByText(/Revoked/)).toBeInTheDocument();
+    expect(screen.queryByText(/Cannot add/)).toBeNull();
+  });
+
   it('makes an agent that can already add, with a preset', async () => {
     const api = makeApi();
     render(<Harness api={api} />);
