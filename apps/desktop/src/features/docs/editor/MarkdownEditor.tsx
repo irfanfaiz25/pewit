@@ -7,11 +7,13 @@ import {
   placeholder as placeholderText,
   type Command,
   type KeyBinding,
+  type ViewUpdate,
 } from '@codemirror/view';
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useMarkdownMarks } from '@/lib/editorPrefs';
 import { caretFocus } from './caretFocus';
 import { compactEditorTheme, editorTheme, paneEditorTheme } from './editorTheme';
+import { FloatingToolbar } from './FloatingToolbar';
 import { formattingKeymap } from './commands';
 import { linkOpener } from './links';
 import { markdownSupport } from './markdownSupport';
@@ -58,6 +60,8 @@ interface MarkdownEditorProps {
   variant?: 'page' | 'compact' | 'pane';
   /** Shown while the text is empty. */
   placeholder?: string;
+  /** The toolbar over a selection (15B). Default true. */
+  floatingToolbar?: boolean;
   ref?: Ref<EditorControl>;
 }
 
@@ -76,10 +80,20 @@ export function MarkdownEditor({
   takeFocus = true,
   variant = 'page',
   placeholder,
+  floatingToolbar = true,
   ref,
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
+  // The view, for the floating toolbar, which is drawn once the editor exists.
+  const [shownView, setShownView] = useState<EditorView | null>(null);
+  const listeners = useRef(new Set<(update: ViewUpdate) => void>());
+  const subscribe = useCallback((listener: (update: ViewUpdate) => void) => {
+    listeners.current.add(listener);
+    return () => {
+      listeners.current.delete(listener);
+    };
+  }, []);
   // The marks setting can change while the editor is open (from Settings, in any window).
   const marks = useMarkdownMarks();
   const marksSlot = useRef(new Compartment());
@@ -163,11 +177,14 @@ export function MarkdownEditor({
           EditorView.updateListener.of((update) => {
             // `sliceDoc` joins the lines with the file's own line break; `doc.toString()` would not.
             if (update.docChanged) latest.current(update.state.sliceDoc());
+            for (const listener of listeners.current) listener(update);
           }),
         ],
       }),
     });
     editor.current = view;
+    // The editor is made here, outside React; the toolbar needs it as state to be drawn.
+    setShownView(view);
     // A new doc ends with an empty line under its title: start writing there. Any other doc opens
     // at its start. (A position counts a line break as one, whatever the file uses.)
     if (/(\r?\n){2}$/.test(initialText)) {
@@ -176,6 +193,7 @@ export function MarkdownEditor({
     if (!takeFocus) {
       return () => {
         editor.current = null;
+        setShownView(null);
         view.destroy();
       };
     }
@@ -192,11 +210,17 @@ export function MarkdownEditor({
       cancelAnimationFrame(frame);
       window.removeEventListener('focus', refocus);
       editor.current = null;
+      setShownView(null);
       view.destroy();
     };
     // The editor is created once per mount; text and label changes would need a new editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return <div ref={host} className={variant === 'compact' ? 'min-h-0' : 'h-full min-h-0'} />;
+  return (
+    <>
+      <div ref={host} className={variant === 'compact' ? 'min-h-0' : 'h-full min-h-0'} />
+      {floatingToolbar && shownView && <FloatingToolbar view={shownView} subscribe={subscribe} />}
+    </>
+  );
 }

@@ -20,6 +20,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Editor: a toolbar over the selected text, in notes and docs: bold, italic, strikethrough, code, link (type the address in place, or ⌘K), headings and quote. ⌥F10 reaches it from the keyboard.
 - Editor: strikethrough (⇧⌘X), inline code (⌘E), headings 1 to 3 (⌥⌘1/2/3, ⌥⌘0 for text), quote (⌥⌘Q) and code block (⌥⌘C) in notes and docs.
 
 - AI access, docs and links: an agent can create docs and add to their end (Undo takes the text off while the doc is unchanged), and ask to share one doc or note for 1 or 7 days. Nothing is shared until you click Share in Settings → AI access; Deny is the default and no answer in two minutes means no.

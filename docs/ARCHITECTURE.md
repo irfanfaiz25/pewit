@@ -48,6 +48,8 @@ file system directly; it calls commands.
   loading CodeMirror). Toolbars and the keymap read that list. `liveMarkdown.ts` shows a span's marks only
   while a cursor touches it, per the `marksMode` facet, which follows the "Markdown marks" setting (part of
   `Appearance`, kept in `lib/editorPrefs.ts`). `caretFocus.ts` keeps the drawn cursor visible in panels.
+  `MarkdownEditor` draws `FloatingToolbar` (a portal on `body`, `position: fixed`) for every editor; it hears
+  the editor's updates through a small subscriber list, and its show and place rules are pure (`bubble.ts`).
 - `src/components/ui`: design-system primitives only; `src/lib`: IPC clients, i18n, small hooks.
 
 Events flow back to the UI with Tauri events (`items:changed`, `reminder:fired`) so every

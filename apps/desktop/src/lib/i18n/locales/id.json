@@ -876,6 +876,18 @@
       "quote": "Kutipan",
       "codeBlock": "Blok kode",
       "divider": "Garis pemisah"
+    },
+    "floating": {
+      "label": "Format teks terpilih",
+      "style": "Gaya teks",
+      "back": "Kembali"
+    },
+    "link": {
+      "label": "Alamat tautan",
+      "placeholder": "Tempel atau ketik tautan",
+      "apply": "Pakai tautan",
+      "remove": "Hapus tautan",
+      "invalid": "Pakai alamat web, mailto: atau #judul"
     }
   },
   "export": {

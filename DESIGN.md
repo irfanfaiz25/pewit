@@ -231,6 +231,12 @@ size. The note's text uses the editor's compact look (13px, the card's own paddi
 while the cursor is in that span or touches it; a heading's `#` or a quote's `>` only while the cursor is in the
 mark. A selection never shows them. With "Markdown marks: Never" they stay hidden.
 
+**Floating toolbar (D-099):** over a selection that rests 150 ms, 8 pt above it (below when there is no room),
+inside the editor and the window. `bg.raised`, `line` border, radius 8, the menu shadow, 28 pt buttons with
+16 pt icons: Bold, Italic, Strikethrough, Code, Link · Text style, Quote. A style that is on shows `bg.sunken`
+and `ink`. Text style swaps the row for ‹ Back, Text, H1, H2, H3; Link swaps it for a 192 pt address field with
+Apply (and Remove on a link). It fades in over 120 ms (nothing with Reduce Motion) and never shows while typing.
+
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title
 in 13px semibold, a mono `ink-3` save state, the pin (`clay` when on) and "⋯"; the text in the
