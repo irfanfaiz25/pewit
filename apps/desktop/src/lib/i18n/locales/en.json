@@ -548,7 +548,8 @@
       "about": "About",
       "checkin": "Check-in",
       "sharing": "Sharing",
-      "ai": "AI access"
+      "ai": "AI access",
+      "appearance": "Appearance"
     },
     "language": {
       "label": "Language",
@@ -814,6 +815,35 @@
       "deny": "Deny",
       "approve_one": "Share for {{count}} day",
       "approve_other": "Share for {{count}} days"
+    },
+    "nav": {
+      "label": "Settings sections",
+      "search": "Search settings",
+      "noMatch": "No section matches.",
+      "groups": {
+        "app": "App",
+        "data": "Data and AI",
+        "about": "About"
+      },
+      "reset": "Reset this section",
+      "resetConfirm": "Reset",
+      "resetCancel": "Cancel"
+    },
+    "keywords": {
+      "general": "panels notch sticky login startup reminder alerts island",
+      "appearance": "theme language paper ink dark light markdown marks editor",
+      "shortcuts": "keyboard shortcut capture hotkey copy",
+      "checkin": "standup template daily check-in",
+      "docs": "folder markdown files location",
+      "data": "backup export import archive trash deleted restore",
+      "sharing": "share link shared links revoke",
+      "ai": "agent mcp token claude apx cursor codex access",
+      "about": "version update logs crash release"
+    },
+    "status": {
+      "aiOn_other": "Allow AI agents: on · {{count}} agents",
+      "aiOn_one": "Allow AI agents: on · {{count}} agent",
+      "aiOff": "Allow AI agents: off"
     }
   },
   "docs": {

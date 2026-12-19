@@ -3,4 +3,4 @@
 /**
  * How far along a todo's checklist is, for the "2/3" on its row.
  */
-export type StepCount = { todoId: string, done: number, total: number, };
+export type StepCount = { todoId: string; done: number; total: number };

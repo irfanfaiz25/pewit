@@ -548,7 +548,8 @@
       "about": "Tentang",
       "checkin": "Check-in",
       "sharing": "Berbagi",
-      "ai": "Akses AI"
+      "ai": "Akses AI",
+      "appearance": "Tampilan"
     },
     "language": {
       "label": "Bahasa",
@@ -814,6 +815,35 @@
       "deny": "Tolak",
       "approve_one": "Bagikan {{count}} hari",
       "approve_other": "Bagikan {{count}} hari"
+    },
+    "nav": {
+      "label": "Bagian pengaturan",
+      "search": "Cari pengaturan",
+      "noMatch": "Tidak ada bagian yang cocok.",
+      "groups": {
+        "app": "Aplikasi",
+        "data": "Data dan AI",
+        "about": "Tentang"
+      },
+      "reset": "Atur ulang bagian ini",
+      "resetConfirm": "Atur ulang",
+      "resetCancel": "Batal"
+    },
+    "keywords": {
+      "general": "panel notch sticky login mulai pengingat peringatan island",
+      "appearance": "tema bahasa paper ink gelap terang markdown tanda editor",
+      "shortcuts": "keyboard pintasan tangkap hotkey salin",
+      "checkin": "standup templat harian check-in",
+      "docs": "folder berkas markdown lokasi",
+      "data": "cadangan ekspor impor arsip sampah terhapus pulihkan",
+      "sharing": "bagikan tautan dibagikan cabut",
+      "ai": "agen mcp token claude apx cursor codex akses",
+      "about": "versi pembaruan log crash rilis"
+    },
+    "status": {
+      "aiOn_other": "Izinkan agen AI: nyala · {{count}} agen",
+      "aiOn_one": "Izinkan agen AI: nyala · {{count}} agen",
+      "aiOff": "Izinkan agen AI: mati"
     }
   },
   "docs": {

@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Settings: the sections are now in a sidebar with a search (⌘F), grouped as App and Data and AI, instead of eight tabs. Appearance (language, theme, Markdown marks) has its own section, each section has a "Reset this section" where it has defaults, and AI access shows whether agents are allowed and how many there are. In a narrow window the sidebar shows only icons.
+
 ## [1.0.0-beta.11] - 2026-12-19
 
 ### Added

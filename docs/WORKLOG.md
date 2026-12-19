@@ -14,6 +14,17 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 16A, the Settings sidebar
+
+- Done: `SettingsLayout` and one section list (`settingsSections.ts`) replace `SettingsTabs`; Appearance split out of
+  General; search by name and keyword (⌘F, Enter opens the first match, Esc clears); arrows, Home and End move between
+  sections; status line (AI access) and a confirmed reset (General, Appearance); icon-only below 700 px. Five icons
+  added. Plans #95 and #96 merged first. Checks: UI tests 986, `check:web` and format clean. Looked at in the browser
+  (the native side is missing there, so General shows its error line).
+- Decided: D-102 as planned.
+- Changed docs: `IMPLEMENTATION_PLAN` (16A ticked, what is left), `CHANGELOG`, `WORKLOG`.
+- Next: 16B, motion tokens and the island mockups.
+
 ## 2026-12-19: Plan for the island (Phases 16 to 18)
 
 - Done: assessed NotchOne, Vorssaint, Atoll and DynamicNotch (`ISLAND.md`: licences, motion tokens and limits, module

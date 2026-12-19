@@ -3,4 +3,4 @@
 /**
  * Where a reminder is in its life.
  */
-export type ReminderState = "scheduled" | "notified";
+export type ReminderState = 'scheduled' | 'notified';

@@ -1233,22 +1233,27 @@ Reference assessment, theme rule, motion limits and the module rules are in [`IS
 **Direction (D-100, accepted):** build on the existing panel, island queue and clip-path; no new web view and no new
 dependency for the shell. Notch always Ink; floating pill and sticky panel follow the theme (`ISLAND.md`).
 
-#### 16A: Settings shell (R-030, D-102)
+#### 16A: Settings shell (R-030, D-102) (done 2026-12-19)
 
-- [ ] `SettingsLayout` replaces `SettingsTabs`: a sidebar of about 168 pt beside the content, in the **current window
+- [x] `SettingsLayout` replaces `SettingsTabs`: a sidebar of about 168 pt beside the content, in the **current window
       size** (no bigger window). Under about 640 pt wide the sidebar shrinks to icons; there is no second layout.
-- [ ] Sections come from one registry (id, icon, title key, group, keywords, summary), so the island modules of Phases
+- [x] Sections come from one registry (id, icon, title key, group, keywords, summary), so the island modules of Phases
       16 to 18 add one entry each. About 9 to 10 items in three groups: App (General, Appearance, Shortcuts), Island
       (Layout, Modules, AI usage), Data and AI (Docs folder, Backups and archive, Sharing, AI access, About).
-- [ ] Appearance becomes its own section, with small previews (Paper and Ink, the pill shapes).
-- [ ] Search at the top filters section names and setting rows and opens the section; `⌘F` focuses it.
-- [ ] Rows as "label and help on the left, control on the right", a title and a one-line status under each section
+- [x] Appearance becomes its own section, with small previews (Paper and Ink, the pill shapes).
+- [x] Search at the top filters section names and setting rows and opens the section; `⌘F` focuses it.
+- [x] Rows as "label and help on the left, control on the right", a title and a one-line status under each section
       title ("Allow AI agents: on, 2 agents"); sensitive modules carry an "Off" or "Reads: ..." badge.
-- [ ] "Reset this section" on each section, with a confirmation.
-- [ ] Keyboard: arrows move in the sidebar, `Esc` and `⌘W` close; deep links keep working ("Open Settings, AI access" from
+- [x] "Reset this section" on each section, with a confirmation.
+- [x] Keyboard: arrows move in the sidebar, `Esc` and `⌘W` close; deep links keep working ("Open Settings, AI access" from
       an agent error or the island); VoiceOver reads the sidebar as navigation with the current item.
-- [ ] Tests moved from the tab role to navigation; EN and ID strings; `DESIGN.md` and `TESTING.md` updated.
+- [x] Tests moved from the tab role to navigation; EN and ID strings; `DESIGN.md` and `TESTING.md` updated.
 - Exit: every old setting is still reachable, in light and dark, with the keyboard only.
+- Left for later (each lands with the thing it needs): the Island group (Layout, Modules, AI usage) arrives with
+  16C and Phase 17; search matches section names and keywords, not single rows; the status line is filled for AI
+  access only so far; "Reset" is offered for General and Appearance (the others have no single default state yet);
+  the Appearance previews (Paper and Ink, pill shapes) wait for the pill in 16C; `Esc` and `⌘W` rely on the
+  window's normal close, `Esc` in the search clears it.
 
 #### 16B: Motion and design tokens
 

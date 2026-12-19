@@ -38,6 +38,7 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     });
   }
   if (command === 'backups_list') return Promise.resolve([]);
+  if (command === 'agents_enabled') return Promise.resolve(false);
   if (command === 'agent_approvals_list') return Promise.resolve(approvals);
   if (command === 'agents_list' || command === 'agent_activity_list') return Promise.resolve([]);
   if (command === 'app_about') {
@@ -75,28 +76,90 @@ describe('App (settings window)', () => {
     expect(screen.getByText('A quiet place for the small things of work.')).toBeInTheDocument();
   });
 
-  it('shows the sections as tabs, General first, and moves between them with the arrow keys', async () => {
+  const item = (name: string) => screen.getByRole('button', { name });
+
+  it('shows the sections in a sidebar, General first, and moves between them with the arrow keys', async () => {
     const user = userEvent.setup();
     await renderApp();
-    const general = screen.getByRole('tab', { name: 'General' });
-    expect(general).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'settings-tab-general');
+    expect(screen.getByRole('navigation', { name: 'Settings sections' })).toBeInTheDocument();
+    expect(item('General')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('heading', { level: 2, name: 'General' })).toBeInTheDocument();
 
-    general.focus();
-    await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: 'Check-in' })).toHaveAttribute('aria-selected', 'true');
-    expect(await screen.findByRole('button', { name: /Add a daily standup/ })).toBeInTheDocument();
-    await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('tab', { name: 'Shortcuts' })).toHaveAttribute('aria-selected', 'true');
+    item('General').focus();
+    await user.keyboard('{ArrowDown}');
+    expect(item('Appearance')).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('button', { name: 'Ink' })).toBeInTheDocument();
+    await user.keyboard('{ArrowDown}');
+    expect(item('Shortcuts')).toHaveAttribute('aria-current', 'page');
     expect(await screen.findByRole('button', { name: 'Global shortcut' })).toBeInTheDocument();
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(item('General')).toHaveAttribute('aria-current', 'page');
+    await user.keyboard('{End}');
+    expect(item('About')).toHaveAttribute('aria-current', 'page');
 
-    await user.click(screen.getByRole('tab', { name: 'About' }));
     expect(await screen.findByText(/Pewit 0\.1\.0/)).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Data' }));
+    await user.click(item('Data'));
     expect(await screen.findByRole('button', { name: 'Back up now' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export everything…' })).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Docs' }));
+    await user.click(item('Docs'));
     expect(await screen.findByText('/docs')).toBeInTheDocument();
+  });
+
+  it('finds a section by its name or a keyword, and opens the first match with Enter', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    const search = screen.getByRole('searchbox', { name: 'Search settings' });
+    await user.type(search, 'backup');
+    expect(screen.getByRole('button', { name: 'Data' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'General' })).toBeNull();
+    await user.keyboard('{Enter}');
+    expect(item('Data')).toHaveAttribute('aria-current', 'page');
+
+    await user.clear(search);
+    await user.type(search, 'zzzz');
+    expect(screen.getByText('No section matches.')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(search).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'General' })).toBeInTheDocument();
+  });
+
+  it('focuses the search with Command-F', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    item('General').focus();
+    await user.keyboard('{Meta>}f{/Meta}');
+    expect(screen.getByRole('searchbox', { name: 'Search settings' })).toHaveFocus();
+  });
+
+  it('says where AI access stands under its title', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    await user.click(item('AI access'));
+    expect(await screen.findByText('Allow AI agents: off')).toBeInTheDocument();
+  });
+
+  it('resets Appearance only after it is confirmed, and Cancel leaves it alone', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    await user.click(item('Appearance'));
+    expect(screen.queryByRole('button', { name: 'Reset this section' })).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Reset this section' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(invoke).not.toHaveBeenCalledWith('appearance_set', expect.anything());
+
+    await user.click(screen.getByRole('button', { name: 'Reset this section' }));
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(invoke).toHaveBeenCalledWith('appearance_set', {
+      appearance: { theme: 'system', language: 'auto', markdownMarks: 'editing' },
+    });
+  });
+
+  it('offers no reset where a section has nothing to reset', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    await user.click(item('About'));
+    expect(screen.queryByRole('button', { name: 'Reset this section' })).toBeNull();
   });
 
   it('brings AI access forward when an agent asks to share something', async () => {
@@ -117,9 +180,9 @@ describe('App (settings window)', () => {
     ];
     try {
       await renderApp();
-      expect(await screen.findByRole('tab', { name: 'AI access' })).toHaveAttribute(
-        'aria-selected',
-        'true',
+      expect(await screen.findByRole('button', { name: 'AI access' })).toHaveAttribute(
+        'aria-current',
+        'page',
       );
       expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
     } finally {
@@ -130,6 +193,7 @@ describe('App (settings window)', () => {
   it('saves the look through the native side and applies it here', async () => {
     const user = userEvent.setup();
     await renderApp();
+    await user.click(item('Appearance'));
     await user.click(await screen.findByRole('button', { name: 'Ink' }));
     expect(invoke).toHaveBeenCalledWith('appearance_set', {
       appearance: { theme: 'ink', language: 'auto', markdownMarks: 'editing' },
@@ -139,9 +203,10 @@ describe('App (settings window)', () => {
   it('shows the app in Indonesian when that is chosen', async () => {
     const user = userEvent.setup();
     await renderApp();
+    await user.click(item('Appearance'));
     await user.click(await screen.findByRole('button', { name: 'Indonesia' }));
     await i18n.changeLanguage('id');
-    expect(screen.getByRole('tab', { name: 'Pintasan' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pintasan' })).toBeInTheDocument();
   });
 
   it('shows the first-run setup instead of Settings on a fresh install, and Settings after it', async () => {
@@ -149,30 +214,31 @@ describe('App (settings window)', () => {
     const user = userEvent.setup();
     await renderApp();
     expect(await screen.findByText('Step 1 of 3')).toBeInTheDocument();
-    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Skip setup' }));
-    expect(await screen.findByRole('tablist')).toBeInTheDocument();
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
     expect(invoke).toHaveBeenCalledWith('onboarding_finish', undefined);
   });
 
   it('goes straight to Settings when the setup was done', async () => {
     await renderApp();
-    expect(await screen.findByRole('tablist')).toBeInTheDocument();
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
     expect(screen.queryByText('Step 1 of 3')).toBeNull();
   });
 
   describe('accessibility', () => {
     it.each([
-      ['General', /^Ink$/],
+      ['General', /Open Pewit at login/],
+      ['Appearance', /^Ink$/],
       ['Shortcuts', /Global shortcut/],
       ['Docs', /\/docs/],
       ['Data', /Back up now/],
       ['About', /Pewit 0\.1\.0/],
-    ])('keeps names, roles and ids on the %s tab', async (tab, ready) => {
+    ])('keeps names, roles and ids in the %s section', async (tab, ready) => {
       const user = userEvent.setup();
       await renderApp();
-      await user.click(await screen.findByRole('tab', { name: tab }));
+      await user.click(await screen.findByRole('button', { name: tab }));
       await screen.findAllByText(ready);
       expectAccessible();
     });
