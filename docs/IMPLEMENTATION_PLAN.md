@@ -1034,6 +1034,143 @@ Exit: APX can read and, where switched on, add to Pewit; everything it did is vi
 Not in this phase: a network (HTTP) MCP server, agents deleting or editing existing text, syncing Pewit with other
 tools, a cloud account.
 
+### Phase 15: A friendlier editor for notes and docs (R-017) (planned 2026-12-19, D-099 proposed)
+
+Goal: writing in Pewit feels like a rich text editor (a toolbar on the selected text, a `/` menu for blocks, tables
+you can work with) while every note and doc stays plain Markdown on disk. Everything applies to **both** editors:
+the doc window and the note editor (panel, compact, and the popped-out window), because they are one
+`MarkdownEditor` (D-070). It also fixes the cursor that sometimes does not show and the hard-to-drag popped note.
+
+**Direction (D-099, proposed):** keep CodeMirror 6 and Markdown as the document; no new dependency (tooltips, panels
+and widgets come from `@codemirror/view`, already installed). A full WYSIWYG editor (Tiptap, Milkdown) stays an
+option for later and is noted in `ROADMAP.md` (R-018), not in this phase.
+
+**What we found in the code (2026-12-19):**
+
+- **Marks:** `liveMarkdown.ts` hides `**`, `_`, `#` and the rest only on lines the cursor is _not_ on. On the cursor's
+  line every mark shows at once, so the line jumps when the cursor enters it. That is where the `**` comes from.
+- **Cursor:** the editor draws its own cursor (`drawSelection`), which CodeMirror shows only while the editor has
+  focus. Likely cases where it is missing: after clicking a toolbar button or a widget (table grid, checkbox), when
+  the window becomes active a moment late (the `refocus` path), next to a hidden range at the start or end of a line,
+  and in the compact note editor in the panel. To be reproduced first; not guessed.
+- **Popped note drag:** the title row is the drag region, but the title `<input>` is `flex-1` and fills almost the
+  whole row. A press on the input is a text edit, never a drag, so only a thin gap between the input and the buttons
+  moves the window.
+- **Toolbar:** six tools (bold, italic, link, three lists). No headings, strikethrough, code, quote, code block,
+  divider or table. Tables are typed by hand with `|`; the grid shows only when the cursor is outside the table.
+
+**UX principles for this phase:**
+
+- The text stays the hero: the floating tools appear only for a real selection, never while typing, and never cover
+  the line being worked on.
+- One command, one name, one shortcut, wherever it appears (toolbar, floating bar, `/` menu, keyboard).
+- Nothing new is mouse-only: every tool is reachable by keyboard and read correctly by VoiceOver.
+- Calm motion: a 120 ms fade at most, none with Reduce Motion. Design tokens only, Paper and Ink, Increase Contrast.
+- Small windows count: a popped note or the panel is narrow, so bars clamp to the editor and collapse into "More".
+
+#### 15A: Foundation: the cursor, quiet marks, one command list
+
+- [ ] **Cursor bug:** reproduce each suspected case in a test or by hand (doc window, panel note, popped note) and
+      record which happen. Fix at the cause: give focus back to the editor after a toolbar press or widget click;
+      keep the cursor visible next to hidden ranges (a zero-width spot it can sit on); check the `refocus` path. A
+      regression test per case that can be tested in jsdom; the rest in the `TESTING.md` checklist.
+- [ ] **Marks show only where the cursor is (per span, not per line):** `**`, `_`, `~~`, `` ` `` and link brackets
+      show only while the cursor is inside or touching that span; the rest of the line stays clean. Heading `#` and
+      quote `>` show only while the cursor is in the mark itself (heading level changes through the menu or
+      `⌘⌥1/2/3`). Selecting text never reveals marks. The cursor still steps over hidden marks as one piece.
+- [ ] **Setting "Show Markdown marks"** in Settings → Editor: "While editing them" (default) or "Never" (marks stay
+      hidden and formatting is changed only through tools and keys). Stored with the other settings, EN and ID.
+- [ ] **One command list** (`editor/commands.ts`): id, icon, label key, shortcut, `run`, `isActive(state)` (for
+      pressed states) and `canRun(state)`. The toolbar, the floating bar, the `/` menu and the keymap all read it, so
+      they cannot drift apart.
+- [ ] **New formatting commands** (pure Markdown edits, toggle like bold does): strikethrough `~~` (`⌘⇧X`), inline code
+      `` ` `` (`⌘E`), headings 1 to 3 and back to text (`⌘⌥1/2/3`, `⌘⌥0`), quote `> ` (`⌘⇧.`), code block, divider
+      `---`. Check every shortcut against the macOS menu and Pewit's global shortcut first.
+
+Exit: no `**` on the line being written unless the cursor is in that bold text; the cursor shows in every case found;
+the existing toolbar runs from the command list with no change in behaviour.
+
+#### 15B: The floating toolbar on a selection
+
+- [ ] Appears above a non-empty selection about 150 ms after the mouse is released or the selection stops growing
+      with Shift and the arrows; flips below when there is no room; clamped inside the editor and the window (a narrow
+      popped note too). Hidden while typing, during IME composition, while dragging a selection, and on Esc.
+- [ ] Tools: Bold, Italic, Strikethrough, Code, Link, a Text style menu (Text, Heading 1 to 3), Quote. A tool shows
+      as pressed when the selection already has that style (`aria-pressed`); pressing it again removes it.
+- [ ] Link: the bar turns into an address field in place (Enter applies, Esc goes back), instead of inserting
+      `[text](https://)` to edit by hand. The address is checked as with links today (`http`, `https`, `mailto`).
+- [ ] Keyboard: focus stays in the text; `⌥F10` moves focus into the bar (ARIA toolbar, arrows between buttons, Esc
+      returns to the text with the selection intact). VoiceOver announces "Formatting, toolbar".
+- [ ] After a press the selection and focus come back to the text (ties to the 15A cursor fix).
+- [ ] Not shown inside a table grid's cell editing or a code block where styling makes no sense (code block: only
+      "Code" off).
+
+Exit: select a word with the mouse or the keyboard in a doc, a panel note and a popped note, and bold, link or turn
+it into a heading without moving to the top toolbar.
+
+#### 15C: A complete top toolbar and the `/` menu
+
+- [ ] **Top toolbar, grouped:** Text style menu · Bold, Italic, Strikethrough, Code · Link · three lists · Quote, Code
+      block, Divider · Table. Pressed states follow the cursor. When the editor is narrow (note in the panel, popped
+      note) the last groups fold into a "More" menu instead of wrapping. Undo and Redo stay on the keyboard.
+- [ ] **`/` menu:** typing `/` at the start of a line or after a space opens a list near the cursor: Text, Heading 1
+      to 3, Bulleted, Numbered and Task list, Quote, Code block, Divider, Table. Typing filters it (English and
+      Indonesian words both match, e.g. "judul" finds Heading); arrows and Enter pick, Esc or a space closes and
+      leaves the `/` as typed. ARIA combobox and listbox; works with VoiceOver.
+- [ ] The `/` menu never opens inside code, a link address or a table cell; a `/` typed in a path (`a/b`) stays text.
+- [ ] Help: the toolbar's tooltips name each shortcut; Settings → Editor lists them.
+
+Exit: everything the old and new toolbars can do is reachable by `/`, by keys and by mouse, in both editors.
+
+#### 15D: Tables people can work with
+
+- [ ] **Insert table:** from the toolbar or `/`, a size picker (hover or arrow keys over a grid up to 8×8, Enter to
+      insert; default 3×3 with a header row). The cursor lands in the first header cell.
+- [ ] **Moving in a table:** Tab and Shift+Tab move between cells (Tab in the last cell adds a row); Enter moves to the
+      cell below (adds a row at the end); Esc or the arrows at the edge leave the table. `|` typed in a cell is
+      escaped.
+- [ ] **Columns stay lined up:** the Markdown is padded so the pipes align when the cursor leaves a row (one undo step,
+      never while typing in the cell).
+- [ ] **Clicking the grid** (the table drawn when the cursor is outside) puts the cursor in the cell that was clicked,
+      not at the start of the table.
+- [ ] **Table bar** while the cursor is in a table: add row above or below, add column left or right, delete row or
+      column, align column (left, centre, right), delete table. Same command list; keyboard reachable.
+- [ ] **Paste a table** copied from Numbers, Excel, Google Sheets or a web page (tab-separated text or an HTML table)
+      becomes a Markdown table; the plain text paste stays available with `⌘⇧V`. Pasted HTML is only read for its
+      cells, never inserted (Rule 4).
+
+Exit: make a 4×3 table, fill it with Tab, add and remove a column, paste one from a spreadsheet, without typing a `|`.
+
+#### 15E: Dragging popped notes
+
+- [ ] The title is no longer a full-width field: it shows as text sized to its content (with a maximum), and the rest
+      of the title row, including the space around the title, moves the window.
+- [ ] Pressing on the title and moving more than 4 points drags the window (`startDragging`); a click without moving
+      edits the title (the field appears in place, Enter or Esc ends it). Double-clicking the empty part of the row
+      zooms like other macOS windows, if Tauri allows it; otherwise does nothing.
+- [ ] A visible hint: the pointer is the normal arrow over the drag area and the text cursor only over the title in
+      edit mode. Keyboard: the title stays reachable by Tab and editable with Enter.
+- [ ] The sticky panel header is checked for the same problem and fixed the same way if it has it.
+
+Exit: a popped note can be moved by grabbing anywhere on its title row, first try, and its title can still be renamed.
+
+#### 15F: Review, budget and release
+
+- [ ] UX review of the editing journeys (`UX_REVIEW.md`): write a doc, write a note in the panel, format a popped note,
+      make a table; light and dark, Increase Contrast, Reduce Motion, keyboard only, VoiceOver.
+- [ ] Budget: the editor chunk grows by no more than 40 kB (gzip 12 kB); typing latency and opening a 5,000-line doc
+      stay as in `PERFORMANCE.md`; no extra work in the panel until a note is opened for editing.
+- [ ] Tests: each command (toggle on and off, with and without a selection), the per-span marks, the floating bar's
+      placement and visibility rules, the `/` filter in both languages, every table operation and the paste
+      conversion, and the drag threshold. `TESTING.md` checklist for what jsdom cannot see.
+- [ ] Docs: `DESIGN.md` (floating bar, `/` menu, table bar), `ARCHITECTURE.md`, `KNOWN_ISSUES`, `CHANGELOG`,
+      `WORKLOG`, D-099 accepted; release with the author's go-ahead.
+
+Exit: the editor journeys pass the review in both editors, inside the budget.
+
+Not in this phase: a WYSIWYG document model (R-018), images or attachments in notes, comments, colours or fonts in text,
+merged table cells (Markdown has none), collaborative editing.
+
 ### Cross-cutting items (picked up where they fit)
 
 - [ ] **Developer seed:** a `pnpm dev:seed` that fills the debug data folder (D-080) with sample Spaces, todos, notes and
