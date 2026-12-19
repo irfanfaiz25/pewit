@@ -909,6 +909,10 @@
         "hint": "Berapa lama peek tetap ada setelah penunjuk pergi, agar gerakan kecil tidak menutupnya."
       },
       "seconds": "{{value}} dtk"
+    },
+    "swipe": {
+      "label": "Usap untuk membuka dan menutup",
+      "hint": "Dua jari ke bawah di notch membuka panel, dua jari ke atas di panel yang terbuka menutupnya. Daftar yang masih bisa digulir tetap memakai usapannya sendiri."
     }
   },
   "docs": {

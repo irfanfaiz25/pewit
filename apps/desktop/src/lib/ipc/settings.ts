@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { tauriNotchHoverApi, type NotchHover } from './notchHover';
+import { tauriNotchSwipeApi } from './notchSwipe';
 
 /** Mirrors `LoginState` in `src-tauri/src/native/login.rs`. */
 export interface LoginState {
@@ -67,6 +68,9 @@ export interface SettingsApi {
   /** How long the notch waits before the peek opens and closes (D-109). */
   notchHoverGet(): Promise<NotchHover>;
   notchHoverSet(hover: NotchHover): Promise<NotchHover>;
+  /** "Swipe to open and close" (D-111). */
+  notchSwipeGet(): Promise<boolean>;
+  notchSwipeSet(enabled: boolean): Promise<void>;
   loginState(): Promise<LoginState>;
   loginSet(enabled: boolean): Promise<LoginState>;
   panelModeGet(): Promise<PanelModeState>;
@@ -89,6 +93,8 @@ export const tauriSettingsApi: SettingsApi = {
     invoke<null>('island_status_set', { enabled }).then(() => undefined),
   notchHoverGet: () => tauriNotchHoverApi.get(),
   notchHoverSet: (hover) => tauriNotchHoverApi.set(hover),
+  notchSwipeGet: () => tauriNotchSwipeApi.get(),
+  notchSwipeSet: (enabled) => tauriNotchSwipeApi.set(enabled),
   todoReminderSet: (enabled) =>
     invoke<null>('todo_time_reminder_set', { enabled }).then(() => undefined),
   loginState: () => invoke<LoginState>('login_state'),

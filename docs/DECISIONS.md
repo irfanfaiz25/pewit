@@ -1233,6 +1233,24 @@ The author asked for the recommended answer to every open question of the plan. 
   panel closed is ignored.
 - **See:** `native/notch.rs` (`PointerZone`, `dock_in_screen`, `notch_set_dock`), `app/notch/useDockZone.ts`.
 
+## D-111: Two-finger swipes open and close the notch, with a switch (2026-12-19, accepted)
+
+- **What:** two fingers down over the closed notch, the pill or the peek open the panel; two fingers up over the open
+  panel close it. The page reads the wheel events the window gets while the pointer is in its zone (so nothing is
+  listened to globally and no permission is asked). A swipe needs 36 px of travel, counts once per gesture (the momentum
+  after the fingers lift is part of it, and a pause of 180 ms ends it), and ignores sideways moves. The direction follows
+  the system's natural scrolling (`webkitDirectionInvertedFromDevice`, on when the page cannot tell). A list under the
+  fingers that can still scroll that way takes the gesture until the fingers rest, so reaching its end by momentum does
+  not close the panel. Settings, General has "Swipe to open and close" (on by default).
+- **Why:** the plan (D-100) asked for swipes like the reference notches have; the switch is there because a mouse wheel
+  sends the same events and a person who scrolls over the notch by habit would open it by accident.
+- **Alternatives:** a global event monitor (`NSEvent` scroll, works over other apps but also needs a monitor to be
+  removed and added with the zone, and sees every scroll on the Mac); only trackpad (the web view cannot tell a trackpad
+  from a wheel, and a wheel is a valid way to swipe); closing only from the header (list scroll would never conflict,
+  but the gesture would feel dead over the list).
+- **Cost:** none while idle; a few comparisons per wheel event inside the zone.
+- **See:** `app/notch/swipe.ts`, `useSwipe.ts`, `useNotchSwipe.ts`; `notch_swipe_get/set`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

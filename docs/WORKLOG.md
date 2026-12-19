@@ -15,6 +15,9 @@ Entry format:
   `notch_set_dock` (only while open; the box is forgotten when the panel leaves the open state); the page measures the
   dock from layout offsets (`useDockZone`), and `Dock` is now as wide as its content so it can be measured. Tests for
   the zone, bad boxes and the hook.
+- Swipes (D-111): `swipe.ts` (pure: distance, one swipe per gesture, direction from natural scrolling, lists keep their
+  scroll), `useSwipe` on the root's `onWheel`, the setting `notch_swipe` (`notch_swipe_get/set`, `notch://swipe`),
+  a switch in Settings, EN and ID. Tests for each layer and for the panel.
 
 ## 2026-12-19: Phase 16C part 2, hover waits and full screen (D-109)
 

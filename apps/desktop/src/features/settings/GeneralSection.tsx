@@ -111,6 +111,19 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
 
       <div className="flex items-center justify-between gap-3">
         <div>
+          <p className="text-[14px] font-medium">{t('settings.swipe.label')}</p>
+          <p className="text-ink-2 text-[12px]">{t('settings.swipe.hint')}</p>
+        </div>
+        <Switch
+          label={t('settings.swipe.label')}
+          checked={settings.notchSwipe ?? true}
+          disabled={settings.notchSwipe === null}
+          onChange={(enabled) => void settings.setNotchSwipe(enabled)}
+        />
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div>
           <p className="text-[14px] font-medium">{t('settings.login.label')}</p>
           <p className="text-ink-2 text-[12px]">
             {login && !login.available ? t('settings.login.devBuild') : t('settings.login.hint')}

@@ -909,6 +909,10 @@
         "hint": "How long the peek stays after the pointer leaves, so a small slip does not close it."
       },
       "seconds": "{{value}} s"
+    },
+    "swipe": {
+      "label": "Swipe to open and close",
+      "hint": "Two fingers down on the notch open the panel, and two fingers up on the open panel close it. A list that can still scroll keeps its own swipe."
     }
   },
   "docs": {

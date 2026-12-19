@@ -16,6 +16,7 @@ import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriIslandApi } from '@/lib/ipc/island';
 import { tauriIslandStatusApi } from '@/lib/ipc/islandStatus';
 import { tauriNotchHoverApi } from '@/lib/ipc/notchHover';
+import { tauriNotchSwipeApi } from '@/lib/ipc/notchSwipe';
 import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
@@ -25,6 +26,8 @@ import { useIsland } from './useIsland';
 import { useNotch } from './useNotch';
 import { useDockZone } from './useDockZone';
 import { useNotchHover } from './useNotchHover';
+import { useNotchSwipe } from './useNotchSwipe';
+import { useSwipe } from './useSwipe';
 
 /** How long the result card of a scan that only copied is kept, so the panel can still save it. */
 const RESULT_KEPT_MS = 30_000;
@@ -113,6 +116,13 @@ export function NotchPanel() {
     pill: statusOn && urgent > 0,
     openDelayMs: hover.openMs,
     closeDelayMs: hover.closeMs,
+  });
+  const swipeOn = useNotchSwipe(tauriNotchSwipeApi);
+  const onWheel = useSwipe({
+    enabled: swipeOn,
+    visual: notch.visual,
+    open: notch.expand,
+    close: notch.collapse,
   });
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
@@ -284,7 +294,7 @@ export function NotchPanel() {
   const nextDue = nextDueToday(workspace.todos, now);
 
   return (
-    <div className="fixed inset-0">
+    <div className="fixed inset-0" onWheel={onWheel}>
       <span aria-hidden="true" className="absolute top-0" style={earStyle('left')} />
       <span aria-hidden="true" className="absolute top-0" style={earStyle('right')} />
 

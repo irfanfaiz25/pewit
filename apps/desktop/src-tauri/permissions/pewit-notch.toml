@@ -10,4 +10,5 @@ permissions = [
   "allow-now-list",
   "allow-island-status-get",
   "allow-notch-hover-get",
+  "allow-notch-swipe-get",
 ]

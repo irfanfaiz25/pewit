@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
@@ -167,6 +167,26 @@ describe('NotchPanel (the open panel)', () => {
     const clip = shape?.getAttribute('style') ?? '';
     // Percentages of the window, never pixel insets worked out from the window's size.
     expect(clip).toMatch(/clip-path:\s*inset\(0px calc\(50% - [\d.]+px\) calc\(100% - [\d.]+px\)/);
+  });
+
+  it('opens on a swipe down over the notch, and closes on a swipe up', async () => {
+    const { container } = render(<NotchPanel />);
+    await act(async () => {});
+    const root = container.firstElementChild as HTMLElement;
+    // Natural scrolling: two fingers down is a negative delta.
+    await act(async () => {
+      fireEvent.wheel(root, { deltaY: -60 });
+    });
+    await waitFor(() => expect(screen.getByRole('tablist', { name: 'Sections' })).toBeVisible());
+    expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'expanded' });
+    // A pause ends the gesture; then two fingers up close it.
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    await act(async () => {
+      fireEvent.wheel(root, { deltaY: 60 });
+    });
+    await waitFor(() =>
+      expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'collapsed' }),
+    );
   });
 
   it('lays the shape out in the open frame in every state, as the window never resizes (D-108)', async () => {

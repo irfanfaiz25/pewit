@@ -15,6 +15,9 @@ const ISLAND_STATUS: &str = "island_status";
 const HOVER_OPEN_MS: &str = "notch_hover_open_ms";
 const HOVER_CLOSE_MS: &str = "notch_hover_close_ms";
 
+/// "Swipe to open and close" (D-111): two-finger swipes on the notch.
+const NOTCH_SWIPE: &str = "notch_swipe";
+
 impl Services {
     /// Whether the closed notch shows a status when something needs the person (on unless turned off).
     pub fn island_status_get(&self) -> Result<bool, AppError> {
@@ -49,6 +52,15 @@ impl Services {
             Ok(())
         })?;
         Ok(hover)
+    }
+
+    /// Whether swipes open and close the notch (on unless turned off).
+    pub fn notch_swipe_get(&self) -> Result<bool, AppError> {
+        Ok(self.settings_get(NOTCH_SWIPE)?.as_deref() != Some("false"))
+    }
+
+    pub fn notch_swipe_set(&self, enabled: bool) -> Result<(), AppError> {
+        self.settings_set(NOTCH_SWIPE, if enabled { "true" } else { "false" })
     }
 
     /// Whether alerts show in the island (on unless turned off).
@@ -112,6 +124,17 @@ mod tests {
             }
         );
         assert_eq!(services.notch_hover_get().unwrap(), saved);
+    }
+
+    #[test]
+    fn notch_swipe_is_on_until_turned_off_and_apart_from_the_other_notch_settings() {
+        let (services, _) = fixture();
+        assert!(services.notch_swipe_get().unwrap());
+        services.notch_swipe_set(false).unwrap();
+        assert!(!services.notch_swipe_get().unwrap());
+        assert!(services.island_status_get().unwrap());
+        services.notch_swipe_set(true).unwrap();
+        assert!(services.notch_swipe_get().unwrap());
     }
 
     #[test]

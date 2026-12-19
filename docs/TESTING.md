@@ -791,6 +791,18 @@ Automated: `useNotch.test.ts` (hover waits), `useNotchHover.test.ts`, `settings.
 - [ ] Leave full screen: hover opens the peek again. A zoomed (not full-screen) window does not keep the notch quiet.
 - [ ] Indonesian: the labels and "0,5 dtk" fit on one row.
 
+## Swipe checklist (Phase 16C part 2, D-111)
+
+Automated: `swipe.test.ts`, `useSwipe.test.ts`, `useNotchSwipe.test.ts`, `NotchPanel.test.tsx`, `settings.test.tsx`. By hand, notch Mac with a trackpad:
+
+- [ ] Two fingers down on the closed notch (or the pill, or the peek): the panel opens. Two fingers up on the open panel's
+      header or an empty area: it closes. The other direction does nothing.
+- [ ] Todos with a long list: two fingers up scroll the list and do not close the panel; at the end of the list a second,
+      separate swipe up closes it.
+- [ ] Settings → General, "Swipe to open and close" off: swipes do nothing at once; on: they work again.
+- [ ] System Settings, Trackpad, Natural scrolling off: two fingers down still open the panel.
+- [ ] A sideways swipe, and a mouse wheel scroll with the switch off, do nothing.
+
 ## Click-through beside the dock checklist (Phase 16C part 2, D-110)
 
 Automated: `useDockZone.test.tsx`, the `PointerZone` and `dock_in_screen` tests in `native/notch.rs`. By hand, notch Mac:

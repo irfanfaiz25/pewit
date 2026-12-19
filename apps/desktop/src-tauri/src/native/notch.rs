@@ -649,6 +649,23 @@ pub async fn notch_hover_set(app: AppHandle, hover: NotchHover) -> Result<NotchH
     Ok(saved)
 }
 
+/// Event the notch page listens to; the payload is whether swipes are on.
+const SWIPE_EVENT: &str = "notch://swipe";
+
+/// "Swipe to open and close" (D-111).
+#[tauri::command]
+pub async fn notch_swipe_get(app: AppHandle) -> Result<bool, AppError> {
+    run(&app, |s| s.notch_swipe_get()).await
+}
+
+/// Saves the setting and tells the notch page, which follows it at once.
+#[tauri::command]
+pub async fn notch_swipe_set(app: AppHandle, enabled: bool) -> Result<(), AppError> {
+    run(&app, move |s| s.notch_swipe_set(enabled)).await?;
+    let _ = app.emit_to(PANEL_LABEL, SWIPE_EVENT, enabled);
+    Ok(())
+}
+
 /// Tells where the open panel's dock is (window coordinates, top-left), so the empty space beside
 /// it lets clicks through (D-110). `None` when the dock is not shown. Ignored unless the panel is
 /// open: a late report from a panel that has closed must not shrink the next zone.
