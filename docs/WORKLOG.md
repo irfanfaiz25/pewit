@@ -45,6 +45,11 @@ Entry format:
   resizes (D-108): it keeps the open panel's frame, and a pointer zone per state (a polling thread that toggles
   `ignoresMouseEvents` and sends `notch://pointer`) replaces the tracking area. Page: the shape is laid out in the open
   frame in every state (new test). Not yet checked on the real notch.
+- Confirmed on the real notch: the flicker is gone. Then the rhythm, closer to the reference notch (about 400 ms
+  from hover to settled content): peek 260 ms and open 320 ms with a light spring (`--ease-spring`, about 5%
+  overshoot, which the fixed window now has room for), close 220 ms (`COLLAPSE_MS` follows it, with a test), island
+  shape 340/240 ms; content starts at 110 ms with a 30 ms stagger and shorter reveals; leaving takes 110 ms instead of
+  70, so the peek's words fade with the shrinking shape instead of cutting before it. DESIGN.md motion table updated.
 
 ## 2026-12-19: Phase 16D (first slice), Home and the Now list
 

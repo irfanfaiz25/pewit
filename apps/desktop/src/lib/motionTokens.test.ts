@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { COLLAPSE_MS } from '@/app/notch/useNotch';
 import { MOTION, revealDelayMs, revealTransition } from './motion';
 
 const tokens = readFileSync(resolve(process.cwd(), 'src/styles/tokens.css'), 'utf8');
@@ -22,6 +23,8 @@ describe('motion tokens', () => {
   it('keeps the numbers script uses equal to the tokens', () => {
     expect(cssVar('--motion-content-delay')).toBe(`${MOTION.contentDelayMs}ms`);
     expect(cssVar('--motion-stagger')).toBe(`${MOTION.staggerMs}ms`);
+    // The pointer zone shrinks when the closing shape has finished, not before or long after.
+    expect(cssVar('--motion-collapse')).toMatch(new RegExp(`^${COLLAPSE_MS}ms `));
   });
 
   it('has no single motion longer than 450 ms', () => {
@@ -41,9 +44,9 @@ describe('motion tokens', () => {
   });
 
   it('staggers items and builds transitions from tokens only', () => {
-    expect(revealDelayMs()).toBe(80);
-    expect(revealDelayMs(2)).toBe(150);
-    expect(revealTransition(true, 150)).toContain('var(--motion-reveal-fade) 150ms');
+    expect(revealDelayMs()).toBe(110);
+    expect(revealDelayMs(2)).toBe(170);
+    expect(revealTransition(true, 170)).toContain('var(--motion-reveal-fade) 170ms');
     expect(revealTransition(false)).not.toMatch(/\d+ms/);
   });
 
