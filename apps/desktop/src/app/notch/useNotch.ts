@@ -4,7 +4,10 @@ import type { NotchApi, NotchLayout, NotchState } from '@/lib/ipc/notch';
 
 /** Time the shape needs to shrink before the native window is resized (see DESIGN.md, motion). */
 export const COLLAPSE_MS = 220;
-/** Grace period before a hover peek closes, so a small mouse slip does not flicker. */
+/**
+ * Grace period before a hover peek closes, so a small mouse slip does not flicker. The page passes
+ * the person's own setting (D-109); this is the hook's default.
+ */
 export const PEEK_LEAVE_MS = 250;
 /**
  * Shrinking the window under a resting pointer makes AppKit report the pointer as entering again.
@@ -30,6 +33,10 @@ function size(state: NotchState): number {
 export interface NotchOptions {
   /** Something needs the person: the closed notch rests as the pill (D-107) instead of the plain notch. */
   pill?: boolean;
+  /** Wait from the pointer entering the closed notch to the peek opening (D-109). Default: none. */
+  openDelayMs?: number;
+  /** Wait from the pointer leaving the peek to the peek closing (D-109). Default: `PEEK_LEAVE_MS`. */
+  closeDelayMs?: number;
 }
 
 export interface NotchController {
@@ -62,6 +69,13 @@ export interface NotchController {
  */
 export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchController {
   const pillWanted = options.pill === true;
+  // Read through refs, so a changed setting applies to the next hover without new callbacks.
+  const openDelay = useRef(options.openDelayMs ?? 0);
+  const closeDelay = useRef(options.closeDelayMs ?? PEEK_LEAVE_MS);
+  useEffect(() => {
+    openDelay.current = options.openDelayMs ?? 0;
+    closeDelay.current = options.closeDelayMs ?? PEEK_LEAVE_MS;
+  }, [options.openDelayMs, options.closeDelayMs]);
   const [layout, setLayout] = useState<NotchLayout | null>(null);
   const [visual, setVisual] = useState<NotchState>('collapsed');
   const [windowState, setWindowState] = useState<NotchState>('collapsed');
@@ -77,6 +91,7 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
   const onPointerLeaveRef = useRef<() => void>(() => {});
   const lastShrinkAt = useRef(Number.NEGATIVE_INFINITY);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const enterTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
@@ -162,22 +177,34 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
     [api, show],
   );
 
+  /** Cancels a pending peek close and a pending peek open. */
   const clearLeaveTimer = () => {
     if (leaveTimer.current !== undefined) clearTimeout(leaveTimer.current);
     leaveTimer.current = undefined;
+    if (enterTimer.current !== undefined) clearTimeout(enterTimer.current);
+    enterTimer.current = undefined;
   };
 
   const onPointerEnter = useCallback(() => {
     clearLeaveTimer();
     // After a close (Esc, click away) the pointer may still rest on the notch: ignore the echo.
     if (performance.now() - lastShrinkAt.current < SHRINK_ECHO_MS) return;
-    if (size(visualRef.current) < 2) void transitionTo('peek');
+    if (size(visualRef.current) >= 2) return;
+    // Passing over the notch on the way to a menu bar item leaves before the wait is over.
+    if (openDelay.current <= 0) {
+      void transitionTo('peek');
+      return;
+    }
+    enterTimer.current = setTimeout(() => {
+      enterTimer.current = undefined;
+      if (size(visualRef.current) < 2) void transitionTo('peek');
+    }, openDelay.current);
   }, [transitionTo]);
 
   const onPointerLeave = useCallback(() => {
     clearLeaveTimer();
     if (visualRef.current === 'peek') {
-      leaveTimer.current = setTimeout(() => void transitionTo(restRef.current), PEEK_LEAVE_MS);
+      leaveTimer.current = setTimeout(() => void transitionTo(restRef.current), closeDelay.current);
     }
   }, [transitionTo]);
 

@@ -158,6 +158,69 @@ describe('useNotch', () => {
     expect(calls).toEqual(['peek', 'collapsed']);
   });
 
+  describe('hover waits (D-109)', () => {
+    async function withWaits(openDelayMs: number, closeDelayMs: number) {
+      const { api, calls } = fakeApi();
+      const hook = renderHook(() => useNotch(api, { openDelayMs, closeDelayMs }));
+      await act(async () => {});
+      return { ...hook, calls };
+    }
+
+    it('opens the peek only after the pointer rested for the open wait', async () => {
+      const { result, calls } = await withWaits(300, 250);
+      act(() => result.current.onPointerEnter());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(299);
+      });
+      expect(result.current.visual).toBe('collapsed');
+      expect(calls).toEqual([]);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      await act(paint);
+      expect(result.current.visual).toBe('peek');
+    });
+
+    it('does not open when the pointer passes over the notch on its way', async () => {
+      const { result, calls } = await withWaits(300, 250);
+      act(() => result.current.onPointerEnter());
+      act(() => result.current.onPointerLeave());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+      expect(result.current.visual).toBe('collapsed');
+      expect(calls).toEqual([]);
+    });
+
+    it('closes the peek after the close wait', async () => {
+      const { result } = await withWaits(100, 600);
+      act(() => result.current.onPointerEnter());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      await act(paint);
+      act(() => result.current.onPointerLeave());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(599);
+      });
+      expect(result.current.visual).toBe('peek');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(result.current.visual).toBe('collapsed');
+    });
+
+    it('a click opens the panel at once, and a pending peek does not follow it', async () => {
+      const { result } = await withWaits(500, 250);
+      act(() => result.current.onPointerEnter());
+      act(() => result.current.expand());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(600);
+      });
+      expect(result.current.visual).toBe('expanded');
+    });
+  });
+
   it('keeps the peek open when the pointer comes back in time', async () => {
     const { result } = await setup();
     await act(async () => result.current.onPointerEnter());

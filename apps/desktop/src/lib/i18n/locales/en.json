@@ -898,6 +898,17 @@
     "islandStatus": {
       "label": "Show status in the closed notch",
       "hint": "While something needs you (a request from an agent, a reminder within the hour, an overdue todo), the notch widens a little to show a dot and a count."
+    },
+    "hover": {
+      "open": {
+        "label": "Open the peek after",
+        "hint": "How long the pointer rests on the notch before it opens. A longer wait lets you pass over it to the menu bar."
+      },
+      "close": {
+        "label": "Close the peek after",
+        "hint": "How long the peek stays after the pointer leaves, so a small slip does not close it."
+      },
+      "seconds": "{{value}} s"
     }
   },
   "docs": {

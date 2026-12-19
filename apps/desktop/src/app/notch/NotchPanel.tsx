@@ -15,6 +15,7 @@ import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriIslandApi } from '@/lib/ipc/island';
 import { tauriIslandStatusApi } from '@/lib/ipc/islandStatus';
+import { tauriNotchHoverApi } from '@/lib/ipc/notchHover';
 import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
@@ -22,6 +23,7 @@ import { revealDelayMs, revealStyle, useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { useNotch } from './useNotch';
+import { useNotchHover } from './useNotchHover';
 
 /** How long the result card of a scan that only copied is kept, so the panel can still save it. */
 const RESULT_KEPT_MS = 30_000;
@@ -105,7 +107,12 @@ export function NotchPanel() {
     };
   }, []);
   const urgent = nowList.list.urgent;
-  const notch = useNotch(tauriNotchApi, { pill: statusOn && urgent > 0 });
+  const hover = useNotchHover(tauriNotchHoverApi);
+  const notch = useNotch(tauriNotchApi, {
+    pill: statusOn && urgent > 0,
+    openDelayMs: hover.openMs,
+    closeDelayMs: hover.closeMs,
+  });
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
   const session = usePanelSession();

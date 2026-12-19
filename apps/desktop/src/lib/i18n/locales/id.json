@@ -898,6 +898,17 @@
     "islandStatus": {
       "label": "Tampilkan status di notch yang tertutup",
       "hint": "Saat ada yang perlu Anda urus (permintaan dari agen, pengingat dalam satu jam, todo terlambat), notch melebar sedikit dan menampilkan titik dan jumlah."
+    },
+    "hover": {
+      "open": {
+        "label": "Buka peek setelah",
+        "hint": "Berapa lama penunjuk diam di notch sebelum peek terbuka. Jeda lebih lama membiarkan Anda melewatinya menuju menu bar."
+      },
+      "close": {
+        "label": "Tutup peek setelah",
+        "hint": "Berapa lama peek tetap ada setelah penunjuk pergi, agar gerakan kecil tidak menutupnya."
+      },
+      "seconds": "{{value}} dtk"
     }
   },
   "docs": {

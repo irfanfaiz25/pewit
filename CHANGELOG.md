@@ -11,10 +11,13 @@ All notable changes to Pewit are documented here. The format follows
 - Notch: while something needs you (a request from an agent, a reminder within the hour, an overdue todo), the closed notch widens a little to show a dot and a count. Hover shows the usual peek. Settings → General has "Show status in the closed notch" to turn it off.
 - Notch panel: a Home tab, first in the dock, with a short "Now" list of what needs you: a request from an agent, a reminder due within the hour, overdue todos and todos due today. Each row has its action (Done, Tomorrow, Review), and "N more" opens your todos.
 - AI access: connecting an agent works in one step. Pick what it may do (Read only, Read and add, or Custom) when you add it, then copy the setup for APX, Claude Desktop, Cursor, Claude Code or Codex. The screen says "Waiting for the first call…" and turns to "Connected" when the agent calls Pewit.
+- Notch: Settings → General has "Open the peek after" and "Close the peek after" (0.1 to 1 second), so passing over the notch on the way to the menu bar no longer opens it, and a small slip no longer closes it.
 - AI access: "Show setup" on an agent shows its setup again, and "Make a new token" replaces a lost token (the old one stops working).
 
 ### Changed
 
+- Notch: while an app is in full screen, hovering the notch no longer opens the peek, and the app's own menu bar stays reachable at the top of the screen. The shortcut still opens Pewit.
+- Notch: opening, peeking and closing are quicker, with a light spring, and the notch no longer flickers at its sides when it closes.
 - Notch panel: it is always dark now, in both themes (it hangs from a black notch). The tabs (Todos, Notes, Docs, Check-in) moved into a floating dock under the panel, next to a round "+" that starts a new todo; the Space picker is on the left of the top row. While a todo is overdue, a soft glow shows between the panel and the dock.
 - Settings: the sections are now in a sidebar with a search (⌘F), grouped as App and Data and AI, instead of eight tabs. Appearance (language, theme, Markdown marks) has its own section, each section has a "Reset this section" where it has defaults, and AI access shows whether agents are allowed and how many there are. In a narrow window the sidebar shows only icons.
 

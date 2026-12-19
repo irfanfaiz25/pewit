@@ -1280,11 +1280,15 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 - [x] **Glow:** while a todo is overdue, a soft clay glow between the body and the dock (`motion.status`); still with
       Reduce Motion; never when closed. It widens to "something waits" (shares, agents) with the Now ranking in 16D.
 - [ ] **No notch / external display:** the floating pill (draggable, remembers its place), with the same closed states.
-- [ ] **Gestures and hover:** hover delay (0.1 to 1.0 s) and close delay as settings; swipe down opens and up closes on a
-      trackpad; Esc closes. Nothing opens while a full-screen app has the focus unless the person asks.
+- [x] **Hover waits and full screen** (D-109): "Open the peek after" and "Close the peek after" (0.1 to 1.0 s) in Settings,
+      General, applied at once; passing over the notch does not open it. While a full-screen app is in front, the closed
+      notch and the peek stay quiet (no hover, clicks go through to the app's menu bar); the shortcut still opens the
+      panel. Esc closes (as before).
+- [ ] **Gestures:** swipe down opens and up closes on a trackpad.
 - [x] VoiceOver (pill): the pill is a button with the status as its name; opening announces the active tab; the dock is a tab list.
-- Part 2 (next): the closed pill with status, the floating pill without a notch, hover and gesture settings, VoiceOver
-  announcements, and click-through outside the shape (the gap beside the dock still takes clicks).
+- Part 2: done so far the closed pill (D-107), the fixed window with a pointer zone (D-108) and the hover waits with
+  the full-screen guard (D-109). Still open: click-through beside the open panel's dock, trackpad swipes, and the
+  floating pill without a notch.
 
 #### 16D: Home, "Now" (first slice done 2026-12-19)
 

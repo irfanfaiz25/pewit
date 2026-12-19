@@ -33,6 +33,10 @@ function makeSettingsApi(hasNotch = true, overrides: Partial<SettingsApi> = {}):
     islandAlertsSet: vi.fn(() => Promise.resolve()),
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
+    notchHoverGet: vi.fn(() => Promise.resolve({ openMs: 100, closeMs: 250 })),
+    notchHoverSet: vi.fn((hover: { openMs: number; closeMs: number }) =>
+      Promise.resolve({ ...hover, closeMs: Math.min(hover.closeMs, 1000) }),
+    ),
     autoCopySet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),

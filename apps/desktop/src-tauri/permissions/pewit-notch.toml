@@ -8,4 +8,5 @@ permissions = [
   "allow-island-finished",
   "allow-now-list",
   "allow-island-status-get",
+  "allow-notch-hover-get",
 ]

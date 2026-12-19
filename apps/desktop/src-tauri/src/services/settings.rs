@@ -2,6 +2,7 @@
 
 use super::Services;
 use crate::domain::error::AppError;
+use crate::domain::hover::NotchHover;
 use crate::store::settings as store;
 
 /// "Show alerts in the notch" (D-073): reminders, check-ins and updates grow out of the notch.
@@ -9,6 +10,10 @@ const ISLAND_ALERTS: &str = "island_alerts";
 
 /// "Show status in the closed notch" (D-107): the notch widens a little while something needs the person.
 const ISLAND_STATUS: &str = "island_status";
+
+/// The notch's hover waits (D-109), in milliseconds.
+const HOVER_OPEN_MS: &str = "notch_hover_open_ms";
+const HOVER_CLOSE_MS: &str = "notch_hover_close_ms";
 
 impl Services {
     /// Whether the closed notch shows a status when something needs the person (on unless turned off).
@@ -18,6 +23,32 @@ impl Services {
 
     pub fn island_status_set(&self, enabled: bool) -> Result<(), AppError> {
         self.settings_set(ISLAND_STATUS, if enabled { "true" } else { "false" })
+    }
+
+    /// How long the notch waits before the peek opens and closes (the defaults until changed).
+    pub fn notch_hover_get(&self) -> Result<NotchHover, AppError> {
+        let fallback = NotchHover::default();
+        Ok(NotchHover {
+            open_ms: NotchHover::parse_ms(
+                self.settings_get(HOVER_OPEN_MS)?.as_deref(),
+                fallback.open_ms,
+            ),
+            close_ms: NotchHover::parse_ms(
+                self.settings_get(HOVER_CLOSE_MS)?.as_deref(),
+                fallback.close_ms,
+            ),
+        })
+    }
+
+    /// Saves both waits inside the limits, in one transaction, and returns what was saved.
+    pub fn notch_hover_set(&self, hover: NotchHover) -> Result<NotchHover, AppError> {
+        let hover = hover.clamped();
+        self.write(|tx, _, _| {
+            store::set(tx, HOVER_OPEN_MS, &hover.open_ms.to_string())?;
+            store::set(tx, HOVER_CLOSE_MS, &hover.close_ms.to_string())?;
+            Ok(())
+        })?;
+        Ok(hover)
     }
 
     /// Whether alerts show in the island (on unless turned off).
@@ -60,6 +91,27 @@ mod tests {
         assert!(services.island_alerts_get().unwrap());
         services.island_status_set(true).unwrap();
         assert!(services.island_status_get().unwrap());
+    }
+
+    #[test]
+    fn notch_hover_has_defaults_and_keeps_what_is_saved_inside_the_limits() {
+        use crate::domain::hover::{MAX_MS, MIN_MS, NotchHover};
+        let (services, _) = fixture();
+        assert_eq!(services.notch_hover_get().unwrap(), NotchHover::default());
+        let saved = services
+            .notch_hover_set(NotchHover {
+                open_ms: 20,
+                close_ms: 5000,
+            })
+            .unwrap();
+        assert_eq!(
+            saved,
+            NotchHover {
+                open_ms: MIN_MS,
+                close_ms: MAX_MS
+            }
+        );
+        assert_eq!(services.notch_hover_get().unwrap(), saved);
     }
 
     #[test]
