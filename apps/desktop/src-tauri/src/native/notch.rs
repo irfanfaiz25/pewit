@@ -27,6 +27,9 @@ const POINTER_EVENT: &str = "notch://pointer";
 /// side of a 221 pt notch (KI-002); this covers `PEEK_SIDE + EAR`, about 94 pt.
 const PEEK_SIDE: f64 = 80.0;
 const PEEK_EXTRA_HEIGHT: f64 = 2.0;
+/// The closed pill (D-107): a little room on each side of the notch for a dot and a count. Small, so
+/// it covers few menu bar items; the words are in the peek, which the pointer opens.
+const PILL_SIDE: f64 = 44.0;
 /// Radius of the concave top corners ("ears") that blend the panel into the menu bar. The window
 /// of the peek and expanded states is this much wider than the visible body on each side.
 const EAR: f64 = 14.0;
@@ -86,6 +89,8 @@ pub struct NotchLayout {
     pub ear: f64,
     pub collapsed: Rect,
     pub peek: Rect,
+    /// The notch a little wider, with a dot and a count, while something needs the person (D-107).
+    pub pill: Rect,
     /// The open panel's window: its black body is `expanded.height - dock` high, the floating
     /// dock is drawn in the `dock` points under it.
     pub expanded: Rect,
@@ -99,6 +104,7 @@ pub struct NotchLayout {
 #[serde(rename_all = "lowercase")]
 pub enum NotchState {
     Collapsed,
+    Pill,
     Peek,
     Expanded,
     Island,
@@ -129,6 +135,7 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
             notch.width + 2.0 * PEEK_SIDE + 2.0 * EAR,
             notch.height + PEEK_EXTRA_HEIGHT,
         ),
+        pill: centered(notch.width + 2.0 * PILL_SIDE + 2.0 * EAR, notch.height),
         expanded: centered(EXPANDED_WIDTH + 2.0 * EAR, EXPANDED_HEIGHT + DOCK_SPACE),
         dock: DOCK_SPACE,
         // Never narrower than the peek strip, so the island always reads as the notch growing.
@@ -348,6 +355,7 @@ pub fn notch_set_state(
         .map_err(|_| NotchError::LayoutMissing)?;
     let frame = match state {
         NotchState::Collapsed => layout.collapsed,
+        NotchState::Pill => layout.pill,
         NotchState::Peek => layout.peek,
         NotchState::Expanded => layout.expanded,
         NotchState::Island => layout.island,
@@ -413,6 +421,7 @@ mod tests {
         let center = 791.0 + 221.0 / 2.0;
         for frame in [
             layout.collapsed,
+            layout.pill,
             layout.peek,
             layout.expanded,
             layout.island,
@@ -440,6 +449,16 @@ mod tests {
         assert!((layout.expanded.width - (EXPANDED_WIDTH + 2.0 * EAR)).abs() < f64::EPSILON);
         assert_eq!(layout.collapsed.width, notch().width);
         assert!(layout.ear > 0.0);
+    }
+
+    #[test]
+    fn the_pill_is_between_the_notch_and_the_peek_and_as_tall_as_the_notch() {
+        let layout = layout_from(true, notch());
+        assert!(layout.pill.width > layout.collapsed.width);
+        assert!(layout.pill.width < layout.peek.width);
+        assert!((layout.pill.height - notch().height).abs() < f64::EPSILON);
+        // It covers at most 60 pt of menu bar on each side, ears included.
+        assert!((layout.pill.width - layout.collapsed.width) / 2.0 <= 60.0);
     }
 
     #[test]

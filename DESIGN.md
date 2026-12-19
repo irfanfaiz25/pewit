@@ -165,6 +165,11 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
   todo, 30 pt above the window's bottom, so its shadow fades out inside the window) hangs in that transparent space, outside the shape, and rises in with the
   content (`revealDelayMs(2)`). While a todo is overdue a soft clay glow (`.island-glow`) sits between the body and the
   dock; it never shows when the panel is closed.
+- **Closed pill (D-107):** while something urgent waits (an agent request, a reminder within the hour, an overdue
+  todo) and "Show status in the closed notch" is on, the closed notch rests 44 pt wider on each side (plus the ears),
+  as tall as the notch: a clay dot on the left, a count on the right (9+ above nine). It is the plain notch when
+  nothing is urgent. The dot pulses only without Reduce Motion. Hover opens the peek and returns to the pill. The button
+  is named for VoiceOver ("Open Pewit: 3 need you").
 - Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,
   next reminder on the right. Reminder due = clay dot and "Due now", soft clay glow.
 - Expanded height up to 440. Quick-input bar always focused on open.

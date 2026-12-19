@@ -21,6 +21,8 @@ export interface Settings {
   todoReminder: boolean | null;
   /** Whether alerts show in the notch (the island). Null until known. */
   islandAlerts: boolean | null;
+  /** Whether the closed notch shows a status when something needs the person. Null until known. */
+  islandStatus: boolean | null;
   login: LoginState | null;
   panelMode: PanelModeState | null;
   error: SettingsErrorCode | null;
@@ -29,6 +31,7 @@ export interface Settings {
   setAutoCopy: (enabled: boolean) => Promise<void>;
   setTodoReminder: (enabled: boolean) => Promise<void>;
   setIslandAlerts: (enabled: boolean) => Promise<void>;
+  setIslandStatus: (enabled: boolean) => Promise<void>;
   setLaunchAtLogin: (enabled: boolean) => Promise<void>;
   setPanelMode: (mode: PanelMode) => Promise<void>;
   clearError: () => void;
@@ -43,6 +46,7 @@ export function useSettings(api: SettingsApi): Settings {
   const [autoCopy, setAutoCopyState] = useState<boolean | null>(null);
   const [todoReminder, setTodoReminderState] = useState<boolean | null>(null);
   const [islandAlerts, setIslandAlertsState] = useState<boolean | null>(null);
+  const [islandStatus, setIslandStatusState] = useState<boolean | null>(null);
   const [login, setLogin] = useState<LoginState | null>(null);
   const [panelMode, setPanelModeState] = useState<PanelModeState | null>(null);
   const [error, setError] = useState<SettingsErrorCode | null>(null);
@@ -55,6 +59,7 @@ export function useSettings(api: SettingsApi): Settings {
       api.autoCopyGet(),
       api.todoReminderGet(),
       api.islandAlertsGet(),
+      api.islandStatusGet(),
       api.loginState(),
       api.panelModeGet(),
     ])
@@ -65,6 +70,7 @@ export function useSettings(api: SettingsApi): Settings {
           nextAutoCopy,
           nextTodoReminder,
           nextIslandAlerts,
+          nextIslandStatus,
           nextLogin,
           nextPanelMode,
         ]) => {
@@ -76,6 +82,7 @@ export function useSettings(api: SettingsApi): Settings {
           setAutoCopyState(nextAutoCopy);
           setTodoReminderState(nextTodoReminder);
           setIslandAlertsState(nextIslandAlerts);
+          setIslandStatusState(nextIslandStatus);
           setLogin(nextLogin);
           setPanelModeState(nextPanelMode);
         },
@@ -157,6 +164,19 @@ export function useSettings(api: SettingsApi): Settings {
     [api],
   );
 
+  const setIslandStatus = useCallback(
+    async (enabled: boolean) => {
+      try {
+        await api.islandStatusSet(enabled);
+        setIslandStatusState(enabled);
+        setError(null);
+      } catch (failure) {
+        setError(toSettingsError(failure));
+      }
+    },
+    [api],
+  );
+
   const setLaunchAtLogin = useCallback(
     async (enabled: boolean) => {
       try {
@@ -189,6 +209,7 @@ export function useSettings(api: SettingsApi): Settings {
     autoCopy,
     todoReminder,
     islandAlerts,
+    islandStatus,
     login,
     panelMode,
     error,
@@ -197,6 +218,7 @@ export function useSettings(api: SettingsApi): Settings {
     setAutoCopy,
     setTodoReminder,
     setIslandAlerts,
+    setIslandStatus,
     setLaunchAtLogin,
     setPanelMode,
     clearError: useCallback(() => setError(null), []),

@@ -60,6 +60,8 @@ permissions = [
   "allow-capture-auto-copy-set",
   "allow-island-alerts-get",
   "allow-island-alerts-set",
+  "allow-island-status-get",
+  "allow-island-status-set",
   "allow-checkin-templates-list",
   "allow-checkin-templates-create",
   "allow-checkin-templates-update",

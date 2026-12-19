@@ -16,6 +16,8 @@ export interface NotchLayout {
   ear: number;
   collapsed: Rect;
   peek: Rect;
+  /** The notch a little wider, with a dot and a count, while something needs the person (D-107). */
+  pill: Rect;
   /** The open panel's window: the black body is `expanded.height - dock` high, the dock hangs under it. */
   expanded: Rect;
   /** Height of the area under the open panel's body that holds the floating dock. */
@@ -24,7 +26,7 @@ export interface NotchLayout {
   island: Rect;
 }
 
-export type NotchState = 'collapsed' | 'peek' | 'expanded' | 'island';
+export type NotchState = 'collapsed' | 'pill' | 'peek' | 'expanded' | 'island';
 
 export interface NotchApi {
   layout(): Promise<NotchLayout>;

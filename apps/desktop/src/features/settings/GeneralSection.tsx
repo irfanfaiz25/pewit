@@ -63,6 +63,19 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
 
       <div className="flex items-center justify-between gap-3">
         <div>
+          <p className="text-[14px] font-medium">{t('settings.islandStatus.label')}</p>
+          <p className="text-ink-2 text-[12px]">{t('settings.islandStatus.hint')}</p>
+        </div>
+        <Switch
+          label={t('settings.islandStatus.label')}
+          checked={settings.islandStatus ?? true}
+          disabled={settings.islandStatus === null}
+          onChange={(enabled) => void settings.setIslandStatus(enabled)}
+        />
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div>
           <p className="text-[14px] font-medium">{t('settings.login.label')}</p>
           <p className="text-ink-2 text-[12px]">
             {login && !login.available ? t('settings.login.devBuild') : t('settings.login.hint')}

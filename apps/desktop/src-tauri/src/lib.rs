@@ -189,6 +189,8 @@ pub fn run() {
             native::island::island_finished,
             native::island::island_alerts_get,
             native::island::island_alerts_set,
+            native::island::island_status_get,
+            native::island::island_status_set,
             native::perf::perf_report_visible,
             native::shortcut::shortcut_state,
             native::shortcut::shortcut_set,

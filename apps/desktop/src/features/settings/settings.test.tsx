@@ -56,6 +56,8 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     todoReminderSet: vi.fn(() => Promise.resolve()),
     islandAlertsGet: vi.fn(() => Promise.resolve(true)),
     islandAlertsSet: vi.fn(() => Promise.resolve()),
+    islandStatusGet: vi.fn(() => Promise.resolve(true)),
+    islandStatusSet: vi.fn(() => Promise.resolve()),
     autoCopySet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),
@@ -153,6 +155,19 @@ describe('settings sections', () => {
     await user.click(alerts);
     expect(api.islandAlertsSet).toHaveBeenCalledWith(false);
     await waitFor(() => expect(alerts).not.toBeChecked());
+  });
+
+  it('turns the status in the closed notch off and on, apart from the alerts', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} only="general" />);
+    const status = await screen.findByRole('switch', { name: 'Show status in the closed notch' });
+    await waitFor(() => expect(status).toBeEnabled());
+    expect(status).toBeChecked();
+    await user.click(status);
+    expect(api.islandStatusSet).toHaveBeenCalledWith(false);
+    expect(api.islandAlertsSet).not.toHaveBeenCalled();
+    await waitFor(() => expect(status).not.toBeChecked());
   });
 
   it('turns launch at login on', async () => {

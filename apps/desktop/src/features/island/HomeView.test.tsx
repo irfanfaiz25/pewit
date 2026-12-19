@@ -46,20 +46,20 @@ describe('HomeView', () => {
   });
 
   it('says calmly that nothing needs the person', () => {
-    setup({ rows: [], more: 0 });
+    setup({ rows: [], more: 0, urgent: 0 });
     expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
     expect(screen.queryByRole('list')).toBeNull();
   });
 
   it('shows nothing while the first read is on its way', () => {
-    const { container } = setup({ rows: [], more: 0 }, { loading: true });
+    const { container } = setup({ rows: [], more: 0, urgent: 0 }, { loading: true });
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByText('Nothing needs you right now.')).toBeNull();
   });
 
   it('completes or postpones a todo, then reads the list again', async () => {
     const user = userEvent.setup();
-    const { api, reload } = setup({ rows: [row({})], more: 0 });
+    const { api, reload } = setup({ rows: [row({})], more: 0, urgent: 0 });
     expect(screen.getByText('Overdue')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Move to tomorrow: Call the vendor' }));
     expect(api.todosPostpone).toHaveBeenCalledWith('x', 'tomorrow');
@@ -74,6 +74,7 @@ describe('HomeView', () => {
     const { api } = setup({
       rows: [row({ kind: 'reminder', id: 'r1', title: 'Stand-up', time: '09:30' })],
       more: 0,
+      urgent: 0,
     });
     expect(screen.getByText(/At 9:30/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Mark done: Stand-up' }));
@@ -85,6 +86,7 @@ describe('HomeView', () => {
     const { onOpenAgents } = setup({
       rows: [row({ kind: 'approval', id: 'a1', title: 'Plan', agent: 'APX' })],
       more: 0,
+      urgent: 0,
     });
     expect(screen.getByText('APX is waiting for your answer')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Review' }));
@@ -93,7 +95,7 @@ describe('HomeView', () => {
 
   it('offers "more" when the list was cut, and still reloads when an action fails', async () => {
     const user = userEvent.setup();
-    const { onOpenTodos, api, reload } = setup({ rows: [row({})], more: 3 });
+    const { onOpenTodos, api, reload } = setup({ rows: [row({})], more: 3, urgent: 0 });
     api.todosSetDone.mockRejectedValueOnce(new Error('no') as never);
     await user.click(screen.getByRole('button', { name: '3 more' }));
     expect(onOpenTodos).toHaveBeenCalled();
@@ -102,7 +104,7 @@ describe('HomeView', () => {
   });
 
   it('keeps names and roles, in English and Indonesian', async () => {
-    const { container } = setup({ rows: [row({})], more: 1 });
+    const { container } = setup({ rows: [row({})], more: 1, urgent: 0 });
     await expectAccessible(container);
     await i18n.changeLanguage('id');
     expect(await screen.findByText('Sekarang')).toBeInTheDocument();

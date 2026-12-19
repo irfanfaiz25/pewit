@@ -1171,6 +1171,19 @@ The author asked for the recommended answer to every open question of the plan. 
   the Rust function is); a Home tab in the sticky panel too (it has no dock and little room).
 - **See:** Phase 16D.
 
+## D-107: The closed notch can rest as a small status pill (2026-12-19, accepted)
+
+- **What:** while something urgent waits, the closed notch is 44 pt wider on each side (plus the ears) with a dot and a
+  count; otherwise it is the plain notch. "Urgent" is everything in the Now list except "due today" (`NowList.urgent`).
+  The page reads the list at start, on every change and every 60 s. A setting, "Show status in the closed notch", is on
+  by default and turns it off.
+- **Why:** the plan asked for a closed notch that says something needs the person, without an alert. Fixed and small,
+  because a wide pill would cover menu bar items for as long as an overdue todo stays open; the words stay in the peek.
+- **Alternatives:** a content-aware pill with a line of text (covers 100+ pt of menu bar, permanently); any row counting
+  (a todo due today would widen the notch every day); always on with no setting (no way out).
+- **Not decided yet:** the floating pill on Macs without a notch, hover and gesture settings, click-through.
+- **See:** Phase 16C part 2.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

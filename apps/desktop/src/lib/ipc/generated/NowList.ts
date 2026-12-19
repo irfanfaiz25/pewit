@@ -8,4 +8,8 @@ export type NowList = { rows: Array<NowRow>,
 /**
  * Rows beyond the limit ("1 more").
  */
-more: number, };
+more: number, 
+/**
+ * How many of all the rows, cut or not, are urgent (anything but "due today"): what the closed notch counts.
+ */
+urgent: number, };

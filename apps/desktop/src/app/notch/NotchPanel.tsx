@@ -8,12 +8,13 @@ import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { Dock } from '@/features/island/Dock';
 import { HomeView } from '@/features/island/HomeView';
-import { useNow } from '@/features/island/useNow';
+import { NOW_LIMIT, useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { formatTime, nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriIslandApi } from '@/lib/ipc/island';
+import { tauriIslandStatusApi } from '@/lib/ipc/islandStatus';
 import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
@@ -64,6 +65,9 @@ const revealWhen = (show: boolean) => (index: number, node: ReactNode) => (
   </Reveal>
 );
 
+/** How often the Now list is read while nothing tells the page it changed (a reminder enters its hour). */
+const NOW_POLL_MS = 60_000;
+
 /** Width of the visible black body for a state (the window frames other than collapsed add the ears). */
 function bodyWidth(layout: NotchLayout, state: NotchState): number {
   return state === 'collapsed' ? layout.collapsed.width : layout[state].width - 2 * layout.ear;
@@ -78,7 +82,27 @@ function bodyWidth(layout: NotchLayout, state: NotchState): number {
  */
 export function NotchPanel() {
   const { t, i18n } = useTranslation();
-  const notch = useNotch(tauriNotchApi);
+  // What needs the person (Home) also decides whether the closed notch rests as the pill (D-107).
+  const nowList = useNow(tauriNowApi, tauriDataApi, true, NOW_LIMIT, NOW_POLL_MS);
+  const [statusOn, setStatusOn] = useState(true);
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void tauriIslandStatusApi
+      .get()
+      .then((on) => !gone && setStatusOn(on))
+      .catch(() => {});
+    void tauriIslandStatusApi.onChanged(setStatusOn).then((stop) => {
+      if (gone) stop();
+      else off = stop;
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, []);
+  const urgent = nowList.list.urgent;
+  const notch = useNotch(tauriNotchApi, { pill: statusOn && urgent > 0 });
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
   const session = usePanelSession();
@@ -95,6 +119,11 @@ export function NotchPanel() {
 
   // Search starts empty each time the panel opens (state reset while rendering, not in an effect).
   const isOpen = notch.visual === 'expanded';
+  // A request or reminder that came while the panel was closed is there when it opens.
+  const reloadNow = nowList.reload;
+  useEffect(() => {
+    if (isOpen) reloadNow();
+  }, [isOpen, reloadNow]);
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -115,7 +144,6 @@ export function NotchPanel() {
     }
   }, [notch.visual, capture]);
 
-  const nowList = useNow(tauriNowApi, tauriDataApi, isOpen && home);
   const reducedMotion = useReducedMotion();
   const island = useIsland({
     api: tauriIslandApi,
@@ -250,11 +278,35 @@ export function NotchPanel() {
         {!expanded && !islandShown && (
           <button
             type="button"
-            aria-label={t('notch.open')}
+            aria-label={visual === 'pill' ? t('notch.pill', { count: urgent }) : t('notch.open')}
             onClick={notch.expand}
             className="absolute inset-0 z-10 cursor-default"
           />
         )}
+
+        {/* The pill: a dot and a count beside the notch while something needs the person (D-107). The
+            words are in the peek; the button above names the status for VoiceOver. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-1/2 grid items-center px-3"
+          style={{
+            width: bodyWidth(layout, 'pill'),
+            height: layout.pill.height,
+            transform: 'translateX(-50%)',
+            gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
+            visibility: visual === 'pill' ? 'visible' : 'hidden',
+          }}
+        >
+          <Reveal show={visual === 'pill'} from="left" className="min-w-0 justify-self-center">
+            <span className={`bg-clay h-2 w-2 rounded-full ${reducedMotion ? '' : 'soft-pulse'}`} />
+          </Reveal>
+          <span />
+          <Reveal show={visual === 'pill'} from="right" index={1} className="justify-self-center">
+            <span className="bg-clay text-on-clay min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
+              {urgent > 9 ? '9+' : urgent}
+            </span>
+          </Reveal>
+        </div>
 
         {/* Peek strip */}
         <div

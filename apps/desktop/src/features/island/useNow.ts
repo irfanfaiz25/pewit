@@ -5,7 +5,7 @@ import type { NowApi, NowList } from '@/lib/ipc/now';
 /** Rows the Home tab shows; the rest is "N more". */
 export const NOW_LIMIT = 4;
 
-const EMPTY: NowList = { rows: [], more: 0 };
+const EMPTY: NowList = { rows: [], more: 0, urgent: 0 };
 
 export interface Now {
   list: NowList;
@@ -26,6 +26,8 @@ export function useNow(
   data: Pick<DataApi, 'onChanged'>,
   active: boolean,
   limit: number = NOW_LIMIT,
+  /** Read again this often (ms): a reminder enters the hour with no event, and a request may come unannounced. */
+  pollMs?: number,
 ): Now {
   const [list, setList] = useState<NowList>(EMPTY);
   const [loading, setLoading] = useState(true);
@@ -52,6 +54,12 @@ export function useNow(
   useEffect(() => {
     if (active) reload();
   }, [active, reload]);
+
+  useEffect(() => {
+    if (!active || !pollMs) return;
+    const timer = setInterval(reload, pollMs);
+    return () => clearInterval(timer);
+  }, [active, pollMs, reload]);
 
   useEffect(() => {
     let off: (() => void) | undefined;

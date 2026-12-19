@@ -7,6 +7,7 @@ const layout: NotchLayout = {
   hasNotch: true,
   ear: 14,
   collapsed: { x: 791, y: 0, width: 221, height: 38 },
+  pill: { x: 727, y: 0, width: 336, height: 38 },
   peek: { x: 677, y: 0, width: 448, height: 40 },
   expanded: { x: 607, y: 0, width: 588, height: 530 },
   dock: 90,
@@ -331,5 +332,74 @@ describe('useNotch', () => {
     act(() => result.current.collapse());
     await act(async () => release());
     expect(result.current.visual).toBe('collapsed');
+  });
+
+  describe('the pill (D-107)', () => {
+    const settle = async () => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(COLLAPSE_MS + 60);
+      });
+    };
+
+    it('grows to the pill while something needs the person, and back to the notch when it does not', async () => {
+      const { api, calls } = fakeApi();
+      const { result, rerender } = renderHook(({ pill }) => useNotch(api, { pill }), {
+        initialProps: { pill: false },
+      });
+      await act(async () => {});
+      expect(result.current.visual).toBe('collapsed');
+      calls.length = 0;
+
+      rerender({ pill: true });
+      await settle();
+      expect(calls).toEqual(['pill']);
+      expect(result.current.visual).toBe('pill');
+
+      rerender({ pill: false });
+      await settle();
+      expect(calls).toEqual(['pill', 'collapsed']);
+      expect(result.current.visual).toBe('collapsed');
+    });
+
+    it('opens a peek from the pill and returns to the pill, not the plain notch', async () => {
+      const { api, calls, pointer } = fakeApi();
+      const { result } = renderHook(() => useNotch(api, { pill: true }));
+      await act(async () => {});
+      await settle();
+      expect(result.current.visual).toBe('pill');
+      calls.length = 0;
+
+      await act(async () => pointer(true));
+      await settle();
+      expect(result.current.visual).toBe('peek');
+      await act(async () => pointer(false));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(PEEK_LEAVE_MS + COLLAPSE_MS + 60);
+      });
+      expect(calls).toEqual(['peek', 'pill']);
+      expect(result.current.visual).toBe('pill');
+    });
+
+    it('closes the panel back to the pill, and keeps the panel open when the need goes', async () => {
+      const { api, calls } = fakeApi();
+      const { result, rerender } = renderHook(({ pill }) => useNotch(api, { pill }), {
+        initialProps: { pill: true },
+      });
+      await act(async () => {});
+      await settle();
+      await act(async () => result.current.expand());
+      await settle();
+      expect(result.current.visual).toBe('expanded');
+
+      rerender({ pill: false });
+      await settle();
+      // Open stays open; it rests as the plain notch when it closes.
+      expect(result.current.visual).toBe('expanded');
+      calls.length = 0;
+      await act(async () => result.current.collapse());
+      await settle();
+      expect(calls).toEqual(['collapsed']);
+      expect(result.current.visual).toBe('collapsed');
+    });
   });
 });

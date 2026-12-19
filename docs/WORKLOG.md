@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 16C part 2 (first slice), the closed status pill
+
+- Done: new notch state `pill` (Rust frame `layout.pill`, `NotchState::Pill`, TS `useNotch(api, { pill })`: rests as
+  the pill, peek returns to it, a shrink to a smaller rest size moves the window last); `NowList.urgent`; the page reads
+  Now at start, on change and every 60 s; the setting `island_status` (`island_status_get/set`, event
+  `island://status`); the pill's dot and count and its VoiceOver name; Settings → General switch. UI 1,033 tests,
+  Rust 795 + 9 + 4 (two `crashlog` tests failed once, then passed twice: a flaky pre-existing test).
+- Decided: D-107.
+- Not done: the floating pill without a notch (draggable, remembers its place), hover delay settings, swipe gestures,
+  hiding in a full-screen app, click-through beside the dock. All native; they need a Mac with a notch to check.
+- Next: those, as their own PR, with the author checking the real panel.
+
 ## 2026-12-19: Phase 16D (first slice), Home and the Now list
 
 - Done: `domain/now.rs` (pure ranking, 6 tests), `Services::now_list`, command `now_list` (allowed for the notch window
