@@ -5,6 +5,23 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Editor, 2026-12-19 (Phase 15F, D-099)
+
+`vite build` of the Phase 15 branch against `main` (9be9d3c), and a one-off vitest run in jsdom that opens a 5,000-line
+doc (headings, styles, links, code, tables, tasks) in `MarkdownEditor` and types 200 characters in its middle. jsdom
+has no layout, so these numbers only show the editor's own work; WebKit is checked by hand (`TESTING.md` 15A to 15E).
+
+| Case                                   | Budget  | Measured              | Result |
+| -------------------------------------- | ------- | --------------------- | ------ |
+| `MarkdownEditor` chunk growth (raw)    | ≤ 40 kB | +36.1 kB (558.6 kB)   | pass   |
+| `MarkdownEditor` chunk growth (gzip)   | ≤ 12 kB | +11.5 kB (193.4 kB)   | pass   |
+| Main chunk growth (strings, prefs)     | -       | +4.9 kB, gzip +1.9 kB | -      |
+| Open a 5,000-line doc (jsdom)          | -       | 45 ms                 | -      |
+| One typed character, p50 / p95 (jsdom) | -       | 0.37 ms / 0.82 ms     | -      |
+
+The editor is still its own chunk, loaded only when a note or doc is opened for editing; the panel does no new work
+until then. The budget has 4 kB (raw) left: the next editor feature must measure again.
+
 ## Agent server idle, 2026-12-19 (Phase 14F, D-098)
 
 `cargo test --lib budget_idle -- --ignored --nocapture --test-threads=1` (debug, Apple M1), whole test process from

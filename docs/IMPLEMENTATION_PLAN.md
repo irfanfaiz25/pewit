@@ -1043,7 +1043,7 @@ the doc window and the note editor (panel, compact, and the popped-out window), 
 
 **Direction (D-099, proposed):** keep CodeMirror 6 and Markdown as the document; no new dependency (tooltips, panels
 and widgets come from `@codemirror/view`, already installed). A full WYSIWYG editor (Tiptap, Milkdown) stays an
-option for later and is noted in `ROADMAP.md` (R-018), not in this phase.
+option for later and is noted in `ROADMAP.md` (R-020), not in this phase.
 
 **What we found in the code (2026-12-19):**
 
@@ -1187,19 +1187,23 @@ Exit: a popped note can be moved by grabbing anywhere on its title row, first tr
 
 #### 15F: Review, budget and release
 
-- [ ] UX review of the editing journeys (`UX_REVIEW.md`): write a doc, write a note in the panel, format a popped note,
-      make a table; light and dark, Increase Contrast, Reduce Motion, keyboard only, VoiceOver.
-- [ ] Budget: the editor chunk grows by no more than 40 kB (gzip 12 kB); typing latency and opening a 5,000-line doc
-      stay as in `PERFORMANCE.md`; no extra work in the panel until a note is opened for editing.
-- [ ] Tests: each command (toggle on and off, with and without a selection), the per-span marks, the floating bar's
+- [x] UX review of the editing journeys (`UX_REVIEW.md`): write a doc, write a note in the panel, format a popped note,
+      make a table; light and dark, Increase Contrast, Reduce Motion, keyboard only, VoiceOver. _Round 2, from the
+      code and tests: no S1; VoiceOver and Increase Contrast by a person stay on the `TESTING.md` lists (U-010)._
+- [x] Budget: the editor chunk grows by no more than 40 kB (gzip 12 kB); typing latency and opening a 5,000-line doc
+      stay as in `PERFORMANCE.md`; no extra work in the panel until a note is opened for editing. _+36.1 kB (gzip
+      +11.5 kB); in jsdom a 5,000-line doc opens in 45 ms and a typed character takes 0.37 ms (p50). WebKit by hand._
+- [x] Tests: each command (toggle on and off, with and without a selection), the per-span marks, the floating bar's
       placement and visibility rules, the `/` filter in both languages, every table operation and the paste
-      conversion, and the drag threshold. `TESTING.md` checklist for what jsdom cannot see.
-- [ ] Docs: `DESIGN.md` (floating bar, `/` menu, table bar), `ARCHITECTURE.md`, `KNOWN_ISSUES`, `CHANGELOG`,
-      `WORKLOG`, D-099 accepted; release with the author's go-ahead.
+      conversion, and the drag threshold. `TESTING.md` checklist for what jsdom cannot see. _UI tests 980 (902
+      before Phase 15)._
+- [x] Docs: `DESIGN.md` (floating bar, `/` menu, table bar), `ARCHITECTURE.md`, `KNOWN_ISSUES`, `CHANGELOG`,
+      `WORKLOG`, D-099 accepted; release with the author's go-ahead. _KI-053, KI-054 added; the WYSIWYG card is
+      now R-020 (R-018 was taken). The release waits for the author._
 
 Exit: the editor journeys pass the review in both editors, inside the budget.
 
-Not in this phase: a WYSIWYG document model (R-018), images or attachments in notes, comments, colours or fonts in text,
+Not in this phase: a WYSIWYG document model (R-020), images or attachments in notes, comments, colours or fonts in text,
 merged table cells (Markdown has none), collaborative editing.
 
 ### Cross-cutting items (picked up where they fit)

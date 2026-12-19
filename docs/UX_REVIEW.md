@@ -40,6 +40,7 @@ author's daily use replaces it with evidence.
 | 8   | Switch context         | Spaces: switch, create, rename, archive                               |
 | 9   | Recover                | Undo a delete, restore a backup, export and import                    |
 | 10  | Check in (from beta.4) | The scheduled draft, edit, copy, history                              |
+| 11  | Format and tables (15) | Format a note in the panel and a popped note, make and edit a table   |
 
 ## Round 1 (2026-12-16, from the code and docs, before daily use)
 
@@ -68,3 +69,28 @@ author's daily use replaces it with evidence.
 | U-007 | 6       | S3       | A note's checklist cannot become todos                                                         | R-015         |
 | U-008 | 7       | S2       | The copy notice and the toast are not yet checked with VoiceOver and Reduce Motion by a person | TESTING.md    |
 | U-009 | -       | S3       | Some known issues look outdated (KI-014, KI-037)                                               | 9A triage     |
+
+## Round 2 (2026-12-19, editor journeys after Phase 15, from the code and tests, before daily use)
+
+Journeys 6 (write a doc) and 11 (format a note in the panel and a popped note, make a table). Each was walked in the
+tests with the mouse and the keyboard; the light and dark themes, Reduce Motion and VoiceOver wait for a person
+(`TESTING.md` 15A to 15E).
+
+| #   | Speed | Findability | Feedback | Recovery | Access | Notes                                           |
+| --- | ----- | ----------- | -------- | -------- | ------ | ----------------------------------------------- |
+| 6   | 2     | 2           | 2        | 2        | 1      | VoiceOver and Increase Contrast not yet by hand |
+| 11  | 2     | 2           | 2        | 2        | 1      | Same; table source shows pipes while editing    |
+
+What changed since round 1: a selection gets a toolbar (no Markdown to remember), `/` lists every block, the top
+toolbar shows what is on, tables are made from a size grid and filled with Tab, a pasted spreadsheet becomes a table
+with ⌘Z back to the text, marks show only where the cursor is, the cursor no longer goes missing in the panels, and
+a popped note moves from anywhere on its title row.
+
+### Findings
+
+| ID    | Journey | Severity | Finding                                                                                              | Goes to          |
+| ----- | ------- | -------- | ---------------------------------------------------------------------------------------------------- | ---------------- |
+| U-010 | 6, 11   | S2       | The floating bar, `/` menu, table bar and size picker are not yet checked with VoiceOver by a person | TESTING.md 15A–E |
+| U-011 | 11      | S3       | Esc in a table leaves the table first; in a panel note a second Esc closes the note                  | KI-053           |
+| U-012 | 11      | S3       | A table shows as Markdown with pipes while the cursor is in it, also with marks set to Never         | KI-054, R-020    |
+| U-013 | 11      | S3       | Table from the "More" menu inserts 3×3 without the size grid (a menu item cannot hold it)            | accepted         |

@@ -14,6 +14,17 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 15F: editor review and budget (D-099 accepted)
+
+- Done: UX review round 2 for the editor journeys (no S1; U-010 to U-013). Budget: `MarkdownEditor` chunk +36.1 kB
+  (gzip +11.5 kB) against main, inside 40 kB (12 kB); jsdom: 5,000-line doc opens in 45 ms, typing p50 0.37 ms.
+  KI-053 (Esc in a table), KI-054 (table source while editing). The WYSIWYG roadmap card renumbered R-020 (R-018 was
+  already the shared page).
+- Decided: D-099 accepted, with how it landed.
+- Changed docs: `IMPLEMENTATION_PLAN` (15F), `UX_REVIEW`, `PERFORMANCE`, `KNOWN_ISSUES`, `ROADMAP`, `DECISIONS`,
+  `WORKLOG`.
+- Next: run the `TESTING.md` 15A to 15E lists on a build, then release with the author's go-ahead.
+
 ## 2026-12-19: Phase 15E: dragging popped notes (D-099)
 
 - Done: the popped note's title is a button sized to its content (`DragTitle.tsx`); a press that moves more than
