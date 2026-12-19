@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Changed
 
+- Notch panel: it is always dark now, in both themes (it hangs from a black notch). The tabs (Todos, Notes, Docs, Check-in) moved into a floating dock under the panel, next to a round "+" that starts a new todo; the Space picker is on the left of the top row. While a todo is overdue, a soft glow shows between the panel and the dock.
 - Settings: the sections are now in a sidebar with a search (⌘F), grouped as App and Data and AI, instead of eight tabs. Appearance (language, theme, Markdown marks) has its own section, each section has a "Reset this section" where it has defaults, and AI access shows whether agents are allowed and how many there are. In a narrow window the sidebar shows only icons.
 
 ## [1.0.0-beta.11] - 2026-12-19

@@ -224,6 +224,7 @@ export function QuickAdd({
         </span>
         <input
           ref={field}
+          data-quick-add=""
           value={text}
           maxLength={MAX_LINE}
           onChange={(event) => setText(event.target.value)}

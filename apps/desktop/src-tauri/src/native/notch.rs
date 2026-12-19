@@ -33,7 +33,11 @@ const EAR: f64 = 14.0;
 // Each side of the notch holds the tabs on the left and the Space, search, scan and Settings on
 // the right; 640 leaves the right side room for them (it was clipped at 560).
 const EXPANDED_WIDTH: f64 = 640.0;
+/// The height of the open panel's black body (the shape). The window is `DOCK_SPACE` taller.
 const EXPANDED_HEIGHT: f64 = 440.0;
+/// Room under the open panel for the floating dock (D-100): a 12 pt gap, the dock (48 pt) and 30 pt
+/// of air under it, so its shadow fades out inside the window instead of being cut off at the edge. The page draws it in the transparent part of the window, outside the shape.
+const DOCK_SPACE: f64 = 90.0;
 /// The island (D-073): the visible body is this wide, and a row this high hangs under the notch.
 const ISLAND_WIDTH: f64 = 360.0;
 pub const ISLAND_ROW: f64 = super::island_panel::ROW;
@@ -82,7 +86,11 @@ pub struct NotchLayout {
     pub ear: f64,
     pub collapsed: Rect,
     pub peek: Rect,
+    /// The open panel's window: its black body is `expanded.height - dock` high, the floating
+    /// dock is drawn in the `dock` points under it.
     pub expanded: Rect,
+    /// Height of the area under the open panel's body that holds the floating dock.
+    pub dock: f64,
     /// A message growing out of the notch (D-073); its frame includes the ears like peek's.
     pub island: Rect,
 }
@@ -121,7 +129,8 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
             notch.width + 2.0 * PEEK_SIDE + 2.0 * EAR,
             notch.height + PEEK_EXTRA_HEIGHT,
         ),
-        expanded: centered(EXPANDED_WIDTH + 2.0 * EAR, EXPANDED_HEIGHT),
+        expanded: centered(EXPANDED_WIDTH + 2.0 * EAR, EXPANDED_HEIGHT + DOCK_SPACE),
+        dock: DOCK_SPACE,
         // Never narrower than the peek strip, so the island always reads as the notch growing.
         island: centered(
             ISLAND_WIDTH.max(notch.width + 2.0 * PEEK_SIDE) + 2.0 * EAR,
@@ -455,6 +464,15 @@ mod tests {
             assert!(layout.island.width >= layout.peek.width);
             assert!(layout.island.width < layout.expanded.width);
         }
+    }
+
+    #[test]
+    fn the_open_window_has_room_for_the_dock_under_the_body() {
+        let layout = layout_from(true, notch());
+        assert!((layout.expanded.height - (EXPANDED_HEIGHT + layout.dock)).abs() < f64::EPSILON);
+        assert!(layout.dock > 0.0);
+        // The island and the peek stay as tall as they were: they have no dock.
+        assert!(layout.island.height < layout.expanded.height - layout.dock);
     }
 
     #[test]

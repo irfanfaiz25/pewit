@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import i18n, { detectLanguage } from '@/lib/i18n';
 import { setMarkdownMarks } from '@/lib/editorPrefs';
 import type { Appearance, AppearanceApi } from '@/lib/ipc/appearance';
-import { applyTheme } from '@/lib/theme';
+import { applyTheme, type ThemePreference } from '@/lib/theme';
 
-/** Puts a look, a language and the editor's marks setting on this window. "Auto" follows the Mac. */
-export function applyAppearance(appearance: Appearance): void {
-  applyTheme(appearance.theme);
+/** Puts a look (or `theme`, when a window insists on one), a language and the editor's marks setting on this window. "Auto" follows the Mac. */
+export function applyAppearance(appearance: Appearance, theme?: ThemePreference): void {
+  applyTheme(theme ?? appearance.theme);
   setMarkdownMarks(appearance.markdownMarks);
   const language =
     appearance.language === 'auto'
@@ -19,21 +19,23 @@ export function applyAppearance(appearance: Appearance): void {
  * Keeps this window in step with the saved look and language: applies them at start and whenever
  * any window changes them. Every window uses it, so a change in Settings reaches the panels.
  */
-export function useAppearanceSync(api: AppearanceApi): void {
+export function useAppearanceSync(api: AppearanceApi, theme?: ThemePreference): void {
   useEffect(() => {
+    // A window that insists on a look has it before the saved one is read.
+    if (theme) applyTheme(theme);
     let active = true;
     let unlisten: (() => void) | undefined;
     api
       .get()
       .then((appearance) => {
-        if (active) applyAppearance(appearance);
+        if (active) applyAppearance(appearance, theme);
       })
       .catch(() => {
         // Without the saved look the window keeps the Mac's.
       });
     void api
       .onChanged((appearance) => {
-        if (active) applyAppearance(appearance);
+        if (active) applyAppearance(appearance, theme);
       })
       .then((stop) => {
         if (active) unlisten = stop;
@@ -43,7 +45,7 @@ export function useAppearanceSync(api: AppearanceApi): void {
       active = false;
       unlisten?.();
     };
-  }, [api]);
+  }, [api, theme]);
 }
 
 export interface AppearanceSettings {

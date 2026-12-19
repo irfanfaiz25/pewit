@@ -1,0 +1,129 @@
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/lib/i18n';
+import { expectAccessible } from '@/test/a11y';
+import { NotchPanel } from './NotchPanel';
+
+/** Events the page listens to, so a test can send one. */
+const handlers = new Map<string, (event: { payload: unknown }) => void>();
+/** How many todos are overdue; the glow shows while it is more than none. */
+let overdue = 0;
+
+const layout = {
+  hasNotch: true,
+  ear: 14,
+  collapsed: { x: 610, y: 0, width: 220, height: 38 },
+  peek: { x: 500, y: 0, width: 448, height: 40 },
+  expanded: { x: 400, y: 0, width: 668, height: 530 },
+  dock: 90,
+  island: { x: 500, y: 0, width: 448, height: 90 },
+};
+
+const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
+  void args;
+  switch (command) {
+    case 'notch_layout':
+      return Promise.resolve(layout);
+    case 'spaces_list':
+      return Promise.resolve([
+        {
+          id: 'work',
+          name: 'Work',
+          color: 'sage',
+          position: 1,
+          archived: false,
+          createdAt: 0,
+          updatedAt: 0,
+        },
+      ]);
+    case 'todos_counts':
+      return Promise.resolve({ today: 1, upcoming: 0, overdue, open: 1, done: 0 });
+    case 'todos_sorts_get':
+      return Promise.resolve({});
+    case 'todos_list':
+    case 'todos_done_hidden_get':
+    case 'steps_counts':
+    case 'series_badges':
+    case 'notes_list':
+    case 'docs_list':
+    case 'reminders_list':
+    case 'checkin_templates_list':
+      return Promise.resolve([]);
+    default:
+      // Any other list is empty; anything else has no answer.
+      return Promise.resolve(command.endsWith('_list') ? [] : null);
+  }
+});
+
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: (command: string, args?: unknown) => invoke(command, args),
+}));
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: (name: string, callback: (event: { payload: unknown }) => void) => {
+    handlers.set(name, callback);
+    return Promise.resolve(() => handlers.delete(name));
+  },
+}));
+
+async function openPanel() {
+  render(<NotchPanel />);
+  await act(async () => {});
+  await act(async () => handlers.get('notch://open')?.({ payload: null }));
+  await waitFor(() => expect(screen.getByRole('tablist', { name: 'Sections' })).toBeVisible());
+}
+
+describe('NotchPanel (the open panel)', () => {
+  beforeEach(async () => {
+    handlers.clear();
+    invoke.mockClear();
+    overdue = 0;
+    await i18n.changeLanguage('en');
+  });
+
+  it('asks the native side for the open frame, which holds the dock', async () => {
+    await openPanel();
+    expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'expanded' });
+  });
+
+  it('shows the tabs in the dock under the panel, not in its header', async () => {
+    await openPanel();
+    const todos = screen.getByRole('tab', { name: 'Todos' });
+    expect(todos).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Add a todo' })).toBeInTheDocument();
+    expect(screen.getAllByRole('tablist')).toHaveLength(1);
+  });
+
+  it('puts the Space on the left of the header and the tools on the right', async () => {
+    await openPanel();
+    expect(screen.getByRole('button', { name: /Work/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open Settings' })).toBeInTheDocument();
+  });
+
+  it('changes tab from the dock', async () => {
+    const user = userEvent.setup();
+    await openPanel();
+    await user.click(screen.getByRole('tab', { name: 'Notes' }));
+    expect(screen.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('shows the glow only while something is overdue', async () => {
+    overdue = 0;
+    await openPanel();
+    expect(document.querySelector('.island-glow')).toBeNull();
+  });
+
+  it('glows while a todo is overdue, and marks the Todos tab when it is not the chosen one', async () => {
+    overdue = 2;
+    const user = userEvent.setup();
+    await openPanel();
+    await waitFor(() => expect(document.querySelector('.island-glow')).not.toBeNull());
+    await user.click(screen.getByRole('tab', { name: 'Notes' }));
+    expect(screen.getByRole('tab', { name: 'Todos' }).querySelector('.bg-clay')).not.toBeNull();
+  });
+
+  it('keeps names, roles and ids open', async () => {
+    await openPanel();
+    expectAccessible();
+  });
+});

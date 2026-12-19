@@ -40,7 +40,10 @@
     "leftCount_other": "{{count}} lagi",
     "resizeMs": "resize window {{ms}} ms",
     "open": "Buka Pewit",
-    "shortcutMs": "shortcut ke terbuka {{ms}} ms"
+    "shortcutMs": "shortcut ke terbuka {{ms}} ms",
+    "dock": {
+      "add": "Tambah todo"
+    }
   },
   "capture": {
     "scan": "Baca teks atau QR dari layar",

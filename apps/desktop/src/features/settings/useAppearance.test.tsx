@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { Appearance, AppearanceApi } from '@/lib/ipc/appearance';
@@ -40,6 +40,20 @@ describe('appearance in every window', () => {
 
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('id-ID');
     applyAppearance({ theme: 'paper', language: 'auto', markdownMarks: 'editing' });
+    await waitFor(() => expect(i18n.language).toBe('id'));
+  });
+
+  it('keeps a window that insists on a theme (the notch is always Ink) whatever is saved', async () => {
+    const { api, push } = makeApi({ theme: 'paper', language: 'en', markdownMarks: 'editing' });
+    renderHook(() => useAppearanceSync(api, 'ink'));
+    // Ink at once, before the saved look is read.
+    expect(document.documentElement).toHaveAttribute('data-theme', 'ink');
+    await waitFor(() => expect(api.get).toHaveBeenCalled());
+    await act(async () => {});
+    expect(document.documentElement).toHaveAttribute('data-theme', 'ink');
+    await waitFor(() => expect(api.onChanged).toHaveBeenCalled());
+    act(() => push({ theme: 'paper', language: 'id', markdownMarks: 'editing' }));
+    expect(document.documentElement).toHaveAttribute('data-theme', 'ink');
     await waitFor(() => expect(i18n.language).toBe('id'));
   });
 

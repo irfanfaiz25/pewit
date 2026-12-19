@@ -6,7 +6,7 @@ import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
-import { PanelTabs } from '@/features/spaces/PanelTabs';
+import { Dock } from '@/features/island/Dock';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { formatTime, nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
@@ -185,7 +185,10 @@ export function NotchPanel() {
   const containerWidth = windowFrame.width - 2 * earPad;
   const targetWidth = bodyWidth(layout, visual);
   const insetX = Math.max(0, (containerWidth - targetWidth) / 2);
-  const insetBottom = Math.max(0, windowFrame.height - layout[visual].height);
+  // The open window is taller than its black body: the floating dock hangs in the extra space.
+  const bodyHeight = (state: NotchState) =>
+    state === 'expanded' ? layout.expanded.height - layout.dock : layout[state].height;
+  const insetBottom = Math.max(0, windowFrame.height - bodyHeight(visual));
   const clip = `inset(0px ${insetX}px ${insetBottom}px ${insetX}px round 0px 0px ${bottomRadius}px ${bottomRadius}px)`;
 
   // Concave top corners: the black body flows into the menu bar instead of ending in a hard edge.
@@ -201,6 +204,16 @@ export function NotchPanel() {
   });
 
   const dueToday = workspace.counts?.today ?? 0;
+  const overdue = workspace.counts?.overdue ?? 0;
+  // Something waits for the person: the glow shows only while the panel is open and there is a
+  // reason (the one looping animation the island may have, D-100).
+  const glow = expanded && windowState === 'expanded' && overdue > 0;
+  const addTodo = () => {
+    setTab('todos');
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLInputElement>('[data-quick-add]')?.focus(),
+    );
+  };
   const nextDue = nextDueToday(workspace.todos, now);
 
   return (
@@ -284,7 +297,7 @@ export function NotchPanel() {
           className="absolute top-0 left-1/2 flex flex-col"
           style={{
             width: bodyWidth(layout, 'expanded'),
-            height: layout.expanded.height,
+            height: bodyHeight('expanded'),
             transform: 'translateX(-50%)',
             visibility: expanded ? 'visible' : 'hidden',
           }}
@@ -298,22 +311,15 @@ export function NotchPanel() {
               gridTemplateColumns: `minmax(0, 1fr) ${layout.collapsed.width}px minmax(0, 1fr)`,
             }}
           >
-            <Reveal show={expanded} from="left">
-              <PanelTabs
-                active={tab}
-                onChange={setTab}
-                focusable={expanded}
-                inactiveClass="text-white/55"
-                icons
-              />
+            <Reveal show={expanded} from="left" className="min-w-0">
+              {/* The Space name is cut short here, so it never reaches the notch. */}
+              <PanelSizeContext.Provider value="narrow">
+                <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
+              </PanelSizeContext.Provider>
             </Reveal>
             <span />
             <Reveal show={expanded} from="right" className="justify-self-end">
               <div className="flex items-center gap-1.5">
-                {/* The Space name is cut short here, so it never reaches the notch. */}
-                <PanelSizeContext.Provider value="narrow">
-                  <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
-                </PanelSizeContext.Provider>
                 <IconButton
                   icon="search"
                   tone="onDark"
@@ -339,7 +345,7 @@ export function NotchPanel() {
             </Reveal>
           </div>
 
-          <div className="bg-paper flex min-h-0 flex-1 flex-col px-5 pt-4 pb-4">
+          <div className="bg-notch flex min-h-0 flex-1 flex-col px-5 pt-4 pb-4">
             <PanelContent
               session={session}
               capture={capture}
@@ -359,6 +365,44 @@ export function NotchPanel() {
             />
           </div>
         </div>
+      </div>
+
+      {/* The glow and the dock live in the transparent part of the window, outside the black shape. */}
+      {glow && (
+        <span
+          aria-hidden="true"
+          className="island-glow pointer-events-none absolute"
+          style={{
+            left: earPad + containerWidth / 2 - 150,
+            width: 300,
+            top: bodyHeight('expanded') - 28,
+            height: 56,
+            background:
+              'radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-fill) 55%, transparent), transparent 70%)',
+          }}
+        />
+      )}
+      <div
+        className="absolute"
+        style={{
+          left: earPad,
+          width: containerWidth,
+          bottom: 30,
+          pointerEvents: expanded ? 'auto' : 'none',
+        }}
+      >
+        <Dock
+          active={tab}
+          onChange={setTab}
+          onAdd={addTodo}
+          focusable={expanded}
+          attention={{ todos: overdue > 0 }}
+          style={revealStyle(
+            expanded,
+            { transform: 'translateY(14px) scale(0.96)', filter: 'none' },
+            revealDelayMs(2),
+          )}
+        />
       </div>
     </div>
   );
