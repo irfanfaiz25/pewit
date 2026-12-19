@@ -18,6 +18,7 @@ mod journeys;
 #[cfg(test)]
 mod killtest;
 mod notes;
+mod now;
 mod promote;
 mod reminders;
 #[cfg(test)]

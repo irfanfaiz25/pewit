@@ -142,6 +142,7 @@ const COMMANDS: &[&str] = &[
     "agent_approvals_list",
     "agent_approval_approve",
     "agent_approval_deny",
+    "now_list",
     "reminders_list",
     "reminders_parse",
     "reminders_quick_add",

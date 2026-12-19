@@ -1160,6 +1160,17 @@ The author asked for the recommended answer to every open question of the plan. 
   tabs and wrapping them (gets worse with every module); no search (hard to find a row once there are 50 or more).
 - **See:** Phase 16A.
 
+## D-106: The Now list puts a near reminder above overdue todos (2026-12-19, accepted)
+
+- **What:** `domain/now.rs` ranks agent requests, then reminders due within 60 minutes (or late), then overdue todos
+  (oldest first), then todos due today (timed first). The Home tab shows 4 rows and "N more". Home is the notch's own
+  first tab; the sticky panel has none. The page gets rows of facts (kind, title, date), never words.
+- **Why:** the list is cut, and a reminder in ten minutes must not fall off it behind a long overdue list. The order is
+  fixed by date and id, so the list never reshuffles between reads.
+- **Alternatives:** overdue first as the plan said (hides the near reminder); ranking in React (not testable the way
+  the Rust function is); a Home tab in the sticky panel too (it has no dock and little room).
+- **See:** Phase 16D.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

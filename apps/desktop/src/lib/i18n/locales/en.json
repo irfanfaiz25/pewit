@@ -32,7 +32,8 @@
       "notes": "Notes",
       "docs": "Docs",
       "label": "Sections",
-      "checkin": "Check-in"
+      "checkin": "Check-in",
+      "home": "Home"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -1314,6 +1315,24 @@
       "diagrams_other": "{{count}} diagrams show as their source text.",
       "unlinked_one": "{{count}} link goes to a file that is not shared, so it will not open.",
       "unlinked_other": "{{count}} links go to files that are not shared, so they will not open."
+    }
+  },
+  "home": {
+    "now": {
+      "title": "Now",
+      "empty": "Nothing needs you right now.",
+      "askedBy": "{{name}} is waiting for your answer",
+      "at": "At {{time}}",
+      "today": "Due today",
+      "overdue": "Overdue",
+      "review": "Review",
+      "done": "Done",
+      "doneLabel": "Mark done: {{title}}",
+      "tomorrow": "Tomorrow",
+      "tomorrowLabel": "Move to tomorrow: {{title}}",
+      "more_one": "{{count}} more",
+      "more_other": "{{count}} more",
+      "failed": "Could not refresh. Showing the last list."
     }
   }
 }

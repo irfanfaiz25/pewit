@@ -3,10 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
-import type { PanelTab } from '@/features/spaces/PanelTabs';
-import { Dock } from './Dock';
+import { Dock, type DockTab } from './Dock';
 
-function setup(active: PanelTab = 'todos', extra: Partial<Parameters<typeof Dock>[0]> = {}) {
+function setup(active: DockTab = 'todos', extra: Partial<Parameters<typeof Dock>[0]> = {}) {
   const onChange = vi.fn();
   const onAdd = vi.fn();
   render(<Dock active={active} onChange={onChange} onAdd={onAdd} focusable {...extra} />);
@@ -30,6 +29,23 @@ describe('Dock', () => {
     expect(todos).toHaveAttribute('title', 'Todos');
   });
 
+  it('starts with Home, which labels its own panel', () => {
+    setup('home');
+    const home = screen.getAllByRole('tab')[0];
+    expect(home).toHaveAttribute('aria-selected', 'true');
+    expect(home).toHaveTextContent('Home');
+    expect(home).toHaveAttribute('id', 'panel-tab-home');
+    expect(home).toHaveAttribute('aria-controls', 'panel-tabpanel-home');
+  });
+
+  it('wraps from Home to Check-in with Left', async () => {
+    const user = userEvent.setup();
+    const { onChange } = setup('home');
+    screen.getByRole('tab', { name: 'Home' }).focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(onChange).toHaveBeenLastCalledWith('checkin');
+  });
+
   it('keeps ids the panel below is labelled by', () => {
     setup('docs');
     expect(screen.getByRole('tab', { name: 'Docs' })).toHaveAttribute('id', 'panel-tab-docs');
@@ -49,11 +65,11 @@ describe('Dock', () => {
     await user.keyboard('{ArrowRight}');
     expect(onChange).toHaveBeenLastCalledWith('notes');
     await user.keyboard('{ArrowLeft}');
-    expect(onChange).toHaveBeenLastCalledWith('checkin'); // wraps
+    expect(onChange).toHaveBeenLastCalledWith('home');
     await user.keyboard('{End}');
     expect(onChange).toHaveBeenLastCalledWith('checkin');
     await user.keyboard('{Home}');
-    expect(onChange).toHaveBeenLastCalledWith('todos');
+    expect(onChange).toHaveBeenLastCalledWith('home');
   });
 
   it('puts only the chosen tab in the Tab order, and none while the panel is closed', () => {

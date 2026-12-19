@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 16D (first slice), Home and the Now list
+
+- Done: `domain/now.rs` (pure ranking, 6 tests), `Services::now_list`, command `now_list` (allowed for the notch window
+  only, in `pewit-notch`), `useNow`, `HomeView`, the Home tab in the `Dock` and `NotchPanel` (`PanelContent` takes a
+  `home` node). UI 1,027 tests, Rust 792 + 9 + 4, `check:web`, clippy and format clean.
+- Decided: D-106 (a near reminder outranks overdue todos).
+- Not done: the closed pill with status, the floating pill without a notch, hover and gesture settings, click-through
+  (native, need a Mac with a notch to check), small cards and per-tab height.
+- Next: 16C part 2 as its own PR, then 16E.
+
 ## 2026-12-19: Phase 16F, MCP onboarding
 
 - Done: `agent_create` takes the write tools, so an agent is made with its access level; new `agent_rotate`; the first

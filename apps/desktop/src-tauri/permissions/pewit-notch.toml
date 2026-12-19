@@ -6,4 +6,5 @@ permissions = [
   "allow-notch-set-state",
   "allow-island-ready",
   "allow-island-finished",
+  "allow-now-list",
 ]

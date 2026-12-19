@@ -32,7 +32,8 @@
       "notes": "Catatan",
       "docs": "Dokumen",
       "label": "Bagian",
-      "checkin": "Check-in"
+      "checkin": "Check-in",
+      "home": "Beranda"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -1314,6 +1315,24 @@
       "diagrams_other": "{{count}} diagram tampil sebagai teks sumbernya.",
       "unlinked_one": "{{count}} tautan menuju file yang tidak dibagikan, jadi tidak akan terbuka.",
       "unlinked_other": "{{count}} tautan menuju file yang tidak dibagikan, jadi tidak akan terbuka."
+    }
+  },
+  "home": {
+    "now": {
+      "title": "Sekarang",
+      "empty": "Tidak ada yang perlu Anda urus sekarang.",
+      "askedBy": "{{name}} menunggu jawaban Anda",
+      "at": "Pukul {{time}}",
+      "today": "Jatuh tempo hari ini",
+      "overdue": "Terlambat",
+      "review": "Tinjau",
+      "done": "Selesai",
+      "doneLabel": "Tandai selesai: {{title}}",
+      "tomorrow": "Besok",
+      "tomorrowLabel": "Pindah ke besok: {{title}}",
+      "more_other": "{{count}} lagi",
+      "failed": "Tidak bisa memperbarui. Menampilkan daftar terakhir.",
+      "more_one": "{{count}} lagi"
     }
   }
 }

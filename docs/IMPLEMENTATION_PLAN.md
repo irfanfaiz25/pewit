@@ -1265,7 +1265,7 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 - [x] Mockups (Imagine > UI Design, "Pewit island shell (Phase 16)") for the closed states and the Home, Code and
       Tools tabs. **The author reviews them before 16C starts**; sizes in `DESIGN.md` follow what is approved.
 
-#### 16C: The shell (part 1 done 2026-12-19: Ink, dock, glow; part 2 open)
+#### 16C: The shell (part 1 done 2026-12-19: Ink, dock, glow; part 2 open, still to do: the closed pill, floating pill, gestures)
 
 - [ ] **Closed pill:** the notch widens to a pill with one line of status, a count badge and a state dot (waiting, working,
       error) when something needs the person; it stays the plain notch when nothing does. Content-aware width, clamped
@@ -1285,15 +1285,16 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 - Part 2 (next): the closed pill with status, the floating pill without a notch, hover and gesture settings, VoiceOver
   announcements, and click-through outside the shape (the gap beside the dock still takes clicks).
 
-#### 16D: Home, "Now"
+#### 16D: Home, "Now" (first slice done 2026-12-19)
 
-- [ ] `domain/now.rs`: a pure ranking of what needs the person (waiting share approvals, errors, overdue todos, due today,
-      reminders within the hour, recent finished items), with a limit, stable order and tests (including empty and
-      many items). Agents join it in Phase 17.
-- [ ] The Home tab: the Now list (a row has a title, a line of detail and one action) above small cards (next reminder,
-      today's todos, notes, docs). "1 more" opens the full list.
-- [ ] Quick actions on a row: complete, move to tomorrow, open. While a timer or macOS Focus is on, non-urgent rows wait
-      and arrive as one summary.
+- [x] `domain/now.rs`: a pure ranking (waiting agent requests, reminders within the hour, overdue, due today), with a
+      limit, stable order and tests (empty, many items, order independent of input). Errors and recent finished items
+      join when something produces them; agents' own rows join in Phase 17.
+- [x] The Home tab (the notch's first tab): the Now list, 4 rows, each with a title, a line of detail and its actions;
+      "N more" opens Todos. A calm line when nothing needs the person.
+- [x] Quick actions on a row: complete and move to tomorrow (todos), done (reminders), review (agent requests, opens Settings).
+- [ ] Small cards under the list (next reminder, today's todos, notes, docs) and per-tab panel height.
+- [ ] While a timer or macOS Focus is on, non-urgent rows wait and arrive as one summary (needs the timers of Phase 18).
 
 #### 16E: Existing features in the new shell
 

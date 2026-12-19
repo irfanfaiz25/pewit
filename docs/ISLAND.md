@@ -82,8 +82,9 @@ A module is a tab or a card with an id, a title, an icon, a size and a loader. R
 ### Home: "Now"
 
 One ordered list of what needs the person, then small cards. Ranking is a pure function in Rust (`domain/now.rs`) so it
-is testable: errors and waiting approvals first, then overdue, then due today, then reminders in the next hour, then
-finished things worth knowing. While the person is in a focus (macOS Focus or a running timer), non-urgent items wait
+is testable: waiting agent requests first, then reminders due within the hour (or late), then overdue (oldest first), then due today
+(timed first); errors and finished things join later (D-103). A reminder in minutes outranks an old overdue todo, which
+the first plan had the other way round, because a cut list must never hide it. While the person is in a focus (macOS Focus or a running timer), non-urgent items wait
 and arrive as one summary.
 
 ## Not planned
