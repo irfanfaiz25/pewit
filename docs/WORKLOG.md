@@ -14,6 +14,14 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Plan and roadmap status brought up to date
+
+- Done: checked the plan and roadmap against the CHANGELOG and the code. Roadmap: R-006 (check-in), R-007 (updater, key
+  set and feed live), R-017 and R-015 (beta.6) and R-019 (beta.11) are Done; R-018 is Partly (diagrams and the CI
+  deploy of Phase 12 are open). Plan: ticked the Phase 14 release, the beta.6 and beta.10 release steps and the
+  updater keys; Phase 12's heading says what shipped.
+- Changed docs: `IMPLEMENTATION_PLAN`, `ROADMAP`, `WORKLOG`.
+
 ## 2026-12-19: Release 1.0.0-beta.11 prepared
 
 - Done: PRs #88 to #93 (Phase 15) merged to `main`; on `main` UI tests 980, Rust 778 + 9 + 4, checks clean. Version
