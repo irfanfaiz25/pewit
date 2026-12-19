@@ -14,6 +14,15 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 15E: dragging popped notes (D-099)
+
+- Done: the popped note's title is a button sized to its content (`DragTitle.tsx`); a press that moves more than
+  4 points calls `startDragging`, a click edits it in place (Enter to the text, Esc restores). A free strip and the
+  save state carry the drag region. The sticky header was checked: no field in its row, already fine. EN and ID.
+  Tests: UI 980.
+- Changed docs: `IMPLEMENTATION_PLAN` (15E), `DESIGN`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: 15F (review, budget, release notes).
+
 ## 2026-12-19: Phase 15D: tables (D-099)
 
 - Done: `tables.ts` (read the table at the cursor into cells with escapes kept; move between cells, add or delete rows

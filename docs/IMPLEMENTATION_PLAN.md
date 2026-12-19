@@ -1169,14 +1169,19 @@ Exit: make a 4×3 table, fill it with Tab, add and remove a column, paste one fr
 
 #### 15E: Dragging popped notes
 
-- [ ] The title is no longer a full-width field: it shows as text sized to its content (with a maximum), and the rest
-      of the title row, including the space around the title, moves the window.
-- [ ] Pressing on the title and moving more than 4 points drags the window (`startDragging`); a click without moving
+- [x] The title is no longer a full-width field: it shows as text sized to its content (with a maximum), and the rest
+      of the title row, including the space around the title, moves the window. _The title takes at most 60% of
+      the row; a free strip after it and the save state carry `data-tauri-drag-region`._
+- [x] Pressing on the title and moving more than 4 points drags the window (`startDragging`); a click without moving
       edits the title (the field appears in place, Enter or Esc ends it). Double-clicking the empty part of the row
-      zooms like other macOS windows, if Tauri allows it; otherwise does nothing.
-- [ ] A visible hint: the pointer is the normal arrow over the drag area and the text cursor only over the title in
+      zooms like other macOS windows, if Tauri allows it; otherwise does nothing. _Esc puts the title back as it
+      was and returns the focus to it; Enter goes to the text. The double-click is Tauri's own on a drag region._
+- [x] A visible hint: the pointer is the normal arrow over the drag area and the text cursor only over the title in
       edit mode. Keyboard: the title stays reachable by Tab and editable with Enter.
-- [ ] The sticky panel header is checked for the same problem and fixed the same way if it has it.
+- [x] The sticky panel header is checked for the same problem and fixed the same way if it has it. _It does not have
+      it: no text field in its row, and a free strip between the tabs and the actions already drags it._
+      _Done as:_ `features/notes/popped/DragTitle.tsx` (the 4-point rule is `movedPastThreshold`, tested), passed
+      `onStartDrag` from `NoteWindow` (the note window already had `core:window:allow-start-dragging`).
 
 Exit: a popped note can be moved by grabbing anywhere on its title row, first try, and its title can still be renamed.
 

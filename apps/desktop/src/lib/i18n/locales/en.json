@@ -1086,7 +1086,8 @@
     "saving": "Saving…",
     "unsaved": "Not saved",
     "gone": "This note was deleted or put back.",
-    "more": "More for this note"
+    "more": "More for this note",
+    "rename": "Rename “{{title}}”"
   },
   "island": {
     "done": "Done",

@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Popped notes: the window moves when you grab anywhere on its title row, including the title itself; a click on the title still renames it.
 - Editor: the cursor no longer goes missing in a note in the notch or sticky panel, or after switching back to a window.
 
 ### Changed

@@ -38,5 +38,16 @@ function useNoteWindow(popped: PoppedNote) {
 export function NoteWindow({ noteId, onTop }: { noteId: string; onTop: boolean }) {
   const popped = usePoppedNote(tauriDataApi, noteId, onTop);
   useNoteWindow(popped);
-  return <PoppedNoteView popped={popped} onOpenLink={(url) => void openWebLink(url)} />;
+  return (
+    <PoppedNoteView
+      popped={popped}
+      onOpenLink={(url) => void openWebLink(url)}
+      // A drag that cannot start leaves the window where it is; there is nothing to tell.
+      onStartDrag={() =>
+        void getCurrentWindow()
+          .startDragging()
+          .catch(() => undefined)
+      }
+    />
+  );
 }

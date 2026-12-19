@@ -590,6 +590,14 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 15E checklist: dragging popped notes (D-099)
+
+- [ ] Pop a note out. Grab the row right of the title, the space left of it (after the traffic lights) and the save state: the window moves every time, first try.
+- [ ] Press on the title and move: the window moves and the title is not in edit mode afterwards. Click the title without moving: it becomes a field with the text selected; type, Enter goes to the text. Click again, type, Esc: the old title is back.
+- [ ] A long title is cut with "…" and still leaves room to drag. An untitled note shows "Untitled" in `ink-3`.
+- [ ] Keyboard only: Tab reaches the title, Enter edits it. VoiceOver reads "Rename “Plan”, button". Paper and Ink.
+- [ ] Sticky panel: its header still drags from the free strip (unchanged).
+
 ## Phase 15D checklist: tables (D-099)
 
 - [ ] Doc window: the toolbar's Table opens the size picker under it; hover to 4 × 3 and click: a table with a header and two rows, the cursor in the first header cell. `/table` + Enter opens the picker at the cursor; arrows and Enter work the same; Esc leaves the text as it was.
