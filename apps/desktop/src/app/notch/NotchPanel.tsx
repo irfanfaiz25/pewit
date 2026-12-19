@@ -65,6 +65,9 @@ const revealWhen = (show: boolean) => (index: number, node: ReactNode) => (
   </Reveal>
 );
 
+/** How far an ear reaches under the body (px), to hide the seam between them. */
+const EAR_OVERLAP = 1;
+
 /** How often the Now list is read while nothing tells the page it changed (a reminder enters its hour). */
 const NOW_POLL_MS = 60_000;
 
@@ -239,8 +242,11 @@ export function NotchPanel() {
     left:
       side === 'left'
         ? `calc(50% - ${targetWidth / 2 + layout.ear}px)`
-        : `calc(50% + ${targetWidth / 2}px)`,
-    width: layout.ear,
+        : `calc(50% + ${targetWidth / 2 - EAR_OVERLAP}px)`,
+    // Each ear reaches `EAR_OVERLAP` into the body, which is black there: the two are drawn by
+    // different paths (a gradient box and a clip-path), and on a half pixel a hairline of the menu
+    // bar showed between them for a few frames.
+    width: layout.ear + EAR_OVERLAP,
     height: layout.ear,
     background: `radial-gradient(circle at ${side === 'left' ? '0' : '100%'} 100%, transparent ${layout.ear}px, var(--bg-notch) ${layout.ear + 0.5}px)`,
     opacity: showEars ? 1 : 0,

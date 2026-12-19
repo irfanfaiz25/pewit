@@ -33,6 +33,8 @@ Entry format:
   ears `calc(50% ± w/2)`), so resizing the window changes nothing that is drawn. Measured reference notch
   (Vorssaint): open about 400 ms in all, shape about 170 ms, content fades in from about 170 ms; Pewit's is 420 ms for
   the shape and ends near 800 ms. Timing tokens not changed yet.
+- Third recording (cropped to the notch, 60 fps): the pulse of the pill's dot is smooth; the glitch was a one-pixel
+  hairline between an ear and the body on half-pixel positions. Each ear now reaches 1 px under the body.
 
 ## 2026-12-19: Phase 16D (first slice), Home and the Now list
 
