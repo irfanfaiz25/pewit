@@ -23,6 +23,7 @@ import { revealDelayMs, revealStyle, useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { useNotch } from './useNotch';
+import { useDockZone } from './useDockZone';
 import { useNotchHover } from './useNotchHover';
 
 /** How long the result card of a scan that only copied is kept, so the panel can still save it. */
@@ -153,6 +154,11 @@ export function NotchPanel() {
       capture.dismiss();
     }
   }, [notch.visual, capture]);
+
+  // The space beside the open panel's dock lets clicks through (D-110).
+  const dockHolder = useRef<HTMLDivElement>(null);
+  const dockBox = useRef<HTMLDivElement>(null);
+  useDockZone(tauriNotchApi, visual === 'expanded', dockHolder, dockBox);
 
   const reducedMotion = useReducedMotion();
   const island = useIsland({
@@ -484,7 +490,8 @@ export function NotchPanel() {
         />
       )}
       <div
-        className="absolute"
+        ref={dockHolder}
+        className="absolute flex justify-center"
         style={{
           left: earPad,
           width: containerWidth,
@@ -503,6 +510,7 @@ export function NotchPanel() {
             setTab(next);
           }}
           onAdd={addTodo}
+          rootRef={dockBox}
           focusable={expanded}
           attention={{ todos: overdue > 0 }}
           style={revealStyle(

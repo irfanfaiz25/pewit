@@ -1286,9 +1286,9 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
       panel. Esc closes (as before).
 - [ ] **Gestures:** swipe down opens and up closes on a trackpad.
 - [x] VoiceOver (pill): the pill is a button with the status as its name; opening announces the active tab; the dock is a tab list.
-- Part 2: done so far the closed pill (D-107), the fixed window with a pointer zone (D-108) and the hover waits with
-  the full-screen guard (D-109). Still open: click-through beside the open panel's dock, trackpad swipes, and the
-  floating pill without a notch.
+- Part 2: done so far the closed pill (D-107), the fixed window with a pointer zone (D-108), the hover waits with
+  the full-screen guard (D-109) and click-through beside the open panel's dock (D-110). Still open: trackpad swipes,
+  and the floating pill without a notch.
 
 #### 16D: Home, "Now" (first slice done 2026-12-19)
 

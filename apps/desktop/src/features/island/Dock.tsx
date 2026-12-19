@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { useRef, type CSSProperties, type KeyboardEvent, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { tabId, tabPanelId, TABS } from '@/features/spaces/PanelTabs';
@@ -25,6 +25,8 @@ interface DockProps {
   /** Where a tab has something that needs the person (a small dot). */
   attention?: Partial<Record<DockTab, boolean>>;
   style?: CSSProperties;
+  /** The dock's own box (the capsule and the "+"), for the page to measure. */
+  rootRef?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -34,7 +36,7 @@ interface DockProps {
  * Its shadows must stay inside the 30 pt under it (`DOCK_SPACE` in `notch.rs`): the window ends
  * there and would cut a bigger one.
  */
-export function Dock({ active, onChange, onAdd, focusable, attention, style }: DockProps) {
+export function Dock({ active, onChange, onAdd, focusable, attention, style, rootRef }: DockProps) {
   const { t } = useTranslation();
   const buttons = useRef(new Map<DockTab, HTMLButtonElement>());
 
@@ -53,7 +55,7 @@ export function Dock({ active, onChange, onAdd, focusable, attention, style }: D
   };
 
   return (
-    <div className="flex items-center justify-center gap-3" style={style}>
+    <div ref={rootRef} className="flex w-fit items-center gap-3" style={style}>
       <div
         role="tablist"
         aria-label={t('notch.tabs.label')}

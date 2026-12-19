@@ -4,6 +4,7 @@ description = "The notch panel's own window control."
 permissions = [
   "allow-notch-layout",
   "allow-notch-set-state",
+  "allow-notch-set-dock",
   "allow-island-ready",
   "allow-island-finished",
   "allow-now-list",

@@ -8,6 +8,14 @@ Entry format:
 
 ```
 
+
+## 2026-12-19: Phase 16C part 2, the rest (stacked on #103)
+
+- Click-through beside the dock (D-110): `PointerZone` has an extra box (the dock) and the body without the dock band;
+  `notch_set_dock` (only while open; the box is forgotten when the panel leaves the open state); the page measures the
+  dock from layout offsets (`useDockZone`), and `Dock` is now as wide as its content so it can be measured. Tests for
+  the zone, bad boxes and the hook.
+
 ## 2026-12-19: Phase 16C part 2, hover waits and full screen (D-109)
 
 - Merged #102 (closed pill, fixed notch window D-108, motion). Branch `feat/notch-hover-settings`.

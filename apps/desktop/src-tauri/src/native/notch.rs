@@ -64,7 +64,7 @@ tauri_panel! {
     })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Rect {
     pub x: f64,
     pub y: f64,
@@ -348,29 +348,88 @@ impl ScreenRect {
     }
 }
 
+/// Points added around the dock on every side, so the pointer need not hit its edge exactly.
+const DOCK_MARGIN: f64 = 8.0;
+
 /// Where the notch panel takes the pointer now.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct PointerZone {
+    state: NotchState,
     rect: ScreenRect,
+    /// The open panel's dock (D-110): the transparent gap beside it is not part of the zone.
+    extra: Option<ScreenRect>,
     /// The closed and peek states stay quiet while a full-screen app is in front (D-109): the
     /// pointer at the top of the screen is reaching for that app's menu bar, not for Pewit.
     quiet_in_full_screen: bool,
 }
 
 impl PointerZone {
-    fn new(layout: &NotchLayout, state: NotchState, primary_height: f64) -> Self {
+    /// `dock` is the dock's box in the window's own coordinates (top-left, as the page measures
+    /// it). Until the page has said where the dock is, the open panel takes the whole window.
+    fn new(
+        layout: &NotchLayout,
+        state: NotchState,
+        dock: Option<Rect>,
+        primary_height: f64,
+    ) -> Self {
+        let mut frame = zone(layout, state);
+        let mut extra = None;
+        if let Some(dock) = dock_in_screen(layout, dock).filter(|_| state == NotchState::Expanded) {
+            frame.height -= layout.dock;
+            extra = Some(ScreenRect::from_top_left(dock, primary_height));
+        }
         Self {
-            rect: ScreenRect::from_top_left(zone(layout, state), primary_height),
+            state,
+            rect: ScreenRect::from_top_left(frame, primary_height),
+            extra,
             quiet_in_full_screen: matches!(
                 state,
                 NotchState::Collapsed | NotchState::Pill | NotchState::Peek
             ),
         }
     }
+
+    fn contains(&self, x: f64, y: f64) -> bool {
+        self.rect.contains(x, y) || self.extra.is_some_and(|extra| extra.contains(x, y))
+    }
+
+    fn distance(&self, x: f64, y: f64) -> f64 {
+        let near = self.rect.distance(x, y);
+        self.extra
+            .map_or(near, |extra| near.min(extra.distance(x, y)))
+    }
+}
+
+/// The dock's box the page measured (relative to the window), moved to the screen and made a
+/// little bigger. `None` for anything that cannot be a box inside the window (not a number, empty,
+/// or outside the window): the zone then stays the whole window, which is always safe.
+fn dock_in_screen(layout: &NotchLayout, dock: Option<Rect>) -> Option<Rect> {
+    let dock = dock?;
+    let window = canvas(layout);
+    let numbers = [dock.x, dock.y, dock.width, dock.height];
+    if numbers.iter().any(|value| !value.is_finite()) || dock.width <= 0.0 || dock.height <= 0.0 {
+        return None;
+    }
+    let left = (dock.x - DOCK_MARGIN).max(0.0);
+    let top = (dock.y - DOCK_MARGIN).max(0.0);
+    let right = (dock.x + dock.width + DOCK_MARGIN).min(window.width);
+    let bottom = (dock.y + dock.height + DOCK_MARGIN).min(window.height);
+    if right <= left || bottom <= top {
+        return None;
+    }
+    Some(Rect {
+        x: window.x + left,
+        y: window.y + top,
+        width: right - left,
+        height: bottom - top,
+    })
 }
 
 /// `None` before the page set a state.
 static POINTER_ZONE: Mutex<Option<PointerZone>> = Mutex::new(None);
+/// The open panel's dock, in the window's coordinates, as the page last measured it. Only kept
+/// while the panel is open.
+static DOCK_BOX: Mutex<Option<Rect>> = Mutex::new(None);
 /// The frame of the display with the notch, top-left coordinates (the ones `CGWindowList` uses).
 static NOTCH_DISPLAY: Mutex<Option<Rect>> = Mutex::new(None);
 /// Poll interval while the pointer is near the zone: one 60 Hz frame, so hover feels immediate.
@@ -490,7 +549,7 @@ fn watch_pointer(app: &AppHandle) {
             loop {
                 let zone = POINTER_ZONE.lock().map(|zone| *zone).unwrap_or(None);
                 let point = NSEvent::mouseLocation();
-                let in_zone = zone.is_some_and(|zone| zone.rect.contains(point.x, point.y));
+                let in_zone = zone.is_some_and(|zone| zone.contains(point.x, point.y));
                 let quiet = zone.is_some_and(|zone| zone.quiet_in_full_screen);
                 let next = follow(state, in_zone, quiet, full_screen_app_in_front);
                 if next.inside != state.inside {
@@ -507,8 +566,7 @@ fn watch_pointer(app: &AppHandle) {
                     }
                 }
                 state = next;
-                let near =
-                    zone.is_some_and(|zone| zone.rect.distance(point.x, point.y) < POINTER_NEAR);
+                let near = zone.is_some_and(|zone| zone.distance(point.x, point.y) < POINTER_NEAR);
                 std::thread::sleep(if near {
                     POINTER_POLL_NEAR
                 } else {
@@ -591,6 +649,46 @@ pub async fn notch_hover_set(app: AppHandle, hover: NotchHover) -> Result<NotchH
     Ok(saved)
 }
 
+/// Tells where the open panel's dock is (window coordinates, top-left), so the empty space beside
+/// it lets clicks through (D-110). `None` when the dock is not shown. Ignored unless the panel is
+/// open: a late report from a panel that has closed must not shrink the next zone.
+#[tauri::command]
+pub fn notch_set_dock(
+    app: AppHandle,
+    layout: State<'_, NotchLayoutState>,
+    dock: Option<Rect>,
+) -> Result<(), NotchError> {
+    let layout = layout
+        .0
+        .lock()
+        .map(|guard| *guard)
+        .map_err(|_| NotchError::LayoutMissing)?;
+    app.run_on_main_thread(move || {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        let Some(screen_height) = super::island_panel::primary_height(mtm) else {
+            return;
+        };
+        let Ok(mut current) = POINTER_ZONE.lock() else {
+            return;
+        };
+        if current.is_none_or(|zone| zone.state != NotchState::Expanded) {
+            return;
+        }
+        if let Ok(mut stored) = DOCK_BOX.lock() {
+            *stored = dock;
+        }
+        *current = Some(PointerZone::new(
+            &layout,
+            NotchState::Expanded,
+            dock,
+            screen_height,
+        ));
+    })
+    .map_err(|_| NotchError::PanelMissing)
+}
+
 #[tauri::command]
 pub fn notch_set_state(
     app: AppHandle,
@@ -615,8 +713,15 @@ pub fn notch_set_state(
         let Some(screen_height) = super::island_panel::primary_height(mtm) else {
             return;
         };
+        // The dock belongs to one opening of the panel: leaving it forgets the box.
+        let dock = DOCK_BOX.lock().ok().and_then(|mut dock| {
+            if state != NotchState::Expanded {
+                *dock = None;
+            }
+            *dock
+        });
         if let Ok(mut current) = POINTER_ZONE.lock() {
-            *current = Some(PointerZone::new(&layout, state, screen_height));
+            *current = Some(PointerZone::new(&layout, state, dock, screen_height));
         }
         if let Ok(panel) = handle.get_webview_panel(PANEL_LABEL) {
             let frame = ScreenRect::from_top_left(canvas(&layout), screen_height).ns_rect();
@@ -749,6 +854,65 @@ mod tests {
             ..display
         };
         assert!(!covers_display(other, display));
+    }
+
+    #[test]
+    fn the_open_panel_leaves_the_gap_beside_its_dock_to_the_apps_under_it() {
+        let layout = layout_from(true, notch());
+        let window = canvas(&layout);
+        // A dock 300 wide in the middle of the bottom band, as the page measures it.
+        let dock = Rect {
+            x: (window.width - 300.0) / 2.0,
+            y: window.height - 78.0,
+            width: 300.0,
+            height: 48.0,
+        };
+        let zone = PointerZone::new(&layout, NotchState::Expanded, Some(dock), 982.0);
+        let middle = window.x + window.width / 2.0;
+        let band = 982.0 - (window.y + window.height - 54.0);
+        let body = 982.0 - 100.0;
+        assert!(zone.contains(middle, body), "the body takes the pointer");
+        assert!(zone.contains(middle, band), "the dock takes the pointer");
+        assert!(
+            !zone.contains(window.x + 20.0, band),
+            "the gap beside the dock lets it through"
+        );
+        assert!(
+            !zone.contains(middle, 982.0 - window.height - 1.0),
+            "nothing under the window"
+        );
+        // Without the box (not measured yet) the whole window takes the pointer.
+        let whole = PointerZone::new(&layout, NotchState::Expanded, None, 982.0);
+        assert!(whole.contains(window.x + 20.0, band));
+        // A dock box does not change the other states.
+        let peek = PointerZone::new(&layout, NotchState::Peek, Some(dock), 982.0);
+        assert_eq!(peek.extra, None);
+    }
+
+    #[test]
+    fn a_dock_box_that_cannot_be_right_is_ignored() {
+        let layout = layout_from(true, notch());
+        let window = canvas(&layout);
+        let at = |x: f64, y: f64, width: f64, height: f64| {
+            dock_in_screen(
+                &layout,
+                Some(Rect {
+                    x,
+                    y,
+                    width,
+                    height,
+                }),
+            )
+        };
+        assert_eq!(dock_in_screen(&layout, None), None);
+        assert_eq!(at(f64::NAN, 0.0, 10.0, 10.0), None);
+        assert_eq!(at(0.0, 0.0, 0.0, 10.0), None);
+        assert_eq!(at(0.0, 0.0, 10.0, -3.0), None);
+        assert_eq!(at(window.width + 50.0, 10.0, 20.0, 20.0), None);
+        // A box that sticks out of the window is cut to it.
+        let cut = at(window.width - 10.0, window.height - 10.0, 500.0, 500.0).unwrap_or(window);
+        assert!(cut.x + cut.width <= window.x + window.width + f64::EPSILON);
+        assert!(cut.y + cut.height <= window.y + window.height + f64::EPSILON);
     }
 
     #[test]

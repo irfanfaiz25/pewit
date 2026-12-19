@@ -790,3 +790,14 @@ Automated: `useNotch.test.ts` (hover waits), `useNotchHover.test.ts`, `settings.
       peek and a click there reaches the app. The shortcut still opens the panel, which takes clicks and keys.
 - [ ] Leave full screen: hover opens the peek again. A zoomed (not full-screen) window does not keep the notch quiet.
 - [ ] Indonesian: the labels and "0,5 dtk" fit on one row.
+
+## Click-through beside the dock checklist (Phase 16C part 2, D-110)
+
+Automated: `useDockZone.test.tsx`, the `PointerZone` and `dock_in_screen` tests in `native/notch.rs`. By hand, notch Mac:
+
+- [ ] Open the panel. Click in the empty space left and right of the dock (under the panel): the click reaches the
+      app or the desktop under it, and the panel closes as it does for any click away.
+- [ ] Click the dock's tabs and "+": they work. Pick a tab with a long name (Check-in): its edges still take clicks.
+- [ ] Open and close the panel quickly several times: the space beside the dock is never stuck taking clicks, and the
+      dock never stops taking them.
+- [ ] Indonesian, where the tab names are longer: the dock and the "+" take clicks over their whole width.

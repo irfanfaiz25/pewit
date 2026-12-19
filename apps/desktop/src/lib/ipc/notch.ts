@@ -26,11 +26,16 @@ export interface NotchLayout {
   island: Rect;
 }
 
+/** Where the open panel's dock is, in the window's own coordinates (top-left). */
+export type DockBox = Rect;
+
 export type NotchState = 'collapsed' | 'pill' | 'peek' | 'expanded' | 'island';
 
 export interface NotchApi {
   layout(): Promise<NotchLayout>;
   setState(state: NotchState): Promise<void>;
+  /** Says where the open panel's dock is (`null`: it is not shown), so the space beside it lets clicks through. */
+  setDock(dock: DockBox | null): Promise<void>;
   /** Native pointer tracking: `true` on enter, `false` on exit. Returns an unsubscribe function. */
   onPointer(callback: (inside: boolean) => void): Promise<() => void>;
   /** The displays changed and so did the layout (KI-008). Returns an unsubscribe function. */
@@ -47,6 +52,9 @@ export const tauriNotchApi: NotchApi = {
   layout: () => invoke<NotchLayout>('notch_layout'),
   setState: async (state) => {
     await invoke('notch_set_state', { state });
+  },
+  setDock: async (dock) => {
+    await invoke('notch_set_dock', { dock });
   },
   onPointer: (callback) => listen<boolean>('notch://pointer', (event) => callback(event.payload)),
   onLayoutChanged: (callback) =>

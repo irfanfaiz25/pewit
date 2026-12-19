@@ -1217,6 +1217,22 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Cost:** one read of the window list each time the pointer enters a quiet zone; never while it rests there.
 - **See:** `native/notch.rs` (`follow`, `full_screen_app_in_front`), `app/notch/useNotchHover.ts`.
 
+## D-110: The open panel's pointer zone is its body and its dock, not the whole window (2026-12-19, accepted)
+
+- **What:** while the panel is open, the window takes the pointer over the black body and over the dock (with 8 pt around
+  it); the transparent space beside the dock lets clicks through. The page measures the dock (`useDockZone`, from layout
+  offsets, so the reveal animation's transform does not matter) and reports it with `notch_set_dock` when it opens and
+  when it changes size; it reports `null` when the panel closes. Until a box arrives, or if it cannot be right (not a
+  number, empty, outside the window), the whole window takes the pointer, which is always safe.
+- **Why:** since D-108 the window always has the open panel's size, so the 90 pt band under the body took clicks all
+  along its 668 pt width, although only the dock (about 300 pt) is drawn there.
+- **Alternatives:** a fixed dock width in Rust (the chosen tab shows its name, so the width differs per tab and language);
+  reading the web view's hit testing (not available for a transparent window); two windows (a second web view costs
+  40 to 50 MB).
+- **Cost:** a late or lost report leaves the whole window as the zone for that opening. A report that arrives after the
+  panel closed is ignored.
+- **See:** `native/notch.rs` (`PointerZone`, `dock_in_screen`, `notch_set_dock`), `app/notch/useDockZone.ts`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

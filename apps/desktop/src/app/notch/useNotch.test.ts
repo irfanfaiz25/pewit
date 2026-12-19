@@ -26,6 +26,7 @@ function fakeApi() {
       calls.push(state);
       return Promise.resolve();
     },
+    setDock: () => Promise.resolve(),
     onPointer: (callback) => {
       pointer = callback;
       return Promise.resolve(() => {});

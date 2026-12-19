@@ -16,6 +16,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Changed
 
+- Notch panel: the empty space beside the dock under the open panel now lets clicks through to the apps below it.
 - Notch: while an app is in full screen, hovering the notch no longer opens the peek, and the app's own menu bar stays reachable at the top of the screen. The shortcut still opens Pewit.
 - Notch: opening, peeking and closing are quicker, with a light spring, and the notch no longer flickers at its sides when it closes.
 - Notch panel: it is always dark now, in both themes (it hangs from a black notch). The tabs (Todos, Notes, Docs, Check-in) moved into a floating dock under the panel, next to a round "+" that starts a new todo; the Space picker is on the left of the top row. While a todo is overdue, a soft glow shows between the panel and the dock.
