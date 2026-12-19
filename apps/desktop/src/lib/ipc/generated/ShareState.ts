@@ -3,4 +3,4 @@
 /**
  * What the person sees of a share.
  */
-export type ShareState = 'active' | 'expired' | 'removing';
+export type ShareState = "active" | "expired" | "removing";

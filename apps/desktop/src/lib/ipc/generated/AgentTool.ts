@@ -5,11 +5,4 @@
  * access. None of them deletes or rewrites a person's text. `share_create` also needs the person's approval every
  * time, and turning it on also allows `share_revoke` of the links the agent made.
  */
-export type AgentTool =
-  | 'todo_add'
-  | 'todo_complete'
-  | 'note_add'
-  | 'reminder_add'
-  | 'doc_create'
-  | 'doc_append'
-  | 'share_create';
+export type AgentTool = "todo_add" | "todo_complete" | "note_add" | "reminder_add" | "doc_create" | "doc_append" | "share_create";

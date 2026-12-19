@@ -3,10 +3,4 @@
 /**
  * A todo the dialog offers for a list: an open todo of the Space, in the person's own order.
  */
-export type ListCandidate = {
-  todoId: string;
-  title: string;
-  dueDate: string | null;
-  dueTime: string | null;
-  starred: boolean;
-};
+export type ListCandidate = { todoId: string, title: string, dueDate: string | null, dueTime: string | null, starred: boolean, };

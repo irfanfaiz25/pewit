@@ -3,4 +3,4 @@
 /**
  * What a deleted item was, in Settings → Data → Recently deleted.
  */
-export type TrashKind = 'todo' | 'note' | 'doc';
+export type TrashKind = "todo" | "note" | "doc";
