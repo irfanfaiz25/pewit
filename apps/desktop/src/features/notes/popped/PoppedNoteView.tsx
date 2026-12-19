@@ -6,20 +6,24 @@ import { IconButton } from '@/components/ui/IconButton';
 import { EditorToolbar } from '@/features/docs/editor/EditorToolbar';
 import { MarkdownEditor, type EditorControl } from '@/features/docs/editor/MarkdownEditor';
 import { errorMessageKey } from '@/lib/ipc/data';
+import { DragTitle } from './DragTitle';
 import { NOTE_COLORS, noteBackground } from '../noteColors';
 import type { PoppedNote } from './usePoppedNote';
 
 interface PoppedNoteViewProps {
   popped: PoppedNote;
   onOpenLink: (url: string) => void;
+  /** Starts moving the window, when a press on the title moves (15E). */
+  onStartDrag: () => void;
 }
 
 /**
  * A popped-out note (D-071): a title row the window is dragged by (the traffic lights sit at its
- * start), with the save state, the window's own pin and a menu (colour, put back); then the note's
+ * start; the title is text sized to its content, so the whole row moves the window, 15E), with the
+ * save state, the window's own pin and a menu (colour, put back); then the note's
  * text in the live Markdown editor, and the formatting toolbar.
  */
-export function PoppedNoteView({ popped, onOpenLink }: PoppedNoteViewProps) {
+export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteViewProps) {
   const { t } = useTranslation();
   const { note, phase, status, error, onTop } = popped;
   const [title, setTitle] = useState<string | null>(null);
@@ -57,25 +61,25 @@ export function PoppedNoteView({ popped, onOpenLink }: PoppedNoteViewProps) {
         data-tauri-drag-region
         className="flex h-9 shrink-0 items-center gap-1 pr-2 pl-[76px]"
       >
-        <input
+        <DragTitle
           value={shownTitle}
-          maxLength={200}
-          onChange={(event) => {
-            setTitle(event.target.value);
-            popped.edit({ title: event.target.value });
-          }}
-          onBlur={() => setTitle(null)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              control.current?.focus();
-            }
-          }}
-          aria-label={t('noteWindow.title')}
           placeholder={t('notes.untitled')}
-          className="placeholder:text-ink-3 min-w-0 flex-1 truncate bg-transparent text-[13px] font-semibold outline-none"
+          label={t('noteWindow.title')}
+          renameLabel={t('noteWindow.rename', {
+            title: shownTitle.trim() ? shownTitle : t('notes.untitled'),
+          })}
+          onChange={(value) => {
+            setTitle(value);
+            popped.edit({ title: value });
+          }}
+          onDone={() => setTitle(null)}
+          onEnter={() => control.current?.focus()}
+          onStartDrag={onStartDrag}
         />
+        {/* The free part of the row: it moves the window (and zooms it on a double-click). */}
+        <span data-tauri-drag-region className="min-w-3 flex-1 self-stretch" />
         <p
+          data-tauri-drag-region
           role="status"
           aria-live="polite"
           className={`shrink-0 font-mono text-[10px] ${status === 'error' ? 'text-warning' : 'text-ink-3'}`}

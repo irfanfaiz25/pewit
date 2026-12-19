@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
@@ -47,8 +47,10 @@ describe('PoppedNoteView', () => {
   });
 
   it('shows the note in its colour with its title, text and toolbar', () => {
-    const { container } = render(<PoppedNoteView popped={popped()} onOpenLink={() => {}} />);
-    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Plan');
+    const { container } = render(
+      <PoppedNoteView popped={popped()} onOpenLink={() => {}} onStartDrag={() => {}} />,
+    );
+    expect(screen.getByRole('button', { name: 'Rename “Plan”' })).toHaveTextContent('Plan');
     expect(screen.getByRole('textbox', { name: 'Note' })).toHaveTextContent('one');
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument();
     expect(container.querySelector('main')).toHaveAttribute('data-color', 'sage');
@@ -57,8 +59,11 @@ describe('PoppedNoteView', () => {
   it('edits the title, pins the window and puts the note back', async () => {
     const state = popped();
     const user = userEvent.setup();
-    render(<PoppedNoteView popped={state} onOpenLink={() => {}} />);
-    await user.type(screen.getByRole('textbox', { name: 'Title' }), ' B');
+    render(<PoppedNoteView popped={state} onOpenLink={() => {}} onStartDrag={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'Rename “Plan”' }));
+    const field = screen.getByRole('textbox', { name: 'Title' });
+    expect(field).toHaveFocus();
+    await user.type(field, '{End} B');
     expect(state.edit).toHaveBeenLastCalledWith({ title: 'Plan B' });
     await user.click(screen.getByRole('button', { name: 'Keep on top of other windows' }));
     expect(state.setOnTop).toHaveBeenCalledWith(true);
@@ -69,15 +74,68 @@ describe('PoppedNoteView', () => {
 
   it('says when the note is gone or a save failed', () => {
     const { rerender } = render(
-      <PoppedNoteView popped={popped({ phase: 'gone', note: null })} onOpenLink={() => {}} />,
+      <PoppedNoteView
+        popped={popped({ phase: 'gone', note: null })}
+        onOpenLink={() => {}}
+        onStartDrag={() => {}}
+      />,
     );
     expect(screen.getByRole('alert')).toHaveTextContent('This note was deleted or put back.');
     rerender(
       <PoppedNoteView
         popped={popped({ status: 'error', error: { code: 'storage' } })}
         onOpenLink={() => {}}
+        onStartDrag={() => {}}
       />,
     );
     expect(screen.getByRole('status')).toHaveTextContent('Not saved');
+  });
+
+  it('leaves the rest of the title row to move the window', () => {
+    const { container } = render(
+      <PoppedNoteView popped={popped()} onOpenLink={() => {}} onStartDrag={() => {}} />,
+    );
+    const header = container.querySelector('header');
+    expect(header).toHaveAttribute('data-tauri-drag-region');
+    // The title is not a full-width field; a free strip beside it drags.
+    expect(header?.querySelector('input')).toBeNull();
+    expect(header?.querySelectorAll('[data-tauri-drag-region]').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('drags the window when a press on the title moves, and edits it on a click', () => {
+    const onStartDrag = vi.fn();
+    render(<PoppedNoteView popped={popped()} onOpenLink={() => {}} onStartDrag={onStartDrag} />);
+    const title = screen.getByRole('button', { name: 'Rename “Plan”' });
+    fireEvent.pointerDown(title, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(title, { clientX: 12, clientY: 11 });
+    expect(onStartDrag).not.toHaveBeenCalled();
+    fireEvent.pointerMove(title, { clientX: 20, clientY: 10 });
+    expect(onStartDrag).toHaveBeenCalledTimes(1);
+    fireEvent.pointerUp(title);
+    fireEvent.click(title);
+    // The press that moved the window does not start editing.
+    expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
+    fireEvent.pointerDown(title, { button: 0, clientX: 10, clientY: 10 });
+    fireEvent.pointerUp(title);
+    fireEvent.click(title);
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveFocus();
+    expect(onStartDrag).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the title back with Esc and goes to the text with Enter', async () => {
+    const state = popped();
+    const user = userEvent.setup();
+    render(<PoppedNoteView popped={state} onOpenLink={() => {}} onStartDrag={() => {}} />);
+    // The title is a Tab stop (before the pin and the menu); here it is focused directly.
+    act(() => screen.getByRole('button', { name: 'Rename “Plan”' }).focus());
+    await user.keyboard('{Enter}');
+    await user.keyboard('{End}X');
+    expect(state.edit).toHaveBeenLastCalledWith({ title: 'PlanX' });
+    await user.keyboard('{Escape}');
+    expect(state.edit).toHaveBeenLastCalledWith({ title: 'Plan' });
+    expect(screen.getByRole('button', { name: 'Rename “Plan”' })).toHaveFocus();
+    await user.keyboard('{Enter}{Enter}');
+    expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus();
   });
 });

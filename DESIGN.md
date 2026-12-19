@@ -253,7 +253,8 @@ right · align left, centre, right (the column's one pressed) · delete row, del
 
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title
-in 13px semibold, a mono `ink-3` save state, the pin (`clay` when on) and "⋯"; the text in the
+in 13px semibold (text sized to its content, at most 60% of the row, `bg.sunken` on hover; a click makes it a
+field, a press that moves drags the window), a mono `ink-3` save state, the pin (`clay` when on) and "⋯"; the text in the
 editor's compact look with 16 pt side padding; the toolbar at the foot. In the panel a popped note's
 row shows a small `ink-3` pop-out mark.
 

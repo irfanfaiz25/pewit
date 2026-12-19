@@ -1086,7 +1086,8 @@
     "saving": "Menyimpan…",
     "unsaved": "Belum tersimpan",
     "gone": "Catatan ini sudah dihapus atau dikembalikan.",
-    "more": "Lainnya untuk catatan ini"
+    "more": "Lainnya untuk catatan ini",
+    "rename": "Ganti nama “{{title}}”"
   },
   "island": {
     "done": "Selesai",
