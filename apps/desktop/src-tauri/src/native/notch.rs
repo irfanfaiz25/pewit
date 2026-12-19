@@ -342,6 +342,15 @@ pub fn notch_layout(layout: State<'_, NotchLayoutState>) -> Result<NotchLayout, 
         .map_err(|_| NotchError::LayoutMissing)
 }
 
+/// Turns a top-left frame (Tauri's coordinates) into AppKit's, whose origin is the bottom-left of
+/// the primary display.
+fn appkit_rect(frame: Rect, primary_height: f64) -> NSRect {
+    NSRect::new(
+        NSPoint::new(frame.x, primary_height - frame.y - frame.height),
+        NSSize::new(frame.width, frame.height),
+    )
+}
+
 #[tauri::command]
 pub fn notch_set_state(
     app: AppHandle,
@@ -360,17 +369,28 @@ pub fn notch_set_state(
         NotchState::Expanded => layout.expanded,
         NotchState::Island => layout.island,
     };
-    let window = app
-        .get_webview_window(PANEL_LABEL)
+    app.get_webview_window(PANEL_LABEL)
         .ok_or(NotchError::PanelMissing)?;
 
-    // Position first, then size: the panel grows downward from the top edge.
-    window
-        .set_position(LogicalPosition::new(frame.x, frame.y))
-        .map_err(|_| NotchError::PanelMissing)?;
-    window
-        .set_size(LogicalSize::new(frame.width, frame.height))
-        .map_err(|_| NotchError::PanelMissing)?;
+    // Move and resize in one `setFrame:display:`. Setting the position and then the size is two
+    // AppKit frame changes, and the screen shows the one in between: the narrower frame's origin
+    // with the old width, so the whole shape jumps sideways for a frame and is clipped on the
+    // other side (the flicker on both sides of the notch when the pill closes).
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        let Some(screen_height) = super::island_panel::primary_height(mtm) else {
+            return;
+        };
+        if let Ok(panel) = handle.get_webview_panel(PANEL_LABEL) {
+            panel
+                .as_panel()
+                .setFrame_display(appkit_rect(frame, screen_height), true);
+        }
+    })
+    .map_err(|_| NotchError::PanelMissing)?;
 
     // An expanded panel must be the key window so Esc and click-away work, also when it was
     // opened by code (for example after a capture) and not by a click.
@@ -407,6 +427,15 @@ mod tests {
         assert_ne!(layout_from(true, notch()), layout_from(true, moved));
         assert_ne!(layout_from(true, notch()), layout_from(false, notch()));
         assert_eq!(layout_from(true, notch()), layout_from(true, notch()));
+    }
+
+    #[test]
+    fn appkit_rect_keeps_the_top_edge_on_the_top_of_the_display() {
+        let rect = appkit_rect(notch(), 982.0);
+        assert!((rect.origin.x - 791.0).abs() < f64::EPSILON);
+        assert!((rect.origin.y - (982.0 - 38.0)).abs() < f64::EPSILON);
+        assert!((rect.size.width - 221.0).abs() < f64::EPSILON);
+        assert!((rect.size.height - 38.0).abs() < f64::EPSILON);
     }
 
     #[test]

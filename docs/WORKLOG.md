@@ -35,6 +35,11 @@ Entry format:
   the shape and ends near 800 ms. Timing tokens not changed yet.
 - Third recording (cropped to the notch, 60 fps): the pulse of the pill's dot is smooth; the glitch was a one-pixel
   hairline between an ear and the body on half-pixel positions. Each ear now reaches 1 px under the body.
+- Fourth recording (both sides flicker when the pill closes): in one frame the whole window content sat about 72 px
+  to the right and was clipped on the right. Cause: `notch_set_state` called `set_position` and then `set_size`,
+  two AppKit frame changes, and the screen showed the narrower window's origin with the old width in between.
+  The panel now moves and resizes in a single `setFrame:display:` on the main thread (`appkit_rect` converts the
+  top-left frame, with a test). Not yet checked on the real notch.
 
 ## 2026-12-19: Phase 16D (first slice), Home and the Now list
 
