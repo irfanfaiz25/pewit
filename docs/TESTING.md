@@ -777,6 +777,13 @@ Automated: `useNotch.test.ts` (pill), `NotchPanel.test.tsx`, `settings.test.tsx`
 - [ ] Reduce Motion: the dot does not pulse. VoiceOver reads "Open Pewit: N need you".
 - [ ] A reminder due in 30 minutes makes the pill appear without any other change (within a minute).
 
+## Home cards checklist (16D, D-114)
+
+- [ ] Home shows four cards under the Now list: Next reminder (day and time, title, or "None coming"), Today (count), Notes, Docs.
+- [ ] With four Now rows plus "N more", the cards still fit in the open panel without cutting anything.
+- [ ] Today, Notes and Docs open their tab; the reminder card does nothing. With the panel closed, Tab does not reach them.
+- [ ] Add a reminder, a note and a todo for today: the cards update without reopening the panel.
+
 ## Hover waits and full screen checklist (Phase 16C part 2, D-109)
 
 Automated: `useNotch.test.ts` (hover waits), `useNotchHover.test.ts`, `settings.test.tsx`, `domain/hover.rs`, the

@@ -1287,6 +1287,20 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Alternatives:** hide the pill for the whole time a full-screen app is in front (loses the status); leave it as is.
 - **See:** `native/notch.rs` (`menu_bar_revealed`, `in_menu_bar_strip`), `NotchPanel.tsx`.
 
+## D-114: Home shows four small cards under the Now list, in one row (2026-12-19, accepted)
+
+- **Decision:** under the Now list the Home tab shows one row of four cards: the next reminder (its day and time, and
+  its title), today's todos (a count), notes (a count) and docs (a count). The three counts open their tab; the
+  reminder card is information only. The cards read what the panel session already holds (reminders, counts, notes,
+  docs), so there is no new command, no new query and nothing new is read.
+- **Why:** 16D asked for cards "next reminder, today's todos, notes, docs". The open panel's body is 440 pt, so with four
+  Now rows a second row of cards would not fit; one row of four does (about 70 pt).
+- **Alternatives:** two columns of two (too tall); a card per space (noise); a new `home_summary` command (a second
+  source of truth for numbers the session has).
+- **Not done here:** the panel height that follows the tab. The window never resizes (D-108), so the body, the dock's
+  place and the pointer zone must change together; it gets its own change.
+- **See:** `features/island/HomeCards.tsx`, `HomeView.tsx` (`cards`), `NotchPanel.tsx`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
