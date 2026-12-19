@@ -9,6 +9,14 @@ Entry format:
 ```
 
 
+## 2026-12-20: Release 1.0.0-beta.12
+
+- Branch `chore/release-1.0.0-beta.12`. Version `1.0.0-beta.12` in `package.json`, `tauri.conf.json`, `Cargo.toml`, the MCP
+  helper's `Cargo.toml` and `Cargo.lock`; the changelog section is dated 2026-12-20; R-022, R-025 and R-030 are Done in
+  the roadmap. Phase 16 (the island round 2, the easier AI access setup, the Settings sidebar) ships in this beta.
+- The 16G items that need a person (VoiceOver, the timed MCP test, the budget numbers) are in `TESTING.md` and stay
+  unticked until the author reports them.
+
 ## 2026-12-20: Agent row says what is not allowed yet (16F) and the 16G checklist
 
 - Merged #107. Branch `feat/agent-not-allowed-yet`. `AiAccessSection`: a line "Cannot add ... yet." (from
