@@ -864,7 +864,16 @@
       "askHint": "Siapa pun yang punya tautannya bisa membacanya. Tanpa jawaban sampai {{until}} berarti tidak.",
       "deny": "Tolak",
       "approve_one": "Bagikan {{count}} hari",
-      "approve_other": "Bagikan {{count}} hari"
+      "approve_other": "Bagikan {{count}} hari",
+      "cannotAdd": "Belum bisa menambah {{what}}.",
+      "changeAccess": "Ubah akses",
+      "changeAccessLabel": "Ubah yang boleh dilakukan {{name}}",
+      "addKinds": {
+        "todo_add": "todo",
+        "note_add": "catatan",
+        "reminder_add": "pengingat",
+        "doc_create": "dokumen"
+      }
     },
     "nav": {
       "label": "Bagian pengaturan",
