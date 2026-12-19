@@ -21,15 +21,6 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   'share_create',
 ];
 
-/** The MCP settings an agent needs to start Pewit's helper (the usual `mcpServers` shape). */
-export function mcpConfig(helperPath: string, token: string): string {
-  return JSON.stringify(
-    { mcpServers: { pewit: { command: helperPath, env: { PEWIT_TOKEN: token } } } },
-    null,
-    2,
-  );
-}
-
 /** Settings → AI access (D-094): the switch for the local MCP socket and the agents allowed to read Pewit. */
 export interface AgentsApi {
   enabled(): Promise<boolean>;
@@ -39,8 +30,13 @@ export interface AgentsApi {
   setEnabled(enabled: boolean): Promise<void>;
   /** Every agent, revoked ones too, the oldest first. Never their tokens. */
   list(): Promise<Agent[]>;
-  /** Makes an agent that sees these Spaces. The answer holds its token, which is never shown again. */
-  create(name: string, spaceIds: string[]): Promise<NewAgentToken>;
+  /**
+   * Makes an agent that sees these Spaces, with these write tools already on. The answer holds its token, which is
+   * never shown again.
+   */
+  create(name: string, spaceIds: string[], tools: AgentTool[]): Promise<NewAgentToken>;
+  /** Ends an agent's token and makes a new one with the same name, Spaces and tools. The new token is shown once. */
+  rotate(id: string): Promise<NewAgentToken>;
   setSpaces(id: string, spaceIds: string[]): Promise<Agent>;
   /** Refuses the agent's token from its next call. */
   revoke(id: string): Promise<Agent>;
@@ -72,7 +68,9 @@ export const tauriAgentsApi: AgentsApi = {
     await invoke('agents_set_enabled', { enabled });
   },
   list: () => invoke<Agent[]>('agents_list'),
-  create: (name, spaceIds) => invoke<NewAgentToken>('agent_create', { name, spaceIds }),
+  create: (name, spaceIds, tools) =>
+    invoke<NewAgentToken>('agent_create', { name, spaceIds, tools }),
+  rotate: (id) => invoke<NewAgentToken>('agent_rotate', { id }),
   setSpaces: (id, spaceIds) => invoke<Agent>('agent_set_spaces', { id, spaceIds }),
   revoke: (id) => invoke<Agent>('agent_revoke', { id }),
   forget: async (id) => {

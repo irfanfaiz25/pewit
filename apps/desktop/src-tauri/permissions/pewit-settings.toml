@@ -17,6 +17,7 @@ permissions = [
   "allow-agents-set-enabled",
   "allow-agents-list",
   "allow-agent-create",
+  "allow-agent-rotate",
   "allow-agent-set-spaces",
   "allow-agent-revoke",
   "allow-agent-forget",

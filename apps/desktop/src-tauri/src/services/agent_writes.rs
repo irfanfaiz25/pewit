@@ -59,6 +59,20 @@ pub struct AgentChange {
     pub asks_to_share: Option<String>,
 }
 
+impl AgentChange {
+    /// An agent's first call ever. Not a change to any item: the windows reload the agent list, so Settings can say
+    /// "Connected" (D-101).
+    pub fn connected(scope: &AgentScope) -> Self {
+        Self {
+            entity: Entity::Agent,
+            id: scope.agent_id.clone(),
+            agent_name: scope.name.clone(),
+            first_today: false,
+            asks_to_share: None,
+        }
+    }
+}
+
 /// The answer for the agent, and the change it made (none for a replay or a change that was already so).
 #[derive(Debug, Clone, PartialEq)]
 pub struct WriteOutcome {

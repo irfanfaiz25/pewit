@@ -20,6 +20,11 @@ use crate::services::{Agent, AgentActivity, AgentChange, NewAgentToken};
 fn change_hook(app: &AppHandle) -> ChangeHook {
     let app = app.clone();
     Arc::new(move |change: &AgentChange| {
+        if change.entity == Entity::Agent {
+            // The agent's first call: Settings reloads the list and shows "Connected".
+            changed(&app, Entity::Agent, vec![change.id.clone()]);
+            return;
+        }
         let language = crate::native::locale::preferred_language();
         if let Some(title) = &change.asks_to_share {
             // A request waits for the person: say so, and when the island cannot, bring Settings forward instead,
@@ -78,14 +83,27 @@ pub async fn agents_list(app: AppHandle) -> Result<Vec<Agent>, AppError> {
     run(&app, |s| s.agents_list()).await
 }
 
-/// Makes an agent; the answer holds its token, shown once.
+/// Makes an agent with the write tools it needs already on; the answer holds its token, shown once.
 #[tauri::command]
 pub async fn agent_create(
     app: AppHandle,
     name: String,
     space_ids: Vec<String>,
+    tools: Option<Vec<AgentTool>>,
 ) -> Result<NewAgentToken, AppError> {
-    run(&app, move |s| s.agent_create(&name, &space_ids)).await
+    let tools = tools.unwrap_or_default();
+    run(&app, move |s| {
+        s.agent_create_with_tools(&name, &space_ids, &tools)
+    })
+    .await
+}
+
+/// Replaces an agent's token with a new one (same name, Spaces and tools); the old one stops working.
+#[tauri::command]
+pub async fn agent_rotate(app: AppHandle, id: String) -> Result<NewAgentToken, AppError> {
+    let made = run(&app, move |s| s.agent_rotate(&id)).await?;
+    changed(&app, Entity::Agent, vec![]);
+    Ok(made)
 }
 
 #[tauri::command]

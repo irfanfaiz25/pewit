@@ -89,6 +89,10 @@ impl Handler {
     fn run(&self, line: &str) -> Result<serde_json::Value, ToolError> {
         let request = agent::parse_request(line)?;
         let scope = self.services.agent_authenticate(&request.token)?;
+        if scope.first_use {
+            // The first call ever: Settings can say the agent is connected.
+            (self.on_change)(&AgentChange::connected(&scope));
+        }
         {
             let mut limits = self.limits.lock().unwrap_or_else(PoisonError::into_inner);
             let limiter = limits.entry(scope.agent_id.clone()).or_default();
@@ -412,8 +416,13 @@ mod tests {
             true
         );
         let seen = seen.lock().unwrap();
-        assert_eq!(seen.len(), WRITES_PER_MINUTE - 1);
-        assert!(seen[0].first_today && !seen[1].first_today);
+        // The agent's first call also tells the hook it connected; that is not a change to an item.
+        let (connected, changes): (Vec<_>, Vec<_>) = seen
+            .iter()
+            .partition(|change| change.entity == crate::domain::error::Entity::Agent);
+        assert_eq!(connected.len(), 1);
+        assert_eq!(changes.len(), WRITES_PER_MINUTE - 1);
+        assert!(changes[0].first_today && !changes[1].first_today);
     }
 
     #[test]

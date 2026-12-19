@@ -298,6 +298,7 @@ pub fn run() {
             commands::agents_set_enabled,
             commands::agents_list,
             commands::agent_create,
+            commands::agent_rotate,
             commands::agent_set_spaces,
             commands::agent_revoke,
             commands::agent_forget,

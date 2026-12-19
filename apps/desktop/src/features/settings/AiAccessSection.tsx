@@ -2,15 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/Checkbox';
 import { Switch } from '@/components/ui/Switch';
-import {
-  AGENT_TOOLS,
-  mcpConfig,
-  type Agent,
-  type AgentTool,
-  type Approval,
-} from '@/lib/ipc/agents';
+import { AGENT_TOOLS, type Agent, type AgentTool, type Approval } from '@/lib/ipc/agents';
 import { errorMessageKey } from '@/lib/ipc/data';
 import type { Space } from '@/lib/ipc/generated/Space';
+import { AccessPicker } from './AccessPicker';
+import { ConnectPanel } from './ConnectPanel';
+import { levelOf, toolsOf, type AccessLevel } from './agentAccess';
 import type { Agents } from './useAgents';
 
 interface AiAccessSectionProps {
@@ -54,38 +51,6 @@ function SpacePicker({
           <span aria-hidden="true">{space.name}</span>
         </label>
       ))}
-    </fieldset>
-  );
-}
-
-/** Write-tool checkboxes: what an agent may change (14D). Each is off until ticked. */
-function ToolPicker({
-  chosen,
-  onChange,
-}: {
-  chosen: ReadonlySet<AgentTool>;
-  onChange: (next: Set<AgentTool>) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="text-ink-2 mb-1 text-[12px]">{t('settings.ai.toolsLegend')}</legend>
-      {AGENT_TOOLS.map((tool) => (
-        <label key={tool} className="flex items-center gap-2 text-[13px]">
-          <Checkbox
-            label={t(`settings.ai.tools.${tool}`)}
-            checked={chosen.has(tool)}
-            onChange={(on) => {
-              const next = new Set(chosen);
-              if (on) next.add(tool);
-              else next.delete(tool);
-              onChange(next);
-            }}
-          />
-          <span aria-hidden="true">{t(`settings.ai.tools.${tool}`)}</span>
-        </label>
-      ))}
-      <p className="text-ink-2 mt-1 text-[12px]">{t('settings.ai.toolsHint')}</p>
     </fieldset>
   );
 }
@@ -167,11 +132,14 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
   const [editing, setEditing] = useState<{ agent: Agent; chosen: ReadonlySet<string> } | null>(
     null,
   );
+  const [level, setLevel] = useState<AccessLevel>('read');
+  const [custom, setCustom] = useState<ReadonlySet<AgentTool>>(new Set());
   const [editingTools, setEditingTools] = useState<{
     agent: Agent;
-    chosen: ReadonlySet<AgentTool>;
+    level: AccessLevel;
+    custom: ReadonlySet<AgentTool>;
   } | null>(null);
-  const [copied, setCopied] = useState<'token' | 'config' | 'failed' | null>(null);
+  const [setupFor, setSetupFor] = useState<string | null>(null);
   const { enabled, spaces, busy, error, fresh } = agents;
   const nameField = useRef<HTMLInputElement>(null);
   // Opening the form puts the cursor in its first field.
@@ -186,11 +154,13 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
     );
 
   const submit = async () => {
-    if (await agents.create(name, [...chosen])) {
+    if (await agents.create(name, [...chosen], toolsOf(level, custom))) {
       setAdding(false);
       setName('');
       setChosen(new Set());
-      setCopied(null);
+      setLevel('read');
+      setCustom(new Set());
+      setSetupFor(null);
     }
   };
 
@@ -232,63 +202,32 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
         </section>
       )}
 
-      {fresh && (
-        <div
-          role="region"
-          aria-label={t('settings.ai.tokenTitle', { name: fresh.agent.name })}
-          className="bg-clay-soft border-line flex flex-col gap-2 rounded-lg border p-3"
-        >
-          <p className="text-[13px] font-semibold">
-            {t('settings.ai.tokenTitle', { name: fresh.agent.name })}
+      {enabled === false && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className="text-warning text-[12px]">
+            {t('settings.ai.connect.off')}
           </p>
-          <p className="text-ink-2 text-[12px]">{t('settings.ai.tokenOnce')}</p>
-          <input
-            readOnly
-            aria-label={t('settings.ai.token')}
-            value={fresh.token}
-            onFocus={(event) => event.currentTarget.select()}
-            className={`${field} font-mono text-[11px]`}
-          />
-          <p className="text-ink-2 text-[12px]">{t('settings.ai.setup')}</p>
-          <pre
-            aria-label={t('settings.ai.config')}
-            className="bg-raised border-line overflow-x-auto rounded-md border p-2 font-mono text-[11px]"
+          <button
+            type="button"
+            disabled={busy}
+            className={quiet}
+            onClick={() => void agents.setEnabled(true)}
           >
-            {mcpConfig(agents.helperPath, fresh.token)}
-          </pre>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              className="bg-raised border-line text-ink h-8 shrink-0 rounded-md border px-3 text-[12px]"
-              onClick={() =>
-                void agents.copyConfig().then((ok) => setCopied(ok ? 'config' : 'failed'))
-              }
-            >
-              {t('settings.ai.copyConfig')}
-            </button>
-            <button
-              type="button"
-              className={primary}
-              onClick={() =>
-                void agents.copyToken().then((ok) => setCopied(ok ? 'token' : 'failed'))
-              }
-            >
-              {t('settings.ai.copy')}
-            </button>
-            <button type="button" className={quiet} onClick={agents.dismissToken}>
-              {t('settings.ai.done')}
-            </button>
-            <span role="status" className="text-ink-2 text-[12px]">
-              {copied === 'token'
-                ? t('settings.ai.copied')
-                : copied === 'config'
-                  ? t('settings.ai.configCopied')
-                  : copied === 'failed'
-                    ? t('settings.ai.copyFailed')
-                    : ''}
-            </span>
-          </div>
+            {t('settings.ai.turnOn')}
+          </button>
         </div>
+      )}
+
+      {fresh && (
+        <ConnectPanel
+          agent={agents.agents.find((a) => a.id === fresh.agent.id) ?? fresh.agent}
+          helperPath={agents.helperPath}
+          token={fresh.token}
+          enabled={enabled === true}
+          spaceNames={fresh.agent.spaceIds.map((id) => spaceName(id) ?? '').filter(Boolean)}
+          copy={agents.copy}
+          onDone={agents.dismissToken}
+        />
       )}
 
       {agents.agents.length === 0 && !adding && (
@@ -342,6 +281,15 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
                   <>
                     <button
                       type="button"
+                      className={quiet}
+                      aria-expanded={setupFor === agent.id}
+                      aria-label={t('settings.ai.showSetupLabel', { name: agent.name })}
+                      onClick={() => setSetupFor(setupFor === agent.id ? null : agent.id)}
+                    >
+                      {t('settings.ai.showSetup')}
+                    </button>
+                    <button
+                      type="button"
                       disabled={busy}
                       className={quiet}
                       aria-label={t('settings.ai.spacesLabel', { name: agent.name })}
@@ -354,7 +302,13 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
                       disabled={busy}
                       className={quiet}
                       aria-label={t('settings.ai.changesLabel', { name: agent.name })}
-                      onClick={() => setEditingTools({ agent, chosen: new Set(agent.tools) })}
+                      onClick={() =>
+                        setEditingTools({
+                          agent,
+                          level: levelOf(agent.tools),
+                          custom: new Set(agent.tools),
+                        })
+                      }
                     >
                       {t('settings.ai.changes')}
                     </button>
@@ -370,6 +324,21 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
                   </>
                 )}
               </div>
+              {setupFor === agent.id && !agent.revoked && (
+                <ConnectPanel
+                  agent={agent}
+                  helperPath={agents.helperPath}
+                  enabled={enabled === true}
+                  spaceNames={agent.spaceIds.map((id) => spaceName(id) ?? '').filter(Boolean)}
+                  copy={agents.copy}
+                  busy={busy}
+                  onDone={() => setSetupFor(null)}
+                  onNewToken={() => {
+                    setSetupFor(null);
+                    void agents.rotate(agent);
+                  }}
+                />
+              )}
               {editing?.agent.id === agent.id && (
                 <div className="flex flex-col gap-2">
                   <SpacePicker
@@ -399,10 +368,14 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
               )}
               {editingTools?.agent.id === agent.id && (
                 <div className="flex flex-col gap-2">
-                  <ToolPicker
-                    chosen={editingTools.chosen}
-                    onChange={(next) => setEditingTools({ agent, chosen: next })}
+                  <AccessPicker
+                    level={editingTools.level}
+                    custom={editingTools.custom}
+                    onChange={(nextLevel, nextCustom) =>
+                      setEditingTools({ agent, level: nextLevel, custom: nextCustom })
+                    }
                   />
+                  <p className="text-ink-2 text-[12px]">{t('settings.ai.appliesNext')}</p>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -412,7 +385,9 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
                         void agents
                           .setTools(
                             agent,
-                            AGENT_TOOLS.filter((tool) => editingTools.chosen.has(tool)),
+                            AGENT_TOOLS.filter((tool) =>
+                              toolsOf(editingTools.level, editingTools.custom).includes(tool),
+                            ),
                           )
                           .then((ok) => ok && setEditingTools(null))
                       }
@@ -458,11 +433,19 @@ export function AiAccessSection({ agents }: AiAccessSectionProps) {
             legend={t('settings.ai.spacesLegend')}
             onChange={setChosen}
           />
+          <AccessPicker
+            level={level}
+            custom={custom}
+            onChange={(nextLevel, nextCustom) => {
+              setLevel(nextLevel);
+              setCustom(nextCustom);
+            }}
+          />
           <div className="flex gap-2">
             <button
               type="submit"
               className={primary}
-              disabled={busy || name.trim() === '' || chosen.size === 0}
+              disabled={busy || enabled !== true || name.trim() === '' || chosen.size === 0}
             >
               {t('settings.ai.create')}
             </button>

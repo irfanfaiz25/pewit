@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 16F, MCP onboarding
+
+- Done: `agent_create` takes the write tools, so an agent is made with its access level; new `agent_rotate`; the first
+  authenticated call sends an `agent` change event (`AgentScope.first_use`, `AgentChange::connected`). UI: `AccessPicker`,
+  `ConnectPanel` (token once, setup per client, connected status, 60 s hint, setup again, new token),
+  `agentAccess.ts`, `connectClients.ts`; the old Changes editor uses the picker. UI 1,013 tests, Rust 783 + 9 + 4.
+- Decided: D-101 accepted. The "not allowed yet" row hint is left out (refused calls are not recorded).
+- Changed docs: `MCP.md`, `TESTING.md`, plan, `DECISIONS.md`, `CHANGELOG.md`.
+- Next: 16C part 2 with 16D.
+
 ## 2026-12-19: Phase 16C part 1, Ink, floating dock and glow
 
 - Done: the notch page is always Ink (`useAppearanceSync(api, 'ink')`, applied before the saved look is read). The

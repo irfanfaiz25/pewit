@@ -771,16 +771,60 @@
       "noSpaces": "Tidak ada Space",
       "lastUsed": "Terakhir dipakai {{when}}",
       "neverUsed": "Belum dipakai",
-      "setup": "Di agen (di APX: Integrate & Skills, tambah server MCP), pakai pengaturan ini. Tokennya ada di dalamnya, jadi jaga kerahasiaannya.",
       "config": "Pengaturan MCP",
-      "copyConfig": "Salin pengaturan",
-      "configCopied": "Pengaturan tersalin.",
       "readOnly": "Hanya membaca",
       "canChange": "Juga bisa: {{tools}}",
       "changes": "Perubahan",
       "changesLabel": "Pilih yang boleh diubah {{name}}",
       "toolsLegend": "Yang boleh diubah",
       "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus atau menulis ulang teks Anda.",
+      "setupTitle": "Pengaturan untuk {{name}}",
+      "turnOn": "Nyalakan",
+      "showSetup": "Lihat pengaturan",
+      "showSetupLabel": "Lihat pengaturan untuk {{name}}",
+      "appliesNext": "Berlaku pada panggilan agen berikutnya. Tidak perlu restart.",
+      "access": {
+        "legend": "Apa yang boleh dilakukan agen ini?",
+        "read": "Hanya baca",
+        "add": "Baca dan tambah",
+        "custom": "Khusus",
+        "readHint": "Agen bisa membaca todo, catatan, dan dokumen di Space yang dipilih, tidak lebih.",
+        "addHint": "Agen juga bisa menambah todo, catatan, pengingat, dan dokumen. Tidak bisa mengubah atau menghapus yang sudah ada.",
+        "customHint": "Pilih persis apa yang boleh ditambah atau diubah.",
+        "noneChosen": "Belum ada yang dicentang, jadi agen ini hanya bisa membaca."
+      },
+      "connect": {
+        "canRead": "Agen bisa membaca: {{spaces}}. Tidak bisa mengubah apa pun.",
+        "canAlso": "Agen bisa membaca: {{spaces}}. Juga bisa: {{tools}}.",
+        "off": "Izinkan agen AI sedang mati, jadi tidak ada agen yang bisa terhubung. Nyalakan dulu.",
+        "noToken": "Token tidak ditampilkan lagi karena Pewit hanya menyimpan sidik jarinya. Pakai placeholder di bawah, atau buat token baru.",
+        "pick": "Agen jenis apa yang Anda hubungkan?",
+        "client": "Jenis agen",
+        "clients": {
+          "json": "APX, Claude Desktop, Cursor",
+          "claudeCode": "Claude Code",
+          "codex": "Codex"
+        },
+        "where": {
+          "json": "Tambahkan ke daftar server MCP agen (JSON).",
+          "claudeCode": "Jalankan sekali di terminal.",
+          "codex": "Tambahkan ke ~/.codex/config.toml."
+        },
+        "copySetup": "Salin pengaturan",
+        "copiedSetup": "Pengaturan tersalin.",
+        "changeLater": "Agen belum bisa menambah apa pun. Anda bisa mengizinkan lebih banyak nanti di Perubahan.",
+        "connected": "Terhubung. Agen sudah memanggil Pewit.",
+        "waiting": "Menunggu panggilan pertama…",
+        "slow": {
+          "switch": "Pastikan Izinkan agen AI menyala.",
+          "restart": "Restart agen agar membaca pengaturan baru.",
+          "path": "Pastikan path ke pewit-mcp benar.",
+          "ask": "Minta agen menampilkan Space Pewit Anda."
+        },
+        "newToken": "Buat token baru",
+        "newTokenAsk": "Token lama berhenti berlaku. Lanjutkan?",
+        "newTokenYes": "Buat token baru"
+      },
       "tools": {
         "todo_add": "Tambah todo",
         "todo_complete": "Selesaikan todo",

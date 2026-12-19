@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  mcpConfig,
   type Agent,
   type AgentActivity,
   type AgentsApi,
@@ -27,7 +26,9 @@ export interface Agents {
   /** The token of the agent just made, until it is dismissed. It is never shown again. */
   fresh: { agent: Agent; token: string } | null;
   setEnabled: (enabled: boolean) => Promise<void>;
-  create: (name: string, spaceIds: string[]) => Promise<boolean>;
+  create: (name: string, spaceIds: string[], tools: AgentTool[]) => Promise<boolean>;
+  /** Ends the agent's token and makes a new one with the same name, Spaces and tools; it becomes `fresh`. */
+  rotate: (agent: Agent) => Promise<boolean>;
   setSpaces: (agent: Agent, spaceIds: string[]) => Promise<boolean>;
   revoke: (agent: Agent) => Promise<void>;
   forget: (agent: Agent) => Promise<void>;
@@ -35,9 +36,8 @@ export interface Agents {
   undo: (entry: AgentActivity) => Promise<void>;
   approve: (approval: Approval) => Promise<boolean>;
   deny: (approval: Approval) => Promise<void>;
-  copyToken: () => Promise<boolean>;
-  /** Copies the MCP settings with the new token in them. */
-  copyConfig: () => Promise<boolean>;
+  /** Puts text on the clipboard; false when it was refused. */
+  copy: (text: string) => Promise<boolean>;
   dismissToken: () => void;
 }
 
@@ -131,9 +131,17 @@ export function useAgents(api: AgentsApi): Agents {
   );
 
   const create = useCallback(
-    (name: string, spaceIds: string[]) =>
+    (name: string, spaceIds: string[], tools: AgentTool[]) =>
       work(async () => {
-        setFresh(await api.create(name, spaceIds));
+        setFresh(await api.create(name, spaceIds, tools));
+      }),
+    [api, work],
+  );
+
+  const rotate = useCallback(
+    (agent: Agent) =>
+      work(async () => {
+        setFresh(await api.rotate(agent.id));
       }),
     [api, work],
   );
@@ -196,11 +204,7 @@ export function useAgents(api: AgentsApi): Agents {
     [api, work],
   );
 
-  const copyToken = useCallback(async () => (fresh ? api.copy(fresh.token) : false), [api, fresh]);
-  const copyConfig = useCallback(
-    async () => (fresh ? api.copy(mcpConfig(helperPath, fresh.token)) : false),
-    [api, fresh, helperPath],
-  );
+  const copy = useCallback((text: string) => api.copy(text), [api]);
   const dismissToken = useCallback(() => setFresh(null), []);
 
   return {
@@ -215,6 +219,7 @@ export function useAgents(api: AgentsApi): Agents {
     fresh,
     setEnabled,
     create,
+    rotate,
     setSpaces,
     revoke,
     forget,
@@ -222,8 +227,7 @@ export function useAgents(api: AgentsApi): Agents {
     undo,
     approve,
     deny,
-    copyToken,
-    copyConfig,
+    copy,
     dismissToken,
   };
 }
