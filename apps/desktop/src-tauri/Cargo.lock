@@ -2937,6 +2937,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "pewit-mcp-helper"
+version = "1.0.0-beta.10"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "phf"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

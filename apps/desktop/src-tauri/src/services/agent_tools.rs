@@ -579,6 +579,41 @@ mod tests {
         assert!(!text.contains("#"));
     }
 
+    /// The helper lists its tools from `mcp-helper/tools.json` and speaks `APP_PROTOCOL`: both must match the app.
+    #[test]
+    fn the_helper_lists_exactly_the_tools_the_app_serves_and_speaks_its_protocol() {
+        let t = setup();
+        let listed: Vec<Value> =
+            serde_json::from_str(include_str!("../../mcp-helper/tools.json")).unwrap();
+        let names: Vec<&str> = listed
+            .iter()
+            .map(|tool| tool["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            names,
+            vec![
+                "spaces_list",
+                "todos_list",
+                "notes_list",
+                "notes_search",
+                "docs_search",
+                "docs_read",
+                "shares_list"
+            ]
+        );
+        for name in names {
+            // Any answer but "no such tool" means the app knows it (some need arguments).
+            if let Err(error) = t.call(name, json!({})) {
+                assert_ne!(error.message, "There is no tool with that name.", "{name}");
+            }
+        }
+        let helper = include_str!("../../mcp-helper/src/lib.rs");
+        assert!(helper.contains(&format!(
+            "pub const APP_PROTOCOL: u32 = {};",
+            agent::PROTOCOL_VERSION
+        )));
+    }
+
     #[test]
     fn unknown_tools_and_arguments_are_refused() {
         let t = setup();

@@ -294,6 +294,7 @@ pub fn run() {
             commands::share_copy_link,
             commands::shares_enabled,
             commands::agents_enabled,
+            commands::agents_helper_path,
             commands::agents_set_enabled,
             commands::agents_list,
             commands::agent_create,

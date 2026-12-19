@@ -128,6 +128,7 @@ const COMMANDS: &[&str] = &[
     "shares_enabled",
     "shares_set_enabled",
     "agents_enabled",
+    "agents_helper_path",
     "agents_set_enabled",
     "agents_list",
     "agent_create",
@@ -171,7 +172,47 @@ const COMMANDS: &[&str] = &[
     "open_screen_recording_settings",
 ];
 
+/// Tauri's `externalBin` needs `binaries/pewit-mcp-<target>` to exist before the app builds. A release build must carry
+/// the real helper (made by `scripts/build-mcp.mjs`, which `tauri build` runs first), so a missing or fake one stops
+/// it. A debug build (`cargo test`, clippy, `tauri dev`) gets a small script in its place that says how to build it.
+fn ensure_helper() -> Result<(), Box<dyn std::error::Error>> {
+    let target = std::env::var("TARGET")?;
+    let path = std::path::Path::new("binaries").join(format!("pewit-mcp-{target}"));
+    println!("cargo:rerun-if-changed={}", path.display());
+    let release = std::env::var("PROFILE").as_deref() == Ok("release");
+    let is_machine_code = std::fs::read(&path)
+        .ok()
+        .and_then(|bytes| bytes.get(..4).map(<[u8]>::to_vec))
+        .is_some_and(|magic| {
+            matches!(
+                magic.as_slice(),
+                [0xcf, 0xfa, 0xed, 0xfe] | [0xca, 0xfe, 0xba, 0xbe]
+            )
+        });
+    if release {
+        if !is_machine_code {
+            return Err(format!(
+                "{} is missing or not a built helper: run `pnpm --filter desktop build:mcp` first",
+                path.display()
+            )
+            .into());
+        }
+        return Ok(());
+    }
+    if !path.exists() {
+        std::fs::create_dir_all("binaries")?;
+        std::fs::write(
+            &path,
+            "#!/bin/sh\necho 'pewit-mcp was not built: run pnpm --filter desktop build:mcp' >&2\nexit 1\n",
+        )?;
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(())
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    ensure_helper()?;
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

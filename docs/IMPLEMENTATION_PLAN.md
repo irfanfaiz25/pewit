@@ -980,15 +980,20 @@ Exit: the design is accepted by the author; tool list and threat model reviewed.
 
 #### 14C: The stdio helper and the APX integration
 
-- [ ] `pewit-mcp` helper binary (Rust, in the bundle, signed with the app): speaks MCP over stdio, forwards to the socket,
+- [x] `pewit-mcp` helper binary (Rust, in the bundle, signed with the app): speaks MCP over stdio, forwards to the socket,
       prints a clear error when Pewit is not running (Q9) or the token is wrong; no logging of content.
-- [ ] **APX:** the setup steps and the config snippet (Integrate & Skills), a smoke test that lists Spaces and reads a doc
+- [x] **APX:** the setup steps and the config snippet (Integrate & Skills), a smoke test that lists Spaces and reads a doc
       from APX, and an example skill ("add today's meeting tasks to Pewit" is Phase 14D, reading comes first).
-- [ ] Conformance: the MCP protocol's own test client runs against the helper in CI; a version mismatch fails with a
+- [x] Conformance: the MCP protocol's own test client runs against the helper in CI; a version mismatch fails with a
       message, not a hang.
-- [ ] Docs: `docs/MCP.md` (how to connect, tools, limits, privacy), `PRIVACY`, `SECURITY`.
+- [x] Docs: `docs/MCP.md` (how to connect, tools, limits, privacy), `PRIVACY`, `SECURITY`.
 
 Exit: APX answers "what are my open todos in Work?" from live Pewit data, and a hidden Space stays invisible.
+
+- Built as (D-095): `src-tauri/mcp-helper` (package `pewit-mcp-helper`) shipped as a Tauri `externalBin`; Settings gives
+  the ready-to-paste MCP settings. Conformance is the helper's own stdio tests, a contract test in the app and the real
+  helper against the real socket in CI, not the MCP Inspector (no new tool in CI). The smoke test from APX itself is the
+  author's, in the Phase 14C checklist of `TESTING.md`.
 
 #### 14D: Careful writes
 

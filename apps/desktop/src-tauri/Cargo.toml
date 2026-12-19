@@ -6,11 +6,17 @@ description = "Pewit: a quiet macOS companion that lives in the notch."
 edition = "2024"
 rust-version = "1.89"
 publish = false
+# The app runs as `pewit`; `pewit-mcp` is its own small package (below).
+default-run = "pewit"
 
 [lib]
 # The `_lib` suffix keeps the library name distinct from the binary name.
 name = "pewit_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+# `pewit-mcp`, the stdio helper agents start (D-094), is a member so it shares this lock file and target folder.
+[workspace]
+members = ["mcp-helper"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

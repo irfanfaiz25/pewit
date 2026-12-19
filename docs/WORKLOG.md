@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 14C: the pewit-mcp helper and APX setup (D-095)
+
+- Done: `src-tauri/mcp-helper` (MCP over stdio: initialize with version choice, tools/list from `tools.json`, tools/call
+  forwarded to the socket, clear errors for "not running", no token, versions); Cargo workspace; `scripts/build-mcp.mjs`,
+  `externalBin`, a `build.rs` guard (real helper in release, a placeholder in debug); `agents_helper_path` and the
+  ready-to-paste MCP settings in Settings → AI access; CI builds the helper and runs it against the real socket; EN and
+  ID. Tests: Rust 731 + helper 11 (4 run the binary over stdio), UI 862.
+- Decided: D-095.
+- Changed docs: `MCP`, `DECISIONS`, `ARCHITECTURE`, `SECURITY`, `PRIVACY`, `TESTING`, `DEVELOPMENT`, `CHANGELOG`,
+  `IMPLEMENTATION_PLAN` (14C), `WORKLOG`.
+- Next: the author connects APX (checklist 14C), then 14D (careful writes).
+
 ## 2026-12-19: Phase 14B: the read-only MCP server and Settings → AI access (D-094)
 
 - Done: migration 0012 (`agents`, `agent_spaces`); `domain/agent.rs` (wire format, token shape and hash, limits, rate

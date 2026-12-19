@@ -35,6 +35,7 @@ function makeApi(initial: Agent[] = []) {
   let on = false;
   const api = {
     enabled: vi.fn(() => Promise.resolve(on)),
+    helperPath: vi.fn(() => Promise.resolve('/Applications/Pewit.app/Contents/MacOS/pewit-mcp')),
     setEnabled: vi.fn((next: boolean) => {
       on = next;
       return Promise.resolve();
@@ -102,6 +103,20 @@ describe('Settings → AI access', () => {
     await userEvent.click(within(shown).getByRole('button', { name: 'Copy token' }));
     expect(api.copy).toHaveBeenCalledWith(TOKEN);
     expect(await within(shown).findByText('Copied.')).toBeInTheDocument();
+
+    // The MCP settings carry the helper's path and the token, ready to paste into the agent.
+    const config = within(shown).getByLabelText('MCP settings');
+    expect(JSON.parse(config.textContent ?? '')).toEqual({
+      mcpServers: {
+        pewit: {
+          command: '/Applications/Pewit.app/Contents/MacOS/pewit-mcp',
+          env: { PEWIT_TOKEN: TOKEN },
+        },
+      },
+    });
+    await userEvent.click(within(shown).getByRole('button', { name: 'Copy settings' }));
+    expect(api.copy).toHaveBeenLastCalledWith(config.textContent);
+    expect(await within(shown).findByText('Settings copied.')).toBeInTheDocument();
 
     await userEvent.click(within(shown).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('region', { name: 'Token for APX' })).toBeNull();

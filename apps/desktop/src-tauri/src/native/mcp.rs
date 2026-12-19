@@ -485,6 +485,69 @@ mod tests {
         let _ = fs::remove_dir_all(dir);
     }
 
+    /// The real helper (`PEWIT_MCP_HELPER`, built by `pnpm build:mcp`) against the real socket: an agent's whole path,
+    /// including a hidden Space staying hidden. Skipped when the variable is not set; CI sets it.
+    #[test]
+    fn the_helper_reads_through_the_real_socket_when_built() {
+        let Some(helper) = std::env::var_os("PEWIT_MCP_HELPER") else {
+            return;
+        };
+        let t = setup();
+        let hidden = t
+            .services
+            .spaces_create(NewSpace {
+                name: "Hidden".into(),
+                color: None,
+            })
+            .unwrap()
+            .id;
+        let dir = temp_dir("helper");
+        let server = McpServer::start(Arc::clone(&t.services), &dir).unwrap();
+        let mut child = std::process::Command::new(helper)
+            .env("PEWIT_SOCKET", server.path())
+            .env("PEWIT_TOKEN", &t.token)
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        {
+            let mut stdin = child.stdin.take().unwrap();
+            for message in [
+                json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}),
+                json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "spaces_list", "arguments": {}}}),
+                json!({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "todos_list", "arguments": {"space_id": hidden}}}),
+            ] {
+                writeln!(stdin, "{message}").unwrap();
+            }
+        }
+        let output = child.wait_with_output().unwrap();
+        let answers: Vec<Value> = String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .map(parse)
+            .collect();
+        assert_eq!(
+            answers[1]["result"]["structuredContent"]["items"][0]["name"],
+            "Work"
+        );
+        assert_eq!(
+            answers[1]["result"]["structuredContent"]["items"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert_eq!(answers[2]["result"]["isError"], true);
+        assert!(
+            answers[2]["result"]["content"][0]["text"]
+                .as_str()
+                .unwrap()
+                .contains("(not_found)")
+        );
+        drop(server);
+        let _ = fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn the_control_starts_once_and_stops() {
         let t = setup();

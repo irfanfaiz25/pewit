@@ -128,7 +128,7 @@ jobs:
       - name: Tests before building
         run: |
           pnpm --filter desktop test:web
-          cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+          cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --workspace
 
       - name: Build the DMG (signed and notarized when the Apple secrets exist)
         run: |

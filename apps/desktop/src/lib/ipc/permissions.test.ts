@@ -148,6 +148,7 @@ const SETTINGS = [
   'agent_revoke',
   'agent_set_spaces',
   'agents_enabled',
+  'agents_helper_path',
   'agents_list',
   'agents_set_enabled',
   'app_about',

@@ -5,9 +5,20 @@ import type { Space } from './generated/Space';
 
 export type { Agent, NewAgentToken };
 
+/** The MCP settings an agent needs to start Pewit's helper (the usual `mcpServers` shape). */
+export function mcpConfig(helperPath: string, token: string): string {
+  return JSON.stringify(
+    { mcpServers: { pewit: { command: helperPath, env: { PEWIT_TOKEN: token } } } },
+    null,
+    2,
+  );
+}
+
 /** Settings → AI access (D-094): the switch for the local MCP socket and the agents allowed to read Pewit. */
 export interface AgentsApi {
   enabled(): Promise<boolean>;
+  /** Where the `pewit-mcp` helper is inside Pewit.app, for the agent's MCP settings. */
+  helperPath(): Promise<string>;
   /** Turning it off closes the socket at once; tokens are kept. */
   setEnabled(enabled: boolean): Promise<void>;
   /** Every agent, revoked ones too, the oldest first. Never their tokens. */
@@ -27,6 +38,7 @@ export interface AgentsApi {
 
 export const tauriAgentsApi: AgentsApi = {
   enabled: () => invoke<boolean>('agents_enabled'),
+  helperPath: () => invoke<string>('agents_helper_path'),
   setEnabled: async (enabled) => {
     await invoke('agents_set_enabled', { enabled });
   },

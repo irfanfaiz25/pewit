@@ -757,7 +757,11 @@
       "forgetLabel": "Remove {{name}} from the list",
       "noSpaces": "No Spaces",
       "lastUsed": "Last used {{when}}",
-      "neverUsed": "Not used yet"
+      "neverUsed": "Not used yet",
+      "setup": "In the agent (in APX: Integrate & Skills, add an MCP server), use these settings. The token is in them, so keep them private.",
+      "config": "MCP settings",
+      "copyConfig": "Copy settings",
+      "configCopied": "Settings copied."
     }
   },
   "docs": {
