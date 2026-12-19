@@ -37,3 +37,6 @@ services/share/.wrangler/
 .wrangler/
 test-results/
 playwright-report/
+
+# Local scratch (screen recordings, frames)
+/tmp/
