@@ -34,6 +34,7 @@ function fakeApi() {
       pointer = callback;
       return Promise.resolve(() => {});
     },
+    onMenuBar: () => Promise.resolve(() => {}),
     onLayoutChanged: (callback) => {
       relayout = callback;
       return Promise.resolve(() => {});

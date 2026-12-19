@@ -788,6 +788,7 @@ Automated: `useNotch.test.ts` (hover waits), `useNotchHover.test.ts`, `settings.
 - [ ] Pick 1 s for closing: the peek stays a second after the pointer leaves; coming back in time keeps it.
 - [ ] Put an app in full screen (Safari, ⌃⌘F): the pointer at the top shows that app's menu bar, the notch does not
       peek and a click there reaches the app. The shortcut still opens the panel, which takes clicks and keys.
+- [ ] In full screen, move the pointer to the top so the menu bar slides down: the dot and count fade out and do not sit over the menu bar; move away: they come back (D-113).
 - [ ] Leave full screen: hover opens the peek again. A zoomed (not full-screen) window does not keep the notch quiet.
 - [ ] Indonesian: the labels and "0,5 dtk" fit on one row.
 

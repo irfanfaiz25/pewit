@@ -1274,6 +1274,19 @@ The author asked for the recommended answer to every open question of the plan. 
   display; sliding on a second display.
 - **See:** `native/notch.rs` (`move_pill`, `notch_float_to`, `place_pill`), `app/notch/useFloatDrag.ts`, `NotchPanel.tsx`.
 
+## D-113: The closed notch steps aside while a full-screen app's menu bar is down (2026-12-19, accepted)
+
+- **Decision:** when another app is full screen and the pointer reaches the top strip of the notch display (40 pt), macOS
+  slides that app's menu bar down. While it is down, and the notch is closed (collapsed, pill or peek), the page fades the
+  whole notch out (`notch://menubar`), so the dot and the count do not sit over the menu bar. It comes back when the
+  pointer leaves the strip. The strip itself stays black and the pill stays drawn while the menu bar is hidden.
+- **Why:** the pill dot overlapped the menu bar (near "Help") and could not be clicked, which looked like a glitch.
+  Hover and click were already quiet (D-109); only the drawing was left.
+- **How:** the pointer follower asks `menu_bar_revealed` on each look; the window list is read once when the pointer
+  enters the strip (as in D-109). The open panel and the island never step aside.
+- **Alternatives:** hide the pill for the whole time a full-screen app is in front (loses the status); leave it as is.
+- **See:** `native/notch.rs` (`menu_bar_revealed`, `in_menu_bar_strip`), `NotchPanel.tsx`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

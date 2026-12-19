@@ -27,6 +27,8 @@ use tauri_nspanel::{
 const PANEL_LABEL: &str = "notch";
 /// Event the UI listens to; payload is `true` when the pointer enters the panel, `false` on exit.
 const POINTER_EVENT: &str = "notch://pointer";
+/// Sent to the page when the menu bar of a full-screen app slides down over the closed notch (D-113).
+const MENU_BAR_EVENT: &str = "notch://menubar";
 /// Room for text on each side of the notch in the peek strip ("12 today" and a time fit). The
 /// strip used to be a fixed 420 pt wide, which covered about 113 pt of menu bar items on each
 /// side of a 221 pt notch (KI-002); this covers `PEEK_SIDE + EAR`, about 94 pt.
@@ -512,6 +514,30 @@ fn follow(
     }
 }
 
+/// Height (points) of the top strip where the pointer makes a full-screen app's menu bar slide down.
+const MENU_BAR_STRIP: f64 = 40.0;
+
+/// One look at whether a full-screen app's menu bar is down over the closed notch (D-113): the
+/// pointer is in the top strip of the display, the notch is closed, and a full-screen app is in
+/// front. `full_screen` is asked only when the pointer has just come into the strip.
+fn menu_bar_revealed(
+    previous: bool,
+    in_strip: bool,
+    closed: bool,
+    full_screen: impl FnOnce() -> bool,
+) -> bool {
+    if !in_strip || !closed {
+        return false;
+    }
+    previous || full_screen()
+}
+
+/// Whether the pointer is in the top strip of the notch display, in AppKit coordinates. `top` is
+/// the display's top edge (the notch window is glued to it).
+fn in_menu_bar_strip(display: Rect, top: f64, x: f64, y: f64) -> bool {
+    x >= display.x && x <= display.x + display.width && y <= top && y >= top - MENU_BAR_STRIP
+}
+
 /// Whether a window covers the whole display, menu bar area included: a full-screen app (or a
 /// borderless game). A zoomed window stops under the menu bar, so it does not count.
 fn covers_display(window: Rect, display: Rect) -> bool {
@@ -586,6 +612,7 @@ fn watch_pointer(app: &AppHandle) {
         .name("pewit-notch-pointer".into())
         .spawn(move || {
             let mut state = Follow::default();
+            let mut menu_bar = false;
             loop {
                 let zone = POINTER_ZONE.lock().map(|zone| *zone).unwrap_or(None);
                 let point = NSEvent::mouseLocation();
@@ -607,6 +634,22 @@ fn watch_pointer(app: &AppHandle) {
                     }
                 }
                 state = next;
+                let display = NOTCH_DISPLAY.lock().ok().and_then(|display| *display);
+                let in_strip = zone.zip(display).is_some_and(|(zone, display)| {
+                    in_menu_bar_strip(display, zone.rect.y + zone.rect.height, point.x, point.y)
+                });
+                let revealed =
+                    menu_bar_revealed(menu_bar, in_strip, quiet, full_screen_app_in_front);
+                if revealed != menu_bar {
+                    menu_bar = revealed;
+                    let handle = app.clone();
+                    let sent = app.run_on_main_thread(move || {
+                        let _ = handle.emit_to(PANEL_LABEL, MENU_BAR_EVENT, revealed);
+                    });
+                    if sent.is_err() {
+                        return; // the app is closing
+                    }
+                }
                 let near = zone.is_some_and(|zone| zone.distance(point.x, point.y) < POINTER_NEAR);
                 std::thread::sleep(if near {
                     POINTER_POLL_NEAR
@@ -986,6 +1029,33 @@ mod tests {
         assert!(open.inside);
         // The window list is never read for a zone that is not quiet.
         assert!(follow(Follow::default(), true, false, || panic!("not asked")).inside);
+    }
+
+    #[test]
+    fn the_menu_bar_is_down_only_in_the_top_strip_over_a_closed_notch_and_a_full_screen_app() {
+        let display = Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 1512.0,
+            height: 982.0,
+        };
+        let top = 982.0;
+        assert!(in_menu_bar_strip(display, top, 100.0, 975.0));
+        assert!(!in_menu_bar_strip(display, top, 100.0, 900.0));
+        assert!(!in_menu_bar_strip(display, top, 2000.0, 975.0));
+
+        assert!(menu_bar_revealed(false, true, true, || true));
+        // No full-screen app: the pill stays.
+        assert!(!menu_bar_revealed(false, true, true, || false));
+        // Once down it stays down, without reading the window list again.
+        assert!(menu_bar_revealed(true, true, true, || panic!("not asked")));
+        // Leaving the strip, or an open panel, ends it.
+        assert!(!menu_bar_revealed(true, false, true, || panic!(
+            "not asked"
+        )));
+        assert!(!menu_bar_revealed(true, true, false, || panic!(
+            "not asked"
+        )));
     }
 
     #[test]

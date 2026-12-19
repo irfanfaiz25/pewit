@@ -112,6 +112,20 @@ export function NotchPanel() {
     };
   }, []);
   const urgent = nowList.list.urgent;
+  // A full-screen app's menu bar slid down over the closed notch: the notch steps aside (D-113).
+  const [menuBarDown, setMenuBarDown] = useState(false);
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void tauriNotchApi.onMenuBar(setMenuBarDown).then((stop) => {
+      if (gone) stop();
+      else off = stop;
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, []);
   const hover = useNotchHover(tauriNotchHoverApi);
   const notch = useNotch(tauriNotchApi, {
     pill: statusOn && urgent > 0,
@@ -302,7 +316,15 @@ export function NotchPanel() {
   const nextDue = nextDueToday(workspace.todos, now);
 
   return (
-    <div className="fixed inset-0" onWheel={onWheel}>
+    <div
+      className="fixed inset-0"
+      onWheel={onWheel}
+      style={{
+        // Closed, with the menu bar of a full-screen app down: leave the menu bar clean.
+        opacity: menuBarDown && closed ? 0 : 1,
+        transition: reducedMotion ? 'none' : 'opacity var(--motion-content-out)',
+      }}
+    >
       <span aria-hidden="true" className="absolute top-0" style={earStyle('left')} />
       <span aria-hidden="true" className="absolute top-0" style={earStyle('right')} />
 

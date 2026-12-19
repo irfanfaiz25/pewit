@@ -9,6 +9,11 @@ Entry format:
 ```
 
 
+## 2026-12-19: The notch steps aside under a full-screen app's menu bar (D-113)
+
+- Pointer follower: `menu_bar_revealed` and `in_menu_bar_strip` (pure, tested); event `notch://menubar`
+  (`onMenuBar`); the page fades the closed notch out while that menu bar is down. Branch `feat/notch-gestures-floating-pill`.
+
 ## 2026-12-19: Phase 16C part 2, the rest (stacked on #103)
 
 - Click-through beside the dock (D-110): `PointerZone` has an extra box (the dock) and the body without the dock band;

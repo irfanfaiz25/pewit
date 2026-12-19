@@ -44,6 +44,8 @@ export interface NotchApi {
   floatTo(offset: number, done: boolean): Promise<void>;
   /** Native pointer tracking: `true` on enter, `false` on exit. Returns an unsubscribe function. */
   onPointer(callback: (inside: boolean) => void): Promise<() => void>;
+  /** A full-screen app's menu bar slid down over the closed notch (`true`) or went away (D-113). */
+  onMenuBar(callback: (down: boolean) => void): Promise<() => void>;
   /** The displays changed and so did the layout (KI-008). Returns an unsubscribe function. */
   onLayoutChanged(callback: (layout: NotchLayout) => void): Promise<() => void>;
   /** The global shortcut was pressed: open the panel if it is closed, close it if it is open. */
@@ -66,6 +68,7 @@ export const tauriNotchApi: NotchApi = {
     await invoke('notch_float_to', { offset, done });
   },
   onPointer: (callback) => listen<boolean>('notch://pointer', (event) => callback(event.payload)),
+  onMenuBar: (callback) => listen<boolean>('notch://menubar', (event) => callback(event.payload)),
   onLayoutChanged: (callback) =>
     listen<NotchLayout>('notch://layout', (event) => callback(event.payload)),
   onToggle: (callback) => listen('panel://toggle', callback),
