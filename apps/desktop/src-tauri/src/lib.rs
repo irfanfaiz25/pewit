@@ -147,12 +147,15 @@ pub fn run() {
                     return Err(error);
                 }
             };
+            // Where the floating pill was left (a Mac without a notch), read before the services move.
+            let pill_offset = services.notch_pill_offset_get().unwrap_or(0.0);
             let state = app_state::AppState::new(services, &data_dir, |prefs| {
                 domain::placement::effective_panels(prefs.mode, layout.has_notch)
             });
             let panels = state.panels;
             app.manage(state);
             if panels.notch {
+                let layout = native::notch::place_pill(handle, layout, pill_offset);
                 native::notch::create(handle, layout)?;
                 native::notch::watch_displays(handle);
             }
@@ -178,6 +181,7 @@ pub fn run() {
             native::notch::notch_layout,
             native::notch::notch_set_state,
             native::notch::notch_set_dock,
+            native::notch::notch_float_to,
             native::notch::notch_hover_get,
             native::notch::notch_hover_set,
             native::notch::notch_swipe_get,

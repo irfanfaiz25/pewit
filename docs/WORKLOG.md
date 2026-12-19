@@ -18,6 +18,10 @@ Entry format:
 - Swipes (D-111): `swipe.ts` (pure: distance, one swipe per gesture, direction from natural scrolling, lists keep their
   scroll), `useSwipe` on the root's `onWheel`, the setting `notch_swipe` (`notch_swipe_get/set`, `notch://swipe`),
   a switch in Settings, EN and ID. Tests for each layer and for the panel.
+- Floating pill (D-112): `domain/pill.rs` (gap, clamp, parse), `Found` and `layout_of` (the layout has `gap` and
+  `floatOffset`), the offset in `detect`; `notch_float_to` (moves the layout, window and zone as one, saves on release),
+  `place_pill` at start, `apply_state` shared with `notch_set_state`; the pointer follower holds the zone while a drag
+  goes on. Page: `useFloatDrag`, round top corners, no ears, a gap. Tests for each layer.
 
 ## 2026-12-19: Phase 16C part 2, hover waits and full screen (D-109)
 

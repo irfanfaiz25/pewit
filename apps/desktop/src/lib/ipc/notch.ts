@@ -24,6 +24,10 @@ export interface NotchLayout {
   dock: number;
   /** A message growing out of the notch (D-073); its frame includes the ears like peek's. */
   island: Rect;
+  /** Space between the top of the screen and the shape: the floating pill floats (D-112), a notch does not. */
+  gap: number;
+  /** Where the floating pill rests: points from the middle of the display (0 with a notch). */
+  floatOffset: number;
 }
 
 /** Where the open panel's dock is, in the window's own coordinates (top-left). */
@@ -36,6 +40,8 @@ export interface NotchApi {
   setState(state: NotchState): Promise<void>;
   /** Says where the open panel's dock is (`null`: it is not shown), so the space beside it lets clicks through. */
   setDock(dock: DockBox | null): Promise<void>;
+  /** Slides the floating pill (a Mac without a notch) to `offset` points from the middle; `done` ends the drag and saves the place. */
+  floatTo(offset: number, done: boolean): Promise<void>;
   /** Native pointer tracking: `true` on enter, `false` on exit. Returns an unsubscribe function. */
   onPointer(callback: (inside: boolean) => void): Promise<() => void>;
   /** The displays changed and so did the layout (KI-008). Returns an unsubscribe function. */
@@ -55,6 +61,9 @@ export const tauriNotchApi: NotchApi = {
   },
   setDock: async (dock) => {
     await invoke('notch_set_dock', { dock });
+  },
+  floatTo: async (offset, done) => {
+    await invoke('notch_float_to', { offset, done });
   },
   onPointer: (callback) => listen<boolean>('notch://pointer', (event) => callback(event.payload)),
   onLayoutChanged: (callback) =>

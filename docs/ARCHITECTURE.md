@@ -75,7 +75,9 @@ window stays in sync without polling.
   and peek zones stay quiet (D-109). The hover waits are settings (`notch_hover_get/set`,
   `domain/hover.rs`); the page applies them in `useNotch`. The open zone is the body plus the dock's
   box, which the page measures and reports (`notch_set_dock`, D-110); the gap beside the dock lets
-  clicks through. Swipes are the page's own wheel events (D-111, `app/notch/swipe.ts`). Becomes key only when the user types.
+  clicks through. Swipes are the page's own wheel events (D-111, `app/notch/swipe.ts`). Without a
+  notch the shape is a floating pill (D-112): the layout has a `gap` and a `floatOffset`, and
+  `notch_float_to` moves the whole window sideways (never resizing it) and saves the place. Becomes key only when the user types.
 - **sticky** (`native/sticky.rs`, D-021): borderless non-activating panel; the UI draws the sheet, the
   drag area and a resize grip, Rust owns the frame (limits, keeping it on screen, saving it per
   display). Shown automatically on a Mac without a notch (`PanelMode::Auto`), or by choice. It floats

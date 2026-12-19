@@ -791,6 +791,20 @@ Automated: `useNotch.test.ts` (hover waits), `useNotchHover.test.ts`, `settings.
 - [ ] Leave full screen: hover opens the peek again. A zoomed (not full-screen) window does not keep the notch quiet.
 - [ ] Indonesian: the labels and "0,5 dtk" fit on one row.
 
+## Floating pill checklist (Phase 16C part 2, D-112)
+
+Automated: `useFloatDrag.test.ts`, `NotchPanel.test.tsx` (floating and notch shape), `domain/pill.rs`, the layout and zone tests in `native/notch.rs`. By hand, on a Mac without a notch, or a debug build with `PEWIT_FORCE_NO_NOTCH=1`, Notch mode:
+
+- [ ] The closed pill is a capsule about 6 pt under the top edge, round on every corner, with no ears. With something
+      urgent it widens with the dot and the count; hover shows the peek with round corners; click opens the panel.
+- [ ] Press on the pill and move sideways: it follows the pointer without jumping or flicker, and stops before the
+      window would leave the display. Releasing does not open the panel.
+- [ ] Quit and start Pewit again: the pill is where it was left. Put it near the right edge and open the panel: the
+      whole panel and the dock are on the display.
+- [ ] A press that hardly moves still opens the panel. The menu bar items outside the pill take their clicks.
+- [ ] Unplug or change the display to a narrower one: the pill is kept on it (or in the middle).
+- [ ] On a Mac with a notch nothing can be dragged, and the shape is as before.
+
 ## Swipe checklist (Phase 16C part 2, D-111)
 
 Automated: `swipe.test.ts`, `useSwipe.test.ts`, `useNotchSwipe.test.ts`, `NotchPanel.test.tsx`, `settings.test.tsx`. By hand, notch Mac with a trackpad:

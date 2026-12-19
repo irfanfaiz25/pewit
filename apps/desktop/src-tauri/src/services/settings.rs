@@ -3,6 +3,7 @@
 use super::Services;
 use crate::domain::error::AppError;
 use crate::domain::hover::NotchHover;
+use crate::domain::pill;
 use crate::store::settings as store;
 
 /// "Show alerts in the notch" (D-073): reminders, check-ins and updates grow out of the notch.
@@ -17,6 +18,9 @@ const HOVER_CLOSE_MS: &str = "notch_hover_close_ms";
 
 /// "Swipe to open and close" (D-111): two-finger swipes on the notch.
 const NOTCH_SWIPE: &str = "notch_swipe";
+
+/// Where the floating pill rests (D-112): points from the middle of the display, along the top.
+const PILL_OFFSET: &str = "notch_pill_offset";
 
 impl Services {
     /// Whether the closed notch shows a status when something needs the person (on unless turned off).
@@ -61,6 +65,17 @@ impl Services {
 
     pub fn notch_swipe_set(&self, enabled: bool) -> Result<(), AppError> {
         self.settings_set(NOTCH_SWIPE, if enabled { "true" } else { "false" })
+    }
+
+    /// Where the floating pill rests, as a distance from the middle (the middle until it is moved).
+    pub fn notch_pill_offset_get(&self) -> Result<f64, AppError> {
+        Ok(pill::parse_offset(
+            self.settings_get(PILL_OFFSET)?.as_deref(),
+        ))
+    }
+
+    pub fn notch_pill_offset_set(&self, offset: f64) -> Result<(), AppError> {
+        self.settings_set(PILL_OFFSET, &offset.to_string())
     }
 
     /// Whether alerts show in the island (on unless turned off).
@@ -135,6 +150,14 @@ mod tests {
         assert!(services.island_status_get().unwrap());
         services.notch_swipe_set(true).unwrap();
         assert!(services.notch_swipe_get().unwrap());
+    }
+
+    #[test]
+    fn the_pill_rests_in_the_middle_until_it_is_moved() {
+        let (services, _) = fixture();
+        assert!(services.notch_pill_offset_get().unwrap().abs() < f64::EPSILON);
+        services.notch_pill_offset_set(-123.5).unwrap();
+        assert!((services.notch_pill_offset_get().unwrap() + 123.5).abs() < f64::EPSILON);
     }
 
     #[test]

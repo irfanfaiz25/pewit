@@ -1251,6 +1251,29 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Cost:** none while idle; a few comparisons per wheel event inside the zone.
 - **See:** `app/notch/swipe.ts`, `useSwipe.ts`, `useNotchSwipe.ts`; `notch_swipe_get/set`.
 
+## D-112: On a Mac without a notch the closed notch is a floating pill that can be slid along the top (2026-12-19, accepted)
+
+- **What:** when there is no hardware notch (and the person chose the Notch panel), the shape is a capsule: round on every
+  corner, 6 pt below the top of the screen (`NotchLayout.gap`), with no ears, instead of a notch glued to the edge. The
+  person slides it sideways by pressing on it and moving the pointer; it follows at most once per frame, stays where the
+  whole 668 pt window fits on the display (`domain/pill.rs`), and the place is saved on release (`notch_pill_offset`,
+  points from the middle) and restored at start. A press that hardly moves is still a click, and the click that ends a
+  drag is swallowed. The closed states (plain pill, status pill, peek) and the open panel hang from it as before.
+- **Why:** the plan (D-100) asked for the same closed states on a Mac without a notch, in a pill the person can put
+  where it does not cover a menu bar item. The window never resizes (D-108), so moving it as a whole is safe: only its
+  position changes, and the page draws nothing from the window's position.
+- **How the drag works:** the page sends the place it wants (`notch_float_to`); Rust makes the layout again with it,
+  moves the window and the pointer zone in one step, and, when the drag ends, tells the page and saves. While a drag
+  goes on (a move in the last 300 ms) the pointer follower counts the pointer as inside, because the window follows the
+  pointer a frame late and losing the mouse would end the drag.
+- **Alternatives:** the system's own window drag (`startDragging`: smooth, but it cannot be kept to the top or inside
+  the display, and Rust would fight the move); also sliding up and down (the open panel would hang off the bottom of
+  the screen); moving the shape in CSS and the window after the drop (a one-frame jump, the flicker of D-108 again);
+  a double click to reset (a click opens the panel, so it would open and move).
+- **Not decided yet:** a way to put the pill back in the middle from Settings (dragging it back works); a place per
+  display; sliding on a second display.
+- **See:** `native/notch.rs` (`move_pill`, `notch_float_to`, `place_pill`), `app/notch/useFloatDrag.ts`, `NotchPanel.tsx`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

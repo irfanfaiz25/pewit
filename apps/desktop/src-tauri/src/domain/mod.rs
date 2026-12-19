@@ -17,6 +17,7 @@ pub mod model;
 pub mod now;
 pub mod ordering;
 pub mod paste;
+pub mod pill;
 pub mod placement;
 pub mod pop;
 pub mod postpone;

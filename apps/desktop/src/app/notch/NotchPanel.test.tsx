@@ -21,6 +21,8 @@ const layout = {
   expanded: { x: 400, y: 0, width: 668, height: 530 },
   dock: 90,
   island: { x: 500, y: 0, width: 448, height: 90 },
+  gap: 0,
+  floatOffset: 0,
 };
 
 const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
@@ -187,6 +189,40 @@ describe('NotchPanel (the open panel)', () => {
     await waitFor(() =>
       expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'collapsed' }),
     );
+  });
+
+  it('is a floating capsule on a Mac without a notch: a gap above it, round on top, no ears', async () => {
+    const floating = { ...layout, hasNotch: false, gap: 6, floatOffset: -40 };
+    const first = invoke.getMockImplementation();
+    invoke.mockImplementation((command: string, args?: unknown) =>
+      command === 'notch_layout'
+        ? Promise.resolve(floating)
+        : (first?.(command, args) ?? Promise.resolve(null)),
+    );
+    try {
+      const { container } = render(<NotchPanel />);
+      await act(async () => {});
+      const shape = container.querySelector<HTMLElement>('.bg-notch.absolute');
+      expect(shape?.style.top).toBe('6px');
+      expect(shape?.style.height).toBe('524px');
+      // Round on every corner, not only at the bottom as a notch's.
+      expect(shape?.style.clipPath).toMatch(/round 16px\)/);
+      const ears = container.querySelectorAll<HTMLElement>(
+        'span[aria-hidden="true"].absolute.top-0',
+      );
+      expect(ears.length).toBe(2);
+      for (const ear of ears) expect(ear.style.opacity).toBe('0');
+    } finally {
+      invoke.mockImplementation(first as never);
+    }
+  });
+
+  it('keeps a notch glued to the top with square top corners', async () => {
+    const { container } = render(<NotchPanel />);
+    await act(async () => {});
+    const shape = container.querySelector<HTMLElement>('.bg-notch.absolute');
+    expect(shape?.style.top).toBe('0px');
+    expect(shape?.style.clipPath).toMatch(/round 0px 0px 14px 14px\)/);
   });
 
   it('lays the shape out in the open frame in every state, as the window never resizes (D-108)', async () => {

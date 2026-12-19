@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Notch: on a Mac without a notch the closed notch is a floating pill, a capsule just under the top edge that you can slide sideways. It remembers where you left it.
 - Notch: two fingers down on the notch open the panel and two fingers up on the open panel close it. Settings → General has "Swipe to open and close" to turn it off. A list that can still scroll keeps its own swipe.
 - Notch: while something needs you (a request from an agent, a reminder within the hour, an overdue todo), the closed notch widens a little to show a dot and a count. Hover shows the usual peek. Settings → General has "Show status in the closed notch" to turn it off.
 - Notch panel: a Home tab, first in the dock, with a short "Now" list of what needs you: a request from an agent, a reminder due within the hour, overdue todos and todos due today. Each row has its action (Done, Tomorrow, Review), and "N more" opens your todos.
