@@ -1,6 +1,7 @@
 import { syntaxTree } from '@codemirror/language';
 import { type EditorState, StateField, type Range } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view';
+import { cellEndInSource } from './tables';
 
 export type Align = 'left' | 'center' | 'right' | null;
 
@@ -119,8 +120,10 @@ export class TableWidget extends WidgetType {
     const grid = document.createElement('table');
     grid.className = 'cm-md-table-grid';
 
-    const cell = (tag: 'th' | 'td', text: string, align: Align) => {
+    const cell = (tag: 'th' | 'td', text: string, align: Align, row: number, col: number) => {
       const element = document.createElement(tag);
+      element.dataset.row = String(row);
+      element.dataset.col = String(col);
       if (tag === 'th') element.scope = 'col';
       if (align) element.className = `cm-md-align-${align}`;
       element.append(...inlineNodes(text));
@@ -128,19 +131,29 @@ export class TableWidget extends WidgetType {
     };
     const head = grid.createTHead().insertRow();
     this.table.header.forEach((text, index) => {
-      head.append(cell('th', text, this.table.align[index] ?? null));
+      head.append(cell('th', text, this.table.align[index] ?? null, 0, index));
     });
     const body = grid.createTBody();
-    for (const row of this.table.rows) {
+    this.table.rows.forEach((row, rowIndex) => {
       const tr = body.insertRow();
-      row.forEach((text, index) => tr.append(cell('td', text, this.table.align[index] ?? null)));
-    }
+      row.forEach((text, index) =>
+        tr.append(cell('td', text, this.table.align[index] ?? null, rowIndex + 1, index)),
+      );
+    });
     wrap.append(grid);
 
     wrap.addEventListener('mousedown', (event) => {
       event.preventDefault();
-      // Into the first row: the table turns back into text there, ready to edit.
-      view.dispatch({ selection: { anchor: view.posAtDOM(wrap) }, scrollIntoView: true });
+      // Into the cell that was clicked (or the first one): the table turns back into text there.
+      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-row]');
+      const start = view.posAtDOM(wrap);
+      const offset = target
+        ? cellEndInSource(this.source, Number(target.dataset.row), Number(target.dataset.col))
+        : 2;
+      view.dispatch({
+        selection: { anchor: Math.min(start + offset, view.state.doc.length) },
+        scrollIntoView: true,
+      });
       view.focus();
     });
     return wrap;

@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { useReducedMotion } from '@/lib/motion';
 import { COMMANDS } from './commands';
+import { insertTable } from './formatting';
+import { TablePicker } from './TablePicker';
 import { filterSlash, SLASH_ITEMS, slashQuery, slashStart, type SlashItem } from './slash';
 
 interface SlashMenuProps {
@@ -25,11 +27,21 @@ function placeMenu(caret: { left: number; top: number; bottom: number }, menu: H
   return { left, top };
 }
 
+/** Where the cursor is on screen, or the editor's top left when it cannot be measured. */
+function caretBox(view: EditorView) {
+  const head = view.state.selection.main.head;
+  const caret = view.coordsAtPos(head, 1);
+  if (caret) return { left: caret.left, top: caret.top, bottom: caret.bottom };
+  const box = view.contentDOM.getBoundingClientRect();
+  return { left: box.left, top: box.top, bottom: box.top };
+}
+
 /**
  * The `/` menu (15C, D-099): typing `/` at the start of a line or after a space lists the blocks
  * (text, headings, lists, quote, code block, divider, table) near the cursor. Typing filters it, in
  * English or Indonesian; arrows and Enter (or Tab) pick; Esc, a space or moving away closes it and
  * leaves the `/` as typed. The text keeps the focus: the list is an ARIA listbox the text controls.
+ * Table opens the size picker at the cursor (15D) instead of inserting a fixed size.
  */
 export function SlashMenu({ view, subscribe }: SlashMenuProps) {
   const { t } = useTranslation();
@@ -39,6 +51,7 @@ export function SlashMenu({ view, subscribe }: SlashMenuProps) {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
+  const [picker, setPicker] = useState<{ left: number; top: number; bottom: number } | null>(null);
   const list = useRef<HTMLDivElement>(null);
   const labelOf = useCallback((id: SlashItem['id']) => t(`editor.command.${id}`), [t]);
   const items = start === null ? [] : filterSlash(SLASH_ITEMS, query, labelOf);
@@ -90,6 +103,10 @@ export function SlashMenu({ view, subscribe }: SlashMenuProps) {
       close();
       // The `/` and what was typed after it go; then the block is made on that line.
       view.dispatch({ changes: { from: at, to: head }, selection: { anchor: at } });
+      if (item.id === 'table') {
+        setPicker(caretBox(view));
+        return;
+      }
       COMMANDS[item.id].run(view);
       view.focus();
     },
@@ -166,6 +183,22 @@ export function SlashMenu({ view, subscribe }: SlashMenuProps) {
     );
   }, [start, query, items.length, view]);
 
+  if (picker) {
+    return (
+      <TablePicker
+        anchor={picker}
+        onPick={(rows, cols) => {
+          setPicker(null);
+          view.dispatch(insertTable(view.state, rows - 1, cols));
+          view.focus();
+        }}
+        onClose={() => {
+          setPicker(null);
+          view.focus();
+        }}
+      />
+    );
+  }
   if (!open) return null;
 
   return createPortal(

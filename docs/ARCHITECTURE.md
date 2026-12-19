@@ -52,6 +52,9 @@ file system directly; it calls commands.
   the editor's updates through a small subscriber list, and its show and place rules are pure (`bubble.ts`).
   `SlashMenu` works the same way (rules in `slash.ts`); the text stays focused and controls the list
   (`aria-controls`, `aria-activedescendant`). `EditorControl.subscribe` lets `EditorToolbar` follow the cursor.
+  Tables (15D): `tables.ts` reads the table around the cursor into cells and writes it back padded (pure);
+  `tableEditing.ts` adds the table keys, `|` escaping, tidying when the cursor leaves and the paste conversion;
+  `TableBar` (same pattern as the floating toolbar) and `TablePicker` (from the toolbar and the `/` menu) act on it.
 - `src/components/ui`: design-system primitives only; `src/lib`: IPC clients, i18n, small hooks.
 
 Events flow back to the UI with Tauri events (`items:changed`, `reminder:fired`) so every

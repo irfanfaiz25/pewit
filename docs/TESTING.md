@@ -590,6 +590,16 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 15D checklist: tables (D-099)
+
+- [ ] Doc window: the toolbar's Table opens the size picker under it; hover to 4 × 3 and click: a table with a header and two rows, the cursor in the first header cell. `/table` + Enter opens the picker at the cursor; arrows and Enter work the same; Esc leaves the text as it was.
+- [ ] Fill it with Tab only: Tab in the last cell adds a row. Enter moves down; Esc leaves the table onto the line under it. Typing `|` in a cell writes `\|` and the column count stays.
+- [ ] Leave the table: the pipes line up in one step; ⌘Z undoes only that.
+- [ ] Click a cell of the drawn grid: the cursor lands in that cell.
+- [ ] Table bar: shows above the table while the cursor is in it, inside the window; add and remove a column, add a row above and below, align a column centre (button shows pressed), delete the table. ⌥F10 focuses it, arrows move, Esc returns to the text.
+- [ ] Copy cells from Numbers and from a Google Sheet or web page, paste: a Markdown table; ⌘Z gives the plain text, ⌘Z again nothing. Pasting into a code block stays plain.
+- [ ] The same in a note in the notch and a popped note. Keyboard only, VoiceOver (picker reads "4 columns, 3 rows"), Paper and Ink, Reduce Motion.
+
 ## Phase 15C checklist: top toolbar and the / menu (D-099)
 
 - [ ] Doc window: the toolbar shows every group; put the cursor in bold text, a heading, a list, a quote, a code block and a table: the matching buttons show as on and Text style shows the heading's icon.

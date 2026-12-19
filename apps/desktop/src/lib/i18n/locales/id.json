@@ -894,6 +894,21 @@
     "slash": {
       "label": "Sisipkan blok",
       "empty": "Tidak ada yang cocok"
+    },
+    "table": {
+      "picker": "Ukuran tabel",
+      "size": "{{cols}} kolom, {{rows}} baris",
+      "bar": "Tabel",
+      "rowAbove": "Sisipkan baris di atas",
+      "rowBelow": "Sisipkan baris di bawah",
+      "colLeft": "Sisipkan kolom di kiri",
+      "colRight": "Sisipkan kolom di kanan",
+      "alignLeft": "Rata kiri kolom",
+      "alignCenter": "Rata tengah kolom",
+      "alignRight": "Rata kanan kolom",
+      "rowDelete": "Hapus baris",
+      "colDelete": "Hapus kolom",
+      "delete": "Hapus tabel"
     }
   },
   "export": {

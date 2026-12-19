@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 15D: tables (D-099)
+
+- Done: `tables.ts` (read the table at the cursor into cells with escapes kept; move between cells, add or delete rows
+  and columns, align, delete, tidy, leave; cells from HTML and tab-separated text), `tableEditing.ts` (Tab, Shift+Tab,
+  Enter, Esc in a table; `|` written `\|`; tidy once the cursor leaves; paste a spreadsheet or HTML table as plain
+  text then a table, so ⌘Z gives the text back), `TableBar.tsx` (shows in a table, `⌥F10`, alignment pressed),
+  `TablePicker.tsx` (8×8 grid from the toolbar and `/table`), grid cells place the cursor where clicked. Aligned
+  columns are at least `:---:` wide. EN and ID. Tests: UI 976.
+- Changed: paste-as-plain-text with `⌘⇧V` replaced by undo back to the plain text (no such item in the Edit menu).
+- Changed docs: `IMPLEMENTATION_PLAN` (15D), `ARCHITECTURE`, `DESIGN`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: 15E (dragging popped notes).
+
 ## 2026-12-19: Phase 15C: the top toolbar and the `/` menu (D-099)
 
 - Done: `EditorToolbar` in groups with a text style menu, pressed states that follow the cursor

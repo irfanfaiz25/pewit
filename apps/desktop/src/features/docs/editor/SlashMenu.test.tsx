@@ -113,11 +113,32 @@ describe('the / menu', () => {
     expect(menu()).toBeNull();
   });
 
-  it('inserts a table picked with the mouse', async () => {
+  it('asks for the table size, then inserts that table', async () => {
     const { view } = setup('Intro\n\n');
     type(view, '/tab');
     await userEvent.click(screen.getByRole('option', { name: /Table/ }));
-    expect(view.state.doc.toString()).toContain('| --- | --- | --- |');
-    expect(view.state.doc.toString()).not.toContain('/tab');
+    expect(view.state.doc.toString()).toBe('Intro\n\n');
+    const picker = screen.getByRole('slider', { name: 'Table size' });
+    expect(picker).toHaveFocus();
+    expect(picker).toHaveAttribute('aria-valuetext', '3 columns, 3 rows');
+    fireEvent.keyDown(picker, { key: 'ArrowRight' });
+    fireEvent.keyDown(picker, { key: 'Enter' });
+    expect(screen.queryByRole('slider')).toBeNull();
+    const text = view.state.doc.toString();
+    expect(text).toContain('| --- | --- | --- | --- |');
+    // A header row and two body rows.
+    expect(text.trim().split('\n')).toHaveLength(2 + 4);
+    expect(text).not.toContain('/tab');
+    expect(view.hasFocus).toBe(true);
+  });
+
+  it('leaves the text as it was when the size picker is closed', async () => {
+    const { view } = setup('Intro\n\n');
+    type(view, '/table');
+    fireEvent.keyDown(view.contentDOM, { key: 'Enter' });
+    const picker = screen.getByRole('slider', { name: 'Table size' });
+    fireEvent.keyDown(picker, { key: 'Escape' });
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(view.state.doc.toString()).toBe('Intro\n\n');
   });
 });

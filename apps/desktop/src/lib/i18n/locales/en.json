@@ -894,6 +894,21 @@
     "slash": {
       "label": "Insert a block",
       "empty": "No matches"
+    },
+    "table": {
+      "picker": "Table size",
+      "size": "{{cols}} columns, {{rows}} rows",
+      "bar": "Table",
+      "rowAbove": "Insert row above",
+      "rowBelow": "Insert row below",
+      "colLeft": "Insert column left",
+      "colRight": "Insert column right",
+      "alignLeft": "Align column left",
+      "alignCenter": "Align column center",
+      "alignRight": "Align column right",
+      "rowDelete": "Delete row",
+      "colDelete": "Delete column",
+      "delete": "Delete table"
     }
   },
   "export": {

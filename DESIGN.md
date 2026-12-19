@@ -245,6 +245,12 @@ bold to code always show.
 **`/` menu (D-099):** a 240 pt list under the `/` (over it when there is no room), the floating bar's surface, one
 row per block with its icon, name and keys in mono `ink-3`; the active row is `bg.sunken`. "No matches" in `ink-3`.
 
+**Tables (D-099):** the size picker is an 8×8 grid of 16 pt cells (2 pt apart) on the floating bar's surface, under
+the button or the `/`; the chosen cells are `clay-soft` with a `clay-text` border, the others `bg.sunken` with a
+`line` border, and the size shows under it in mono `ink-2` ("4 × 3"). The table bar uses the floating bar's look,
+6 pt above the table (below the cursor line when the top is out of view): rows above and below, columns left and
+right · align left, centre, right (the column's one pressed) · delete row, delete column, delete table.
+
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title
 in 13px semibold, a mono `ink-3` save state, the pin (`clay` when on) and "⋯"; the text in the
