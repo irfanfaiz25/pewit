@@ -1206,7 +1206,7 @@ Exit: the editor journeys pass the review in both editors, inside the budget.
 Not in this phase: a WYSIWYG document model (R-020), images or attachments in notes, comments, colours or fonts in text,
 merged table cells (Markdown has none), collaborative editing.
 
-### Phase 16: The island, round 2, and an easier AI access setup (R-022, R-025) (planned 2026-12-19, D-100, D-101; `1.0.0-beta.12`)
+### Phase 16: The island, round 2, and an easier AI access setup (R-022, R-025, R-030) (planned 2026-12-19, D-100, D-101, D-102; `1.0.0-beta.12`)
 
 Goal: the notch panel becomes the front door of Pewit. It says what needs you before you open it, opens into a calmer
 and more animated surface with a dock of tabs, and keeps working on a Mac without a notch. The second half fixes the
@@ -1233,7 +1233,24 @@ Reference assessment, theme rule, motion limits and the module rules are in [`IS
 **Direction (D-100, accepted):** build on the existing panel, island queue and clip-path; no new web view and no new
 dependency for the shell. Notch always Ink; floating pill and sticky panel follow the theme (`ISLAND.md`).
 
-#### 16A: Motion and design tokens
+#### 16A: Settings shell (R-030, D-102)
+
+- [ ] `SettingsLayout` replaces `SettingsTabs`: a sidebar of about 168 pt beside the content, in the **current window
+      size** (no bigger window). Under about 640 pt wide the sidebar shrinks to icons; there is no second layout.
+- [ ] Sections come from one registry (id, icon, title key, group, keywords, summary), so the island modules of Phases
+      16 to 18 add one entry each. About 9 to 10 items in three groups: App (General, Appearance, Shortcuts), Island
+      (Layout, Modules, AI usage), Data and AI (Docs folder, Backups and archive, Sharing, AI access, About).
+- [ ] Appearance becomes its own section, with small previews (Paper and Ink, the pill shapes).
+- [ ] Search at the top filters section names and setting rows and opens the section; `⌘F` focuses it.
+- [ ] Rows as "label and help on the left, control on the right", a title and a one-line status under each section
+      title ("Allow AI agents: on, 2 agents"); sensitive modules carry an "Off" or "Reads: ..." badge.
+- [ ] "Reset this section" on each section, with a confirmation.
+- [ ] Keyboard: arrows move in the sidebar, `Esc` and `⌘W` close; deep links keep working ("Open Settings, AI access" from
+      an agent error or the island); VoiceOver reads the sidebar as navigation with the current item.
+- [ ] Tests moved from the tab role to navigation; EN and ID strings; `DESIGN.md` and `TESTING.md` updated.
+- Exit: every old setting is still reachable, in light and dark, with the keyboard only.
+
+#### 16B: Motion and design tokens
 
 - [ ] The motion tokens of `ISLAND.md` in `DESIGN.md` and `tokens.css`; one `lib/motion` module (durations, easings,
       reduced-motion switch) that components import, no values inline. A test that fails on a raw duration in
@@ -1242,11 +1259,11 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
       sizes in points and states (idle, waiting, working, error, music).
 - [ ] Mockups (Imagine, UI design) for the closed states and the Home, Code and Tools tabs, reviewed before 16B.
 
-#### 16B: The shell
+#### 16C: The shell
 
 - [ ] **Closed pill:** the notch widens to a pill with one line of status, a count badge and a state dot (waiting, working,
       error) when something needs the person; it stays the plain notch when nothing does. Content-aware width, clamped
-      to the screen. Fed by the island queue and the Now ranking (16C).
+      to the screen. Fed by the island queue and the Now ranking (16D).
 - [ ] **Height follows the tab:** the page measures its content and asks Rust for a height (clamped to the screen minus
       the menu bar and the dock); the shape animates to it (`motion.shape`). No per-frame window resizing.
 - [ ] **Dock capsule** under the island: icons only, the active tab shows its label; arrow keys move, Enter opens, a
@@ -1257,7 +1274,7 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
       trackpad; Esc closes. Nothing opens while a full-screen app has the focus unless the person asks.
 - [ ] VoiceOver: the pill is a button with the status as its name; opening announces the active tab; the dock is a tab list.
 
-#### 16C: Home, "Now"
+#### 16D: Home, "Now"
 
 - [ ] `domain/now.rs`: a pure ranking of what needs the person (waiting share approvals, errors, overdue todos, due today,
       reminders within the hour, recent finished items), with a limit, stable order and tests (including empty and
@@ -1267,7 +1284,7 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 - [ ] Quick actions on a row: complete, move to tomorrow, open. While a timer or macOS Focus is on, non-urgent rows wait
       and arrive as one summary.
 
-#### 16D: Existing features in the new shell
+#### 16E: Existing features in the new shell
 
 - [ ] Todos, notes, docs, reminders, search, scan and check-in move into the dock's tabs with the new look; the Space is a
       chip in the header; nothing is lost and every old shortcut still works.
@@ -1275,7 +1292,7 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
       the order and visibility of the person's preference (`island` pref, `#[serde(default)]`).
 - [ ] The sticky panel keeps its own layout and takes the same tokens.
 
-#### 16E: AI access, first hour (R-025, D-101)
+#### 16F: AI access, first hour (R-025, D-101)
 
 - [ ] **One step to a working agent:** the add form holds the name, the Spaces and an **access level**: _Read only_
       (default), _Read and add_ (add todos, notes, reminders, create docs) or _Custom_ (today's list). A line under it says
@@ -1299,7 +1316,7 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 - [ ] Tests (the create flow, presets, the connected event, rotate, the switch-off path), EN and ID strings, `MCP.md` and
       `TESTING.md` updated.
 
-#### 16F: Review, budget and release
+#### 16G: Review, budget and release
 
 - [ ] UX review (`UX_REVIEW.md`): open and close, the pill with and without a notch, keyboard only, VoiceOver, Reduce
       Motion, Increase Contrast, Paper and Ink for the pill and sticky panel, a full-screen app, two displays.
@@ -1318,7 +1335,7 @@ works right after it is added, with Pewit saying so.
 Goal: see what your coding agents are doing and using, without a network call and without Pewit reading what you wrote
 to them. Off by default.
 
-**Data rules (a decision, D-102, before any code):**
+**Data rules (a decision, D-103, before any code):**
 
 - Read only the session logs the agents already keep (Claude Code under `~/.claude/projects`, Codex under `~/.codex`;
   the exact paths and formats are confirmed on a real install in 17A). Take only token counts, model names, times, session
@@ -1334,7 +1351,7 @@ to them. Off by default.
 #### 17A: Spike and decision
 
 - [ ] On real logs: formats, what marks a turn start and end, how a resumed session looks, how large the files get, what
-      a first read costs. Result: fixtures (made up, no personal text) and D-102.
+      a first read costs. Result: fixtures (made up, no personal text) and D-103.
 - [ ] Decide the budget windows, the cost table format and how a folder maps to a Space (set by the person).
 
 #### 17B: Reading and storing (Rust, pure and tested)
@@ -1349,7 +1366,7 @@ to them. Off by default.
 #### 17C: Live status
 
 - [ ] Turn events become a session state (working, waiting, idle, error) with a timeout rule for a session that went
-      quiet; the states feed the Now ranking (16C) and the closed pill (16B).
+      quiet; the states feed the Now ranking (16D) and the closed pill (16C).
 - [ ] Opening a session's app uses the system's activate call only (no Accessibility permission).
 
 #### 17D: The Code tab
@@ -1386,7 +1403,7 @@ Goal: the small things you reach for during the day, each an optional module tha
       marked confidential or transient by the source app, and an editable list of apps to ignore (password managers
       listed by default). Pin, search, copy back, "Save to a Space as a note or todo", clear all.
 - [ ] **Decision first:** the pasteboard has no change notification, so this needs a light check of its change count while
-      the module is on (a counter compared about twice a second). `PRODUCT.md` says no polling loops; D-103 records the
+      the module is on (a counter compared about twice a second). `PRODUCT.md` says no polling loops; D-104 records the
       exception and the measured cost, and the module is off by default.
 
 #### 18B: Screenshot shelf
@@ -1408,7 +1425,7 @@ Goal: the small things you reach for during the day, each an optional module tha
 
 - [ ] Compare (a) scripting Music and Spotify through Automation (public, per-app permission, narrower) and (b) reading
       the system Now Playing through a platform helper as the references do (private API, fragile since macOS 15.4,
-      conflicts with D-011). Write D-104 with the result. Build the tab only on a go; it is not a promise of this release.
+      conflicts with D-011). Write D-105 with the result. Build the tab only on a go; it is not a promise of this release.
 - [ ] If go: artwork, play and pause, next and previous, and in the closed pill a small bar animation driven by play
       state (not by audio capture, which needs a permission).
 

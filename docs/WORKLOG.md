@@ -18,10 +18,10 @@ Entry format:
 
 - Done: assessed NotchOne, Vorssaint, Atoll and DynamicNotch (`ISLAND.md`: licences, motion tokens and limits, module
   rules). Wrote Phase 16 (beta.12: island shell, Home "Now", easier AI access setup), Phase 17 (beta.13: AI usage,
-  agent status, Next up) and Phase 18 (beta.14: clipboard, shelves, timers, music spike). Roadmap R-022 to R-029.
-- Decided: D-100 (accepted), D-101 (proposed). The references are GPLv3, so clean-room only.
+  agent status, Next up) and Phase 18 (beta.14: clipboard, shelves, timers, music spike). Roadmap R-022 to R-030.
+- Decided: D-100 (accepted), D-101 (proposed), D-102 (accepted: Settings sidebar, first in Phase 16 as 16A). The references are GPLv3, so clean-room only.
 - Changed docs: `ISLAND`, `IMPLEMENTATION_PLAN`, `ROADMAP`, `DECISIONS`, `AGENTS`, `WORKLOG`.
-- Next: author approves the plan; Phase 16A (tokens and mockups).
+- Next: author approves the plan; Phase 16A (Settings shell).
 
 ## 2026-12-19: Plan and roadmap status brought up to date
 

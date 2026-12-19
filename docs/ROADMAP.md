@@ -62,6 +62,7 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 | R-027 | Agent commands need approval at the terminal                                       | Approve or deny from the island; needs a security design first                                   | L    | 2×2÷3 | Idea             | after Phase 17      |
 | R-028 | Music controls                                                                     | Spike: Automation scripting versus the private Now Playing path; go or no-go                     | M    | 2×1÷2 | Idea             | Phase 18E           |
 | R-029 | Pewit is macOS only                                                                | Windows version (about 3 to 5 weeks for an MVP, 8 to 12 for parity)                              | XL   | 2×2÷3 | Idea             | later               |
+| R-030 | Eight settings tabs are crowded and more are coming                                | Settings sidebar with search, groups and status lines, in the current window size                | M    | 3×3÷2 | Planned          | Phase 16A, D-102    |
 
 ## Ideas
 

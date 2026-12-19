@@ -1146,6 +1146,16 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Alternatives:** write tools on by default (against least privilege); hiding unallowed tools from the tool list
   (goes stale without a list-changed notification); keeping the token readable (weakens D-094).
 
+## D-102: Settings moves to a sidebar in the current window size (2026-12-19, accepted)
+
+- **What:** the eight Settings tabs become a sidebar of about 168 pt (shrinking to icons when narrow) with search,
+  grouped sections from one registry, a status line per section and a reset per section. The window keeps its size.
+- **Why:** Phases 16 to 18 add Island, Modules and AI usage; eight tabs are already crowded. A registry lets each new
+  module add one entry.
+- **Alternatives:** a large window like the reference (Pewit's settings are short lists and do not need it); keeping
+  tabs and wrapping them (gets worse with every module); no search (hard to find a row once there are 50 or more).
+- **See:** Phase 16A.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
