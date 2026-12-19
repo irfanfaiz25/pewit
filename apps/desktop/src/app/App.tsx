@@ -10,7 +10,9 @@ import { CheckinSettingsSection } from '@/features/settings/CheckinSettingsSecti
 import { DocsFolderSection } from '@/features/settings/DocsFolderSection';
 import { GeneralSection } from '@/features/settings/GeneralSection';
 import { RecentlyDeletedSection } from '@/features/settings/RecentlyDeletedSection';
-import { SettingsTabs, type SettingsTab } from '@/features/settings/SettingsTabs';
+import { AppearanceSection } from '@/features/settings/AppearanceSection';
+import { SettingsLayout } from '@/features/settings/SettingsLayout';
+import type { SettingsSection } from '@/features/settings/settingsSections';
 import { SharedLinksSection } from '@/features/settings/SharedLinksSection';
 import { ShortcutsSection } from '@/features/settings/ShortcutsSection';
 import { useAppearanceSettings } from '@/features/settings/useAppearance';
@@ -36,10 +38,10 @@ import { tauriSettingsApi } from '@/lib/ipc/settings';
 import { tauriShareApi } from '@/lib/ipc/share';
 import { tauriTrashApi } from '@/lib/ipc/trash';
 
-/** The Settings window: its sections are tabs. */
+/** The Settings window: a sidebar of sections. */
 export function App() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<SettingsTab>('general');
+  const [tab, setTab] = useState<SettingsSection>('general');
   const onboarding = useOnboarding(tauriOnboardingApi);
   // Leaving the setup (finished or skipped) shows Settings, even before the saved state is read again.
   const [leftSetup, setLeftSetup] = useState(false);
@@ -63,7 +65,7 @@ export function App() {
   const settingUp = onboarding.done === false && !leftSetup;
 
   return (
-    <main className="mx-auto flex h-full max-w-[640px] flex-col gap-6 px-8 py-10">
+    <main className="mx-auto flex h-full max-w-[880px] flex-col gap-6 px-8 py-10">
       <header>
         <p className="text-ink-2 font-mono text-[11px] tracking-widest uppercase">
           {t('settings.badge')}
@@ -82,8 +84,36 @@ export function App() {
           onLeave={() => setLeftSetup(true)}
         />
       ) : (
-        <SettingsTabs active={tab} onChange={setTab}>
-          {tab === 'general' && <GeneralSection settings={settings} appearance={appearance} />}
+        <SettingsLayout
+          active={tab}
+          onChange={setTab}
+          status={{
+            ai:
+              agents.enabled === null
+                ? undefined
+                : agents.enabled
+                  ? t('settings.status.aiOn', {
+                      count: agents.agents.filter((a) => !a.revoked).length,
+                    })
+                  : t('settings.status.aiOff'),
+          }}
+          onReset={{
+            general: () => {
+              void settings.setPanelMode('auto');
+              void settings.setTodoReminder(true);
+              void settings.setIslandAlerts(true);
+              if (settings.login?.available) void settings.setLaunchAtLogin(false);
+            },
+            appearance: () =>
+              void appearance.change({
+                theme: 'system',
+                language: 'auto',
+                markdownMarks: 'editing',
+              }),
+          }}
+        >
+          {tab === 'general' && <GeneralSection settings={settings} />}
+          {tab === 'appearance' && <AppearanceSection appearance={appearance} />}
           {tab === 'checkin' && <CheckinSettingsSection checkins={checkinTemplates} />}
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
           {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
@@ -102,7 +132,7 @@ export function App() {
               <UpdateSection api={tauriUpdaterApi} />
             </>
           )}
-        </SettingsTabs>
+        </SettingsLayout>
       )}
     </main>
   );

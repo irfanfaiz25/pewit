@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { PanelMode, SettingsApi } from '@/lib/ipc/settings';
 import type { Appearance, AppearanceApi } from '@/lib/ipc/appearance';
+import { AppearanceSection } from './AppearanceSection';
 import { GeneralSection } from './GeneralSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { useAppearanceSettings } from './useAppearance';
@@ -93,7 +94,8 @@ function Harness({
   return (
     <>
       {only !== 'general' && <ShortcutsSection settings={settings} />}
-      {only !== 'shortcuts' && <GeneralSection settings={settings} appearance={appearance} />}
+      {only !== 'shortcuts' && <GeneralSection settings={settings} />}
+      {only !== 'shortcuts' && <AppearanceSection appearance={appearance} />}
     </>
   );
 }

@@ -715,3 +715,15 @@ the log-name test and the doc title traversal test. By hand:
 - [ ] A bundle over 1 MB: the dialog says so and "Create link" stays off until you untick docs.
 - [ ] A link of one doc made before this release still opens exactly as before.
 - [ ] VoiceOver reads the row as a navigation named "Docs in this link" and the open doc as the current page.
+
+## Settings sidebar checklist (Phase 16A)
+
+Automated: `App.test.tsx` covers the sidebar, arrow keys, search and its empty state, ⌘F, the AI status line, reset
+with Cancel and Confirm, and accessibility of each section. By hand:
+
+- [ ] Open Settings: General is chosen; every old setting is still reachable (Panels, reminders, alerts, login, language, theme, Markdown marks, shortcuts, check-in, docs folder, backups, trash, archive, shared links, AI access, About).
+- [ ] Type "backup" in the search: only Data is left; Enter opens it; Esc clears the search.
+- [ ] Make the window narrow (about 640 pt): the sidebar shows icons only and each has a name for VoiceOver.
+- [ ] Use only the keyboard: Tab to the sidebar, Up and Down move, the section changes with it.
+- [ ] Paper and Ink, and Indonesian: nothing is cut off.
+- [ ] Appearance, "Reset this section": asks first; Reset puts back System, Auto and Editing.
