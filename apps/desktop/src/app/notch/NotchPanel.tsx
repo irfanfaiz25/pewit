@@ -14,15 +14,13 @@ import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriIslandApi } from '@/lib/ipc/island';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
-import { useReducedMotion } from '@/lib/motion';
+import { revealDelayMs, revealStyle, useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { useNotch } from './useNotch';
 
 /** How long the result card of a scan that only copied is kept, so the panel can still save it. */
 const RESULT_KEPT_MS = 30_000;
-const STAGGER_MS = 35;
-const REVEAL_DELAY_MS = 80;
 
 interface RevealProps {
   show: boolean;
@@ -46,18 +44,10 @@ function Reveal({ show, index = 0, from = 'below', children, className }: Reveal
       : from === 'left'
         ? 'translateX(14px)'
         : 'translateX(-14px)';
-  const delay = show ? REVEAL_DELAY_MS + index * STAGGER_MS : 0;
   return (
     <div
       className={className}
-      style={{
-        opacity: show ? 1 : 0,
-        transform: show ? 'none' : hidden,
-        filter: show ? 'none' : 'blur(6px)',
-        transition: show
-          ? `opacity 240ms ease-out ${delay}ms, transform 340ms var(--ease-expo) ${delay}ms, filter 260ms ease-out ${delay}ms`
-          : 'opacity 70ms ease-out, transform 70ms ease-out, filter 70ms ease-out',
-      }}
+      style={revealStyle(show, { transform: hidden }, revealDelayMs(index))}
     >
       {children}
     </div>
@@ -207,7 +197,7 @@ export function NotchPanel() {
     opacity: showEars ? 1 : 0,
     transform: showEars ? 'scale(1)' : 'scale(0.4)',
     transformOrigin: side === 'left' ? 'right top' : 'left top',
-    transition: `left ${motion}, opacity 160ms ease-out, transform ${motion}`,
+    transition: `left ${motion}, opacity var(--motion-content-out), transform ${motion}`,
   });
 
   const dueToday = workspace.counts?.today ?? 0;

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { revealDelayMs, revealStyle } from '@/lib/motion';
 import type { DataApi } from '@/lib/ipc/data';
 import type { IslandKind, IslandMessage } from '@/lib/ipc/island';
 
@@ -47,14 +48,14 @@ export function IslandView({
   return (
     <div
       className="motion-fade flex h-full items-center gap-2.5 px-4 text-[12px]"
-      style={{
-        opacity: shown ? 1 : 0,
-        transform: shown || reducedMotion ? 'none' : 'translateY(-6px) scale(0.98)',
-        filter: shown || reducedMotion ? 'none' : 'blur(4px)',
-        transition: shown
-          ? 'opacity 220ms ease-out 90ms, transform 380ms var(--ease-expo) 90ms, filter 240ms ease-out 90ms'
-          : 'opacity 70ms ease-out, transform 70ms ease-out, filter 70ms ease-out',
-      }}
+      style={revealStyle(
+        shown,
+        {
+          transform: reducedMotion ? 'none' : 'translateY(-6px) scale(0.98)',
+          filter: reducedMotion ? 'none' : 'blur(4px)',
+        },
+        revealDelayMs(),
+      )}
     >
       <button
         type="button"

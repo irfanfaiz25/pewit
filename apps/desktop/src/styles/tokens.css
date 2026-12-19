@@ -70,8 +70,29 @@
   --motion-expand: 420ms var(--ease-out);
   --motion-collapse: 260ms cubic-bezier(0.32, 0.72, 0, 1);
   --motion-pop: 220ms var(--ease-pop);
-  /* The island (D-073): a soft spring that overshoots a little as it grows out of the notch. */
-  --motion-island: 460ms cubic-bezier(0.34, 1.28, 0.64, 1);
+  /*
+   * The island (D-073, D-100; docs/ISLAND.md). Three motions: shape, content, status. No single
+   * motion is longer than 450 ms (the status glow is a state, not a motion). Components use these
+   * through `lib/motion.ts`; a raw duration in `app/notch` fails a test.
+   */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Shape: a soft spring that overshoots a little as the island grows, a plain curve as it shrinks. */
+  --motion-shape-grow: 440ms cubic-bezier(0.34, 1.28, 0.64, 1);
+  --motion-shape-shrink: 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-island: var(--motion-shape-grow);
+  /* Content: comes in after the shape starts (a delay and a stagger), leaves before the swap. */
+  --motion-content-in: 360ms var(--ease-expo);
+  --motion-content-out: 160ms ease-out;
+  --motion-reveal-fade: 240ms ease-out;
+  --motion-reveal-move: 340ms var(--ease-expo);
+  --motion-reveal-blur: 260ms ease-out;
+  --motion-leave: 70ms ease-out;
+  --motion-content-delay: 80ms;
+  --motion-stagger: 35ms;
+  /* Small changes: colour, background, a nudge. */
+  --motion-micro: 180ms var(--ease-standard);
+  /* Status: one slow glow, only while something waits. */
+  --motion-status: 2400ms ease-in-out;
 }
 
 @media (prefers-color-scheme: dark) {

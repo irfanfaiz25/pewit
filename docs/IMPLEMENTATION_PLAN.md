@@ -1255,14 +1255,15 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
   the Appearance previews (Paper and Ink, pill shapes) wait for the pill in 16C; `Esc` and `⌘W` rely on the
   window's normal close, `Esc` in the search clears it.
 
-#### 16B: Motion and design tokens
+#### 16B: Motion and design tokens (done 2026-12-19)
 
-- [ ] The motion tokens of `ISLAND.md` in `DESIGN.md` and `tokens.css`; one `lib/motion` module (durations, easings,
+- [x] The motion tokens of `ISLAND.md` in `DESIGN.md` and `tokens.css`; one `lib/motion` module (durations, easings,
       reduced-motion switch) that components import, no values inline. A test that fails on a raw duration in
       `app/notch`.
-- [ ] `DESIGN.md`: the closed pill, the open island, the dock capsule, the glow, the Now list and the cards, in Ink, with
+- [x] `DESIGN.md`: the closed pill, the open island, the dock capsule, the glow, the Now list and the cards, in Ink, with
       sizes in points and states (idle, waiting, working, error, music).
-- [ ] Mockups (Imagine, UI design) for the closed states and the Home, Code and Tools tabs, reviewed before 16B.
+- [x] Mockups (Imagine > UI Design, "Pewit island shell (Phase 16)") for the closed states and the Home, Code and
+      Tools tabs. **The author reviews them before 16C starts**; sizes in `DESIGN.md` follow what is approved.
 
 #### 16C: The shell
 

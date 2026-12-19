@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 16B, island motion tokens and design
+
+- Done: the island's motion tokens in `tokens.css` (shape grow and shrink, content in and out, reveal, delay and
+  stagger, micro, status), `.island-glow` and `.island-rise` with a still version for Reduce Motion, and helpers in
+  `lib/motion.ts` (`revealStyle`, `revealTransition`, `revealDelayMs`). The notch page now takes its durations from
+  them (no raw value left; the island spring went from 460 to 440 ms to fit the 450 ms limit, the island content
+  delay from 90 to 80 ms). A test fails on a raw duration or easing in `app/notch`, on a motion over 450 ms, on a glow
+  outside 1.5 to 3 s, and when the script numbers and the tokens differ. `DESIGN.md`: motion table and the island
+  shell spec (pill states, open island, dock, glow, Now list, cards). Four mockups in Imagine > UI Design.
+- Checks: UI tests 991, `check:web` and format clean.
+- Next: the author reviews the mockups; then 16C, the shell.
+
 ## 2026-12-19: Phase 16A, the Settings sidebar
 
 - Done: `SettingsLayout` and one section list (`settingsSections.ts`) replace `SettingsTabs`; Appearance split out of
