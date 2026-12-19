@@ -16,7 +16,10 @@ export interface NotchLayout {
   ear: number;
   collapsed: Rect;
   peek: Rect;
+  /** The open panel's window: the black body is `expanded.height - dock` high, the dock hangs under it. */
   expanded: Rect;
+  /** Height of the area under the open panel's body that holds the floating dock. */
+  dock: number;
   /** A message growing out of the notch (D-073); its frame includes the ears like peek's. */
   island: Rect;
 }

@@ -727,3 +727,16 @@ with Cancel and Confirm, and accessibility of each section. By hand:
 - [ ] Use only the keyboard: Tab to the sidebar, Up and Down move, the section changes with it.
 - [ ] Paper and Ink, and Indonesian: nothing is cut off.
 - [ ] Appearance, "Reset this section": asks first; Reset puts back System, Auto and Editing.
+
+## Island shell checklist (Phase 16C)
+
+Automated: `Dock.test.tsx`, `NotchPanel.test.tsx`, the Ink override in `useAppearance.test.tsx` and the geometry tests in
+`notch.rs`. By hand, on a Mac with a notch (and once with `PEWIT_FORCE_NO_NOTCH=1`):
+
+- [ ] Open the panel (hover, then click; shortcut): it is black in Paper and in Ink; the dock rises in under it, clear of the black shape, with a gap.
+- [ ] Todos, Notes, Docs, Check-in from the dock with the mouse and with Left, Right, Home and End; the chosen tab shows its name.
+- [ ] "+" goes to Todos and puts the cursor in the add field.
+- [ ] Overdue todo: the glow shows under the panel and stops when none is overdue; with Reduce Motion it stays still.
+- [ ] Close (Esc, click away, shortcut): the dock leaves with the panel; the window shrinks and nothing is left over the menu bar.
+- [ ] Click on the gap beside the dock: known to take the click (click-through comes in part 2).
+- [ ] VoiceOver: the dock is read as a tab list, the chosen tab announced.

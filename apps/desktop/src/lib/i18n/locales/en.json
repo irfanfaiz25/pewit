@@ -40,7 +40,10 @@
     "leftCount_other": "{{count}} left",
     "resizeMs": "window resize {{ms}} ms",
     "open": "Open Pewit",
-    "shortcutMs": "shortcut to open {{ms}} ms"
+    "shortcutMs": "shortcut to open {{ms}} ms",
+    "dock": {
+      "add": "Add a todo"
+    }
   },
   "capture": {
     "scan": "Read text or QR from the screen",

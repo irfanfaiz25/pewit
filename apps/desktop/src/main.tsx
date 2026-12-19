@@ -34,7 +34,8 @@ document.documentElement.dataset.window = windowName;
 
 function Root() {
   // Every window shows the look and the language chosen in Settings.
-  useAppearanceSync(tauriAppearanceApi);
+  // The notch is hardware and always black, so its panel is always Ink (D-100).
+  useAppearanceSync(tauriAppearanceApi, windowName === 'notch' ? 'ink' : undefined);
   if (windowName === 'notch') return <NotchPanel />;
   if (windowName === 'sticky') return <StickyPanel />;
   if (windowName === 'editor' && docId) {

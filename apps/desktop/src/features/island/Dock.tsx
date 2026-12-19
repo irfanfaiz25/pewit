@@ -1,0 +1,107 @@
+import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { tabId, tabPanelId, TABS, type PanelTab } from '@/features/spaces/PanelTabs';
+
+const TAB_ICONS: Record<PanelTab, IconName> = {
+  todos: 'listChecks',
+  notes: 'edit',
+  docs: 'doc',
+  checkin: 'sun',
+};
+
+interface DockProps {
+  active: PanelTab;
+  onChange: (tab: PanelTab) => void;
+  /** The "+" orb: start a new todo. */
+  onAdd: () => void;
+  /** Keeps the dock out of the tab order while the panel is closed. */
+  focusable: boolean;
+  /** Where a tab has something that needs the person (a small dot). */
+  attention?: Partial<Record<PanelTab, boolean>>;
+  style?: CSSProperties;
+}
+
+/**
+ * The dock (D-100): a capsule of the panel's tabs that floats under the open panel, outside its
+ * black shape, with a round "+" beside it. The chosen tab shows its name; the rest are icons.
+ * Left and Right (and Home and End) move between the tabs, as in the WAI-ARIA tabs pattern.
+ */
+export function Dock({ active, onChange, onAdd, focusable, attention, style }: DockProps) {
+  const { t } = useTranslation();
+  const buttons = useRef(new Map<PanelTab, HTMLButtonElement>());
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const at = TABS.indexOf(active);
+    let next: PanelTab | undefined;
+    if (event.key === 'ArrowRight') next = TABS[(at + 1) % TABS.length];
+    else if (event.key === 'ArrowLeft') next = TABS[(at - 1 + TABS.length) % TABS.length];
+    else if (event.key === 'Home') next = TABS[0];
+    else if (event.key === 'End') next = TABS[TABS.length - 1];
+    if (!next) return;
+    event.preventDefault();
+    onChange(next);
+    buttons.current.get(next)?.focus();
+  };
+
+  return (
+    <div className="flex items-center justify-center gap-3" style={style}>
+      <div
+        role="tablist"
+        aria-label={t('notch.tabs.label')}
+        className="bg-raised border-line-strong flex h-12 items-center gap-1 rounded-full border p-1.5 shadow-[0_16px_48px_rgb(0_0_0/0.6)]"
+      >
+        {TABS.map((tab) => {
+          const selected = tab === active;
+          return (
+            <button
+              key={tab}
+              ref={(node) => {
+                if (node) buttons.current.set(tab, node);
+                else buttons.current.delete(tab);
+              }}
+              id={tabId(tab)}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              aria-controls={tabPanelId(tab)}
+              aria-label={t(`notch.tabs.${tab}`)}
+              title={t(`notch.tabs.${tab}`)}
+              tabIndex={focusable && selected ? 0 : -1}
+              onKeyDown={onKeyDown}
+              onClick={() => onChange(tab)}
+              className={`relative flex h-9 items-center gap-2 rounded-full text-[13px] transition-[background-color,color,padding] duration-[180ms] ease-[var(--ease-standard)] ${
+                selected
+                  ? 'bg-ink/15 text-ink ring-ink/15 px-4 font-semibold ring-1 ring-inset'
+                  : 'text-ink-2 hover:text-ink hover:bg-ink/10 w-9 justify-center'
+              }`}
+            >
+              <Icon
+                name={TAB_ICONS[tab]}
+                className={`h-4 w-4 shrink-0 ${selected ? 'text-clay-text' : ''}`}
+                aria-hidden="true"
+              />
+              {selected && <span>{t(`notch.tabs.${tab}`)}</span>}
+              {attention?.[tab] && !selected && (
+                <span
+                  aria-hidden="true"
+                  className="bg-clay absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full"
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        tabIndex={focusable ? 0 : -1}
+        aria-label={t('notch.dock.add')}
+        title={t('notch.dock.add')}
+        onClick={onAdd}
+        className="bg-clay text-on-clay hover:bg-clay-hover grid h-12 w-12 place-items-center rounded-full shadow-[0_10px_28px_color-mix(in_srgb,var(--accent-fill)_50%,transparent)] transition-[background-color,transform] duration-[180ms] ease-[var(--ease-standard)] active:scale-95"
+      >
+        <Icon name="plus" className="h-5 w-5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}

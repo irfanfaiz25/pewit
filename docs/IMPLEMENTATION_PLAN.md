@@ -1265,20 +1265,25 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 - [x] Mockups (Imagine > UI Design, "Pewit island shell (Phase 16)") for the closed states and the Home, Code and
       Tools tabs. **The author reviews them before 16C starts**; sizes in `DESIGN.md` follow what is approved.
 
-#### 16C: The shell
+#### 16C: The shell (part 1 done 2026-12-19: Ink, dock, glow; part 2 open)
 
 - [ ] **Closed pill:** the notch widens to a pill with one line of status, a count badge and a state dot (waiting, working,
       error) when something needs the person; it stays the plain notch when nothing does. Content-aware width, clamped
       to the screen. Fed by the island queue and the Now ranking (16D).
-- [ ] **Height follows the tab:** the page measures its content and asks Rust for a height (clamped to the screen minus
+- [ ] **Height follows the tab** (moved to 16D, where Home gives the tabs different heights): the page measures its content and asks Rust for a height (clamped to the screen minus
       the menu bar and the dock); the shape animates to it (`motion.shape`). No per-frame window resizing.
-- [ ] **Dock capsule** under the island: icons only, the active tab shows its label; arrow keys move, Enter opens, a
-      visible focus ring; it follows the island's bottom edge.
-- [ ] **Glow:** a bottom-edge glow while something waits (`motion.status`), off with Reduce Motion and when closed.
+- [x] **Dock** (floating capsule of the tabs, outside the shape, with a round "+" for a new todo): the chosen tab shows
+      its label; Left, Right, Home and End move; a dot on a tab that needs the person. The window is 78 pt taller
+      for it (`NotchLayout.dock`). The notch page is always Ink (`useAppearanceSync(api, 'ink')`); the Space moved to the
+      header's left flank.
+- [x] **Glow:** while a todo is overdue, a soft clay glow between the body and the dock (`motion.status`); still with
+      Reduce Motion; never when closed. It widens to "something waits" (shares, agents) with the Now ranking in 16D.
 - [ ] **No notch / external display:** the floating pill (draggable, remembers its place), with the same closed states.
 - [ ] **Gestures and hover:** hover delay (0.1 to 1.0 s) and close delay as settings; swipe down opens and up closes on a
       trackpad; Esc closes. Nothing opens while a full-screen app has the focus unless the person asks.
 - [ ] VoiceOver: the pill is a button with the status as its name; opening announces the active tab; the dock is a tab list.
+- Part 2 (next): the closed pill with status, the floating pill without a notch, hover and gesture settings, VoiceOver
+  announcements, and click-through outside the shape (the gap beside the dock still takes clicks).
 
 #### 16D: Home, "Now"
 

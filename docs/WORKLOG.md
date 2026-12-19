@@ -14,6 +14,17 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 16C part 1, Ink, floating dock and glow
+
+- Done: the notch page is always Ink (`useAppearanceSync(api, 'ink')`, applied before the saved look is read). The
+  open window is 78 pt taller (`NotchLayout.dock`, Rust and TS) and the new `Dock` (tabs capsule and a "+" orb) is
+  drawn in that space outside the clip-path shape; the Space moved to the header's left flank; the body is black.
+  The glow shows while a todo is overdue. Tests: `Dock` (7 cases), `NotchPanel` (open panel: frame asked for,
+  dock, header flanks, tab change, glow, accessibility), the Ink override, and the Rust geometry. UI 1,006
+  tests, Rust 779 + 9 + 4, `check:web`, clippy and format clean.
+- Not seen yet: the native panel itself (the page was exercised in jsdom only); the manual checklist in `TESTING`.
+- Next: 16C part 2 (closed pill with status, floating pill without a notch, hover and gestures, VoiceOver).
+
 ## 2026-12-19: Phase 16B, island motion tokens and design
 
 - Done: the island's motion tokens in `tokens.css` (shape grow and shrink, content in and out, reveal, delay and

@@ -157,9 +157,14 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
   a hard square edge. Peek and expanded frames are 28 pt wider than the body for the ears; the
   collapsed frame has none, so it never covers menu bar items. Bottom corners are convex (14, 16,
   22 pt for collapsed, peek, expanded).
-- Tabs live on the left flank of the black strip, the Space pill and search, scan and Settings on the right
-  flank. The 200px middle stays empty (hardware notch). Each flank has about 200 pt, so the selected tab shows its
-  icon and name and the other tabs are icons only (D-077).
+- The Space pill lives on the left flank of the black strip, search, scan and Settings on the right flank. The
+  200px middle stays empty (hardware notch). The tabs moved out of the strip into the floating dock under the
+  panel (Phase 16C, D-100; before that they were on the left flank, D-077). The notch panel is always Ink, in both
+  themes: its page forces the Ink theme, and the body is `bg.notch` (black) with `raised` fields on it.
+- The window is 78 pt taller than the black body: the dock (a capsule of tabs, 48 pt, and a round clay "+" for a new
+  todo, 16 pt above the window's bottom) hangs in that transparent space, outside the shape, and rises in with the
+  content (`revealDelayMs(2)`). While a todo is overdue a soft clay glow (`.island-glow`) sits between the body and the
+  dock; it never shows when the panel is closed.
 - Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,
   next reminder on the right. Reminder due = clay dot and "Due now", soft clay glow.
 - Expanded height up to 440. Quick-input bar always focused on open.

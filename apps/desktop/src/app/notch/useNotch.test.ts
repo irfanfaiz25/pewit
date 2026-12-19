@@ -8,7 +8,8 @@ const layout: NotchLayout = {
   ear: 14,
   collapsed: { x: 791, y: 0, width: 221, height: 38 },
   peek: { x: 677, y: 0, width: 448, height: 40 },
-  expanded: { x: 607, y: 0, width: 588, height: 440 },
+  expanded: { x: 607, y: 0, width: 588, height: 518 },
+  dock: 78,
   island: { x: 677, y: 0, width: 448, height: 90 },
 };
 
