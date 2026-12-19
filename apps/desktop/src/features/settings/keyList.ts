@@ -4,6 +4,22 @@
  * `settings.keys.<group>.<id>`. Change this list together with the code that handles the keys
  * (and `docs/PRODUCT.md`, which copies it).
  */
+import { writtenKeys, type CommandId } from '@/features/docs/editor/commandKeys';
+
+/** The editor's inline and block formatting keys, from the editor's own list. */
+const INLINE: readonly CommandId[] = ['bold', 'italic', 'strike', 'code', 'link'];
+const BLOCKS: readonly CommandId[] = [
+  'text',
+  'h1',
+  'h2',
+  'h3',
+  'ordered',
+  'bullet',
+  'task',
+  'quote',
+  'codeBlock',
+];
+
 export type KeyGroup = 'panel' | 'todos' | 'notes' | 'docs' | 'menus' | 'settings';
 
 export interface KeyRow {
@@ -41,7 +57,8 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
       { id: 'save', keys: ['⌘↵'] },
       { id: 'popOut', keys: ['⌘⇧P'] },
       { id: 'cancel', keys: ['Esc'] },
-      { id: 'format', keys: ['⌘B', '⌘I', '⌘K', '⌘⇧7', '⌘⇧8', '⌘⇧9'] },
+      { id: 'format', keys: writtenKeys(INLINE) },
+      { id: 'blocks', keys: writtenKeys(BLOCKS) },
       { id: 'link', keys: ['⌘ click'] },
     ],
   },
@@ -49,7 +66,8 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
     group: 'docs',
     rows: [
       { id: 'task', keys: ['⌘↵'] },
-      { id: 'format', keys: ['⌘B', '⌘I', '⌘K', '⌘⇧7', '⌘⇧8', '⌘⇧9'] },
+      { id: 'format', keys: writtenKeys(INLINE) },
+      { id: 'blocks', keys: writtenKeys(BLOCKS) },
       { id: 'link', keys: ['⌘ click'] },
       { id: 'title', keys: ['↵'] },
       { id: 'titleCancel', keys: ['Esc'] },

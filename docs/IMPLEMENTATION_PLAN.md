@@ -1070,22 +1070,30 @@ option for later and is noted in `ROADMAP.md` (R-018), not in this phase.
 
 #### 15A: Foundation: the cursor, quiet marks, one command list
 
-- [ ] **Cursor bug:** reproduce each suspected case in a test or by hand (doc window, panel note, popped note) and
+- [x] **Cursor bug:** reproduce each suspected case in a test or by hand (doc window, panel note, popped note) and
       record which happen. Fix at the cause: give focus back to the editor after a toolbar press or widget click;
       keep the cursor visible next to hidden ranges (a zero-width spot it can sit on); check the `refocus` path. A
       regression test per case that can be tested in jsdom; the rest in the `TESTING.md` checklist.
-- [ ] **Marks show only where the cursor is (per span, not per line):** `**`, `_`, `~~`, `` ` `` and link brackets
+      _Found:_ CodeMirror draws the cursor only while `document.hasFocus()` is true, which a non-activating panel
+      can report as false while keys still arrive, and it did not look again when a window became active. Toolbar
+      presses and widget clicks already kept the focus, and the drawn cursor needs no spot next to hidden ranges.
+      Fixed in `caretFocus.ts` (a key or press in the text shows the cursor; window focus re-reads it).
+- [x] **Marks show only where the cursor is (per span, not per line):** `**`, `_`, `~~`, `` ` `` and link brackets
       show only while the cursor is inside or touching that span; the rest of the line stays clean. Heading `#` and
       quote `>` show only while the cursor is in the mark itself (heading level changes through the menu or
       `⌘⌥1/2/3`). Selecting text never reveals marks. The cursor still steps over hidden marks as one piece.
-- [ ] **Setting "Show Markdown marks"** in Settings → Editor: "While editing them" (default) or "Never" (marks stay
+- [x] **Setting "Show Markdown marks"** in Settings → Editor: "While editing them" (default) or "Never" (marks stay
       hidden and formatting is changed only through tools and keys). Stored with the other settings, EN and ID.
-- [ ] **One command list** (`editor/commands.ts`): id, icon, label key, shortcut, `run`, `isActive(state)` (for
-      pressed states) and `canRun(state)`. The toolbar, the floating bar, the `/` menu and the keymap all read it, so
+      _Done in Settings → General, next to the look_ ("Markdown marks": While editing, Never), saved with the look so
+      every open editor follows at once. In Never, Backspace and Delete next to hidden marks remove the letter, not
+      the marks, and a link's address still shows while the cursor is in the link.
+- [x] **One command list** (`editor/commands.ts`, shortcuts in `commandKeys.ts`): id, icon, label key, shortcut,
+      `run`, `isActive(state)` (for pressed states). `canRun` was left out: every command can run anywhere. The toolbar, the floating bar, the `/` menu and the keymap all read it, so
       they cannot drift apart.
-- [ ] **New formatting commands** (pure Markdown edits, toggle like bold does): strikethrough `~~` (`⌘⇧X`), inline code
+- [x] **New formatting commands** (pure Markdown edits, toggle like bold does): strikethrough `~~` (`⌘⇧X`), inline code
       `` ` `` (`⌘E`), headings 1 to 3 and back to text (`⌘⌥1/2/3`, `⌘⌥0`), quote `> ` (`⌘⇧.`), code block, divider
-      `---`. Check every shortcut against the macOS menu and Pewit's global shortcut first.
+      `---`. Check every shortcut against the macOS menu and Pewit's global shortcut first. _Quote is `⌥⌘Q` and code
+      block `⌥⌘C` (`⇧.` gives a different key name per layout); Pewit has no app menu, so nothing clashes._
 
 Exit: no `**` on the line being written unless the cursor is in that bold text; the cursor shows in every case found;
 the existing toolbar runs from the command list with no change in behaviour.

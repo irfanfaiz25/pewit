@@ -57,6 +57,16 @@ pub enum LanguagePref {
     Id,
 }
 
+/// When the editor shows Markdown marks (`**`, `_`, `#`): only on the part the cursor is in, or never
+/// (formatting is then changed with the toolbar and the keys only). D-099.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MarkdownMarks {
+    #[default]
+    Editing,
+    Never,
+}
+
 /// Remembered state of the sticky panel.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StickyPrefs {
@@ -101,6 +111,8 @@ pub struct Prefs {
     pub theme: Theme,
     #[serde(default)]
     pub language: LanguagePref,
+    #[serde(default)]
+    pub markdown_marks: MarkdownMarks,
     /// Where the docs live when the user moved them; `None` is the default folder. It is read
     /// before anything else starts, and a change applies at the next start (D-040).
     #[serde(default)]
@@ -122,6 +134,7 @@ impl Default for Prefs {
             capture_auto_copy: true,
             theme: Theme::default(),
             language: LanguagePref::default(),
+            markdown_marks: MarkdownMarks::default(),
             docs_folder: None,
             onboarded: false,
         }
@@ -212,6 +225,7 @@ mod tests {
         let prefs = parse(r#"{"version": 1}"#).unwrap();
         assert_eq!(prefs.theme, Theme::System);
         assert_eq!(prefs.language, LanguagePref::Auto);
+        assert_eq!(prefs.markdown_marks, MarkdownMarks::Editing);
         assert_eq!(prefs.docs_folder, None);
         let set =
             parse(r#"{"version": 1, "theme": "ink", "language": "id", "docs_folder": "/x/Notes"}"#)
@@ -219,6 +233,8 @@ mod tests {
         assert_eq!((set.theme, set.language), (Theme::Ink, LanguagePref::Id));
         assert_eq!(set.docs_folder.as_deref(), Some("/x/Notes"));
         assert_eq!(parse(&to_json(&set)), Some(set));
+        let never = parse(r#"{"version": 1, "markdown_marks": "never"}"#).unwrap();
+        assert_eq!(never.markdown_marks, MarkdownMarks::Never);
     }
 
     #[test]

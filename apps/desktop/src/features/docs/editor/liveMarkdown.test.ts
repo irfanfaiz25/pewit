@@ -2,7 +2,8 @@ import { ensureSyntaxTree } from '@codemirror/language';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
-import { buildDecorations, HIDDEN } from './liveMarkdown';
+import type { MarkdownMarks } from '@/lib/editorPrefs';
+import { buildDecorations, HIDDEN, marksMode } from './liveMarkdown';
 import { markdownSupport } from './markdownSupport';
 
 const OPTIONS = { taskLabel: 'Mark task', linkHint: 'Cmd+click' };
@@ -17,11 +18,11 @@ interface Found {
 }
 
 /** What `buildDecorations` needs of a view, without a browser. `cursor` is where the caret is. */
-function decorate(text: string, cursor = text.length) {
+function decorate(text: string, cursor = text.length, mode: MarkdownMarks = 'editing') {
   const state = EditorState.create({
     doc: text,
     selection: EditorSelection.cursor(cursor),
-    extensions: [markdownSupport()],
+    extensions: [markdownSupport(), marksMode.of(mode)],
   });
   ensureSyntaxTree(state, state.doc.length, 5000);
   const view = {
@@ -83,7 +84,7 @@ describe('styling', () => {
   });
 });
 
-describe('markup is hidden on lines the cursor is not in', () => {
+describe('markup is hidden except on the span the cursor is in', () => {
   it('hides the # of a heading and the space after it, until the cursor comes', () => {
     const text = 'first\n\n## Goals\n';
     expect(hidden(decorate(text, 0).found)).toEqual([[7, 10]]);
@@ -104,7 +105,51 @@ describe('markup is hidden on lines the cursor is not in', () => {
       [17, 19],
       [20, 22], // ~~s~~
     ]);
-    expect(hidden(decorate(text, text.length).found)).toEqual([]);
+    // At the end of the line the cursor touches only ~~s~~: the rest of the line stays clean.
+    expect(hidden(decorate(text, text.length).found)).toEqual([
+      [3, 5],
+      [6, 8],
+      [9, 10],
+      [11, 12],
+      [13, 14],
+      [15, 16],
+    ]);
+  });
+
+  it('shows only the marks of the span the cursor is inside, on the same line', () => {
+    const text = '**a** and *b* and `c`';
+    // Inside "b": only its stars show.
+    expect(hidden(decorate(text, 11).found)).toEqual([
+      [0, 2],
+      [3, 5],
+      [18, 19],
+      [20, 21],
+    ]);
+    // Between spans, nothing shows.
+    expect(hidden(decorate(text, 7).found)).toHaveLength(6);
+  });
+
+  it('shows a span when the cursor touches either end of it', () => {
+    const text = 'x **b** y';
+    expect(hidden(decorate(text, 2).found)).toEqual([]);
+    expect(hidden(decorate(text, 7).found)).toEqual([]);
+    expect(hidden(decorate(text, 1).found)).toEqual([
+      [2, 4],
+      [5, 7],
+    ]);
+  });
+
+  it('shows both marks of nested spans the cursor is in', () => {
+    const text = 'x **bold _it_** y';
+    expect(hidden(decorate(text, 11).found)).toEqual([]);
+  });
+
+  it('keeps a heading clean while the cursor is in its text, and shows # when it is in the mark', () => {
+    const text = '## Goals';
+    expect(hidden(decorate(text, 3).found)).toEqual([[0, 3]]);
+    expect(hidden(decorate(text, 8).found)).toEqual([[0, 3]]);
+    expect(hidden(decorate(text, 0).found)).toEqual([]);
+    expect(hidden(decorate(text, 2).found)).toEqual([]);
   });
 
   it('leaves only the text of a link, and shows the address again under the cursor', () => {
@@ -129,7 +174,7 @@ describe('markup is hidden on lines the cursor is not in', () => {
     expect(hidden(found)).toEqual([]);
   });
 
-  it('keeps every line the selection touches visible', () => {
+  it('never shows marks for a selection, only for a cursor', () => {
     const text = '# One\n\n# Two\n\n# Three\n';
     const state = EditorState.create({
       doc: text,
@@ -146,12 +191,32 @@ describe('markup is hidden on lines the cursor is not in', () => {
     all.between(0, text.length, (from, to, value) => {
       if (value === HIDDEN) hiddenRanges.push([from, to]);
     });
-    expect(hiddenRanges).toEqual([[14, 16]]);
+    expect(hiddenRanges).toEqual([
+      [0, 2],
+      [7, 9],
+      [14, 16],
+    ]);
   });
 
   it('makes hidden marks atomic, so the cursor jumps over them', () => {
     const { atomic } = decorate('x\n\n**b** and `c`', 0);
     expect(atomic).toBe(4);
+  });
+});
+
+describe('never mode', () => {
+  it('keeps marks hidden with the cursor inside a span or a heading mark', () => {
+    expect(hidden(decorate('x **b** y', 4, 'never').found)).toEqual([
+      [2, 4],
+      [5, 7],
+    ]);
+    expect(hidden(decorate('## Goals', 0, 'never').found)).toEqual([[0, 3]]);
+  });
+
+  it('still shows a link address while the cursor is in the link', () => {
+    const text = 'see [site](https://example.com)';
+    expect(hidden(decorate(text, 6, 'never').found)).toEqual([]);
+    expect(hidden(decorate(text, 0, 'never').found)).toHaveLength(2);
   });
 });
 

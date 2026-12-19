@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import i18n, { detectLanguage } from '@/lib/i18n';
+import { setMarkdownMarks } from '@/lib/editorPrefs';
 import type { Appearance, AppearanceApi } from '@/lib/ipc/appearance';
 import { applyTheme } from '@/lib/theme';
 
-/** Puts a look and a language on this window. "Auto" follows the Mac. */
+/** Puts a look, a language and the editor's marks setting on this window. "Auto" follows the Mac. */
 export function applyAppearance(appearance: Appearance): void {
   applyTheme(appearance.theme);
+  setMarkdownMarks(appearance.markdownMarks);
   const language =
     appearance.language === 'auto'
       ? detectLanguage(typeof navigator === 'undefined' ? undefined : navigator.language)

@@ -23,7 +23,7 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   if (command === 'onboarding_done') return Promise.resolve(onboardingDone);
   if (command === 'login_state') return Promise.resolve({ enabled: false, available: true });
   if (command === 'appearance_get') {
-    return Promise.resolve({ theme: 'system', language: 'auto' });
+    return Promise.resolve({ theme: 'system', language: 'auto', markdownMarks: 'editing' });
   }
   if (command === 'appearance_set') {
     return Promise.resolve((args as { appearance: unknown }).appearance);
@@ -132,7 +132,7 @@ describe('App (settings window)', () => {
     await renderApp();
     await user.click(await screen.findByRole('button', { name: 'Ink' }));
     expect(invoke).toHaveBeenCalledWith('appearance_set', {
-      appearance: { theme: 'ink', language: 'auto' },
+      appearance: { theme: 'ink', language: 'auto', markdownMarks: 'editing' },
     });
   });
 

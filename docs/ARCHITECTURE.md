@@ -43,6 +43,11 @@ file system directly; it calls commands.
   note loads `NoteBodyEditor` on first edit, so CodeMirror and `markdown-it` are not in the panels'
   start-up bundle. `MarkdownEditor` (one editor for docs and notes, `page` or `compact`) exposes an
   `EditorControl` ref (`run`, `selectedText`, `focus`) that `EditorToolbar` and the note use.
+- **Editor commands (D-099):** `features/docs/editor/commands.ts` lists every formatting command (icon,
+  `run`, `isActive`), with the shortcuts in `commandKeys.ts` (plain data, so Settings lists them without
+  loading CodeMirror). Toolbars and the keymap read that list. `liveMarkdown.ts` shows a span's marks only
+  while a cursor touches it, per the `marksMode` facet, which follows the "Markdown marks" setting (part of
+  `Appearance`, kept in `lib/editorPrefs.ts`). `caretFocus.ts` keeps the drawn cursor visible in panels.
 - `src/components/ui`: design-system primitives only; `src/lib`: IPC clients, i18n, small hooks.
 
 Events flow back to the UI with Tauri events (`items:changed`, `reminder:fired`) so every

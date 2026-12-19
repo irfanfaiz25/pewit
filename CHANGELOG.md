@@ -6,11 +6,21 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Editor: the cursor no longer goes missing in a note in the notch or sticky panel, or after switching back to a window.
+
+### Changed
+
+- Editor: Markdown marks (`**`, `_`, `#`) now show only on the part the cursor is in, not on the whole line. Settings → General → "Markdown marks" can hide them always.
+
 ### Security
 
 - AI access hardening: the `pewit-mcp` helper limits the size of what it reads from an agent and from Pewit, skips a message that is too large or not valid text and keeps working; Pewit's log shows only known tool names. The socket protocol is now fuzz-tested in every test run.
 
 ### Added
+
+- Editor: strikethrough (⇧⌘X), inline code (⌘E), headings 1 to 3 (⌥⌘1/2/3, ⌥⌘0 for text), quote (⌥⌘Q) and code block (⌥⌘C) in notes and docs.
 
 - AI access, docs and links: an agent can create docs and add to their end (Undo takes the text off while the doc is unchanged), and ask to share one doc or note for 1 or 7 days. Nothing is shared until you click Share in Settings → AI access; Deny is the default and no answer in two minutes means no.
 - AI access, careful writes: an agent can add todos, notes and reminders and complete todos, each only after you turn it on for that agent. Agent activity in Settings lists every change with Undo; the first change of the day is said in the notch. A retried request never adds twice, and an agent never deletes or rewrites your text.

@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import type { MarkdownMarks } from '@/lib/editorPrefs';
 import type { ThemePreference } from '@/lib/theme';
 
 export type LanguagePreference = 'auto' | 'en' | 'id';
@@ -9,6 +10,8 @@ export const LANGUAGE_PREFERENCES: readonly LanguagePreference[] = ['auto', 'en'
 export interface Appearance {
   theme: ThemePreference;
   language: LanguagePreference;
+  /** Missing from an older app: treated as `editing`. */
+  markdownMarks: MarkdownMarks;
 }
 
 export interface AppearanceApi {

@@ -29,26 +29,30 @@ describe('appearance in every window', () => {
   });
 
   it('forces a theme and a language, and "system" and "auto" follow the Mac', async () => {
-    applyAppearance({ theme: 'ink', language: 'id' });
+    applyAppearance({ theme: 'ink', language: 'id', markdownMarks: 'editing' });
     expect(document.documentElement).toHaveAttribute('data-theme', 'ink');
     await waitFor(() => expect(i18n.language).toBe('id'));
 
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
-    applyAppearance({ theme: 'system', language: 'auto' });
+    applyAppearance({ theme: 'system', language: 'auto', markdownMarks: 'editing' });
     expect(document.documentElement).not.toHaveAttribute('data-theme');
     await waitFor(() => expect(i18n.language).toBe('en'));
 
     vi.spyOn(navigator, 'language', 'get').mockReturnValue('id-ID');
-    applyAppearance({ theme: 'paper', language: 'auto' });
+    applyAppearance({ theme: 'paper', language: 'auto', markdownMarks: 'editing' });
     await waitFor(() => expect(i18n.language).toBe('id'));
   });
 
   it('applies the saved look at start, follows a change from another window, and stops listening', async () => {
-    const { api, stop, push } = makeApi({ theme: 'paper', language: 'en' });
+    const { api, stop, push } = makeApi({
+      theme: 'paper',
+      language: 'en',
+      markdownMarks: 'editing',
+    });
     const { unmount } = renderHook(() => useAppearanceSync(api));
     await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'paper'));
 
-    push({ theme: 'ink', language: 'id' });
+    push({ theme: 'ink', language: 'id', markdownMarks: 'editing' });
     expect(document.documentElement).toHaveAttribute('data-theme', 'ink');
     await waitFor(() => expect(i18n.language).toBe('id'));
 
