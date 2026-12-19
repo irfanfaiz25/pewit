@@ -14,6 +14,16 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 14 merged; Phase 15 planned (editor, D-099 proposed)
+
+- Done: PRs #80 to #86 merged in order into `main`; CI and Native green on `main`. Planned Phase 15 (15A to 15F):
+  cursor fix, marks per span, one command list, floating toolbar, full toolbar and `/` menu, table tools, popped note
+  dragging, review and release. Found the causes: marks hide per line (`liveMarkdown.ts`), the popped note's title
+  field fills its drag row (`PoppedNoteView.tsx`).
+- Decided: D-099 (proposed).
+- Changed docs: `IMPLEMENTATION_PLAN` (Phase 15), `ROADMAP` (R-017, R-018), `DECISIONS`, `WORKLOG`.
+- Next: 15A after the author agrees with the plan.
+
 ## 2026-12-19: Phase 14F: AI access hardening (D-098)
 
 - Done: security review of 14B to 14E against the threat model (`SECURITY.md`, F1 to F7). Fixed: tool names in the
