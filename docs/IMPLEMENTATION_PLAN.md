@@ -814,7 +814,7 @@ Today a `mermaid` block shows as plain code that can be copied. Drawing it needs
 
 Exit: a doc with a flowchart and a sequence diagram shows both, and a broken one still shows its code.
 
-### Phase 13: Sharing, round 2 (Worker and app) (planned 2026-12-18)
+### Phase 13: Sharing, round 2 (Worker and app) (planned 2026-12-18, in `1.0.0-beta.11`)
 
 Goal: sharing fits how Pewit is used every day: keep a link alive, share more than one doc, share a checklist, and
 see ticks in the app itself. Each sub-phase is its own PR and, where the app changes, goes out in the next beta.
@@ -926,7 +926,7 @@ Exit: the doc in the second screenshot shares with `wifi-cart-api.md`, and its l
 Exit of Phase 13: all sub-phases released in `1.0.0-beta.11` or later, with `PRODUCT`, `ARCHITECTURE`, `DESIGN`,
 `PRIVACY`, `TESTING` and `CHANGELOG` updated.
 
-### Phase 14: Pewit for AI agents: a local MCP server (R-012) (planned 2026-12-18)
+### Phase 14: Pewit for AI agents: a local MCP server (R-012) (planned 2026-12-18, in `1.0.0-beta.11`)
 
 Goal: an AI agent such as APX can read, and carefully add to, the person's todos, notes and docs, without Pewit ever
 opening a network port and without the agent seeing more than the person allowed. Read-only first; every write is a
@@ -1034,7 +1034,7 @@ Exit: APX can read and, where switched on, add to Pewit; everything it did is vi
 Not in this phase: a network (HTTP) MCP server, agents deleting or editing existing text, syncing Pewit with other
 tools, a cloud account.
 
-### Phase 15: A friendlier editor for notes and docs (R-017) (planned 2026-12-19, D-099 proposed)
+### Phase 15: A friendlier editor for notes and docs (R-021) (planned 2026-12-19, D-099 accepted, in `1.0.0-beta.11`)
 
 Goal: writing in Pewit feels like a rich text editor (a toolbar on the selected text, a `/` menu for blocks, tables
 you can work with) while every note and doc stays plain Markdown on disk. Everything applies to **both** editors:
