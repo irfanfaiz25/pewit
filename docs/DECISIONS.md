@@ -1118,6 +1118,44 @@ The author asked for the recommended answer to every open question of the plan. 
   (no such menu item). The popped note's title is a button sized to its content; a 4-point move drags the window. No
   new dependency; the editor chunk grew 36 kB (11.5 kB gzip) of the 40 kB (12 kB) budget.
 
+## D-100: The notch becomes the front door, in three releases (2026-12-19, accepted)
+
+- **What:** Phases 16 to 18 rebuild the notch panel into an island that shows what needs you while closed, opens with
+  a height per tab, has a dock of tabs and falls back to a floating pill without a notch. Release 1 (beta.12) is the
+  shell and a Home "Now" list; release 2 (beta.13) is AI usage and agent status plus a "Next up" calendar; release 3
+  (beta.14) is clipboard, screenshot and file shelves and timers, with music as a spike only. The notch is always Ink;
+  the floating pill and the sticky panel follow Paper and Ink. AI usage is read locally from the agents' own logs,
+  off by default, and Pewit never fetches plan limits.
+- **Why:** the author wants a more alive, useful surface, and the references (NotchOne, Vorssaint, Atoll,
+  DynamicNotch) show what people value. Pewit keeps what they lack: Spaces, local-first and no network.
+- **Alternatives:** one large release (too much to review and measure); copying a reference (they are GPLv3 and
+  Pewit is Apache-2.0, so ideas only, written clean-room); approve-in-place for agent commands (R-027, needs its own
+  security design); reading the vendor plan limits (a network call, rule 1); Windows (R-029, later).
+- **See:** `docs/ISLAND.md`, Phases 16 to 18.
+
+## D-101: Connecting an agent should work at once (2026-12-19, proposed)
+
+- **What:** the add-agent form gets an access level (Read only, Read and add, Custom) so no later "Changes" step is
+  needed; after the token comes a Connect screen with a copyable setup per client and a "Waiting for the first call"
+  indicator; "Show setup" shows the config with a placeholder, and "Make a new token" replaces a lost one. The
+  token itself is still shown once and kept only as a hash (D-094). ChatGPT's "custom MCP server" needs a server URL
+  and OAuth, which means a local HTTP endpoint; Pewit opens no port (D-094), so this is a separate idea (R-026) that
+  needs its own spike and decision.
+- **Why:** a person who copied the setup into an agent found it could read but not add anything until they found the
+  Changes button, and nothing said whether the agent had connected.
+- **Alternatives:** write tools on by default (against least privilege); hiding unallowed tools from the tool list
+  (goes stale without a list-changed notification); keeping the token readable (weakens D-094).
+
+## D-102: Settings moves to a sidebar in the current window size (2026-12-19, accepted)
+
+- **What:** the eight Settings tabs become a sidebar of about 168 pt (shrinking to icons when narrow) with search,
+  grouped sections from one registry, a status line per section and a reset per section. The window keeps its size.
+- **Why:** Phases 16 to 18 add Island, Modules and AI usage; eight tabs are already crowded. A registry lets each new
+  module add one entry.
+- **Alternatives:** a large window like the reference (Pewit's settings are short lists and do not need it); keeping
+  tabs and wrapping them (gets worse with every module); no search (hard to find a row once there are 50 or more).
+- **See:** Phase 16A.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

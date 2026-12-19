@@ -1206,6 +1206,240 @@ Exit: the editor journeys pass the review in both editors, inside the budget.
 Not in this phase: a WYSIWYG document model (R-020), images or attachments in notes, comments, colours or fonts in text,
 merged table cells (Markdown has none), collaborative editing.
 
+### Phase 16: The island, round 2, and an easier AI access setup (R-022, R-025, R-030) (planned 2026-12-19, D-100, D-101, D-102; `1.0.0-beta.12`)
+
+Goal: the notch panel becomes the front door of Pewit. It says what needs you before you open it, opens into a calmer
+and more animated surface with a dock of tabs, and keeps working on a Mac without a notch. The second half fixes the
+first hour of AI access: an agent that is connected should work, and the person should know it does.
+
+Reference assessment, theme rule, motion limits and the module rules are in [`ISLAND.md`](ISLAND.md); read it first.
+
+**What we found in the code (2026-12-19):**
+
+- **Panel:** `native/notch.rs` keeps one window with three states (collapsed, peek, expanded); Rust owns the frame and
+  `app/notch/NotchPanel.tsx` lays the page out once and animates a `clip-path`. The island (D-073) is the same shape
+  grown further, from one queue in Rust (`domain/island.rs`). So the morph exists; what is missing is a closed state that
+  carries information, a height that follows the tab, the dock, and a Home that ranks.
+- **Memory:** a web view costs 40 to 50 MB (D-073), the panel with 5,000 todos is above budget (KI-045) and a popped note
+  is about 46 MB (KI-044). The island must not add a web view and must release what it can when it closes.
+- **AI access, first hour:** `AiAccessSection.tsx` creates an agent with a name and Spaces only. What it may change
+  (`todo_add`, `note_add`, ...) is off and is turned on later through a separate **Changes** button and its own **Save**.
+  So a person who copies the settings into an agent right after "Create token" has an agent that reads but cannot add
+  anything, and the error ("This tool is off for this agent") shows up in the agent, not in Pewit. Nothing says the agent
+  has connected. Once "Done" is pressed the settings cannot be shown again, because only a SHA-256 hash of the token is
+  kept (D-094); that is by design, but the screen does not say why. And "Add agent" works while the main switch is off,
+  where every call then answers "AI access is off".
+
+**Direction (D-100, accepted):** build on the existing panel, island queue and clip-path; no new web view and no new
+dependency for the shell. Notch always Ink; floating pill and sticky panel follow the theme (`ISLAND.md`).
+
+#### 16A: Settings shell (R-030, D-102)
+
+- [ ] `SettingsLayout` replaces `SettingsTabs`: a sidebar of about 168 pt beside the content, in the **current window
+      size** (no bigger window). Under about 640 pt wide the sidebar shrinks to icons; there is no second layout.
+- [ ] Sections come from one registry (id, icon, title key, group, keywords, summary), so the island modules of Phases
+      16 to 18 add one entry each. About 9 to 10 items in three groups: App (General, Appearance, Shortcuts), Island
+      (Layout, Modules, AI usage), Data and AI (Docs folder, Backups and archive, Sharing, AI access, About).
+- [ ] Appearance becomes its own section, with small previews (Paper and Ink, the pill shapes).
+- [ ] Search at the top filters section names and setting rows and opens the section; `⌘F` focuses it.
+- [ ] Rows as "label and help on the left, control on the right", a title and a one-line status under each section
+      title ("Allow AI agents: on, 2 agents"); sensitive modules carry an "Off" or "Reads: ..." badge.
+- [ ] "Reset this section" on each section, with a confirmation.
+- [ ] Keyboard: arrows move in the sidebar, `Esc` and `⌘W` close; deep links keep working ("Open Settings, AI access" from
+      an agent error or the island); VoiceOver reads the sidebar as navigation with the current item.
+- [ ] Tests moved from the tab role to navigation; EN and ID strings; `DESIGN.md` and `TESTING.md` updated.
+- Exit: every old setting is still reachable, in light and dark, with the keyboard only.
+
+#### 16B: Motion and design tokens
+
+- [ ] The motion tokens of `ISLAND.md` in `DESIGN.md` and `tokens.css`; one `lib/motion` module (durations, easings,
+      reduced-motion switch) that components import, no values inline. A test that fails on a raw duration in
+      `app/notch`.
+- [ ] `DESIGN.md`: the closed pill, the open island, the dock capsule, the glow, the Now list and the cards, in Ink, with
+      sizes in points and states (idle, waiting, working, error, music).
+- [ ] Mockups (Imagine, UI design) for the closed states and the Home, Code and Tools tabs, reviewed before 16B.
+
+#### 16C: The shell
+
+- [ ] **Closed pill:** the notch widens to a pill with one line of status, a count badge and a state dot (waiting, working,
+      error) when something needs the person; it stays the plain notch when nothing does. Content-aware width, clamped
+      to the screen. Fed by the island queue and the Now ranking (16D).
+- [ ] **Height follows the tab:** the page measures its content and asks Rust for a height (clamped to the screen minus
+      the menu bar and the dock); the shape animates to it (`motion.shape`). No per-frame window resizing.
+- [ ] **Dock capsule** under the island: icons only, the active tab shows its label; arrow keys move, Enter opens, a
+      visible focus ring; it follows the island's bottom edge.
+- [ ] **Glow:** a bottom-edge glow while something waits (`motion.status`), off with Reduce Motion and when closed.
+- [ ] **No notch / external display:** the floating pill (draggable, remembers its place), with the same closed states.
+- [ ] **Gestures and hover:** hover delay (0.1 to 1.0 s) and close delay as settings; swipe down opens and up closes on a
+      trackpad; Esc closes. Nothing opens while a full-screen app has the focus unless the person asks.
+- [ ] VoiceOver: the pill is a button with the status as its name; opening announces the active tab; the dock is a tab list.
+
+#### 16D: Home, "Now"
+
+- [ ] `domain/now.rs`: a pure ranking of what needs the person (waiting share approvals, errors, overdue todos, due today,
+      reminders within the hour, recent finished items), with a limit, stable order and tests (including empty and
+      many items). Agents join it in Phase 17.
+- [ ] The Home tab: the Now list (a row has a title, a line of detail and one action) above small cards (next reminder,
+      today's todos, notes, docs). "1 more" opens the full list.
+- [ ] Quick actions on a row: complete, move to tomorrow, open. While a timer or macOS Focus is on, non-urgent rows wait
+      and arrive as one summary.
+
+#### 16E: Existing features in the new shell
+
+- [ ] Todos, notes, docs, reminders, search, scan and check-in move into the dock's tabs with the new look; the Space is a
+      chip in the header; nothing is lost and every old shortcut still works.
+- [ ] Module registry (`features/island/modules.ts`): id, icon, title key, size, loader; the tabs are built from it, in
+      the order and visibility of the person's preference (`island` pref, `#[serde(default)]`).
+- [ ] The sticky panel keeps its own layout and takes the same tokens.
+
+#### 16F: AI access, first hour (R-025, D-101)
+
+- [ ] **One step to a working agent:** the add form holds the name, the Spaces and an **access level**: _Read only_
+      (default), _Read and add_ (add todos, notes, reminders, create docs) or _Custom_ (today's list). A line under it says
+      what the agent will be able to do. No separate **Changes** step after creating. The edit panels stay for later changes
+      and say that a change takes effect on the agent's next call (the server checks each call, so no restart is needed).
+- [ ] **Connect screen** after Create token: tabs for APX, Claude Code (`claude mcp add ...`), Claude Desktop and Cursor
+      (JSON) and Codex (TOML), each with a Copy button and the token already inside; the exact syntax of each is checked
+      against that client's documentation while building. A one-line summary of what this agent can do, with a link to
+      change it.
+- [ ] **Connected indicator:** "Waiting for the first call..." that turns into "Connected: APX read your Spaces" on the
+      agent's first call (an event from the socket server; a window that missed it shows "Last used"). A timeout hint
+      after 60 s lists the usual causes (Allow AI agents is off, the agent was not restarted, the path).
+- [ ] **Setup again:** "Show setup" on an agent row shows the config with a `PEWIT_TOKEN` placeholder and says why the
+      token cannot be shown again (only a fingerprint is kept); **Make a new token** revokes the old one and creates a
+      new one with the same name, Spaces and access, and shows it once.
+- [ ] **Switch off:** "Add agent" while Allow AI agents is off shows "Turn on Allow AI agents first" with a button that
+      turns it on and continues.
+- [ ] An agent row lists what is **not allowed yet** ("Cannot add todos yet") with a one-click link to the access level.
+      The MCP tool list stays complete (a filtered list would go stale without a `tools/list_changed` notification);
+      the error text keeps pointing to Settings, AI access.
+- [ ] Tests (the create flow, presets, the connected event, rotate, the switch-off path), EN and ID strings, `MCP.md` and
+      `TESTING.md` updated.
+
+#### 16G: Review, budget and release
+
+- [ ] UX review (`UX_REVIEW.md`): open and close, the pill with and without a notch, keyboard only, VoiceOver, Reduce
+      Motion, Increase Contrast, Paper and Ink for the pill and sticky panel, a full-screen app, two displays.
+- [ ] Budget: idle CPU about 0% with the island closed and open; no new web view; footprint idle (panel only) not above
+      today's numbers and KI-044 and KI-045 re-measured; the frame time of the open and close animations in WebKit.
+- [ ] A person who has never used MCP connects an agent from the new screen in under two minutes (timed with someone
+      other than the author).
+- [ ] Docs: `DESIGN`, `ARCHITECTURE`, `PRODUCT` (the island as the front door), `MCP`, `PRIVACY` (nothing new is read),
+      `TESTING` (16 checklist), `CHANGELOG`, `WORKLOG`; release `chore(release): 1.0.0-beta.12` with the author's go-ahead.
+
+Exit: the island shows what needs you while closed, opens and closes smoothly with and without a notch, and a new agent
+works right after it is added, with Pewit saying so.
+
+### Phase 17: AI usage and agents on the island (R-023) (planned 2026-12-19, D-100; `1.0.0-beta.13`)
+
+Goal: see what your coding agents are doing and using, without a network call and without Pewit reading what you wrote
+to them. Off by default.
+
+**Data rules (a decision, D-103, before any code):**
+
+- Read only the session logs the agents already keep (Claude Code under `~/.claude/projects`, Codex under `~/.codex`;
+  the exact paths and formats are confirmed on a real install in 17A). Take only token counts, model names, times, session
+  ids and the name of the folder worked in. Never decode, keep or show prompts, replies, tool output or file contents.
+- Costs are computed on the Mac from a price list that ships with the app and changes only with a release.
+- Plan limits are **not** fetched. The person sets a budget per window (tokens in 5 hours and 7 days); the rings show
+  consumption against it. If a vendor's local file already holds the plan usage and is stable, reading it is a separate
+  proposal.
+- Stored: aggregates per day, provider, model and folder in SQLite (a new append-only migration); raw log paths and
+  read offsets in a cache file only the user can read. Turning the module off deletes both.
+- No new macOS permission is expected for dot-folders in the home folder; this is verified on a clean Mac in 17A.
+
+#### 17A: Spike and decision
+
+- [ ] On real logs: formats, what marks a turn start and end, how a resumed session looks, how large the files get, what
+      a first read costs. Result: fixtures (made up, no personal text) and D-103.
+- [ ] Decide the budget windows, the cost table format and how a folder maps to a Space (set by the person).
+
+#### 17B: Reading and storing (Rust, pure and tested)
+
+- [ ] `domain/usage/`: parsers per provider (Claude Code, Codex first) that take a line and return a usage record or a
+      turn event; unknown or damaged lines are skipped; fixtures, fuzz-style tests like Phase 14F.
+- [ ] `store/usage.rs` and the migration; incremental reading by offset and checksum; a restart reads only what is new;
+      a file that shrank or was replaced is read again from the start.
+- [ ] A file watcher (the `docs_watch` approach), no polling; starts when the module is turned on, stops when it is off.
+- [ ] Commands (thin): `usage_summary(range)`, `usage_sessions()`, `usage_budget_get/set`, `usage_forget()`.
+
+#### 17C: Live status
+
+- [ ] Turn events become a session state (working, waiting, idle, error) with a timeout rule for a session that went
+      quiet; the states feed the Now ranking (16D) and the closed pill (16C).
+- [ ] Opening a session's app uses the system's activate call only (no Accessibility permission).
+
+#### 17D: The Code tab
+
+- [ ] Usage rings for 5 h and 7 d against the budget (with a heads-up at 80%), a Sessions list (state, project, model,
+      time), Today and Projects views, a Stop-nothing, read-only surface: it never sends anything to an agent.
+- [ ] Empty states that explain what is read, with the off switch and "Delete what Pewit stored".
+- [ ] Settings: module on or off, the budget, folder to Space links, providers on or off.
+
+#### 17E: Next up (calendar)
+
+- [ ] Read-only upcoming events with a Join button (opens an `https` meeting link of a known video-call host only).
+      Needs the Calendars permission, asked at first use; event text stays in memory. **Ask the author before adding the
+      EventKit binding (a new dependency) and the permission.**
+
+#### 17F: Review, budget and release
+
+- [ ] UX review of the Code tab and Home with real agent sessions; VoiceOver; Reduce Motion.
+- [ ] Budget: a first read of a large history in the background without blocking the panel, idle CPU about 0%, memory of
+      the aggregates, the size of the SQLite table after a year of use.
+- [ ] `PRIVACY.md` lists the exact paths and fields; `SECURITY.md` (the reader is read-only, bounded and skips what it
+      cannot parse); `TESTING`, `CHANGELOG`, `WORKLOG`; release `1.0.0-beta.13` with the author's go-ahead.
+
+Exit: with the module on, the island shows live agent states and usage against your own budget; with it off, Pewit reads
+nothing of the agents.
+
+### Phase 18: Utilities on the island (R-024) (planned 2026-12-19, D-100; `1.0.0-beta.14`)
+
+Goal: the small things you reach for during the day, each an optional module that follows the rules in `ISLAND.md`.
+
+#### 18A: Clipboard history
+
+- [ ] Memory only by default; an option to keep it on disk with a retention (a day, a week) and a size cap. Skips items
+      marked confidential or transient by the source app, and an editable list of apps to ignore (password managers
+      listed by default). Pin, search, copy back, "Save to a Space as a note or todo", clear all.
+- [ ] **Decision first:** the pasteboard has no change notification, so this needs a light check of its change count while
+      the module is on (a counter compared about twice a second). `PRODUCT.md` says no polling loops; D-104 records the
+      exception and the measured cost, and the module is off by default.
+
+#### 18B: Screenshot shelf
+
+- [ ] The last 12 screenshots (the system screenshot folder and Pewit's own scans), thumbnails in a private cache with a
+      size cap; copy, drag out, "Read text" (the existing on-device OCR) to a note. Folder access is asked at first use.
+
+#### 18C: File shelf
+
+- [ ] Drop files on the island and take them out later or send them with AirDrop. Pewit keeps references only and never
+      copies, moves or deletes them; a moved or deleted file is shown as gone, not as an error.
+
+#### 18D: Timers
+
+- [ ] Timer, stopwatch and Pomodoro on the island, tied to a todo ("work on this for 25 minutes"); the closed pill shows
+      the time left; reminders reuse the scheduler.
+
+#### 18E: Music, spike then go or no-go
+
+- [ ] Compare (a) scripting Music and Spotify through Automation (public, per-app permission, narrower) and (b) reading
+      the system Now Playing through a platform helper as the references do (private API, fragile since macOS 15.4,
+      conflicts with D-011). Write D-105 with the result. Build the tab only on a go; it is not a promise of this release.
+- [ ] If go: artwork, play and pause, next and previous, and in the closed pill a small bar animation driven by play
+      state (not by audio capture, which needs a permission).
+
+#### 18F: Review, budget and release
+
+- [ ] UX review, VoiceOver, Reduce Motion; each module's `PRIVACY.md` entry and its delete button tested.
+- [ ] Budget: idle CPU with every module on, memory per module, nothing started for a module that is off.
+- [ ] `TESTING`, `CHANGELOG`, `WORKLOG`; release `1.0.0-beta.14` with the author's go-ahead.
+
+Exit: each module can be turned on and off from Settings, reads only what it says, and costs nothing when off.
+
+Not in Phases 16 to 18: approve and deny agent commands from the island (R-027), a way to connect ChatGPT (R-026),
+a system monitor, a window manager, weather, lyrics, lock-screen widgets, Windows (R-029).
+
 ### Cross-cutting items (picked up where they fit)
 
 - [ ] **Developer seed:** a `pnpm dev:seed` that fills the debug data folder (D-080) with sample Spaces, todos, notes and

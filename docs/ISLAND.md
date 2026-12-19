@@ -1,0 +1,92 @@
+# The island hub (Phases 16 to 18)
+
+Status: planned (2026-12-19). Direction: D-100. Tasks: `IMPLEMENTATION_PLAN.md`, Phases 16 to 18. Cards: R-022 to
+R-029 in `ROADMAP.md`.
+
+Pewit already has a notch panel and an island (D-073). This document is the reference assessment and the design rules
+for making that island the front door of Pewit: a calm, animated surface that shows what needs you first, and small
+optional modules (AI usage, clipboard, screenshots, files, timers, maybe music).
+
+## Licensing: ideas, not code
+
+Vorssaint, Atoll and DynamicNotch are **GPL-3.0**. Pewit is Apache-2.0. We learn what they do and how, and we write our
+own code. Nothing is copied or translated from them, and nobody contributing to this repository should read a file of
+theirs and then port it. Numbers and behaviours below are starting points to be tuned by eye, not specifications taken
+from their code. NotchOne is closed source: only its site, release notes and public demo were looked at.
+
+## What the references do (assessed 2026-12-19)
+
+| Reference                                                   | What is worth learning                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **NotchOne** (closed, free + Pro, $2.99/mo or $21 lifetime) | The closed notch already says something ("needs you", a count, an activity icon). A **Home** with one ordered "Now" list on top and small cards below. Panel height follows the tab. A separate icon dock under the panel. A glow on the bottom edge when something waits. Agent rows with Allow and Deny, 5 h and 7 d usage rings, risk tags on commands. A floating pill without a notch. Users choose which features show and in what order.                                                  |
+| **Vorssaint** (GPL, 39 k stars)                             | The island is one optional module of a modular app ("install only what you use"). Per-feature privacy text. AI usage read from local logs, incrementally, with only counts, model, time, session id, cost and folder name kept. Clipboard with retention, ignored apps and skipping of confidential items. Capture history with a size cap. A fixed-size window whose silhouette is animated, springs tuned per direction (grow with a little bounce, shrink without), hover delay as a setting. |
+| **DynamicNotch** (GPL)                                      | Three sizes (compact, expanded, minimal), live activities plus short alerts, an event engine with priorities, swipe gestures, a floating capsule without a notch.                                                                                                                                                                                                                                                                                                                                |
+| **Atoll** (GPL)                                             | Tabs for media, stats, timers and clipboard; hover parallax; lock-screen widgets (not for us).                                                                                                                                                                                                                                                                                                                                                                                                   |
+
+Two facts shape the plan:
+
+- **Now Playing is closed to ordinary apps** since macOS 15.4 (the system returns nothing unless the caller is signed
+  by Apple). Vorssaint and Atoll work around it through a platform binary (`/usr/bin/perl`). That is a fragile use of a
+  private API and conflicts with D-011. Music is therefore a spike with a go or no-go (Phase 18).
+- **Plan limits come from the vendor's server.** Reading them means a network call, either by Pewit (forbidden by rule 1)
+  or by starting the agent's own CLI. We show **consumption** from local logs against a limit the person sets.
+
+## What Pewit has that the references lack
+
+Todos, reminders, notes, docs and Spaces, plus an MCP server with in-app approvals (D-097). So the island's Home can rank
+**everything that needs you**, not only agents, and AI usage can be tied to a Space.
+
+## Rules
+
+### Theme
+
+- **On the notch:** always Ink (black). The notch is hardware; a light surface hanging from it looks broken.
+- **Floating pill (no notch, external display) and the sticky panel:** follow the theme (Paper or Ink).
+- Identity comes from type, the clay accent, layout and content, not from a different surface colour at the notch.
+
+### Motion (tokens go to `DESIGN.md` and `tokens.css`)
+
+Three motions only: **shape** (the island's silhouette), **content** (fade and a small rise), **status** (a glow).
+
+| Token                 | Value (start; tune by eye)                            | Used for                        |
+| --------------------- | ----------------------------------------------------- | ------------------------------- |
+| `motion.shape.grow`   | spring, about 440 ms, small bounce, overshoot ≤ 12 pt | The island getting bigger       |
+| `motion.shape.shrink` | about 300 ms, no bounce                               | The island getting smaller      |
+| `motion.content.in`   | 300 to 450 ms, `cubic-bezier(0.22, 1, 0.36, 1)`       | New rows and cards              |
+| `motion.content.out`  | 160 ms fade                                           | Content leaving before the swap |
+| `motion.micro`        | 150 to 200 ms, `cubic-bezier(0.4, 0, 0.2, 1)`         | Colour, background, small moves |
+| `motion.status`       | one slow glow, 1.5 to 3 s, only while something waits | The bottom-edge glow            |
+
+Limits (a requirement, like the budget in `PRODUCT.md`):
+
+1. **Nothing moves while idle.** A looping animation exists only for a live state (an agent working, music playing), is
+   one element, and stops when the island is closed or the Mac is locked. Idle CPU stays at about 0%.
+2. **Only `transform`, `opacity` and `clip-path` animate.** The page is laid out once for the largest size and the visible
+   shape is a `clip-path` (as `NotchPanel.tsx` does today). Rust resizes the window, never per frame.
+3. **Reduce Motion:** every shape and content motion becomes an instant change or a short cross-fade; no glow loop.
+4. **No more than 450 ms** for any one motion; a second motion never starts before the first is at 80%.
+5. Values live in one place (tokens), not in components.
+
+### Modules
+
+A module is a tab or a card with an id, a title, an icon, a size and a loader. Rules:
+
+- **Lazy:** the code and any watcher start when the module is first shown or enabled, and stop when it is turned off.
+- **Off by default** for anything that reads outside Pewit's own data: AI usage, clipboard, screenshots, files, calendar.
+- **Asks for its permission at first use**, never at launch (AGENTS rule 3). Adding a permission or a dependency is a
+  question to the author first.
+- **Its own line in `PRIVACY.md`:** what is read, what is kept, for how long, where, and how to delete it.
+- **Settings:** which modules show and in what order (an `island` preference, saved like the others).
+- **Memory budget:** a module may not add a web view. The notch page is the only web view the island uses (D-073).
+
+### Home: "Now"
+
+One ordered list of what needs the person, then small cards. Ranking is a pure function in Rust (`domain/now.rs`) so it
+is testable: errors and waiting approvals first, then overdue, then due today, then reminders in the next hour, then
+finished things worth knowing. While the person is in a focus (macOS Focus or a running timer), non-urgent items wait
+and arrive as one summary.
+
+## Not planned
+
+Approve-in-place for agents (R-027: needs a security design for hooks), system monitor, window manager, uninstaller,
+weather, lyrics and covers from the internet (rule 1), lock-screen widgets, a mascot, Windows (R-029).
