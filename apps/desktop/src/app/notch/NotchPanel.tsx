@@ -8,12 +8,13 @@ import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { Dock } from '@/features/island/Dock';
 import { HomeView } from '@/features/island/HomeView';
-import { useNow } from '@/features/island/useNow';
+import { NOW_LIMIT, useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { formatTime, nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriIslandApi } from '@/lib/ipc/island';
+import { tauriIslandStatusApi } from '@/lib/ipc/islandStatus';
 import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
@@ -64,6 +65,12 @@ const revealWhen = (show: boolean) => (index: number, node: ReactNode) => (
   </Reveal>
 );
 
+/** How far an ear reaches under the body (px), to hide the seam between them. */
+const EAR_OVERLAP = 1;
+
+/** How often the Now list is read while nothing tells the page it changed (a reminder enters its hour). */
+const NOW_POLL_MS = 60_000;
+
 /** Width of the visible black body for a state (the window frames other than collapsed add the ears). */
 function bodyWidth(layout: NotchLayout, state: NotchState): number {
   return state === 'collapsed' ? layout.collapsed.width : layout[state].width - 2 * layout.ear;
@@ -78,7 +85,27 @@ function bodyWidth(layout: NotchLayout, state: NotchState): number {
  */
 export function NotchPanel() {
   const { t, i18n } = useTranslation();
-  const notch = useNotch(tauriNotchApi);
+  // What needs the person (Home) also decides whether the closed notch rests as the pill (D-107).
+  const nowList = useNow(tauriNowApi, tauriDataApi, true, NOW_LIMIT, NOW_POLL_MS);
+  const [statusOn, setStatusOn] = useState(true);
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void tauriIslandStatusApi
+      .get()
+      .then((on) => !gone && setStatusOn(on))
+      .catch(() => {});
+    void tauriIslandStatusApi.onChanged(setStatusOn).then((stop) => {
+      if (gone) stop();
+      else off = stop;
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, []);
+  const urgent = nowList.list.urgent;
+  const notch = useNotch(tauriNotchApi, { pill: statusOn && urgent > 0 });
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual, windowState } = notch;
   const session = usePanelSession();
@@ -95,6 +122,11 @@ export function NotchPanel() {
 
   // Search starts empty each time the panel opens (state reset while rendering, not in an effect).
   const isOpen = notch.visual === 'expanded';
+  // A request or reminder that came while the panel was closed is there when it opens.
+  const reloadNow = nowList.reload;
+  useEffect(() => {
+    if (isOpen) reloadNow();
+  }, [isOpen, reloadNow]);
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -115,7 +147,6 @@ export function NotchPanel() {
     }
   }, [notch.visual, capture]);
 
-  const nowList = useNow(tauriNowApi, tauriDataApi, isOpen && home);
   const reducedMotion = useReducedMotion();
   const island = useIsland({
     api: tauriIslandApi,
@@ -168,7 +199,7 @@ export function NotchPanel() {
   // Opening is a calm ease-out, the island a soft spring; closing is quicker so the panel gets
   // out of the way.
   const motion =
-    visual === 'collapsed'
+    visual === 'collapsed' || visual === 'pill'
       ? 'var(--motion-collapse)'
       : visual === 'peek'
         ? 'var(--motion-peek)'
@@ -191,23 +222,32 @@ export function NotchPanel() {
     }
   };
 
-  // Geometry. The native window has the frame of `windowState`; the shape is clipped down to the
-  // size of `visual`, centered under the notch.
-  const windowFrame = layout[windowState];
-  const earPad = windowState === 'collapsed' ? 0 : layout.ear;
+  // Geometry. The native window always has the open panel's frame (D-108: a resize repainted a
+  // frame late, and the shape flickered sideways); the shape is clipped down to the size of
+  // `visual`, centered under the notch. `windowState` is only where the window takes the pointer.
+  const windowFrame = layout.expanded;
+  const earPad = layout.ear;
   const containerWidth = windowFrame.width - 2 * earPad;
   const targetWidth = bodyWidth(layout, visual);
-  const insetX = Math.max(0, (containerWidth - targetWidth) / 2);
   // The open window is taller than its black body: the floating dock hangs in the extra space.
   const bodyHeight = (state: NotchState) =>
     state === 'expanded' ? layout.expanded.height - layout.dock : layout[state].height;
-  const insetBottom = Math.max(0, windowFrame.height - bodyHeight(visual));
-  const clip = `inset(0px ${insetX}px ${insetBottom}px ${insetX}px round 0px 0px ${bottomRadius}px ${bottomRadius}px)`;
+  // The shape is sized from the window's centre and top, in percentages of the window itself, never
+  // from numbers that depend on the window's size. The native window is resized at the ends of a move
+  // and can lag the page by a frame; with this, a resize changes nothing that is drawn (before, the
+  // shape jumped sideways for one frame, and the insets animated again after a shrink).
+  const clip = `inset(0px calc(50% - ${targetWidth / 2}px) calc(100% - ${bodyHeight(visual)}px) calc(50% - ${targetWidth / 2}px) round 0px 0px ${bottomRadius}px ${bottomRadius}px)`;
 
   // Concave top corners: the black body flows into the menu bar instead of ending in a hard edge.
   const earStyle = (side: 'left' | 'right'): CSSProperties => ({
-    left: side === 'left' ? earPad + insetX - layout.ear : earPad + containerWidth - insetX,
-    width: layout.ear,
+    left:
+      side === 'left'
+        ? `calc(50% - ${targetWidth / 2 + layout.ear}px)`
+        : `calc(50% + ${targetWidth / 2 - EAR_OVERLAP}px)`,
+    // Each ear reaches `EAR_OVERLAP` into the body, which is black there: the two are drawn by
+    // different paths (a gradient box and a clip-path), and on a half pixel a hairline of the menu
+    // bar showed between them for a few frames.
+    width: layout.ear + EAR_OVERLAP,
     height: layout.ear,
     background: `radial-gradient(circle at ${side === 'left' ? '0' : '100%'} 100%, transparent ${layout.ear}px, var(--bg-notch) ${layout.ear + 0.5}px)`,
     opacity: showEars ? 1 : 0,
@@ -250,11 +290,37 @@ export function NotchPanel() {
         {!expanded && !islandShown && (
           <button
             type="button"
-            aria-label={t('notch.open')}
+            aria-label={visual === 'pill' ? t('notch.pill', { count: urgent }) : t('notch.open')}
             onClick={notch.expand}
             className="absolute inset-0 z-10 cursor-default"
           />
         )}
+
+        {/* The pill: a dot and a count beside the notch while something needs the person (D-107). The
+            words are in the peek; the button above names the status for VoiceOver. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-1/2 grid items-center px-3"
+          style={{
+            width: bodyWidth(layout, 'pill'),
+            height: layout.pill.height,
+            transform: 'translateX(-50%)',
+            gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
+            visibility: visual === 'pill' ? 'visible' : 'hidden',
+          }}
+        >
+          <Reveal show={visual === 'pill'} from="left" className="min-w-0 justify-self-center">
+            <span
+              className={`bg-clay block h-2 w-2 rounded-full ${reducedMotion ? '' : 'soft-pulse'}`}
+            />
+          </Reveal>
+          <span />
+          <Reveal show={visual === 'pill'} from="right" index={1} className="justify-self-center">
+            <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
+              {urgent > 9 ? '9+' : urgent}
+            </span>
+          </Reveal>
+        </div>
 
         {/* Peek strip */}
         <div

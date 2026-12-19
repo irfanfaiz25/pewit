@@ -765,3 +765,14 @@ Automated: `now.rs` tests, `useNow.test.ts`, `HomeView.test.tsx`, `Dock.test.tsx
 - [ ] Ask for a link from an agent: its row shows first with Review, which opens Settings.
 - [ ] Left and Right in the dock go Home, Todos, Notes, Docs, Check-in and wrap; VoiceOver reads Home as a tab.
 - [ ] Indonesian, and Reduce Motion: nothing is cut off.
+
+## Closed pill checklist (Phase 16C part 2)
+
+Automated: `useNotch.test.ts` (pill), `NotchPanel.test.tsx`, `settings.test.tsx`, the `layout_from` tests. By hand, on a Mac with a notch:
+
+- [ ] Make a todo due yesterday: the closed notch widens a little with a clay dot on the left and a "1" on the right; it stays the plain notch when nothing is urgent or only due today.
+- [ ] The pill does not cover more than a few menu bar items; the shape grows and shrinks smoothly, with no flicker.
+- [ ] Hover shows the peek, and moving away returns to the pill (not to the plain notch). Click opens the panel; Esc returns to the pill.
+- [ ] Settings → General, "Show status in the closed notch" off: the pill goes back to the plain notch at once; on: it returns.
+- [ ] Reduce Motion: the dot does not pulse. VoiceOver reads "Open Pewit: N need you".
+- [ ] A reminder due in 30 minutes makes the pill appear without any other change (within a minute).

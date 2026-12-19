@@ -44,7 +44,9 @@
     "shortcutMs": "shortcut to open {{ms}} ms",
     "dock": {
       "add": "Add a todo"
-    }
+    },
+    "pill_one": "Open Pewit: {{count}} need you",
+    "pill_other": "Open Pewit: {{count}} need you"
   },
   "capture": {
     "scan": "Read text or QR from the screen",
@@ -892,6 +894,10 @@
       "aiOn_other": "Allow AI agents: on · {{count}} agents",
       "aiOn_one": "Allow AI agents: on · {{count}} agent",
       "aiOff": "Allow AI agents: off"
+    },
+    "islandStatus": {
+      "label": "Show status in the closed notch",
+      "hint": "While something needs you (a request from an agent, a reminder within the hour, an overdue todo), the notch widens a little to show a dot and a count."
     }
   },
   "docs": {

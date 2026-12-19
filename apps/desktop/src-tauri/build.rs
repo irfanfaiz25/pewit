@@ -18,6 +18,8 @@ const COMMANDS: &[&str] = &[
     "island_finished",
     "island_alerts_get",
     "island_alerts_set",
+    "island_status_get",
+    "island_status_set",
     "perf_report_visible",
     "shortcut_state",
     "shortcut_set",

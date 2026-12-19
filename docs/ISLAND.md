@@ -62,7 +62,7 @@ Limits (a requirement, like the budget in `PRODUCT.md`):
 1. **Nothing moves while idle.** A looping animation exists only for a live state (an agent working, music playing), is
    one element, and stops when the island is closed or the Mac is locked. Idle CPU stays at about 0%.
 2. **Only `transform`, `opacity` and `clip-path` animate.** The page is laid out once for the largest size and the visible
-   shape is a `clip-path` (as `NotchPanel.tsx` does today). Rust resizes the window, never per frame.
+   shape is a `clip-path` (as `NotchPanel.tsx` does today). The window is never resized (D-108); a state only moves where it takes the pointer.
 3. **Reduce Motion:** every shape and content motion becomes an instant change or a short cross-fade; no glow loop.
 4. **No more than 450 ms** for any one motion; a second motion never starts before the first is at 80%.
 5. Values live in one place (tokens), not in components.

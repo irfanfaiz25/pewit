@@ -279,6 +279,20 @@ pub async fn island_alerts_get(app: AppHandle) -> Result<bool, AppError> {
     run(&app, |s| s.island_alerts_get()).await
 }
 
+/// "Show status in the closed notch" (D-107).
+#[tauri::command]
+pub async fn island_status_get(app: AppHandle) -> Result<bool, AppError> {
+    run(&app, |s| s.island_status_get()).await
+}
+
+/// Saves the setting and tells the notch, which widens or narrows at once.
+#[tauri::command]
+pub async fn island_status_set(app: AppHandle, enabled: bool) -> Result<(), AppError> {
+    run(&app, move |s| s.island_status_set(enabled)).await?;
+    let _ = app.emit_to(NOTCH, "island://status", enabled);
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn island_alerts_set(app: AppHandle, enabled: bool) -> Result<(), AppError> {
     run(&app, move |s| s.island_alerts_set(enabled)).await

@@ -1267,9 +1267,10 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 
 #### 16C: The shell (part 1 done 2026-12-19: Ink, dock, glow; part 2 open, still to do: the closed pill, floating pill, gestures)
 
-- [ ] **Closed pill:** the notch widens to a pill with one line of status, a count badge and a state dot (waiting, working,
-      error) when something needs the person; it stays the plain notch when nothing does. Content-aware width, clamped
-      to the screen. Fed by the island queue and the Now ranking (16D).
+- [x] **Closed pill** (D-107): the notch widens by 44 pt a side with a dot and a count while something urgent waits (agent
+      request, reminder within the hour, overdue todo); the plain notch otherwise; a setting turns it off. The words are
+      in the peek. A fixed width, not content-aware: the line of status stays in the peek, so the pill covers little
+      menu bar. Working and error states join when something produces them.
 - [ ] **Height follows the tab** (moved to 16D, where Home gives the tabs different heights): the page measures its content and asks Rust for a height (clamped to the screen minus
       the menu bar and the dock); the shape animates to it (`motion.shape`). No per-frame window resizing.
 - [x] **Dock** (floating capsule of the tabs, outside the shape, with a round "+" for a new todo): the chosen tab shows
@@ -1281,7 +1282,7 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 - [ ] **No notch / external display:** the floating pill (draggable, remembers its place), with the same closed states.
 - [ ] **Gestures and hover:** hover delay (0.1 to 1.0 s) and close delay as settings; swipe down opens and up closes on a
       trackpad; Esc closes. Nothing opens while a full-screen app has the focus unless the person asks.
-- [ ] VoiceOver: the pill is a button with the status as its name; opening announces the active tab; the dock is a tab list.
+- [x] VoiceOver (pill): the pill is a button with the status as its name; opening announces the active tab; the dock is a tab list.
 - Part 2 (next): the closed pill with status, the floating pill without a notch, hover and gesture settings, VoiceOver
   announcements, and click-through outside the shape (the gap beside the dock still takes clicks).
 

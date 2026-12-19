@@ -31,6 +31,8 @@ function makeSettingsApi(hasNotch = true, overrides: Partial<SettingsApi> = {}):
     todoReminderSet: vi.fn(() => Promise.resolve()),
     islandAlertsGet: vi.fn(() => Promise.resolve(true)),
     islandAlertsSet: vi.fn(() => Promise.resolve()),
+    islandStatusGet: vi.fn(() => Promise.resolve(true)),
+    islandStatusSet: vi.fn(() => Promise.resolve()),
     autoCopySet: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
     loginState: vi.fn(() => Promise.resolve({ enabled: false, available: true })),
     loginSet: vi.fn((enabled: boolean) => Promise.resolve({ enabled, available: true })),

@@ -14,6 +14,43 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 16C part 2 (first slice), the closed status pill
+
+- Done: new notch state `pill` (Rust frame `layout.pill`, `NotchState::Pill`, TS `useNotch(api, { pill })`: rests as
+  the pill, peek returns to it, a shrink to a smaller rest size moves the window last); `NowList.urgent`; the page reads
+  Now at start, on change and every 60 s; the setting `island_status` (`island_status_get/set`, event
+  `island://status`); the pill's dot and count and its VoiceOver name; Settings → General switch. UI 1,033 tests,
+  Rust 795 + 9 + 4 (two `crashlog` tests failed once, then passed twice: a flaky pre-existing test).
+- Decided: D-107.
+- Not done: the floating pill without a notch (draggable, remembers its place), hover delay settings, swipe gestures,
+  hiding in a full-screen app, click-through beside the dock. All native; they need a Mac with a notch to check.
+- Next: those, as their own PR, with the author checking the real panel.
+- Fix after screen recordings (frames cut with ffmpeg at 60 fps): going from the peek back to the pill the shape's
+  width dipped (338, 286, 228 pt) and grew to 272, and in a second recording the left edge jumped right for one frame.
+  Cause: the shape was a `clip-path` inset measured from the native window's size; the window shrinks in the
+  middle of a move and can lag the page by a frame, so the numbers changed under the shape. The shape and its
+  ears are now placed from the window's centre and top in percentages (`inset(0 calc(50% - w/2) calc(100% - h) ...)`,
+  ears `calc(50% ± w/2)`), so resizing the window changes nothing that is drawn. Measured reference notch
+  (Vorssaint): open about 400 ms in all, shape about 170 ms, content fades in from about 170 ms; Pewit's is 420 ms for
+  the shape and ends near 800 ms. Timing tokens not changed yet.
+- Third recording (cropped to the notch, 60 fps): the pulse of the pill's dot is smooth; the glitch was a one-pixel
+  hairline between an ear and the body on half-pixel positions. Each ear now reaches 1 px under the body.
+- Fourth recording (both sides flicker when the pill closes): in one frame the whole window content sat about 72 px
+  to the right and was clipped on the right. Cause: `notch_set_state` called `set_position` and then `set_size`,
+  two AppKit frame changes, and the screen showed the narrower window's origin with the old width in between.
+  The panel now moves and resizes in a single `setFrame:display:` on the main thread (`appkit_rect` converts the
+  top-left frame, with a test). Not yet checked on the real notch.
+- That was not it: the app ran the fix and the flicker stayed. Frame 122 shows the window already at its new size
+  with the WebView's picture for the old one. A WebView repaints after its window resizes, so the window now never
+  resizes (D-108): it keeps the open panel's frame, and a pointer zone per state (a polling thread that toggles
+  `ignoresMouseEvents` and sends `notch://pointer`) replaces the tracking area. Page: the shape is laid out in the open
+  frame in every state (new test). Not yet checked on the real notch.
+- Confirmed on the real notch: the flicker is gone. Then the rhythm, closer to the reference notch (about 400 ms
+  from hover to settled content): peek 260 ms and open 320 ms with a light spring (`--ease-spring`, about 5%
+  overshoot, which the fixed window now has room for), close 220 ms (`COLLAPSE_MS` follows it, with a test), island
+  shape 340/240 ms; content starts at 110 ms with a 30 ms stagger and shorter reveals; leaving takes 110 ms instead of
+  70, so the peek's words fade with the shrinking shape instead of cutting before it. DESIGN.md motion table updated.
+
 ## 2026-12-19: Phase 16D (first slice), Home and the Now list
 
 - Done: `domain/now.rs` (pure ranking, 6 tests), `Services::now_list`, command `now_list` (allowed for the notch window

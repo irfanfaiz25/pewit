@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import type { NotchApi, NotchLayout, NotchState } from '@/lib/ipc/notch';
 
 /** Time the shape needs to shrink before the native window is resized (see DESIGN.md, motion). */
-export const COLLAPSE_MS = 260;
+export const COLLAPSE_MS = 220;
 /** Grace period before a hover peek closes, so a small mouse slip does not flicker. */
 export const PEEK_LEAVE_MS = 250;
 /**
@@ -22,11 +22,24 @@ function commitNow(update: () => void) {
   void document.documentElement.offsetWidth;
 }
 
+/** Size order of the states that rest on screen: a smaller one is reached by shrinking the window last. */
+function size(state: NotchState): number {
+  return state === 'collapsed' ? 0 : state === 'pill' ? 1 : 2;
+}
+
+export interface NotchOptions {
+  /** Something needs the person: the closed notch rests as the pill (D-107) instead of the plain notch. */
+  pill?: boolean;
+}
+
 export interface NotchController {
   layout: NotchLayout | null;
   /** What the user sees: the size the shape animates towards. */
   visual: NotchState;
-  /** The frame the native window currently has. It leads `visual` when growing and lags when shrinking. */
+  /**
+   * Where the native window takes the pointer (D-108: the window itself never resizes). It leads
+   * `visual` when growing and lags when shrinking.
+   */
   windowState: NotchState;
   /** Milliseconds the last native resize took (spike measurement). */
   lastResizeMs: number | null;
@@ -44,10 +57,11 @@ export interface NotchController {
 
 /**
  * State machine for the notch panel.
- * Growing: resize the native window first, then animate the content into it.
- * Shrinking: animate the content out first, then shrink the native window.
+ * Growing: widen the window's pointer zone first, then animate the content into it.
+ * Shrinking: animate the content out first, then shrink the pointer zone (D-108).
  */
-export function useNotch(api: NotchApi): NotchController {
+export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchController {
+  const pillWanted = options.pill === true;
   const [layout, setLayout] = useState<NotchLayout | null>(null);
   const [visual, setVisual] = useState<NotchState>('collapsed');
   const [windowState, setWindowState] = useState<NotchState>('collapsed');
@@ -56,6 +70,8 @@ export function useNotch(api: NotchApi): NotchController {
   /** Set when the global shortcut asked for the panel, until its first frame has been reported. */
   const openedByShortcut = useRef(false);
   const visualRef = useRef<NotchState>('collapsed');
+  /** Where the notch rests when nothing is open: the plain notch, or the pill. */
+  const restRef = useRef<'collapsed' | 'pill'>(pillWanted ? 'pill' : 'collapsed');
   const token = useRef(0);
   const onPointerEnterRef = useRef<() => void>(() => {});
   const onPointerLeaveRef = useRef<() => void>(() => {});
@@ -124,13 +140,14 @@ export function useNotch(api: NotchApi): NotchController {
   const transitionTo = useCallback(
     async (next: NotchState) => {
       const id = ++token.current;
-      if (next === 'collapsed') {
-        show('collapsed');
+      // Going to a smaller resting size: the shape shrinks first and the window after it.
+      if (size(next) < 2 && size(next) < size(visualRef.current)) {
+        show(next);
         await new Promise((resolve) => setTimeout(resolve, COLLAPSE_MS));
         if (id !== token.current) return;
-        await api.setState('collapsed');
+        await api.setState(next);
         lastShrinkAt.current = performance.now();
-        if (id === token.current) setWindowState('collapsed');
+        if (id === token.current) setWindowState(next);
         return;
       }
       const started = performance.now();
@@ -154,13 +171,13 @@ export function useNotch(api: NotchApi): NotchController {
     clearLeaveTimer();
     // After a close (Esc, click away) the pointer may still rest on the notch: ignore the echo.
     if (performance.now() - lastShrinkAt.current < SHRINK_ECHO_MS) return;
-    if (visualRef.current === 'collapsed') void transitionTo('peek');
+    if (size(visualRef.current) < 2) void transitionTo('peek');
   }, [transitionTo]);
 
   const onPointerLeave = useCallback(() => {
     clearLeaveTimer();
     if (visualRef.current === 'peek') {
-      leaveTimer.current = setTimeout(() => void transitionTo('collapsed'), PEEK_LEAVE_MS);
+      leaveTimer.current = setTimeout(() => void transitionTo(restRef.current), PEEK_LEAVE_MS);
     }
   }, [transitionTo]);
 
@@ -176,7 +193,7 @@ export function useNotch(api: NotchApi): NotchController {
 
   const collapse = useCallback(() => {
     clearLeaveTimer();
-    if (visualRef.current !== 'collapsed') void transitionTo('collapsed');
+    if (visualRef.current !== restRef.current) void transitionTo(restRef.current);
   }, [transitionTo]);
 
   const showIsland = useCallback(() => {
@@ -187,8 +204,16 @@ export function useNotch(api: NotchApi): NotchController {
   }, [transitionTo]);
 
   const hideIsland = useCallback(() => {
-    if (visualRef.current === 'island') void transitionTo('collapsed');
+    if (visualRef.current === 'island') void transitionTo(restRef.current);
   }, [transitionTo]);
+
+  // The pill comes and goes with what needs the person, while the notch is at rest; anything open keeps its
+  // place and returns to the new rest when it closes.
+  useEffect(() => {
+    restRef.current = pillWanted ? 'pill' : 'collapsed';
+    const now = visualRef.current;
+    if (size(now) < 2 && now !== restRef.current) void transitionTo(restRef.current);
+  }, [pillWanted, transitionTo]);
 
   // The global shortcut toggles the panel.
   useEffect(() => {

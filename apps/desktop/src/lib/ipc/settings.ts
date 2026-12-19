@@ -60,6 +60,9 @@ export interface SettingsApi {
   /** "Show alerts in the notch" (D-073). */
   islandAlertsGet(): Promise<boolean>;
   islandAlertsSet(enabled: boolean): Promise<void>;
+  /** "Show status in the closed notch" (D-107). */
+  islandStatusGet(): Promise<boolean>;
+  islandStatusSet(enabled: boolean): Promise<void>;
   loginState(): Promise<LoginState>;
   loginSet(enabled: boolean): Promise<LoginState>;
   panelModeGet(): Promise<PanelModeState>;
@@ -77,6 +80,9 @@ export const tauriSettingsApi: SettingsApi = {
   islandAlertsGet: () => invoke<boolean>('island_alerts_get'),
   islandAlertsSet: (enabled) =>
     invoke<null>('island_alerts_set', { enabled }).then(() => undefined),
+  islandStatusGet: () => invoke<boolean>('island_status_get'),
+  islandStatusSet: (enabled) =>
+    invoke<null>('island_status_set', { enabled }).then(() => undefined),
   todoReminderSet: (enabled) =>
     invoke<null>('todo_time_reminder_set', { enabled }).then(() => undefined),
   loginState: () => invoke<LoginState>('login_state'),

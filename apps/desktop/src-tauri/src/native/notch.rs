@@ -1,7 +1,8 @@
 //! The notch panel: a borderless, non-activating panel that sits in the menu bar area.
 //!
-//! One window changes its frame between three states (collapsed, peek, expanded). Rust owns the
-//! frame; the UI animates its content inside it. All coordinates are logical points with the
+//! One window with a fixed frame, the largest state's (D-108); a state (collapsed, pill, peek,
+//! expanded, island) only moves the zone that takes the pointer. Rust owns the frames; the UI
+//! animates the shape inside the window. All coordinates are logical points with the
 //! origin at the top-left of the primary display, which is what Tauri expects.
 
 #![allow(unsafe_code)] // `tauri_panel!` expands to AppKit calls.
@@ -15,8 +16,7 @@ use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, State, WebviewUrl,
 };
 use tauri_nspanel::{
-    CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask, TrackingAreaOptions,
-    tauri_panel,
+    CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask, tauri_panel,
 };
 
 const PANEL_LABEL: &str = "notch";
@@ -27,6 +27,9 @@ const POINTER_EVENT: &str = "notch://pointer";
 /// side of a 221 pt notch (KI-002); this covers `PEEK_SIDE + EAR`, about 94 pt.
 const PEEK_SIDE: f64 = 80.0;
 const PEEK_EXTRA_HEIGHT: f64 = 2.0;
+/// The closed pill (D-107): a little room on each side of the notch for a dot and a count. Small, so
+/// it covers few menu bar items; the words are in the peek, which the pointer opens.
+const PILL_SIDE: f64 = 44.0;
 /// Radius of the concave top corners ("ears") that blend the panel into the menu bar. The window
 /// of the peek and expanded states is this much wider than the visible body on each side.
 const EAR: f64 = 14.0;
@@ -52,20 +55,8 @@ tauri_panel! {
             is_floating_panel: true,
             hides_on_deactivate: false
         }
-        with: {
-            // Native tracking keeps hover working while Pewit is not the active app, which
-            // WebView mouse events do not.
-            tracking_area: {
-                options: TrackingAreaOptions::new()
-                    .active_always()
-                    .mouse_entered_and_exited(),
-                auto_resize: true
-            }
-        }
-    })
-
-    panel_event!(NotchPanelEvents {
-        window_did_resign_key(notification: &NSNotification) -> ()
+        // Hover comes from `watch_pointer`, not a tracking area: the window is larger than what is
+        // drawn (D-108) and ignores the mouse outside the zone of its state.
     })
 }
 
@@ -86,6 +77,8 @@ pub struct NotchLayout {
     pub ear: f64,
     pub collapsed: Rect,
     pub peek: Rect,
+    /// The notch a little wider, with a dot and a count, while something needs the person (D-107).
+    pub pill: Rect,
     /// The open panel's window: its black body is `expanded.height - dock` high, the floating
     /// dock is drawn in the `dock` points under it.
     pub expanded: Rect,
@@ -99,6 +92,7 @@ pub struct NotchLayout {
 #[serde(rename_all = "lowercase")]
 pub enum NotchState {
     Collapsed,
+    Pill,
     Peek,
     Expanded,
     Island,
@@ -129,6 +123,7 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
             notch.width + 2.0 * PEEK_SIDE + 2.0 * EAR,
             notch.height + PEEK_EXTRA_HEIGHT,
         ),
+        pill: centered(notch.width + 2.0 * PILL_SIDE + 2.0 * EAR, notch.height),
         expanded: centered(EXPANDED_WIDTH + 2.0 * EAR, EXPANDED_HEIGHT + DOCK_SPACE),
         dock: DOCK_SPACE,
         // Never narrower than the peek strip, so the island always reads as the notch growing.
@@ -272,9 +267,118 @@ pub fn watch_displays(app: &AppHandle) {
     }
 }
 
+/// The window frame for every state (D-108). The panel is never resized: a WebView repaints a frame
+/// after its window changes size, so every resize showed the old picture in the new frame for one
+/// frame, shifted sideways and clipped (the flicker on both sides of the notch). The window is the
+/// largest state's frame, the page draws the shape inside it, and the pointer zone below decides
+/// where the window takes the mouse.
+pub fn canvas(layout: &NotchLayout) -> Rect {
+    layout.expanded
+}
+
+/// The part of the window that takes the pointer in a state: the frame the window used to have.
+pub fn zone(layout: &NotchLayout, state: NotchState) -> Rect {
+    match state {
+        NotchState::Collapsed => layout.collapsed,
+        NotchState::Pill => layout.pill,
+        NotchState::Peek => layout.peek,
+        NotchState::Expanded => layout.expanded,
+        NotchState::Island => layout.island,
+    }
+}
+
+/// A rect in AppKit's coordinates (origin at the bottom-left of the primary display), the ones
+/// `NSEvent::mouseLocation` uses.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct ScreenRect {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+}
+
+impl ScreenRect {
+    fn from_top_left(frame: Rect, primary_height: f64) -> Self {
+        Self {
+            x: frame.x,
+            y: primary_height - frame.y - frame.height,
+            width: frame.width,
+            height: frame.height,
+        }
+    }
+
+    /// Edges count as inside: the pointer pushed against the top of the screen is in the notch.
+    fn contains(&self, x: f64, y: f64) -> bool {
+        x >= self.x && x <= self.x + self.width && y >= self.y && y <= self.y + self.height
+    }
+
+    /// How far a point is from the rect (0 inside), to poll faster while the pointer is close.
+    fn distance(&self, x: f64, y: f64) -> f64 {
+        let dx = (self.x - x).max(x - (self.x + self.width)).max(0.0);
+        let dy = (self.y - y).max(y - (self.y + self.height)).max(0.0);
+        dx.max(dy)
+    }
+
+    fn ns_rect(self) -> NSRect {
+        NSRect::new(
+            NSPoint::new(self.x, self.y),
+            NSSize::new(self.width, self.height),
+        )
+    }
+}
+
+/// Where the notch panel takes the pointer now; `None` before the page set a state.
+static POINTER_ZONE: Mutex<Option<ScreenRect>> = Mutex::new(None);
+/// Poll interval while the pointer is near the zone: one 60 Hz frame, so hover feels immediate.
+const POINTER_POLL_NEAR: std::time::Duration = std::time::Duration::from_millis(16);
+/// Poll interval while the pointer is far away; it cannot reach the zone in less than this.
+const POINTER_POLL_FAR: std::time::Duration = std::time::Duration::from_millis(80);
+/// Points from the zone within which the fast interval is used.
+const POINTER_NEAR: f64 = 160.0;
+
+/// Follows the pointer for the notch panel. The window is larger than what is drawn, so it ignores
+/// the mouse except over the zone of its state (clicks elsewhere reach the menu bar and the apps
+/// under it), and this sends the page the enter and exit events a tracking area used to send.
+/// `NSEvent::mouseLocation` is safe off the main thread; only a change goes to the main thread.
+fn watch_pointer(app: &AppHandle) {
+    let app = app.clone();
+    let spawned = std::thread::Builder::new()
+        .name("pewit-notch-pointer".into())
+        .spawn(move || {
+            let mut inside = false;
+            loop {
+                let zone = POINTER_ZONE.lock().map(|zone| *zone).unwrap_or(None);
+                let point = NSEvent::mouseLocation();
+                let now_inside = zone.is_some_and(|zone| zone.contains(point.x, point.y));
+                if now_inside != inside {
+                    inside = now_inside;
+                    let handle = app.clone();
+                    let sent = app.run_on_main_thread(move || {
+                        if let Ok(panel) = handle.get_webview_panel(PANEL_LABEL) {
+                            panel.as_panel().setIgnoresMouseEvents(!now_inside);
+                        }
+                        let _ = handle.emit_to(PANEL_LABEL, POINTER_EVENT, now_inside);
+                    });
+                    if sent.is_err() {
+                        return; // the app is closing
+                    }
+                }
+                let near = zone.is_some_and(|zone| zone.distance(point.x, point.y) < POINTER_NEAR);
+                std::thread::sleep(if near {
+                    POINTER_POLL_NEAR
+                } else {
+                    POINTER_POLL_FAR
+                });
+            }
+        });
+    if let Err(error) = spawned {
+        eprintln!("could not follow the pointer for the notch: {error}");
+    }
+}
+
 /// Creates the notch panel from the layout `prepare` returned.
 pub fn create(app: &AppHandle, layout: NotchLayout) -> Result<(), Box<dyn std::error::Error>> {
-    let frame = layout.collapsed;
+    let frame = canvas(&layout);
     let panel = PanelBuilder::<_, NotchPanel>::new(app, PANEL_LABEL)
         .url(WebviewUrl::App("index.html?w=notch".into()))
         .title("Pewit notch")
@@ -308,21 +412,11 @@ pub fn create(app: &AppHandle, layout: NotchLayout) -> Result<(), Box<dyn std::e
         })
         .build()?;
 
-    let events = NotchPanelEvents::new();
-    let handle = app.clone();
-    events.on_mouse_entered(move |_| {
-        let _ = handle.emit_to(PANEL_LABEL, POINTER_EVENT, true);
-    });
-    let handle = app.clone();
-    events.on_mouse_exited(move |_| {
-        let _ = handle.emit_to(PANEL_LABEL, POINTER_EVENT, false);
-    });
-    panel.set_event_handler(Some(events.as_ref()));
-    // AppKit keeps only a weak reference to a window delegate, and the panel lives as long as
-    // the app, so the handler is intentionally leaked once.
-    std::mem::forget(events);
-
+    // Nothing is drawn until the page sets a state, and the window covers part of the screen
+    // under the menu bar: let the mouse through until the pointer zone says otherwise.
+    panel.as_panel().setIgnoresMouseEvents(true);
     panel.show();
+    watch_pointer(app);
     Ok(())
 }
 
@@ -346,23 +440,33 @@ pub fn notch_set_state(
         .lock()
         .map(|guard| *guard)
         .map_err(|_| NotchError::LayoutMissing)?;
-    let frame = match state {
-        NotchState::Collapsed => layout.collapsed,
-        NotchState::Peek => layout.peek,
-        NotchState::Expanded => layout.expanded,
-        NotchState::Island => layout.island,
-    };
-    let window = app
-        .get_webview_window(PANEL_LABEL)
+    app.get_webview_window(PANEL_LABEL)
         .ok_or(NotchError::PanelMissing)?;
 
-    // Position first, then size: the panel grows downward from the top edge.
-    window
-        .set_position(LogicalPosition::new(frame.x, frame.y))
-        .map_err(|_| NotchError::PanelMissing)?;
-    window
-        .set_size(LogicalSize::new(frame.width, frame.height))
-        .map_err(|_| NotchError::PanelMissing)?;
+    // The window keeps one frame (D-108); a state only moves the pointer zone. The frame is set
+    // again because the layout may have changed (another display), which is a no-op otherwise.
+    let handle = app.clone();
+    app.run_on_main_thread(move || {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        let Some(screen_height) = super::island_panel::primary_height(mtm) else {
+            return;
+        };
+        if let Ok(mut current) = POINTER_ZONE.lock() {
+            *current = Some(ScreenRect::from_top_left(
+                zone(&layout, state),
+                screen_height,
+            ));
+        }
+        if let Ok(panel) = handle.get_webview_panel(PANEL_LABEL) {
+            let frame = ScreenRect::from_top_left(canvas(&layout), screen_height).ns_rect();
+            if panel.as_panel().frame() != frame {
+                panel.as_panel().setFrame_display(frame, true);
+            }
+        }
+    })
+    .map_err(|_| NotchError::PanelMissing)?;
 
     // An expanded panel must be the key window so Esc and click-away work, also when it was
     // opened by code (for example after a capture) and not by a click.
@@ -402,6 +506,49 @@ mod tests {
     }
 
     #[test]
+    fn screen_rect_keeps_the_top_edge_on_the_top_of_the_display() {
+        let rect = ScreenRect::from_top_left(notch(), 982.0);
+        assert_eq!(
+            rect,
+            ScreenRect {
+                x: 791.0,
+                y: 982.0 - 38.0,
+                width: 221.0,
+                height: 38.0,
+            }
+        );
+        // The pointer pushed against the top edge of the screen is in the notch.
+        assert!(rect.contains(900.0, 982.0));
+        assert!(!rect.contains(900.0, 982.0 - 39.0));
+        assert!(!rect.contains(790.0, 970.0));
+        assert!(rect.distance(900.0, 970.0).abs() < f64::EPSILON);
+        assert!((rect.distance(771.0, 970.0) - 20.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn the_window_holds_every_state_so_it_never_resizes() {
+        for has_notch in [true, false] {
+            let layout = layout_from(has_notch, notch());
+            let window = canvas(&layout);
+            for state in [
+                NotchState::Collapsed,
+                NotchState::Pill,
+                NotchState::Peek,
+                NotchState::Expanded,
+                NotchState::Island,
+            ] {
+                let part = zone(&layout, state);
+                assert!(part.x >= window.x && part.y >= window.y, "{state:?}");
+                assert!(
+                    part.x + part.width <= window.x + window.width
+                        && part.y + part.height <= window.y + window.height,
+                    "{state:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn collapsed_frame_matches_the_notch() {
         let layout = layout_from(true, notch());
         assert_eq!(layout.collapsed, notch());
@@ -413,6 +560,7 @@ mod tests {
         let center = 791.0 + 221.0 / 2.0;
         for frame in [
             layout.collapsed,
+            layout.pill,
             layout.peek,
             layout.expanded,
             layout.island,
@@ -440,6 +588,16 @@ mod tests {
         assert!((layout.expanded.width - (EXPANDED_WIDTH + 2.0 * EAR)).abs() < f64::EPSILON);
         assert_eq!(layout.collapsed.width, notch().width);
         assert!(layout.ear > 0.0);
+    }
+
+    #[test]
+    fn the_pill_is_between_the_notch_and_the_peek_and_as_tall_as_the_notch() {
+        let layout = layout_from(true, notch());
+        assert!(layout.pill.width > layout.collapsed.width);
+        assert!(layout.pill.width < layout.peek.width);
+        assert!((layout.pill.height - notch().height).abs() < f64::EPSILON);
+        // It covers at most 60 pt of menu bar on each side, ears included.
+        assert!((layout.pill.width - layout.collapsed.width) / 2.0 <= 60.0);
     }
 
     #[test]

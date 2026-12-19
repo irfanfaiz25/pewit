@@ -53,6 +53,8 @@ pub struct NowList {
     pub rows: Vec<NowRow>,
     /// Rows beyond the limit ("1 more").
     pub more: u32,
+    /// How many of all the rows, cut or not, are urgent (anything but "due today"): what the closed notch counts.
+    pub urgent: u32,
 }
 
 /// What the ranking needs of an open todo.
@@ -161,9 +163,17 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
     // `NowKind` derives its order from the declaration, which is the urgency order.
     keyed.sort_by(|a, b| (a.0, &a.1, &a.2).cmp(&(b.0, &b.1, &b.2)));
     let total = keyed.len();
+    let urgent = keyed
+        .iter()
+        .filter(|(kind, ..)| *kind != NowKind::DueToday)
+        .count();
     let rows: Vec<NowRow> = keyed.into_iter().take(limit).map(|(.., row)| row).collect();
     let more = u32::try_from(total - rows.len()).unwrap_or(u32::MAX);
-    NowList { rows, more }
+    NowList {
+        rows,
+        more,
+        urgent: u32::try_from(urgent).unwrap_or(u32::MAX),
+    }
 }
 
 #[cfg(test)]
@@ -305,6 +315,27 @@ mod tests {
             .collect::<Vec<_>>()
         };
         assert_eq!(run(&a), run(&b));
+    }
+
+    #[test]
+    fn urgent_counts_everything_but_due_today_even_past_the_limit() {
+        let todos = [
+            todo("a", "2026-12-10", None),
+            todo("b", "2026-12-11", None),
+            todo("c", "2026-12-12", None),
+            todo("d", "2026-12-19", None),
+        ];
+        let list = rank(
+            &NowInput {
+                today: "2026-12-19",
+                now_ms: NOW,
+                approvals: &[],
+                reminders: &[],
+                todos: &todos,
+            },
+            1,
+        );
+        assert_eq!((list.rows.len(), list.more, list.urgent), (1, 3, 3));
     }
 
     #[test]

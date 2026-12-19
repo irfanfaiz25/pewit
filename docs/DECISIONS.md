@@ -1171,6 +1171,37 @@ The author asked for the recommended answer to every open question of the plan. 
   the Rust function is); a Home tab in the sticky panel too (it has no dock and little room).
 - **See:** Phase 16D.
 
+## D-107: The closed notch can rest as a small status pill (2026-12-19, accepted)
+
+- **What:** while something urgent waits, the closed notch is 44 pt wider on each side (plus the ears) with a dot and a
+  count; otherwise it is the plain notch. "Urgent" is everything in the Now list except "due today" (`NowList.urgent`).
+  The page reads the list at start, on every change and every 60 s. A setting, "Show status in the closed notch", is on
+  by default and turns it off.
+- **Why:** the plan asked for a closed notch that says something needs the person, without an alert. Fixed and small,
+  because a wide pill would cover menu bar items for as long as an overdue todo stays open; the words stay in the peek.
+- **Alternatives:** a content-aware pill with a line of text (covers 100+ pt of menu bar, permanently); any row counting
+  (a todo due today would widen the notch every day); always on with no setting (no way out).
+- **Not decided yet:** the floating pill on Macs without a notch, hover and gesture settings, click-through.
+- **See:** Phase 16C part 2.
+
+## D-108: The notch window keeps one frame; a pointer zone replaces resizing (2026-12-19, accepted)
+
+- **What:** the notch panel always has the open panel's frame (centered under the notch, glued to the top) and is never
+  resized. Each state (collapsed, pill, peek, expanded, island) only sets a pointer zone, the frame the window used to
+  have. A background thread reads `NSEvent.mouseLocation` every 16 ms near the zone and every 80 ms far from it; when
+  the pointer crosses the zone it sets `ignoresMouseEvents` and sends `notch://pointer`. The tracking area is gone.
+- **Why:** screen recordings at 60 fps showed one frame on every shrink where the window had its new frame but the
+  WebView still showed the picture for the old one, shifted sideways and clipped: a flicker on both sides of the notch.
+  A WebView repaints after its window resizes, so no CSS can hide it; moving and resizing in one `setFrame` did not
+  help either. With no resize there is nothing to lag.
+- **Alternatives:** resize in one `setFrame:display:` (tried, the stale frame stayed); hide the WebView during a resize
+  (a blank frame instead of a shifted one); a fixed peek-sized window with no click-through (blocks about 36 pt more
+  menu bar on each side); a global mouse-moved monitor (event-driven, but needs both a global and a local monitor and
+  still a check on state changes).
+- **Cost:** a thread that wakes 12 to 60 times a second for one cheap call; the main thread only hears of a crossing.
+  A click in the first 16 ms after the pointer enters the zone can still reach the app under it.
+- **See:** `native/notch.rs` (`canvas`, `zone`, `watch_pointer`), `ARCHITECTURE.md`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

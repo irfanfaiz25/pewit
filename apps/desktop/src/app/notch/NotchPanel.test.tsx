@@ -9,11 +9,14 @@ import { NotchPanel } from './NotchPanel';
 const handlers = new Map<string, (event: { payload: unknown }) => void>();
 /** How many todos are overdue; the glow shows while it is more than none. */
 let overdue = 0;
+/** How many things the Now list says are urgent (the closed notch becomes the pill). */
+let urgent = 0;
 
 const layout = {
   hasNotch: true,
   ear: 14,
   collapsed: { x: 610, y: 0, width: 220, height: 38 },
+  pill: { x: 560, y: 0, width: 336, height: 38 },
   peek: { x: 500, y: 0, width: 448, height: 40 },
   expanded: { x: 400, y: 0, width: 668, height: 530 },
   dock: 90,
@@ -37,8 +40,10 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
           updatedAt: 0,
         },
       ]);
+    case 'island_status_get':
+      return Promise.resolve(true);
     case 'now_list':
-      return Promise.resolve({ rows: [], more: 0 });
+      return Promise.resolve({ rows: [], more: 0, urgent });
     case 'todos_counts':
       return Promise.resolve({ today: 1, upcoming: 0, overdue, open: 1, done: 0 });
     case 'todos_sorts_get':
@@ -80,6 +85,7 @@ describe('NotchPanel (the open panel)', () => {
     handlers.clear();
     invoke.mockClear();
     overdue = 0;
+    urgent = 0;
     await i18n.changeLanguage('en');
   });
 
@@ -137,5 +143,41 @@ describe('NotchPanel (the open panel)', () => {
   it('keeps names, roles and ids open', async () => {
     await openPanel();
     expectAccessible();
+  });
+
+  it('rests as a pill with a count while something needs the person, and names it', async () => {
+    urgent = 3;
+    render(<NotchPanel />);
+    await act(async () => {});
+    const pill = await screen.findByRole('button', { name: 'Open Pewit: 3 need you' });
+    expect(pill).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
+  });
+
+  it('stays the plain notch when nothing is urgent, or when the status is turned off', async () => {
+    render(<NotchPanel />);
+    await act(async () => {});
+    expect(screen.getByRole('button', { name: 'Open Pewit' })).toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
+  });
+
+  it('sizes the shape from the window centre, so a window resize changes nothing drawn', async () => {
+    await openPanel();
+    const shape = document.querySelector<HTMLElement>('.bg-notch.absolute');
+    const clip = shape?.getAttribute('style') ?? '';
+    // Percentages of the window, never pixel insets worked out from the window's size.
+    expect(clip).toMatch(/clip-path:\s*inset\(0px calc\(50% - [\d.]+px\) calc\(100% - [\d.]+px\)/);
+  });
+
+  it('lays the shape out in the open frame in every state, as the window never resizes (D-108)', async () => {
+    render(<NotchPanel />);
+    await act(async () => {});
+    const closed = document.querySelector<HTMLElement>('.bg-notch.absolute');
+    expect(closed?.style.width).toBe('640px');
+    expect(closed?.style.height).toBe('530px');
+    await act(async () => handlers.get('notch://open')?.({ payload: null }));
+    const open = document.querySelector<HTMLElement>('.bg-notch.absolute');
+    expect(open?.style.width).toBe('640px');
+    expect(open?.style.height).toBe('530px');
   });
 });

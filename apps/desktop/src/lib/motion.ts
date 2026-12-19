@@ -24,9 +24,9 @@ export function useReducedMotion(): boolean {
  */
 export const MOTION = {
   /** How long content waits after the shape starts moving. */
-  contentDelayMs: 80,
+  contentDelayMs: 110,
   /** The gap between one item and the next as they come in. */
-  staggerMs: 35,
+  staggerMs: 30,
 } as const;
 
 /** The delay of the item at `index` in a staggered reveal. */

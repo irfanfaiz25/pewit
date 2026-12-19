@@ -44,7 +44,9 @@
     "shortcutMs": "shortcut ke terbuka {{ms}} ms",
     "dock": {
       "add": "Tambah todo"
-    }
+    },
+    "pill_one": "Buka Pewit: {{count}} perlu Anda",
+    "pill_other": "Buka Pewit: {{count}} perlu Anda"
   },
   "capture": {
     "scan": "Baca teks atau QR dari layar",
@@ -892,6 +894,10 @@
       "aiOn_other": "Izinkan agen AI: nyala · {{count}} agen",
       "aiOn_one": "Izinkan agen AI: nyala · {{count}} agen",
       "aiOff": "Izinkan agen AI: mati"
+    },
+    "islandStatus": {
+      "label": "Tampilkan status di notch yang tertutup",
+      "hint": "Saat ada yang perlu Anda urus (permintaan dari agen, pengingat dalam satu jam, todo terlambat), notch melebar sedikit dan menampilkan titik dan jumlah."
     }
   },
   "docs": {

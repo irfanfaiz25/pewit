@@ -7,6 +7,7 @@ import { useNow } from './useNow';
 const some = (title: string): NowList => ({
   rows: [{ kind: 'overdue', id: title, title, spaceId: null, date: null, time: null, agent: null }],
   more: 0,
+  urgent: 0,
 });
 
 function setup() {

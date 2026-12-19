@@ -165,6 +165,11 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
   todo, 30 pt above the window's bottom, so its shadow fades out inside the window) hangs in that transparent space, outside the shape, and rises in with the
   content (`revealDelayMs(2)`). While a todo is overdue a soft clay glow (`.island-glow`) sits between the body and the
   dock; it never shows when the panel is closed.
+- **Closed pill (D-107):** while something urgent waits (an agent request, a reminder within the hour, an overdue
+  todo) and "Show status in the closed notch" is on, the closed notch rests 44 pt wider on each side (plus the ears),
+  as tall as the notch: a clay dot on the left, a count on the right (9+ above nine). It is the plain notch when
+  nothing is urgent. The dot pulses only without Reduce Motion. Hover opens the peek and returns to the pill. The button
+  is named for VoiceOver ("Open Pewit: 3 need you").
 - Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,
   next reminder on the right. Reminder due = clay dot and "Due now", soft clay glow.
 - Expanded height up to 440. Quick-input bar always focused on open.
@@ -334,25 +339,25 @@ show a small inline spinner. No skeleton shimmer.
 | `motion.instant`  | 80ms ease-out                          | Hover, press                                      |
 | `motion.fast`     | 140ms ease-out                         | Toggles, checkbox, fades                          |
 | `motion.base`     | 200ms `cubic-bezier(0.2,0.8,0.2,1)`    | Popovers, list insert/remove                      |
-| `motion.peek`     | 340ms `cubic-bezier(0.22,1,0.36,1)`    | Notch grows into the peek strip                   |
-| `motion.expand`   | 420ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens fully (shape leads, content follows)  |
-| `motion.collapse` | 260ms `cubic-bezier(0.32,0.72,0,1)`    | Notch closes, quicker than it opens               |
+| `motion.peek`     | 260ms `cubic-bezier(0.34,1.22,0.64,1)` | Notch grows into the peek strip (light spring)    |
+| `motion.expand`   | 320ms `cubic-bezier(0.32,1.12,0.52,1)` | Notch opens fully (shape leads, content follows)  |
+| `motion.collapse` | 220ms `cubic-bezier(0.32,0.72,0,1)`    | Notch closes, quicker than it opens               |
 | `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                                 |
 | `motion.island`   | alias of `motion.shape.grow`           | The island grows out of the notch (a soft spring) |
 
 The island and its shell (Phases 16 to 18, D-100) use three motions only, from `docs/ISLAND.md`. They live in
 `tokens.css`, are used through `lib/motion.ts`, and a test fails on a raw duration or easing in `app/notch`.
 
-| Token                  | Value                                    | Use                                                          |
-| ---------------------- | ---------------------------------------- | ------------------------------------------------------------ |
-| `motion.shape.grow`    | 440ms `cubic-bezier(0.34,1.28,0.64,1)`   | The island gets bigger (overshoot at most 12 pt)             |
-| `motion.shape.shrink`  | 300ms `cubic-bezier(0.32,0.72,0,1)`      | The island gets smaller, no bounce                           |
-| `motion.content.in`    | 360ms `cubic-bezier(0.22,1,0.36,1)`      | A row or card comes in (`.island-rise`)                      |
-| `motion.content.out`   | 160ms ease-out                           | Content leaves before the swap, ears fade                    |
-| `motion.reveal.*`      | fade 240, move 340, blur 260; leave 70ms | Content of the open panel: `revealTransition()`              |
-| `motion.content.delay` | 80ms, then 35ms per item (`stagger`)     | Content starts after the shape has begun                     |
-| `motion.micro`         | 180ms `cubic-bezier(0.4,0,0.2,1)`        | Colour, background, a small nudge                            |
-| `motion.status`        | 2400ms ease-in-out, looping              | The bottom glow, only while something waits (`.island-glow`) |
+| Token                  | Value                                   | Use                                                          |
+| ---------------------- | --------------------------------------- | ------------------------------------------------------------ |
+| `motion.shape.grow`    | 340ms `cubic-bezier(0.34,1.22,0.64,1)`  | The island gets bigger (overshoot at most 12 pt)             |
+| `motion.shape.shrink`  | 240ms `cubic-bezier(0.32,0.72,0,1)`     | The island gets smaller, no bounce                           |
+| `motion.content.in`    | 360ms `cubic-bezier(0.22,1,0.36,1)`     | A row or card comes in (`.island-rise`)                      |
+| `motion.content.out`   | 140ms ease-out                          | Content leaves before the swap, ears fade                    |
+| `motion.reveal.*`      | fade 180, move 260, blur 200; leave 110 | Content of the open panel: `revealTransition()`              |
+| `motion.content.delay` | 110ms, then 30ms per item (`stagger`)   | Content starts after the shape has begun                     |
+| `motion.micro`         | 180ms `cubic-bezier(0.4,0,0.2,1)`       | Colour, background, a small nudge                            |
+| `motion.status`        | 2400ms ease-in-out, looping             | The bottom glow, only while something waits (`.island-glow`) |
 
 Limits: nothing moves while idle; only `transform`, `opacity` and `clip-path` (and a short blur on reveal)
 animate; no single motion is longer than 450 ms, and a second one starts after the first is at 80%; the glow is

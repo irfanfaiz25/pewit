@@ -7,4 +7,5 @@ permissions = [
   "allow-island-ready",
   "allow-island-finished",
   "allow-now-list",
+  "allow-island-status-get",
 ]
