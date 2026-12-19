@@ -34,6 +34,8 @@ function makeSettingsApi(hasNotch = true, overrides: Partial<SettingsApi> = {}):
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
     notchSwipeGet: vi.fn(() => Promise.resolve(true)),
+    islandModulesGet: vi.fn(() => Promise.resolve({ order: [], hidden: [] })),
+    islandModulesSet: vi.fn((modules) => Promise.resolve(modules)),
     notchSwipeSet: vi.fn(() => Promise.resolve()),
     notchHoverGet: vi.fn(() => Promise.resolve({ openMs: 100, closeMs: 250 })),
     notchHoverSet: vi.fn((hover: { openMs: number; closeMs: number }) =>

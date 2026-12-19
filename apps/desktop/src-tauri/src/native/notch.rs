@@ -15,6 +15,7 @@ use objc2_app_kit::NSScreen;
 use crate::commands::run;
 use crate::domain::error::AppError;
 use crate::domain::hover::NotchHover;
+use crate::domain::island_modules::IslandModules;
 use crate::domain::pill;
 use serde::{Deserialize, Serialize};
 use tauri::{
@@ -763,6 +764,26 @@ pub async fn notch_swipe_set(app: AppHandle, enabled: bool) -> Result<(), AppErr
     run(&app, move |s| s.notch_swipe_set(enabled)).await?;
     let _ = app.emit_to(PANEL_LABEL, SWIPE_EVENT, enabled);
     Ok(())
+}
+
+/// Event the notch page listens to; the payload is the dock's tabs (`IslandModules`).
+const MODULES_EVENT: &str = "notch://modules";
+
+/// Which tabs the dock shows, and in what order (D-116).
+#[tauri::command]
+pub async fn island_modules_get(app: AppHandle) -> Result<IslandModules, AppError> {
+    run(&app, |s| s.island_modules_get()).await
+}
+
+/// Saves the choice (bad entries dropped), tells the notch page, and returns what was saved.
+#[tauri::command]
+pub async fn island_modules_set(
+    app: AppHandle,
+    modules: IslandModules,
+) -> Result<IslandModules, AppError> {
+    let saved = run(&app, move |s| s.island_modules_set(modules)).await?;
+    let _ = app.emit_to(PANEL_LABEL, MODULES_EVENT, saved.clone());
+    Ok(saved)
 }
 
 /// Puts the pointer zone of `state` in place and the window in the layout's frame. The window keeps

@@ -1308,7 +1308,7 @@ dependency for the shell. Notch always Ink; floating pill and sticky panel follo
 
 - [ ] Todos, notes, docs, reminders, search, scan and check-in move into the dock's tabs with the new look; the Space is a
       chip in the header; nothing is lost and every old shortcut still works.
-- [ ] Module registry (`features/island/modules.ts`): id, icon, title key, size, loader; the tabs are built from it, in
+- [x] Module registry (D-116) (`features/island/modules.ts`): id, icon, title key, size, loader; the tabs are built from it, in
       the order and visibility of the person's preference (`island` pref, `#[serde(default)]`).
 - [ ] The sticky panel keeps its own layout and takes the same tokens.
 

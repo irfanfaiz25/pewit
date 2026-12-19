@@ -9,6 +9,15 @@ Entry format:
 ```
 
 
+## 2026-12-19: Module registry and dock tabs setting (16E, D-116)
+
+- Merged #105 and #106. Branch `feat/island-modules`.
+- Rust: `domain/island_modules.rs` (sanitising, 5 tests), `island_modules_get/set` in `native/notch.rs` (event
+  `notch://modules`), the setting in `services/settings.rs`, permissions (notch: get; Settings: get and set).
+- Page: `features/island/modules.ts` (registry, order, hide, move), `Dock` takes `tabs`, `useIslandModules`,
+  `DockTabsSetting` in General, Home takes over when the open tab is hidden. EN and ID. Tests for each layer.
+- The first 16E item (tabs in the dock, Space chip, search, scan, Settings in the header) was already in place from 16C.
+
 ## 2026-12-19: Panel height follows Home (16D, D-115)
 
 - Branch `feat/island-panel-height`, stacked on #105. `usePanelHeight` (measures Home's column, `fitBody`), `useDockZone`

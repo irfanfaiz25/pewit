@@ -777,6 +777,15 @@ Automated: `useNotch.test.ts` (pill), `NotchPanel.test.tsx`, `settings.test.tsx`
 - [ ] Reduce Motion: the dot does not pulse. VoiceOver reads "Open Pewit: N need you".
 - [ ] A reminder due in 30 minutes makes the pill appear without any other change (within a minute).
 
+## Dock tabs checklist (16E, D-116)
+
+- [ ] Settings → General → Dock tabs lists Home (always shown), Todos, Notes, Docs, Check-in, each with earlier, later and a switch.
+- [ ] Hide Docs: it leaves the dock at once (the notch page follows without a restart). Show it again: it comes back where it was.
+- [ ] Move Check-in earlier: the dock order changes at once; arrow keys in the dock follow the new order.
+- [ ] Open Notes, then hide Notes in Settings: the open panel shows Home.
+- [ ] Open a note from search while Notes is hidden: its content shows, and Tab still reaches the dock (first tab).
+- [ ] Quit and reopen Pewit: the choice is kept.
+
 ## Panel height checklist (16D, D-115)
 
 - [ ] Home with nothing urgent: the open panel is short (header, one line, four cards), the dock sits right under it.

@@ -120,6 +120,25 @@ describe('NotchPanel (the open panel)', () => {
     expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('shows the dock tabs the person chose, and goes Home when the open tab is hidden', async () => {
+    const user = userEvent.setup();
+    await openPanel();
+    await user.click(screen.getByRole('tab', { name: 'Notes' }));
+    await act(async () =>
+      handlers.get('notch://modules')?.({
+        payload: { order: ['docs', 'todos'], hidden: ['notes'] },
+      }),
+    );
+    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('title'))).toEqual([
+      'Home',
+      'Docs',
+      'Todos',
+      'Check-in',
+    ]);
+    // Notes was open: Home takes over.
+    expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('leaves Home for Todos with the "+"', async () => {
     const user = userEvent.setup();
     await openPanel();

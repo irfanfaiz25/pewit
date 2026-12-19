@@ -29,6 +29,26 @@ describe('Dock', () => {
     expect(todos).toHaveAttribute('title', 'Todos');
   });
 
+  it('shows only the tabs it is given, in that order, and arrows stay among them', async () => {
+    const { onChange } = setup('docs', { tabs: ['home', 'docs', 'todos'] });
+    expect(screen.getAllByRole('tab').map((tab) => tab.getAttribute('title'))).toEqual([
+      'Home',
+      'Docs',
+      'Todos',
+    ]);
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Docs' }));
+    screen.getByRole('tab', { name: 'Docs' }).focus();
+    await userEvent.setup().keyboard('{ArrowRight}');
+    expect(onChange).toHaveBeenLastCalledWith('todos');
+  });
+
+  it('lets the first tab take the focus when the open tab is not in the dock', () => {
+    setup('notes', { tabs: ['home', 'todos'] });
+    const [home, todos] = screen.getAllByRole('tab');
+    expect(home).toHaveAttribute('tabindex', '0');
+    expect(todos).toHaveAttribute('tabindex', '-1');
+  });
+
   it('starts with Home, which labels its own panel', () => {
     setup('home');
     const home = screen.getAllByRole('tab')[0];

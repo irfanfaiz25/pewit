@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Settings → General has "Dock tabs": choose which tabs the notch panel's dock shows (Todos, Notes, Docs, Check-in) and in what order. Home is always first. Hiding a tab does not delete anything.
 - Notch panel: Home is only as tall as what it shows, so a quiet day no longer leaves a big black panel. The other tabs keep their full height, and the dock moves up with Home.
 - Notch panel: Home has four small cards under the "Now" list: your next reminder, today's todos, notes and docs. The last three open their tab.
 - Notch: on a Mac without a notch the closed notch is a floating pill, a capsule just under the top edge that you can slide sideways. It remembers where you left it.

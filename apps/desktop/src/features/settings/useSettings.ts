@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { IslandModules } from '@/lib/ipc/islandModules';
 import type { NotchHover } from '@/lib/ipc/notchHover';
 import {
   toSettingsError,
@@ -28,6 +29,8 @@ export interface Settings {
   notchHover: NotchHover | null;
   /** Whether swipes open and close the notch (D-111). Null until known. */
   notchSwipe: boolean | null;
+  /** Which tabs the dock shows, and in what order (D-116). Null until known. */
+  islandModules: IslandModules | null;
   login: LoginState | null;
   panelMode: PanelModeState | null;
   error: SettingsErrorCode | null;
@@ -39,6 +42,7 @@ export interface Settings {
   setIslandStatus: (enabled: boolean) => Promise<void>;
   setNotchHover: (hover: NotchHover) => Promise<void>;
   setNotchSwipe: (enabled: boolean) => Promise<void>;
+  setIslandModules: (modules: IslandModules) => Promise<void>;
   setLaunchAtLogin: (enabled: boolean) => Promise<void>;
   setPanelMode: (mode: PanelMode) => Promise<void>;
   clearError: () => void;
@@ -56,6 +60,7 @@ export function useSettings(api: SettingsApi): Settings {
   const [islandStatus, setIslandStatusState] = useState<boolean | null>(null);
   const [notchHover, setNotchHoverState] = useState<NotchHover | null>(null);
   const [notchSwipe, setNotchSwipeState] = useState<boolean | null>(null);
+  const [islandModules, setIslandModulesState] = useState<IslandModules | null>(null);
   const [login, setLogin] = useState<LoginState | null>(null);
   const [panelMode, setPanelModeState] = useState<PanelModeState | null>(null);
   const [error, setError] = useState<SettingsErrorCode | null>(null);
@@ -71,6 +76,7 @@ export function useSettings(api: SettingsApi): Settings {
       api.islandStatusGet(),
       api.notchHoverGet(),
       api.notchSwipeGet(),
+      api.islandModulesGet(),
       api.loginState(),
       api.panelModeGet(),
     ])
@@ -84,6 +90,7 @@ export function useSettings(api: SettingsApi): Settings {
           nextIslandStatus,
           nextNotchHover,
           nextNotchSwipe,
+          nextIslandModules,
           nextLogin,
           nextPanelMode,
         ]) => {
@@ -98,6 +105,7 @@ export function useSettings(api: SettingsApi): Settings {
           setIslandStatusState(nextIslandStatus);
           setNotchHoverState(nextNotchHover);
           setNotchSwipeState(nextNotchSwipe);
+          setIslandModulesState(nextIslandModules);
           setLogin(nextLogin);
           setPanelModeState(nextPanelMode);
         },
@@ -218,6 +226,18 @@ export function useSettings(api: SettingsApi): Settings {
     [api],
   );
 
+  const setIslandModules = useCallback(
+    async (modules: IslandModules) => {
+      try {
+        setIslandModulesState(await api.islandModulesSet(modules));
+        setError(null);
+      } catch (failure) {
+        setError(toSettingsError(failure));
+      }
+    },
+    [api],
+  );
+
   const setLaunchAtLogin = useCallback(
     async (enabled: boolean) => {
       try {
@@ -253,6 +273,7 @@ export function useSettings(api: SettingsApi): Settings {
     islandStatus,
     notchHover,
     notchSwipe,
+    islandModules,
     login,
     panelMode,
     error,
@@ -264,6 +285,7 @@ export function useSettings(api: SettingsApi): Settings {
     setIslandStatus,
     setNotchHover,
     setNotchSwipe,
+    setIslandModules,
     setLaunchAtLogin,
     setPanelMode,
     clearError: useCallback(() => setError(null), []),

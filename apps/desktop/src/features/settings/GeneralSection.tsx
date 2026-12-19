@@ -4,6 +4,7 @@ import { ChoiceRow } from './ChoiceRow';
 import { Switch } from '@/components/ui/Switch';
 import { HOVER_DEFAULT, HOVER_STEPS_MS, type NotchHover } from '@/lib/ipc/notchHover';
 import { PANEL_MODES, type PanelMode } from '@/lib/ipc/settings';
+import { DockTabsSetting } from './DockTabsSetting';
 import type { Settings } from './useSettings';
 
 const HOVER_STEPS = HOVER_STEPS_MS.map(String);
@@ -121,6 +122,11 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
           onChange={(enabled) => void settings.setNotchSwipe(enabled)}
         />
       </div>
+
+      <DockTabsSetting
+        modules={settings.islandModules}
+        onChange={(next) => void settings.setIslandModules(next)}
+      />
 
       <div className="flex items-center justify-between gap-3">
         <div>

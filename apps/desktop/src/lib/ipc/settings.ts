@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { tauriNotchHoverApi, type NotchHover } from './notchHover';
+import { tauriIslandModulesApi, type IslandModules } from './islandModules';
 import { tauriNotchSwipeApi } from './notchSwipe';
 
 /** Mirrors `LoginState` in `src-tauri/src/native/login.rs`. */
@@ -71,6 +72,9 @@ export interface SettingsApi {
   /** "Swipe to open and close" (D-111). */
   notchSwipeGet(): Promise<boolean>;
   notchSwipeSet(enabled: boolean): Promise<void>;
+  /** Which tabs the dock shows, and in what order (D-116). */
+  islandModulesGet(): Promise<IslandModules>;
+  islandModulesSet(modules: IslandModules): Promise<IslandModules>;
   loginState(): Promise<LoginState>;
   loginSet(enabled: boolean): Promise<LoginState>;
   panelModeGet(): Promise<PanelModeState>;
@@ -95,6 +99,8 @@ export const tauriSettingsApi: SettingsApi = {
   notchHoverSet: (hover) => tauriNotchHoverApi.set(hover),
   notchSwipeGet: () => tauriNotchSwipeApi.get(),
   notchSwipeSet: (enabled) => tauriNotchSwipeApi.set(enabled),
+  islandModulesGet: () => tauriIslandModulesApi.get(),
+  islandModulesSet: (modules) => tauriIslandModulesApi.set(modules),
   todoReminderSet: (enabled) =>
     invoke<null>('todo_time_reminder_set', { enabled }).then(() => undefined),
   loginState: () => invoke<LoginState>('login_state'),

@@ -913,6 +913,14 @@
     "swipe": {
       "label": "Swipe to open and close",
       "hint": "Two fingers down on the notch open the panel, and two fingers up on the open panel close it. A list that can still scroll keeps its own swipe."
+    },
+    "dock": {
+      "label": "Dock tabs",
+      "hint": "Choose which tabs the notch panel's dock shows and in what order. Hiding a tab does not delete anything.",
+      "always": "Always shown",
+      "earlier": "Move {{name}} earlier",
+      "later": "Move {{name}} later",
+      "show": "Show {{name}}"
     }
   },
   "docs": {

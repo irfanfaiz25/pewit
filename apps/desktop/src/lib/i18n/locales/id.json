@@ -913,6 +913,14 @@
     "swipe": {
       "label": "Usap untuk membuka dan menutup",
       "hint": "Dua jari ke bawah di notch membuka panel, dua jari ke atas di panel yang terbuka menutupnya. Daftar yang masih bisa digulir tetap memakai usapannya sendiri."
+    },
+    "dock": {
+      "label": "Tab dock",
+      "hint": "Pilih tab yang tampil di dock panel notch dan urutannya. Menyembunyikan tab tidak menghapus apa pun.",
+      "always": "Selalu tampil",
+      "earlier": "Geser {{name}} lebih awal",
+      "later": "Geser {{name}} lebih akhir",
+      "show": "Tampilkan {{name}}"
     }
   },
   "docs": {
