@@ -36,7 +36,10 @@ export interface NotchController {
   layout: NotchLayout | null;
   /** What the user sees: the size the shape animates towards. */
   visual: NotchState;
-  /** The frame the native window currently has. It leads `visual` when growing and lags when shrinking. */
+  /**
+   * Where the native window takes the pointer (D-108: the window itself never resizes). It leads
+   * `visual` when growing and lags when shrinking.
+   */
   windowState: NotchState;
   /** Milliseconds the last native resize took (spike measurement). */
   lastResizeMs: number | null;
@@ -54,8 +57,8 @@ export interface NotchController {
 
 /**
  * State machine for the notch panel.
- * Growing: resize the native window first, then animate the content into it.
- * Shrinking: animate the content out first, then shrink the native window.
+ * Growing: widen the window's pointer zone first, then animate the content into it.
+ * Shrinking: animate the content out first, then shrink the pointer zone (D-108).
  */
 export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchController {
   const pillWanted = options.pill === true;

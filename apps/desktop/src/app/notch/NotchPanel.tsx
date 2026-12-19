@@ -222,10 +222,11 @@ export function NotchPanel() {
     }
   };
 
-  // Geometry. The native window has the frame of `windowState`; the shape is clipped down to the
-  // size of `visual`, centered under the notch.
-  const windowFrame = layout[windowState];
-  const earPad = windowState === 'collapsed' ? 0 : layout.ear;
+  // Geometry. The native window always has the open panel's frame (D-108: a resize repainted a
+  // frame late, and the shape flickered sideways); the shape is clipped down to the size of
+  // `visual`, centered under the notch. `windowState` is only where the window takes the pointer.
+  const windowFrame = layout.expanded;
+  const earPad = layout.ear;
   const containerWidth = windowFrame.width - 2 * earPad;
   const targetWidth = bodyWidth(layout, visual);
   // The open window is taller than its black body: the floating dock hangs in the extra space.

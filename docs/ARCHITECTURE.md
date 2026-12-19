@@ -63,12 +63,14 @@ window stays in sync without polling.
 ## Windows
 
 - **notch** (implemented in `src-tauri/src/native/notch.rs`, spike results in D-012): `tauri-nspanel`
-  non-activating panel with native hover tracking, level above the menu bar,
+  non-activating panel, level above the menu bar,
   `canJoinAllSpaces | fullScreenAuxiliary | stationary`. Positioned using
   `NSScreen.safeAreaInsets` / `auxiliaryTopLeftArea` + `auxiliaryTopRightArea` to find the notch.
-  Collapsed window is notch-sized so it never blocks menu bar clicks; on expand the window is
-  resized to its expanded frame instantly and the _content_ animates (CSS transform), which is
-  smoother than animating native window frames. Becomes key only when the user types.
+  The window always has the open panel's frame and is never resized (D-108); the page draws the
+  shape inside it with a `clip-path`. A state only moves the _pointer zone_: a background thread
+  reads `NSEvent.mouseLocation` (16 ms near the zone, 80 ms far from it) and, when the pointer
+  crosses it, toggles `ignoresMouseEvents` (so the transparent rest never blocks menu bar clicks)
+  and sends `notch://pointer`. Becomes key only when the user types.
 - **sticky** (`native/sticky.rs`, D-021): borderless non-activating panel; the UI draws the sheet, the
   drag area and a resize grip, Rust owns the frame (limits, keeping it on screen, saving it per
   display). Shown automatically on a Mac without a notch (`PanelMode::Auto`), or by choice. It floats

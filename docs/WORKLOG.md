@@ -40,6 +40,11 @@ Entry format:
   two AppKit frame changes, and the screen showed the narrower window's origin with the old width in between.
   The panel now moves and resizes in a single `setFrame:display:` on the main thread (`appkit_rect` converts the
   top-left frame, with a test). Not yet checked on the real notch.
+- That was not it: the app ran the fix and the flicker stayed. Frame 122 shows the window already at its new size
+  with the WebView's picture for the old one. A WebView repaints after its window resizes, so the window now never
+  resizes (D-108): it keeps the open panel's frame, and a pointer zone per state (a polling thread that toggles
+  `ignoresMouseEvents` and sends `notch://pointer`) replaces the tracking area. Page: the shape is laid out in the open
+  frame in every state (new test). Not yet checked on the real notch.
 
 ## 2026-12-19: Phase 16D (first slice), Home and the Now list
 

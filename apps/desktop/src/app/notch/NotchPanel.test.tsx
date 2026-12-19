@@ -168,4 +168,16 @@ describe('NotchPanel (the open panel)', () => {
     // Percentages of the window, never pixel insets worked out from the window's size.
     expect(clip).toMatch(/clip-path:\s*inset\(0px calc\(50% - [\d.]+px\) calc\(100% - [\d.]+px\)/);
   });
+
+  it('lays the shape out in the open frame in every state, as the window never resizes (D-108)', async () => {
+    render(<NotchPanel />);
+    await act(async () => {});
+    const closed = document.querySelector<HTMLElement>('.bg-notch.absolute');
+    expect(closed?.style.width).toBe('640px');
+    expect(closed?.style.height).toBe('530px');
+    await act(async () => handlers.get('notch://open')?.({ payload: null }));
+    const open = document.querySelector<HTMLElement>('.bg-notch.absolute');
+    expect(open?.style.width).toBe('640px');
+    expect(open?.style.height).toBe('530px');
+  });
 });
