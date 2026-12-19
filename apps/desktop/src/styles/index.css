@@ -74,6 +74,52 @@ html[data-window='sticky'] body {
 }
 
 /* A todo that was just moved settles with a short pop (transform only). */
+/*
+ * Island status glow (D-100): one soft light along the bottom edge while something waits. Put it
+ * on a single element, and only while the island is open and there is a reason; it is the only
+ * looping animation the island may have. Reduce Motion: a still glow.
+ */
+@keyframes island-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.island-glow {
+  animation: island-glow var(--motion-status) infinite;
+}
+
+/* A row or card that comes in: a small rise and a fade. */
+@keyframes island-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.island-rise {
+  animation: island-rise var(--motion-content-in) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-glow {
+    animation: none;
+    opacity: 0.6;
+  }
+
+  .island-rise {
+    animation: none;
+  }
+}
+
 @keyframes row-landed {
   0% {
     transform: scale(1.025);

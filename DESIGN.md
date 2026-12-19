@@ -269,8 +269,32 @@ toast's look.
 at least as wide as the peek strip, with one 52 pt row under the notch and a 20 px bottom radius. The row
 has a 28 px round icon (clay with white for alerts, `white/10` for a copy), the title in semibold
 `white/95`, a line of detail in `white/60`, and for a reminder two small pills: "10 min" (`white/10`) and
-"Done" (clay). It grows with `motion.island`; the words fade in 90 ms after it. Reduce Motion: no growth,
+"Done" (clay). It grows with `motion.island`; the words fade in 80 ms after it. Reduce Motion: no growth,
 a 100 ms crossfade. Without the notch panel, the same shape is drawn natively (system font, SF Symbols).
+
+**Island shell (Phases 16 to 18, D-100).** Sizes are starting points, set against the mockups and tuned by eye.
+On the notch it is always Ink (black); the floating pill (no notch) and the sticky panel follow the theme.
+
+- **Closed pill:** the notch's own height. With nothing to say it is just the notch. When something needs the
+  person it widens (content-aware, never wider than 320 pt, never past the menu bar's free space) to hold one line of
+  12 px status in `white/90`, a 16 pt round count badge (clay, white digits) and a 6 pt state dot. States:
+  _waiting_ (clay dot, count), _working_ (a three-bar mark, 2 pt bars, only while an agent works), _error_ (`danger`
+  dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. The pill is a button;
+  its name is the status line.
+- **Open island:** the panel's width; its height follows the tab (at least 120 pt, at most the screen minus the menu bar
+  and 24 pt), 22 pt bottom radius, shape by `clip-path` as today. Header: the Space chip (a `white/10` capsule, 12 px)
+  and the search, scan and Settings buttons.
+- **Dock capsule:** at the foot of the island, 36 pt high, a `white/8` capsule 8 pt from the edges. Icons are 28 pt
+  targets; the active tab is a `white/14` capsule that grows to show its label (13 px semibold) with `motion.micro`.
+  Arrow keys move, Enter opens; the focus ring is `clay`.
+- **Glow:** a 24 pt soft gradient of `clay` along the bottom edge inside the clip, 35% to 85% opacity, `.island-glow`.
+  Only while something waits and the island is open.
+- **Now list (Home):** rows 44 pt high: a 28 pt round icon (clay for something that waits, `white/10` for the
+  rest), the title (13 px semibold `white/95`), a line of detail (12 px `white/60`), and one action as a 24 pt pill on the
+  right. At most four rows, then "N more". Rows come in with `.island-rise`, 35 ms apart.
+- **Cards:** `white/6`, 14 pt radius, 12 pt padding; a mono 11 px `white/50` heading in capitals, one number or line of
+  content, one action. Two columns in the open island, one in a narrow floating pill.
+- **Empty and quiet:** "Nothing needs you" in `white/60` with one small action ("Add a todo"); no illustration.
 
 **Repeat (D-072):** a "Repeat" row in the todo editor above the reminder: a select (Does not repeat,
 Every week, Every month, On chosen dates), then the weekday buttons (the reminder's), a days field, or
@@ -309,7 +333,26 @@ show a small inline spinner. No skeleton shimmer.
 | `motion.expand`   | 420ms `cubic-bezier(0.22,1,0.36,1)`    | Notch opens fully (shape leads, content follows)  |
 | `motion.collapse` | 260ms `cubic-bezier(0.32,0.72,0,1)`    | Notch closes, quicker than it opens               |
 | `motion.pop`      | 220ms `cubic-bezier(0.34,1.56,0.64,1)` | Checkbox fill pop                                 |
-| `motion.island`   | 460ms `cubic-bezier(0.34,1.28,0.64,1)` | The island grows out of the notch (a soft spring) |
+| `motion.island`   | alias of `motion.shape.grow`           | The island grows out of the notch (a soft spring) |
+
+The island and its shell (Phases 16 to 18, D-100) use three motions only, from `docs/ISLAND.md`. They live in
+`tokens.css`, are used through `lib/motion.ts`, and a test fails on a raw duration or easing in `app/notch`.
+
+| Token                  | Value                                    | Use                                                          |
+| ---------------------- | ---------------------------------------- | ------------------------------------------------------------ |
+| `motion.shape.grow`    | 440ms `cubic-bezier(0.34,1.28,0.64,1)`   | The island gets bigger (overshoot at most 12 pt)             |
+| `motion.shape.shrink`  | 300ms `cubic-bezier(0.32,0.72,0,1)`      | The island gets smaller, no bounce                           |
+| `motion.content.in`    | 360ms `cubic-bezier(0.22,1,0.36,1)`      | A row or card comes in (`.island-rise`)                      |
+| `motion.content.out`   | 160ms ease-out                           | Content leaves before the swap, ears fade                    |
+| `motion.reveal.*`      | fade 240, move 340, blur 260; leave 70ms | Content of the open panel: `revealTransition()`              |
+| `motion.content.delay` | 80ms, then 35ms per item (`stagger`)     | Content starts after the shape has begun                     |
+| `motion.micro`         | 180ms `cubic-bezier(0.4,0,0.2,1)`        | Colour, background, a small nudge                            |
+| `motion.status`        | 2400ms ease-in-out, looping              | The bottom glow, only while something waits (`.island-glow`) |
+
+Limits: nothing moves while idle; only `transform`, `opacity` and `clip-path` (and a short blur on reveal)
+animate; no single motion is longer than 450 ms, and a second one starts after the first is at 80%; the glow is
+the only loop the island may have, on one element, only while the island is open and something waits.
+Reduce Motion: the shape does not grow, content cross-fades in 100 ms, the glow is still.
 
 - Notch: the shape grows from the center of the notch, wider and taller at the same time
   (peek 340ms, open 420ms, close 260ms). Content comes into focus after a short delay (80ms):
