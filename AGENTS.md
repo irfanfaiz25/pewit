@@ -32,6 +32,7 @@ It holds todos, notes, markdown docs, a screen text/QR reader and reminders, gro
 | `docs/ENGINEERING.md`         | You need the detailed standards behind the rules below           |
 | `docs/RELEASING.md`           | You cut a release or change a version number                     |
 | `docs/MCP.md`                 | You touch the AI agent (MCP) server, its tools, tokens or limits |
+| `docs/ISLAND.md`              | You touch the notch island, its motion, modules or AI usage      |
 | `docs/DEVELOPMENT.md`         | You run, test or build the app from source                       |
 
 ## Stack
