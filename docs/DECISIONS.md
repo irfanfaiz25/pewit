@@ -1100,7 +1100,7 @@ The author asked for the recommended answer to every open question of the plan. 
   peer process id (`getpeereid` gives the user, not the process, on macOS); closing the helper on bad input (the
   agent would lose every later call).
 
-## D-099: The editor gets rich-text tools on top of Markdown (2026-12-19, proposed)
+## D-099: The editor gets rich-text tools on top of Markdown (2026-12-19, accepted)
 
 - **What:** Phase 15 adds a floating toolbar on a selection, a `/` menu, more formatting (strikethrough, code,
   headings, quote, code block, divider) and table tools to the one CodeMirror editor that notes and docs share
@@ -1109,8 +1109,14 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Why:** the author finds the editor too bare and the visible `**` distracting, but plain Markdown on disk is what
   makes docs portable and safe (D-028, D-070). The tools give most of the rich-text feel without a new document model.
 - **Alternatives:** a WYSIWYG editor now (Tiptap, Milkdown: a heavy new dependency and a Markdown round trip that can
-  rewrite files; kept as R-018 for later); `@codemirror/autocomplete` for the `/` menu (a new package for one list);
+  rewrite files; kept as R-020 for later); `@codemirror/autocomplete` for the `/` menu (a new package for one list);
   hiding marks always with no setting (some people want to see them).
+- **How it landed (15A to 15F):** the command list (`commands.ts`, keys in `commandKeys.ts`) drives the keymap, both
+  toolbars and the `/` menu; marks per span with a "Markdown marks" setting carried in `Appearance`; the missing cursor
+  was CodeMirror waiting for `document.hasFocus()` in non-activating panels (`caretFocus.ts`). Tables are edited as
+  text with a size picker, cell keys, a table bar and paste. Plain-text paste uses ⌘Z back to the text, not `⌘⇧V`
+  (no such menu item). The popped note's title is a button sized to its content; a 4-point move drags the window. No
+  new dependency; the editor chunk grew 36 kB (11.5 kB gzip) of the 40 kB (12 kB) budget.
 
 ## Open
 
