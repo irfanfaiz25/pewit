@@ -1,0 +1,388 @@
+//! The pure part of the local MCP server (D-094, `docs/MCP.md`): the wire format between the `pewit-mcp` helper and
+//! the app, tokens, errors, limits, paging and the rate limiter. No I/O here.
+
+use std::collections::VecDeque;
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+
+use super::share_crypto;
+
+/// The version of the line protocol between `pewit-mcp` and the app. A helper and an app that disagree refuse with
+/// a `version` error instead of guessing.
+pub const PROTOCOL_VERSION: u32 = 1;
+
+/// Every token starts with this, so a person (and a secret scanner) can tell what it is.
+pub const TOKEN_PREFIX: &str = "pwt_";
+/// Random bytes in a token (256 bits).
+pub const TOKEN_BYTES: usize = 32;
+
+/// The largest request line the app reads, in bytes.
+pub const MAX_REQUEST_BYTES: usize = 64 * 1024;
+/// The largest answer line the app writes, in bytes.
+pub const MAX_ANSWER_BYTES: usize = 256 * 1024;
+/// Calls a minute per token.
+pub const REQUESTS_PER_MINUTE: usize = 60;
+/// How long one call may take before the agent is told `timeout`.
+pub const CALL_TIME_LIMIT_MS: u64 = 2_000;
+/// Connections served at once.
+pub const MAX_CONNECTIONS: usize = 4;
+/// Items in one page of a list, at most and by default.
+pub const MAX_PAGE: usize = 100;
+pub const DEFAULT_PAGE: usize = 50;
+/// Characters of a note's text in a list.
+pub const NOTE_PREVIEW_CHARS: usize = 2_000;
+/// Characters of a doc's text returned by one `docs_read`.
+pub const DOC_CHUNK_CHARS: usize = 64 * 1024;
+/// Length of a search query, in characters.
+pub const MAX_QUERY_CHARS: usize = 200;
+/// Length of an agent's name, in characters.
+pub const MAX_NAME_CHARS: usize = 60;
+
+const MINUTE_MS: i64 = 60_000;
+
+/// Makes a token from fresh random bytes: `pwt_` and the bytes in base64url.
+pub fn token_from_bytes(bytes: &[u8; TOKEN_BYTES]) -> String {
+    format!("{TOKEN_PREFIX}{}", share_crypto::to_base64url(bytes))
+}
+
+/// What is stored for a token: SHA-256 in hex. A fast hash is right here because the token is 256 random bits, not a
+/// password; the lookup is by this hash, so the token is never compared character by character.
+pub fn token_hash(token: &str) -> String {
+    let digest = Sha256::digest(token.as_bytes());
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// Whether the text has the shape of a token (checked before any lookup).
+pub fn looks_like_token(token: &str) -> bool {
+    token.strip_prefix(TOKEN_PREFIX).is_some_and(|rest| {
+        rest.len() == 43
+            && rest
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+    })
+}
+
+/// One request line from the helper.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Request {
+    pub v: u32,
+    pub token: String,
+    pub tool: String,
+    #[serde(default)]
+    pub args: Value,
+}
+
+/// Why a call failed. The codes are stable; the messages are short English, safe to show, with no paths or SQL.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ErrorCode {
+    Unauthorized,
+    Forbidden,
+    NotFound,
+    Invalid,
+    RateLimited,
+    TooLarge,
+    Timeout,
+    Version,
+    Internal,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ToolError {
+    pub code: ErrorCode,
+    pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub retry_after_ms: Option<i64>,
+}
+
+impl ToolError {
+    pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        Self {
+            code,
+            message: message.into(),
+            retry_after_ms: None,
+        }
+    }
+
+    pub fn invalid(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::Invalid, message)
+    }
+
+    pub fn not_found() -> Self {
+        Self::new(ErrorCode::NotFound, "No such item.")
+    }
+
+    pub fn unauthorized() -> Self {
+        Self::new(
+            ErrorCode::Unauthorized,
+            "This token is not valid. Make a new one in Pewit: Settings, AI access.",
+        )
+    }
+
+    pub fn internal() -> Self {
+        Self::new(ErrorCode::Internal, "Pewit could not do this. Try again.")
+    }
+
+    pub fn rate_limited(retry_after_ms: i64) -> Self {
+        Self {
+            code: ErrorCode::RateLimited,
+            message: "Too many requests. Wait a moment.".into(),
+            retry_after_ms: Some(retry_after_ms),
+        }
+    }
+}
+
+/// One answer line to the helper.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Answer {
+    Ok { ok: bool, result: Value },
+    Err { ok: bool, error: ToolError },
+}
+
+impl Answer {
+    pub fn ok(result: Value) -> Self {
+        Self::Ok { ok: true, result }
+    }
+
+    pub fn err(error: ToolError) -> Self {
+        Self::Err { ok: false, error }
+    }
+
+    /// The answer as one line (no newline inside: JSON escapes them). An answer over the limit becomes `too_large`.
+    pub fn to_line(&self) -> String {
+        let text = serde_json::to_string(self).unwrap_or_else(|_| internal_line());
+        if text.len() > MAX_ANSWER_BYTES {
+            return serde_json::to_string(&Self::err(ToolError::new(
+                ErrorCode::TooLarge,
+                "The answer is too large. Ask for a smaller page.",
+            )))
+            .unwrap_or_else(|_| internal_line());
+        }
+        text
+    }
+}
+
+fn internal_line() -> String {
+    r#"{"ok":false,"error":{"code":"internal","message":"Pewit could not do this. Try again."}}"#
+        .into()
+}
+
+/// Reads a request line: its size, its JSON, its version and the shape of its token.
+pub fn parse_request(line: &str) -> Result<Request, ToolError> {
+    if line.len() > MAX_REQUEST_BYTES {
+        return Err(ToolError::new(
+            ErrorCode::TooLarge,
+            "The request is too large.",
+        ));
+    }
+    let request: Request = serde_json::from_str(line)
+        .map_err(|_| ToolError::invalid("The request is not valid JSON of the expected shape."))?;
+    if request.v != PROTOCOL_VERSION {
+        let message = if request.v < PROTOCOL_VERSION {
+            "This pewit-mcp is older than Pewit. Update the helper path to the one inside Pewit.app."
+        } else {
+            "This pewit-mcp is newer than Pewit. Update Pewit."
+        };
+        return Err(ToolError::new(ErrorCode::Version, message));
+    }
+    if !looks_like_token(&request.token) {
+        return Err(ToolError::unauthorized());
+    }
+    Ok(request)
+}
+
+/// Counts calls per minute for one token (a sliding window).
+#[derive(Debug, Default)]
+pub struct RateLimiter {
+    calls: VecDeque<i64>,
+}
+
+impl RateLimiter {
+    /// Counts a call at `now_ms` if there is room; otherwise says how long to wait.
+    pub fn allow(&mut self, now_ms: i64, per_minute: usize) -> Result<(), i64> {
+        while self
+            .calls
+            .front()
+            .is_some_and(|first| *first <= now_ms - MINUTE_MS)
+        {
+            self.calls.pop_front();
+        }
+        if self.calls.len() >= per_minute {
+            let first = self.calls.front().copied().unwrap_or(now_ms);
+            return Err((first + MINUTE_MS - now_ms).max(1));
+        }
+        self.calls.push_back(now_ms);
+        Ok(())
+    }
+}
+
+/// A page of `items`: where to start from `cursor` (an offset written as text) and how many, plus the next cursor.
+pub fn page<T: Clone>(
+    items: &[T],
+    cursor: Option<&str>,
+    limit: Option<usize>,
+) -> Result<(Vec<T>, Option<String>), ToolError> {
+    let start = match cursor {
+        None => 0,
+        Some(text) => text
+            .parse::<usize>()
+            .map_err(|_| ToolError::invalid("The cursor is not one Pewit gave."))?,
+    };
+    let limit = limit.unwrap_or(DEFAULT_PAGE);
+    if limit == 0 || limit > MAX_PAGE {
+        return Err(ToolError::invalid(format!(
+            "The limit must be from 1 to {MAX_PAGE}."
+        )));
+    }
+    let end = start.saturating_add(limit).min(items.len());
+    let chosen = items.get(start..end).map(<[T]>::to_vec).unwrap_or_default();
+    let next = (end < items.len()).then(|| end.to_string());
+    Ok((chosen, next))
+}
+
+/// The first `max` characters of `text`, and whether anything was cut.
+pub fn cut(text: &str, max: usize) -> (String, bool) {
+    match text.char_indices().nth(max) {
+        Some((at, _)) => (text[..at].to_string(), true),
+        None => (text.to_string(), false),
+    }
+}
+
+/// `max` characters of `text` from character `offset`, and the offset of the rest if there is more.
+pub fn chunk(text: &str, offset: usize, max: usize) -> (String, Option<usize>) {
+    let mut chars = text.char_indices().skip(offset);
+    let Some((start, _)) = chars.next() else {
+        return (String::new(), None);
+    };
+    match text[start..].char_indices().nth(max) {
+        Some((at, _)) => (text[start..start + at].to_string(), Some(offset + max)),
+        None => (text[start..].to_string(), None),
+    }
+}
+
+/// Checks an agent's name the way the Settings form does.
+pub fn clean_name(name: &str) -> Option<String> {
+    let trimmed = name.trim();
+    (!trimmed.is_empty() && trimmed.chars().count() <= MAX_NAME_CHARS).then(|| trimmed.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_token_has_its_prefix_and_43_url_safe_characters_and_is_stored_as_a_hash() {
+        let token = token_from_bytes(&[7; TOKEN_BYTES]);
+        assert!(token.starts_with("pwt_"));
+        assert!(looks_like_token(&token));
+        assert!(!looks_like_token("pwt_short"));
+        assert!(!looks_like_token(&token.replace("pwt_", "xyz_")));
+        assert!(!looks_like_token(&format!("{token}=")));
+        let hash = token_hash(&token);
+        assert_eq!(hash.len(), 64);
+        assert!(!hash.contains(&token));
+        assert_eq!(hash, token_hash(&token));
+        assert_ne!(hash, token_hash(&token_from_bytes(&[8; TOKEN_BYTES])));
+    }
+
+    fn line(v: u32, token: &str) -> String {
+        serde_json::json!({"v": v, "token": token, "tool": "spaces_list", "args": {}}).to_string()
+    }
+
+    #[test]
+    fn a_request_is_checked_for_size_shape_version_and_token_before_anything_else() {
+        let token = token_from_bytes(&[1; TOKEN_BYTES]);
+        assert_eq!(parse_request(&line(1, &token)).unwrap().tool, "spaces_list");
+
+        let code = |text: &str| parse_request(text).unwrap_err().code;
+        assert_eq!(code("not json"), ErrorCode::Invalid);
+        assert_eq!(
+            code(r#"{"v":1,"token":"x","tool":"a","extra":1}"#),
+            ErrorCode::Invalid
+        );
+        assert_eq!(code(&line(2, &token)), ErrorCode::Version);
+        assert_eq!(code(&line(0, &token)), ErrorCode::Version);
+        assert_eq!(code(&line(1, "pwt_nope")), ErrorCode::Unauthorized);
+        assert_eq!(
+            code(&"x".repeat(MAX_REQUEST_BYTES + 1)),
+            ErrorCode::TooLarge
+        );
+    }
+
+    #[test]
+    fn the_newer_side_is_named_in_a_version_error() {
+        let token = token_from_bytes(&[1; TOKEN_BYTES]);
+        assert!(
+            parse_request(&line(0, &token))
+                .unwrap_err()
+                .message
+                .contains("older")
+        );
+        assert!(
+            parse_request(&line(9, &token))
+                .unwrap_err()
+                .message
+                .contains("newer")
+        );
+    }
+
+    #[test]
+    fn an_answer_is_one_line_and_an_oversized_one_becomes_too_large() {
+        let ok = Answer::ok(serde_json::json!({"text": "a\nb"})).to_line();
+        assert!(!ok.contains('\n'));
+        assert_eq!(ok, r#"{"ok":true,"result":{"text":"a\nb"}}"#);
+
+        let big = Answer::ok(Value::String("x".repeat(MAX_ANSWER_BYTES))).to_line();
+        let parsed: Value = serde_json::from_str(&big).unwrap();
+        assert_eq!(parsed["error"]["code"], "too_large");
+
+        let limited = Answer::err(ToolError::rate_limited(500)).to_line();
+        assert!(limited.contains(r#""retry_after_ms":500"#));
+    }
+
+    #[test]
+    fn the_rate_limiter_allows_a_minute_s_worth_and_says_when_to_come_back() {
+        let mut limiter = RateLimiter::default();
+        for at in 0..3 {
+            assert!(limiter.allow(at * 1000, 3).is_ok());
+        }
+        assert_eq!(limiter.allow(10_000, 3), Err(50_000));
+        // The first call leaves the window a minute after it was made.
+        assert!(limiter.allow(60_000, 3).is_ok());
+        assert!(limiter.allow(60_500, 3).is_err());
+    }
+
+    #[test]
+    fn pages_follow_the_cursor_and_refuse_odd_limits() {
+        let items: Vec<u32> = (0..5).collect();
+        assert_eq!(
+            page(&items, None, Some(2)).unwrap(),
+            (vec![0, 1], Some("2".into()))
+        );
+        assert_eq!(page(&items, Some("4"), Some(2)).unwrap(), (vec![4], None));
+        assert_eq!(page(&items, Some("9"), None).unwrap(), (vec![], None));
+        assert!(page(&items, Some("x"), None).is_err());
+        assert!(page(&items, None, Some(0)).is_err());
+        assert!(page(&items, None, Some(MAX_PAGE + 1)).is_err());
+    }
+
+    #[test]
+    fn text_is_cut_and_chunked_on_characters_not_bytes() {
+        assert_eq!(cut("héllo", 2), ("hé".into(), true));
+        assert_eq!(cut("hé", 5), ("hé".into(), false));
+        assert_eq!(chunk("ab☕de", 0, 3), ("ab☕".into(), Some(3)));
+        assert_eq!(chunk("ab☕de", 3, 3), ("de".into(), None));
+        assert_eq!(chunk("ab", 5, 3), (String::new(), None));
+    }
+
+    #[test]
+    fn a_name_is_trimmed_and_must_be_short_and_not_empty() {
+        assert_eq!(clean_name("  APX "), Some("APX".into()));
+        assert_eq!(clean_name("   "), None);
+        assert_eq!(clean_name(&"a".repeat(MAX_NAME_CHARS + 1)), None);
+    }
+}

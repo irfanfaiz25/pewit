@@ -4,6 +4,8 @@
 //! works in one transaction, takes the current time from the injected `Clock`, and returns the
 //! changed item, so the UI never has to guess what was saved.
 
+mod agent_tools;
+mod agents;
 mod archive;
 mod backup;
 mod checkins;
@@ -88,6 +90,7 @@ pub struct Services {
     share_push: Mutex<()>,
 }
 
+pub use agents::{Agent, NewAgentToken};
 pub use share::ShareTransport;
 pub use share_http::HttpTransport;
 

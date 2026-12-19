@@ -590,6 +590,16 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 14B checklist: AI access, read-only (D-094)
+
+- [ ] Settings → AI access is off on a fresh install; `~/Library/Application Support/app.pewit.desktop/mcp/` has no socket.
+- [ ] Turn it on: `mcp/pewit.sock` appears, `ls -la` shows `srw-------` and the folder `drwx------`. Turn it off: the socket is gone at once.
+- [ ] Add an agent with one Space: the token shows once, Copy works, Done hides it and it is not shown again anywhere.
+- [ ] With the socket on, `printf '{"v":1,"token":"<token>","tool":"spaces_list","args":{}}\n' | nc -U <socket>` lists only the chosen Space; a todo id from another Space read through `todos_list` with that Space's id answers `not_found`.
+- [ ] Revoke the agent: the same command answers `unauthorized`. Remove it from the list.
+- [ ] Quit Pewit with the switch on: the socket is removed; start again: it comes back.
+- [ ] VoiceOver reads the switch, each Space checkbox and the token field by name; everything works by keyboard.
+
 ## Phase 13G checklist: preview before sharing (beta.11, D-093)
 
 - [ ] Share a doc with a picture, a mermaid block and a link to a doc you leave out: Preview lists the three, and the page looks like the shared page (title, "N min read", callouts, tables).

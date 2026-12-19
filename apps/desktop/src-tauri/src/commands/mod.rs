@@ -3,6 +3,7 @@
 //!
 //! Naming: `<area>_<verb>`. Errors are `AppError` (a stable code, never free text).
 
+mod agents;
 mod checkins;
 mod docs;
 mod notes;
@@ -53,6 +54,7 @@ pub(crate) fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
     }
 }
 
+pub use agents::*;
 pub use checkins::*;
 pub use docs::*;
 pub use notes::*;

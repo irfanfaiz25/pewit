@@ -964,15 +964,19 @@ Exit: the design is accepted by the author; tool list and threat model reviewed.
 
 #### 14B: Read-only server
 
-- [ ] A socket server in Rust (`native/mcp.rs` is only transport; the handlers call `services/` like the commands do,
+- [x] A socket server in Rust (`native/mcp.rs` is only transport; the handlers call `services/` like the commands do,
       thin, no SQL): `spaces_list`, `todos_list` (filters: Space, status, due range), `notes_list` and `notes_search`,
       `docs_search` and `docs_read`, `shares_list`. Results are paged, capped in size and carry the item ids.
-- [ ] **Access control:** off by default; Settings → AI access has the master switch, one token per agent (shown once,
+- [x] **Access control:** off by default; Settings → AI access has the master switch, one token per agent (shown once,
       stored hashed), and a Space picker (the agent sees only the chosen Spaces); a revoked or unknown token is refused
       at the socket.
-- [ ] Limits: requests per minute, response size, and a time limit per call, so a loop cannot starve the app.
-- [ ] Tests: each tool against the fake service, the scope filter (an item of a hidden Space is never returned, in lists,
+- [x] Limits: requests per minute, response size, and a time limit per call, so a loop cannot starve the app.
+- [x] Tests: each tool against the fake service, the scope filter (an item of a hidden Space is never returned, in lists,
       search or by id), a revoked token, oversized and malformed requests, concurrent calls while the UI writes.
+
+- Built as (D-094): the socket is `<data>/mcp/pewit.sock` (folder `0700` first, then the socket `0600`); one thread per
+  connection, at most 4; a call runs on its own thread with a 2 s limit. Settings → AI access is its own tab. A search
+  runs once per Space in scope so hidden Spaces cannot crowd out visible ones. Tokens are SHA-256 and looked up by hash.
 
 #### 14C: The stdio helper and the APX integration
 

@@ -7,6 +7,7 @@ export const SETTINGS_TABS = [
   'shortcuts',
   'docs',
   'sharing',
+  'ai',
   'data',
   'about',
 ] as const;

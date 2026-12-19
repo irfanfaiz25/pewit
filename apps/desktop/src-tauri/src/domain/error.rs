@@ -21,6 +21,8 @@ pub enum Entity {
     Checkin,
     /// A link to a shared doc or note (D-078).
     Share,
+    /// An AI agent allowed to read Pewit (D-094).
+    Agent,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
