@@ -6,6 +6,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.12] - 2026-12-20
+
 ### Added
 
 - AI access: an agent row says what the agent cannot do yet ("Cannot add notes, reminders, docs yet.") with a "Change access" link to its access level.
