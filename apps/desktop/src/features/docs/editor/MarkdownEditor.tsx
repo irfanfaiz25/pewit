@@ -15,6 +15,8 @@ import { caretFocus } from './caretFocus';
 import { compactEditorTheme, editorTheme, paneEditorTheme } from './editorTheme';
 import { FloatingToolbar } from './FloatingToolbar';
 import { SlashMenu } from './SlashMenu';
+import { TableBar } from './TableBar';
+import { tableEditing } from './tableEditing';
 import { formattingKeymap } from './commands';
 import { linkOpener } from './links';
 import { markdownSupport } from './markdownSupport';
@@ -69,6 +71,8 @@ interface MarkdownEditorProps {
   floatingToolbar?: boolean;
   /** The `/` menu of blocks (15C). Default true. */
   slashMenu?: boolean;
+  /** The bar over a table the cursor is in (15D). Default true. */
+  tableBar?: boolean;
   ref?: Ref<EditorControl>;
 }
 
@@ -89,6 +93,7 @@ export function MarkdownEditor({
   placeholder,
   floatingToolbar = true,
   slashMenu = true,
+  tableBar = true,
   ref,
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -166,6 +171,8 @@ export function MarkdownEditor({
           // it shown while the person types in a panel that macOS does not count as focused.
           drawSelection(),
           caretFocus(),
+          // Table keys (Tab, Enter, Esc) come before the editor's own (15D).
+          tableEditing(),
           // Formatting first (the default keymap takes Mod-i). Cmd+Enter submits when the owner
           // asks for it, else ticks a task; on any other line it falls through to the default.
           keymap.of([
@@ -232,6 +239,7 @@ export function MarkdownEditor({
       <div ref={host} className={variant === 'compact' ? 'min-h-0' : 'h-full min-h-0'} />
       {floatingToolbar && shownView && <FloatingToolbar view={shownView} subscribe={subscribe} />}
       {slashMenu && shownView && <SlashMenu view={shownView} subscribe={subscribe} />}
+      {tableBar && shownView && <TableBar view={shownView} subscribe={subscribe} />}
     </>
   );
 }

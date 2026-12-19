@@ -65,6 +65,39 @@ describe('EditorToolbar', () => {
     expect(editor.current?.run).toHaveBeenNthCalledWith(2, COMMANDS.bullet.run);
   });
 
+  it('asks for the size of a new table, then inserts it', async () => {
+    const editor = control();
+    const user = userEvent.setup();
+    render(<EditorToolbar editor={editor} />);
+    const button = screen.getByRole('button', { name: 'Table' });
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    const picker = screen.getByRole('slider', { name: 'Table size' });
+    expect(picker).toHaveFocus();
+    await user.keyboard('{ArrowDown}{ArrowRight}{ArrowRight}{Enter}');
+    expect(screen.queryByRole('slider')).toBeNull();
+    // The command runs on the editor: an empty doc gets a 5-column table with 3 body rows.
+    const run = vi.mocked(editor.current?.run);
+    expect(run).toHaveBeenCalledTimes(1);
+    const command = run?.mock.calls[0]?.[0];
+    const dispatch = vi.fn();
+    command?.({ state: EditorState.create({ doc: '' }), dispatch } as never);
+    const insert = dispatch.mock.calls[0]?.[0]?.changes?.insert as string;
+    expect(insert.split('\n')).toHaveLength(5);
+    expect(insert.split('\n')[1]).toBe('| --- | --- | --- | --- | --- |');
+  });
+
+  it('closes the size picker with Esc and gives the focus back to the text', async () => {
+    const editor = control();
+    const user = userEvent.setup();
+    render(<EditorToolbar editor={editor} />);
+    await user.click(screen.getByRole('button', { name: 'Table' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('slider')).toBeNull();
+    expect(editor.current?.run).not.toHaveBeenCalled();
+    expect(editor.current?.focus).toHaveBeenCalled();
+  });
+
   it('picks a heading from the text style menu', async () => {
     const editor = control();
     render(<EditorToolbar editor={editor} />);

@@ -20,6 +20,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Editor: tables you can work with. Pick the size from a grid (toolbar or `/table`); Tab, Shift+Tab and Enter move between cells and add rows; a bar over the table adds or removes rows and columns, aligns a column and deletes the table; the columns line up when you leave it; clicking a cell of a drawn table puts the cursor there; a table copied from a spreadsheet or a web page pastes as a table (⌘Z gives the plain text back).
 - Editor: type `/` at the start of a line (or after a space) for a list of blocks: text, headings, lists, quote, code block, divider and table. It filters as you type, in English or Indonesian.
 - Editor: the toolbar now has every format (text style menu, strikethrough, code, quote, code block, divider, table), shows which ones are on where the cursor is, and folds the rest into "More" in a narrow note.
 - Editor: a toolbar over the selected text, in notes and docs: bold, italic, strikethrough, code, link (type the address in place, or ⌘K), headings and quote. ⌥F10 reaches it from the keyboard.

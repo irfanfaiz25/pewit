@@ -1140,20 +1140,30 @@ Exit: everything the old and new toolbars can do is reachable by `/`, by keys an
 
 #### 15D: Tables people can work with
 
-- [ ] **Insert table:** from the toolbar or `/`, a size picker (hover or arrow keys over a grid up to 8×8, Enter to
-      insert; default 3×3 with a header row). The cursor lands in the first header cell.
-- [ ] **Moving in a table:** Tab and Shift+Tab move between cells (Tab in the last cell adds a row); Enter moves to the
+- [x] **Insert table:** from the toolbar or `/`, a size picker (hover or arrow keys over a grid up to 8×8, Enter to
+      insert; default 3×3 with a header row). The cursor lands in the first header cell. _The "More" menu still
+      inserts 3×3 directly, since a menu item cannot hold the grid._
+- [x] **Moving in a table:** Tab and Shift+Tab move between cells (Tab in the last cell adds a row); Enter moves to the
       cell below (adds a row at the end); Esc or the arrows at the edge leave the table. `|` typed in a cell is
-      escaped.
-- [ ] **Columns stay lined up:** the Markdown is padded so the pipes align when the cursor leaves a row (one undo step,
-      never while typing in the cell).
-- [ ] **Clicking the grid** (the table drawn when the cursor is outside) puts the cursor in the cell that was clicked,
+      escaped. _Esc puts the cursor on the line under the table (adding one at the end of the doc); the arrows leave
+      it as on any line. A `|` inside inline code stays as typed._
+- [x] **Columns stay lined up:** the Markdown is padded so the pipes align when the cursor leaves a row (one undo step,
+      never while typing in the cell). _Done when the cursor leaves the table, not each row: padding a row while the
+      cursor is still in the table moved the text under it. An aligned column is at least `:---:` wide._
+- [x] **Clicking the grid** (the table drawn when the cursor is outside) puts the cursor in the cell that was clicked,
       not at the start of the table.
-- [ ] **Table bar** while the cursor is in a table: add row above or below, add column left or right, delete row or
-      column, align column (left, centre, right), delete table. Same command list; keyboard reachable.
-- [ ] **Paste a table** copied from Numbers, Excel, Google Sheets or a web page (tab-separated text or an HTML table)
+- [x] **Table bar** while the cursor is in a table: add row above or below, add column left or right, delete row or
+      column, align column (left, centre, right), delete table. Same command list; keyboard reachable. _`⌥F10` moves
+      the focus into it, Esc gives it back; the column's alignment shows as pressed. Deleting the header row clears
+      it instead (a table needs one); deleting the last column deletes the table._
+- [x] **Paste a table** copied from Numbers, Excel, Google Sheets or a web page (tab-separated text or an HTML table)
       becomes a Markdown table; the plain text paste stays available with `⌘⇧V`. Pasted HTML is only read for its
-      cells, never inserted (Rule 4).
+      cells, never inserted (Rule 4). _Changed: the plain text is pasted first and turned into a table as its own
+      undo step, so ⌘Z gives the plain text back. Pewit's default Edit menu has no "Paste and Match Style" item, so
+      `⌘⇧V` would not have reached the editor. Inside a table or code a paste stays plain._
+      _Done as:_ `tables.ts` (a table read into cells with escapes kept, edited and written back padded; pure and
+      tested), `tableEditing.ts` (keys, `|` escaping, tidy on leave, paste), `TableBar.tsx`, `TablePicker.tsx`, and
+      `data-row`/`data-col` on the grid's cells.
 
 Exit: make a 4×3 table, fill it with Tab, add and remove a column, paste one from a spreadsheet, without typing a `|`.
 

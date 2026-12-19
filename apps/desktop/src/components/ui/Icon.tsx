@@ -48,6 +48,15 @@ const PATHS = {
   divider: 'M5 12h14',
   table:
     'M12 3v18M3 9h18M3 15h18M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z',
+  rowAbove: 'M4 13h16v7H4zM12 3v6M9 6h6',
+  rowBelow: 'M4 4h16v7H4zM12 15v6M9 18h6',
+  colLeft: 'M13 4h7v16h-7zM3 12h6M6 9v6',
+  colRight: 'M4 4h7v16H4zM15 12h6M18 9v6',
+  rowDelete: 'M4 4h16v7H4zM9 18h6',
+  colDelete: 'M4 4h7v16H4zM15 12h6',
+  alignLeft: 'M21 6H3M15 12H3M17 18H3',
+  alignCenter: 'M21 6H3M17 12H7M19 18H5',
+  alignRight: 'M21 6H3M21 12H9M21 18H7',
 } as const;
 
 export type IconName = keyof typeof PATHS;

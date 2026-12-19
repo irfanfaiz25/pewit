@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
 import { COMMANDS, type CommandId, type EditorCommand } from './commands';
+import { insertTable } from './formatting';
 import type { EditorControl } from './MarkdownEditor';
 import { useRovingFocus } from './roving';
+import { TablePicker } from './TablePicker';
 
 /** `style` is the text style menu (text, headings); the rest are commands. */
 export type ToolId = CommandId | 'style';
@@ -112,6 +114,19 @@ export function EditorToolbar({
   const isOn = (command: EditorCommand) => (state && command.isActive?.(state)) || false;
   const run = (command: EditorCommand) => editor.current?.run(command.run);
   const name = (id: CommandId) => t(`editor.command.${id}`);
+  // The Table button asks for a size first (15D); the "More" menu inserts the default size.
+  const [picker, setPicker] = useState<{ left: number; top: number; bottom: number } | null>(null);
+  const openPicker = (button: HTMLElement) => {
+    const box = button.getBoundingClientRect();
+    setPicker({ left: box.left, top: box.top, bottom: box.bottom });
+  };
+  const pickTable = (rows: number, cols: number) => {
+    setPicker(null);
+    editor.current?.run((view) => {
+      view.dispatch(insertTable(view.state, rows - 1, cols));
+      return true;
+    });
+  };
 
   const asItem = (id: CommandId, separatorBefore = false): DropdownItem => {
     const command = COMMANDS[id];
@@ -164,20 +179,23 @@ export function EditorToolbar({
         }
         const command = COMMANDS[id];
         const label = name(id);
+        const isTable = id === 'table';
         return (
           <button
             key={id}
             {...focus}
             type="button"
             aria-label={label}
-            aria-pressed={isOn(command)}
+            aria-pressed={isTable ? undefined : isOn(command)}
+            aria-expanded={isTable ? picker !== null : undefined}
             aria-keyshortcuts={command.aria}
             title={command.keys ? `${label} (${command.keys})` : label}
             // A mouse press must not move the focus out of the text, or the selection is lost.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
+            onClick={(event) => {
               roving.select(index);
-              run(command);
+              if (isTable) openPicker(event.currentTarget);
+              else run(command);
             }}
             className={`${buttonClass} ${boxClass}`}
           >
@@ -202,6 +220,16 @@ export function EditorToolbar({
       className={`flex min-w-0 items-center ${className}`}
     >
       {content}
+      {picker && (
+        <TablePicker
+          anchor={picker}
+          onPick={pickTable}
+          onClose={() => {
+            setPicker(null);
+            editor.current?.focus();
+          }}
+        />
+      )}
       {folded.length > 0 && (
         <div role="none" className="flex items-center">
           {separator}
