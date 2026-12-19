@@ -1,16 +1,35 @@
+import { ensureSyntaxTree } from '@codemirror/language';
+import { EditorSelection, EditorState } from '@codemirror/state';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
-import { EditorToolbar } from './EditorToolbar';
-import { bulletList, toggleBold } from './formatting';
+import { COMMANDS } from './commands';
+import { EditorToolbar, groupsThatFit, TOOL_GROUPS } from './EditorToolbar';
 import type { EditorControl } from './MarkdownEditor';
+import { markdownSupport } from './markdownSupport';
 
-function control() {
+function control(state: EditorState | null = null) {
   const ref = createRef<EditorControl>() as { current: EditorControl | null };
-  ref.current = { run: vi.fn(() => true), selectedText: () => '', focus: vi.fn() };
+  ref.current = {
+    run: vi.fn(() => true),
+    selectedText: () => '',
+    focus: vi.fn(),
+    state: () => state,
+    subscribe: () => () => {},
+  };
   return ref;
+}
+
+function parsed(doc: string, cursor: number) {
+  const state = EditorState.create({
+    doc,
+    selection: EditorSelection.cursor(cursor),
+    extensions: [markdownSupport()],
+  });
+  ensureSyntaxTree(state, state.doc.length, 5000);
+  return state;
 }
 
 describe('EditorToolbar', () => {
@@ -24,6 +43,17 @@ describe('EditorToolbar', () => {
     expect(bold).toHaveAttribute('aria-keyshortcuts', 'Meta+B');
     expect(bold).toHaveAttribute('title', 'Bold (⌘B)');
     expect(screen.getByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument();
+    for (const name of [
+      'Text style',
+      'Strikethrough',
+      'Code',
+      'Quote',
+      'Code block',
+      'Divider',
+      'Table',
+    ]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
   });
 
   it('runs the command of the pressed button on the editor', async () => {
@@ -31,20 +61,51 @@ describe('EditorToolbar', () => {
     render(<EditorToolbar editor={editor} />);
     await userEvent.click(screen.getByRole('button', { name: 'Bold' }));
     await userEvent.click(screen.getByRole('button', { name: 'Bulleted list' }));
-    expect(editor.current?.run).toHaveBeenNthCalledWith(1, toggleBold);
-    expect(editor.current?.run).toHaveBeenNthCalledWith(2, bulletList);
+    expect(editor.current?.run).toHaveBeenNthCalledWith(1, COMMANDS.bold.run);
+    expect(editor.current?.run).toHaveBeenNthCalledWith(2, COMMANDS.bullet.run);
+  });
+
+  it('picks a heading from the text style menu', async () => {
+    const editor = control();
+    render(<EditorToolbar editor={editor} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Text style' }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /Heading 2/ }));
+    expect(editor.current?.run).toHaveBeenCalledWith(COMMANDS.h2.run);
+  });
+
+  it('shows the styles that are on where the cursor is', () => {
+    render(<EditorToolbar editor={control(parsed('## a **bold** b', 8))} />);
+    expect(screen.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Italic' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Text style' })).toHaveAttribute(
+      'title',
+      'Text style: Heading 2',
+    );
   });
 
   it('is one Tab stop; the arrow keys move between the buttons', async () => {
     const user = userEvent.setup();
     render(<EditorToolbar editor={control()} />);
     await user.tab();
-    expect(screen.getByRole('button', { name: 'Bold' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Text style' })).toHaveFocus();
     await user.keyboard('{ArrowRight}');
-    expect(screen.getByRole('button', { name: 'Italic' })).toHaveFocus();
-    await user.keyboard('{ArrowLeft}{ArrowLeft}');
-    expect(screen.getByRole('button', { name: 'Task list' })).toHaveFocus();
-    await user.keyboard('{Home}');
     expect(screen.getByRole('button', { name: 'Bold' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}{ArrowLeft}');
+    expect(screen.getByRole('button', { name: 'Table' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Table' })).not.toHaveFocus();
+  });
+});
+
+describe('folding groups when the editor is narrow', () => {
+  it('shows every group when there is room', () => {
+    expect(groupsThatFit(TOOL_GROUPS, 1000, 28)).toBe(TOOL_GROUPS.length);
+  });
+
+  it('folds groups from the end, keeping text style and bold to code', () => {
+    const fewer = groupsThatFit(TOOL_GROUPS, 300, 24);
+    expect(fewer).toBeLessThan(TOOL_GROUPS.length);
+    expect(fewer).toBeGreaterThanOrEqual(2);
+    expect(groupsThatFit(TOOL_GROUPS, 50, 24)).toBe(2);
   });
 });

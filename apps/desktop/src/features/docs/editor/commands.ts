@@ -14,6 +14,7 @@ import {
   makeLink,
   orderedList,
   quote,
+  table,
   taskList,
   toggleBold,
   toggleCode,
@@ -131,6 +132,7 @@ const SPECS: readonly Spec[] = [
     isActive: (state) => insideNode(state, 'FencedCode'),
   },
   { id: 'divider', icon: 'divider', run: divider },
+  { id: 'table', icon: 'table', run: table, isActive: (state) => insideNode(state, 'Table') },
 ];
 
 const LIST: readonly EditorCommand[] = SPECS.map((spec) => ({ ...spec, ...COMMAND_KEYS[spec.id] }));

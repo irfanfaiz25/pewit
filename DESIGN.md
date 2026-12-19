@@ -237,6 +237,14 @@ inside the editor and the window. `bg.raised`, `line` border, radius 8, the menu
 and `ink`. Text style swaps the row for ‹ Back, Text, H1, H2, H3; Link swaps it for a 192 pt address field with
 Apply (and Remove on a link). It fades in over 120 ms (nothing with Reduce Motion) and never shows while typing.
 
+**Top toolbar (D-099):** groups split by a 1 pt `line` rule: Text style (a menu showing the current style's icon) ·
+Bold, Italic, Strikethrough, Code · Link · three lists · Quote, Code block, Divider · Table. Pressed buttons show
+`bg.sunken` and `ink`. When it does not fit, groups fold from the end into "⋯ More formatting"; the text style and
+bold to code always show.
+
+**`/` menu (D-099):** a 240 pt list under the `/` (over it when there is no room), the floating bar's surface, one
+row per block with its icon, name and keys in mono `ink-3`; the active row is `bg.sunken`. "No matches" in `ink-3`.
+
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title
 in 13px semibold, a mono `ink-3` save state, the pin (`clay` when on) and "⋯"; the text in the

@@ -60,6 +60,9 @@ interface DropdownMenuProps {
   /** Tooltip of the button. */
   title?: string;
   controlRef?: RefObject<DropdownMenuHandle | null>;
+  /** For a button that is one stop of a toolbar's arrow-key row. */
+  tabIndex?: number;
+  onFocus?: () => void;
 }
 
 const DEFAULT_BUTTON =
@@ -116,6 +119,8 @@ export function DropdownMenu({
   buttonRef,
   title,
   controlRef,
+  tabIndex,
+  onFocus,
 }: DropdownMenuProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -257,6 +262,8 @@ export function DropdownMenu({
         aria-expanded={open}
         aria-label={label}
         title={title}
+        tabIndex={tabIndex}
+        onFocus={onFocus}
         onClick={() => (open ? close(false) : setOpen(true))}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' && !open) {

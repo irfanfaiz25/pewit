@@ -52,7 +52,7 @@ export default function NoteBodyEditor({
         onOpenLink={(url) => void openWebLink(url)}
       />
       <div className="flex items-center justify-between">
-        <EditorToolbar editor={editor} size="sm" className="-ml-1" />
+        <EditorToolbar editor={editor} size="sm" className="-ml-1 flex-1" />
         {onToggleRoomy && (
           <button
             type="button"

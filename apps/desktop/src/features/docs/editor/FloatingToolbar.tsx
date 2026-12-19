@@ -52,7 +52,9 @@ export function FloatingToolbar({ view, subscribe }: FloatingToolbarProps) {
   const applying = useRef(false);
   const focusOnOpen = useRef(false);
   const state = useRef({ open, mode });
-  state.current = { open, mode };
+  useLayoutEffect(() => {
+    state.current = { open, mode };
+  });
 
   const inBar = () => Boolean(bar.current?.contains(document.activeElement));
   const wanted = useCallback(

@@ -858,7 +858,8 @@
     "task": "Mark task done or not done",
     "linkHint": "Cmd+click to open",
     "toolbar": {
-      "label": "Formatting"
+      "label": "Formatting",
+      "more": "More formatting"
     },
     "command": {
       "bold": "Bold",
@@ -875,7 +876,8 @@
       "task": "Task list",
       "quote": "Quote",
       "codeBlock": "Code block",
-      "divider": "Divider"
+      "divider": "Divider",
+      "table": "Table"
     },
     "floating": {
       "label": "Format the selection",
@@ -888,6 +890,10 @@
       "apply": "Apply link",
       "remove": "Remove link",
       "invalid": "Use a web address, mailto: or #heading"
+    },
+    "slash": {
+      "label": "Insert a block",
+      "empty": "No matches"
     }
   },
   "export": {

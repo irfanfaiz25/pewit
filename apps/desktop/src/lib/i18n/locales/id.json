@@ -858,7 +858,8 @@
     "task": "Tandai tugas selesai atau belum",
     "linkHint": "Cmd+klik untuk membuka",
     "toolbar": {
-      "label": "Format"
+      "label": "Format",
+      "more": "Format lainnya"
     },
     "command": {
       "bold": "Tebal",
@@ -875,7 +876,8 @@
       "task": "Daftar tugas",
       "quote": "Kutipan",
       "codeBlock": "Blok kode",
-      "divider": "Garis pemisah"
+      "divider": "Garis pemisah",
+      "table": "Tabel"
     },
     "floating": {
       "label": "Format teks terpilih",
@@ -888,6 +890,10 @@
       "apply": "Pakai tautan",
       "remove": "Hapus tautan",
       "invalid": "Pakai alamat web, mailto: atau #judul"
+    },
+    "slash": {
+      "label": "Sisipkan blok",
+      "empty": "Tidak ada yang cocok"
     }
   },
   "export": {

@@ -18,7 +18,8 @@ export type CommandId =
   | 'task'
   | 'quote'
   | 'codeBlock'
-  | 'divider';
+  | 'divider'
+  | 'table';
 
 export interface CommandKey {
   key: string;

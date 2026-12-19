@@ -1122,15 +1122,19 @@ it into a heading without moving to the top toolbar.
 
 #### 15C: A complete top toolbar and the `/` menu
 
-- [ ] **Top toolbar, grouped:** Text style menu · Bold, Italic, Strikethrough, Code · Link · three lists · Quote, Code
+- [x] **Top toolbar, grouped:** Text style menu · Bold, Italic, Strikethrough, Code · Link · three lists · Quote, Code
       block, Divider · Table. Pressed states follow the cursor. When the editor is narrow (note in the panel, popped
       note) the last groups fold into a "More" menu instead of wrapping. Undo and Redo stay on the keyboard.
-- [ ] **`/` menu:** typing `/` at the start of a line or after a space opens a list near the cursor: Text, Heading 1
+- [x] **`/` menu:** typing `/` at the start of a line or after a space opens a list near the cursor: Text, Heading 1
       to 3, Bulleted, Numbered and Task list, Quote, Code block, Divider, Table. Typing filters it (English and
       Indonesian words both match, e.g. "judul" finds Heading); arrows and Enter pick, Esc or a space closes and
       leaves the `/` as typed. ARIA combobox and listbox; works with VoiceOver.
-- [ ] The `/` menu never opens inside code, a link address or a table cell; a `/` typed in a path (`a/b`) stays text.
-- [ ] Help: the toolbar's tooltips name each shortcut; Settings → Editor lists them.
+- [x] The `/` menu never opens inside code, a link address or a table cell; a `/` typed in a path (`a/b`) stays text.
+- [x] Help: the toolbar's tooltips name each shortcut; Settings → Editor lists them. _Settings → Shortcuts lists
+      them for notes and docs, from `commandKeys.ts`._
+      _Done as:_ `EditorToolbar.tsx` (groups, pressed states through `EditorControl.subscribe`, the text style menu,
+      "More" from `groupsThatFit`) and `SlashMenu.tsx` (rules in `slash.ts`). Table inserts a 2-row, 3-column table
+      for now; 15D adds the size picker.
 
 Exit: everything the old and new toolbars can do is reachable by `/`, by keys and by mouse, in both editors.
 
