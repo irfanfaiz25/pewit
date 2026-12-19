@@ -92,6 +92,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "agent_writes",
         sql: include_str!("migrations/0013_agent_writes.sql"),
     },
+    Migration {
+        version: 14,
+        name: "agent_docs_shares",
+        sql: include_str!("migrations/0014_agent_docs_shares.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -357,7 +362,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 13);
+        assert_eq!(schema_version(&conn).unwrap(), 14);
         for table in [
             "spaces",
             "todos",
@@ -676,7 +681,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 13);
+        assert_eq!(schema_version(&conn).unwrap(), 14);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -734,7 +739,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 13);
+        assert_eq!(schema_version(&conn).unwrap(), 14);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -792,6 +797,61 @@ mod tests {
     }
 
     #[test]
+    fn agent_tools_and_activity_survive_the_rebuild_and_take_the_new_kinds() {
+        // A database with migration 13 (14D): one agent with a tool on and one logged change.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrate(&conn, &MIGRATIONS[..13], 0, None).unwrap();
+        conn.execute_batch(
+            "INSERT INTO agents (id, name, token_hash, created_at) VALUES ('a1', 'APX', 'h', 1);
+             INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'todo_add');
+             INSERT INTO agent_activity (id, agent_id, tool, item_kind, item_id, summary, result, idempotency_key,
+                                         created_at, undone_at)
+             VALUES ('e1', 'a1', 'todo_add', 'todo', 't1', 'Call', '{}', 'k1', 5, 6);",
+        )
+        .unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'doc_create')",
+                []
+            )
+            .is_err()
+        );
+
+        migrate(&conn, MIGRATIONS, 30, None).unwrap();
+        let kept: (String, i64) = conn
+            .query_row(
+                "SELECT summary, undone_at FROM agent_activity WHERE id = 'e1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(kept, ("Call".into(), 6));
+        assert_eq!(count(&conn, "agent_tools"), 1);
+        conn.execute_batch(
+            "INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'doc_create'), ('a1', 'share_create');
+             INSERT INTO agent_activity (id, agent_id, tool, item_kind, item_id, summary, result, idempotency_key,
+                                         created_at)
+             VALUES ('e2', 'a1', 'share_create', 'share', 's1', 'Plan', '{}', 'k2', 7);",
+        )
+        .unwrap();
+        // The key is still unique per agent, and removing the agent still clears both tables.
+        assert!(
+            conn.execute(
+                "INSERT INTO agent_activity (id, agent_id, tool, item_kind, item_id, summary, result,
+                                             idempotency_key, created_at)
+                 VALUES ('e3', 'a1', 'doc_create', 'doc', 'd1', 'x', '{}', 'k2', 8)",
+                []
+            )
+            .is_err()
+        );
+        conn.execute("DELETE FROM agents WHERE id = 'a1'", [])
+            .unwrap();
+        assert_eq!(count(&conn, "agent_tools"), 0);
+        assert_eq!(count(&conn, "agent_activity"), 0);
+    }
+
+    #[test]
     fn a_beta10_database_keeps_its_links_and_their_docs_when_shares_is_rebuilt() {
         // A database as beta.10 left it: migrations 1 to 10, with a bundle link (one doc travelling with it).
         let conn = Connection::open_in_memory().unwrap();
@@ -811,7 +871,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 13);
+        assert_eq!(schema_version(&conn).unwrap(), 14);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",

@@ -19,7 +19,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use crate::domain::agent::{
-    self, AgentTool, Answer, CALL_TIME_LIMIT_MS, ErrorCode, MAX_CONNECTIONS, MAX_REQUEST_BYTES,
+    self, Answer, CALL_TIME_LIMIT_MS, ErrorCode, MAX_CONNECTIONS, MAX_REQUEST_BYTES,
     REQUESTS_PER_MINUTE, RateLimiter, ToolError, WRITES_PER_MINUTE,
 };
 use crate::services::{AgentChange, Services};
@@ -96,8 +96,7 @@ impl Handler {
                 .allow((self.now_ms)(), REQUESTS_PER_MINUTE)
                 .map_err(ToolError::rate_limited)?;
         }
-        let write = AgentTool::parse(&request.tool);
-        if write.is_some() {
+        if agent::is_write(&request.tool) {
             let mut limits = self
                 .write_limits
                 .lock()
@@ -115,17 +114,14 @@ impl Handler {
         let on_change = Arc::clone(&self.on_change);
         let tool = request.tool.clone();
         thread::spawn(move || {
-            let outcome = match write {
-                Some(write) => services
-                    .agent_write(&scope, write, request.args)
-                    .map(|outcome| {
-                        if let Some(change) = &outcome.change {
-                            on_change(change);
-                        }
-                        outcome.result
-                    }),
-                None => services.agent_call(&scope, &tool, request.args),
-            };
+            let outcome = services
+                .agent_run(&scope, &tool, request.args)
+                .map(|outcome| {
+                    if let Some(change) = &outcome.change {
+                        on_change(change);
+                    }
+                    outcome.result
+                });
             let _ = send.send(outcome);
         });
         let outcome = receive.recv_timeout(self.time_limit).unwrap_or_else(|_| {
@@ -318,6 +314,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::*;
+    use crate::domain::agent::AgentTool;
     use crate::domain::model::NewSpace;
     use crate::services::testing::fixture;
 

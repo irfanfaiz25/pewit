@@ -3,11 +3,12 @@ import { listen } from '@tauri-apps/api/event';
 import type { Agent } from './generated/Agent';
 import type { AgentActivity } from './generated/AgentActivity';
 import type { AgentTool } from './generated/AgentTool';
+import type { Approval } from './generated/Approval';
 import type { ItemsChanged } from './generated/ItemsChanged';
 import type { NewAgentToken } from './generated/NewAgentToken';
 import type { Space } from './generated/Space';
 
-export type { Agent, AgentActivity, AgentTool, NewAgentToken };
+export type { Agent, AgentActivity, AgentTool, Approval, NewAgentToken };
 
 /** The write tools (14D), in the order Settings shows them. Each is off for an agent until turned on. */
 export const AGENT_TOOLS: readonly AgentTool[] = [
@@ -15,6 +16,9 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   'todo_complete',
   'note_add',
   'reminder_add',
+  'doc_create',
+  'doc_append',
+  'share_create',
 ];
 
 /** The MCP settings an agent needs to start Pewit's helper (the usual `mcpServers` shape). */
@@ -48,6 +52,11 @@ export interface AgentsApi {
   activity(): Promise<AgentActivity[]>;
   /** Takes one change back. */
   undo(id: string): Promise<AgentActivity>;
+  /** Links agents asked for that wait for the person, oldest first (14E). */
+  approvals(): Promise<Approval[]>;
+  /** Makes the link (needs internet). Refused when the request timed out or the item changed. */
+  approve(id: string): Promise<Approval>;
+  deny(id: string): Promise<void>;
   /** Called after an agent changed something or a change was undone. Returns the unsubscribe function. */
   onChanged(callback: () => void): Promise<() => void>;
   /** The Spaces an agent can be given (the open ones). */
@@ -72,6 +81,11 @@ export const tauriAgentsApi: AgentsApi = {
   setTools: (id, tools) => invoke<Agent>('agent_set_tools', { id, tools }),
   activity: () => invoke<AgentActivity[]>('agent_activity_list'),
   undo: (id) => invoke<AgentActivity>('agent_activity_undo', { id }),
+  approvals: () => invoke<Approval[]>('agent_approvals_list'),
+  approve: (id) => invoke<Approval>('agent_approval_approve', { id }),
+  deny: async (id) => {
+    await invoke('agent_approval_deny', { id });
+  },
   onChanged: (callback) =>
     listen<ItemsChanged>('items:changed', (event) => {
       if (event.payload.entity === 'agent') callback();

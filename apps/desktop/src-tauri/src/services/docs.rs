@@ -168,45 +168,73 @@ impl Services {
 
     /// The text as it is in the file now, with the hash a save has to quote.
     pub fn docs_read(&self, id: &str) -> Result<DocContent, AppError> {
-        self.read(|conn, _| {
-            let mut row = existing(conn, id)?;
-            let bytes = self
-                .docs
-                .read(&row.folder, &row.file_name)
-                .map_err(io_error)?;
-            let content = String::from_utf8(bytes)
-                .map_err(|_| AppError::invalid(Field::Body, Reason::Invalid))?;
-            row.content_hash = hash(content.as_bytes());
-            Ok(DocContent {
-                doc: doc_of(row),
-                content,
-            })
+        self.read(|conn, _| self.read_doc_in(conn, id))
+    }
+
+    /// `docs_read` on a connection or transaction the caller holds.
+    pub(super) fn read_doc_in(&self, conn: &Connection, id: &str) -> Result<DocContent, AppError> {
+        let mut row = existing(conn, id)?;
+        let bytes = self
+            .docs
+            .read(&row.folder, &row.file_name)
+            .map_err(io_error)?;
+        let content = String::from_utf8(bytes)
+            .map_err(|_| AppError::invalid(Field::Body, Reason::Invalid))?;
+        row.content_hash = hash(content.as_bytes());
+        Ok(DocContent {
+            doc: doc_of(row),
+            content,
         })
     }
 
     /// Saves the text, unless the file changed since `expected_hash` (then `Conflict`).
     pub fn docs_save(&self, id: &str, content: &str, expected_hash: &str) -> Result<Doc, AppError> {
+        self.write(|tx, moment, _| self.save_doc_tx(tx, moment, id, content, expected_hash))
+    }
+
+    /// `docs_save` inside a transaction the caller holds. The file is written before the row, so a caller whose
+    /// transaction fails afterwards must put the old text back (see `services/agent_writes.rs`).
+    pub(super) fn save_doc_tx(
+        &self,
+        tx: &Connection,
+        moment: &Moment,
+        id: &str,
+        content: &str,
+        expected_hash: &str,
+    ) -> Result<Doc, AppError> {
         validation::doc_content(content)?;
-        self.write(|tx, moment, _| {
-            let mut row = existing(tx, id)?;
-            let current = self
-                .docs
-                .read(&row.folder, &row.file_name)
-                .map_err(io_error)?;
-            if hash(&current) != expected_hash {
-                return Err(AppError::Conflict {
-                    entity: Entity::Doc,
-                });
+        let mut row = existing(tx, id)?;
+        let current = self
+            .docs
+            .read(&row.folder, &row.file_name)
+            .map_err(io_error)?;
+        if hash(&current) != expected_hash {
+            return Err(AppError::Conflict {
+                entity: Entity::Doc,
+            });
+        }
+        self.docs
+            .write_atomic(&row.folder, &row.file_name, content.as_bytes())
+            .map_err(AppError::storage)?;
+        row.content_hash = hash(content.as_bytes());
+        row.updated_at = moment.now_ms;
+        store::set_content(tx, id, &row.content_hash, moment.now_ms)?;
+        store::index_put(tx, id, &row.title, content)?;
+        Ok(doc_of(row))
+    }
+
+    /// Puts a file back the way it was after a caller's transaction failed: removes the file of a doc that was
+    /// just made, or writes the old text back. Best effort; the index row was rolled back with the transaction.
+    pub(super) fn docs_put_back(&self, doc: &Doc, old: Option<&str>) {
+        let Some((folder, file_name)) = doc.path.rsplit_once('/') else {
+            return;
+        };
+        match old {
+            Some(text) => {
+                let _ = self.docs.write_atomic(folder, file_name, text.as_bytes());
             }
-            self.docs
-                .write_atomic(&row.folder, &row.file_name, content.as_bytes())
-                .map_err(AppError::storage)?;
-            row.content_hash = hash(content.as_bytes());
-            row.updated_at = moment.now_ms;
-            store::set_content(tx, id, &row.content_hash, moment.now_ms)?;
-            store::index_put(tx, id, &row.title, content)?;
-            Ok(doc_of(row))
-        })
+            None => self.docs.remove(folder, file_name),
+        }
     }
 
     /// Changes the title and moves the file to the matching name.

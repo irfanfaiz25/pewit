@@ -14,6 +14,21 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 14E: docs and links by agents (D-097)
+
+- Done: `doc_create`, `doc_append` (Undo only while the doc is unchanged), and `share_create`, `share_status`,
+  `share_revoke` with an approval in Settings → AI access every time (Deny first and focused, 2 minutes then no,
+  checked again at approval). Migration 0014; `domain/approval.rs`; `services/agent_shares.rs`; `agent_run` as the
+  socket's one entry point; `docs_save` and `docs_read` gained transaction variants; a failed write puts a doc's file
+  back. The island announces a request, or Settings comes forward; a new request switches Settings to AI access.
+  Helper lists 16 tools. EN and ID. Tests: Rust 772 + helper 11, UI 868.
+- Also fixed (14D, PR #84): the AI access screen no longer leaves an unhandled error when the change event cannot be
+  heard.
+- Decided: D-097.
+- Changed docs: `MCP`, `DECISIONS`, `ARCHITECTURE`, `SECURITY`, `PRIVACY`, `TESTING`, `CHANGELOG`,
+  `IMPLEMENTATION_PLAN` (14E), `WORKLOG`.
+- Next: 14F (security review, protocol fuzzing, budget check, release docs).
+
 ## 2026-12-19: Phase 14D: careful writes by agents (D-096)
 
 - Done: `todo_add`, `todo_complete`, `note_add` and `reminder_add`, each off per agent (Settings → AI access →

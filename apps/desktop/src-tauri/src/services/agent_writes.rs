@@ -1,9 +1,11 @@
-//! Careful writes by agents (Phase 14D, D-096, `docs/MCP.md`): `todo_add`, `todo_complete`, `note_add` and
-//! `reminder_add`, each off until the person turns it on for that agent; the activity log; and Undo.
+//! Careful writes by agents (Phase 14D, D-096, `docs/MCP.md`): `todo_add`, `todo_complete`, `note_add`,
+//! `reminder_add`, and since 14E (D-097) `doc_create` and `doc_append`, each off until the person turns it on for that
+//! agent; the activity log; and Undo. Links (`share_create`) go through an approval, in `agent_shares.rs`.
 //!
 //! Every write is one transaction that checks the switch, replays an earlier answer for a repeated idempotency key,
 //! checks the scope, makes the change through the same code the panel uses, and adds the log entry. Either all of
-//! that lands or none of it does, so the log is complete even if Pewit stops in the middle.
+//! that lands or none of it does, so the log is complete even if Pewit stops in the middle. A doc's file is written
+//! before its row; when the rest of the transaction fails the file is put back as it was.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -15,7 +17,10 @@ use crate::domain::agent::{self, AgentTool, ToolError};
 use crate::domain::civil::Time;
 use crate::domain::error::{AppError, Entity};
 use crate::domain::island::one_line;
-use crate::domain::model::{NewNote, NewReminder, NewTodo, ReminderTarget, RepeatKind, TargetKind};
+use crate::domain::model::{
+    Doc, NewNote, NewReminder, NewTodo, ReminderTarget, RepeatKind, TargetKind,
+};
+use crate::domain::validation;
 use crate::domain::zone::instant_of;
 use crate::store::agent_activity::{self as log, ActivityRow};
 use crate::store::todos;
@@ -50,6 +55,8 @@ pub struct AgentChange {
     pub agent_name: String,
     /// The agent's first change today: the island says so once a day.
     pub first_today: bool,
+    /// Set when the agent asks for a link (14E): the title of the item, for the island's "asks to share".
+    pub asks_to_share: Option<String>,
 }
 
 /// The answer for the agent, and the change it made (none for a replay or a change that was already so).
@@ -95,12 +102,31 @@ struct ReminderAddArgs {
     idempotency_key: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DocCreateArgs {
+    space_id: String,
+    title: String,
+    text: Option<String>,
+    idempotency_key: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DocAppendArgs {
+    id: String,
+    text: String,
+    idempotency_key: String,
+}
+
 /// A parsed write call.
 enum Call {
     TodoAdd(TodoAddArgs),
     TodoComplete(TodoCompleteArgs),
     NoteAdd(NoteAddArgs),
     ReminderAdd(ReminderAddArgs),
+    DocCreate(DocCreateArgs),
+    DocAppend(DocAppendArgs),
 }
 
 fn parse<T: serde::de::DeserializeOwned>(input: Value) -> Result<T, ToolError> {
@@ -123,6 +149,18 @@ impl Call {
                 }
                 Self::ReminderAdd(args)
             }
+            AgentTool::DocCreate => Self::DocCreate(parse(input)?),
+            AgentTool::DocAppend => {
+                let args: DocAppendArgs = parse(input)?;
+                if args.text.trim().is_empty() {
+                    return Err(ToolError::invalid("text must not be empty."));
+                }
+                Self::DocAppend(args)
+            }
+            // Links are asked for, not written: `agent_shares.rs` handles them before a call is parsed here.
+            AgentTool::ShareCreate => {
+                return Err(ToolError::invalid("There is no tool with that name."));
+            }
         })
     }
 
@@ -132,6 +170,8 @@ impl Call {
             Self::TodoComplete(args) => &args.idempotency_key,
             Self::NoteAdd(args) => &args.idempotency_key,
             Self::ReminderAdd(args) => &args.idempotency_key,
+            Self::DocCreate(args) => &args.idempotency_key,
+            Self::DocAppend(args) => &args.idempotency_key,
         }
     }
 }
@@ -149,16 +189,35 @@ fn write_error(error: AppError) -> ToolError {
         AppError::Conflict {
             entity: Entity::Reminder,
         } => ToolError::invalid("That todo already has a reminder."),
+        AppError::Conflict {
+            entity: Entity::Doc,
+        } => ToolError::invalid("The doc changed while this ran. Read it again and retry."),
         _ => ToolError::internal(),
     }
 }
 
-fn kind_entity(kind: &str) -> Entity {
+pub(super) fn kind_entity(kind: &str) -> Entity {
     match kind {
         "note" => Entity::Note,
         "reminder" => Entity::Reminder,
+        "doc" => Entity::Doc,
+        "share" => Entity::Share,
         _ => Entity::Todo,
     }
+}
+
+/// Text added at the end of a doc: a blank line before it (unless the doc is empty or already ends with one) and a
+/// line break after it. What is added is exactly the returned string, so Undo can take exactly that off again.
+pub(super) fn appended(current: &str, text: &str) -> String {
+    let before = if current.is_empty() || current.ends_with("\n\n") {
+        ""
+    } else if current.ends_with('\n') {
+        "\n"
+    } else {
+        "\n\n"
+    };
+    let after = if text.ends_with('\n') { "" } else { "\n" };
+    format!("{before}{text}{after}")
 }
 
 impl From<ActivityRow> for AgentActivity {
@@ -184,9 +243,31 @@ struct Made {
     id: String,
     summary: String,
     result: Value,
+    /// A doc's file and what to put back if the transaction fails after it was written (`None`: a new file).
+    put_back: Option<(Doc, Option<String>)>,
 }
 
 impl Services {
+    /// Runs any tool for an agent (the socket's one entry point): writes, links and reads. Reads never change
+    /// anything, so their outcome has no change.
+    pub fn agent_run(
+        &self,
+        scope: &AgentScope,
+        tool: &str,
+        input: Value,
+    ) -> Result<WriteOutcome, ToolError> {
+        let read = |result: Value| WriteOutcome {
+            result,
+            change: None,
+        };
+        match (AgentTool::parse(tool), tool) {
+            (Some(write), _) => self.agent_write(scope, write, input),
+            (None, "share_status") => self.agent_share_status(scope, input).map(read),
+            (None, "share_revoke") => self.agent_share_revoke(scope, input),
+            (None, _) => self.agent_call(scope, tool, input).map(read),
+        }
+    }
+
     /// Runs one write tool for an agent. Errors are values for the agent; nothing is half done.
     pub fn agent_write(
         &self,
@@ -194,6 +275,9 @@ impl Services {
         tool: AgentTool,
         input: Value,
     ) -> Result<WriteOutcome, ToolError> {
+        if tool == AgentTool::ShareCreate {
+            return self.agent_share_request(scope, input);
+        }
         let call = Call::parse(tool, input)?;
         let key = agent::idempotency_key(call.key())?.to_string();
         let outcome = self.write(|tx, moment, ids| {
@@ -232,6 +316,7 @@ impl Services {
                         id: todo.id.clone(),
                         summary: todo.title.clone(),
                         result: todo_json(&todo),
+                        put_back: None,
                     }
                 }
                 Call::TodoComplete(args) => {
@@ -252,6 +337,7 @@ impl Services {
                         id: todo.id.clone(),
                         summary: todo.title.clone(),
                         result: todo_json(&todo),
+                        put_back: None,
                     }
                 }
                 Call::NoteAdd(args) => {
@@ -274,6 +360,7 @@ impl Services {
                         id: note.id.clone(),
                         summary,
                         result: json!({"id": note.id, "space_id": note.space_id, "title": note.title}),
+                        put_back: None,
                     }
                 }
                 Call::ReminderAdd(args) => {
@@ -309,6 +396,54 @@ impl Services {
                             "time": args.time,
                             "todo_id": args.todo_id,
                         }),
+                        put_back: None,
+                    }
+                }
+                Call::DocCreate(args) => {
+                    if !scope.sees(&args.space_id) {
+                        return Ok(Err(ToolError::not_found()));
+                    }
+                    let title = validation::doc_title(&args.title)?;
+                    let content = match &args.text {
+                        Some(text) => {
+                            validation::doc_content(text)?;
+                            text.clone()
+                        }
+                        None => format!("# {title}\n\n"),
+                    };
+                    let doc = self.create_doc(tx, moment, ids, &args.space_id, &title, &content)?;
+                    Made {
+                        kind: "doc",
+                        id: doc.id.clone(),
+                        summary: doc.title.clone(),
+                        result: json!({"id": doc.id, "space_id": doc.space_id, "title": doc.title, "hash": doc.content_hash}),
+                        put_back: Some((doc, None)),
+                    }
+                }
+                Call::DocAppend(args) => {
+                    let read = match self.read_doc_in(tx, &args.id) {
+                        Ok(read) if scope.sees(&read.doc.space_id) => read,
+                        Ok(_) | Err(AppError::NotFound { .. }) => {
+                            return Ok(Err(ToolError::not_found()));
+                        }
+                        Err(error) => return Err(error),
+                    };
+                    let added = appended(&read.content, &args.text);
+                    let content = format!("{}{added}", read.content);
+                    let doc =
+                        self.save_doc_tx(tx, moment, &args.id, &content, &read.doc.content_hash)?;
+                    Made {
+                        kind: "doc",
+                        id: doc.id.clone(),
+                        summary: doc.title.clone(),
+                        result: json!({
+                            "id": doc.id,
+                            "space_id": doc.space_id,
+                            "title": doc.title,
+                            "hash": doc.content_hash,
+                            "added_bytes": added.len(),
+                        }),
+                        put_back: Some((doc, Some(read.content))),
                     }
                 }
             };
@@ -316,10 +451,10 @@ impl Services {
                 self.clock.zone(),
                 moment.local.date().to_datetime(Time::midnight()),
             );
-            let first_today = log::count_since(tx, &scope.agent_id, day_start)? == 0;
-            log::insert(
-                tx,
-                &ActivityRow {
+            let logged = log::count_since(tx, &scope.agent_id, day_start).and_then(|before| {
+                log::insert(
+                    tx,
+                    &ActivityRow {
                     id: ids.new_id(),
                     agent_id: scope.agent_id.clone(),
                     agent_name: String::new(),
@@ -332,7 +467,18 @@ impl Services {
                     created_at: moment.now_ms,
                     undone_at: None,
                 },
-            )?;
+                )
+                .map(|()| before == 0)
+            });
+            let first_today = match logged {
+                Ok(first) => first,
+                Err(error) => {
+                    if let Some((doc, old)) = &made.put_back {
+                        self.docs_put_back(doc, old.as_deref());
+                    }
+                    return Err(error.into());
+                }
+            };
             Ok(Ok(WriteOutcome {
                 result: made.result,
                 change: Some(AgentChange {
@@ -340,6 +486,7 @@ impl Services {
                     id: made.id,
                     agent_name: scope.name.clone(),
                     first_today,
+                    asks_to_share: None,
                 }),
             }))
         });
@@ -373,8 +520,15 @@ impl Services {
     }
 
     /// Takes one change back: an added item goes to the Trash (where it can be restored), a completed todo is open
-    /// again. An item the person already removed counts as undone. Undoing twice changes nothing more.
+    /// again, appended text comes off the doc (only while the doc is as the agent left it), a link is taken back. An
+    /// item the person already removed counts as undone. Undoing twice changes nothing more.
     pub fn agent_activity_undo(&self, id: &str) -> Result<(AgentActivity, Entity), AppError> {
+        let first =
+            self.read(|conn, _| log::get(conn, id)?.ok_or(AppError::not_found(Entity::Agent)))?;
+        if first.undone_at.is_none() && first.tool == AgentTool::ShareCreate.as_str() {
+            // Over the network, so outside the transaction; a link already gone is not an error.
+            self.share_revoke(&first.item_id)?;
+        }
         self.write(|tx, moment, ids| {
             let row = log::get(tx, id)?.ok_or(AppError::not_found(Entity::Agent))?;
             let entity = kind_entity(&row.item_kind);
@@ -392,7 +546,10 @@ impl Services {
                 Some(AgentTool::ReminderAdd) => {
                     self.delete_reminder_tx(tx, moment, &row.item_id).map(drop)
                 }
-                None => Ok(()),
+                Some(AgentTool::DocCreate) => self.delete_doc(tx, moment, &row.item_id).map(drop),
+                Some(AgentTool::DocAppend) => self.undo_append(tx, moment, &row).map(|_| ()),
+                // Taken back above.
+                Some(AgentTool::ShareCreate) | None => Ok(()),
             };
             match undone {
                 Ok(()) | Err(AppError::NotFound { .. }) => {}
@@ -402,6 +559,39 @@ impl Services {
             let row = log::get(tx, id)?.ok_or(AppError::Storage)?;
             Ok((AgentActivity::from(row), entity))
         })
+    }
+}
+
+impl Services {
+    /// Takes appended text off a doc again, but only while the doc is exactly as the agent left it: if the person
+    /// (or anyone) changed it since, nothing is touched and the answer is `Conflict`.
+    fn undo_append(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        moment: &super::Moment,
+        row: &ActivityRow,
+    ) -> Result<Doc, AppError> {
+        let result: Value = serde_json::from_str(&row.result).map_err(AppError::storage)?;
+        let (Some(left_hash), Some(added)) = (
+            result["hash"].as_str(),
+            result["added_bytes"]
+                .as_u64()
+                .and_then(|n| usize::try_from(n).ok()),
+        ) else {
+            return Err(AppError::Storage);
+        };
+        let read = self.read_doc_in(tx, &row.item_id)?;
+        let cut = read.content.len().checked_sub(added);
+        match cut {
+            Some(cut)
+                if read.doc.content_hash == left_hash && read.content.is_char_boundary(cut) =>
+            {
+                self.save_doc_tx(tx, moment, &row.item_id, &read.content[..cut], left_hash)
+            }
+            _ => Err(AppError::Conflict {
+                entity: Entity::Doc,
+            }),
+        }
     }
 }
 
@@ -807,5 +997,213 @@ mod tests {
         assert!(t.services.agent_activity_list().unwrap().is_empty());
         // The todo itself stays: removing an agent does not take back what it did.
         assert_eq!(t.todos(&t.work, false).len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod doc_tests {
+    use super::*;
+    use crate::domain::agent::ErrorCode;
+    use crate::domain::model::{NewDoc, NewSpace};
+    use crate::services::testing::docs_fixture;
+    use crate::store::docfiles::testing::TempDocs;
+
+    struct Setup {
+        services: Services,
+        work: String,
+        home: String,
+        scope: AgentScope,
+        _docs: TempDocs,
+    }
+
+    fn setup() -> Setup {
+        let (services, _, docs) = docs_fixture();
+        let space = |name: &str| {
+            services
+                .spaces_create(NewSpace {
+                    name: name.into(),
+                    color: None,
+                })
+                .unwrap()
+                .id
+        };
+        let work = space("Work");
+        let home = space("Home");
+        let made = services
+            .agent_create("APX", std::slice::from_ref(&work))
+            .unwrap();
+        services
+            .agent_set_tools(&made.agent.id, &AgentTool::ALL)
+            .unwrap();
+        let scope = services.agent_authenticate(&made.token).unwrap();
+        Setup {
+            services,
+            work,
+            home,
+            scope,
+            _docs: docs,
+        }
+    }
+
+    impl Setup {
+        fn run(&self, tool: &str, args: Value) -> Result<WriteOutcome, ToolError> {
+            self.services.agent_run(&self.scope, tool, args)
+        }
+
+        fn doc(&self, space: &str, content: &str) -> String {
+            self.services
+                .docs_create(NewDoc {
+                    space_id: space.into(),
+                    title: "Plan".into(),
+                    content: Some(content.into()),
+                })
+                .unwrap()
+                .id
+        }
+
+        fn text(&self, id: &str) -> String {
+            self.services.docs_read(id).unwrap().content
+        }
+
+        fn append(&self, id: &str, text: &str, key: &str) -> Result<WriteOutcome, ToolError> {
+            self.run(
+                "doc_append",
+                json!({"id": id, "text": text, "idempotency_key": key}),
+            )
+        }
+    }
+
+    #[test]
+    fn text_is_added_after_a_blank_line_and_exactly_that_comes_off_again() {
+        assert_eq!(appended("", "a"), "a\n");
+        assert_eq!(appended("x", "a"), "\n\na\n");
+        assert_eq!(appended("x\n", "a\n"), "\na\n");
+        assert_eq!(appended("x\n\n", "a"), "a\n");
+    }
+
+    #[test]
+    fn a_created_doc_is_logged_and_undo_puts_it_in_the_trash() {
+        let t = setup();
+        let made = t
+            .run(
+                "doc_create",
+                json!({"space_id": t.work, "title": "Meeting notes", "text": "- one\n", "idempotency_key": "k"}),
+            )
+            .unwrap();
+        let id = made.result["id"].as_str().unwrap().to_string();
+        assert_eq!(made.change.unwrap().entity, Entity::Doc);
+        assert_eq!(t.text(&id), "- one\n");
+        // The same key again: one doc.
+        t.run(
+            "doc_create",
+            json!({"space_id": t.work, "title": "Meeting notes", "text": "- one\n", "idempotency_key": "k"}),
+        )
+        .unwrap();
+        assert_eq!(t.services.docs_list(Some(&t.work)).unwrap().len(), 1);
+
+        let entry = &t.services.agent_activity_list().unwrap()[0];
+        assert_eq!(entry.summary, "Meeting notes");
+        t.services.agent_activity_undo(&entry.id).unwrap();
+        assert!(t.services.docs_list(Some(&t.work)).unwrap().is_empty());
+        assert!(t.services.docs_restore(&id).is_ok());
+    }
+
+    #[test]
+    fn appending_never_touches_what_was_there_and_undo_needs_the_doc_unchanged() {
+        let t = setup();
+        let id = t.doc(&t.work, "# Plan\n\nShip it.");
+        let outcome = t.append(&id, "- Call the vendor", "a").unwrap();
+        assert_eq!(t.text(&id), "# Plan\n\nShip it.\n\n- Call the vendor\n");
+        assert_eq!(outcome.result["added_bytes"], 20);
+
+        let entry = t.services.agent_activity_list().unwrap()[0].clone();
+        t.services.agent_activity_undo(&entry.id).unwrap();
+        assert_eq!(t.text(&id), "# Plan\n\nShip it.");
+
+        // After the person edits the doc, Undo of a second append refuses and changes nothing.
+        t.append(&id, "- More", "b").unwrap();
+        let read = t.services.docs_read(&id).unwrap();
+        let edited = format!("{}My own line.\n", read.content);
+        t.services
+            .docs_save(&id, &edited, &read.doc.content_hash)
+            .unwrap();
+        let entry = t.services.agent_activity_list().unwrap()[0].clone();
+        assert!(matches!(
+            t.services.agent_activity_undo(&entry.id),
+            Err(AppError::Conflict { .. })
+        ));
+        assert_eq!(t.text(&id), edited);
+        assert!(
+            t.services.agent_activity_list().unwrap()[0]
+                .undone_at
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn docs_outside_the_scope_cannot_be_made_or_appended_to() {
+        let t = setup();
+        let hidden = t.doc(&t.home, "private\n");
+        assert_eq!(
+            t.append(&hidden, "x", "a").unwrap_err().code,
+            ErrorCode::NotFound
+        );
+        assert_eq!(t.text(&hidden), "private\n");
+        let refused = t
+            .run(
+                "doc_create",
+                json!({"space_id": t.home, "title": "x", "idempotency_key": "b"}),
+            )
+            .unwrap_err();
+        assert_eq!(refused.code, ErrorCode::NotFound);
+        assert_eq!(
+            t.append("never-existed", "x", "c").unwrap_err().code,
+            ErrorCode::NotFound
+        );
+        assert_eq!(
+            t.append(&hidden, "   ", "d").unwrap_err().code,
+            ErrorCode::Invalid
+        );
+        assert!(t.services.agent_activity_list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_failed_log_entry_puts_the_files_back() {
+        let t = setup();
+        let id = t.doc(&t.work, "# Plan\n");
+        t.services
+            .conn
+            .lock()
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER crash BEFORE INSERT ON agent_activity BEGIN SELECT RAISE(ABORT, 'crash'); END;",
+            )
+            .unwrap();
+        assert!(t.append(&id, "- lost", "a").is_err());
+        assert_eq!(t.text(&id), "# Plan\n");
+        assert!(
+            t.run(
+                "doc_create",
+                json!({"space_id": t.work, "title": "Ghost", "idempotency_key": "b"}),
+            )
+            .is_err()
+        );
+        assert_eq!(t.services.docs_list(Some(&t.work)).unwrap().len(), 1);
+        // No file was left behind: the same name is free for a new doc.
+        t.services
+            .conn
+            .lock()
+            .unwrap()
+            .execute_batch("DROP TRIGGER crash;")
+            .unwrap();
+        let ghost = t
+            .services
+            .docs_create(NewDoc {
+                space_id: t.work.clone(),
+                title: "Ghost".into(),
+                content: None,
+            })
+            .unwrap();
+        assert_eq!(ghost.path, "Work/ghost.md");
     }
 }

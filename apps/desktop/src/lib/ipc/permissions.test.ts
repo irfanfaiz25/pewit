@@ -145,6 +145,9 @@ const DOC_EXPORT = ['copy_rich_text', 'export_markdown', 'export_pdf', 'reader_p
 const SETTINGS = [
   'agent_activity_list',
   'agent_activity_undo',
+  'agent_approval_approve',
+  'agent_approval_deny',
+  'agent_approvals_list',
   'agent_create',
   'agent_forget',
   'agent_set_tools',

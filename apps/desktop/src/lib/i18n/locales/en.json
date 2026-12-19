@@ -359,7 +359,8 @@
     },
     "conflict": {
       "doc": "That doc was changed in another app. Reload it to see the new text.",
-      "reminder": "That item already has a reminder."
+      "reminder": "That item already has a reminder.",
+      "share": "This request is no longer waiting: it timed out, or the item changed. The agent can ask again."
     },
     "offline": "Pewit could not reach the internet. Check your connection and try again.",
     "service": "The sharing service did not answer properly. Try again in a moment."
@@ -772,7 +773,10 @@
         "todo_add": "Add todos",
         "todo_complete": "Complete todos",
         "note_add": "Add notes",
-        "reminder_add": "Add reminders"
+        "reminder_add": "Add reminders",
+        "doc_create": "Create docs",
+        "doc_append": "Add to the end of docs",
+        "share_create": "Ask to share (you approve each link)"
       },
       "activity": "Agent activity",
       "activityEmpty": "No changes by agents yet.",
@@ -780,12 +784,28 @@
         "todo_add": "added a todo",
         "todo_complete": "completed a todo",
         "note_add": "added a note",
-        "reminder_add": "added a reminder"
+        "reminder_add": "added a reminder",
+        "doc_create": "created a doc",
+        "doc_append": "added to a doc",
+        "share_create": "shared"
       },
       "did": "{{name}} {{action}}",
       "undo": "Undo",
       "undoLabel": "Undo: {{name}} {{action}} “{{summary}}”",
-      "undone": "Undone"
+      "undone": "Undone",
+      "asks": "Waiting for your answer",
+      "askTitle": "{{name}} asks to share “{{title}}”",
+      "askKind": {
+        "doc": "Doc",
+        "note": "Note",
+        "todos": "List"
+      },
+      "askDays_one": "for {{count}} day",
+      "askDays_other": "for {{count}} days",
+      "askHint": "Anyone with the link can read it. No answer by {{until}} means no.",
+      "deny": "Deny",
+      "approve_one": "Share for {{count}} day",
+      "approve_other": "Share for {{count}} days"
     }
   },
   "docs": {

@@ -602,19 +602,21 @@ mod tests {
                 "todo_add",
                 "todo_complete",
                 "note_add",
-                "reminder_add"
+                "reminder_add",
+                "doc_create",
+                "doc_append",
+                "share_create",
+                "share_status",
+                "share_revoke"
             ]
         );
         // The write tools are exactly the ones the app knows as writes.
         for tool in AgentTool::ALL {
             assert!(names.contains(&tool.as_str()));
         }
-        for name in names
-            .into_iter()
-            .filter(|name| AgentTool::parse(name).is_none())
-        {
-            // Any answer but "no such tool" means the app knows it (some need arguments).
-            if let Err(error) = t.call(name, json!({})) {
+        for name in names {
+            // Any answer but "no such tool" means the app knows it (some need arguments or a switch).
+            if let Err(error) = t.services.agent_run(&t.scope, name, json!({})) {
                 assert_ne!(error.message, "There is no tool with that name.", "{name}");
             }
         }

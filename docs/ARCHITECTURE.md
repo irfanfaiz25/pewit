@@ -222,7 +222,9 @@ more than the text in the ranking.
   the commands and filters by scope; `domain/agent.rs` is the pure wire format, limits, rate limiter and paging.
   `services/agent_writes.rs` runs the write tools (14D, D-096): one transaction per write for the switch, the
   idempotency key, the scope, the change (the same `_tx` functions as the commands) and the log entry, plus Undo;
-  `store/agent_activity.rs` holds `agent_tools` and `agent_activity` (migration 0013). The socket handler tells
+  `store/agent_activity.rs` holds `agent_tools` and `agent_activity` (migrations 0013, 0014). `services/agent_shares.rs`
+  handles links agents ask for (14E, D-097): requests wait in memory (`domain/approval.rs`, a pure state machine) until
+  the person approves or denies them through Settings commands; `agent_run` is the socket's one entry point. The socket handler tells
   `commands/agents.rs` about each change (windows reload, the first change of a day goes to the island).
   `store/agents.rs` holds `agents` and `agent_spaces` (migration 0012). `commands/agents.rs` serves Settings → AI
   access (`features/settings/AiAccessSection`), which only the Settings window may call.

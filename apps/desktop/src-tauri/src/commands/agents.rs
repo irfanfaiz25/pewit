@@ -8,8 +8,9 @@ use tauri::{AppHandle, Manager};
 
 use super::{DataServices, changed, run};
 use crate::domain::agent::AgentTool;
+use crate::domain::approval::Approval;
 use crate::domain::error::{AppError, Entity};
-use crate::domain::island::{IslandKind, agent_notice};
+use crate::domain::island::{IslandKind, agent_notice, share_ask_notice};
 use crate::native::backup::DataDir;
 use crate::native::mcp::{ChangeHook, McpControl};
 use crate::services::{Agent, AgentActivity, AgentChange, NewAgentToken};
@@ -19,13 +20,21 @@ use crate::services::{Agent, AgentActivity, AgentChange, NewAgentToken};
 fn change_hook(app: &AppHandle) -> ChangeHook {
     let app = app.clone();
     Arc::new(move |change: &AgentChange| {
+        let language = crate::native::locale::preferred_language();
+        if let Some(title) = &change.asks_to_share {
+            // A request waits for the person: say so, and when the island cannot, bring Settings forward instead,
+            // so a request never times out unseen while someone is at the Mac.
+            let (title, detail) = share_ask_notice(&language, &change.agent_name, title);
+            if !crate::native::island::post(&app, IslandKind::Agent, &title, &detail, None) {
+                crate::native::main_window::open(&app);
+            }
+            changed(&app, Entity::Agent, vec![change.id.clone()]);
+            return;
+        }
         changed(&app, change.entity, vec![change.id.clone()]);
         changed(&app, Entity::Agent, vec![]);
         if change.first_today {
-            let (title, detail) = agent_notice(
-                &crate::native::locale::preferred_language(),
-                &change.agent_name,
-            );
+            let (title, detail) = agent_notice(&language, &change.agent_name);
             // Only the island: the activity log is the record, so no notification waits when it cannot show.
             crate::native::island::post(&app, IslandKind::Agent, &title, &detail, None);
         }
@@ -120,9 +129,37 @@ pub async fn agent_activity_undo(app: AppHandle, id: String) -> Result<AgentActi
     let (activity, entity) = run(&app, move |s| s.agent_activity_undo(&id)).await?;
     if entity == Entity::Note {
         crate::native::note_window::close(&app, &activity.item_id);
+    }
+    if matches!(entity, Entity::Note | Entity::Doc) {
+        // Links of a removed doc or note are taken back from the share service in the background.
         super::flush_in_background(&app);
     }
     changed(&app, entity, vec![activity.item_id.clone()]);
     changed(&app, Entity::Agent, vec![]);
     Ok(activity)
+}
+
+/// The links agents asked for that wait for an answer.
+#[tauri::command]
+pub async fn agent_approvals_list(app: AppHandle) -> Result<Vec<Approval>, AppError> {
+    run(&app, |s| Ok(s.agent_approvals())).await
+}
+
+/// The person approves a link an agent asked for: it is made now (this needs internet).
+#[tauri::command]
+pub async fn agent_approval_approve(app: AppHandle, id: String) -> Result<Approval, AppError> {
+    let result = run(&app, move |s| s.agent_approval_approve(&id)).await;
+    // Approved or not, the request left the list.
+    changed(&app, Entity::Agent, vec![]);
+    let approval = result?;
+    changed(&app, Entity::Share, vec![]);
+    Ok(approval)
+}
+
+/// The person says no to a link an agent asked for.
+#[tauri::command]
+pub async fn agent_approval_deny(app: AppHandle, id: String) -> Result<(), AppError> {
+    run(&app, move |s| s.agent_approval_deny(&id)).await?;
+    changed(&app, Entity::Agent, vec![]);
+    Ok(())
 }

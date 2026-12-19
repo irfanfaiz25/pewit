@@ -1062,6 +1062,28 @@ The author asked for the recommended answer to every open question of the plan. 
   14E); a separate log written after the change (could lose entries on a crash); keeping the log after an agent is
   removed (the person asked to forget it).
 
+## D-097: Docs and links by agents, with an approval for every link (2026-12-19, accepted)
+
+- **What:** `doc_create` and `doc_append` join the write tools (each off per agent, logged, undoable), and
+  `share_create`, `share_status` and `share_revoke` let an agent ask for a link to one doc or note. Migration 0014
+  rebuilds `agent_tools` and `agent_activity` to allow the new tools and the `doc` and `share` item kinds.
+- **Asynchronous approval:** `share_create` answers at once with a `request_id`; `share_status` gives the answer, and
+  the link only once approved. A call is limited to 2 s and the helper waits 10 s at most, while the person has two
+  minutes; holding a call open that long would also hold a connection (4 at most) and the agent's turn.
+- **Approval:** only through Settings commands (no tool approves); Deny first and focused; no answer in 2 minutes is
+  Deny; the item is checked again at approval (same content fingerprint, still in the agent's Spaces); the item alone,
+  never its linked docs; 1 or 7 days; 3 waiting requests per agent. Requests are kept in memory only, so quitting
+  Pewit denies them. A request shows in the island, or brings Settings forward when the island cannot show, so it
+  does not time out unseen. An approved link is logged (Undo takes it back); `share_revoke` takes back only links that
+  agent made and needs `share_create` on.
+- **Appending safely:** the text goes after a blank line; Undo takes exactly that text off, and only while the doc's
+  hash is the one the agent left. A doc's file is written before its row, so when the rest of the write fails the file
+  is put back (a new file removed, old text written back).
+- **Alternatives:** a long-polling `share_create` (breaks the time limit and the helper's wait); keeping requests in
+  the database (a request that survives a restart could be approved long after the agent stopped waiting); approving
+  through a notification action (needs the notification permission and is easy to click by mistake); letting
+  `doc_append` take an expected hash from the agent (reading and writing happen in one transaction anyway).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

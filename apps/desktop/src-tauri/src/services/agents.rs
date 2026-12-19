@@ -141,11 +141,37 @@ impl Services {
 
     /// Takes an agent's token back at once; its next call is refused.
     pub fn agent_revoke(&self, id: &str) -> Result<Agent, AppError> {
-        self.write(|tx, moment, _| {
+        let agent = self.write(|tx, moment, _| {
             store::revoke(tx, id, moment.now_ms)?;
             store::get(tx, id)?
                 .map(Agent::from)
                 .ok_or(AppError::not_found(Entity::Agent))
+        })?;
+        // Links it asked for and nobody approved yet are denied with it.
+        let now_ms = self.moment().now_ms;
+        self.approvals
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .deny_agent(id, now_ms);
+        Ok(agent)
+    }
+
+    /// An agent's scope by its id, as a call would see it now; `None` when it is revoked or gone.
+    pub(super) fn agent_scope_of(&self, id: &str) -> Result<Option<AgentScope>, AppError> {
+        self.read(|conn, _| {
+            let Some(row) = store::get(conn, id)?.filter(|row| row.revoked_at.is_none()) else {
+                return Ok(None);
+            };
+            let live: BTreeSet<String> = self.spaces_live(conn)?.into_iter().collect();
+            Ok(Some(AgentScope {
+                agent_id: row.id,
+                name: row.name,
+                spaces: row
+                    .spaces
+                    .into_iter()
+                    .filter(|space| live.contains(space))
+                    .collect(),
+            }))
         })
     }
 
