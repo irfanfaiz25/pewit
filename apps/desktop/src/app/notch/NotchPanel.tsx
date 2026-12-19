@@ -7,11 +7,14 @@ import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { Dock } from '@/features/island/Dock';
+import { HomeView } from '@/features/island/HomeView';
+import { useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { formatTime, nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriIslandApi } from '@/lib/ipc/island';
+import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { revealDelayMs, revealStyle, useReducedMotion } from '@/lib/motion';
@@ -80,6 +83,15 @@ export function NotchPanel() {
   const { layout, visual, windowState } = notch;
   const session = usePanelSession();
   const { workspace, now, tab, setTab, setSearching } = session;
+  // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
+  const [home, setHome] = useState(true);
+  const [lastTab, setLastTab] = useState(tab);
+  if (tab !== lastTab) {
+    // Something else chose a tab (smart paste, a search result): leave Home for it.
+    setLastTab(tab);
+    setHome(false);
+  }
+  if (session.searching && home) setHome(false);
 
   // Search starts empty each time the panel opens (state reset while rendering, not in an effect).
   const isOpen = notch.visual === 'expanded';
@@ -103,6 +115,7 @@ export function NotchPanel() {
     }
   }, [notch.visual, capture]);
 
+  const nowList = useNow(tauriNowApi, tauriDataApi, isOpen && home);
   const reducedMotion = useReducedMotion();
   const island = useIsland({
     api: tauriIslandApi,
@@ -209,6 +222,7 @@ export function NotchPanel() {
   // reason (the one looping animation the island may have, D-100).
   const glow = expanded && windowState === 'expanded' && overdue > 0;
   const addTodo = () => {
+    setHome(false);
     setTab('todos');
     requestAnimationFrame(() =>
       document.querySelector<HTMLInputElement>('[data-quick-add]')?.focus(),
@@ -349,6 +363,20 @@ export function NotchPanel() {
             <PanelContent
               session={session}
               capture={capture}
+              home={
+                home ? (
+                  <HomeView
+                    now={nowList}
+                    api={tauriDataApi}
+                    focusable={expanded}
+                    onOpenTodos={() => {
+                      setHome(false);
+                      setTab('todos');
+                    }}
+                    onOpenAgents={() => void tauriSettingsWindowApi.open()}
+                  />
+                ) : undefined
+              }
               reveal={revealWhen(expanded)}
               footer={
                 import.meta.env.DEV && (
@@ -392,8 +420,15 @@ export function NotchPanel() {
         }}
       >
         <Dock
-          active={tab}
-          onChange={setTab}
+          active={home ? 'home' : tab}
+          onChange={(next) => {
+            if (next === 'home') {
+              setHome(true);
+              return;
+            }
+            setHome(false);
+            setTab(next);
+          }}
           onAdd={addTodo}
           focusable={expanded}
           attention={{ todos: overdue > 0 }}

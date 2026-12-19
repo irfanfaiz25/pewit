@@ -309,6 +309,7 @@ pub fn run() {
             commands::agent_approval_approve,
             commands::agent_approval_deny,
             commands::shares_set_enabled,
+            commands::now_list,
             commands::reminders_list,
             commands::reminders_parse,
             commands::reminders_quick_add,

@@ -29,6 +29,8 @@ interface PanelContentProps {
   reveal?: (index: number, node: ReactNode) => ReactNode;
   /** Shown under the todos or notes only (for example development timings). */
   footer?: ReactNode;
+  /** The island's Home tab: shown in place of the chosen tab's content while it is given. */
+  home?: ReactNode;
 }
 
 /**
@@ -41,6 +43,7 @@ export function PanelContent({
   api = tauriDataApi,
   reveal,
   footer,
+  home,
 }: PanelContentProps) {
   const {
     workspace,
@@ -106,43 +109,57 @@ export function PanelContent({
   return (
     <>
       <RemindersBar reminders={reminders} now={now} />
-      {tab !== 'checkin' && <CheckinBanner checkins={checkins} onOpen={() => setTab('checkin')} />}
-      <div
-        role="tabpanel"
-        id={tabPanelId(tab)}
-        aria-labelledby={tabId(tab)}
-        className="flex min-h-0 flex-1 flex-col"
-      >
-        {tab === 'notes' ? (
-          <NotesSection
-            state={notes}
-            reminders={reminders}
-            spaces={workspace.spaces}
-            now={now}
-            reveal={reveal}
-            onMakeTasks={makeTasks}
-            shares={shares}
-          />
-        ) : tab === 'docs' ? (
-          <DocsSection state={docs} reveal={reveal} shares={shares} />
-        ) : tab === 'checkin' ? (
-          <CheckinSection
-            checkins={checkins}
-            onOpenSettings={() => void tauriSettingsWindowApi.open()}
-          />
-        ) : (
-          <TodoSection
-            workspace={workspace}
-            reminders={reminders}
-            api={api}
-            now={now}
-            reveal={reveal}
-            incoming={incomingTasks}
-            onIncomingTaken={takeIncomingTasks}
-            shares={shares}
-          />
-        )}
-      </div>
+      {tab !== 'checkin' && home === undefined && (
+        <CheckinBanner checkins={checkins} onOpen={() => setTab('checkin')} />
+      )}
+      {home !== undefined ? (
+        <div
+          role="tabpanel"
+          id="panel-tabpanel-home"
+          aria-labelledby="panel-tab-home"
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          {home}
+        </div>
+      ) : null}
+      {home === undefined && (
+        <div
+          role="tabpanel"
+          id={tabPanelId(tab)}
+          aria-labelledby={tabId(tab)}
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          {tab === 'notes' ? (
+            <NotesSection
+              state={notes}
+              reminders={reminders}
+              spaces={workspace.spaces}
+              now={now}
+              reveal={reveal}
+              onMakeTasks={makeTasks}
+              shares={shares}
+            />
+          ) : tab === 'docs' ? (
+            <DocsSection state={docs} reveal={reveal} shares={shares} />
+          ) : tab === 'checkin' ? (
+            <CheckinSection
+              checkins={checkins}
+              onOpenSettings={() => void tauriSettingsWindowApi.open()}
+            />
+          ) : (
+            <TodoSection
+              workspace={workspace}
+              reminders={reminders}
+              api={api}
+              now={now}
+              reveal={reveal}
+              incoming={incomingTasks}
+              onIncomingTaken={takeIncomingTasks}
+              shares={shares}
+            />
+          )}
+        </div>
+      )}
       {footer}
     </>
   );

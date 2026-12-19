@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Notch panel: a Home tab, first in the dock, with a short "Now" list of what needs you: a request from an agent, a reminder due within the hour, overdue todos and todos due today. Each row has its action (Done, Tomorrow, Review), and "N more" opens your todos.
 - AI access: connecting an agent works in one step. Pick what it may do (Read only, Read and add, or Custom) when you add it, then copy the setup for APX, Claude Desktop, Cursor, Claude Code or Codex. The screen says "Waiting for the first call…" and turns to "Connected" when the agent calls Pewit.
 - AI access: "Show setup" on an agent shows its setup again, and "Make a new token" replaces a lost token (the old one stops working).
 

@@ -13,6 +13,7 @@ pub mod docpath;
 pub mod error;
 pub mod island;
 pub mod model;
+pub mod now;
 pub mod ordering;
 pub mod paste;
 pub mod placement;

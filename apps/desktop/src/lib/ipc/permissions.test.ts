@@ -255,7 +255,14 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
     core: EVENTS,
   },
   notch: {
-    commands: [...PANEL, 'island_finished', 'island_ready', 'notch_layout', 'notch_set_state'],
+    commands: [
+      ...PANEL,
+      'island_finished',
+      'island_ready',
+      'notch_layout',
+      'notch_set_state',
+      'now_list',
+    ],
     core: EVENTS,
   },
   sticky: {

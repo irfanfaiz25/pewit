@@ -37,6 +37,8 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
           updatedAt: 0,
         },
       ]);
+    case 'now_list':
+      return Promise.resolve({ rows: [], more: 0 });
     case 'todos_counts':
       return Promise.resolve({ today: 1, upcoming: 0, overdue, open: 1, done: 0 });
     case 'todos_sorts_get':
@@ -88,8 +90,9 @@ describe('NotchPanel (the open panel)', () => {
 
   it('shows the tabs in the dock under the panel, not in its header', async () => {
     await openPanel();
-    const todos = screen.getByRole('tab', { name: 'Todos' });
-    expect(todos).toHaveAttribute('aria-selected', 'true');
+    // The panel opens on Home, the Now list.
+    expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add a todo' })).toBeInTheDocument();
     expect(screen.getAllByRole('tablist')).toHaveLength(1);
   });
@@ -105,6 +108,15 @@ describe('NotchPanel (the open panel)', () => {
     await openPanel();
     await user.click(screen.getByRole('tab', { name: 'Notes' }));
     expect(screen.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('tab', { name: 'Home' }));
+    expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('leaves Home for Todos with the "+"', async () => {
+    const user = userEvent.setup();
+    await openPanel();
+    await user.click(screen.getByRole('button', { name: 'Add a todo' }));
+    expect(screen.getByRole('tab', { name: 'Todos' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('shows the glow only while something is overdue', async () => {

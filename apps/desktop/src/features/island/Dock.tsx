@@ -1,9 +1,14 @@
 import { useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { tabId, tabPanelId, TABS, type PanelTab } from '@/features/spaces/PanelTabs';
+import { tabId, tabPanelId, TABS } from '@/features/spaces/PanelTabs';
 
-const TAB_ICONS: Record<PanelTab, IconName> = {
+/** The dock has one more tab than the sticky panel: Home, the Now list (D-100). */
+export const DOCK_TABS = ['home', ...TABS] as const;
+export type DockTab = (typeof DOCK_TABS)[number];
+
+const TAB_ICONS: Record<DockTab, IconName> = {
+  home: 'home',
   todos: 'listChecks',
   notes: 'edit',
   docs: 'doc',
@@ -11,14 +16,14 @@ const TAB_ICONS: Record<PanelTab, IconName> = {
 };
 
 interface DockProps {
-  active: PanelTab;
-  onChange: (tab: PanelTab) => void;
+  active: DockTab;
+  onChange: (tab: DockTab) => void;
   /** The "+" orb: start a new todo. */
   onAdd: () => void;
   /** Keeps the dock out of the tab order while the panel is closed. */
   focusable: boolean;
   /** Where a tab has something that needs the person (a small dot). */
-  attention?: Partial<Record<PanelTab, boolean>>;
+  attention?: Partial<Record<DockTab, boolean>>;
   style?: CSSProperties;
 }
 
@@ -31,15 +36,16 @@ interface DockProps {
  */
 export function Dock({ active, onChange, onAdd, focusable, attention, style }: DockProps) {
   const { t } = useTranslation();
-  const buttons = useRef(new Map<PanelTab, HTMLButtonElement>());
+  const buttons = useRef(new Map<DockTab, HTMLButtonElement>());
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const at = TABS.indexOf(active);
-    let next: PanelTab | undefined;
-    if (event.key === 'ArrowRight') next = TABS[(at + 1) % TABS.length];
-    else if (event.key === 'ArrowLeft') next = TABS[(at - 1 + TABS.length) % TABS.length];
-    else if (event.key === 'Home') next = TABS[0];
-    else if (event.key === 'End') next = TABS[TABS.length - 1];
+    const at = DOCK_TABS.indexOf(active);
+    let next: DockTab | undefined;
+    if (event.key === 'ArrowRight') next = DOCK_TABS[(at + 1) % DOCK_TABS.length];
+    else if (event.key === 'ArrowLeft')
+      next = DOCK_TABS[(at - 1 + DOCK_TABS.length) % DOCK_TABS.length];
+    else if (event.key === 'Home') next = DOCK_TABS[0];
+    else if (event.key === 'End') next = DOCK_TABS[DOCK_TABS.length - 1];
     if (!next) return;
     event.preventDefault();
     onChange(next);
@@ -53,7 +59,7 @@ export function Dock({ active, onChange, onAdd, focusable, attention, style }: D
         aria-label={t('notch.tabs.label')}
         className="bg-raised border-line-strong flex h-12 items-center gap-1 rounded-full border p-1.5 shadow-[0_6px_20px_rgb(0_0_0/0.55)]"
       >
-        {TABS.map((tab) => {
+        {DOCK_TABS.map((tab) => {
           const selected = tab === active;
           return (
             <button
@@ -62,11 +68,11 @@ export function Dock({ active, onChange, onAdd, focusable, attention, style }: D
                 if (node) buttons.current.set(tab, node);
                 else buttons.current.delete(tab);
               }}
-              id={tabId(tab)}
+              id={tab === 'home' ? 'panel-tab-home' : tabId(tab)}
               type="button"
               role="tab"
               aria-selected={selected}
-              aria-controls={tabPanelId(tab)}
+              aria-controls={tab === 'home' ? 'panel-tabpanel-home' : tabPanelId(tab)}
               aria-label={t(`notch.tabs.${tab}`)}
               title={t(`notch.tabs.${tab}`)}
               tabIndex={focusable && selected ? 0 : -1}

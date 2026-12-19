@@ -753,3 +753,15 @@ Automated: `aiAccess.test.tsx`, `agentAccess.test.ts`, and the `agents.rs` and `
 - [ ] **Show setup** on an old agent: `<your-token>` is in the setup; **Make a new token** asks first, shows the new token once, and the old one gets `unauthorized`.
 - [ ] Change an agent's access in **Changes**: it works on the agent's next call, without restarting it.
 - [ ] Indonesian, Paper and Ink: nothing is cut off; keyboard only works.
+
+## Home and Now checklist (Phase 16D)
+
+Automated: `now.rs` tests, `useNow.test.ts`, `HomeView.test.tsx`, `Dock.test.tsx`, `NotchPanel.test.tsx`. By hand:
+
+- [ ] Open the panel: it opens on Home; with nothing due it says "Nothing needs you right now."
+- [ ] Make a todo due yesterday, one due today and a reminder in 10 minutes: the order is reminder, overdue, today.
+- [ ] Tomorrow and Done on a todo row remove it at once; Done on a reminder row finishes it.
+- [ ] Make 6 items due: 4 rows and "2 more"; "2 more" opens Todos.
+- [ ] Ask for a link from an agent: its row shows first with Review, which opens Settings.
+- [ ] Left and Right in the dock go Home, Todos, Notes, Docs, Check-in and wrap; VoiceOver reads Home as a tab.
+- [ ] Indonesian, and Reduce Motion: nothing is cut off.
