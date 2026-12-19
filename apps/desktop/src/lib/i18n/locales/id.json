@@ -561,6 +561,12 @@
       "label": "Tampilan",
       "hint": "Paper terang, Ink gelap, Sistem mengikuti Mac Anda."
     },
+    "markdownMarks": {
+      "label": "Tanda Markdown",
+      "hint": "Tampilkan **, _ dan # hanya di bagian yang sedang diedit, atau tidak sama sekali.",
+      "editing": "Saat diedit",
+      "never": "Tidak pernah"
+    },
     "appearanceFailed": "Pewit tidak bisa menyimpannya. Coba lagi.",
     "docsFolder": {
       "label": "Folder docs",
@@ -639,7 +645,8 @@
         "save": "Simpan catatan",
         "cancel": "Batalkan perubahan",
         "link": "Buka tautan di catatan",
-        "format": "Tebal, miring, tautan; daftar bernomor, berpoin dan tugas",
+        "format": "Tebal, miring, coret, kode, tautan",
+        "blocks": "Teks, judul 1 sampai 3; daftar bernomor, berpoin dan tugas; kutipan, blok kode",
         "popOut": "Keluarkan catatan ke jendelanya sendiri"
       },
       "docs": {
@@ -647,7 +654,8 @@
         "link": "Buka tautan dari editor",
         "title": "Simpan judul",
         "titleCancel": "Batalkan judul",
-        "format": "Tebal, miring, tautan; daftar bernomor, berpoin dan tugas"
+        "format": "Tebal, miring, coret, kode, tautan",
+        "blocks": "Teks, judul 1 sampai 3; daftar bernomor, berpoin dan tugas; kutipan, blok kode"
       },
       "menus": {
         "move": "Pindah antar item",
@@ -850,13 +858,24 @@
     "task": "Tandai tugas selesai atau belum",
     "linkHint": "Cmd+klik untuk membuka",
     "toolbar": {
-      "label": "Format",
+      "label": "Format"
+    },
+    "command": {
       "bold": "Tebal",
       "italic": "Miring",
+      "strike": "Coret",
+      "code": "Kode",
       "link": "Tautan",
+      "text": "Teks",
+      "h1": "Judul 1",
+      "h2": "Judul 2",
+      "h3": "Judul 3",
       "bullet": "Daftar berpoin",
       "ordered": "Daftar bernomor",
-      "task": "Daftar tugas"
+      "task": "Daftar tugas",
+      "quote": "Kutipan",
+      "codeBlock": "Blok kode",
+      "divider": "Garis pemisah"
     }
   },
   "export": {

@@ -1,5 +1,5 @@
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { EditorState } from '@codemirror/state';
+import { Compartment, EditorState } from '@codemirror/state';
 import {
   EditorView,
   drawSelection,
@@ -9,12 +9,14 @@ import {
   type KeyBinding,
 } from '@codemirror/view';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import { useMarkdownMarks } from '@/lib/editorPrefs';
+import { caretFocus } from './caretFocus';
 import { compactEditorTheme, editorTheme, paneEditorTheme } from './editorTheme';
-import { formattingKeymap } from './formatting';
+import { formattingKeymap } from './commands';
 import { linkOpener } from './links';
 import { markdownSupport } from './markdownSupport';
 import { detectLineSeparator } from './lineBreaks';
-import { liveMarkdown } from './liveMarkdown';
+import { liveMarkdown, marksMode } from './liveMarkdown';
 import { tableGrids } from './tableGrid';
 import { toggleTask } from './taskList';
 
@@ -78,6 +80,13 @@ export function MarkdownEditor({
 }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorView | null>(null);
+  // The marks setting can change while the editor is open (from Settings, in any window).
+  const marks = useMarkdownMarks();
+  const marksSlot = useRef(new Compartment());
+  const marksAtStart = useRef(marks);
+  useEffect(() => {
+    editor.current?.dispatch({ effects: marksSlot.current.reconfigure(marksMode.of(marks)) });
+  }, [marks]);
   const latest = useRef(onChange);
   const openLink = useRef(onOpenLink);
   const submit = useRef(onSubmit);
@@ -129,8 +138,10 @@ export function MarkdownEditor({
           ...lineSeparator(initialText),
           history(),
           // Draws the cursor itself, so it is always seen (the system one can be hidden by the
-          // hidden markup of a heading, or while the window is not yet the active one).
+          // hidden markup of a heading, or while the window is not yet the active one), and keeps
+          // it shown while the person types in a panel that macOS does not count as focused.
           drawSelection(),
+          caretFocus(),
           // Formatting first (the default keymap takes Mod-i). Cmd+Enter submits when the owner
           // asks for it, else ticks a task; on any other line it falls through to the default.
           keymap.of([
@@ -142,6 +153,7 @@ export function MarkdownEditor({
           ]),
           markdownSupport(),
           EditorView.lineWrapping,
+          marksSlot.current.of(marksMode.of(marksAtStart.current)),
           liveMarkdown({ taskLabel, linkHint }),
           tableGrids,
           linkOpener((url) => openLink.current(url)),

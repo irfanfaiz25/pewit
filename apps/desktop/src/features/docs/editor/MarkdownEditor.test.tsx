@@ -1,7 +1,8 @@
 import { EditorView } from '@codemirror/view';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { createRef } from 'react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { act, createRef } from 'react';
+import { setMarkdownMarks } from '@/lib/editorPrefs';
 import { bulletList } from './formatting';
 import { MarkdownEditor, type EditorControl } from './MarkdownEditor';
 
@@ -11,7 +12,29 @@ beforeAll(() => {
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 
+afterEach(() => setMarkdownMarks('editing'));
+
 describe('MarkdownEditor', () => {
+  it('follows the Markdown marks setting while it is open', () => {
+    render(
+      <MarkdownEditor
+        initialText="**bold** text"
+        onChange={() => {}}
+        label="Document text"
+        taskLabel="Mark task"
+        linkHint="Cmd+click"
+        onOpenLink={() => {}}
+      />,
+    );
+    const area = screen.getByRole('textbox', { name: 'Document text' });
+    // The cursor starts at the bold word, so its stars show.
+    expect(area.textContent).toContain('**bold**');
+    act(() => setMarkdownMarks('never'));
+    expect(area.textContent).not.toContain('**');
+    act(() => setMarkdownMarks('editing'));
+    expect(area.textContent).toContain('**bold**');
+  });
+
   it('shows the text in a named, multi-line text area', () => {
     render(
       <MarkdownEditor

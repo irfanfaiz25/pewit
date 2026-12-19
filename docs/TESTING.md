@@ -590,6 +590,15 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] The page in Indonesian (browser language `id`): groups and the button are in Indonesian, days named in Indonesian.
 - [ ] VoiceOver reads each box with the todo's title and the star as "Starred".
 
+## Phase 15A checklist: cursor, quiet marks, new formats (D-099)
+
+- [ ] A note in the notch panel and in the sticky panel: click into the text and type; the cursor shows and blinks every time, also right after the panel opens and after switching to another app and back.
+- [ ] Doc window and popped note: switch to another app and back; the cursor shows at once without typing.
+- [ ] Write `a **bold** and *it* word` and move the cursor along it: only the stars of the span the cursor touches show; the rest of the line stays clean. A `## Heading` shows `##` only with the cursor before its text.
+- [ ] Settings → General → Markdown marks → Never: open editors drop every mark at once. Backspace right after a bold word removes its last letter; a link's address shows while the cursor is in the link. Back to While editing.
+- [ ] Keys: ⇧⌘X strikethrough, ⌘E code, ⌥⌘1/2/3 headings and ⌥⌘0 back to text, ⌥⌘Q quote, ⌥⌘C code block; each again takes it off. Settings → Shortcuts lists them for notes and docs.
+- [ ] Reduce Motion and Increase Contrast: marks stay readable in Paper and Ink.
+
 ## Phase 14F checklist: hardening (D-098)
 
 Automated, in `pnpm test`: the protocol fuzz tests (`fuzzed_requests_get_well_formed_answers_and_never_cross_the_scope`,

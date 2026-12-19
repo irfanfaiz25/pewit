@@ -14,6 +14,18 @@ Entry format:
 - Next: ...
 ```
 
+## 2026-12-19: Phase 15A: cursor fix, quiet marks, one command list (D-099)
+
+- Done: the missing cursor traced to CodeMirror drawing it only while `document.hasFocus()` is true (false in a
+  non-activating panel, and not re-read when a window becomes active); `caretFocus.ts` fixes both. Marks now show
+  per span (`liveMarkdown.ts`, `marksMode` facet); "Markdown marks: While editing / Never" in Settings → General,
+  carried in `Appearance` (Rust `prefs.markdown_marks`, `#[serde(default)]`) so every editor follows at once; in
+  Never, Backspace/Delete beside hidden marks remove letters, not marks. `commands.ts` + `commandKeys.ts` as the one
+  command list; new strikethrough, code, headings, quote, code block, divider. Settings → Shortcuts lists the keys
+  from the same data. EN and ID. Tests: Rust 778 + helper 13, UI 902.
+- Changed docs: `IMPLEMENTATION_PLAN` (15A), `ARCHITECTURE`, `DESIGN`, `TESTING`, `CHANGELOG`, `WORKLOG`.
+- Next: 15B (floating toolbar).
+
 ## 2026-12-19: Phase 14 merged; Phase 15 planned (editor, D-099 proposed)
 
 - Done: PRs #80 to #86 merged in order into `main`; CI and Native green on `main`. Planned Phase 15 (15A to 15F):

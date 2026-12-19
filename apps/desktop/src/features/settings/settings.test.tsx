@@ -68,7 +68,9 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
   };
 }
 
-function makeAppearanceApi(initial: Appearance = { theme: 'system', language: 'auto' }) {
+function makeAppearanceApi(
+  initial: Appearance = { theme: 'system', language: 'auto', markdownMarks: 'editing' },
+) {
   return {
     get: vi.fn(() => Promise.resolve(initial)),
     set: vi.fn((next: Appearance) => Promise.resolve(next)),
@@ -318,7 +320,11 @@ describe('appearance settings', () => {
   });
 
   it('shows the saved look and language and saves a change', async () => {
-    const appearanceApi = makeAppearanceApi({ theme: 'ink', language: 'id' });
+    const appearanceApi = makeAppearanceApi({
+      theme: 'ink',
+      language: 'id',
+      markdownMarks: 'editing',
+    });
     render(<Harness api={makeApi()} appearanceApi={appearanceApi} />);
     const ink = await screen.findByRole('button', { name: 'Ink' });
     expect(ink).toHaveAttribute('aria-pressed', 'true');
@@ -328,13 +334,34 @@ describe('appearance settings', () => {
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Paper' }));
-    expect(appearanceApi.set).toHaveBeenCalledWith({ theme: 'paper', language: 'id' });
+    expect(appearanceApi.set).toHaveBeenCalledWith({
+      theme: 'paper',
+      language: 'id',
+      markdownMarks: 'editing',
+    });
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Paper' })).toHaveAttribute('aria-pressed', 'true'),
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'English' }));
-    expect(appearanceApi.set).toHaveBeenLastCalledWith({ theme: 'paper', language: 'en' });
+    expect(appearanceApi.set).toHaveBeenLastCalledWith({
+      theme: 'paper',
+      language: 'en',
+      markdownMarks: 'editing',
+    });
+  });
+
+  it('saves the Markdown marks choice with the look', async () => {
+    const appearanceApi = makeAppearanceApi();
+    render(<Harness api={makeApi()} appearanceApi={appearanceApi} />);
+    const editing = await screen.findByRole('button', { name: 'While editing' });
+    expect(editing).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Never' }));
+    expect(appearanceApi.set).toHaveBeenLastCalledWith({
+      theme: 'system',
+      language: 'auto',
+      markdownMarks: 'never',
+    });
   });
 
   it('keeps the old choice and says so when it cannot be saved', async () => {

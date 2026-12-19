@@ -1,13 +1,33 @@
 import { syntaxTree } from '@codemirror/language';
-import { type EditorState, type Range } from '@codemirror/state';
+import {
+  EditorSelection,
+  Facet,
+  findClusterBreak,
+  type EditorState,
+  type Range,
+} from '@codemirror/state';
 import {
   Decoration,
   EditorView,
   ViewPlugin,
+  keymap,
+  type Command,
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view';
+import type { MarkdownMarks } from '@/lib/editorPrefs';
 import { TaskCheckbox } from './taskList';
+
+/**
+ * When marks show (D-099): `editing` shows the marks of the span the cursor is in or touches;
+ * `never` keeps them hidden (a link's address still opens while the cursor is in the link).
+ */
+export const marksMode = Facet.define<MarkdownMarks, MarkdownMarks>({
+  combine: (values) => values[0] ?? 'editing',
+});
+
+/** Inline spans whose marks show while the cursor is in them or touches them. */
+const SPANS = new Set(['StrongEmphasis', 'Emphasis', 'Strikethrough', 'InlineCode', 'Link']);
 
 /** Classes for a whole line, by the markdown node that starts it. */
 const LINE_CLASS: Record<string, string> = {
@@ -60,21 +80,20 @@ interface Built {
   all: DecorationSet;
   /** What the cursor must jump over as one piece: hidden marks and checkboxes. */
   atomic: DecorationSet;
+  /** The hidden marks of inline spans (`**`, `_`, `~~`, `` ` ``, link brackets) only. */
+  inline: DecorationSet;
 }
 
-/** The lines the selection touches: their markdown stays visible so it can be edited. */
-function activeLines(state: EditorState): Set<number> {
-  const lines = new Set<number>();
-  for (const range of state.selection.ranges) {
-    const last = state.doc.lineAt(range.to).number;
-    for (let n = state.doc.lineAt(range.from).number; n <= last; n += 1) lines.add(n);
-  }
-  return lines;
+/** The cursors (empty selections); a selection never reveals marks. */
+function cursorsOf(state: EditorState): number[] {
+  return state.selection.ranges.filter((range) => range.empty).map((range) => range.head);
 }
 
 /**
  * The decorations for what is on screen. The text itself is never changed: marks are only drawn
- * differently or left out of the drawing, and only on lines the cursor is not in.
+ * differently or left out of the drawing. In `editing` mode an inline span's marks show while a
+ * cursor is inside it or touches it, and a heading's `#` or a quote's `>` while a cursor is in the
+ * mark itself; the rest of the line stays clean. In `never` mode they stay hidden.
  */
 export function buildDecorations(
   view: Pick<EditorView, 'state' | 'visibleRanges'>,
@@ -82,17 +101,23 @@ export function buildDecorations(
 ): Built {
   const { state } = view;
   const doc = state.doc;
-  const active = activeLines(state);
+  const mode = state.facet(marksMode);
+  const cursors = cursorsOf(state);
   const all: Range<Decoration>[] = [];
   const atomic: Range<Decoration>[] = [];
+  const inline: Range<Decoration>[] = [];
   const styledLines = new Set<string>();
 
-  const isActive = (pos: number) => active.has(doc.lineAt(pos).number);
-  const hide = (from: number, to: number) => {
-    if (to <= from || isActive(from)) return false;
+  /** A cursor inside `[from, to]`, the ends included. */
+  const touched = (from: number, to: number) => cursors.some((at) => at >= from && at <= to);
+  /** A cursor inside `[from, to)`: in a block mark, not just after it. */
+  const within = (from: number, to: number) => cursors.some((at) => at >= from && at < to);
+  const hide = (from: number, to: number, isInline = false) => {
+    if (to <= from) return false;
     const range = HIDDEN.range(from, to);
     all.push(range);
     atomic.push(range);
+    if (isInline) inline.push(range);
     return true;
   };
   const styleLine = (pos: number, cls: string) => {
@@ -119,24 +144,34 @@ export function buildDecorations(
           }
         }
 
-        const parent = ref.node.parent?.name ?? '';
+        const parentNode = ref.node.parent;
+        const parent = parentNode?.name ?? '';
+        const spanShown =
+          mode === 'editing' && parentNode && SPANS.has(parent)
+            ? touched(parentNode.from, parentNode.to)
+            : false;
         let hidden = false;
         if (name === 'HeaderMark' && parent.startsWith('ATXHeading')) {
-          hidden = hide(ref.from, withSpace(ref.to));
+          const end = withSpace(ref.to);
+          const shown = mode === 'editing' && within(doc.lineAt(ref.from).from, end);
+          if (!shown) hidden = hide(ref.from, end);
         } else if (name === 'QuoteMark') {
-          hidden = hide(ref.from, withSpace(ref.to));
+          const end = withSpace(ref.to);
+          const shown = mode === 'editing' && within(doc.lineAt(ref.from).from, end);
+          if (!shown) hidden = hide(ref.from, end);
         } else if (name === 'EmphasisMark' || name === 'StrikethroughMark') {
-          hidden = hide(ref.from, ref.to);
+          if (!spanShown) hidden = hide(ref.from, ref.to, true);
         } else if (name === 'CodeMark' && parent === 'InlineCode') {
-          hidden = hide(ref.from, ref.to);
+          if (!spanShown) hidden = hide(ref.from, ref.to, true);
         } else if (name === 'Link' && ref.node.getChild('URL')) {
-          // [text](address): leave only "text".
+          // [text](address): leave only "text". The address is content, not a mark, so it shows
+          // while the cursor is in the link in either mode, to be read and changed.
           const marks = ref.node.getChildren('LinkMark');
           const open = marks[0];
           const close = marks[1];
-          if (open && close) {
-            hide(open.from, open.to);
-            hide(close.from, ref.to);
+          if (open && close && !touched(ref.from, ref.to)) {
+            hide(open.from, open.to, true);
+            hide(close.from, ref.to, true);
           }
         } else if (name === 'TaskMarker') {
           const checked = /x/i.test(doc.sliceString(ref.from, ref.to));
@@ -158,13 +193,88 @@ export function buildDecorations(
     });
   }
   // `true` sorts the ranges, which come in tree order and not in position order.
-  return { all: Decoration.set(all, true), atomic: Decoration.set(atomic, true) };
+  return {
+    all: Decoration.set(all, true),
+    atomic: Decoration.set(atomic, true),
+    inline: Decoration.set(inline, true),
+  };
+}
+
+/** The hidden inline marks that end (backward) or start (forward) exactly at `pos`, followed. */
+function pastHiddenMarks(inline: DecorationSet, pos: number, forward: boolean): number {
+  let at = pos;
+  for (let moved = true; moved;) {
+    moved = false;
+    inline.between(at - 1, at + 1, (from, to) => {
+      if (forward ? from === at : to === at) {
+        at = forward ? to : from;
+        moved = true;
+        return false;
+      }
+      return undefined;
+    });
+  }
+  return at;
+}
+
+/** The inline span (bold, code…) whose content is exactly `[from, to)`, if any. */
+function spanAround(state: EditorState, from: number, to: number) {
+  type TreeNode = ReturnType<ReturnType<typeof syntaxTree>['resolveInner']>;
+  for (
+    let node: TreeNode | null = syntaxTree(state).resolveInner(from, 1);
+    node;
+    node = node.parent
+  ) {
+    if (!SPANS.has(node.name)) continue;
+    const marks = node.getChildren(node.name === 'InlineCode' ? 'CodeMark' : 'EmphasisMark');
+    const strike = node.getChildren('StrikethroughMark');
+    const all = [...marks, ...strike].sort((a, b) => a.from - b.from);
+    const open = all[0];
+    const close = all[all.length - 1];
+    if (open && close && open.to === from && close.from === to) return node;
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Backspace and Delete next to hidden marks in `never` mode: they delete the character beyond the
+ * marks instead of the marks themselves, so `**bold**|` loses its "d", not its closing `**`. When
+ * that empties the span, the whole span goes. Other cases fall through to the default keys.
+ */
+function deleteOverMarks(forward: boolean, plugin: ViewPlugin<{ built: Built }>): Command {
+  return (view) => {
+    if (view.state.facet(marksMode) !== 'never' || view.state.readOnly) return false;
+    const { main } = view.state.selection;
+    if (!main.empty || view.state.selection.ranges.length > 1) return false;
+    const inline = view.plugin(plugin)?.built.inline;
+    if (!inline) return false;
+    const head = main.head;
+    const edge = pastHiddenMarks(inline, head, forward);
+    if (edge === head) return false;
+    const line = view.state.doc.lineAt(edge);
+    if (forward ? edge >= line.to : edge <= line.from) return false;
+    const offset = edge - line.from;
+    const other = line.from + findClusterBreak(line.text, offset, forward);
+    const [from, to] = forward ? [edge, other] : [other, edge];
+    const span = spanAround(view.state, from, to);
+    const change = span ? { from: span.from, to: span.to } : { from, to };
+    const removed = change.to - change.from;
+    const cursor = span ? span.from : forward ? head : head - removed;
+    view.dispatch({
+      changes: change,
+      selection: EditorSelection.cursor(cursor),
+      scrollIntoView: true,
+      userEvent: forward ? 'delete.forward' : 'delete.backward',
+    });
+    return true;
+  };
 }
 
 /**
  * Live markdown styling: headings, bold, italic, code, quotes, links, tables and task lists look
- * like what they mean. The markup of a line shows again while the cursor is in it. Only the
- * visible part is styled.
+ * like what they mean. A span's markup shows while the cursor is in it (or never, per
+ * `marksMode`). Only the visible part is styled.
  */
 export function liveMarkdown(options: LiveOptions) {
   const plugin = ViewPlugin.fromClass(
@@ -180,6 +290,7 @@ export function liveMarkdown(options: LiveOptions) {
           update.docChanged ||
           update.viewportChanged ||
           update.selectionSet ||
+          update.startState.facet(marksMode) !== update.state.facet(marksMode) ||
           syntaxTree(update.startState) !== syntaxTree(update.state)
         ) {
           this.built = buildDecorations(update.view, options);
@@ -191,5 +302,9 @@ export function liveMarkdown(options: LiveOptions) {
   return [
     plugin,
     EditorView.atomicRanges.of((view) => view.plugin(plugin)?.built.atomic ?? Decoration.none),
+    keymap.of([
+      { key: 'Backspace', run: deleteOverMarks(false, plugin) },
+      { key: 'Delete', run: deleteOverMarks(true, plugin) },
+    ]),
   ];
 }

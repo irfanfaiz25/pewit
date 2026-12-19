@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Switch } from '@/components/ui/Switch';
+import { MARKDOWN_MARKS } from '@/lib/editorPrefs';
 import { LANGUAGE_PREFERENCES } from '@/lib/ipc/appearance';
 import { PANEL_MODES, type PanelMode } from '@/lib/ipc/settings';
 import { THEME_PREFERENCES } from '@/lib/theme';
@@ -67,6 +68,18 @@ export function GeneralSection({ settings, appearance }: GeneralSectionProps) {
             value={current.theme}
             onChange={(theme) => void appearance.change({ theme })}
             renderOption={(theme) => t(`theme.${theme}`)}
+          />
+        )}
+      </ChoiceRow>
+      <ChoiceRow label={t('settings.markdownMarks.label')} hint={t('settings.markdownMarks.hint')}>
+        {current && (
+          <SegmentedControl
+            fill
+            label={t('settings.markdownMarks.label')}
+            options={MARKDOWN_MARKS}
+            value={current.markdownMarks ?? 'editing'}
+            onChange={(markdownMarks) => void appearance.change({ markdownMarks })}
+            renderOption={(marks) => t(`settings.markdownMarks.${marks}`)}
           />
         )}
       </ChoiceRow>
