@@ -777,6 +777,15 @@ Automated: `useNotch.test.ts` (pill), `NotchPanel.test.tsx`, `settings.test.tsx`
 - [ ] Reduce Motion: the dot does not pulse. VoiceOver reads "Open Pewit: N need you".
 - [ ] A reminder due in 30 minutes makes the pill appear without any other change (within a minute).
 
+## Panel height checklist (16D, D-115)
+
+- [ ] Home with nothing urgent: the open panel is short (header, one line, four cards), the dock sits right under it.
+- [ ] Add overdue todos until the Now list has four rows: Home grows on its own, the dock follows, nothing is cut.
+- [ ] Switch Home to Todos and back: the shape grows and shrinks smoothly, the dock moves with it, no flicker at the sides.
+- [ ] Click the empty space under a short Home body (above the dock's row): it reaches the app below, and the panel does not take it.
+- [ ] Hover under the short body, then leave the body: the panel closes as usual. With Reduce Motion on nothing animates.
+- [ ] Search and the scan result show at the full height, then Home goes back to its own height.
+
 ## Home cards checklist (16D, D-114)
 
 - [ ] Home shows four cards under the Now list: Next reminder (day and time, title, or "None coming"), Today (count), Notes, Docs.

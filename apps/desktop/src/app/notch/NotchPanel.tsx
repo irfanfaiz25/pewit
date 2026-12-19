@@ -26,6 +26,7 @@ import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { useNotch } from './useNotch';
 import { useDockZone } from './useDockZone';
+import { usePanelHeight } from './usePanelHeight';
 import { useFloatDrag } from './useFloatDrag';
 import { useNotchHover } from './useNotchHover';
 import { useNotchSwipe } from './useNotchSwipe';
@@ -184,7 +185,25 @@ export function NotchPanel() {
   // The space beside the open panel's dock lets clicks through (D-110).
   const dockHolder = useRef<HTMLDivElement>(null);
   const dockBox = useRef<HTMLDivElement>(null);
-  useDockZone(tauriNotchApi, visual === 'expanded', dockHolder, dockBox);
+  // The panel is as high as Home's content while Home is shown; the other tabs keep the full height
+  // (D-115). The window never changes size: only the shape, the dock and the pointer zone follow.
+  const fullBody = layout ? layout.expanded.height - layout.dock : 0;
+  const fitsContent =
+    home &&
+    !session.searching &&
+    capture.state.status !== 'done' &&
+    capture.state.status !== 'error';
+  const [measureBody, panelBody] = usePanelHeight(
+    fitsContent,
+    layout ? layout.collapsed.height + 2 : 0,
+    fullBody,
+  );
+  const bodyNow = layout ? panelBody : 0;
+  const lift = Math.max(0, fullBody - bodyNow);
+  useDockZone(tauriNotchApi, visual === 'expanded', dockHolder, dockBox, {
+    lift,
+    body: layout && lift > 0 ? bodyNow : null,
+  });
   // A Mac without a notch has a floating pill that can be slid along the top (D-112).
   const floating = layout !== null && !layout.hasNotch;
   const float = useFloatDrag(tauriNotchApi, floating, layout?.floatOffset ?? 0);
@@ -277,7 +296,7 @@ export function NotchPanel() {
   const targetWidth = bodyWidth(layout, visual);
   // The open window is taller than its black body: the floating dock hangs in the extra space.
   const bodyHeight = (state: NotchState) =>
-    state === 'expanded' ? layout.expanded.height - layout.dock : layout[state].height;
+    state === 'expanded' ? panelBody : layout[state].height;
   // The shape is sized from the window's centre and top, in percentages of the window itself, never
   // from numbers that depend on the window's size. The native window is resized at the ends of a move
   // and can lag the page by a frame; with this, a resize changes nothing that is drawn (before, the
@@ -485,7 +504,10 @@ export function NotchPanel() {
             </Reveal>
           </div>
 
-          <div className="bg-notch flex min-h-0 flex-1 flex-col px-5 pt-4 pb-4">
+          <div
+            ref={measureBody}
+            className={`bg-notch flex min-h-0 flex-col px-5 pt-4 pb-4 ${fitsContent ? 'flex-none' : 'flex-1'}`}
+          >
             <PanelContent
               session={session}
               capture={capture}
@@ -546,6 +568,7 @@ export function NotchPanel() {
             left: earPad + containerWidth / 2 - 150,
             width: 300,
             top: bodyHeight('expanded') - 28 + layout.gap,
+            transition: reducedMotion ? 'none' : `top ${motion}`,
             height: 56,
             background:
               'radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-fill) 55%, transparent), transparent 70%)',
@@ -559,6 +582,9 @@ export function NotchPanel() {
           left: earPad,
           width: containerWidth,
           bottom: 30,
+          // The dock hangs under the body, which is shorter on some tabs (D-115).
+          transform: `translateY(-${lift}px)`,
+          transition: reducedMotion ? 'none' : `transform ${motion}`,
           pointerEvents: expanded ? 'auto' : 'none',
         }}
       >

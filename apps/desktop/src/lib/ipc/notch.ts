@@ -38,8 +38,8 @@ export type NotchState = 'collapsed' | 'pill' | 'peek' | 'expanded' | 'island';
 export interface NotchApi {
   layout(): Promise<NotchLayout>;
   setState(state: NotchState): Promise<void>;
-  /** Says where the open panel's dock is (`null`: it is not shown), so the space beside it lets clicks through. */
-  setDock(dock: DockBox | null): Promise<void>;
+  /** Says where the open panel's dock is (`null`: it is not shown) and how high its body is (`null`: the full height), so the space beside the dock and under a shorter body lets clicks through. */
+  setDock(dock: DockBox | null, body?: number | null): Promise<void>;
   /** Slides the floating pill (a Mac without a notch) to `offset` points from the middle; `done` ends the drag and saves the place. */
   floatTo(offset: number, done: boolean): Promise<void>;
   /** Native pointer tracking: `true` on enter, `false` on exit. Returns an unsubscribe function. */
@@ -61,8 +61,8 @@ export const tauriNotchApi: NotchApi = {
   setState: async (state) => {
     await invoke('notch_set_state', { state });
   },
-  setDock: async (dock) => {
-    await invoke('notch_set_dock', { dock });
+  setDock: async (dock, body) => {
+    await invoke('notch_set_dock', { dock, body: body ?? null });
   },
   floatTo: async (offset, done) => {
     await invoke('notch_float_to', { offset, done });

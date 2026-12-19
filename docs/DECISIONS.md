@@ -1301,6 +1301,25 @@ The author asked for the recommended answer to every open question of the plan. 
   place and the pointer zone must change together; it gets its own change.
 - **See:** `features/island/HomeCards.tsx`, `HomeView.tsx` (`cards`), `NotchPanel.tsx`.
 
+## D-115: The open panel's height follows Home's content; the list tabs keep the full height (2026-12-19, accepted)
+
+- **Decision:** while Home is shown, the open panel's black body is as high as its content (header plus content, at
+  least 120 pt, at most today's 440 pt). Todos, Notes, Docs, Check-in, search and the scan result keep the full height.
+  The page measures Home's column with a `ResizeObserver` (`usePanelHeight`); the shape's `clip-path`, the dock
+  (a `translateY` lift) and the glow follow, and the page tells Rust the body's height with the dock's box
+  (`notch_set_dock(dock, body)`), so the pointer zone ends where the body ends and the space under a short body lets
+  clicks through (D-110).
+- **Why:** a quiet Home (nothing needs you) is a few lines and a row of cards; 440 pt of black under it is waste. The
+  list tabs grow and scroll, and a panel that changes height as items come and go would jump.
+- **How the window stays fixed (D-108):** the maximum is the current height, so the window never has to grow; only
+  what is drawn and the zone change. A taller zone is reported at once, a shorter one after the shape has shrunk into it
+  (260 ms). Rust clamps the body to 120 pt through the full height and treats anything that is not a number as the
+  full height.
+- **Alternatives:** measure every tab (their lists stretch to fill, so there is no natural height, and the panel would
+  jump); fixed heights per tab (numbers that go stale as content changes); resizing the window (the flicker of D-108).
+- **Not decided yet:** whether Notes or Docs should also fit when they hold few items.
+- **See:** `app/notch/usePanelHeight.ts`, `useDockZone.ts`, `NotchPanel.tsx`, `native/notch.rs` (`body_height`, `BODY_HEIGHT`).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
