@@ -9,6 +9,14 @@ Entry format:
 ```
 
 
+## 2026-12-20: Phase 17E, Next up (D-121)
+
+- Branch `feat/calendar-next-up` (on top of D-120). EventKit read only (`native/calendar.rs`), pure rules (`domain/calendar.rs`: events to show, the
+  only links Join may open), thin commands, one stored setting; Home card with Join, Settings → Calendar; `Info.plist` usage text and the
+  calendars entitlement. New dependency `objc2-event-kit` (approved by the author).
+- Checks: `pnpm check`, UI tests, Rust tests.
+- Open: the 17E checklist in TESTING.md (needs a Mac with calendars; the permission dialog and the signed build).
+
 ## 2026-12-20: Exact limits from Claude Code (D-120)
 
 - Branch `feat/usage-claude-limits` (on top of 17D). Verified on Claude Code 2.1.348 that the status line input carries `rate_limits`

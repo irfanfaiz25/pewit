@@ -81,6 +81,11 @@ the status says so and Pewit does not ask for the permission on its own.
 
 **Exact limits (D-120):** the only file outside Pewit that Pewit ever writes is Claude Code's `settings.json`, and only on the person's confirmation: one entry, added and removed as text, with a backup, never over a status line of their own, never when the file is not a JSON object. `pewit-mcp statusline` keeps two numbers per window, writes `0600`, prints nothing and never fails loudly.
 
+**Calendar (D-121):** EventKit is read only and used only after the person turns "Next up" on. Event text exists in memory for one call. The
+Join link is never taken from the page: the page sends an event id, Rust re-reads the event, extracts an `https` link and opens it only if the
+host is on the video-call list (no user info, no port, ASCII, 2048 characters at most). The Calendars entitlement is the only one the app asks
+for.
+
 ## Private API note
 
 Pewit uses Tauri's `macos-private-api` (transparent notch panel) and a `tauri-nspanel` private

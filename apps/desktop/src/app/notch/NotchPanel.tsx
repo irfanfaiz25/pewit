@@ -10,6 +10,9 @@ import { Dock } from '@/features/island/Dock';
 import { visibleModules } from '@/features/island/modules';
 import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
+import { NextUpCard } from '@/features/calendar/NextUpCard';
+import { useCalendar } from '@/features/calendar/useCalendar';
+import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
 import { CodeTab } from '@/features/usage/CodeTab';
 import { NOW_LIMIT, useNow } from '@/features/island/useNow';
@@ -101,6 +104,7 @@ export function NotchPanel() {
   const { t, i18n } = useTranslation();
   // What needs the person (Home) also decides whether the closed notch rests as the pill (D-107).
   const nowList = useNow(tauriNowApi, tauriDataApi, true, NOW_LIMIT, NOW_POLL_MS);
+  const calendar = useCalendar(tauriCalendarApi, { active: true, withEvents: true });
   const [statusOn, setStatusOn] = useState(true);
   useEffect(() => {
     let off: (() => void) | undefined;
@@ -565,6 +569,7 @@ export function NotchPanel() {
                       setTab('todos');
                     }}
                     onOpenAgents={() => void tauriSettingsWindowApi.open()}
+                    nextUp={<NextUpCard calendar={calendar} focusable={expanded} />}
                     cards={
                       <HomeCards
                         summary={{

@@ -888,7 +888,8 @@
       },
       "reset": "Atur ulang bagian ini",
       "resetConfirm": "Atur ulang",
-      "resetCancel": "Batal"
+      "resetCancel": "Batal",
+      "calendar": "Kalender"
     },
     "keywords": {
       "general": "panel notch sticky login mulai pengingat peringatan island",
@@ -900,7 +901,8 @@
       "sharing": "bagikan tautan dibagikan cabut",
       "ai": "agen mcp token claude apx cursor codex akses",
       "about": "versi pembaruan log crash rilis",
-      "usage": "claude codex agent penggunaan token anggaran batas biaya sesi"
+      "usage": "claude codex agent penggunaan token anggaran batas biaya sesi",
+      "calendar": "kalender rapat acara gabung zoom meet teams berikutnya"
     },
     "status": {
       "aiOn_other": "Izinkan agen AI: nyala · {{count}} agen",
@@ -968,6 +970,15 @@
         "unavailable": "Tidak tersedia di build ini.",
         "stuck": "Pewit tidak bisa menghapus barisnya karena file sudah diedit. Hapus entri \"statusLine\" di {{path}} secara manual."
       }
+    },
+    "calendar": {
+      "label": "Berikutnya",
+      "hint": "Tampilkan rapat berikutnya di Beranda, dengan tombol Gabung untuk video call. Mati secara bawaan.",
+      "switch": "Tampilkan rapat berikutnya",
+      "privacy": "Pewit membaca acara di kalender Mac ini, hanya baca, saat Beranda terbuka. Pewit tidak pernah membuat, mengubah atau menyimpan acara, dan tombol Gabung hanya membuka tautan dari Zoom, Google Meet, Microsoft Teams, Webex dan layanan serupa. macOS meminta izin saat kamu menyalakan ini.",
+      "denied": "macOS tidak mengizinkan akses kalender. Izinkan Pewit di Pengaturan Sistem → Privasi & Keamanan → Kalender, lalu nyalakan lagi.",
+      "restricted": "Akses kalender dibatasi di Mac ini, jadi Pewit tidak bisa membacanya.",
+      "failed": "Tidak bisa membaca kalender. Coba lagi sebentar."
     }
   },
   "docs": {
@@ -1423,6 +1434,16 @@
       "notes": "Catatan",
       "docs": "Dokumen",
       "open": "Buka {{name}}: {{value}}"
+    },
+    "nextUp": {
+      "title": "Berikutnya",
+      "now": "Sekarang",
+      "empty": "Tidak ada rapat dalam 12 jam ke depan.",
+      "untitled": "Acara tanpa judul",
+      "join": "Gabung",
+      "joinLabel": "Gabung {{title}}",
+      "inMinutes_one": "dalam {{count}} mnt",
+      "inMinutes_other": "dalam {{count}} mnt"
     }
   },
   "code": {

@@ -25,6 +25,8 @@ interface HomeViewProps {
   onOpenAgents: () => void;
   /** Keeps the buttons out of the tab order while the panel is closed. */
   focusable: boolean;
+  /** "Next up" (the calendar), under the list; nothing while it is off. */
+  nextUp?: ReactNode;
   /** Small cards under the list (`HomeCards`); kept at the foot of the tab. */
   cards?: ReactNode;
 }
@@ -38,7 +40,15 @@ const loud =
  * Home (D-100): the few things that need the person right now, each with one clear action, and
  * "N more" when there are more. Nothing needs them: one calm line, no counters, no nagging.
  */
-export function HomeView({ now, api, onOpenTodos, onOpenAgents, focusable, cards }: HomeViewProps) {
+export function HomeView({
+  now,
+  api,
+  onOpenTodos,
+  onOpenAgents,
+  focusable,
+  nextUp,
+  cards,
+}: HomeViewProps) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
   const tab = focusable ? 0 : -1;
@@ -163,6 +173,7 @@ export function HomeView({ now, api, onOpenTodos, onOpenAgents, focusable, cards
           {t('home.now.failed')}
         </p>
       )}
+      {nextUp}
       {cards && <div className="mt-auto pt-1">{cards}</div>}
     </div>
   );

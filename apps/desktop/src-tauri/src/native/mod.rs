@@ -5,6 +5,7 @@ pub mod activation;
 pub mod appearance;
 pub mod archive;
 pub mod backup;
+pub mod calendar;
 pub mod capture;
 pub mod claude_link;
 pub mod crashlog;

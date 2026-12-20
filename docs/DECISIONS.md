@@ -1497,6 +1497,33 @@ The logs do not carry the plan's limits, but Claude Code gives them to its statu
 - **Alternatives:** the Anthropic API with the person's token (credentials and network); guessing the plan's limit (a wrong number is worse than
   none, D-117); parsing and rewriting `settings.json` (loses the person's formatting).
 
+## D-121: "Next up" from the Mac's calendars, read only (2026-12-20, accepted)
+
+Phase 17E. Home shows the next meetings with a Join button, from the calendars already on the Mac (iCloud, Google, Exchange: whatever Calendar.app
+has). The author approved the one new dependency and the new permission.
+
+- **Off by default, asked at first use.** Settings → Calendar has the switch. Turning it on is when macOS shows its Calendars dialog; nothing is asked
+  at launch (AGENTS rule 3). If the answer is no, the switch stays off and says where to allow it (System Settings → Privacy & Security →
+  Calendars). Write-only access cannot read, so it counts as a no.
+- **Dependency:** `objc2-event-kit` (EventKit bindings, MIT or Apache-2.0, same family as the `objc2-*` crates already used) and `block2` for the
+  permission callback. Needed: the only way to read calendars is EventKit. Alternative: AppleScript to Calendar.app (slow, needs Automation
+  permission, brittle).
+- **Permission:** `NSCalendarsFullAccessUsageDescription` in `src-tauri/Info.plist` and the `com.apple.security.personal-information.calendars`
+  entitlement in `Entitlements.plist` (the hardened runtime silently refuses without it). Full access is the least macOS offers for reading
+  events; Pewit uses it only to read.
+- **Read only, kept nowhere:** events are read when Home asks (every minute while Home is open) and handed back; nothing is written to SQLite, a file
+  or a log. Only the switch is stored (`calendar_enabled`). Pewit never creates, changes or deletes an event.
+- **What is shown:** timed events that are on now or start within 12 hours, soonest first, at most three; all-day events (holidays, birthdays) are
+  left out; a title is cut at 120 characters. Rules live in `domain/calendar.rs`, tested without EventKit.
+- **Join:** the button shows only when the event's URL, location or notes hold an `https` link whose host is a known video-call service (Zoom, Google
+  Meet, Microsoft Teams, Webex, Whereby, Jitsi, GoTo, Around, Chime) or a subdomain of one. No user info, no port, ASCII only, at most 2048
+  characters. The page sends only the event's id; Rust reads the event again, takes the link and checks it, then opens it with macOS. A link from
+  the page is never opened, and an unknown host never gets a button.
+- **Not built:** other calendars' colours, joining by a link from a service not listed (add it to the list on request), notifications before a
+  meeting (the Reminders module does that), a Now row for a meeting (it would compete with agents and reminders; revisit with Phase 18's focus).
+- **Alternatives:** AppleScript (above); Google Calendar API (network, credentials, rule 1); showing every link in an event (a phishing link would get a
+  button).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

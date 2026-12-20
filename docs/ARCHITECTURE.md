@@ -240,6 +240,11 @@ The plan's own limits (D-120) come another way: with the person's confirmation, 
 Code's `settings.json` (text edit rules in `domain/usage/claude_link.rs`), and `pewit-mcp statusline` writes the two windows to
 `usage/claude-limits.json`, which `domain/usage/limits.rs` reads for `usage_summary`.
 
+Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open link) and returns plain `RawEvent`s; `domain/calendar.rs`
+(pure) picks the events to show and the one link a Join button may open; `commands/calendar.rs` is thin (`calendar_state`,
+`calendar_enabled_set`, `calendar_next`, `calendar_join`); the only stored thing is the `calendar_enabled` setting
+(`services/calendar.rs`). The page: `features/calendar` (`useCalendar`, `NextUpCard` on Home, `CalendarSection` in Settings).
+
 ## Share links (D-078)
 
 - `domain/share.rs` and `domain/share_crypto.rs` are pure: the payload, the link, AES-256-GCM (format v1, shared

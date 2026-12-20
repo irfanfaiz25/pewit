@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Asked only when the person turns on "Next up" in Settings (D-121). Events are read, never changed or kept. -->
+  <key>NSCalendarsFullAccessUsageDescription</key>
+  <string>Pewit shows your next meetings on the island, with a Join button. It only reads events and never keeps or changes them.</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>Pewit shows your next meetings on the island, with a Join button. It only reads events and never keeps or changes them.</string>
+</dict>
+</plist>

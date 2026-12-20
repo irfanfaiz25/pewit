@@ -1411,9 +1411,9 @@ to them. Off by default.
 
 #### 17E: Next up (calendar)
 
-- [ ] Read-only upcoming events with a Join button (opens an `https` meeting link of a known video-call host only).
-      Needs the Calendars permission, asked at first use; event text stays in memory. **Ask the author before adding the
-      EventKit binding (a new dependency) and the permission.**
+- [x] Read-only upcoming events with a Join button (opens an `https` meeting link of a known video-call host only).
+      Needs the Calendars permission, asked at first use; event text stays in memory. The author approved the EventKit
+      binding and the permission (2026-12-20); D-121. Still to check by hand: the 17E checklist in `TESTING.md`.
 
 #### 17F: Review, budget and release
 

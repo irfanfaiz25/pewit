@@ -27,6 +27,8 @@ permissions = [
   "allow-agent-approvals-list",
   "allow-agent-approval-approve",
   "allow-agent-approval-deny",
+  "allow-calendar-state",
+  "allow-calendar-enabled-set",
   "allow-usage-enabled-get",
   "allow-usage-enabled-set",
   "allow-usage-budgets-get",

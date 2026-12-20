@@ -4,6 +4,7 @@ pub mod agent;
 pub mod approval;
 pub mod archive;
 pub mod backups;
+pub mod calendar;
 pub mod checkin;
 pub mod civil;
 pub mod clock;

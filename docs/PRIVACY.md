@@ -31,6 +31,12 @@ What you export (Settings, Data) goes where you choose.
 the last folder name of the project and the cost the log itself reports. It never reads, shows or keeps what you or the
 agent wrote, tool output or file contents, and never stores a log's path. Turning it off deletes everything it stored.
 
+**Next up (off by default, D-121).** If you turn it on in Settings → Calendar, macOS asks once for access to your calendars. Pewit
+then reads, while Home is open, the title and time of events in the next 12 hours (and the event's link, location and notes to find a
+meeting link). It keeps none of it: nothing is written to disk or logs, and Pewit never creates, changes or deletes an event. The Join
+button opens only an `https` link of a known video-call service. Turning it off stops all reading; you can also withdraw access in System
+Settings → Privacy & Security → Calendars.
+
 **Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder. Turning it off removes the entry again. Nothing is sent anywhere.
 
 ## What can leave your Mac

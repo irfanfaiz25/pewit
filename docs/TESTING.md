@@ -64,6 +64,18 @@ Automated: `cargo test claude_link`, `cargo test -p pewit-mcp-helper`, and the S
 - [ ] With a status line of your own in `settings.json`, the switch is unavailable and the file is untouched.
 - [ ] Move the app (or install an update) and start it: the entry points at the new place. Quit Pewit for good: Claude Code keeps working.
 
+## Next up checklist (Phase 17E, D-121)
+
+Automated: `cargo test calendar` (link rules, event choice, the switch) and the Home, Settings and `useCalendar` tests. EventKit itself needs a Mac.
+
+- [ ] Fresh install: Settings → Calendar is off and nothing asks for calendar access at launch.
+- [ ] Turn it on: macOS asks for Calendars; Allow: Home shows "Next up" with your next meetings (title, "in 12 min" or the time).
+- [ ] Turn it on and choose Don't Allow: the switch stays off and the text says where to allow it.
+- [ ] An event with a Zoom, Meet or Teams link in its notes, location or URL shows Join; Join opens it in the browser or the app.
+- [ ] An event with an unknown link, or no link, shows no Join. All-day events do not show.
+- [ ] Turn it off: the card goes away. Withdraw access in System Settings: the switch cannot turn on and says why.
+- [ ] Built app (signed): the permission dialog also appears (the entitlement is in place), and EN and ID texts both read well.
+
 ## Code tab and Agent usage settings checklist (Phase 17D, D-119)
 
 - [ ] The dock still fits with six tabs on a notch Mac and on a Mac without one; the Code tab opens, and Left and Right move

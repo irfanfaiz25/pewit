@@ -888,7 +888,8 @@
       },
       "reset": "Reset this section",
       "resetConfirm": "Reset",
-      "resetCancel": "Cancel"
+      "resetCancel": "Cancel",
+      "calendar": "Calendar"
     },
     "keywords": {
       "general": "panels notch sticky login startup reminder alerts island",
@@ -900,7 +901,8 @@
       "sharing": "share link shared links revoke",
       "ai": "agent mcp token claude apx cursor codex access",
       "about": "version update logs crash release",
-      "usage": "claude codex agent usage tokens budget limit cost session"
+      "usage": "claude codex agent usage tokens budget limit cost session",
+      "calendar": "calendar meeting event join zoom meet teams next up"
     },
     "status": {
       "aiOn_other": "Allow AI agents: on · {{count}} agents",
@@ -968,6 +970,15 @@
         "unavailable": "Not available in this build.",
         "stuck": "Pewit couldn't remove the line because the file was edited. Please delete the \"statusLine\" entry in {{path}} by hand."
       }
+    },
+    "calendar": {
+      "label": "Next up",
+      "hint": "Show your next meetings on Home, with a Join button for video calls. Off by default.",
+      "switch": "Show next meetings",
+      "privacy": "Pewit reads the events on this Mac's calendars, read-only, when Home is open. It never creates, changes or keeps an event, and the Join button only opens a link from Zoom, Google Meet, Microsoft Teams, Webex and similar services. macOS asks for permission when you turn this on.",
+      "denied": "macOS did not allow calendar access. Allow Pewit in System Settings → Privacy & Security → Calendars, then turn this on again.",
+      "restricted": "Calendar access is restricted on this Mac, so Pewit cannot read it.",
+      "failed": "Could not read the calendar. Try again in a moment."
     }
   },
   "docs": {
@@ -1423,6 +1434,16 @@
       "notes": "Notes",
       "docs": "Docs",
       "open": "Open {{name}}: {{value}}"
+    },
+    "nextUp": {
+      "title": "Next up",
+      "now": "Now",
+      "inMinutes_one": "in {{count}} min",
+      "inMinutes_other": "in {{count}} min",
+      "empty": "No meetings in the next 12 hours.",
+      "untitled": "Untitled event",
+      "join": "Join",
+      "joinLabel": "Join {{title}}"
     }
   },
   "code": {
