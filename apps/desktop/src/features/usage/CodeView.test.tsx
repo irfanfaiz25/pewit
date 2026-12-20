@@ -101,7 +101,7 @@ describe('CodeView', () => {
 
   it('shows no source tags or filter while every session comes from the usual places of one agent', () => {
     setup({ sessions: [session({ sessionId: 'a' }), session({ sessionId: 'b' })] });
-    expect(screen.queryByRole('group', { name: 'Source' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Show sessions from' })).toBeNull();
   });
 
   it('tags sessions by where they were found and filters the list by source', async () => {
@@ -113,7 +113,7 @@ describe('CodeView', () => {
         session({ sessionId: 'c', folder: 'tool', provider: 'codex', source: '' }),
       ],
     });
-    const chips = screen.getByRole('group', { name: 'Source' });
+    const chips = screen.getByRole('group', { name: 'Show sessions from' });
     expect(
       within(chips)
         .getAllByRole('button')

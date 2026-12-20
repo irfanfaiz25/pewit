@@ -4,6 +4,7 @@ import { Switch } from '@/components/ui/Switch';
 import { formatTokens, parseTokens, timeAgo } from './format';
 import type { ClaudeLink } from './useClaudeLink';
 import type { Sources } from './useSources';
+import type { UsageSessionView } from '@/lib/ipc/generated/UsageSessionView';
 import type { Usage } from './useUsage';
 
 interface UsageSectionProps {
@@ -83,7 +84,7 @@ export function UsageSection({ usage, link, sources }: UsageSectionProps) {
 
           <ExactLimits link={link} adding={adding} setAdding={setAdding} />
 
-          <SourcesBlock sources={sources} />
+          <SourcesBlock sources={sources} sessions={usage.sessions} />
 
           <fieldset className="flex flex-col gap-2">
             <legend className="text-[13px] font-medium">{t('settings.usage.budget')}</legend>
@@ -277,7 +278,16 @@ function ExactLimits({
 }
 
 /** Other log folders (D-122): another Claude config folder, such as an APX profile, read like `~/.claude`. */
-function SourcesBlock({ sources }: { sources: Sources }) {
+/** The newest project folders seen in a source, so a profile can be told apart by what was worked on. */
+function recentProjects(sessions: UsageSessionView[], label: string): string[] {
+  const names = sessions
+    .filter((s) => s.source === label && s.folder)
+    .sort((a, b) => b.lastAt - a.lastAt)
+    .map((s) => s.folder);
+  return [...new Set(names)].slice(0, 3);
+}
+
+function SourcesBlock({ sources, sessions }: { sources: Sources; sessions: UsageSessionView[] }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-2">
@@ -286,29 +296,43 @@ function SourcesBlock({ sources }: { sources: Sources }) {
       {sources.list.length > 0 && (
         <ul className="flex flex-col gap-1.5">
           {sources.list.map((source, index) => (
-            <li key={source.path} className="flex items-center gap-2">
-              <input
-                aria-label={t('settings.usage.sources.name', { path: source.path })}
-                defaultValue={source.label}
-                maxLength={24}
-                disabled={sources.busy}
-                onBlur={(event) => void sources.rename(index, event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') event.currentTarget.blur();
-                }}
-                className={`${field} w-32`}
-              />
-              <span className="text-ink-2 min-w-0 flex-1 truncate text-[12px]" title={source.path}>
-                {source.path}
-              </span>
-              <button
-                type="button"
-                disabled={sources.busy}
-                onClick={() => void sources.remove(index)}
-                className={button}
-              >
-                {t('settings.usage.sources.remove')}
-              </button>
+            <li key={source.path} className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <input
+                  aria-label={t('settings.usage.sources.name', { path: source.path })}
+                  defaultValue={source.label}
+                  maxLength={24}
+                  disabled={sources.busy}
+                  onBlur={(event) => void sources.rename(index, event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur();
+                  }}
+                  className={`${field} w-32`}
+                />
+                <span
+                  className="text-ink-2 min-w-0 flex-1 truncate text-[12px]"
+                  style={{ direction: 'rtl', textAlign: 'left' }}
+                  title={source.path}
+                >
+                  <bdi>{source.path}</bdi>
+                </span>
+                <button
+                  type="button"
+                  disabled={sources.busy}
+                  onClick={() => void sources.remove(index)}
+                  className={button}
+                >
+                  {t('settings.usage.sources.remove')}
+                </button>
+              </div>
+              <p className="text-ink-2 text-[11px]">
+                {(() => {
+                  const projects = recentProjects(sessions, source.label);
+                  return projects.length > 0
+                    ? t('settings.usage.sources.recent', { projects: projects.join(', ') })
+                    : t('settings.usage.sources.noRecent');
+                })()}
+              </p>
             </li>
           ))}
         </ul>

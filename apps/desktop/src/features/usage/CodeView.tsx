@@ -474,7 +474,12 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
       {empty && <p className="text-[13px] text-white/70">{t('code.empty')}</p>}
 
       {view === 'sessions' && origins.length > 1 && (
-        <div role="group" aria-label={t('code.origins.label')} className="flex flex-wrap gap-1">
+        <div
+          role="group"
+          aria-label={t('code.origins.label')}
+          className="flex flex-wrap items-center gap-1"
+        >
+          <span className="mr-1 text-[10px] text-white/40">{t('code.origins.label')}</span>
           {[null, ...origins].map((option) => (
             <button
               key={option ?? 'all'}

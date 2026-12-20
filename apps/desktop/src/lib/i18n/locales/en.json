@@ -978,6 +978,8 @@
         "add": "Add folder…",
         "addApx": "Add APX profiles",
         "rereads": "Changing this list reads all your logs again.",
+        "recent": "Recent: {{projects}}",
+        "noRecent": "No sessions read from here yet.",
         "noneFound": "No new APX profiles found.",
         "failed": "Couldn't save that folder. Check the name and that the folder exists."
       }
@@ -1509,7 +1511,7 @@
       "today": "Today by project"
     },
     "origins": {
-      "label": "Source",
+      "label": "Show sessions from",
       "all": "All"
     }
   }

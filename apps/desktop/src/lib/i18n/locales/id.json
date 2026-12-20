@@ -978,6 +978,8 @@
         "add": "Tambah folder…",
         "addApx": "Tambah profil APX",
         "rereads": "Mengubah daftar ini membaca ulang semua log kamu.",
+        "recent": "Terbaru: {{projects}}",
+        "noRecent": "Belum ada sesi terbaca dari sini.",
         "noneFound": "Tidak ada profil APX baru.",
         "failed": "Folder itu tidak bisa disimpan. Cek namanya dan pastikan folder ada."
       }
@@ -1509,7 +1511,7 @@
       "today": "Hari ini per proyek"
     },
     "origins": {
-      "label": "Sumber",
+      "label": "Tampilkan sesi dari",
       "all": "Semua"
     }
   }
