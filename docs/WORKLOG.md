@@ -9,6 +9,15 @@ Entry format:
 ```
 
 
+## 2026-12-20: Limits from APX chats (D-124)
+
+- Found why APX profiles showed no limits: APX runs `claude -p` (headless), where Claude Code never runs the status line. The usual account was also
+  stale (4% in Pewit vs 28% in APX). Pewit now reads APX's `config.json` read-only (limits per account and profile names, nothing else), once an APX
+  profile folder is added; per account the newer report wins. The rings say when the limits were reported and warn after 30 minutes. "Add APX
+  profiles" uses APX's profile names.
+- Checks: `pnpm check`, UI and Rust tests.
+- Open: confirm in the app with real APX chats.
+
 ## 2026-12-20: Phase 17G, extra log folders (D-122)
 
 - Branch `feat/usage-extra-roots` (on top of the Code tab restyle). Add other Claude config folders (an APX profile) in Settings; sessions carry

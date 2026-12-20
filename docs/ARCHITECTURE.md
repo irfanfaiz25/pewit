@@ -244,6 +244,10 @@ Limits per account (D-123): `pewit-mcp statusline` writes `claude-limits.json` f
 `CLAUDE_CONFIG_DIR` (key = FNV-1a hash of the folder); `store/claude_link.rs::limits_file_for` computes the same key for an added folder and
 `UsageSummary.sourceLimits` carries what each reported. The Code tab's source chips choose which account the rings show.
 
+APX limits (D-124): APX runs Claude Code headless, where no status line runs. `domain/usage/apx.rs` parses APX's `config.json` (`awLimits`,
+`aiProfiles`) and `store/apx.rs` reads it with a size/time cache. `Services::usage_summary` takes the APX file (read only when an APX profile folder
+was added) and, per account, keeps the newer of the status line report and APX's. `usage_sources_detect` names found profiles from APX.
+
 Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`, which folder a file is in, finding APX profiles), `usage_sessions.source` (migration 0016), the watcher includes the folders when it starts and is restarted when the list changes (`commands/usage.rs`: `usage_sources_get`, `usage_sources_set`, `usage_source_pick`, `usage_sources_detect`). The page: `features/usage/useSources.ts`, the block in `UsageSection`, origin chips and tags in `CodeView`.
 
 Extra log folders (D-122): `domain/usage/sources.rs` validates the list (`UsageSource`, kept as JSON in the `usage_sources` setting); `LogRoots` in

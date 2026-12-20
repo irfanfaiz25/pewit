@@ -177,7 +177,9 @@ describe('CodeView', () => {
       expect(screen.getAllByText('91%').length).toBeGreaterThan(0);
       expect(screen.queryByText('Today by project')).toBeNull();
       await user.click(within(chips).getByRole('button', { name: 'IT 2' }));
-      expect(screen.getByText(/shows IT 2's limits after its first answer/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/IT 2's limits show after its next answer in Claude Code or APX/),
+      ).toBeInTheDocument();
       expect(screen.queryAllByRole('img')).toHaveLength(0);
     });
 
@@ -288,6 +290,24 @@ describe('CodeView', () => {
     // 95% is the heads-up, with its reset time.
     expect(screen.getByText(/Nearly used · resets in 48 h/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Set a budget' })).toBeNull();
+  });
+
+  it('says when the limits were reported, and warns once the report is old', () => {
+    const at = (updatedAt: number) =>
+      summary({
+        limits: {
+          fiveHour: { usedPercent: 4, resetsAt: NOW + 3_600_000 },
+          sevenDay: null,
+          updatedAt,
+        },
+      });
+    const { unmount } = setup({ summary: at(NOW - 3 * 60_000) });
+    expect(screen.getByText('Limits as of 3 minutes ago')).toBeInTheDocument();
+    unmount();
+    setup({ summary: at(NOW - 2 * 3_600_000) });
+    expect(
+      screen.getByText('Limits as of 2 hours ago. They catch up after the next answer.'),
+    ).toBeInTheDocument();
   });
 
   it('falls back to the budget for a window Claude Code did not report', () => {

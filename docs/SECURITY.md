@@ -89,6 +89,10 @@ whitelist rules as `~/.claude`, links are not followed, and a path is a hash in 
 profiles because their `settings.json` is a link to `~/.claude/settings.json`. Each config folder gets its own limits file, named by a hash of the folder
 path (`CLAUDE_CONFIG_DIR`), never the path itself (D-123).
 
+**APX limits (D-124):** Pewit reads APX Terminal's `config.json` read-only, and only once the person added an APX profile folder. The parser keeps
+the two limit windows per Claude account and the names of Claude Code profiles; keys, hosts and every other field are dropped at parse time and never
+stored or logged. The file is capped at 64 MB; damaged or unexpected text gives nothing. Nothing is written to APX's folder.
+
 **Other log folders (D-122):** only folders the person added are read, with the same whitelist parser and bounds as `~/.claude`; the list is checked
 (absolute paths that exist, 8 at most, unique names) before it is saved. "Add APX profiles" lists folder names only. Nothing is read until the list is
 saved.

@@ -328,6 +328,24 @@ function NoReport({ origin }: { origin: string }) {
   );
 }
 
+/** After this long without a report, the rings may be behind: say so (D-124). */
+const STALE_MS = 30 * 60 * 1000;
+
+/**
+ * When the shown limits were reported. Claude Code's status line and APX each hear only their own sessions, so the
+ * newest report can still be behind work done elsewhere.
+ */
+function Freshness({ updatedAt, now }: { updatedAt: number; now: number }) {
+  const { t, i18n } = useTranslation();
+  const time = timeAgo(updatedAt, now, i18n.language);
+  const stale = now - updatedAt > STALE_MS;
+  return (
+    <p className={`px-1 text-[11px] ${stale ? 'text-clay' : 'text-white/40'}`}>
+      {t(stale ? 'code.ring.stale' : 'code.ring.reportedAt', { time })}
+    </p>
+  );
+}
+
 function SessionRow({
   session,
   now,
@@ -498,31 +516,34 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
       )}
 
       {summary && (
-        <div className="flex gap-2.5">
-          {account.only && account.limits === null ? (
-            <NoReport origin={shownOrigin ?? CLAUDE} />
-          ) : (
-            <Rings
-              wide={shownOrigin !== null || view === 'projects' || summary.byFolder.length === 0}
-              five={windowInfo(
-                t('code.ring.fiveHour'),
-                summary.fiveHour,
-                account.limits?.fiveHour,
-                at,
-              )}
-              seven={windowInfo(
-                t('code.ring.sevenDay'),
-                summary.sevenDay,
-                account.limits?.sevenDay,
-                at,
-              )}
-              focusable={focusable}
-              onSetBudget={onOpenSettings}
-            />
-          )}
-          {shownOrigin === null && view !== 'projects' && summary.byFolder.length > 0 && (
-            <ProjectBars groups={summary.byFolder} title={t('code.bars.today')} />
-          )}
+        <div className="flex flex-col gap-1">
+          <div className="flex gap-2.5">
+            {account.only && account.limits === null ? (
+              <NoReport origin={shownOrigin ?? CLAUDE} />
+            ) : (
+              <Rings
+                wide={shownOrigin !== null || view === 'projects' || summary.byFolder.length === 0}
+                five={windowInfo(
+                  t('code.ring.fiveHour'),
+                  summary.fiveHour,
+                  account.limits?.fiveHour,
+                  at,
+                )}
+                seven={windowInfo(
+                  t('code.ring.sevenDay'),
+                  summary.sevenDay,
+                  account.limits?.sevenDay,
+                  at,
+                )}
+                focusable={focusable}
+                onSetBudget={onOpenSettings}
+              />
+            )}
+            {shownOrigin === null && view !== 'projects' && summary.byFolder.length > 0 && (
+              <ProjectBars groups={summary.byFolder} title={t('code.bars.today')} />
+            )}
+          </div>
+          {account.limits && <Freshness updatedAt={account.limits.updatedAt} now={at} />}
         </div>
       )}
 

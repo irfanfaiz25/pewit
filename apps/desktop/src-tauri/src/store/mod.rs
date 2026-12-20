@@ -2,6 +2,7 @@
 
 pub mod agent_activity;
 pub mod agents;
+pub mod apx;
 pub mod archive;
 pub mod backup;
 pub mod checkins;

@@ -49,7 +49,12 @@ pub async fn usage_summary(
     to: i64,
 ) -> Result<UsageSummary, AppError> {
     let file = link::limits_file(&dir.0);
-    run(&app, move |s| s.usage_summary(from, to, Some(&file))).await
+    let apx = std::env::var_os("HOME")
+        .map(|home| crate::store::apx::config_file(std::path::Path::new(&home)));
+    run(&app, move |s| {
+        s.usage_summary(from, to, Some(&file), apx.as_deref())
+    })
+    .await
 }
 
 /// Where "Exact limits from Claude Code" stands, and the line that turning it on adds to Claude Code's settings.
@@ -150,8 +155,8 @@ pub async fn usage_source_pick(app: AppHandle) -> Result<Option<String>, AppErro
     Ok(picked.map(|path| path.to_string_lossy().into_owned()))
 }
 
-/// The APX Terminal AI profiles on this Mac that are not in the list yet, named `APX`, `APX 2`, … Only folder names
-/// are looked at; nothing is added until the person saves the list.
+/// The APX Terminal AI profiles on this Mac that are not in the list yet. Each is named as APX names it (read from APX's
+/// settings, D-124), else `APX`, `APX 2`, …; nothing is added until the person saves the list.
 #[tauri::command]
 pub async fn usage_sources_detect(app: AppHandle) -> Result<Vec<UsageSource>, AppError> {
     let current = run(&app, |s| s.usage_sources_get()).await?;
@@ -161,12 +166,17 @@ pub async fn usage_sources_detect(app: AppHandle) -> Result<Vec<UsageSource>, Ap
         };
         let mut taken: Vec<String> = current.iter().map(|s| s.label.clone()).collect();
         let mut found = Vec::new();
-        for config in crate::store::usage_logs::apx_profiles(std::path::Path::new(&home)) {
+        let home = std::path::Path::new(&home);
+        let apx = crate::store::apx::read_claude(&crate::store::apx::config_file(home));
+        for config in crate::store::usage_logs::apx_profiles(home) {
             let path = config.to_string_lossy().into_owned();
             if current.iter().any(|s| s.path == path) {
                 continue;
             }
-            let label = sources::next_label("APX", &taken);
+            let label = sources::label_for(
+                crate::domain::usage::apx::profile_id(&path).and_then(|id| apx.names.get(id)),
+                &taken,
+            );
             taken.push(label.clone());
             found.push(UsageSource { label, path });
         }

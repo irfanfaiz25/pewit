@@ -2,6 +2,7 @@
 //! logs, and how they add up. Pure: no files, no SQL. The parsers read a whitelist of fields only, so what the
 //! person wrote and what a tool returned never becomes a value here.
 
+pub mod apx;
 pub mod claude;
 pub mod claude_link;
 pub mod codex;

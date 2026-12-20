@@ -1574,6 +1574,30 @@ would have shown whichever account spoke last. D-120 and D-122 were wrong to say
 - **Alternatives:** read the account from the status line input (it has none); ask APX for its profile names (no stable place for them); split the
   buckets by source (a primary key change and a full re-read for numbers nobody asked to split).
 
+## D-124: Read Claude limits that APX Terminal recorded, and the newer report of an account wins (2026-12-20, accepted)
+
+Checked on the author's Mac after D-123: an APX profile never showed limits. APX runs Claude Code headless (`claude -p --output-format
+stream-json`), and in that mode Claude Code **does not run a status line**, so `pewit-mcp statusline` never hears an APX chat. The usual account
+showed 4% while APX showed 28% for the same account (same reset time): the status line file was last written by a terminal session hours earlier.
+APX keeps what each answer carried, per account, in its own `~/Library/Application Support/APX Terminal/config.json` (`awLimits.claude` for
+`~/.claude`, `awLimits["claude@<profile id>"]` for a profile), and the names of its Claude Code profiles in `aiProfiles`.
+
+- **Read APX, read-only.** `domain/usage/apx.rs` parses that text and keeps only the two windows of each Claude account (`utilization` × 100,
+  `resetsAt` and `updatedAt` in ms) and the `id`/`name` of profiles whose `kind` is `account`. Everything else in the file (keys, hosts, history) is
+  dropped at parse time. `store/apx.rs` reads it (64 MB cap) and keeps the result until the file's size or time changes. Never written, no network,
+  no new macOS permission (the file is in the person's own Library).
+- **Only once the person tied Pewit to APX:** the file is read only when one of the added log folders is an APX profile
+  (`…/APX Terminal/ai-profiles/<id>/claude`).
+- **Newer report wins, per account.** The status line hears Claude Code in a terminal; APX hears its chats. For the usual account and for each
+  profile, the summary takes whichever report is newer (`apx::newest`), after dropping windows that already reset.
+- **Freshness is shown.** Under the rings: "Limits as of 3 minutes ago"; after 30 minutes it turns clay and says it catches up after the next answer.
+- **Names:** "Add APX profiles" names each found profile as APX does ("AIF (pro)", "IT 2", without APX's `Claude Code - ` prefix), falling back to
+  `APX`, `APX 2`, … when a name cannot be used. Corrects D-123's "no stable place for them".
+- **Risk:** this is APX's private format. Anything unexpected gives nothing (never an error), and the rings fall back to the status line or the
+  "after its next answer" card.
+- **Alternatives:** ask Anthropic's usage endpoint with each profile's token (a network call and reading credentials, against rules 1 and 3); run a
+  status line through APX (not possible in `-p` mode); keep showing only the status line (stale and wrong for APX users).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

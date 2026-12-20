@@ -331,15 +331,34 @@ impl Services {
     }
 
     /// Sums the usage in `[from, to)` and measures the rolling windows now.
+    ///
+    /// Limits per account come from two reporters (D-124): the status line file (Claude Code in a terminal) and APX
+    /// Terminal's own record (its headless chats, where no status line runs). Each hears only its own sessions, so the
+    /// newer report wins. APX is read only once the person added one of its profile folders.
     pub fn usage_summary(
         &self,
         from: i64,
         to: i64,
         limits_file: Option<&std::path::Path>,
+        apx_file: Option<&std::path::Path>,
     ) -> Result<UsageSummary, AppError> {
+        use crate::domain::usage::apx::{newest, profile_id};
+        use crate::store::claude_link::{limits_file_for, read_limits};
         let budgets = self.usage_budgets_get()?;
         let sources = self.usage_sources_get()?;
+        let uses_apx = sources
+            .iter()
+            .any(|s| profile_id(sources::config_dir(&s.path)).is_some());
+        let apx = apx_file
+            .filter(|_| uses_apx)
+            .map(crate::store::apx::read_claude)
+            .unwrap_or_default();
         self.read(|conn, moment| {
+            let live = |limits| crate::domain::usage::limits::live(limits, moment.now_ms);
+            let main = newest(
+                limits_file.and_then(|file| read_limits(file, moment.now_ms)),
+                apx.main.and_then(live),
+            );
             let range = usage::buckets_between(conn, from, to)?;
             let recent = usage::buckets_between(
                 conn,
@@ -352,19 +371,19 @@ impl Services {
                 (from, to),
                 moment.now_ms,
                 budgets,
-                limits_file
-                    .and_then(|file| crate::store::claude_link::read_limits(file, moment.now_ms)),
+                main,
                 |at| format_date(SystemZone.local_of(at).date()),
             );
             summary.source_limits = sources
                 .iter()
                 .map(|source| SourceLimits {
-                    limits: limits_file.and_then(|base| {
-                        crate::store::claude_link::read_limits(
-                            &crate::store::claude_link::limits_file_for(base, &source.path),
-                            moment.now_ms,
-                        )
-                    }),
+                    limits: newest(
+                        limits_file.and_then(|base| {
+                            read_limits(&limits_file_for(base, &source.path), moment.now_ms)
+                        }),
+                        apx.for_config_dir(sources::config_dir(&source.path))
+                            .and_then(live),
+                    ),
                     source: source.label.clone(),
                 })
                 .collect();
@@ -671,7 +690,7 @@ mod tests {
             ),
         )
         .unwrap();
-        let summary = services.usage_summary(0, 1, Some(&base)).unwrap();
+        let summary = services.usage_summary(0, 1, Some(&base), None).unwrap();
         assert!(
             summary.limits.is_none(),
             "the usual account has said nothing"
@@ -686,6 +705,122 @@ mod tests {
         };
         assert_eq!(by("APX").unwrap().five_hour.unwrap().used_percent, 91.0);
         assert!(by("Other").is_none());
+    }
+
+    #[test]
+    fn apx_reports_fill_in_and_the_newer_report_of_an_account_wins() {
+        let (services, _) = fixture();
+        let temp = Temp::new("apx");
+        let support = temp.0.join("APX Terminal");
+        let folder = support.join("ai-profiles").join("p-aif").join("claude");
+        std::fs::create_dir_all(folder.join("projects")).unwrap();
+        let now = services.read(|_, m| Ok(m.now_ms)).unwrap();
+        let reset_ms = now + 3_600_000;
+        let apx_file = support.join("config.json");
+        std::fs::write(
+            &apx_file,
+            format!(
+                r#"{{"awLimits":{{
+                    "claude":{{"fiveHour":{{"utilization":0.28,"resetsAt":{reset_ms}}},"updatedAt":{newer}}},
+                    "claude@p-aif":{{"fiveHour":{{"utilization":0.99,"resetsAt":{reset_ms}}},"updatedAt":{older}}}}}}}"#,
+                newer = now - 1_000,
+                older = now - 900_000,
+            ),
+        )
+        .unwrap();
+        let base = temp.0.join("claude-limits.json");
+        // The terminal's status line: older than APX for the usual account, newer for the profile.
+        let line = |percent: f64, at: i64| {
+            format!(
+                r#"{{"v":1,"updatedAt":{at},"fiveHour":{{"usedPercent":{percent},"resetsAt":{}}},"sevenDay":null}}"#,
+                reset_ms / 1000
+            )
+        };
+        std::fs::write(&base, line(4.0, now - 3_600_000)).unwrap();
+        let profile_file =
+            crate::store::claude_link::limits_file_for(&base, &folder.to_string_lossy());
+        std::fs::write(&profile_file, line(50.0, now - 60_000)).unwrap();
+
+        // No APX folder added yet: APX is not read.
+        let before = services
+            .usage_summary(0, 1, Some(&base), Some(&apx_file))
+            .unwrap();
+        assert_eq!(before.limits.unwrap().five_hour.unwrap().used_percent, 4.0);
+
+        services
+            .usage_sources_set(vec![UsageSource {
+                label: "AIF".into(),
+                path: folder.to_string_lossy().into_owned(),
+            }])
+            .unwrap();
+        let summary = services
+            .usage_summary(0, 1, Some(&base), Some(&apx_file))
+            .unwrap();
+        let main = summary.limits.unwrap().five_hour.unwrap().used_percent;
+        assert!(
+            (main - 28.0).abs() < 1e-9,
+            "APX is newer for the usual account"
+        );
+        let aif = summary.source_limits[0].limits.unwrap().five_hour.unwrap();
+        assert_eq!(
+            aif.used_percent, 50.0,
+            "the status line is newer for the profile"
+        );
+    }
+
+    #[test]
+    fn apx_reports_its_headless_chats_and_the_newer_report_of_an_account_wins() {
+        let (services, _) = fixture();
+        let temp = Temp::new("apx");
+        let profile = temp
+            .0
+            .join("APX Terminal")
+            .join("ai-profiles")
+            .join("p-1")
+            .join("claude");
+        std::fs::create_dir_all(&profile).unwrap();
+        let base = temp.0.join("claude-limits.json");
+        let apx = temp.0.join("config.json");
+        let now = services.read(|_, m| Ok(m.now_ms)).unwrap();
+        let reset_s = now / 1000 + 3600;
+        let reset_ms = reset_s * 1000;
+        // The terminal said 4 % a while ago; APX heard 28 % since. The profile only talks through APX.
+        std::fs::write(
+            &base,
+            format!(
+                r#"{{"v":1,"updatedAt":{},"fiveHour":{{"usedPercent":4.0,"resetsAt":{reset_s}}},"sevenDay":null}}"#,
+                now - 60_000
+            ),
+        )
+        .unwrap();
+        std::fs::write(
+            &apx,
+            format!(
+                r#"{{"awLimits":{{"claude":{{"fiveHour":{{"utilization":0.28,"resetsAt":{reset_ms}}},"updatedAt":{now}}},
+                "claude@p-1":{{"fiveHour":{{"utilization":0.99,"resetsAt":{reset_ms}}},"updatedAt":{now}}}}}}}"#
+            ),
+        )
+        .unwrap();
+
+        // Not read before an APX profile folder is added.
+        let before = services
+            .usage_summary(0, 1, Some(&base), Some(&apx))
+            .unwrap();
+        assert_eq!(before.limits.unwrap().five_hour.unwrap().used_percent, 4.0);
+
+        services
+            .usage_sources_set(vec![UsageSource {
+                label: "AIF".into(),
+                path: profile.to_string_lossy().into_owned(),
+            }])
+            .unwrap();
+        let after = services
+            .usage_summary(0, 1, Some(&base), Some(&apx))
+            .unwrap();
+        let main = after.limits.unwrap().five_hour.unwrap().used_percent;
+        assert!((main - 28.0).abs() < 1e-9, "the newer APX report wins");
+        let aif = after.source_limits[0].limits.unwrap();
+        assert!((aif.five_hour.unwrap().used_percent - 99.0).abs() < 1e-9);
     }
 
     #[test]
@@ -752,7 +887,7 @@ mod tests {
         let temp = Temp::new("summary");
         std::fs::write(temp.claude_file("s1.jsonl"), line("a", 10) + &line("b", 5)).unwrap();
         pass(&services, &temp);
-        let summary = services.usage_summary(0, i64::MAX / 2, None).unwrap();
+        let summary = services.usage_summary(0, i64::MAX / 2, None, None).unwrap();
         assert_eq!(summary.total.messages, 2);
         assert_eq!(summary.total.output_tokens, 15);
         assert_eq!(summary.by_folder[0].name, "app");
@@ -809,7 +944,7 @@ mod tests {
         let second = services.usage_ingest_all(&roots, &AtomicBool::new(false));
         println!("first pass {first:?} in {first_took:?}");
         println!("second pass {second:?} in {:?}", again.elapsed());
-        let summary = services.usage_summary(0, i64::MAX / 2, None).unwrap();
+        let summary = services.usage_summary(0, i64::MAX / 2, None, None).unwrap();
         println!(
             "messages {} budget tokens {} cache hit {:?} folders {} models {}",
             summary.total.messages,

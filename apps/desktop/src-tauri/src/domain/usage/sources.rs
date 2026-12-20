@@ -93,9 +93,34 @@ pub fn next_label(base: &str, taken: &[String]) -> String {
         .unwrap_or_else(|| base.to_string())
 }
 
+/// The name for a found APX profile: the one APX shows when there is one that `clean` accepts (made unique the same
+/// way), else `APX`, `APX 2`, … (D-124).
+pub fn label_for(apx_name: Option<&String>, taken: &[String]) -> String {
+    let fits = |name: &str| {
+        let lower = name.to_lowercase();
+        // Room for " 99" so the unique form still fits.
+        name.chars().count() + 3 <= LABEL_MAX && lower != "claude" && lower != "codex"
+    };
+    match apx_name.map(|name| name.trim()) {
+        Some(name) if !name.is_empty() && fits(name) => next_label(name, taken),
+        _ => next_label("APX", taken),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_found_profile_takes_apx_name_unless_it_cannot_be_used() {
+        let taken = vec!["IT 2".to_string()];
+        assert_eq!(label_for(Some(&"AIF (pro)".into()), &taken), "AIF (pro)");
+        assert_eq!(label_for(Some(&"IT 2".into()), &taken), "IT 2 2");
+        assert_eq!(label_for(Some(&"Claude".into()), &[]), "APX");
+        assert_eq!(label_for(Some(&"  ".into()), &[]), "APX");
+        assert_eq!(label_for(Some(&"x".repeat(LABEL_MAX)), &[]), "APX");
+        assert_eq!(label_for(None, &["APX".into()]), "APX 2");
+    }
 
     fn source(label: &str, path: &str) -> UsageSource {
         UsageSource {
