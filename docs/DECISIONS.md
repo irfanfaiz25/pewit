@@ -1441,6 +1441,9 @@ Phase 17C. The logs have no "waiting for approval" line (D-103), so the state is
 
 - **Claude Code:** the last message asked for a tool: _working_ for 30 s, then _waiting_ until 5 min, then idle. It ended
   its turn: _done_ for 10 min, then idle. A message with no stop yet: _working_ for 30 s.
+- **Claude, also:** a prompt or a tool's answer (a `user` line; only its time and session are read, never its text)
+  means the model has to reply: _working_ for 3 min, then idle. Without this a session looked finished while it was
+  answering, and a long reply looked like "waiting".
 - **Codex:** a task started and not finished: _working_ (believed for 5 min without a line, then idle); finished: _done_ for
   10 min.
 - **In Now (D-100):** `agent_waiting` ranks right after a request an agent asked in Pewit and counts as urgent (so the

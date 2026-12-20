@@ -58,6 +58,11 @@ function fakeApi(enabled: boolean) {
     sessions: vi.fn(() => Promise.resolve([])),
     status: vi.fn(() => Promise.resolve(status())),
     rescan: vi.fn(() => Promise.resolve()),
+    onChanged: vi.fn((callback: () => void) => {
+      api.changed = callback;
+      return Promise.resolve(() => {});
+    }),
+    changed: () => {},
   };
   return api satisfies UsageApi & { on: boolean };
 }
@@ -104,6 +109,15 @@ describe('useUsage', () => {
     act(() => result.current.reload());
     await waitFor(() => expect(result.current.failed).toBe(true));
     expect(result.current.summary).not.toBeNull();
+  });
+
+  it('reads again at once when the reader says something changed', async () => {
+    const api = fakeApi(true);
+    const { result } = renderHook(() => useUsage(api, { active: true, range: 'today' }));
+    await waitFor(() => expect(result.current.summary).not.toBeNull());
+    const before = api.summary.mock.calls.length;
+    act(() => api.changed());
+    await waitFor(() => expect(api.summary.mock.calls.length).toBeGreaterThan(before));
   });
 
   it('saves a budget and shows what was saved', async () => {

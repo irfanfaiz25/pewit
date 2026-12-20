@@ -14,6 +14,8 @@ pub const WAITING_AFTER_MS: i64 = 30 * 1000;
 pub const WAITING_UNTIL_MS: i64 = 5 * 60 * 1000;
 /// A session that finished a turn counts as "done" (your turn) for this long.
 pub const DONE_FOR_MS: i64 = 10 * 60 * 1000;
+/// A prompt or a tool's answer went to the model and nothing came back for this long: the session is quiet.
+pub const USER_QUIET_MS: i64 = 3 * 60 * 1000;
 /// A Codex task that started and has not finished is believed for this long without any line.
 pub const CODEX_QUIET_MS: i64 = 5 * 60 * 1000;
 
@@ -58,6 +60,7 @@ pub fn state_of(
         Provider::Claude => match last_stop {
             "tool_use" if age < WAITING_AFTER_MS => AgentState::Working,
             "tool_use" if age < WAITING_UNTIL_MS => AgentState::Waiting,
+            "user" if age < USER_QUIET_MS => AgentState::Working,
             "end_turn" | "other" if age < DONE_FOR_MS => AgentState::Done,
             "" if age < WAITING_AFTER_MS => AgentState::Working,
             _ => AgentState::Idle,
@@ -82,6 +85,13 @@ mod tests {
         assert_eq!(claude("tool_use", 30 * S), AgentState::Waiting);
         assert_eq!(claude("tool_use", 4 * 60 * S), AgentState::Waiting);
         assert_eq!(claude("tool_use", 5 * 60 * S), AgentState::Idle);
+    }
+
+    #[test]
+    fn a_prompt_or_tool_answer_means_working_until_the_model_goes_quiet() {
+        assert_eq!(claude("user", 0), AgentState::Working);
+        assert_eq!(claude("user", 2 * 60 * S), AgentState::Working);
+        assert_eq!(claude("user", 3 * 60 * S), AgentState::Idle);
     }
 
     #[test]

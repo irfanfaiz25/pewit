@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { UsageBudgets } from './generated/UsageBudgets';
 import type { UsageSessionView } from './generated/UsageSessionView';
 import type { UsageStatus } from './generated/UsageStatus';
@@ -29,6 +30,8 @@ export interface UsageApi {
   status(): Promise<UsageStatus>;
   /** Forgets every count and reads the logs again from the start. */
   rescan(): Promise<void>;
+  /** Called after a pass of the reader counted something new (the logs changed). */
+  onChanged(callback: () => void): Promise<UnlistenFn>;
 }
 
 export const tauriUsageApi: UsageApi = {
@@ -40,4 +43,5 @@ export const tauriUsageApi: UsageApi = {
   sessions: (limit) => invoke('usage_sessions', { limit }),
   status: () => invoke('usage_status'),
   rescan: () => invoke('usage_rescan'),
+  onChanged: (callback) => listen('usage:changed', () => callback()),
 };

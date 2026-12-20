@@ -96,6 +96,24 @@ export function useUsage(
     if (active) reload();
   }, [active, reload]);
 
+  // The reader says when it counted something new: look at once instead of waiting for the next poll.
+  useEffect(() => {
+    if (!active) return;
+    let off: (() => void) | undefined;
+    let gone = false;
+    void api
+      .onChanged(reload)
+      .then((stop) => {
+        if (gone) stop();
+        else off = stop;
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, [api, active, reload]);
+
   const reading = status?.reading === true;
   useEffect(() => {
     if (!active || enabled !== true) return;

@@ -68,7 +68,8 @@ Automated: `cargo test usage` (parsers, fold, store, reader, watcher bursts, sum
 
 ## Live agent status checklist (Phase 17C, D-118)
 
-- [ ] With the reader on, start a Claude Code turn: a "Claude is working" row shows on Home within about 20 s.
+- [ ] With the reader on, send Claude Code a prompt: a "Claude is working" row shows on Home within a few seconds (the
+      reader tells the panel; the 20 s poll is only the fallback).
 - [ ] When the turn ends: "finished: your turn" shows, and the closed notch does not widen for it.
 - [ ] Leave a tool call unanswered (an approval prompt) for over 30 s: "may be waiting for a yes" shows and the closed
       notch shows its status.

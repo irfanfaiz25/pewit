@@ -167,6 +167,12 @@ pub struct SessionTotals {
 pub enum ClaudeEvent {
     Message(MessageUsage),
     Totals(SessionTotals),
+    /// The person's prompt or a tool's answer reached the model: it now has to reply (17C). Carries no text.
+    Prompt {
+        session_id: String,
+        at_ms: i64,
+        folder: String,
+    },
 }
 
 /// One thing a Codex log line told us. Codex lines other than `session_meta` do not carry the session, so the

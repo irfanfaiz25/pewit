@@ -10,6 +10,7 @@ import { Dock } from '@/features/island/Dock';
 import { visibleModules } from '@/features/island/modules';
 import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
+import { tauriUsageApi } from '@/lib/ipc/usage';
 import { CodeTab } from '@/features/usage/CodeTab';
 import { NOW_LIMIT, useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
@@ -117,6 +118,23 @@ export function NotchPanel() {
       off?.();
     };
   }, []);
+  // An agent started or stopped (the usage reader counted something): Home looks at once, not at the next poll.
+  const reloadNowList = nowList.reload;
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void tauriUsageApi
+      .onChanged(reloadNowList)
+      .then((stop) => {
+        if (gone) stop();
+        else off = stop;
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, [reloadNowList]);
   const urgent = nowList.list.urgent;
   // A full-screen app's menu bar slid down over the closed notch: the notch steps aside (D-113).
   const [menuBarDown, setMenuBarDown] = useState(false);
