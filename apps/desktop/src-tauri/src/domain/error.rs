@@ -44,6 +44,8 @@ pub enum Field {
     Expiry,
     /// An item's shared link.
     Link,
+    /// A log folder added to the agent usage reader (D-122).
+    Folder,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

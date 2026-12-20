@@ -8,4 +8,4 @@ export type UsageDay = {
 /**
  * `YYYY-MM-DD`, the person's local day.
  */
-day: string, counts: Counters, budgetTokens: bigint, };
+day: string, counts: Counters, budgetTokens: number, };

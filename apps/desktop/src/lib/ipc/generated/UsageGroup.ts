@@ -13,4 +13,4 @@ provider: Provider | null, counts: Counters,
 /**
  * What a budget counts of these (input, output, cache writes).
  */
-budgetTokens: bigint, };
+budgetTokens: number, };

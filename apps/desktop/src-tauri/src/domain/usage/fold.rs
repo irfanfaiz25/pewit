@@ -67,6 +67,8 @@ impl SessionDelta {
 /// What one pass found.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Batch {
+    /// The name of the log folder these lines came from; empty for the usual place (D-122).
+    pub source: String,
     pub buckets: BTreeMap<BucketKey, Counters>,
     pub sessions: BTreeMap<SessionKey, SessionDelta>,
 }
@@ -130,6 +132,11 @@ impl Batch {
         match event {
             ClaudeEvent::Message(message) => self.claude_message(message, last_message_id),
             ClaudeEvent::Totals(totals) => self.claude_totals(totals),
+            ClaudeEvent::Prompt {
+                session_id,
+                at_ms,
+                folder,
+            } => self.claude_prompt(&session_id, at_ms, folder),
         }
     }
 
@@ -163,6 +170,19 @@ impl Batch {
         }
         if !message.client_version.is_empty() {
             session.client_version = message.client_version;
+        }
+    }
+
+    /// A prompt or a tool's answer: the model must reply, so the session is working from this moment. Counts nothing.
+    fn claude_prompt(&mut self, session_id: &str, at_ms: i64, folder: String) {
+        let session = self.session(Provider::Claude, session_id);
+        session.touch(at_ms);
+        if at_ms >= session.newest_at || session.newest_at == 0 {
+            session.newest_at = at_ms;
+            session.last_stop = "user".to_owned();
+        }
+        if !folder.is_empty() {
+            session.folder = folder;
         }
     }
 
@@ -417,5 +437,29 @@ mod tests {
             &mut state,
         );
         assert!(batch.is_empty());
+    }
+
+    #[test]
+    fn a_prompt_after_a_message_makes_the_session_newest_and_counts_nothing() {
+        let mut batch = Batch::default();
+        let mut last = String::new();
+        batch.claude(
+            ClaudeEvent::Prompt {
+                session_id: "s".into(),
+                at_ms: 2_000,
+                folder: "app".into(),
+            },
+            &mut last,
+        );
+        let key = SessionKey {
+            provider: Provider::Claude,
+            session_id: "s".into(),
+        };
+        let session = &batch.sessions[&key];
+        assert!(session.seen);
+        assert_eq!(session.last_stop, "user");
+        assert_eq!(session.last_at, 2_000);
+        assert_eq!(session.counters, Counters::default());
+        assert!(batch.buckets.is_empty(), "a prompt is not usage");
     }
 }

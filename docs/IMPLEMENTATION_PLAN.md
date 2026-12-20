@@ -1396,30 +1396,49 @@ to them. Off by default.
 
 #### 17C: Live status
 
-- [ ] Turn events become a session state (working, waiting, idle, error) with a timeout rule for a session that went
+- [x] (D-118) Turn events become a session state (working, waiting, idle, error) with a timeout rule for a session that went
       quiet; the states feed the Now ranking (16D) and the closed pill (16C).
-- [ ] Opening a session's app uses the system's activate call only (no Accessibility permission).
+- [ ] Opening a session's app uses the system's activate call only (no Accessibility permission). Moved to 17D (D-118):
+      the log does not say which terminal or editor.
 
 #### 17D: The Code tab
 
-- [ ] Usage rings for 5 h and 7 d against the budget (with a heads-up at 80%), a Sessions list (state, project, model,
+- [x] (D-119) Usage rings for 5 h and 7 d against the budget (with a heads-up at 80%), a Sessions list (state, project, model,
       time), Today and Projects views, a Stop-nothing, read-only surface: it never sends anything to an agent.
-- [ ] Empty states that explain what is read, with the off switch and "Delete what Pewit stored".
-- [ ] Settings: module on or off, the budget, folder to Space links, providers on or off.
+- [x] Empty states that explain what is read, with the off switch and "Delete what Pewit stored".
+- [x] Settings: module on or off and the budget (D-119).
+- [ ] Folder to Space links and providers on or off: not built (D-119); add when someone asks.
+- [x] Extra log folders and APX profiles, with a source tag and filter in the Code tab (17G, D-122).
 
 #### 17E: Next up (calendar)
 
-- [ ] Read-only upcoming events with a Join button (opens an `https` meeting link of a known video-call host only).
-      Needs the Calendars permission, asked at first use; event text stays in memory. **Ask the author before adding the
-      EventKit binding (a new dependency) and the permission.**
+- [x] Read-only upcoming events with a Join button (opens an `https` meeting link of a known video-call host only).
+      Needs the Calendars permission, asked at first use; event text stays in memory. The author approved the EventKit
+      binding and the permission (2026-12-20); D-121. Still to check by hand: the 17E checklist in `TESTING.md`.
+
+#### 17H: The lapwing on the island (D-125)
+
+- [x] The SVG bird in the pill's left slot, under a notch and in the floating pill (D-126). Idle CPU is measured in 17F.
+- [x] The bird's state machine (pure, tested): priority, the 3 s hold, night, Reduce Motion, the pause conditions.
+- [x] The moments and agent states (start, working, maybe waiting, approval, done, count, near limit), and Settings Off / Calm / Lively (EN + ID).
+- [x] Codex limits from the `rate_limits` of Codex logs and APX, so the Codex chip shows rings (D-126).
+- [x] Front-facing bird, idle acts every 30 to 90 s, trips across the notch, the agent's mark and dots beside it, "Show me" (D-127).
+- [x] On a floating pill: a moving colour field while agents work or wait, a sheen when done, and a status line (D-128); a notched Mac keeps the plain pill.
+- [x] Home: an agent banner with the lapwing (pecks, nods, hops) over the colour field with a running line; short rows for the other agents; the island message as the bird in a speech bubble with a countdown line (D-129).
+- [x] Home's cards: the 5 h limit as a ring, today's todos as segments, tokens of the day with a week of bars, notes and docs together, when the reader is on (D-131).
+- [x] Home names the APX profile an agent runs in ("AIF (pro) is working"), not only "Claude".
+- [x] Tests, `ISLAND.md` and `DESIGN.md` motion tokens, PRIVACY (the Codex log tail), WORKLOG.
 
 #### 17F: Review, budget and release
 
-- [ ] UX review of the Code tab and Home with real agent sessions; VoiceOver; Reduce Motion.
-- [ ] Budget: a first read of a large history in the background without blocking the panel, idle CPU about 0%, memory of
-      the aggregates, the size of the SQLite table after a year of use.
-- [ ] `PRIVACY.md` lists the exact paths and fields; `SECURITY.md` (the reader is read-only, bounded and skips what it
-      cannot parse); `TESTING`, `CHANGELOG`, `WORKLOG`; release `1.0.0-beta.13` with the author's go-ahead.
+- [~] UX review of the Code tab and Home with real agent sessions; VoiceOver; Reduce Motion. Done: axe checks on the new views, Reduce Motion in the CSS and tests, the manual checklists in `TESTING.md`. Left for the author: real sessions, VoiceOver and a clean Mac (see `TESTING.md`).
+- [x] Budget (measured 2026-12-20, `PERFORMANCE.md`, D-135): the first read of 3.4 GB runs in the background in about 50 s,
+      idle CPU 0.3 to 0.8%, a working agent 1.3%, footprint 70 MB, SQLite 5 MB after the first read. Two costs found and
+      fixed on the way. Left: the table's size after a year of use (extrapolated from 5 MB for 130 sessions).
+- [x] `PRIVACY.md` lists the exact paths and fields; `SECURITY.md` (the reader is read-only, bounded and skips what it
+      cannot parse); `TESTING`, `CHANGELOG`, `WORKLOG` are up to date.
+- [ ] Release `1.0.0-beta.13` with the author's go-ahead (`RELEASING.md`): the version is still `beta.12` in `tauri.conf.json`,
+      `package.json` and `Cargo.toml`; the CHANGELOG entry is under Unreleased.
 
 Exit: with the module on, the island shows live agent states and usage against your own budget; with it off, Pewit reads
 nothing of the agents.

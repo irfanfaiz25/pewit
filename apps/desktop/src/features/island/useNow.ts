@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DataApi } from '@/lib/ipc/data';
 import type { NowApi, NowList } from '@/lib/ipc/now';
 
-/** Rows the Home tab shows; the rest is "N more". */
-export const NOW_LIMIT = 4;
+/**
+ * Rows the notch reads (D-132). The lapwing and the island messages need every agent, not only the first few that
+ * fit on Home: a working agent ranks below four finished ones, so a short list hid it. Home cuts the list itself.
+ */
+export const NOW_LIMIT = 50;
 
 const EMPTY: NowList = { rows: [], more: 0, urgent: 0 };
 

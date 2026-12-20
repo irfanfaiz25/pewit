@@ -195,6 +195,15 @@ html[data-meta] .inline-link:hover {
 .soft-pulse {
   animation: soft-pulse 1.8s ease-out infinite;
 }
+/* A part of the notch that is not shown (the pill while the notch is closed, the peek strip while it is not open)
+   keeps its animations paused. A looping animation on a hidden element still makes the page paint every frame, which
+   cost about 9% of a core at rest (D-135). */
+[data-paused],
+[data-paused] *,
+[data-paused] *::before,
+[data-paused] *::after {
+  animation-play-state: paused !important;
+}
 
 /* The reading view: rendered markdown, styled from the tokens. The HTML is generated (and cleaned), so
    it is styled here by tag instead of with classes. */
@@ -407,4 +416,735 @@ html[data-meta] .inline-link:hover {
 }
 .float-in {
   animation: float-in 120ms ease-out;
+}
+
+/* The lapwing on the island (D-125, D-127, D-135). It faces the person. It is two HTML layers (the body with the
+   head on it) each holding a small SVG, so every motion that loops moves a whole layer with `transform`, which the
+   compositor does without painting; a part inside an SVG is moved only by the short one-off motions (a blink, the
+   crest, the face). Pose offsets are percentages of the layer, so they scale with the bird. Only transform and
+   opacity change; a moment plays once, a loop only while its mood lasts, and nothing moves under Reduce Motion or
+   while the bird holds still (`data-still`): the mood's pose is shown instead. */
+.lapwing {
+  position: relative;
+  display: block;
+}
+.lapwing-layer {
+  position: absolute;
+  inset: 0;
+}
+.lapwing-layer > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lapwing :is(.lapwing-body, .lapwing-head) {
+  transition: transform var(--motion-micro);
+}
+.lapwing .lapwing-body {
+  transform-origin: 50% 92%;
+}
+.lapwing .lapwing-head {
+  transform-origin: 50% 50%;
+}
+.lapwing[data-loop] :is(.lapwing-head),
+.lapwing[data-gait] .lapwing-body {
+  will-change: transform;
+}
+.lapwing
+  :is(
+    .lapwing-face,
+    .lapwing-crest,
+    .lapwing-eyes,
+    .lapwing-foot-left,
+    .lapwing-foot-right,
+    .lapwing-crumb
+  ) {
+  transform-box: view-box;
+  transition: transform var(--motion-micro);
+}
+.lapwing .lapwing-crest {
+  transform-origin: 12.4px 4.8px;
+}
+.lapwing .lapwing-eyes {
+  transform-origin: 12px 9.3px;
+}
+.lapwing .lapwing-crumb {
+  opacity: 0;
+}
+.lapwing :is(.lapwing-drop, .lapwing-z) {
+  transition: opacity var(--motion-reveal-fade);
+}
+
+/* Where it faces (on a trip, or a glance held) */
+.lapwing[data-look='left'] .lapwing-face {
+  transform: translateX(-1.6px);
+}
+.lapwing[data-look='left'] .lapwing-head {
+  transform: rotate(-6deg);
+}
+.lapwing[data-look='right'] .lapwing-face {
+  transform: translateX(1.6px);
+}
+.lapwing[data-look='right'] .lapwing-head {
+  transform: rotate(6deg);
+}
+
+/* Poses of a mood (also what Reduce Motion shows) */
+.lapwing[data-mood='working'] .lapwing-head {
+  transform: translateY(5%);
+}
+.lapwing:is([data-mood='needsYou'], [data-mood='approval']) .lapwing-head {
+  transform: translateY(-2.5%);
+}
+.lapwing:is([data-mood='needsYou'], [data-mood='approval']) .lapwing-crest {
+  transform: rotate(-16deg);
+}
+.lapwing[data-mood='sleep'] .lapwing-head {
+  transform: rotate(12deg) translate(2%, 5%);
+}
+.lapwing[data-mood='sleep'] .lapwing-eyes {
+  transform: scaleY(0.15);
+}
+.lapwing[data-mood='tired'] .lapwing-eyes {
+  transform: scaleY(0.5);
+}
+.lapwing[data-mood='tired'] .lapwing-body {
+  transform: translateY(4.2%) scaleY(0.94);
+}
+
+/* Moments */
+.lapwing[data-moment='blink'] .lapwing-eyes {
+  animation: lapwing-blink var(--mascot-blink) var(--ease-standard);
+}
+.lapwing[data-moment='glance'] .lapwing-face {
+  animation: lapwing-glance-face var(--mascot-glance) var(--ease-standard);
+}
+.lapwing[data-moment='glance'] .lapwing-head {
+  animation: lapwing-glance-head var(--mascot-glance) var(--ease-standard);
+}
+.lapwing:is([data-moment='crest'], [data-moment='perk']) .lapwing-crest {
+  animation: lapwing-crest var(--mascot-crest) var(--ease-standard);
+}
+.lapwing[data-moment='preen'] .lapwing-head {
+  animation: lapwing-preen var(--mascot-preen) var(--ease-standard);
+}
+.lapwing[data-moment='fluff'] .lapwing-body {
+  animation: lapwing-fluff var(--mascot-fluff) var(--ease-standard);
+}
+.lapwing[data-moment='peck'] .lapwing-head {
+  animation: lapwing-peck var(--mascot-peck) var(--ease-standard);
+}
+.lapwing[data-moment='peck'] .lapwing-crumb {
+  animation: lapwing-crumb var(--mascot-peck) var(--ease-standard);
+}
+.lapwing[data-moment='shake'] .lapwing-body {
+  animation: lapwing-shake var(--mascot-shake) var(--ease-standard);
+}
+.lapwing[data-moment='hop'] .lapwing-body {
+  animation: lapwing-hop var(--mascot-hop) var(--ease-standard);
+}
+.lapwing[data-moment='perk'] .lapwing-body {
+  animation: lapwing-hop var(--mascot-perk) var(--ease-standard);
+}
+.lapwing[data-moment='stretch'] .lapwing-body {
+  animation: lapwing-stretch var(--mascot-stretch) var(--ease-standard);
+}
+.lapwing[data-moment='look'] .lapwing-head {
+  animation: lapwing-look var(--mascot-look) var(--ease-standard);
+}
+
+/* Loops (the only ones the island has; stopped by `data-still`). Each moves a whole HTML layer. */
+.lapwing[data-loop='peck'] .lapwing-head {
+  animation: lapwing-peck var(--mascot-loop-peck) var(--ease-standard) infinite;
+}
+.lapwing[data-loop='peck'] .lapwing-crumb {
+  animation: lapwing-crumb var(--mascot-loop-peck) var(--ease-standard) infinite;
+}
+.lapwing[data-loop='peckSlow'] .lapwing-head {
+  animation: lapwing-peck-slow var(--mascot-loop-peck-slow) var(--ease-standard) infinite;
+}
+.lapwing[data-loop='nod'] .lapwing-head {
+  animation: lapwing-nod var(--mascot-loop-nod) var(--ease-standard) infinite;
+}
+.lapwing .lapwing-crumb-late {
+  animation-delay: 60ms !important;
+}
+
+/* The gait on a trip: a waddle of the whole bird, and steps, one foot after the other */
+.lapwing[data-gait] .lapwing-body {
+  animation: lapwing-waddle var(--mascot-step) ease-in-out infinite;
+}
+.lapwing[data-gait] .lapwing-foot-left {
+  animation: lapwing-step var(--mascot-step) ease-in-out infinite;
+}
+.lapwing[data-gait] .lapwing-foot-right {
+  animation: lapwing-step var(--mascot-step) ease-in-out calc(var(--mascot-step) / 2) infinite;
+}
+
+/* Inside an SVG, in drawing units (24 x 24) */
+@keyframes lapwing-blink {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45%,
+  55% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes lapwing-glance-face {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15%,
+  42% {
+    transform: translateX(-1.6px);
+  }
+  58%,
+  85% {
+    transform: translateX(1.6px);
+  }
+}
+@keyframes lapwing-crest {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-22deg) scale(1.15);
+  }
+}
+@keyframes lapwing-crumb {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -4px);
+  }
+}
+@keyframes lapwing-step {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+/* On a layer, in percentages of the bird (1 drawing unit is 4.17 %) */
+@keyframes lapwing-glance-head {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15%,
+  42% {
+    transform: rotate(-6deg);
+  }
+  58%,
+  85% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes lapwing-preen {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25%,
+  60% {
+    transform: rotate(28deg) translate(8.3%, 8.3%);
+  }
+  42% {
+    transform: rotate(34deg) translate(8.3%, 8.3%);
+  }
+}
+@keyframes lapwing-fluff {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.14, 1.06);
+  }
+  45% {
+    transform: scale(1.1, 1.04);
+  }
+}
+@keyframes lapwing-peck {
+  0%,
+  55%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  25% {
+    transform: rotate(-4deg) translateY(16.7%);
+  }
+}
+@keyframes lapwing-peck-slow {
+  0%,
+  16%,
+  100% {
+    transform: rotate(0deg) translateY(5%);
+  }
+  6% {
+    transform: rotate(-4deg) translateY(16.7%);
+  }
+}
+@keyframes lapwing-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-7deg);
+  }
+  45% {
+    transform: rotate(6deg);
+  }
+  70% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes lapwing-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(0) scale(1.08, 0.88);
+  }
+  50% {
+    transform: translateY(-20.8%) scale(0.95, 1.06);
+  }
+  80% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+}
+@keyframes lapwing-stretch {
+  0%,
+  100% {
+    transform: none;
+  }
+  40%,
+  60% {
+    transform: translateY(-4.2%) scaleY(1.08);
+  }
+}
+@keyframes lapwing-look {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  25%,
+  75% {
+    transform: translateY(-4.2%);
+  }
+}
+@keyframes lapwing-nod {
+  0%,
+  30%,
+  100% {
+    transform: translateY(-2.5%);
+  }
+  10%,
+  20% {
+    transform: translateY(3.3%);
+  }
+}
+@keyframes lapwing-waddle {
+  0%,
+  100% {
+    transform: rotate(-5deg) translateY(0);
+  }
+  25%,
+  75% {
+    transform: rotate(0deg) translateY(-5.4%);
+  }
+  50% {
+    transform: rotate(5deg) translateY(0);
+  }
+}
+
+/* The right side of the pill beside the bird: the agent's mark pings once, the working dots wave, a check
+   bursts once, and a count pulses only while an agent waits for the person. */
+.mascot-ping {
+  animation: mascot-ping var(--mascot-ping) var(--ease-standard);
+}
+.mascot-alert {
+  animation: mascot-ping var(--motion-status) infinite;
+}
+.mascot-dot {
+  animation: mascot-dot var(--mascot-dots) ease-in-out infinite;
+}
+.mascot-dot:nth-child(2) {
+  animation-delay: 150ms;
+}
+.mascot-dot:nth-child(3) {
+  animation-delay: 300ms;
+}
+.mascot-bit {
+  animation: mascot-burst var(--mascot-burst) var(--ease-standard) forwards;
+}
+.mascot-arrive {
+  animation: mascot-arrive var(--motion-pop) both;
+}
+@keyframes mascot-ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes mascot-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.45;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes mascot-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bit-x), var(--bit-y)) rotate(120deg);
+  }
+}
+@keyframes mascot-arrive {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* The pill's moving background (D-128). Three soft clouds drift through the whole pill while an agent works
+   (on a notched Mac they show on both wings), warmer and twice as slow while it needs you, a dim blue at night;
+   one sheen sweeps across when the work is done. Nothing at rest. Only transform and opacity animate. */
+.pill-ambience {
+  --c1: var(--mascot-cloud-work-1);
+  --c2: var(--mascot-cloud-work-2);
+  --c3: var(--mascot-cloud-work-3);
+  --pace: 1;
+  opacity: var(--mascot-cloud-strength);
+  animation: pill-ambience-in var(--motion-content-in) both;
+}
+.pill-ambience[data-tone='attention'] {
+  --c1: var(--mascot-cloud-attention-1);
+  --c2: var(--mascot-cloud-attention-2);
+  --c3: var(--mascot-cloud-attention-3);
+  --pace: 2;
+}
+.pill-ambience[data-night] {
+  --c1: var(--mascot-cloud-night-1);
+  --c2: var(--mascot-cloud-night-2);
+  --c3: var(--mascot-cloud-night-3);
+}
+.pill-ambience-cloud {
+  position: absolute;
+  top: -60%;
+  width: 60%;
+  height: 220%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--cloud), transparent);
+}
+.pill-ambience-cloud-1 {
+  --cloud: color-mix(in srgb, var(--c1) 85%, transparent);
+  left: -25%;
+  animation: pill-cloud-a calc(var(--mascot-cloud) * var(--pace)) ease-in-out infinite alternate;
+}
+.pill-ambience-cloud-2 {
+  --cloud: color-mix(in srgb, var(--c2) 75%, transparent);
+  left: 20%;
+  animation: pill-cloud-b calc(var(--mascot-cloud) * var(--pace) * 1.3) ease-in-out infinite
+    alternate;
+}
+.pill-ambience-cloud-3 {
+  --cloud: color-mix(in srgb, var(--c3) 65%, transparent);
+  left: 65%;
+  animation: pill-cloud-c calc(var(--mascot-cloud) * var(--pace) * 1.6) ease-in-out infinite
+    alternate;
+}
+.pill-ambience-sheen {
+  position: absolute;
+  top: -50%;
+  bottom: -50%;
+  left: -50%;
+  width: 50%;
+  opacity: 0;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--mascot-done) 70%, transparent) 50%,
+    transparent
+  );
+  animation: pill-sheen var(--mascot-sheen-sweep) var(--ease-standard) 1 forwards;
+}
+.pill-ambience[data-still] :is(.pill-ambience-cloud, .pill-ambience-sheen) {
+  animation: none;
+}
+.pill-ambience[data-still] .pill-ambience-sheen {
+  display: none;
+}
+@keyframes pill-ambience-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: var(--mascot-cloud-strength);
+  }
+}
+@keyframes pill-cloud-a {
+  from {
+    transform: translateX(0) scale(1);
+  }
+  to {
+    transform: translateX(120%) scale(1.25);
+  }
+}
+@keyframes pill-cloud-b {
+  from {
+    transform: translateX(55%) scale(1.2);
+  }
+  to {
+    transform: translateX(-60%) scale(0.9);
+  }
+}
+@keyframes pill-cloud-c {
+  from {
+    transform: translateX(0) scale(0.9);
+  }
+  to {
+    transform: translateX(-110%) scale(1.2);
+  }
+}
+@keyframes pill-sheen {
+  0% {
+    opacity: 1;
+    transform: translateX(0) skewX(-12deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(300%) skewX(-12deg);
+  }
+}
+
+/* Home's agent banner and the island toast (D-129). A thin line runs along the bottom of a working card (slower
+   and amber while it waits), a status dot breathes, the banner's ring pulses only while something needs the person,
+   and the toast's line shrinks over the time the message stays. Only transform and opacity animate. */
+.home-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.home-line-thin {
+  height: 1.5px;
+}
+.home-line::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, var(--accent-fill), transparent);
+  animation: home-line var(--mascot-line) linear infinite;
+}
+.home-line[data-tone='attention']::after {
+  background: linear-gradient(90deg, transparent, var(--mascot-cloud-attention-1), transparent);
+  animation-duration: var(--mascot-line-slow);
+}
+@keyframes home-line {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(286%);
+  }
+}
+.home-orb .home-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1.5px solid var(--mascot-cloud-attention-1);
+  opacity: 0;
+  animation: home-ring var(--mascot-ring) ease-out infinite;
+}
+/* The ring grows by at most 6 px, so it fits inside the banner's padding and is never cut. */
+@keyframes home-ring {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+.home-orb[data-tone='attention'] {
+  border-color: color-mix(in srgb, var(--mascot-cloud-attention-1) 55%, transparent);
+}
+.home-orb[data-tone='done'] {
+  border-color: color-mix(in srgb, var(--mascot-done) 55%, transparent);
+}
+.home-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, white 35%, transparent);
+}
+.home-dot[data-kind='agent_working'] {
+  background: var(--accent-fill);
+  animation: home-breathe 1600ms ease-in-out infinite;
+}
+.home-dot[data-kind='agent_waiting'] {
+  background: var(--mascot-cloud-attention-1);
+}
+.home-dot[data-kind='agent_done'] {
+  background: var(--mascot-done);
+}
+.home-dot[data-still] {
+  animation: none;
+}
+@keyframes home-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.home-scroll {
+  scrollbar-width: none;
+}
+.home-scroll::-webkit-scrollbar {
+  display: none;
+}
+.home-gauge {
+  --p: 0;
+  --tone: var(--success);
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--tone) calc(var(--p) * 1%),
+    color-mix(in srgb, white 10%, transparent) 0
+  );
+}
+.home-gauge::after {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-notch);
+}
+.home-segment {
+  display: block;
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+  background: color-mix(in srgb, white 12%, transparent);
+}
+.home-segment[data-filled] {
+  background: var(--accent-fill);
+}
+.home-bar {
+  display: block;
+  flex: 1;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--accent-fill) 55%, transparent);
+}
+.home-bar[data-today] {
+  background: var(--accent-fill);
+}
+.island-count {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 7px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, white 8%, transparent);
+  pointer-events: none;
+}
+.island-count i {
+  display: block;
+  height: 100%;
+  background: var(--accent-fill);
+  transform-origin: left;
+  animation: island-count var(--stay) linear forwards;
+}
+.island-count[data-tone='done'] i {
+  background: var(--mascot-done);
+}
+@keyframes island-count {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-line::after,
+  .home-orb .home-ring,
+  .home-dot,
+  .island-count i,
+  .lapwing *,
+  .lapwing,
+  .pill-ambience,
+  .pill-ambience-cloud,
+  .mascot-ping,
+  .mascot-alert,
+  .mascot-dot,
+  .mascot-arrive {
+    animation: none !important;
+  }
+  .mascot-bit,
+  .pill-ambience-sheen {
+    display: none;
+  }
+  .lapwing-walker {
+    transition: none !important;
+  }
 }

@@ -53,6 +53,9 @@ pub struct Handler {
     on_change: ChangeHook,
     now_ms: Box<dyn Fn() -> i64 + Send + Sync>,
     time_limit: Duration,
+    /// Tests hold this lock to keep a call from finishing, so a timeout is certain and does not depend on scheduling.
+    #[cfg(test)]
+    gate: Option<Arc<Mutex<()>>>,
 }
 
 impl Handler {
@@ -70,6 +73,8 @@ impl Handler {
                     })
             }),
             time_limit: Duration::from_millis(CALL_TIME_LIMIT_MS),
+            #[cfg(test)]
+            gate: None,
         }
     }
 
@@ -117,7 +122,14 @@ impl Handler {
         let services = Arc::clone(&self.services);
         let on_change = Arc::clone(&self.on_change);
         let tool = request.tool.clone();
+        #[cfg(test)]
+        let gate = self.gate.clone();
         thread::spawn(move || {
+            #[cfg(test)]
+            let _held = gate.as_ref().map(|gate| {
+                gate.lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+            });
             let outcome = services
                 .agent_run(&scope, &tool, request.args)
                 .map(|outcome| {
@@ -454,10 +466,14 @@ mod tests {
     fn a_call_over_its_time_limit_is_answered_with_timeout() {
         let t = setup();
         let mut handler = Handler::new(Arc::clone(&t.services));
-        handler.time_limit = Duration::ZERO;
+        // The call is held until the test lets go, so it can never beat the limit (no race with the scheduler).
+        let gate = Arc::new(Mutex::new(()));
+        let held = gate.lock().unwrap();
+        handler.gate = Some(Arc::clone(&gate));
+        handler.time_limit = Duration::from_millis(50);
         let answer = parse(&handler.answer(&request(&t.token, "todos_list", json!({}))));
-        // A zero limit cannot be met by any call.
         assert_eq!(answer["error"]["code"], "timeout");
+        drop(held);
     }
 
     #[test]

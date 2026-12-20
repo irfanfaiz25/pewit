@@ -33,7 +33,8 @@
       "docs": "Docs",
       "label": "Sections",
       "checkin": "Check-in",
-      "home": "Home"
+      "home": "Home",
+      "code": "Code"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -555,7 +556,9 @@
       "checkin": "Check-in",
       "sharing": "Sharing",
       "ai": "AI access",
-      "appearance": "Appearance"
+      "appearance": "Appearance",
+      "usage": "Agent usage",
+      "calendar": "Calendar"
     },
     "language": {
       "label": "Language",
@@ -897,7 +900,9 @@
       "data": "backup export import archive trash deleted restore",
       "sharing": "share link shared links revoke",
       "ai": "agent mcp token claude apx cursor codex access",
-      "about": "version update logs crash release"
+      "about": "version update logs crash release",
+      "usage": "claude codex agent usage tokens budget limit cost session",
+      "calendar": "calendar meeting event join zoom meet teams next up"
     },
     "status": {
       "aiOn_other": "Allow AI agents: on · {{count}} agents",
@@ -930,6 +935,74 @@
       "earlier": "Move {{name}} earlier",
       "later": "Move {{name}} later",
       "show": "Show {{name}}"
+    },
+    "usage": {
+      "label": "Agent usage",
+      "hint": "Show how much of your budget Claude Code and Codex use, and what they are doing. Off by default.",
+      "switch": "Read agent usage",
+      "privacy": "Pewit reads the log files that Claude Code (~/.claude/projects) and Codex (~/.codex/sessions) keep on this Mac, read-only. It stores counts only: tokens, times, the model and the project folder's name, and the cost a log reports. It never reads or keeps what you or the agent wrote, tool output or file contents, and it never stores a log's path. Turning this off deletes everything it stored.",
+      "reading": "Reading your history…",
+      "status": "{{sessions}} sessions from {{files}} logs · last read {{time}}",
+      "denied": "macOS didn't let Pewit open some logs. Allow it in System Settings → Privacy & Security → Files and Folders (or Full Disk Access).",
+      "budget": "Your budget",
+      "budgetHint": "Tokens you allow yourself in each window (input, output and cache writes; cache reads are left out). Type 500000, 500k or 1.5M. Empty means no budget.",
+      "fiveHour": "Per 5 hours",
+      "sevenDay": "Per 7 days",
+      "save": "Save",
+      "invalid": "Type a number like 500000, 500k or 1.5M.",
+      "saved": "Saved: {{five}} per 5 hours, {{seven}} per 7 days.",
+      "rescan": "Read again from scratch",
+      "rescanHint": "Deletes the counts and reads the logs again. Useful if the numbers look wrong.",
+      "rescanButton": "Read again…",
+      "rescanConfirm": "Delete and read again",
+      "cancel": "Cancel",
+      "failed": "Couldn't change that. Try again.",
+      "exact": {
+        "label": "Exact limits from Claude Code",
+        "hint": "Show your plan's real 5 hour and weekly limits and when they reset, as Claude Code reports them. Off by default.",
+        "switch": "Use the limits Claude Code reports",
+        "confirm": "Pewit will add this one line to {{path}}, so Claude Code tells Pewit your limits:",
+        "safe": "It keeps only the percentages and reset times, nothing else, and sends nothing anywhere. A copy of the file is saved first as {{backup}}. Turning this off removes the line again. A status line of your own is never touched.",
+        "add": "Add the line",
+        "on": "On. Limits update as you use Claude Code (for Pro and Max plans, after the first answer of a session).",
+        "other": "You already have a status line in Claude Code, so Pewit leaves it alone. The rings keep using your budget.",
+        "unreadable": "Pewit can't read {{path}} as JSON, so it leaves it alone.",
+        "unavailable": "Not available in this build.",
+        "stuck": "Pewit couldn't remove the line because the file was edited. Please delete the \"statusLine\" entry in {{path}} by hand."
+      },
+      "sources": {
+        "title": "Other log folders",
+        "hint": "Add the logs of another Claude config folder, for example an APX Terminal AI profile, so its sessions count here too. Pewit reads them the same way: counts only.",
+        "name": "Name for {{path}}",
+        "remove": "Remove",
+        "add": "Add folder…",
+        "addApx": "Add APX profiles",
+        "rereads": "Changing this list reads all your logs again.",
+        "recent": "Recent: {{projects}}",
+        "noRecent": "No sessions read from here yet.",
+        "limits": "Limits: {{limits}}",
+        "limitFive": "5 h {{percent}}%",
+        "limitSeven": "7 d {{percent}}%",
+        "noneFound": "No new APX profiles found.",
+        "failed": "Couldn't save that folder. Check the name and that the folder exists."
+      }
+    },
+    "calendar": {
+      "label": "Next up",
+      "hint": "Show your next meetings on Home, with a Join button for video calls. Off by default.",
+      "switch": "Show next meetings",
+      "privacy": "Pewit reads the events on this Mac's calendars, read-only, when Home is open. It never creates, changes or keeps an event, and the Join button only opens a link from Zoom, Google Meet, Microsoft Teams, Webex and similar services. macOS asks for permission when you turn this on.",
+      "denied": "macOS did not allow calendar access. Allow Pewit in System Settings → Privacy & Security → Calendars, then turn this on again.",
+      "restricted": "Calendar access is restricted on this Mac, so Pewit cannot read it.",
+      "failed": "Could not read the calendar. Try again in a moment."
+    },
+    "mascot": {
+      "label": "The lapwing in the notch",
+      "hint": "A small bird beside the notch. It looks around, preens and now and then walks across the notch; it pecks while an agent works and looks up when something needs you. Off keeps the notch as it was.",
+      "off": "Off",
+      "calm": "Calm",
+      "lively": "Lively",
+      "preview": "Show me"
     }
   },
   "docs": {
@@ -1212,7 +1285,10 @@
       "copied": "{{title}}",
       "reminder": "Open the reminder “{{title}}”",
       "checkin": "Open the check-in",
-      "update": "Open Settings to install the update"
+      "update": "Open Settings to install the update",
+      "agent": "Open Settings to see what the agent added",
+      "agent_started": "Open the panel: {{title}}",
+      "agent_finished": "Open the panel: {{title}}"
     }
   },
   "share": {
@@ -1360,6 +1436,9 @@
       "title": "Now",
       "empty": "Nothing needs you right now.",
       "askedBy": "{{name}} is waiting for your answer",
+      "agentWaiting": "{{name}} may be waiting for a yes",
+      "agentDone": "{{name}} finished: your turn",
+      "agentWorking": "{{name}} is working",
       "at": "At {{time}}",
       "today": "Due today",
       "overdue": "Overdue",
@@ -1368,9 +1447,14 @@
       "doneLabel": "Mark done: {{title}}",
       "tomorrow": "Tomorrow",
       "tomorrowLabel": "Move to tomorrow: {{title}}",
+      "moreAgents_one": "+{{count}} agent",
+      "moreAgents_other": "+{{count}} agents",
       "more_one": "{{count}} more",
       "more_other": "{{count}} more",
       "failed": "Could not refresh. Showing the last list."
+    },
+    "hero": {
+      "running": "running"
     },
     "cards": {
       "title": "At a glance",
@@ -1381,7 +1465,105 @@
       "todos_other": "{{count}} todos",
       "notes": "Notes",
       "docs": "Docs",
+      "limit": "5 h limit",
+      "limitPercent": "5 hour limit: {{percent}}% used",
+      "limitAccount": "5 hour limit of {{account}}: {{percent}}% used",
+      "limitUsed": "{{tokens}} tokens in the last 5 hours",
+      "tokens": "Tokens today",
+      "notesDocs": "Notes · Docs",
       "open": "Open {{name}}: {{value}}"
+    },
+    "nextUp": {
+      "title": "Next up",
+      "now": "Now",
+      "inMinutes_one": "in {{count}} min",
+      "inMinutes_other": "in {{count}} min",
+      "untitled": "Untitled event",
+      "join": "Join",
+      "joinLabel": "Join {{title}}",
+      "happening": "Happening now"
+    }
+  },
+  "code": {
+    "title": "Agents",
+    "settings": "Settings",
+    "failed": "Couldn't update. Showing the last numbers.",
+    "denied": "macOS didn't let Pewit open some agent logs. Allow it in System Settings → Privacy & Security → Files and Folders (or Full Disk Access).",
+    "reading": "Reading your history for the first time… it keeps working in the background.",
+    "empty": "No agent sessions found yet. Use Claude Code or Codex and they will show here.",
+    "noneToday": "Nothing from the agents today.",
+    "readAt": "Last read {{time}}",
+    "off": {
+      "what": "See how much of your own budget Claude Code and Codex use, and what they are doing now.",
+      "privacy": "Pewit reads only counts from the log files on this Mac (~/.claude and ~/.codex): tokens, times and the project folder's name. Never what you or the agent wrote. Nothing leaves your Mac. Off until you turn it on.",
+      "turnOn": "Turn on"
+    },
+    "ring": {
+      "fiveHour": "5 hours",
+      "sevenDay": "7 days",
+      "of": "{{used}} of {{budget}}",
+      "headsUp": "Nearly used",
+      "over": "Over budget",
+      "setBudget": "Set a budget",
+      "noReport": "{{name}}'s limits show after its next answer in Claude Code or APX.",
+      "reportedAt": "Limits as of {{time}}",
+      "stale": "Limits as of {{time}}. They catch up after the next answer.",
+      "codexNone": "Codex shows its plan limits after its next answer. A free plan reports none.",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "label": "{{window}}: {{percent}}% of your budget used",
+      "noBudgetLabel": "{{window}}: {{used}} tokens used, no budget set",
+      "exactLabel": "{{window}}: {{percent}}% of your plan's limit used, resets in {{time}}",
+      "resetsIn": "Resets in {{time}}",
+      "nearlyReset": "{{state}} · resets in {{time}}"
+    },
+    "views": {
+      "label": "View",
+      "sessions": "Sessions",
+      "today": "Today",
+      "projects": "Projects (7 d)"
+    },
+    "state": {
+      "working": "{{name}} is working",
+      "waiting": "{{name}} may be waiting for a yes",
+      "done": "{{name}} finished: your turn",
+      "idle": "{{name}} is idle"
+    },
+    "stats": {
+      "messages": "Messages",
+      "tokens": "Tokens",
+      "cache": "Cache hits",
+      "toolSteps": "Tool steps",
+      "thinking": "Thinking",
+      "subAgents": "Sub-agent messages",
+      "models": "Models"
+    },
+    "bars": {
+      "today": "Today by project"
+    },
+    "origins": {
+      "label": "Source",
+      "all": "All",
+      "totalsNote": "Totals and projects below cover every source together."
+    }
+  },
+  "mascot": {
+    "notice": {
+      "started": "{{name}} started",
+      "finished_one": "An agent finished",
+      "finished_other": "{{count}} agents finished",
+      "finishedDetail": "Your turn"
+    },
+    "line": {
+      "approval": "{{name}} asks to go ahead",
+      "waiting": "{{name}} may need you",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "workingMany": "{{count}} agents working",
+      "done_one": "Done · your turn",
+      "done_other": "{{count}} agents done · your turn"
     }
   }
 }

@@ -7,8 +7,8 @@ export type UsageWindow = {
 /**
  * Tokens the person allows in this window; 0 means no budget was set.
  */
-budget: bigint, used: bigint, 
+budget: number, used: number, 
 /**
  * When the oldest usage in the window leaves it (so room frees up); none when the window is empty.
  */
-freesAt: bigint | null, };
+freesAt: number | null, };

@@ -2,7 +2,8 @@
 
 use crate::domain::error::AppError;
 use crate::domain::model::TodoView;
-use crate::domain::now::{NowApproval, NowInput, NowList, NowReminder, NowTodo, rank};
+use crate::domain::now::{NowAgent, NowApproval, NowInput, NowList, NowReminder, NowTodo, rank};
+use crate::domain::usage::state::AgentState;
 use crate::store;
 
 use super::Services;
@@ -32,6 +33,22 @@ impl Services {
                 due_at: r.due_at,
             })
             .collect();
+        let agents: Vec<NowAgent> = if self.usage_enabled_get()? {
+            self.usage_sessions(30)?
+                .into_iter()
+                .filter(|s| s.state != AgentState::Idle)
+                .map(|s| NowAgent {
+                    session_id: s.session_id,
+                    folder: s.folder,
+                    provider: s.provider.as_str().to_owned(),
+                    source: s.source,
+                    state: s.state,
+                    last_at: s.last_at,
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         self.read(|conn, moment| {
             let today = moment.today();
             let todos: Vec<NowTodo> =
@@ -54,6 +71,7 @@ impl Services {
                     approvals: &approvals,
                     reminders: &reminders,
                     todos: &todos,
+                    agents: &agents,
                 },
                 limit,
             ))
