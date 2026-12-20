@@ -1454,7 +1454,6 @@
     "reading": "Membaca riwayat Anda untuk pertama kali… tetap berjalan di latar belakang.",
     "empty": "Belum ada sesi agent. Pakai Claude Code atau Codex dan sesinya akan tampil di sini.",
     "noneToday": "Belum ada aktivitas agent hari ini.",
-    "projectsNote": "7 hari terakhir, per folder proyek.",
     "readAt": "Terakhir dibaca {{time}}",
     "off": {
       "what": "Lihat berapa banyak anggaran Anda yang dipakai Claude Code dan Codex, dan apa yang sedang mereka kerjakan.",
@@ -1478,7 +1477,7 @@
       "label": "Tampilan",
       "sessions": "Sesi",
       "today": "Hari ini",
-      "projects": "Proyek"
+      "projects": "Proyek (7 h)"
     },
     "state": {
       "working": "{{name}} sedang bekerja",

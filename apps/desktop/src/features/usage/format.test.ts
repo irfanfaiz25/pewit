@@ -7,6 +7,7 @@ import {
   startOfDay,
   timeAgo,
   windowShare,
+  gaugeTone,
 } from './format';
 
 describe('formatTokens', () => {
@@ -90,5 +91,22 @@ describe('percentShare', () => {
     expect(percentShare(140).fraction).toBe(1);
     expect(percentShare(Number.NaN).percent).toBe(0);
     expect(percentShare(-5).percent).toBe(0);
+  });
+});
+
+describe('gaugeTone', () => {
+  it('steps from green to red by the share used', () => {
+    expect(gaugeTone(0, 'ok')).toBe('ok');
+    expect(gaugeTone(49, 'ok')).toBe('ok');
+    expect(gaugeTone(50, 'ok')).toBe('watch');
+    expect(gaugeTone(74, 'ok')).toBe('watch');
+    expect(gaugeTone(75, 'ok')).toBe('high');
+    expect(gaugeTone(89, 'warn')).toBe('high');
+    expect(gaugeTone(90, 'warn')).toBe('max');
+    expect(gaugeTone(140, 'over')).toBe('max');
+  });
+
+  it('has no colour without a budget', () => {
+    expect(gaugeTone(0, 'none')).toBe('none');
   });
 });

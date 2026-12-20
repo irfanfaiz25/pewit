@@ -10,6 +10,12 @@
 :root {
   color-scheme: light dark;
 
+  /* Usage gauges on the always-black notch: the same in Paper and Ink (green, yellow, orange, red by share used) */
+  --gauge-ok: #6fcf97;
+  --gauge-watch: #f2cc60;
+  --gauge-high: #f2994a;
+  --gauge-max: #ff6b60;
+
   /* Surfaces */
   --bg-notch: #000000;
   --bg-paper: #f4efe6;
@@ -200,6 +206,10 @@
 /* Tailwind utilities backed by the tokens above (they follow the active theme at runtime). */
 @theme inline {
   --color-notch: var(--bg-notch);
+  --color-gauge-ok: var(--gauge-ok);
+  --color-gauge-watch: var(--gauge-watch);
+  --color-gauge-high: var(--gauge-high);
+  --color-gauge-max: var(--gauge-max);
   --color-paper: var(--bg-paper);
   --color-sunken: var(--bg-sunken);
   --color-card: var(--bg-card);

@@ -3,7 +3,9 @@ import type { LimitWindow, UsageGroup, UsageSessionView, UsageWindow } from '@/l
 import {
   formatDuration,
   formatTokens,
+  gaugeTone,
   percentShare,
+  type GaugeTone,
   timeAgo,
   windowShare,
   type WindowLevel,
@@ -29,6 +31,28 @@ const loud =
   'bg-clay hover:bg-clay-hover h-7 shrink-0 cursor-default rounded-full px-3 text-[12px] font-semibold text-white disabled:opacity-50';
 const quiet = 'cursor-default text-[12px] text-white/60 hover:text-white/90';
 
+const ARC: Record<GaugeTone, string> = {
+  none: 'stroke-white/80',
+  ok: 'stroke-gauge-ok',
+  watch: 'stroke-gauge-watch',
+  high: 'stroke-gauge-high',
+  max: 'stroke-gauge-max',
+};
+const TEXT: Record<GaugeTone, string> = {
+  none: 'text-white/95',
+  ok: 'text-gauge-ok',
+  watch: 'text-gauge-watch',
+  high: 'text-gauge-high',
+  max: 'text-gauge-max',
+};
+const DOT: Record<GaugeTone, string> = {
+  none: 'bg-white/60',
+  ok: 'bg-gauge-ok',
+  watch: 'bg-gauge-watch',
+  high: 'bg-gauge-high',
+  max: 'bg-gauge-max',
+};
+
 /** What a window says: its share, how to read it and what to print under it. */
 interface WindowInfo {
   label: string;
@@ -37,6 +61,7 @@ interface WindowInfo {
   fraction: number;
   level: WindowLevel;
   percent: number;
+  tone: GaugeTone;
   /** Time to the plan's reset, for an exact window. */
   resetsIn: string;
   budget: number;
@@ -59,6 +84,7 @@ function windowInfo(
     fraction,
     level,
     percent,
+    tone: gaugeTone(percent, level),
     resetsIn: exact ? formatDuration(Math.max(0, limit.resetsAt - now)) : '',
     budget: share.budget,
   };
@@ -70,17 +96,14 @@ function RingArc({
   radius,
   stroke,
   width,
-  tone,
 }: {
   info: WindowInfo;
   radius: number;
   stroke: number;
   width: number;
-  tone: string;
 }) {
   const { t } = useTranslation();
   const circumference = 2 * Math.PI * radius;
-  const hot = info.level === 'warn' || info.level === 'over';
   return (
     <svg
       viewBox="0 0 92 92"
@@ -113,7 +136,7 @@ function RingArc({
         fill="none"
         strokeWidth={width}
         strokeLinecap="round"
-        className={hot ? 'stroke-clay' : tone}
+        className={ARC[info.tone]}
         strokeDasharray={circumference}
         strokeDashoffset={circumference * (1 - info.fraction)}
       />
@@ -123,12 +146,10 @@ function RingArc({
 
 function WindowText({
   info,
-  dot,
   focusable,
   onSetBudget,
 }: {
   info: WindowInfo;
-  dot: string;
   focusable: boolean;
   onSetBudget: () => void;
 }) {
@@ -137,10 +158,12 @@ function WindowText({
   return (
     <div className="flex min-w-0 flex-col">
       <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">
-        <i aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+        <i aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT[info.tone]}`} />
         {info.label}
       </span>
-      <span className="truncate font-mono text-[18px] leading-tight font-semibold text-white/95 tabular-nums">
+      <span
+        className={`truncate font-mono text-[18px] leading-tight font-semibold tabular-nums ${TEXT[info.tone]}`}
+      >
         {info.level === 'none' ? formatTokens(info.used) : `${info.percent}%`}
       </span>
       {info.exact ? (
@@ -188,23 +211,26 @@ function WindowText({
 function Rings({
   five,
   seven,
+  wide,
   focusable,
   onSetBudget,
 }: {
   five: WindowInfo;
   seven: WindowInfo;
+  /** Nothing beside the card: the two windows sit side by side instead of one above the other. */
+  wide: boolean;
   focusable: boolean;
   onSetBudget: () => void;
 }) {
   return (
-    <div className="relative flex min-w-0 flex-1 items-center gap-4 overflow-hidden rounded-[22px] bg-gradient-to-br from-white/[0.09] to-white/[0.03] p-4 ring-1 ring-white/[0.07] ring-inset">
+    <div className="relative flex min-w-0 flex-1 items-center gap-4 overflow-hidden rounded-[22px] bg-gradient-to-br from-white/[0.09] to-white/[0.03] p-3.5 ring-1 ring-white/[0.07] ring-inset">
       <span
         aria-hidden="true"
         className="bg-clay/25 pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl"
       />
-      <div className="relative h-[92px] w-[92px] shrink-0">
-        <RingArc info={five} radius={38} stroke={8} width={8} tone="stroke-white/90" />
-        <RingArc info={seven} radius={26} stroke={6} width={6} tone="stroke-white/55" />
+      <div className="relative h-[84px] w-[84px] shrink-0">
+        <RingArc info={five} radius={38} stroke={8} width={8} />
+        <RingArc info={seven} radius={26} stroke={6} width={6} />
         <span
           aria-hidden="true"
           className="absolute inset-0 flex items-center justify-center font-mono text-[14px] font-semibold text-white tabular-nums"
@@ -212,14 +238,9 @@ function Rings({
           {five.level === 'none' ? formatTokens(five.used) : `${five.percent}%`}
         </span>
       </div>
-      <div className="relative flex min-w-0 flex-1 flex-col gap-2">
-        <WindowText info={five} dot="bg-white/90" focusable={focusable} onSetBudget={onSetBudget} />
-        <WindowText
-          info={seven}
-          dot="bg-white/55"
-          focusable={focusable}
-          onSetBudget={onSetBudget}
-        />
+      <div className={`relative flex min-w-0 flex-1 ${wide ? 'flex-row gap-8' : 'flex-col gap-2'}`}>
+        <WindowText info={five} focusable={focusable} onSetBudget={onSetBudget} />
+        <WindowText info={seven} focusable={focusable} onSetBudget={onSetBudget} />
       </div>
     </div>
   );
@@ -350,12 +371,19 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
 
   const empty = status !== null && status.sessions === 0 && !status.reading;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 text-white">
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5 text-white">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[12px] font-medium text-white/60">{t('code.title')}</h2>
-        <button type="button" tabIndex={tab} className={quiet} onClick={onOpenSettings}>
-          {t('code.settings')}
-        </button>
+        <span className="flex items-center gap-3">
+          {status?.lastReadAt && (
+            <span className="text-[11px] text-white/40">
+              {t('code.readAt', { time: timeAgo(status.lastReadAt, at, i18n.language) })}
+            </span>
+          )}
+          <button type="button" tabIndex={tab} className={quiet} onClick={onOpenSettings}>
+            {t('code.settings')}
+          </button>
+        </span>
       </div>
 
       {status?.denied && (
@@ -372,6 +400,7 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
       {summary && (
         <div className="flex gap-2.5">
           <Rings
+            wide={view === 'projects' || summary.byFolder.length === 0}
             five={windowInfo(
               t('code.ring.fiveHour'),
               summary.fiveHour,
@@ -498,16 +527,10 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
           })}
         </ul>
       )}
-      {view === 'projects' && <p className="text-[11px] text-white/40">{t('code.projectsNote')}</p>}
 
       {usage.failed && (
         <p role="status" className="text-[11px] text-white/50">
           {t('code.failed')}
-        </p>
-      )}
-      {status?.lastReadAt && (
-        <p className="text-[11px] text-white/40">
-          {t('code.readAt', { time: timeAgo(status.lastReadAt, at, i18n.language) })}
         </p>
       )}
     </div>

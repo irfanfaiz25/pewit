@@ -14,6 +14,9 @@ Entry format:
 - Branch `feat/usage-code-design`. The rings are one card (5 hour outer, 7 day inner, the 5 hour share in the middle, each window's text beside
   them) with a "Today by project" bars card next to it; session rows show tokens and a live bars mark, a row that may be waiting has a clay
   outline. Same data and strings otherwise; no new decision.
+- Follow-up: the rings are coloured by share used (green under 50%, yellow to 75%, orange to 90%, red above; no colour without a budget) with
+  new `gauge-*` tokens that are the same in Paper and Ink (the notch is always black); the hero card is shorter and puts the two windows side
+  by side when nothing is beside it; "last read" moved to the header and the Projects note into the tab name, so the list gets the room.
 - Checks: `pnpm check`, UI tests.
 
 ## 2026-12-20: Phase 17E, Next up (D-121)

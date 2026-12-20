@@ -57,6 +57,32 @@ describe('CodeView', () => {
     expect(onOpenSettings).toHaveBeenCalled();
   });
 
+  it('colours each ring by how much is used: green, yellow, orange, red; none without a budget', () => {
+    const { container, unmount } = setup({
+      summary: summary({
+        fiveHour: { used: 30, budget: 100, freesAt: null },
+        sevenDay: { used: 95, budget: 100, freesAt: null },
+      }),
+    });
+    const arcs = () => [...container.querySelectorAll('svg circle:nth-child(2)')];
+    expect(arcs().map((c) => c.getAttribute('class'))).toEqual([
+      'stroke-gauge-ok',
+      'stroke-gauge-max',
+    ]);
+    unmount();
+    const none = setup({
+      summary: summary({
+        fiveHour: { used: 60, budget: 100, freesAt: null },
+        sevenDay: { used: 80, budget: 100, freesAt: null },
+      }),
+    });
+    expect(
+      [...none.container.querySelectorAll('svg circle:nth-child(2)')].map((c) =>
+        c.getAttribute('class'),
+      ),
+    ).toEqual(['stroke-gauge-watch', 'stroke-gauge-high']);
+  });
+
   it('shows the busiest projects as bars beside the rings, except on the Projects view', () => {
     const { unmount } = setup();
     expect(screen.getByText('Today by project')).toBeInTheDocument();
@@ -85,7 +111,7 @@ describe('CodeView', () => {
   it('switches between Sessions, Today and Projects', async () => {
     const user = userEvent.setup();
     const { onView } = setup();
-    await user.click(screen.getByRole('button', { name: 'Projects' }));
+    await user.click(screen.getByRole('button', { name: 'Projects (7 d)' }));
     expect(onView).toHaveBeenCalledWith('projects');
     expect(screen.getByRole('button', { name: 'Sessions' })).toHaveAttribute(
       'aria-pressed',

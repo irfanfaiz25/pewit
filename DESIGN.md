@@ -140,6 +140,10 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 - Elevation: borders first. `shadow.card` = `0 2px 0 accent @25%` on the focused card only.
   `shadow.popover` = `0 14px 40px rgba(0,0,0,0.30)`. Notch/sticky windows use the native shadow.
 
+**Usage gauges (Code tab).** On the always-black notch the rings and their percentages step through `gauge-ok` `#6FCF97` (under 50% used),
+`gauge-watch` `#F2CC60` (to 75%), `gauge-high` `#F2994A` (to 90%) and `gauge-max` `#FF6B60` (above). Same in Paper and Ink. With no budget set a
+ring has no colour (white) because there is nothing to measure against.
+
 ## 6. Notch panel anatomy
 
 ```

@@ -88,3 +88,17 @@ export function formatDuration(ms: number): string {
   const rest = minutes % 60;
   return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
 }
+
+export type GaugeTone = 'none' | 'ok' | 'watch' | 'high' | 'max';
+
+/**
+ * The colour step of a ring: green under half used, yellow to 75%, orange to 90%, red from there. No budget (nothing to
+ * measure against) has no colour.
+ */
+export function gaugeTone(percent: number, level: WindowLevel): GaugeTone {
+  if (level === 'none') return 'none';
+  if (percent >= 90) return 'max';
+  if (percent >= 75) return 'high';
+  if (percent >= 50) return 'watch';
+  return 'ok';
+}
