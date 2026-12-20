@@ -16,7 +16,8 @@ use crate::domain::error::AppError;
 use crate::domain::usage::sources::{self, UsageSource};
 use crate::domain::usage::state::state_of;
 use crate::domain::usage::summary::{
-    SEVEN_DAYS_MS, UsageBudgets, UsageSessionView, UsageStatus, UsageSummary, summarize,
+    SEVEN_DAYS_MS, SourceLimits, UsageBudgets, UsageSessionView, UsageStatus, UsageSummary,
+    summarize,
 };
 use crate::domain::usage::{BUCKET_MS, Batch, CodexState, Provider, claude, codex};
 use crate::domain::zone::{SystemZone, Zone};
@@ -337,6 +338,7 @@ impl Services {
         limits_file: Option<&std::path::Path>,
     ) -> Result<UsageSummary, AppError> {
         let budgets = self.usage_budgets_get()?;
+        let sources = self.usage_sources_get()?;
         self.read(|conn, moment| {
             let range = usage::buckets_between(conn, from, to)?;
             let recent = usage::buckets_between(
@@ -344,7 +346,7 @@ impl Services {
                 moment.now_ms - SEVEN_DAYS_MS - BUCKET_MS,
                 moment.now_ms + BUCKET_MS,
             )?;
-            Ok(summarize(
+            let mut summary = summarize(
                 &range,
                 &recent,
                 (from, to),
@@ -353,7 +355,20 @@ impl Services {
                 limits_file
                     .and_then(|file| crate::store::claude_link::read_limits(file, moment.now_ms)),
                 |at| format_date(SystemZone.local_of(at).date()),
-            ))
+            );
+            summary.source_limits = sources
+                .iter()
+                .map(|source| SourceLimits {
+                    limits: limits_file.and_then(|base| {
+                        crate::store::claude_link::read_limits(
+                            &crate::store::claude_link::limits_file_for(base, &source.path),
+                            moment.now_ms,
+                        )
+                    }),
+                    source: source.label.clone(),
+                })
+                .collect();
+            Ok(summary)
         })
     }
 
@@ -626,6 +641,51 @@ mod tests {
         assert_eq!(by("s1"), "");
         assert_eq!(by("s2"), "APX");
         assert_eq!(output_tokens(&services), 15, "both folders count");
+    }
+
+    #[test]
+    fn each_added_folder_reports_the_limits_of_its_own_account() {
+        let (services, _) = fixture();
+        let temp = Temp::new("limits");
+        let folder = temp.0.join("apx");
+        std::fs::create_dir_all(&folder).unwrap();
+        services
+            .usage_sources_set(vec![
+                UsageSource {
+                    label: "APX".into(),
+                    path: folder.to_string_lossy().into_owned(),
+                },
+                UsageSource {
+                    label: "Other".into(),
+                    path: temp.0.to_string_lossy().into_owned(),
+                },
+            ])
+            .unwrap();
+        let base = temp.0.join("claude-limits.json");
+        let file = crate::store::claude_link::limits_file_for(&base, &folder.to_string_lossy());
+        let reset = (services.read(|_, m| Ok(m.now_ms)).unwrap() / 1000) + 3600;
+        std::fs::write(
+            &file,
+            format!(
+                r#"{{"v":1,"updatedAt":1000,"fiveHour":{{"usedPercent":91.0,"resetsAt":{reset}}},"sevenDay":null}}"#
+            ),
+        )
+        .unwrap();
+        let summary = services.usage_summary(0, 1, Some(&base)).unwrap();
+        assert!(
+            summary.limits.is_none(),
+            "the usual account has said nothing"
+        );
+        let by = |name: &str| {
+            summary
+                .source_limits
+                .iter()
+                .find(|s| s.source == name)
+                .unwrap()
+                .limits
+        };
+        assert_eq!(by("APX").unwrap().five_hour.unwrap().used_percent, 91.0);
+        assert!(by("Other").is_none());
     }
 
     #[test]

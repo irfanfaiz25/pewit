@@ -240,6 +240,10 @@ The plan's own limits (D-120) come another way: with the person's confirmation, 
 Code's `settings.json` (text edit rules in `domain/usage/claude_link.rs`), and `pewit-mcp statusline` writes the two windows to
 `usage/claude-limits.json`, which `domain/usage/limits.rs` reads for `usage_summary`.
 
+Limits per account (D-123): `pewit-mcp statusline` writes `claude-limits.json` for `~/.claude` and `claude-limits.<key>.json` for any other
+`CLAUDE_CONFIG_DIR` (key = FNV-1a hash of the folder); `store/claude_link.rs::limits_file_for` computes the same key for an added folder and
+`UsageSummary.sourceLimits` carries what each reported. The Code tab's source chips choose which account the rings show.
+
 Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`, which folder a file is in, finding APX profiles), `usage_sessions.source` (migration 0016), the watcher includes the folders when it starts and is restarted when the list changes (`commands/usage.rs`: `usage_sources_get`, `usage_sources_set`, `usage_source_pick`, `usage_sources_detect`). The page: `features/usage/useSources.ts`, the block in `UsageSection`, origin chips and tags in `CodeView`.
 
 Extra log folders (D-122): `domain/usage/sources.rs` validates the list (`UsageSource`, kept as JSON in the `usage_sources` setting); `LogRoots` in

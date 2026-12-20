@@ -75,6 +75,17 @@ pub struct UsageSummary {
     pub seven_day: UsageWindow,
     /// What Claude Code itself reports about the plan's limits, when the person linked it (D-120).
     pub limits: Option<ClaudeLimits>,
+    /// The same for each log folder the person added (D-123): each one is its own Claude account.
+    pub source_limits: Vec<SourceLimits>,
+}
+
+/// What Claude Code last reported for one added log folder; `None` until it has said something there.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SourceLimits {
+    pub source: String,
+    pub limits: Option<ClaudeLimits>,
 }
 
 /// What the person set: tokens per window, 0 for none.
@@ -249,6 +260,7 @@ pub fn summarize(
         five_hour: window(recent, now, FIVE_HOURS_MS, budgets.five_hour),
         seven_day: window(recent, now, SEVEN_DAYS_MS, budgets.seven_day),
         limits,
+        source_limits: Vec::new(),
     }
 }
 

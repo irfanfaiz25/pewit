@@ -5,6 +5,7 @@ import { formatTokens, parseTokens, timeAgo } from './format';
 import type { ClaudeLink } from './useClaudeLink';
 import type { Sources } from './useSources';
 import type { UsageSessionView } from '@/lib/ipc/generated/UsageSessionView';
+import type { UsageSummary } from '@/lib/ipc/generated/UsageSummary';
 import type { Usage } from './useUsage';
 
 interface UsageSectionProps {
@@ -84,7 +85,7 @@ export function UsageSection({ usage, link, sources }: UsageSectionProps) {
 
           <ExactLimits link={link} adding={adding} setAdding={setAdding} />
 
-          <SourcesBlock sources={sources} sessions={usage.sessions} />
+          <SourcesBlock sources={sources} sessions={usage.sessions} summary={usage.summary} />
 
           <fieldset className="flex flex-col gap-2">
             <legend className="text-[13px] font-medium">{t('settings.usage.budget')}</legend>
@@ -287,8 +288,32 @@ function recentProjects(sessions: UsageSessionView[], label: string): string[] {
   return [...new Set(names)].slice(0, 3);
 }
 
-function SourcesBlock({ sources, sessions }: { sources: Sources; sessions: UsageSessionView[] }) {
+function SourcesBlock({
+  sources,
+  sessions,
+  summary,
+}: {
+  sources: Sources;
+  sessions: UsageSessionView[];
+  summary: UsageSummary | null;
+}) {
   const { t } = useTranslation();
+  /** What Claude Code reported for a folder's own account: it tells two profiles apart. */
+  const limitsText = (label: string): string | null => {
+    const limits = summary?.sourceLimits.find((e) => e.source === label)?.limits;
+    if (!limits) return null;
+    const parts = [
+      limits.fiveHour &&
+        t('settings.usage.sources.limitFive', { percent: Math.round(limits.fiveHour.usedPercent) }),
+      limits.sevenDay &&
+        t('settings.usage.sources.limitSeven', {
+          percent: Math.round(limits.sevenDay.usedPercent),
+        }),
+    ].filter(Boolean);
+    return parts.length > 0
+      ? t('settings.usage.sources.limits', { limits: parts.join(' · ') })
+      : null;
+  };
   return (
     <div className="flex flex-col gap-2">
       <h4 className="text-[13px] font-medium">{t('settings.usage.sources.title')}</h4>
@@ -326,12 +351,17 @@ function SourcesBlock({ sources, sessions }: { sources: Sources; sessions: Usage
                 </button>
               </div>
               <p className="text-ink-2 text-[11px]">
-                {(() => {
-                  const projects = recentProjects(sessions, source.label);
-                  return projects.length > 0
-                    ? t('settings.usage.sources.recent', { projects: projects.join(', ') })
-                    : t('settings.usage.sources.noRecent');
-                })()}
+                {[
+                  (() => {
+                    const projects = recentProjects(sessions, source.label);
+                    return projects.length > 0
+                      ? t('settings.usage.sources.recent', { projects: projects.join(', ') })
+                      : t('settings.usage.sources.noRecent');
+                  })(),
+                  limitsText(source.label),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </p>
             </li>
           ))}

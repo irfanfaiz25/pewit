@@ -83,6 +83,8 @@ Automated: `cargo test usage` (folders read, sessions named, changing the list s
 - [ ] After adding, the numbers read again; the Code tab shows source chips (All, Claude, the name you gave, Codex) and a tag on each session.
 - [ ] Choosing a source filters the Sessions list; All shows every one. With no added folder there are no chips or tags.
 - [ ] "Add folder…" opens the system dialog with hidden folders visible; picking `~/.claude-work` (or a `projects` folder) works.
+- [ ] With "Exact limits from Claude Code" on, run Claude Code once in each profile: Settings shows `Limits: 5 h … · 7 d …` under each folder's name,
+      and the Code tab chips change the rings to that account (the usual account under `Claude`, `All` as before). A profile that has not answered yet says so.
 - [ ] A folder that is removed or no longer exists is skipped without an error; removing the last one returns to the usual places only.
 
 ## Next up checklist (Phase 17E, D-121)

@@ -101,7 +101,7 @@ describe('CodeView', () => {
 
   it('shows no source tags or filter while every session comes from the usual places of one agent', () => {
     setup({ sessions: [session({ sessionId: 'a' }), session({ sessionId: 'b' })] });
-    expect(screen.queryByRole('group', { name: 'Show sessions from' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Source' })).toBeNull();
   });
 
   it('tags sessions by where they were found and filters the list by source', async () => {
@@ -113,7 +113,7 @@ describe('CodeView', () => {
         session({ sessionId: 'c', folder: 'tool', provider: 'codex', source: '' }),
       ],
     });
-    const chips = screen.getByRole('group', { name: 'Show sessions from' });
+    const chips = screen.getByRole('group', { name: 'Source' });
     expect(
       within(chips)
         .getAllByRole('button')
@@ -135,6 +135,60 @@ describe('CodeView', () => {
     expect(
       within(screen.getByRole('list', { name: 'Sessions' })).getAllByRole('listitem'),
     ).toHaveLength(3);
+  });
+
+  describe('with more than one account', () => {
+    const limits = (percent: number) => ({
+      fiveHour: { usedPercent: percent, resetsAt: NOW + 3_600_000 },
+      sevenDay: { usedPercent: 10, resetsAt: NOW + 86_400_000 },
+      updatedAt: NOW,
+    });
+    const two = (view: CodeViewKind = 'sessions') =>
+      setup(
+        {
+          summary: summary({
+            limits: limits(25),
+            sourceLimits: [
+              { source: 'AIF', limits: limits(91) },
+              { source: 'IT 2', limits: null },
+            ],
+          }),
+          sessions: [session({ sessionId: 'a' }), session({ sessionId: 'b', source: 'AIF' })],
+        },
+        view,
+      );
+
+    it('shows each source as a chip, with the usual Claude account first', () => {
+      two();
+      const chips = screen.getByRole('group', { name: 'Source' });
+      expect(
+        within(chips)
+          .getAllByRole('button')
+          .map((b) => b.textContent),
+      ).toEqual(['All', 'Claude', 'AIF', 'IT 2']);
+    });
+
+    it('moves the rings to the chosen account and says so when it has not reported', async () => {
+      const user = userEvent.setup();
+      two();
+      expect(screen.getAllByText('25%').length).toBeGreaterThan(0);
+      const chips = screen.getByRole('group', { name: 'Source' });
+      await user.click(within(chips).getByRole('button', { name: 'AIF' }));
+      expect(screen.getAllByText('91%').length).toBeGreaterThan(0);
+      expect(screen.queryByText('Today by project')).toBeNull();
+      await user.click(within(chips).getByRole('button', { name: 'IT 2' }));
+      expect(screen.getByText(/shows IT 2's limits after its first answer/)).toBeInTheDocument();
+      expect(screen.queryAllByRole('img')).toHaveLength(0);
+    });
+
+    it('notes that totals cover every source once one account is chosen', async () => {
+      const user = userEvent.setup();
+      two('today');
+      expect(screen.queryByText(/cover every source/)).toBeNull();
+      const chips = screen.getByRole('group', { name: 'Source' });
+      await user.click(within(chips).getByRole('button', { name: 'AIF' }));
+      expect(screen.getByText(/cover every source/)).toBeInTheDocument();
+    });
   });
 
   it('lists the sessions with what each is doing, and nothing to press', () => {

@@ -980,6 +980,9 @@
         "rereads": "Changing this list reads all your logs again.",
         "recent": "Recent: {{projects}}",
         "noRecent": "No sessions read from here yet.",
+        "limits": "Limits: {{limits}}",
+        "limitFive": "5 h {{percent}}%",
+        "limitSeven": "7 d {{percent}}%",
         "noneFound": "No new APX profiles found.",
         "failed": "Couldn't save that folder. Check the name and that the folder exists."
       }
@@ -1480,6 +1483,8 @@
       "headsUp": "Nearly used",
       "over": "Over budget",
       "setBudget": "Set a budget",
+      "noReport": "Claude Code shows {{name}}'s limits after its first answer in a session.",
+      "codexNone": "Codex does not report plan limits here.",
       "label": "{{window}}: {{percent}}% of your budget used",
       "noBudgetLabel": "{{window}}: {{used}} tokens used, no budget set",
       "exactLabel": "{{window}}: {{percent}}% of your plan's limit used, resets in {{time}}",
@@ -1511,8 +1516,9 @@
       "today": "Today by project"
     },
     "origins": {
-      "label": "Show sessions from",
-      "all": "All"
+      "label": "Source",
+      "all": "All",
+      "totalsNote": "Totals and projects below cover every source together."
     }
   }
 }

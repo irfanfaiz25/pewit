@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
-import { link, linkView, sources, status, usage } from './fixtures';
+import { link, linkView, sources, status, summary, usage } from './fixtures';
 import type { ClaudeLink } from './useClaudeLink';
 import { UsageSection } from './UsageSection';
 import type { Sources } from './useSources';
@@ -143,6 +143,28 @@ describe('UsageSection', () => {
     expect(other.rename).toHaveBeenCalledWith(0, 'Work');
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     expect(other.remove).toHaveBeenCalledWith(0);
+  });
+
+  it('tells two folders apart by the limits their own account reported', () => {
+    setup(
+      {
+        summary: summary({
+          sourceLimits: [
+            {
+              source: 'AIF',
+              limits: {
+                fiveHour: { usedPercent: 91.2, resetsAt: 1 },
+                sevenDay: { usedPercent: 37, resetsAt: 1 },
+                updatedAt: 1,
+              },
+            },
+          ],
+        }),
+      },
+      {},
+      { list: [{ label: 'AIF', path: '/Users/me/ai/claude' }] },
+    );
+    expect(screen.getByText(/Limits: 5 h 91% · 7 d 37%/)).toBeInTheDocument();
   });
 
   it('adds a folder and the APX profiles, and says what happens next', async () => {

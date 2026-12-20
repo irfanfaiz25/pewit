@@ -86,7 +86,8 @@ the status says so and Pewit does not ask for the permission on its own.
 **Extra log folders (D-122):** only folders the person chose (dialog or "Add APX profiles", which lists names under `ai-profiles` and reads no log). Each must be
 an absolute path to an existing folder, at most 8, with unique names that are not `Claude` or `Codex`; they are read with the same read-only, bounded,
 whitelist rules as `~/.claude`, links are not followed, and a path is a hash in the file table. The status line entry of D-120 also runs for APX
-profiles because their `settings.json` is a link to `~/.claude/settings.json`.
+profiles because their `settings.json` is a link to `~/.claude/settings.json`. Each config folder gets its own limits file, named by a hash of the folder
+path (`CLAUDE_CONFIG_DIR`), never the path itself (D-123).
 
 **Other log folders (D-122):** only folders the person added are read, with the same whitelist parser and bounds as `~/.claude`; the list is checked
 (absolute paths that exist, 8 at most, unique names) before it is saved. "Add APX profiles" lists folder names only. Nothing is read until the list is

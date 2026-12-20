@@ -43,6 +43,7 @@ export function summary(patch: Partial<UsageSummary> = {}): UsageSummary {
     fiveHour: { budget: 100_000, used: 85_000, freesAt: NOW + 1000 },
     sevenDay: { budget: 0, used: 2_000_000, freesAt: null },
     limits: null,
+    sourceLimits: [],
     ...patch,
   };
 }

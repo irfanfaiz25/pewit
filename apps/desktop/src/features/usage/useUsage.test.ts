@@ -33,6 +33,7 @@ const summary = (): UsageSummary => ({
   fiveHour: window_,
   sevenDay: window_,
   limits: null,
+  sourceLimits: [],
 });
 const status = (patch: Partial<UsageStatus> = {}): UsageStatus => ({
   enabled: true,

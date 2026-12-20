@@ -1,6 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LimitWindow, UsageGroup, UsageSessionView, UsageWindow } from '@/lib/ipc/usage';
+import type {
+  ClaudeLimits,
+  LimitWindow,
+  UsageGroup,
+  UsageSessionView,
+  UsageSummary,
+  UsageWindow,
+} from '@/lib/ipc/usage';
 import {
   formatDuration,
   formatTokens,
@@ -279,7 +286,46 @@ function ProjectBars({ groups, title }: { groups: UsageGroup[]; title: string })
 /** Where a session came from: the name of an added log folder, else the agent itself. */
 function originOf(session: UsageSessionView): string {
   if (session.source) return session.source;
-  return session.provider === 'codex' ? 'Codex' : 'Claude';
+  return session.provider === 'codex' ? CODEX : CLAUDE;
+}
+
+const CLAUDE = 'Claude';
+const CODEX = 'Codex';
+
+/** Every place the numbers can come from, the usual Claude first and Codex last (D-122, D-123). */
+function originsOf(sessions: UsageSessionView[], summary: UsageSummary | null): string[] {
+  const found = new Set(sessions.map(originOf));
+  for (const entry of summary?.sourceLimits ?? []) found.add(entry.source);
+  const rank = (name: string) => (name === CLAUDE ? 0 : name === CODEX ? 2 : 1);
+  return [...found].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+}
+
+/** What Claude Code reported for one origin: its own account. Codex has no limits file; All uses the usual account. */
+function limitsOf(summary: UsageSummary, origin: string | null): LimitsOfOrigin {
+  if (origin === null) return { limits: summary.limits, only: false };
+  if (origin === CLAUDE) return { limits: summary.limits, only: true };
+  if (origin === CODEX) return { limits: null, only: true };
+  const entry = summary.sourceLimits.find((e) => e.source === origin);
+  return { limits: entry?.limits ?? null, only: true };
+}
+
+interface LimitsOfOrigin {
+  limits: ClaudeLimits | null;
+  /** One account is chosen: never fall back to the budget, which counts every source together. */
+  only: boolean;
+}
+
+/** Shown in place of the rings when the chosen account has not reported yet. */
+function NoReport({ origin }: { origin: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 rounded-[22px] bg-white/[0.05] p-4 ring-1 ring-white/[0.06] ring-inset">
+      <p className="font-mono text-[10px] tracking-[0.18em] text-white/45 uppercase">{origin}</p>
+      <p className="text-[12px] text-white/70">
+        {origin === CODEX ? t('code.ring.codexNone') : t('code.ring.noReport', { name: origin })}
+      </p>
+    </div>
+  );
 }
 
 function SessionRow({
@@ -393,10 +439,11 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
     );
   }
 
-  const origins = [...new Set(sessions.map(originOf))];
+  const origins = originsOf(sessions, summary);
   const shownOrigin = origin !== null && origins.includes(origin) ? origin : null;
   const shown =
     shownOrigin === null ? sessions : sessions.filter((s) => originOf(s) === shownOrigin);
+  const account = summary ? limitsOf(summary, shownOrigin) : { limits: null, only: false };
   const empty = status !== null && status.sessions === 0 && !status.reading;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 text-white">
@@ -425,26 +472,55 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
         </p>
       )}
 
+      {origins.length > 1 && (
+        <div
+          role="group"
+          aria-label={t('code.origins.label')}
+          className="flex flex-wrap items-center gap-1"
+        >
+          {[null, ...origins].map((option) => (
+            <button
+              key={option ?? 'all'}
+              type="button"
+              tabIndex={tab}
+              aria-pressed={option === shownOrigin}
+              onClick={() => setOrigin(option)}
+              className={`h-6 cursor-default rounded-full px-2.5 text-[11px] font-medium ${
+                option === shownOrigin
+                  ? 'bg-white/15 text-white'
+                  : 'bg-white/[0.06] text-white/60 hover:text-white/90'
+              }`}
+            >
+              {option ?? t('code.origins.all')}
+            </button>
+          ))}
+        </div>
+      )}
+
       {summary && (
         <div className="flex gap-2.5">
-          <Rings
-            wide={view === 'projects' || summary.byFolder.length === 0}
-            five={windowInfo(
-              t('code.ring.fiveHour'),
-              summary.fiveHour,
-              summary.limits?.fiveHour,
-              at,
-            )}
-            seven={windowInfo(
-              t('code.ring.sevenDay'),
-              summary.sevenDay,
-              summary.limits?.sevenDay,
-              at,
-            )}
-            focusable={focusable}
-            onSetBudget={onOpenSettings}
-          />
-          {view !== 'projects' && summary.byFolder.length > 0 && (
+          {account.only && account.limits === null ? (
+            <NoReport origin={shownOrigin ?? CLAUDE} />
+          ) : (
+            <Rings
+              wide={shownOrigin !== null || view === 'projects' || summary.byFolder.length === 0}
+              five={windowInfo(
+                t('code.ring.fiveHour'),
+                summary.fiveHour,
+                account.limits?.fiveHour,
+                at,
+              )}
+              seven={windowInfo(
+                t('code.ring.sevenDay'),
+                summary.sevenDay,
+                account.limits?.sevenDay,
+                at,
+              )}
+              focusable={focusable}
+              onSetBudget={onOpenSettings}
+            />
+          )}
+          {shownOrigin === null && view !== 'projects' && summary.byFolder.length > 0 && (
             <ProjectBars groups={summary.byFolder} title={t('code.bars.today')} />
           )}
         </div>
@@ -473,32 +549,6 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
 
       {empty && <p className="text-[13px] text-white/70">{t('code.empty')}</p>}
 
-      {view === 'sessions' && origins.length > 1 && (
-        <div
-          role="group"
-          aria-label={t('code.origins.label')}
-          className="flex flex-wrap items-center gap-1"
-        >
-          <span className="mr-1 text-[10px] text-white/40">{t('code.origins.label')}</span>
-          {[null, ...origins].map((option) => (
-            <button
-              key={option ?? 'all'}
-              type="button"
-              tabIndex={tab}
-              aria-pressed={option === shownOrigin}
-              onClick={() => setOrigin(option)}
-              className={`h-5 cursor-default rounded-full px-2 text-[10px] font-medium ${
-                option === shownOrigin
-                  ? 'bg-white/15 text-white'
-                  : 'bg-white/[0.06] text-white/60 hover:text-white/90'
-              }`}
-            >
-              {option ?? t('code.origins.all')}
-            </button>
-          ))}
-        </div>
-      )}
-
       {view === 'sessions' && shown.length > 0 && (
         <ul
           aria-label={t('code.views.sessions')}
@@ -513,6 +563,10 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
             />
           ))}
         </ul>
+      )}
+
+      {view !== 'sessions' && shownOrigin !== null && (
+        <p className="text-[11px] text-white/45">{t('code.origins.totalsNote')}</p>
       )}
 
       {view === 'today' && summary && summary.total.messages > 0 && (

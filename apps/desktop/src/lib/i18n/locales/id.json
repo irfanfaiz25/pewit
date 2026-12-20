@@ -980,6 +980,9 @@
         "rereads": "Mengubah daftar ini membaca ulang semua log kamu.",
         "recent": "Terbaru: {{projects}}",
         "noRecent": "Belum ada sesi terbaca dari sini.",
+        "limits": "Limit: {{limits}}",
+        "limitFive": "5 j {{percent}}%",
+        "limitSeven": "7 h {{percent}}%",
         "noneFound": "Tidak ada profil APX baru.",
         "failed": "Folder itu tidak bisa disimpan. Cek namanya dan pastikan folder ada."
       }
@@ -1480,6 +1483,8 @@
       "headsUp": "Hampir habis",
       "over": "Melebihi anggaran",
       "setBudget": "Atur anggaran",
+      "noReport": "Claude Code menampilkan limit {{name}} setelah jawaban pertama dalam sesi.",
+      "codexNone": "Codex tidak melaporkan limit paket di sini.",
       "label": "{{window}}: {{percent}}% anggaran terpakai",
       "noBudgetLabel": "{{window}}: {{used}} token terpakai, belum ada anggaran",
       "exactLabel": "{{window}}: {{percent}}% dari batas paket Anda terpakai, reset dalam {{time}}",
@@ -1511,8 +1516,9 @@
       "today": "Hari ini per proyek"
     },
     "origins": {
-      "label": "Tampilkan sesi dari",
-      "all": "Semua"
+      "label": "Sumber",
+      "all": "Semua",
+      "totalsNote": "Total dan proyek di bawah mencakup semua sumber sekaligus."
     }
   }
 }

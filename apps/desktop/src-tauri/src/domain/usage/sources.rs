@@ -64,6 +64,23 @@ pub fn clean(
     Ok(clean)
 }
 
+/// The config folder a source stands for: the person may have picked the folder itself or its `projects` folder.
+pub fn config_dir(path: &str) -> &str {
+    let path = path.trim_end_matches('/');
+    path.strip_suffix("/projects").unwrap_or(path)
+}
+
+/// A short key of a config folder, the same one `pewit-mcp statusline` puts in the name of the limits file it writes
+/// when Claude Code runs with `CLAUDE_CONFIG_DIR` set (D-123). FNV-1a, 64 bit; a hash, so no path is kept in a file name.
+pub fn config_key(config_dir: &str) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in config_dir.trim_end_matches('/').as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    format!("{hash:016x}")
+}
+
 /// A name for a folder found by "Add APX profiles": `APX`, then `APX 2`, `APX 3`, skipping names in use.
 pub fn next_label(base: &str, taken: &[String]) -> String {
     let used = |name: &str| taken.iter().any(|t| t.eq_ignore_ascii_case(name));
@@ -141,6 +158,15 @@ mod tests {
             clean(many, any_dir),
             Err(AppError::invalid(Field::Folder, Reason::TooMany))
         );
+    }
+
+    #[test]
+    fn the_key_matches_the_helpers_and_ignores_projects_and_a_trailing_slash() {
+        // Pinned to the same value as in the helper's tests.
+        assert_eq!(config_key("/p/a"), "a3eba29c60f25c9a");
+        assert_eq!(config_key("/p/a/"), "a3eba29c60f25c9a");
+        assert_eq!(config_dir("/p/a/projects/"), "/p/a");
+        assert_eq!(config_dir("/p/a"), "/p/a");
     }
 
     #[test]

@@ -17,6 +17,13 @@ Entry format:
 - Checks: `pnpm check`, UI and Rust tests.
 - Open: the 17G checklist in TESTING.md with real APX profiles.
 
+## 2026-12-20: Limits per Claude account (D-123)
+
+- Found that each APX profile is its own Claude account but all share one `settings.json` (symlink), so one limits file mixed accounts. The helper now
+  writes a file per `CLAUDE_CONFIG_DIR` (hash key), the summary carries `sourceLimits`, and the Code tab chips moved above the rings and choose the account.
+  Settings shows each folder's recent projects and limits to tell profiles apart. Corrected the wrong claims in D-120 and D-122.
+- Open: the D-123 checklist in TESTING.md. Not built: tokens per source, Codex limits.
+
 ## 2026-12-20: Extra log folders (D-122)
 
 - Branch `feat/usage-extra-roots` (on top of the Code tab restyle). Folders the person adds (a Claude config folder such as an APX profile) are read like
