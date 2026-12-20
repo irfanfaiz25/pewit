@@ -41,6 +41,18 @@ Signed off by the author on 2026-12-15 (step 8.5): every checklist in this file 
 
 Every bug fix starts with a failing test at the lowest level that can show it.
 
+## Usage reader checklist (Phase 17B, D-117)
+
+Automated: `cargo test usage` (parsers, fold, store, reader, watcher bursts, summary) and, on a Mac with real logs,
+`cargo test --release real_logs -- --ignored --nocapture` (counts only are printed).
+
+- [ ] On a clean Mac (or with Pewit's access removed), turn the reader on in the built app: no permission prompt appears
+      for `~/.claude` or `~/.codex`. If macOS does refuse, `usage_status` says `denied` (this is the open D-117 item).
+- [ ] First read of the author's real history finishes in the background without slowing the notch.
+- [ ] Use Claude Code for a minute: `usage_summary` grows without a restart (the watcher).
+- [ ] Turn the reader off: `usage_status` shows zero buckets, sessions and files; turn it on: it reads again.
+- [ ] Quit and reopen Pewit: nothing is counted twice.
+
 ## Notch panel manual checklist (Phase 1 onward)
 
 Run with `pnpm dev` or the built app, on a Mac with a notch, then repeat on an external display.

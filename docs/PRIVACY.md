@@ -26,6 +26,11 @@ it can reach, and how you can check it yourself. It is the long form of the prom
 
 What you export (Settings, Data) goes where you choose.
 
+**Agent usage (off until you turn it on).** Pewit reads, on this Mac only, the log files that Claude Code
+(`~/.claude/projects`) and Codex (`~/.codex/sessions`) keep, and stores counts: tokens, messages, times, the model name,
+the last folder name of the project and the cost the log itself reports. It never reads, shows or keeps what you or the
+agent wrote, tool output or file contents, and never stores a log's path. Turning it off deletes everything it stored.
+
 ## What can leave your Mac
 
 **Nothing is sent by Pewit.** Things that look like contact with the outside, and are not:

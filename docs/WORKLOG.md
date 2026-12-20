@@ -9,6 +9,16 @@ Entry format:
 ```
 
 
+## 2026-12-20: Phase 17B, the usage reader (D-117)
+
+- Branch `feat/usage-reader`. Rust only: parsers (Claude Code, Codex), folding into 15-minute buckets and per-session
+  totals, migration 0015, incremental reading with the offset committed with the counts, a watcher that starts only when
+  the module is on, thin commands and a typed `lib/ipc/usage.ts` (no UI yet: 17D).
+- D-117 amends D-103: no price list (only the cost a log reports), off by default, no path stored, many more stats
+  (thinking, cache hit ratio, tool steps, sub-agents, lines changed, API and tool time, web searches).
+- Checks: `pnpm check`, Rust 902 tests, UI 1,102 tests; real history of 3.3 GB read in 1.8 s (release), second pass 7 ms.
+- Open: the clean-Mac permission check (TESTING.md). Next: 17C (live status), then 17D (the Code tab).
+
 ## 2026-12-20: Phase 17A, the spike on real logs (D-103)
 
 - Branch `docs/usage-spike-17a`. Read the author's Claude Code and Codex logs for **structure only** (keys, types, token

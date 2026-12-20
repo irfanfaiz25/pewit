@@ -209,6 +209,14 @@ const SETTINGS = [
   'panel_mode_set',
   'shortcut_set',
   'shortcut_state',
+  'usage_enabled_get',
+  'usage_enabled_set',
+  'usage_budgets_get',
+  'usage_budgets_set',
+  'usage_summary',
+  'usage_sessions',
+  'usage_status',
+  'usage_rescan',
 ];
 const SHARE = [
   'shares_list',

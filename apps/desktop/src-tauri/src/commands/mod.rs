@@ -15,6 +15,7 @@ mod shares;
 mod spaces;
 mod steps;
 mod todos;
+mod usage;
 
 use std::sync::Arc;
 
@@ -67,3 +68,4 @@ pub use shares::*;
 pub use spaces::*;
 pub use steps::*;
 pub use todos::*;
+pub use usage::*;

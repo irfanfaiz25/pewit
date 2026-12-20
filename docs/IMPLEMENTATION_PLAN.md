@@ -1382,13 +1382,17 @@ to them. Off by default.
 
 #### 17B: Reading and storing (Rust, pure and tested)
 
-- [ ] Confirm the prices in `usage-prices.json` with the author (D-103) before cost is shown.
-- [ ] `domain/usage/`: parsers per provider (Claude Code, Codex first) that take a line and return a usage record or a
-      turn event; unknown or damaged lines are skipped; fixtures, fuzz-style tests like Phase 14F.
-- [ ] `store/usage.rs` and the migration; incremental reading by offset and checksum; a restart reads only what is new;
-      a file that shrank or was replaced is read again from the start.
-- [ ] A file watcher (the `docs_watch` approach), no polling; starts when the module is turned on, stops when it is off.
-- [ ] Commands (thin): `usage_summary(range)`, `usage_sessions()`, `usage_budget_get/set`, `usage_forget()`.
+- [x] No price list (D-117): cost is only what the log reports; the author confirmed "show what exists".
+- [x] `domain/usage/`: parsers per provider (Claude Code, Codex) that take a line and return a usage record or a
+      turn event; unknown or damaged lines are skipped; fixtures with a marker string that must never leak.
+- [x] `store/usage.rs`, `store/usage_logs.rs` and migration 0015; incremental reading by offset and a hash of the start;
+      a restart reads only what is new; a file that shrank or was replaced is read again from the start.
+- [x] A file watcher (the `docs_watch` approach), no polling; starts when the module is turned on, stops when it is off
+      (`native/usage_watch.rs`).
+- [x] Commands (thin): `usage_enabled_get/set`, `usage_budgets_get/set`, `usage_summary(from, to)`, `usage_sessions`,
+      `usage_status`, `usage_rescan` (the settings window only until 17D adds the read ones to the notch).
+- [x] Real-data check: 3.3 GB in 120 files read in 1.8 s (release build), a second pass in 7 ms
+      (`cargo test --release real_logs -- --ignored --nocapture`).
 
 #### 17C: Live status
 

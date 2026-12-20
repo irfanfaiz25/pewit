@@ -1405,6 +1405,36 @@ cache_read, cache_write_5m, cache_write_1h}` in USD per million tokens, matched 
 - **Fixtures:** `src-tauri/tests/fixtures/usage/` (made up, with a marker string a test must prove never leaves the parser).
 - **See:** Phase 17 in `IMPLEMENTATION_PLAN.md`, `ISLAND.md`.
 
+## D-117: The usage reader shows what the log reports, stores no path, and is off until turned on (2026-12-20, accepted; amends D-103)
+
+Decided with the author while building 17B. It changes D-103 in these ways:
+
+1. **No shipped price list, no invented prices** (replaces D-103 point 3). Cost is what the log itself reports: Claude
+   Code's `cost-state` line carries a running `totalCostUSD` (plus lines added and removed, API time, tool time). The
+   newest value per session is kept as "reported cost" and is empty when the log has none. Codex shows tokens and states
+   only. `usage-prices.json` is not made.
+2. **Off by default, no permission at launch.** The module is a setting the person turns on (`usage_enabled_set`). Nothing
+   is read, watched or stored before that. If a log cannot be opened because macOS refuses (Full Disk Access or Files and
+   Folders), the status says so; Pewit never asks for it by itself. Turning it off deletes every count and offset.
+3. **No log path is stored.** A file is known by a SHA-256 hash of its path; the offset, a hash of its first (up to
+   4 KiB) bytes and what the next lines need (last message id; for Codex the session, folder and running total) are kept
+   in the same SQLite file and committed in the same transaction as the counts they produced, so a crash never counts a
+   line twice or loses it.
+4. **What is kept** (counts and names only): per 15-minute bucket, provider, model and folder: messages, turns, tool steps,
+   sub-agent messages, input, output, cache read, cache write (and its one-hour part), thinking tokens, a total that is not
+   split (Codex), web searches and fetches, thinking time. Per session: folder, newest model, client and its version, first
+   and last time, how the last message ended, an open Codex task, the same counters, and the reported cost, lines added and
+   removed, API time and tool time. The summary adds the cache hit ratio, groups by provider, model, folder and local day,
+   and measures the rolling 5 hour and 7 day windows against budgets the person set (0 is none).
+5. **Known limit:** a log that was replaced or cut shorter is read again from its start, and what it counted before stays
+   (logs only grow, so this is rare). Counting a message twice across two files is also accepted (about 0.03%, D-103).
+6. **Open:** confirm with the Pewit app itself, on a clean Mac, that reading `~/.claude` and `~/.codex` asks for nothing.
+
+- **Alternatives:** a price list in the app (it is wrong the day a price changes, and a wrong cost is worse than none);
+  asking for Full Disk Access up front (a bad first impression and not needed so far); storing paths (more than a name
+  and a hash are worth); keeping the offset in a separate file (it could disagree with the counts).
+- **See:** `ARCHITECTURE.md` (Usage reader), `PRIVACY.md`, `SECURITY.md`, 17B in `IMPLEMENTATION_PLAN.md`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

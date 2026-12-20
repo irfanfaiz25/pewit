@@ -35,6 +35,7 @@ mod steps;
 mod todo_reminders;
 mod todos;
 mod trash;
+mod usage;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
@@ -95,6 +96,11 @@ pub struct Services {
     approvals: Mutex<crate::domain::approval::Approvals>,
     /// Held while a link an agent asked for is being made, so one request never makes two links.
     approve_lock: Mutex<()>,
+    /// Held while usage logs are read (17B), so two passes never read one file at once.
+    usage_lock: Mutex<()>,
+    /// What the last usage pass met, for the status line: a log macOS refused, and a pass running now.
+    usage_denied: std::sync::atomic::AtomicBool,
+    usage_reading: std::sync::atomic::AtomicBool,
 }
 
 pub use agent_writes::{AgentActivity, AgentChange};
@@ -118,6 +124,9 @@ impl Services {
             share_push: Mutex::new(()),
             approvals: Mutex::new(crate::domain::approval::Approvals::default()),
             approve_lock: Mutex::new(()),
+            usage_lock: Mutex::new(()),
+            usage_denied: std::sync::atomic::AtomicBool::new(false),
+            usage_reading: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
