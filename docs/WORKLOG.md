@@ -9,6 +9,16 @@ Entry format:
 ```
 
 
+## 2026-12-20: Phase 17A, the spike on real logs (D-103)
+
+- Branch `docs/usage-spike-17a`. Read the author's Claude Code and Codex logs for **structure only** (keys, types, token
+  numbers, timestamps; a script that never printed text) and wrote D-103 from it. Facts that change the plan: an API
+  message is several lines with the same usage (count by `message.id`); cache reads are 97% of tokens (so the budget
+  leaves them out); sub-agents write their own files; the directory name cannot be decoded (use `cwd`); Claude's log has no
+  "waiting for approval" signal; Codex 0.177.4 logs have only a token total and no model.
+- Made-up fixtures with a marker string for text that must never be read: `src-tauri/tests/fixtures/usage/`.
+- No code changed. Next: 17B (the reader, in Rust, pure and tested), first confirming the prices with the author.
+
 ## 2026-12-20: Release 1.0.0-beta.12
 
 - Branch `chore/release-1.0.0-beta.12`. Version `1.0.0-beta.12` in `package.json`, `tauri.conf.json`, `Cargo.toml`, the MCP

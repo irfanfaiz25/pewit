@@ -1339,6 +1339,72 @@ The author asked for the recommended answer to every open question of the plan. 
 - **Not done here:** the sticky panel keeps its own layout (D-100); it takes the same tokens in its own change.
 - **See:** `domain/island_modules.rs`, `features/island/modules.ts`, `Dock.tsx`, `settings/DockTabsSetting.tsx`.
 
+## D-103: What the usage reader takes from the agents' logs, and how (2026-12-20, accepted; the number was reserved in Phase 17)
+
+Written after reading real logs on the author's Mac (17A, structure only: keys, types, numbers; no text was printed
+or kept). One Claude Code history was 3.2 GB in 109 files (the biggest 808 MB, lines up to 2 MB); Codex was 21 MB in
+15 files.
+
+**Where and what (confirmed):**
+
+- **Claude Code:** `~/.claude/projects/<folder>/<sessionId>.jsonl`, and a sub-agent's own file
+  `~/.claude/projects/<folder>/<sessionId>/subagents/agent-<id>.jsonl` (lines with `isSidechain: true`, the parent's
+  `sessionId` and an `agentId`; their tokens count). One JSON object per line.
+  - Only `type: "assistant"` lines with `message.usage` are read. Fields taken: `message.id`, `message.model`,
+    `message.stop_reason`, `message.usage.{input_tokens, output_tokens, cache_read_input_tokens,
+cache_creation_input_tokens}` (and the 5 min / 1 h split of cache creation when present), `timestamp` (ISO 8601
+    with `Z`), `sessionId`, `cwd`, `isSidechain`, `agentId`.
+  - **One API message is written as several lines** (one per content block), each with the same usage: in the sample,
+    388 of 388 repeated groups were identical and every repeat was on the next line. A message id counts once; the
+    reader keeps the last id it saw per file (in its cache), so a restart in the middle of a group cannot count it twice.
+  - Timestamps are not always in order (16 of about 2,700 messages were earlier than the one before): windows use the
+    line's own time, never the order of the lines.
+  - The folder's directory name (`-Users-name-...`) cannot be decoded safely (slashes and dashes look alike): the
+    folder comes from `cwd`, and only its **last component** is kept.
+  - Lines that hold what the person wrote or what a tool returned (`user`, `queue-operation`, `last-prompt`,
+    `attachment`, `api-request*`, the `content` of an assistant line, `toolUseResult`) are never materialised: the
+    parser deserialises into a struct that has only the fields above and ignores everything else (`IgnoredAny`).
+  - A turn starts with a `user` line that is not a tool result and ends at an assistant `stop_reason: "end_turn"`;
+    `tool_use` means the turn goes on. The log does **not** say when the agent waits for a permission, so the live
+    state (17C) is working, idle or finished, not "waiting for approval".
+  - `cost-state` lines (a running total with a cost per model) exist, but they are a vendor-internal snapshot that
+    changes between versions: they are not used. They are good to cross-check the price list in a test.
+- **Codex (Desktop 0.177.4):** `~/.codex/sessions/YYYY/MM/DD/rollout-<time>-<id>.jsonl` (also `archived_sessions`).
+  Lines are `{timestamp, ordinal, type, payload}`. Used: `session_meta` (`id`, `cwd`), `event_msg` `task_started` and
+  `task_complete` (the turn markers), `event_msg` `token_count` (`total_token_usage.total_tokens`). On this install
+  `token_count` has only `total_tokens` (the other counts are 0), there is no `rate_limits` and no model name anywhere.
+  So Codex gives **states, turn counts and a token total, no model and no cost**; the screen says so instead of
+  showing a made-up number.
+
+**Decisions:**
+
+1. **Budget unit:** tokens counted as `input + output + cache creation`. **Cache reads are left out**: in the sample they
+   were 97% of all tokens (911 M of 938 M) and cost a fraction, so counting them would fill any budget in minutes
+   and say nothing. Cache reads are still stored and shown in detail views and used for cost.
+2. **Windows:** a rolling 5 hours and a rolling 7 days, by event time, against two numbers the person sets (tokens
+   per window). No default budget is assumed: until it is set, the rings show consumption without a limit. A
+   heads-up at 80% (17D).
+3. **Cost:** computed on the Mac from `usage-prices.json`, shipped with the app (a list of `{match, input, output,
+cache_read, cache_write_5m, cache_write_1h}` in USD per million tokens, matched by model-name prefix). A model that
+   is not in the list is counted in tokens and shown as "cost unknown", never zero. The prices come from the vendors'
+   price pages and the author confirms them in the 17B change; they change only with a release.
+4. **Folder to Space:** the stored folder is the last component of `cwd` (for example `pewit`). The person links a
+   folder name to a Space in Settings; two folders with the same name share one link (said in the UI). No link means
+   "no Space".
+5. **First read and later reads:** the whole history is read once in the background on a low-priority thread, with a
+   cheap byte check for `"type":"assistant"` before parsing (about 3.5 s for the 808 MB file with `grep`, so the first
+   read of 3.2 GB is expected in tens of seconds, to be measured in 17F). Lines longer than 16 MiB are skipped.
+   After that only the new bytes are read, by offset; a file that became shorter or whose first bytes changed
+   (checksum of the first 4 KiB) is read again from the start.
+6. **No new permission expected:** `~/.claude` and `~/.codex` are not TCC-protected folders. This was read from a
+   terminal; **it still has to be confirmed with the Pewit app itself on a clean Mac** (it is the one open 17A item).
+
+- **Alternatives:** using `cost-state` for cost (not stable across versions); decoding the directory name (ambiguous);
+  counting cache reads in the budget (meaningless); polling the files (the `docs_watch` approach reads only on change);
+  keeping the folder's full path (more than the plan allows: a name is enough).
+- **Fixtures:** `src-tauri/tests/fixtures/usage/` (made up, with a marker string a test must prove never leaves the parser).
+- **See:** Phase 17 in `IMPLEMENTATION_PLAN.md`, `ISLAND.md`.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

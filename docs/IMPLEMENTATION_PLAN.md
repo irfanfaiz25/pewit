@@ -1372,12 +1372,17 @@ to them. Off by default.
 
 #### 17A: Spike and decision
 
-- [ ] On real logs: formats, what marks a turn start and end, how a resumed session looks, how large the files get, what
-      a first read costs. Result: fixtures (made up, no personal text) and D-103.
-- [ ] Decide the budget windows, the cost table format and how a folder maps to a Space (set by the person).
+- [x] On real logs: formats, what marks a turn start and end, how a resumed session looks, how large the files get, what
+      a first read costs. Result: fixtures (made up, no personal text) in `src-tauri/tests/fixtures/usage/` and D-103
+      (2026-12-20). Found: one API message is several lines (count once), cache reads are 97% of tokens, sub-agents have
+      their own files, Codex logs have no model and only a token total.
+- [x] Decide the budget windows, the cost table format and how a folder maps to a Space (set by the person): D-103.
+- [ ] Confirm with the Pewit app itself, on a clean Mac, that reading `~/.claude` and `~/.codex` asks for no permission
+      (it is the one thing a terminal cannot prove). Do it in the first 17B build.
 
 #### 17B: Reading and storing (Rust, pure and tested)
 
+- [ ] Confirm the prices in `usage-prices.json` with the author (D-103) before cost is shown.
 - [ ] `domain/usage/`: parsers per provider (Claude Code, Codex first) that take a line and return a usage record or a
       turn event; unknown or damaged lines are skipped; fixtures, fuzz-style tests like Phase 14F.
 - [ ] `store/usage.rs` and the migration; incremental reading by offset and checksum; a restart reads only what is new;
