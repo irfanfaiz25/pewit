@@ -74,6 +74,11 @@ preferences key; the dependency added is `highlight.js` (D-084).
 
 No Accessibility, Full Disk Access, contacts, location, camera or microphone.
 
+**Agent usage (17B, D-117):** the reader only opens `~/.claude/projects` and `~/.codex/sessions` read-only, and only after
+the person turns it on. It parses with whitelist structs (a marker-string test proves text never becomes a value), skips
+lines over 16 MiB and anything it cannot parse, never follows links, and reads in bounded chunks. If macOS refuses a log,
+the status says so and Pewit does not ask for the permission on its own.
+
 ## Private API note
 
 Pewit uses Tauri's `macos-private-api` (transparent notch panel) and a `tauri-nspanel` private

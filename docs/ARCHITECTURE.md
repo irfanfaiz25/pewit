@@ -227,6 +227,15 @@ more than the text in the ranking.
 - Errors: `AppError` is `not_found { entity }`, `invalid { field, reason }` or `storage`. The UI maps
   them to i18n keys (`errors.invalid.<field>.<reason>`); storage details are never sent to the UI.
 
+## Usage reader (Phase 17B, D-103, D-117)
+
+Off until the person turns it on. `native/usage_watch.rs` then reads every log once in the background and watches
+`~/.claude/projects` and `~/.codex/sessions` (bursts of at most 3 s apart). `services/usage.rs` reads a file read-only from
+its stored offset in 8 MiB chunks; `domain/usage/{claude,codex}.rs` parse a line with whitelist structs (only counts and a
+few names are ever read); `domain/usage/fold.rs` folds events into 15-minute buckets and per-session totals;
+`store/usage.rs` adds them and stores the offset in the same transaction. Tables: `usage_buckets`, `usage_sessions`,
+`usage_files` (a file is a hash of its path). `domain/usage/summary.rs` builds the views and the rolling 5 h and 7 d windows.
+
 ## Share links (D-078)
 
 - `domain/share.rs` and `domain/share_crypto.rs` are pure: the payload, the link, AES-256-GCM (format v1, shared

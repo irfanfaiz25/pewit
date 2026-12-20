@@ -92,6 +92,7 @@ fn open_data(
     ));
     handle.manage(native::docs_folder::ActiveDocsRoot(docs_root.clone()));
     native::docs_watch::start(handle, docs_root);
+    native::usage_watch::start(handle);
     native::updater::start_daily_check(handle);
     Ok(services)
 }
@@ -323,6 +324,14 @@ pub fn run() {
             commands::agent_approval_deny,
             commands::shares_set_enabled,
             commands::now_list,
+            commands::usage_enabled_get,
+            commands::usage_enabled_set,
+            commands::usage_budgets_get,
+            commands::usage_budgets_set,
+            commands::usage_summary,
+            commands::usage_sessions,
+            commands::usage_status,
+            commands::usage_rescan,
             commands::reminders_list,
             commands::reminders_parse,
             commands::reminders_quick_add,

@@ -32,3 +32,4 @@ pub mod startup_error;
 pub mod sticky;
 pub mod tray;
 pub mod updater;
+pub mod usage_watch;

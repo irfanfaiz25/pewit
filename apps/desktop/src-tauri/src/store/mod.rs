@@ -20,3 +20,5 @@ pub mod spaces;
 pub mod steps;
 pub mod todos;
 pub mod trash;
+pub mod usage;
+pub mod usage_logs;
