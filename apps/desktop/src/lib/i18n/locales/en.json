@@ -1453,6 +1453,9 @@
       "more_other": "{{count}} more",
       "failed": "Could not refresh. Showing the last list."
     },
+    "hero": {
+      "running": "running"
+    },
     "cards": {
       "title": "At a glance",
       "reminder": "Next reminder",
@@ -1464,6 +1467,7 @@
       "docs": "Docs",
       "limit": "5 h limit",
       "limitPercent": "5 hour limit: {{percent}}% used",
+      "limitAccount": "5 hour limit of {{account}}: {{percent}}% used",
       "limitUsed": "{{tokens}} tokens in the last 5 hours",
       "tokens": "Tokens today",
       "notesDocs": "Notes · Docs",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { counts, NOW, summary } from './fixtures';
-import { homeUsageOf, localDayKey } from './homeUsage';
+import { fiveHourAccounts, highestFiveHour, homeUsageOf, localDayKey } from './homeUsage';
 
 const day = (key: string, tokens: number) => ({ day: key, counts, budgetTokens: tokens });
 
@@ -47,5 +47,43 @@ describe('Home usage numbers', () => {
 
   it('writes a local day as YYYY-MM-DD', () => {
     expect(localDayKey(new Date(2026, 0, 5, 23, 59).getTime())).toBe('2026-01-05');
+  });
+
+  const limits = (percent: number, minutes: number | null = null) => ({
+    fiveHour: { usedPercent: percent, resetsAt: NOW, windowMinutes: minutes },
+    sevenDay: null,
+    updatedAt: NOW,
+  });
+
+  it('shows the account closest to its limit, and names it when several reported', () => {
+    const many = summary({
+      limits: limits(7),
+      sourceLimits: [
+        { source: 'AIF', limits: limits(99) },
+        { source: 'IT 2', limits: null },
+      ],
+      codexLimits: limits(40, 300),
+    });
+    expect(fiveHourAccounts(many).map((a) => a.label)).toEqual(['Claude', 'AIF', 'Codex']);
+    expect(highestFiveHour(many)).toMatchObject({ label: 'AIF', percent: 99 });
+    expect(homeUsageOf(many, '2026-12-20')).toMatchObject({
+      percent: 99,
+      account: 'AIF',
+      level: 'warn',
+    });
+    // One account only: no name is needed.
+    expect(homeUsageOf(summary({ limits: limits(7) }), '2026-12-20')).toMatchObject({
+      percent: 7,
+      account: null,
+    });
+  });
+
+  it("leaves out a Codex window that is not 5 hours long (a free plan's is 30 days)", () => {
+    const free = summary({ limits: limits(7), codexLimits: limits(90, 43_200) });
+    expect(fiveHourAccounts(free).map((a) => a.label)).toEqual(['Claude']);
+    expect(homeUsageOf(free, '2026-12-20').percent).toBe(7);
+    expect(
+      highestFiveHour(summary({ fiveHour: { budget: 0, used: 0, freesAt: null } })),
+    ).toBeNull();
   });
 });

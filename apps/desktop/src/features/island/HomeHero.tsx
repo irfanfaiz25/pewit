@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { AgentLogo } from '@/features/mascot/AgentLogo';
 import { Lapwing } from '@/features/mascot/Lapwing';
@@ -15,6 +16,8 @@ interface HomeHeroProps {
   bird: boolean;
   /** Nothing moves: Reduce Motion, or the panel is closed. */
   still: boolean;
+  /** How long it has worked, already formatted; nothing when the start is not known. */
+  elapsed?: string | null;
   /** The row's one action, if it has one (a request's Review). */
   action?: ReactNode;
 }
@@ -24,7 +27,8 @@ interface HomeHeroProps {
  * the lead agent does (pecks while it works, nods while it waits, hops once when it is done) over a soft colour field
  * and a thin line that runs along the bottom while it works. The words are the project and the existing second line.
  */
-export function HomeHero({ row, detail, bird, still, action }: HomeHeroProps) {
+export function HomeHero({ row, detail, bird, still, elapsed, action }: HomeHeroProps) {
+  const { t } = useTranslation();
   const pose = poseOf(row.kind);
   // An agent's own mark names the tool; a request from an unknown agent (not Claude or Codex) shows none.
   const knownAgent =
@@ -72,6 +76,12 @@ export function HomeHero({ row, detail, bird, still, action }: HomeHeroProps) {
           <span className="truncate">{detail}</span>
         </span>
       </span>
+      {elapsed && (
+        <span className="relative flex shrink-0 flex-col items-end leading-tight">
+          <span className="font-mono text-[15px] font-semibold text-white/95">{elapsed}</span>
+          <span className="text-[11px] text-white/50">{t('home.hero.running')}</span>
+        </span>
+      )}
       {action}
       {!still && pose.tone !== 'done' && (
         <i aria-hidden="true" className="home-line" data-tone={pose.tone} />

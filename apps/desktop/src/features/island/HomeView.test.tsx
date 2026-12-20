@@ -21,7 +21,11 @@ const row = (patch: Partial<NowRow>): NowRow => ({
 function setup(
   list: NowList,
   extra: Partial<Now> = {},
-  opts: { bird?: boolean; focusable?: boolean } = {},
+  opts: {
+    bird?: boolean;
+    focusable?: boolean;
+    elapsedMs?: (row: NowRow) => number | null;
+  } = {},
 ) {
   const reload = vi.fn();
   const api = {
@@ -38,6 +42,7 @@ function setup(
       api={api}
       focusable={opts.focusable ?? true}
       bird={opts.bird}
+      elapsedMs={opts.elapsedMs}
       onOpenTodos={onOpenTodos}
       onOpenAgents={onOpenAgents}
     />,
@@ -135,6 +140,16 @@ describe('HomeView', () => {
     expect(container.querySelector('.home-hero')).toHaveAttribute('data-tone', 'attention');
     await user.click(screen.getByRole('button', { name: 'Review' }));
     expect(onOpenAgents).toHaveBeenCalled();
+  });
+
+  it('shows how long the lead agent has worked, when its start is known', () => {
+    const working = row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' });
+    const known = setup({ rows: [working], more: 0, urgent: 0 }, {}, { elapsedMs: () => 134_000 });
+    expect(known.container.querySelector('.home-hero')).toHaveTextContent('2 min 14 s');
+    expect(known.container.querySelector('.home-hero')).toHaveTextContent('running');
+    known.unmount();
+    const unknown = setup({ rows: [working], more: 0, urgent: 0 }, {}, { elapsedMs: () => null });
+    expect(unknown.container.querySelector('.home-hero')).not.toHaveTextContent('running');
   });
 
   it('keeps the list short with many agents, and says how many are not shown', () => {

@@ -106,7 +106,9 @@ export function HomeCards({ summary, now, onOpenTab, focusable, usage = null }: 
             aria-label={
               percent === null
                 ? t('home.cards.limitUsed', { tokens: formatTokens(usage.usedFiveHour) })
-                : t('home.cards.limitPercent', { percent })
+                : usage.account
+                  ? t('home.cards.limitAccount', { percent, account: usage.account })
+                  : t('home.cards.limitPercent', { percent })
             }
             className="home-gauge"
             style={
@@ -116,8 +118,13 @@ export function HomeCards({ summary, now, onOpenTab, focusable, usage = null }: 
               } as React.CSSProperties
             }
           />
-          <span className={line}>
-            {percent === null ? formatTokens(usage.usedFiveHour) : `${percent}%`}
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className={line}>
+              {percent === null ? formatTokens(usage.usedFiveHour) : `${percent}%`}
+            </span>
+            {usage.account && (
+              <span className="truncate text-[11px] text-white/55">{usage.account}</span>
+            )}
           </span>
         </span>
       </div>

@@ -27,6 +27,7 @@ function setup(patch: Partial<HomeSummary> = {}, focusable = true) {
 
 const usage: HomeUsage = {
   percent: 7,
+  account: null,
   level: 'ok',
   usedFiveHour: 70_000,
   tokensToday: 3_300_000,

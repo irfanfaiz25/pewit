@@ -1453,6 +1453,9 @@
       "moreAgents_other": "+{{count}} agen",
       "more_one": "{{count}} lagi"
     },
+    "hero": {
+      "running": "berjalan"
+    },
     "cards": {
       "title": "Sekilas",
       "reminder": "Pengingat berikutnya",
@@ -1464,6 +1467,7 @@
       "docs": "Doc",
       "limit": "Limit 5 jam",
       "limitPercent": "Limit 5 jam: {{percent}}% terpakai",
+      "limitAccount": "Limit 5 jam {{account}}: {{percent}}% terpakai",
       "limitUsed": "{{tokens}} token dalam 5 jam terakhir",
       "tokens": "Token hari ini",
       "notesDocs": "Catatan · Doc",

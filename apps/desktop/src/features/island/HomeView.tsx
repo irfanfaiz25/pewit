@@ -4,6 +4,7 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { AgentLogo } from '@/features/mascot/AgentLogo';
 import { agentName } from '@/features/mascot/ambience';
 import { formatTime } from '@/features/todos/due';
+import { formatElapsed } from '@/features/usage/format';
 import { useReducedMotion } from '@/lib/motion';
 import type { DataApi } from '@/lib/ipc/data';
 import type { NowKind, NowRow } from '@/lib/ipc/now';
@@ -36,6 +37,8 @@ interface HomeViewProps {
   cards?: ReactNode;
   /** The lapwing is on (Settings): it acts out the lead agent in the banner. */
   bird?: boolean;
+  /** How long a working agent has worked, in ms; null when not known (D-133). */
+  elapsedMs?: (row: NowRow) => number | null;
 }
 
 const quiet =
@@ -56,6 +59,7 @@ export function HomeView({
   nextUp,
   cards,
   bird = false,
+  elapsedMs,
 }: HomeViewProps) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
@@ -99,6 +103,11 @@ export function HomeView({
     return <div aria-busy="true" className="min-h-24 flex-1" />;
   }
 
+  const clockOf = (row: NowRow): string | null => {
+    const ms = elapsedMs?.(row) ?? null;
+    return ms === null ? null : formatElapsed(ms);
+  };
+
   // The lead agent gets the banner; the other rows keep their place in the list (D-129).
   const { lead, rest } = splitLead(now.list.rows);
   const shown = shownRows(rest);
@@ -115,6 +124,7 @@ export function HomeView({
             detail={detail(lead)}
             bird={bird}
             still={still}
+            elapsed={clockOf(lead)}
             action={
               lead.kind === 'approval' ? (
                 <button

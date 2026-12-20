@@ -17,6 +17,8 @@ import { Dock } from '@/features/island/Dock';
 import { visibleModules } from '@/features/island/modules';
 import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
+import { useWorkRuns } from '@/features/island/useWorkRuns';
+import { highestFiveHour } from '@/features/usage/homeUsage';
 import { useHomeUsage } from '@/features/usage/useHomeUsage';
 import { NextUpCard } from '@/features/calendar/NextUpCard';
 import { useCalendar } from '@/features/calendar/useCalendar';
@@ -196,6 +198,8 @@ export function NotchPanel() {
   const home = own === 'home';
   const setHome = (on: boolean) => setOwn(on ? 'home' : null);
   // Agent usage for Home's cards: read only while Home is open and only if the person turned the reader on (D-130).
+  // How long the working agents have worked, for the Home banner (D-133).
+  const elapsedMs = useWorkRuns(nowList.list.rows, !nowList.loading, home && visual === 'expanded');
   const homeUsage = useHomeUsage(tauriUsageApi, home && visual === 'expanded');
   const [lastTab, setLastTab] = useState(tab);
   if (tab !== lastTab) {
@@ -279,7 +283,7 @@ export function NotchPanel() {
     if (!(await tauriUsageApi.enabledGet())) return null;
     const at = Date.now();
     const summary = await tauriUsageApi.summary(at, at);
-    return summary.limits?.fiveHour?.usedPercent ?? null;
+    return highestFiveHour(summary)?.percent ?? null;
   }, []);
   const mascot = useMascot({
     api: tauriMascotApi,
@@ -668,6 +672,7 @@ export function NotchPanel() {
                     }}
                     onOpenAgents={() => void tauriSettingsWindowApi.open()}
                     bird={mascot.on}
+                    elapsedMs={elapsedMs}
                     nextUp={<NextUpCard calendar={calendar} focusable={expanded} />}
                     cards={
                       <HomeCards
