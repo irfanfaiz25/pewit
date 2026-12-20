@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
 import { CodeView, type CodeViewKind } from './CodeView';
-import { NOW, status, summary, usage } from './fixtures';
+import { NOW, session, status, summary, usage } from './fixtures';
 import type { Usage } from './useUsage';
 
 function setup(patch: Partial<Usage> = {}, view: CodeViewKind = 'sessions') {
@@ -55,6 +55,22 @@ describe('CodeView', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Set a budget' }));
     expect(onOpenSettings).toHaveBeenCalled();
+  });
+
+  it('shows the busiest projects as bars beside the rings, except on the Projects view', () => {
+    const { unmount } = setup();
+    expect(screen.getByText('Today by project')).toBeInTheDocument();
+    unmount();
+    setup({}, 'projects');
+    expect(screen.queryByText('Today by project')).toBeNull();
+  });
+
+  it('shows each session with its tokens and marks one that may be waiting', () => {
+    const { container } = setup({
+      sessions: [session({ state: 'waiting', budgetTokens: 184_000 })],
+    });
+    expect(screen.getByText('184k')).toBeInTheDocument();
+    expect(container.querySelector('li.ring-clay\\/40')).not.toBeNull();
   });
 
   it('lists the sessions with what each is doing, and nothing to press', () => {
@@ -149,7 +165,8 @@ describe('CodeView', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText('Resets in 3 h 59 min')).toBeInTheDocument();
-    expect(screen.getByText('17%')).toBeInTheDocument();
+    // The 5 hour share is also the number in the middle of the rings.
+    expect(screen.getAllByText('17%')).toHaveLength(2);
     // 95% is the heads-up, with its reset time.
     expect(screen.getByText(/Nearly used · resets in 48 h/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Set a budget' })).toBeNull();
@@ -165,7 +182,7 @@ describe('CodeView', () => {
         },
       }),
     });
-    expect(screen.getByText('3%')).toBeInTheDocument();
+    expect(screen.getAllByText('3%')).toHaveLength(2);
     expect(
       screen.getByRole('img', { name: '7 days: 2M tokens used, no budget set' }),
     ).toBeInTheDocument();

@@ -1,6 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import type { LimitWindow, UsageSessionView, UsageWindow } from '@/lib/ipc/usage';
-import { formatDuration, formatTokens, percentShare, timeAgo, windowShare } from './format';
+import type { LimitWindow, UsageGroup, UsageSessionView, UsageWindow } from '@/lib/ipc/usage';
+import {
+  formatDuration,
+  formatTokens,
+  percentShare,
+  timeAgo,
+  windowShare,
+  type WindowLevel,
+} from './format';
 import type { Usage } from './useUsage';
 
 export type CodeViewKind = 'sessions' | 'today' | 'projects';
@@ -22,101 +29,227 @@ const loud =
   'bg-clay hover:bg-clay-hover h-7 shrink-0 cursor-default rounded-full px-3 text-[12px] font-semibold text-white disabled:opacity-50';
 const quiet = 'cursor-default text-[12px] text-white/60 hover:text-white/90';
 
-function Ring({
-  label,
-  window: share,
-  limit,
-  now,
-  focusable,
-  onSetBudget,
-}: {
+/** What a window says: its share, how to read it and what to print under it. */
+interface WindowInfo {
   label: string;
-  window: UsageWindow;
-  /** What Claude Code itself says about the plan's limit for this window (D-120); it wins over the budget. */
-  limit?: LimitWindow | null;
-  now: number;
-  focusable: boolean;
-  onSetBudget: () => void;
-}) {
-  const { t } = useTranslation();
+  used: number;
+  exact: boolean;
+  fraction: number;
+  level: WindowLevel;
+  percent: number;
+  /** Time to the plan's reset, for an exact window. */
+  resetsIn: string;
+  budget: number;
+}
+
+function windowInfo(
+  label: string,
+  share: UsageWindow,
+  limit: LimitWindow | null | undefined,
+  now: number,
+): WindowInfo {
   const exact = limit !== undefined && limit !== null;
   const { fraction, level, percent } = exact
     ? percentShare(limit.usedPercent)
     : windowShare(share.used, share.budget);
-  const resetsIn = exact ? formatDuration(Math.max(0, limit.resetsAt - now)) : '';
-  const radius = 22;
+  return {
+    label,
+    used: share.used,
+    exact,
+    fraction,
+    level,
+    percent,
+    resetsIn: exact ? formatDuration(Math.max(0, limit.resetsAt - now)) : '',
+    budget: share.budget,
+  };
+}
+
+/** One ring of the pair, drawn on its own circle so each keeps its own picture name for screen readers. */
+function RingArc({
+  info,
+  radius,
+  stroke,
+  width,
+  tone,
+}: {
+  info: WindowInfo;
+  radius: number;
+  stroke: number;
+  width: number;
+  tone: string;
+}) {
+  const { t } = useTranslation();
   const circumference = 2 * Math.PI * radius;
-  const stroke = level === 'warn' || level === 'over' ? 'stroke-clay' : 'stroke-white/85';
+  const hot = info.level === 'warn' || info.level === 'over';
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-3">
-      <svg
-        viewBox="0 0 56 56"
-        className="h-14 w-14 shrink-0 -rotate-90"
-        role="img"
-        aria-label={
-          exact
-            ? t('code.ring.exactLabel', { window: label, percent, time: resetsIn })
-            : level === 'none'
-              ? t('code.ring.noBudgetLabel', { window: label, used: formatTokens(share.used) })
-              : t('code.ring.label', { window: label, percent })
-        }
-      >
-        <circle
-          cx="28"
-          cy="28"
-          r={radius}
-          fill="none"
-          strokeWidth="5"
-          className="stroke-white/10"
-        />
-        <circle
-          cx="28"
-          cy="28"
-          r={radius}
-          fill="none"
-          strokeWidth="5"
-          strokeLinecap="round"
-          className={stroke}
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - fraction)}
-        />
-      </svg>
-      <div className="flex min-w-0 flex-col text-[12px]">
-        <span className="text-white/60">{label}</span>
-        <span className="truncate text-[15px] font-semibold text-white/95">
-          {level === 'none' ? formatTokens(share.used) : `${percent}%`}
+    <svg
+      viewBox="0 0 92 92"
+      className="absolute inset-0 h-full w-full -rotate-90"
+      role="img"
+      aria-label={
+        info.exact
+          ? t('code.ring.exactLabel', {
+              window: info.label,
+              percent: info.percent,
+              time: info.resetsIn,
+            })
+          : info.level === 'none'
+            ? t('code.ring.noBudgetLabel', { window: info.label, used: formatTokens(info.used) })
+            : t('code.ring.label', { window: info.label, percent: info.percent })
+      }
+    >
+      <circle
+        cx="46"
+        cy="46"
+        r={radius}
+        fill="none"
+        strokeWidth={stroke}
+        className="stroke-white/[0.08]"
+      />
+      <circle
+        cx="46"
+        cy="46"
+        r={radius}
+        fill="none"
+        strokeWidth={width}
+        strokeLinecap="round"
+        className={hot ? 'stroke-clay' : tone}
+        strokeDasharray={circumference}
+        strokeDashoffset={circumference * (1 - info.fraction)}
+      />
+    </svg>
+  );
+}
+
+function WindowText({
+  info,
+  dot,
+  focusable,
+  onSetBudget,
+}: {
+  info: WindowInfo;
+  dot: string;
+  focusable: boolean;
+  onSetBudget: () => void;
+}) {
+  const { t } = useTranslation();
+  const calm = info.level === 'ok';
+  return (
+    <div className="flex min-w-0 flex-col">
+      <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">
+        <i aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+        {info.label}
+      </span>
+      <span className="truncate font-mono text-[18px] leading-tight font-semibold text-white/95 tabular-nums">
+        {info.level === 'none' ? formatTokens(info.used) : `${info.percent}%`}
+      </span>
+      {info.exact ? (
+        <span
+          className={calm ? 'truncate text-[11px] text-white/55' : 'text-clay truncate text-[11px]'}
+        >
+          {calm
+            ? t('code.ring.resetsIn', { time: info.resetsIn })
+            : t('code.ring.nearlyReset', {
+                state: info.level === 'over' ? t('code.ring.over') : t('code.ring.headsUp'),
+                time: info.resetsIn,
+              })}
         </span>
-        {exact ? (
-          <span className={level === 'ok' ? 'truncate text-white/60' : 'text-clay truncate'}>
-            {level === 'ok'
-              ? t('code.ring.resetsIn', { time: resetsIn })
-              : t('code.ring.nearlyReset', {
-                  state: level === 'over' ? t('code.ring.over') : t('code.ring.headsUp'),
-                  time: resetsIn,
-                })}
-          </span>
-        ) : level === 'none' ? (
-          <button
-            type="button"
-            tabIndex={focusable ? 0 : -1}
-            onClick={onSetBudget}
-            className={`${quiet} self-start`}
-          >
-            {t('code.ring.setBudget')}
-          </button>
-        ) : (
-          <span className={level === 'ok' ? 'truncate text-white/60' : 'text-clay truncate'}>
-            {level === 'ok'
-              ? t('code.ring.of', {
-                  used: formatTokens(share.used),
-                  budget: formatTokens(share.budget),
-                })
-              : level === 'warn'
-                ? t('code.ring.headsUp')
-                : t('code.ring.over')}
-          </span>
-        )}
+      ) : info.level === 'none' ? (
+        <button
+          type="button"
+          tabIndex={focusable ? 0 : -1}
+          onClick={onSetBudget}
+          className={`${quiet} self-start text-[11px]`}
+        >
+          {t('code.ring.setBudget')}
+        </button>
+      ) : (
+        <span
+          className={calm ? 'truncate text-[11px] text-white/55' : 'text-clay truncate text-[11px]'}
+        >
+          {calm
+            ? t('code.ring.of', {
+                used: formatTokens(info.used),
+                budget: formatTokens(info.budget),
+              })
+            : info.level === 'warn'
+              ? t('code.ring.headsUp')
+              : t('code.ring.over')}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The hero card, after the v2 design: the 5 hour window as the outer ring and the 7 day window as the inner one, the
+ * 5 hour share in the middle, and what each window says beside them.
+ */
+function Rings({
+  five,
+  seven,
+  focusable,
+  onSetBudget,
+}: {
+  five: WindowInfo;
+  seven: WindowInfo;
+  focusable: boolean;
+  onSetBudget: () => void;
+}) {
+  return (
+    <div className="relative flex min-w-0 flex-1 items-center gap-4 overflow-hidden rounded-[22px] bg-gradient-to-br from-white/[0.09] to-white/[0.03] p-4 ring-1 ring-white/[0.07] ring-inset">
+      <span
+        aria-hidden="true"
+        className="bg-clay/25 pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl"
+      />
+      <div className="relative h-[92px] w-[92px] shrink-0">
+        <RingArc info={five} radius={38} stroke={8} width={8} tone="stroke-white/90" />
+        <RingArc info={seven} radius={26} stroke={6} width={6} tone="stroke-white/55" />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 flex items-center justify-center font-mono text-[14px] font-semibold text-white tabular-nums"
+        >
+          {five.level === 'none' ? formatTokens(five.used) : `${five.percent}%`}
+        </span>
       </div>
+      <div className="relative flex min-w-0 flex-1 flex-col gap-2">
+        <WindowText info={five} dot="bg-white/90" focusable={focusable} onSetBudget={onSetBudget} />
+        <WindowText
+          info={seven}
+          dot="bg-white/55"
+          focusable={focusable}
+          onSetBudget={onSetBudget}
+        />
+      </div>
+    </div>
+  );
+}
+
+/** The busiest project folders as bars, after the "by project" card of the design. */
+function ProjectBars({ groups, title }: { groups: UsageGroup[]; title: string }) {
+  const top = groups[0]?.budgetTokens || 1;
+  return (
+    <div className="flex w-[40%] shrink-0 flex-col gap-2 rounded-[22px] bg-white/[0.05] p-4 ring-1 ring-white/[0.06] ring-inset">
+      <p className="font-mono text-[10px] tracking-[0.18em] text-white/45 uppercase">{title}</p>
+      <ul className="flex flex-col gap-2">
+        {groups.slice(0, 3).map((group, index) => (
+          <li key={group.name} className="flex items-center gap-2 text-[11px]">
+            <span className="w-16 shrink-0 truncate text-white/85">{group.name}</span>
+            <span aria-hidden="true" className="h-1.5 flex-1 rounded-full bg-white/10">
+              <span
+                className="bg-clay block h-1.5 rounded-full"
+                style={{
+                  width: `${Math.max(4, (group.budgetTokens / top) * 100)}%`,
+                  opacity: 1 - index * 0.25,
+                }}
+              />
+            </span>
+            <span className="w-9 shrink-0 text-right font-mono text-white/60">
+              {formatTokens(group.budgetTokens)}
+            </span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -124,26 +257,41 @@ function Ring({
 function SessionRow({ session, now }: { session: UsageSessionView; now: number }) {
   const { t, i18n } = useTranslation();
   const name = session.provider === 'codex' ? 'Codex' : 'Claude';
-  const dot =
-    session.state === 'working'
-      ? 'bg-white'
-      : session.state === 'waiting'
-        ? 'bg-clay'
-        : session.state === 'done'
-          ? 'bg-white/60'
-          : 'bg-white/20';
+  const waiting = session.state === 'waiting';
+  const indicator =
+    session.state === 'working' ? (
+      <span aria-hidden="true" className="flex h-3.5 w-3 shrink-0 items-end gap-[2px]">
+        <i className="bg-clay h-2 w-[2px] rounded" />
+        <i className="bg-clay h-3.5 w-[2px] rounded" />
+        <i className="bg-clay h-2.5 w-[2px] rounded" />
+      </span>
+    ) : (
+      <span
+        aria-hidden="true"
+        className={`h-2 w-2 shrink-0 rounded-full ${
+          waiting ? 'bg-clay' : session.state === 'done' ? 'bg-white/60' : 'bg-white/20'
+        }`}
+      />
+    );
   return (
-    <li className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-3 py-2">
-      <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+    <li
+      className={`flex items-center gap-3 rounded-[18px] bg-white/[0.05] px-3 py-2 ring-1 ring-inset ${
+        waiting ? 'ring-clay/40' : 'ring-white/[0.06]'
+      }`}
+    >
+      {indicator}
       <span className="flex min-w-0 flex-1 flex-col text-[12px]">
-        <span className="truncate font-semibold text-white/95">{session.folder || name}</span>
-        <span className="truncate text-white/60">
+        <span className="truncate text-[13px] font-semibold text-white/95">
+          {session.folder || name}
+        </span>
+        <span className={`truncate ${waiting ? 'text-clay' : 'text-white/55'}`}>
           {t(`code.state.${session.state}`, { name })}
           {session.model ? ` · ${session.model}` : ''}
         </span>
       </span>
-      <span className="shrink-0 text-[11px] text-white/50">
-        {timeAgo(session.lastAt, now, i18n.language)}
+      <span className="flex shrink-0 flex-col items-end text-[11px]">
+        <span className="font-mono text-white/70">{formatTokens(session.budgetTokens)}</span>
+        <span className="text-white/45">{timeAgo(session.lastAt, now, i18n.language)}</span>
       </span>
     </li>
   );
@@ -151,7 +299,7 @@ function SessionRow({ session, now }: { session: UsageSessionView; now: number }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-xl bg-white/[0.06] px-3 py-2">
+    <div className="flex min-w-0 flex-col rounded-[18px] bg-white/[0.05] px-3 py-2 ring-1 ring-white/[0.06] ring-inset">
       <span className="truncate text-[11px] text-white/50">{label}</span>
       <span className="truncate text-[14px] font-semibold text-white/95">{value}</span>
     </div>
@@ -222,23 +370,26 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
       )}
 
       {summary && (
-        <div className="flex gap-4">
-          <Ring
-            label={t('code.ring.fiveHour')}
-            window={summary.fiveHour}
-            limit={summary.limits?.fiveHour}
-            now={at}
+        <div className="flex gap-2.5">
+          <Rings
+            five={windowInfo(
+              t('code.ring.fiveHour'),
+              summary.fiveHour,
+              summary.limits?.fiveHour,
+              at,
+            )}
+            seven={windowInfo(
+              t('code.ring.sevenDay'),
+              summary.sevenDay,
+              summary.limits?.sevenDay,
+              at,
+            )}
             focusable={focusable}
             onSetBudget={onOpenSettings}
           />
-          <Ring
-            label={t('code.ring.sevenDay')}
-            window={summary.sevenDay}
-            limit={summary.limits?.sevenDay}
-            now={at}
-            focusable={focusable}
-            onSetBudget={onOpenSettings}
-          />
+          {view !== 'projects' && summary.byFolder.length > 0 && (
+            <ProjectBars groups={summary.byFolder} title={t('code.bars.today')} />
+          )}
         </div>
       )}
 
@@ -306,7 +457,7 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
               {summary.byModel.slice(0, 3).map((group) => (
                 <li
                   key={`${group.provider ?? ''}-${group.name}`}
-                  className="flex items-center justify-between rounded-xl bg-white/[0.06] px-3 py-1.5 text-[12px]"
+                  className="flex items-center justify-between rounded-[18px] bg-white/[0.05] px-3 py-1.5 text-[12px] ring-1 ring-white/[0.06] ring-inset"
                 >
                   <span className="truncate text-white/90">{group.name}</span>
                   <span className="shrink-0 text-white/60">{formatTokens(group.budgetTokens)}</span>
@@ -328,14 +479,17 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
           {summary.byFolder.slice(0, 8).map((group) => {
             const top = summary.byFolder[0]?.budgetTokens || 1;
             return (
-              <li key={group.name} className="rounded-xl bg-white/[0.06] px-3 py-2 text-[12px]">
+              <li
+                key={group.name}
+                className="rounded-[18px] bg-white/[0.05] px-3 py-2 text-[12px] ring-1 ring-white/[0.06] ring-inset"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate font-semibold text-white/95">{group.name}</span>
                   <span className="shrink-0 text-white/60">{formatTokens(group.budgetTokens)}</span>
                 </div>
                 <div aria-hidden="true" className="mt-1 h-1 rounded-full bg-white/10">
                   <div
-                    className="h-1 rounded-full bg-white/70"
+                    className="bg-clay h-1 rounded-full"
                     style={{ width: `${Math.max(2, (group.budgetTokens / top) * 100)}%` }}
                   />
                 </div>

@@ -1494,6 +1494,9 @@
       "thinking": "Thinking",
       "subAgents": "Sub-agent messages",
       "models": "Models"
+    },
+    "bars": {
+      "today": "Today by project"
     }
   }
 }

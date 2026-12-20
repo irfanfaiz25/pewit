@@ -1494,6 +1494,9 @@
       "thinking": "Berpikir",
       "subAgents": "Pesan sub-agent",
       "models": "Model"
+    },
+    "bars": {
+      "today": "Hari ini per proyek"
     }
   }
 }

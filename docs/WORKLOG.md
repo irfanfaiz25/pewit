@@ -9,6 +9,13 @@ Entry format:
 ```
 
 
+## 2026-12-20: Code tab restyled after the v2 design
+
+- Branch `feat/usage-code-design`. The rings are one card (5 hour outer, 7 day inner, the 5 hour share in the middle, each window's text beside
+  them) with a "Today by project" bars card next to it; session rows show tokens and a live bars mark, a row that may be waiting has a clay
+  outline. Same data and strings otherwise; no new decision.
+- Checks: `pnpm check`, UI tests.
+
 ## 2026-12-20: Phase 17E, Next up (D-121)
 
 - Branch `feat/calendar-next-up` (on top of D-120). EventKit read only (`native/calendar.rs`), pure rules (`domain/calendar.rs`: events to show, the
