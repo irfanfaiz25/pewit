@@ -152,6 +152,14 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
       When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
 
+## Home cards checklist (D-131)
+
+- [ ] Agent usage on: the cards are _5 h limit_ (ring and %), _Today_ (segments, or the next reminder), _Tokens today_
+      (bars for 7 days) and _Notes · Docs_; each todo, note and doc number opens its tab.
+- [ ] Agent usage off: next reminder, today, notes and docs, each with an icon; no usage is read.
+- [ ] The island message for a start or finish: bubble, bird and countdown line do not overlap and nothing is cut at the
+      island's edge, in both languages.
+
 ## Live agent status checklist (Phase 17C, D-118)
 
 - [ ] With the reader on, send Claude Code a prompt: a "Claude is working" row shows on Home within a few seconds (the

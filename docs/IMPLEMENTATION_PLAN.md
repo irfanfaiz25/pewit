@@ -1425,6 +1425,7 @@ to them. Off by default.
 - [x] Front-facing bird, idle acts every 30 to 90 s, trips across the notch, the agent's mark and dots beside it, "Show me" (D-127).
 - [x] On a floating pill: a moving colour field while agents work or wait, a sheen when done, and a status line (D-128); a notched Mac keeps the plain pill.
 - [x] Home: an agent banner with the lapwing (pecks, nods, hops) over the colour field with a running line; short rows for the other agents; the island message as the bird in a speech bubble with a countdown line (D-129).
+- [x] Home's cards: the 5 h limit as a ring, today's todos as segments, tokens of the day with a week of bars, notes and docs together, when the reader is on (D-131).
 - [x] Home names the APX profile an agent runs in ("AIF (pro) is working"), not only "Claude".
 - [x] Tests, `ISLAND.md` and `DESIGN.md` motion tokens, PRIVACY (the Codex log tail), WORKLOG.
 

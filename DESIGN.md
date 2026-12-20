@@ -395,6 +395,7 @@ so it reads on the black notch in both themes, and moved only by CSS keyframes a
 | `mascot-cloud-night-1..3`                      | `#3b5bdb` / `#5d7262` / `#8ec5ff`     | The work's clouds at night                                   |
 | `mascot-done` / `mascot-cloud-strength`        | `#6fcf97` / 0.55                      | The sheen when done; how strong the field is                 |
 | `mascot-line` / `-line-slow` / `-ring`         | 1800 / 3600 / 2400 ms, looping        | Home's running line (slow and amber while waiting), its ring |
+| Home cards: ring, segments, bars               | `success`/amber/clay by level; clay   | 5 h limit ring, todos of the day, a week of tokens (D-131)   |
 | `mascot-cloud` / `mascot-sheen-sweep`          | 9000 ms (x1, 1.3, 1.6) / 1400 ms once | Cloud drift; the sheen                                       |
 
 Reduce Motion: no animation and no walk; the bird changes pose (sleeping, head down, looking up) without moving and

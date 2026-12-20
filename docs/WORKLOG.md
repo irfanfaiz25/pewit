@@ -9,6 +9,20 @@ Entry format:
 ```
 
 
+## 2026-12-20: Claude's and Codex's own marks (D-130)
+
+- The agent mark in the pill (and the second line of Home's banner and short rows) is now Claude's or Codex's real
+  mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
+  say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
+
+## 2026-12-20: Home's usage cards and a roomier island message (D-131)
+
+- The cards under Home's list now show the 5 h limit (ring), today's todos (segments or the next reminder), tokens of the day with
+  7 bars, and notes with docs, when Agent usage is on; with it off they are the old four with icons. `homeUsage.ts` and `useHomeUsage.ts`.
+- The island message row keeps room for its countdown line, with a smaller bird and a two-line bubble, so nothing overlaps.
+- Worked in parallel with another session on the Claude and Codex marks (D-130), splitting files so neither overwrote the other.
+- Checks: `pnpm check`; see the next entry for the final numbers.
+
 ## 2026-12-20: Home banner with the lapwing, the island message as a speech bubble (D-129)
 
 - Home: the lead agent gets a banner (bird in an outlined circle, project, existing second line, colour field, running

@@ -1726,6 +1726,40 @@ banner for Home and the speech bubble for the island, and asked that the bird mo
 - **Alternatives:** live cards for every agent (informative, but a card per agent is tall with several), a result summary
   with duration and token chips (needs data the message does not carry), keeping a flat row.
 
+## D-130: Claude's and Codex's own marks stand for the agents (2026-12-20, accepted)
+
+The agent mark in the pill (when an agent starts) was an invented clay star. The author asked for the real logos.
+
+- **Marks:** Claude's from Simple Icons (CC0 data), Codex's from LobeHub Icons (MIT). Both are inline paths in
+  `features/mascot/AgentLogo.tsx`: no file is fetched at run time and no dependency is added. Claude's takes the accent
+  colour (its own brand clay), Codex's the text colour.
+- **Where:** the pill's start mark (`Badge.agent`, taken from the working row), the second line of Home's banner and the
+  short agent rows. An APX profile runs Claude Code, so it shows Claude's mark. A request from an unknown agent in the
+  banner shows no mark.
+- **Trademarks:** the marks belong to Anthropic and OpenAI; Pewit shows them only to name the tool the person already
+  runs, and says so in `TRADEMARKS.md` and `NOTICE`. They are not part of Pewit's own logo or license.
+- **Alternatives:** an invented symbol (what it was; unclear which tool it meant), OpenAI's blossom for Codex (Codex has
+  its own mark), loading the marks from the internet (rule 1: no network).
+
+## D-131: Home's cards show usage, and the island message fits its row (2026-12-20, accepted)
+
+The author expected the cards under Home's list to look like the preview (a ring, bars, icons), and the start and finish
+message was cramped: its bubble and the countdown line overlapped the bird and the island's edge.
+
+- **Cards with usage on** (Settings > Agent usage): _5 h limit_ (a ring: the plan's own percentage, else the budget the
+  person set, else the tokens of the window without a ring), _Today_ (todos as five segments, or the next reminder when
+  one is coming), _Tokens today_ (the number, and the last 7 days as bars, today brighter), _Notes · Docs_ (two numbers,
+  each opens its tab). Colours follow the level: green, amber from 80%, clay at 100%.
+- **Cards with usage off:** the same four as before (next reminder, today, notes, docs), now with an icon each. Nothing is
+  read for the other layout (rule 1 of the reader), and a failed read keeps the last numbers.
+- **Data:** `homeUsage.ts` (pure: percentage, tokens of today, the week), `useHomeUsage.ts` (reads only while Home is open and
+  the reader is on, every 30 s; one `usage_summary` for the last 7 days, no sessions or budgets).
+- **The message:** the row keeps 12 px at the bottom for the countdown line, the bird is 36 px and the bubble is two
+  tight lines, so nothing overlaps (a row under the notch is 58 pt).
+- **Not done:** a timer and tokens on the banner, an agent mark in the island message.
+- **Alternatives:** reusing `useUsage` (it also reads sessions and budgets every 20 s), dropping the reminder card for good
+  (the reminder moves into the Today card instead).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
