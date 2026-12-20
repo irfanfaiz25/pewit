@@ -22,16 +22,31 @@
   --mascot-sheen: #5d7262;
   --mascot-belly: #f5efe3;
   --mascot-eye: #0b0b0b;
+  --mascot-light: #ffffff;
   --mascot-drop: #8ec5ff;
+  /* Moments (each equals MOMENT_MS in features/mascot/mood.ts; a test keeps them equal) */
   --mascot-blink: 400ms;
-  --mascot-tilt: 1200ms;
-  --mascot-crest: 900ms;
+  --mascot-glance: 1800ms;
+  --mascot-crest: 700ms;
+  --mascot-preen: 1400ms;
+  --mascot-fluff: 1200ms;
+  --mascot-peck: 520ms;
+  --mascot-shake: 420ms;
+  --mascot-hop: 700ms;
+  --mascot-perk: 900ms;
   --mascot-stretch: 1600ms;
-  --mascot-hop: 900ms;
   --mascot-look: 1200ms;
-  --mascot-peck: 1200ms;
-  --mascot-peck-slow: 4000ms;
-  --mascot-nod: 2400ms;
+  /* Loops, the gait and the badge beside the bird */
+  --mascot-loop-peck: 900ms;
+  --mascot-loop-peck-slow: 4000ms;
+  --mascot-loop-nod: 2400ms;
+  --mascot-step: 240ms;
+  --mascot-ease-dash: cubic-bezier(0.3, 0.1, 0.3, 1);
+  --mascot-ease-dive: cubic-bezier(0.5, 0, 0.9, 0.6);
+  --mascot-ease-stand: linear;
+  --mascot-ping: 900ms;
+  --mascot-dots: 1100ms;
+  --mascot-burst: 800ms;
 
   /* Surfaces */
   --bg-notch: #000000;

@@ -48,9 +48,57 @@ describe('Lapwing', () => {
     }
   });
 
-  it('stops every motion under Reduce Motion', () => {
-    expect(css).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) \{\s*\.lapwing \*,\s*\.lapwing \{\s*animation: none !important;/,
+  it('stops every motion under Reduce Motion, the walk included', () => {
+    const block = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(
+      css.slice(css.indexOf('/* The lapwing on the island')),
+    )?.[1];
+    expect(block).toBeDefined();
+    for (const part of ['.lapwing *', '.mascot-ping', '.mascot-alert', '.mascot-dot']) {
+      expect(block).toContain(part);
+    }
+    expect(block).toMatch(/animation: none !important;/);
+    expect(block).toMatch(/\.lapwing-walker \{\s*transition: none !important;/);
+  });
+
+  it('walks: moves its walker along the pill and steps while it runs', () => {
+    const { container } = render(
+      <Lapwing
+        mood="idle"
+        moment={null}
+        loop={null}
+        sweat={false}
+        still={false}
+        at={0.5}
+        span={200}
+        moveMs={650}
+        gait="dash"
+        look="right"
+      />,
     );
+    const walker = container.querySelector<HTMLElement>('.lapwing-walker');
+    expect(walker?.style.transform).toBe('translateX(100px)');
+    expect(walker?.style.transition).toContain('650ms');
+    const svg = container.querySelector('svg');
+    expect(svg).toHaveAttribute('data-gait', 'dash');
+    expect(svg).toHaveAttribute('data-look', 'right');
+    expect(css).toContain('[data-gait]');
+  });
+
+  it('does not slide while it holds still', () => {
+    const { container } = render(
+      <Lapwing
+        mood="idle"
+        moment={null}
+        loop={null}
+        sweat={false}
+        still
+        at={1}
+        span={200}
+        moveMs={650}
+        gait="dash"
+      />,
+    );
+    expect(container.querySelector<HTMLElement>('.lapwing-walker')?.style.transition).toBe('none');
+    expect(container.querySelector('svg')).not.toHaveAttribute('data-gait');
   });
 });

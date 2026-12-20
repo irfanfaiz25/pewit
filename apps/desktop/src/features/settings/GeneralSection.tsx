@@ -122,6 +122,15 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
             renderOption={(mode) => t(`settings.mascot.${mode}`)}
           />
         )}
+        {settings.islandMascot && settings.islandMascot !== 'off' && (
+          <button
+            type="button"
+            className="bg-raised border-line text-ink h-8 self-start rounded-md border px-3 text-[12px] font-semibold"
+            onClick={() => void settings.previewMascot()}
+          >
+            {t('settings.mascot.preview')}
+          </button>
+        )}
       </ChoiceRow>
 
       {hoverRow('openMs', 'open')}

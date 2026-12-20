@@ -998,10 +998,11 @@
     },
     "mascot": {
       "label": "Burung lapwing di notch",
-      "hint": "Burung kecil di samping notch. Ia beristirahat, sesekali berkedip, mematuk saat agent bekerja, dan menoleh saat ada yang butuh Anda. Mati membuat notch seperti semula.",
+      "hint": "Burung kecil di samping notch. Ia menengok, merapikan bulu, dan sesekali berjalan menyeberangi notch; ia mematuk saat agent bekerja dan mendongak saat ada yang butuh Anda. Mati membuat notch seperti semula.",
       "off": "Mati",
       "calm": "Tenang",
-      "lively": "Aktif"
+      "lively": "Aktif",
+      "preview": "Coba gerakan"
     }
   },
   "docs": {

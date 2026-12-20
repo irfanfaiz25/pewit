@@ -998,10 +998,11 @@
     },
     "mascot": {
       "label": "The lapwing in the notch",
-      "hint": "A small bird beside the notch. It rests, blinks now and then, pecks while an agent works and looks up when something needs you. Off keeps the notch as it was.",
+      "hint": "A small bird beside the notch. It looks around, preens and now and then walks across the notch; it pecks while an agent works and looks up when something needs you. Off keeps the notch as it was.",
       "off": "Off",
       "calm": "Calm",
-      "lively": "Lively"
+      "lively": "Lively",
+      "preview": "Show me"
     }
   },
   "docs": {

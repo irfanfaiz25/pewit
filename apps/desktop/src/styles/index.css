@@ -409,10 +409,20 @@ html[data-meta] .inline-link:hover {
   animation: float-in 120ms ease-out;
 }
 
-/* The lapwing on the island (D-125). Parts pivot in the drawing's own units (24 x 24). Only transform and
-   opacity change; a moment plays once, a loop only while its mood lasts, and nothing moves under Reduce
-   Motion or while the bird holds still (`data-still`): the mood's pose is shown instead. */
-.lapwing :is(.lapwing-body, .lapwing-head, .lapwing-crest, .lapwing-eye) {
+/* The lapwing on the island (D-125, D-127). It faces the person; parts pivot in the drawing's own units
+   (24 x 24). Only transform and opacity change; a moment plays once, a loop only while its mood lasts, and
+   nothing moves under Reduce Motion or while the bird holds still (`data-still`): the mood's pose is shown. */
+.lapwing
+  :is(
+    .lapwing-body,
+    .lapwing-head,
+    .lapwing-face,
+    .lapwing-crest,
+    .lapwing-eyes,
+    .lapwing-foot-left,
+    .lapwing-foot-right,
+    .lapwing-crumb
+  ) {
   transform-box: view-box;
   transition: transform var(--motion-micro);
 }
@@ -420,51 +430,94 @@ html[data-meta] .inline-link:hover {
   transform-origin: 12px 22px;
 }
 .lapwing .lapwing-head {
-  transform-origin: 10.5px 12.5px;
+  transform-origin: 12px 12px;
 }
 .lapwing .lapwing-crest {
-  transform-origin: 10px 4.8px;
+  transform-origin: 12.4px 4.8px;
 }
-.lapwing .lapwing-eye {
-  transform-origin: 7.8px 8.9px;
+.lapwing .lapwing-eyes {
+  transform-origin: 12px 9.3px;
+}
+.lapwing .lapwing-crumb {
+  opacity: 0;
 }
 .lapwing :is(.lapwing-drop, .lapwing-z) {
   transition: opacity var(--motion-reveal-fade);
 }
 
+/* Where it faces (on a trip, or a glance held) */
+.lapwing[data-look='left'] .lapwing-face {
+  transform: translateX(-1.6px);
+}
+.lapwing[data-look='left'] .lapwing-head {
+  transform: rotate(-6deg);
+}
+.lapwing[data-look='right'] .lapwing-face {
+  transform: translateX(1.6px);
+}
+.lapwing[data-look='right'] .lapwing-head {
+  transform: rotate(6deg);
+}
+
 /* Poses of a mood (also what Reduce Motion shows) */
 .lapwing[data-mood='working'] .lapwing-head {
-  transform: rotate(-18deg) translateY(0.6px);
+  transform: translateY(1.2px);
 }
 .lapwing:is([data-mood='needsYou'], [data-mood='approval']) .lapwing-head {
-  transform: rotate(10deg);
+  transform: translateY(-0.6px);
+}
+.lapwing:is([data-mood='needsYou'], [data-mood='approval']) .lapwing-crest {
+  transform: rotate(-16deg);
 }
 .lapwing[data-mood='sleep'] .lapwing-head {
-  transform: rotate(22deg) translate(1px, 1.4px);
+  transform: rotate(12deg) translate(0.5px, 1.2px);
 }
-.lapwing[data-mood='sleep'] .lapwing-eye,
-.lapwing[data-mood='tired'] .lapwing-eye {
+.lapwing[data-mood='sleep'] .lapwing-eyes {
   transform: scaleY(0.15);
+}
+.lapwing[data-mood='tired'] .lapwing-eyes {
+  transform: scaleY(0.5);
 }
 .lapwing[data-mood='tired'] .lapwing-body {
   transform: translateY(1px) scaleY(0.94);
 }
 
 /* Moments */
-.lapwing[data-moment='blink'] .lapwing-eye {
+.lapwing[data-moment='blink'] .lapwing-eyes {
   animation: lapwing-blink var(--mascot-blink) var(--ease-standard);
 }
-.lapwing[data-moment='tilt'] .lapwing-head {
-  animation: lapwing-tilt var(--mascot-tilt) var(--ease-standard);
+.lapwing[data-moment='glance'] .lapwing-face {
+  animation: lapwing-glance-face var(--mascot-glance) var(--ease-standard);
 }
-.lapwing[data-moment='crest'] .lapwing-crest {
+.lapwing[data-moment='glance'] .lapwing-head {
+  animation: lapwing-glance-head var(--mascot-glance) var(--ease-standard);
+}
+.lapwing:is([data-moment='crest'], [data-moment='perk']) .lapwing-crest {
   animation: lapwing-crest var(--mascot-crest) var(--ease-standard);
 }
-.lapwing[data-moment='stretch'] .lapwing-body {
-  animation: lapwing-stretch var(--mascot-stretch) var(--ease-standard);
+.lapwing[data-moment='preen'] .lapwing-head {
+  animation: lapwing-preen var(--mascot-preen) var(--ease-standard);
+}
+.lapwing[data-moment='fluff'] .lapwing-body {
+  animation: lapwing-fluff var(--mascot-fluff) var(--ease-standard);
+}
+.lapwing[data-moment='peck'] .lapwing-head {
+  animation: lapwing-peck var(--mascot-peck) var(--ease-standard);
+}
+.lapwing[data-moment='peck'] .lapwing-crumb {
+  animation: lapwing-crumb var(--mascot-peck) var(--ease-standard);
+}
+.lapwing[data-moment='shake'] .lapwing-body {
+  animation: lapwing-shake var(--mascot-shake) var(--ease-standard);
 }
 .lapwing[data-moment='hop'] .lapwing-body {
   animation: lapwing-hop var(--mascot-hop) var(--ease-standard);
+}
+.lapwing[data-moment='perk'] .lapwing-body {
+  animation: lapwing-hop var(--mascot-perk) var(--ease-standard);
+}
+.lapwing[data-moment='stretch'] .lapwing-body {
+  animation: lapwing-stretch var(--mascot-stretch) var(--ease-standard);
 }
 .lapwing[data-moment='look'] .lapwing-head {
   animation: lapwing-look var(--mascot-look) var(--ease-standard);
@@ -472,13 +525,30 @@ html[data-meta] .inline-link:hover {
 
 /* Loops (the only ones the island has; stopped by `data-still`) */
 .lapwing[data-loop='peck'] .lapwing-head {
-  animation: lapwing-peck var(--mascot-peck) var(--ease-standard) infinite;
+  animation: lapwing-peck var(--mascot-loop-peck) var(--ease-standard) infinite;
+}
+.lapwing[data-loop='peck'] .lapwing-crumb {
+  animation: lapwing-crumb var(--mascot-loop-peck) var(--ease-standard) infinite;
 }
 .lapwing[data-loop='peckSlow'] .lapwing-head {
-  animation: lapwing-peck-slow var(--mascot-peck-slow) var(--ease-standard) infinite;
+  animation: lapwing-peck-slow var(--mascot-loop-peck-slow) var(--ease-standard) infinite;
 }
 .lapwing[data-loop='nod'] .lapwing-head {
-  animation: lapwing-nod var(--mascot-nod) var(--ease-standard) infinite;
+  animation: lapwing-nod var(--mascot-loop-nod) var(--ease-standard) infinite;
+}
+.lapwing .lapwing-crumb-late {
+  animation-delay: 60ms !important;
+}
+
+/* The gait on a trip: a waddle and steps, one foot after the other */
+.lapwing[data-gait] .lapwing-body {
+  animation: lapwing-waddle var(--mascot-step) ease-in-out infinite;
+}
+.lapwing[data-gait] .lapwing-foot-left {
+  animation: lapwing-step var(--mascot-step) ease-in-out infinite;
+}
+.lapwing[data-gait] .lapwing-foot-right {
+  animation: lapwing-step var(--mascot-step) ease-in-out calc(var(--mascot-step) / 2) infinite;
 }
 
 @keyframes lapwing-blink {
@@ -491,14 +561,32 @@ html[data-meta] .inline-link:hover {
     transform: scaleY(0.1);
   }
 }
-@keyframes lapwing-tilt {
+@keyframes lapwing-glance-face {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15%,
+  42% {
+    transform: translateX(-1.6px);
+  }
+  58%,
+  85% {
+    transform: translateX(1.6px);
+  }
+}
+@keyframes lapwing-glance-head {
   0%,
   100% {
     transform: rotate(0deg);
   }
-  30%,
-  70% {
-    transform: rotate(-14deg);
+  15%,
+  42% {
+    transform: rotate(-6deg);
+  }
+  58%,
+  85% {
+    transform: rotate(6deg);
   }
 }
 @keyframes lapwing-crest {
@@ -507,10 +595,97 @@ html[data-meta] .inline-link:hover {
     transform: rotate(0deg);
   }
   35% {
-    transform: rotate(18deg);
+    transform: rotate(-22deg) scale(1.15);
   }
-  65% {
-    transform: rotate(-6deg);
+}
+@keyframes lapwing-preen {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25%,
+  60% {
+    transform: rotate(28deg) translate(2px, 2px);
+  }
+  42% {
+    transform: rotate(34deg) translate(2px, 2px);
+  }
+}
+@keyframes lapwing-fluff {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.14, 1.06);
+  }
+  45% {
+    transform: scale(1.1, 1.04);
+  }
+}
+@keyframes lapwing-peck {
+  0%,
+  55%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  25% {
+    transform: rotate(-4deg) translateY(4px);
+  }
+}
+@keyframes lapwing-peck-slow {
+  0%,
+  16%,
+  100% {
+    transform: rotate(0deg) translateY(1.2px);
+  }
+  6% {
+    transform: rotate(-4deg) translateY(4px);
+  }
+}
+@keyframes lapwing-crumb {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -4px);
+  }
+}
+@keyframes lapwing-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-7deg);
+  }
+  45% {
+    transform: rotate(6deg);
+  }
+  70% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes lapwing-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  20% {
+    transform: translateY(0) scale(1.08, 0.88);
+  }
+  50% {
+    transform: translateY(-5px) scale(0.95, 1.06);
+  }
+  80% {
+    transform: translateY(0) scale(1.06, 0.94);
   }
 }
 @keyframes lapwing-stretch {
@@ -523,71 +698,129 @@ html[data-meta] .inline-link:hover {
     transform: translateY(-1px) scaleY(1.08);
   }
 }
-@keyframes lapwing-hop {
+@keyframes lapwing-look {
   0%,
   100% {
     transform: translateY(0);
   }
-  25% {
-    transform: translateY(0.6px) scaleY(0.94);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-  75% {
-    transform: translateY(0.4px) scaleY(0.97);
-  }
-}
-@keyframes lapwing-look {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
   25%,
   75% {
-    transform: rotate(12deg);
-  }
-}
-@keyframes lapwing-peck {
-  0%,
-  60%,
-  100% {
-    transform: rotate(-18deg) translateY(0.6px);
-  }
-  15%,
-  45% {
-    transform: rotate(-38deg) translateY(2.2px);
-  }
-  30% {
-    transform: rotate(-20deg) translateY(0.8px);
-  }
-}
-@keyframes lapwing-peck-slow {
-  0%,
-  16%,
-  100% {
-    transform: rotate(-18deg) translateY(0.6px);
-  }
-  5%,
-  11% {
-    transform: rotate(-38deg) translateY(2.2px);
+    transform: translateY(-1px);
   }
 }
 @keyframes lapwing-nod {
   0%,
   30%,
   100% {
-    transform: rotate(10deg) translateY(0);
+    transform: translateY(-0.6px);
   }
   10%,
   20% {
-    transform: rotate(10deg) translateY(1.2px);
+    transform: translateY(0.8px);
+  }
+}
+@keyframes lapwing-waddle {
+  0%,
+  100% {
+    transform: rotate(-5deg) translateY(0);
+  }
+  25%,
+  75% {
+    transform: rotate(0deg) translateY(-1.3px);
+  }
+  50% {
+    transform: rotate(5deg) translateY(0);
+  }
+}
+@keyframes lapwing-step {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+/* The right side of the pill beside the bird: the agent's mark pings once, the working dots wave, a check
+   bursts once, and a count pulses only while an agent waits for the person. */
+.mascot-ping {
+  animation: mascot-ping var(--mascot-ping) var(--ease-standard);
+}
+.mascot-alert {
+  animation: mascot-ping var(--motion-status) infinite;
+}
+.mascot-dot {
+  animation: mascot-dot var(--mascot-dots) ease-in-out infinite;
+}
+.mascot-dot:nth-child(2) {
+  animation-delay: 150ms;
+}
+.mascot-dot:nth-child(3) {
+  animation-delay: 300ms;
+}
+.mascot-bit {
+  animation: mascot-burst var(--mascot-burst) var(--ease-standard) forwards;
+}
+.mascot-arrive {
+  animation: mascot-arrive var(--motion-pop) both;
+}
+@keyframes mascot-ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes mascot-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.45;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes mascot-burst {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--bit-x), var(--bit-y)) rotate(120deg);
+  }
+}
+@keyframes mascot-arrive {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lapwing *,
-  .lapwing {
+  .lapwing,
+  .mascot-ping,
+  .mascot-alert,
+  .mascot-dot,
+  .mascot-arrive {
     animation: none !important;
+  }
+  .mascot-bit {
+    display: none;
+  }
+  .lapwing-walker {
+    transition: none !important;
   }
 }

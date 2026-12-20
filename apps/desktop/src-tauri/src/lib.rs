@@ -206,6 +206,7 @@ pub fn run() {
             native::island::island_mascot_get,
             native::island::island_mascot_set,
             native::island::island_mascot_quiet,
+            native::island::island_mascot_preview,
             native::island::island_activity,
             native::perf::perf_report_visible,
             native::shortcut::shortcut_state,

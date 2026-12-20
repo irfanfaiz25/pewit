@@ -9,8 +9,19 @@ import type { NowRow } from '@/lib/ipc/now';
 /** What the bird is about, most urgent first. */
 export type Mood = 'approval' | 'needsYou' | 'working' | 'done' | 'tired' | 'sleep' | 'idle';
 
-/** A short one-off motion (1 to 2 s), then the bird is still again. */
-export type Moment = 'blink' | 'tilt' | 'crest' | 'stretch' | 'hop' | 'look';
+/** A short one-off motion (under 2 s), then the bird is still again. */
+export type Moment =
+  | 'blink'
+  | 'glance'
+  | 'crest'
+  | 'preen'
+  | 'fluff'
+  | 'peck'
+  | 'shake'
+  | 'hop'
+  | 'perk'
+  | 'stretch'
+  | 'look';
 
 /** A motion that repeats while its mood lasts: the only loops the island has. */
 export type Loop = 'peck' | 'peckSlow' | 'nod';
@@ -33,10 +44,15 @@ export const SLOW_AFTER_MS = 10 * 60_000;
 /** Each moment's length; the CSS keyframes use the same numbers. */
 export const MOMENT_MS: Record<Moment, number> = {
   blink: 400,
-  tilt: 1_200,
-  crest: 900,
+  glance: 1_800,
+  crest: 700,
+  preen: 1_400,
+  fluff: 1_200,
+  peck: 520,
+  shake: 420,
+  hop: 700,
+  perk: 900,
   stretch: 1_600,
-  hop: 900,
   look: 1_200,
 };
 
@@ -92,8 +108,12 @@ export function settle(previous: Settled, next: Mood, now: number): Settled {
   return previous;
 }
 
-/** The moment that greets a new mood, if any: a hop when the work is done, a stretch when the bird wakes up. */
+/**
+ * The moment that greets a new mood, if any: it perks up (a hop with the crest up) when an agent starts, hops when the
+ * work is done, stretches when it wakes up and looks up at a request.
+ */
 export function greeting(from: Mood, to: Mood): Moment | null {
+  if (to === 'working' && from !== 'working') return 'perk';
   if (to === 'done' && from !== 'done') return 'hop';
   if (from === 'sleep' && to === 'idle') return 'stretch';
   if ((to === 'needsYou' || to === 'approval') && from !== 'needsYou' && from !== 'approval') {
@@ -109,26 +129,41 @@ export function loopOf(mood: Mood, workingFor: number): Loop | null {
   return null;
 }
 
-/** How long until the next idle moment: Calm 3 to 10 minutes, Lively 1 to 4. `random` is 0 to 1. */
+/** How long until the next idle act: Calm 30 to 90 seconds, Lively 15 to 45. `random` is 0 to 1. */
 export function nextMomentIn(mode: MascotMode, random: number): number {
-  const [low, high] = mode === 'lively' ? [1, 4] : [3, 10];
+  const [low, high] = mode === 'lively' ? [15, 45] : [30, 90];
   const r = Math.min(1, Math.max(0, random));
-  return Math.round((low + (high - low) * r) * 60_000);
+  return Math.round((low + (high - low) * r) * 1_000);
 }
 
-/** Which idle moment plays. Calm keeps to small ones; Lively adds a look around and a hop. */
-export function idleMoment(mode: MascotMode, random: number): Moment {
+/** A trip along the pill: across to the other side, or a peek at the notch's edge and back (see `stroll.ts`). */
+export type Trip = 'stroll' | 'peek';
+
+/** What the bird does when its idle timer fires. */
+export type IdleAct = { kind: 'moment'; moment: Moment } | { kind: 'trip'; trip: Trip };
+
+/** The share of idle acts that are big ones (preen, fluff, a trip): about one in 6 to 7 minutes on Calm, 2 on Lively. */
+export const BIG_SHARE: Record<Exclude<MascotMode, 'off'>, number> = { calm: 0.15, lively: 0.3 };
+
+/**
+ * Which idle act plays. Most are small (a blink, a glance left and right, a crest flick); a share are big (preening,
+ * fluffing up, a trip). A trip needs the pill's right side free, else the bird preens instead.
+ */
+export function idleAct(mode: MascotMode, random: number, canTravel: boolean): IdleAct {
   const r = Math.min(0.999, Math.max(0, random));
-  if (mode === 'lively') {
-    if (r < 0.35) return 'blink';
-    if (r < 0.55) return 'tilt';
-    if (r < 0.75) return 'crest';
-    if (r < 0.9) return 'look';
-    return 'hop';
+  const big = mode === 'lively' ? BIG_SHARE.lively : BIG_SHARE.calm;
+  const moment = (m: Moment): IdleAct => ({ kind: 'moment', moment: m });
+  if (r < big) {
+    const b = r / big;
+    if (b < 0.3) return moment('preen');
+    if (b < 0.55) return moment('fluff');
+    if (!canTravel) return moment('preen');
+    return { kind: 'trip', trip: b < 0.85 ? 'stroll' : 'peek' };
   }
-  if (r < 0.6) return 'blink';
-  if (r < 0.85) return 'tilt';
-  return 'crest';
+  const s = (r - big) / (1 - big);
+  if (s < 0.45) return moment('blink');
+  if (s < 0.85) return moment('glance');
+  return moment('crest');
 }
 
 /** Moods that may have idle moments: a sleeping, tired or busy bird does not fidget. */
@@ -137,16 +172,28 @@ export function fidgets(mood: Mood): boolean {
 }
 
 /** What the right side of the closed notch shows beside the bird. */
-export type Badge = { kind: 'count'; value: number } | { kind: 'check' } | null;
+export type Badge =
+  | { kind: 'count'; value: number; alert: boolean }
+  | { kind: 'agent' }
+  | { kind: 'working' }
+  | { kind: 'check' }
+  | null;
+
+/** How long the agent's mark shows (with a ping) after an agent starts, before the working dots. */
+export const START_MARK_MS = 2_500;
 
 /**
- * Requests and late todos first (the existing count, D-107); else how many agents work when more than one does; else
- * a check while an agent's turn is done.
+ * Requests and late todos first (the existing count, D-107; it pulses while an agent waits for you); else how many
+ * agents work when more than one does; else one agent: its mark just after it started, then the working dots; else a
+ * check while an agent's turn is done.
  */
-export function badgeOf(urgent: number, signals: Signals): Badge {
-  if (urgent > 0) return { kind: 'count', value: urgent };
-  if (signals.working > 1) return { kind: 'count', value: signals.working };
-  if (signals.working === 0 && signals.done > 0) return { kind: 'check' };
+export function badgeOf(urgent: number, signals: Signals, starting: boolean): Badge {
+  if (urgent > 0) {
+    return { kind: 'count', value: urgent, alert: signals.approvals + signals.waiting > 0 };
+  }
+  if (signals.working > 1) return { kind: 'count', value: signals.working, alert: false };
+  if (signals.working === 1) return starting ? { kind: 'agent' } : { kind: 'working' };
+  if (signals.done > 0) return { kind: 'check' };
   return null;
 }
 
@@ -155,6 +202,11 @@ export type Notice = { kind: 'started'; row: NowRow } | { kind: 'finished'; coun
 
 /** How long all agents must have been quiet before a start is worth a message (a new turn of the same chat is not). */
 export const START_QUIET_MS = 60_000;
+/**
+ * The island's message waits until the bird has greeted the change in the pill (the mood holds `HOLD_MS`, then the
+ * greeting plays), so the two never play over each other.
+ */
+export const NOTICE_DELAY_MS = HOLD_MS + 1_200;
 
 /**
  * Compares two looks at the agents. A start is told only when nothing worked for `START_QUIET_MS` before; the end only

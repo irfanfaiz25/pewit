@@ -44,6 +44,8 @@ export interface Settings {
   setIslandAlerts: (enabled: boolean) => Promise<void>;
   setIslandStatus: (enabled: boolean) => Promise<void>;
   setIslandMascot: (mode: MascotMode) => Promise<void>;
+  /** Plays every motion of the bird once in the notch. */
+  previewMascot: () => Promise<void>;
   setNotchHover: (hover: NotchHover) => Promise<void>;
   setNotchSwipe: (enabled: boolean) => Promise<void>;
   setIslandModules: (modules: IslandModules) => Promise<void>;
@@ -208,6 +210,11 @@ export function useSettings(api: SettingsApi): Settings {
     [api],
   );
 
+  // "Show me": nothing to keep; a failure only means the notch did not hear it.
+  const previewMascot = useCallback(async () => {
+    await api.islandMascotPreview().catch(() => {});
+  }, [api]);
+
   const setIslandStatus = useCallback(
     async (enabled: boolean) => {
       try {
@@ -293,6 +300,7 @@ export function useSettings(api: SettingsApi): Settings {
     islandAlerts,
     islandStatus,
     islandMascot,
+    previewMascot,
     notchHover,
     notchSwipe,
     islandModules,

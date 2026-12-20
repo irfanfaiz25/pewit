@@ -7,7 +7,7 @@ import {
   badgeOf,
   fidgets,
   greeting,
-  idleMoment,
+  idleAct,
   isNight,
   loopOf,
   moodOf,
@@ -94,13 +94,14 @@ describe('the lapwing mood', () => {
     });
   });
 
-  it('greets a finished turn with a hop, waking with a stretch, a request with a look', () => {
+  it('greets a start with a perk, a finished turn with a hop, waking with a stretch, a request with a look', () => {
     expect(greeting('working', 'done')).toBe('hop');
     expect(greeting('done', 'done')).toBeNull();
     expect(greeting('sleep', 'idle')).toBe('stretch');
     expect(greeting('working', 'needsYou')).toBe('look');
     expect(greeting('needsYou', 'approval')).toBeNull();
-    expect(greeting('idle', 'working')).toBeNull();
+    expect(greeting('idle', 'working')).toBe('perk');
+    expect(greeting('working', 'working')).toBeNull();
   });
 
   it('pecks while working, slower after a while, and nods while it needs the person', () => {
@@ -112,26 +113,57 @@ describe('the lapwing mood', () => {
     expect(loopOf('sleep', 0)).toBeNull();
   });
 
-  it('plans idle moments 3 to 10 minutes apart when calm and 1 to 4 when lively', () => {
-    expect(nextMomentIn('calm', 0)).toBe(3 * 60_000);
-    expect(nextMomentIn('calm', 1)).toBe(10 * 60_000);
-    expect(nextMomentIn('lively', 0)).toBe(60_000);
-    expect(nextMomentIn('lively', 2)).toBe(4 * 60_000);
-    expect(idleMoment('calm', 0)).toBe('blink');
-    expect(idleMoment('calm', 0.7)).toBe('tilt');
-    expect(idleMoment('calm', 0.99)).toBe('crest');
-    expect(idleMoment('lively', 0.95)).toBe('hop');
+  it('plans idle acts 30 to 90 seconds apart when calm and 15 to 45 when lively', () => {
+    expect(nextMomentIn('calm', 0)).toBe(30_000);
+    expect(nextMomentIn('calm', 1)).toBe(90_000);
+    expect(nextMomentIn('lively', 0)).toBe(15_000);
+    expect(nextMomentIn('lively', 2)).toBe(45_000);
     expect(fidgets('idle')).toBe(true);
     expect(fidgets('working')).toBe(false);
     expect(fidgets('sleep')).toBe(false);
   });
 
-  it('shows the count of what needs the person, else of busy agents, else a check', () => {
-    expect(badgeOf(2, { ...calm, working: 3 })).toEqual({ kind: 'count', value: 2 });
-    expect(badgeOf(0, { ...calm, working: 3 })).toEqual({ kind: 'count', value: 3 });
-    expect(badgeOf(0, { ...calm, working: 1 })).toBeNull();
-    expect(badgeOf(0, { ...calm, done: 1 })).toEqual({ kind: 'check' });
-    expect(badgeOf(0, calm)).toBeNull();
+  it('mostly plays small moments, sometimes a big one or a trip, and only travels when the right side is free', () => {
+    const moment = (m: string) => ({ kind: 'moment', moment: m });
+    // Calm: the first 15 % are big ones.
+    expect(idleAct('calm', 0, true)).toEqual(moment('preen'));
+    expect(idleAct('calm', 0.06, true)).toEqual(moment('fluff'));
+    expect(idleAct('calm', 0.1, true)).toEqual({ kind: 'trip', trip: 'stroll' });
+    expect(idleAct('calm', 0.14, true)).toEqual({ kind: 'trip', trip: 'peek' });
+    expect(idleAct('calm', 0.1, false)).toEqual(moment('preen'));
+    expect(idleAct('calm', 0.2, true)).toEqual(moment('blink'));
+    expect(idleAct('calm', 0.6, true)).toEqual(moment('glance'));
+    expect(idleAct('calm', 0.99, true)).toEqual(moment('crest'));
+    // Lively has twice the share of big ones.
+    expect(idleAct('lively', 0.25, true)).toEqual({ kind: 'trip', trip: 'stroll' });
+    expect(idleAct('calm', 0.25, true)).toEqual(moment('blink'));
+    let trips = 0;
+    for (let i = 0; i < 1000; i += 1) {
+      if (idleAct('calm', i / 1000, true).kind === 'trip') trips += 1;
+    }
+    expect(trips / 1000).toBeCloseTo(0.15 * 0.45, 2);
+  });
+
+  it('shows what needs the person, else busy agents, the mark of one that started, its dots, or a check', () => {
+    expect(badgeOf(2, { ...calm, working: 3 }, false)).toEqual({
+      kind: 'count',
+      value: 2,
+      alert: false,
+    });
+    expect(badgeOf(1, { ...calm, waiting: 1 }, false)).toEqual({
+      kind: 'count',
+      value: 1,
+      alert: true,
+    });
+    expect(badgeOf(0, { ...calm, working: 3 }, true)).toEqual({
+      kind: 'count',
+      value: 3,
+      alert: false,
+    });
+    expect(badgeOf(0, { ...calm, working: 1 }, true)).toEqual({ kind: 'agent' });
+    expect(badgeOf(0, { ...calm, working: 1 }, false)).toEqual({ kind: 'working' });
+    expect(badgeOf(0, { ...calm, done: 1 }, false)).toEqual({ kind: 'check' });
+    expect(badgeOf(0, calm, false)).toBeNull();
   });
 
   it('tells a start only after a quiet minute, and the end when the last agent stops', () => {

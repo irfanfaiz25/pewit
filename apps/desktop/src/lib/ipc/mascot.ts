@@ -12,6 +12,10 @@ export interface MascotApi {
   onChanged(callback: (mode: MascotMode) => void): Promise<() => void>;
   /** True while the screen is locked, asleep, Pewit is hidden, or Low Power Mode is on. */
   quiet(): Promise<boolean>;
+  /** Settings asks the notch to play every motion once ("Show me"). */
+  preview(): Promise<void>;
+  /** The notch hears that request. Returns an unsubscribe function. */
+  onPreview(callback: () => void): Promise<() => void>;
   /** A short island message that an agent started or every agent finished (already translated). */
   activity(title: string, detail: string): Promise<void>;
 }
@@ -22,6 +26,8 @@ export const tauriMascotApi: MascotApi = {
   onChanged: (callback) =>
     listen<MascotMode>('island://mascot', (event) => callback(event.payload)),
   quiet: () => invoke<boolean>('island_mascot_quiet'),
+  preview: () => invoke<null>('island_mascot_preview').then(() => undefined),
+  onPreview: (callback) => listen<null>('island://mascot-preview', () => callback()),
   activity: (title, detail) =>
     invoke<null>('island_activity', { title, detail }).then(() => undefined),
 };

@@ -61,6 +61,7 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     islandStatusSet: vi.fn(() => Promise.resolve()),
     islandMascotGet: vi.fn(() => Promise.resolve('calm' as const)),
     islandMascotSet: vi.fn(() => Promise.resolve()),
+    islandMascotPreview: vi.fn(() => Promise.resolve()),
     notchSwipeGet: vi.fn(() => Promise.resolve(true)),
     islandModulesGet: vi.fn(() => Promise.resolve({ order: [], hidden: [] })),
     islandModulesSet: vi.fn((modules) => Promise.resolve(modules)),
@@ -198,8 +199,12 @@ describe('settings sections', () => {
       'aria-pressed',
       'true',
     );
+    // "Show me" asks the notch to play every motion, and goes away with the bird.
+    await user.click(screen.getByRole('button', { name: 'Show me' }));
+    expect(api.islandMascotPreview).toHaveBeenCalledTimes(1);
     await user.click(within(group).getByRole('button', { name: 'Off' }));
     expect(api.islandMascotSet).toHaveBeenCalledWith('off');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show me' })).toBeNull());
     await waitFor(() =>
       expect(within(group).getByRole('button', { name: 'Off' })).toHaveAttribute(
         'aria-pressed',

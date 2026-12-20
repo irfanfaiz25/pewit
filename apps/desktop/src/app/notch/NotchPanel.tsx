@@ -7,7 +7,6 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { copyNotice } from '@/features/capture/notice';
 import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
@@ -23,7 +22,7 @@ import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
 import { Lapwing } from '@/features/mascot/Lapwing';
-import type { Badge } from '@/features/mascot/mood';
+import { PillBadge } from '@/features/mascot/PillBadge';
 import { useMascot, useMascotMode } from '@/features/mascot/useMascot';
 import { tauriMascotApi } from '@/lib/ipc/mascot';
 import { CodeTab } from '@/features/usage/CodeTab';
@@ -101,23 +100,6 @@ const EAR_OVERLAP = 1;
 const NOW_POLL_MS = 20_000;
 
 /** Width of the visible black body for a state (the window frames other than collapsed add the ears). */
-/** The right side of the pill beside the lapwing (D-125): a count, a check when a turn is done, or nothing. */
-function PillBadge({ badge }: { badge: Badge }) {
-  if (!badge) return null;
-  if (badge.kind === 'check') {
-    return (
-      <span className="bg-clay text-on-clay flex h-5 w-5 items-center justify-center rounded-full">
-        <Icon name="check" size="sm" className="h-3 w-3" />
-      </span>
-    );
-  }
-  return (
-    <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
-      {badge.value > 9 ? '9+' : badge.value}
-    </span>
-  );
-}
-
 function bodyWidth(layout: NotchLayout, state: NotchState): number {
   return state === 'collapsed' ? layout.collapsed.width : layout[state].width - 2 * layout.ear;
 }
@@ -427,6 +409,9 @@ export function NotchPanel() {
     );
   };
   const nextDue = nextDueToday(workspace.todos, now);
+  // From the centre of the pill's left slot to the centre of its right one: how far the lapwing walks (D-127). The
+  // row has 12 px of padding (px-3) on each side and the notch's width in the middle.
+  const pillSpan = (bodyWidth(layout, 'pill') - 24 + layout.collapsed.width) / 2;
 
   return (
     <div
@@ -493,6 +478,11 @@ export function NotchPanel() {
                 loop={mascot.loop}
                 sweat={mascot.sweat}
                 still={mascot.still}
+                at={mascot.at}
+                span={pillSpan}
+                moveMs={mascot.moveMs}
+                gait={mascot.gait}
+                look={mascot.look}
               />
             ) : (
               <span

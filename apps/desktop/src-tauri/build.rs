@@ -31,6 +31,7 @@ const COMMANDS: &[&str] = &[
     "island_mascot_get",
     "island_mascot_set",
     "island_mascot_quiet",
+    "island_mascot_preview",
     "island_activity",
     "perf_report_visible",
     "shortcut_state",

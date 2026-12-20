@@ -70,6 +70,8 @@ export interface SettingsApi {
   /** How lively the lapwing on the island is (D-125). */
   islandMascotGet(): Promise<MascotMode>;
   islandMascotSet(mode: MascotMode): Promise<void>;
+  /** Plays every motion of the bird once in the notch ("Show me"). */
+  islandMascotPreview(): Promise<void>;
   /** How long the notch waits before the peek opens and closes (D-109). */
   notchHoverGet(): Promise<NotchHover>;
   notchHoverSet(hover: NotchHover): Promise<NotchHover>;
@@ -101,6 +103,7 @@ export const tauriSettingsApi: SettingsApi = {
     invoke<null>('island_status_set', { enabled }).then(() => undefined),
   islandMascotGet: () => tauriMascotApi.get(),
   islandMascotSet: (mode) => tauriMascotApi.set(mode),
+  islandMascotPreview: () => tauriMascotApi.preview(),
   notchHoverGet: () => tauriNotchHoverApi.get(),
   notchHoverSet: (hover) => tauriNotchHoverApi.set(hover),
   notchSwipeGet: () => tauriNotchSwipeApi.get(),

@@ -308,6 +308,12 @@ pub async fn island_mascot_set(app: AppHandle, mode: MascotMode) -> Result<(), A
     Ok(())
 }
 
+/// "Show me" in Settings (D-127): the notch plays every motion of the bird once, so the person need not wait for one.
+#[tauri::command]
+pub fn island_mascot_preview(app: AppHandle) {
+    let _ = app.emit_to(NOTCH, "island://mascot-preview", ());
+}
+
 /// Whether the bird should hold still now: the screen is locked, asleep or Pewit is hidden, or Low Power Mode is on.
 #[tauri::command]
 pub fn island_mascot_quiet() -> bool {

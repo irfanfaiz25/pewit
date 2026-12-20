@@ -35,6 +35,7 @@ function makeSettingsApi(hasNotch = true, overrides: Partial<SettingsApi> = {}):
     islandStatusSet: vi.fn(() => Promise.resolve()),
     islandMascotGet: vi.fn(() => Promise.resolve('calm' as const)),
     islandMascotSet: vi.fn(() => Promise.resolve()),
+    islandMascotPreview: vi.fn(() => Promise.resolve()),
     notchSwipeGet: vi.fn(() => Promise.resolve(true)),
     islandModulesGet: vi.fn(() => Promise.resolve({ order: [], hidden: [] })),
     islandModulesSet: vi.fn((modules) => Promise.resolve(modules)),
