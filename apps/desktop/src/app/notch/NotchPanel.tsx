@@ -23,6 +23,9 @@ import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
 import { Lapwing } from '@/features/mascot/Lapwing';
 import { PillBadge } from '@/features/mascot/PillBadge';
+import { PillAmbience } from '@/features/mascot/PillAmbience';
+import { PillLine } from '@/features/mascot/PillLine';
+import { ambienceOf, nightField, pillLineOf } from '@/features/mascot/ambience';
 import { useMascot, useMascotMode } from '@/features/mascot/useMascot';
 import { tauriMascotApi } from '@/lib/ipc/mascot';
 import { CodeTab } from '@/features/usage/CodeTab';
@@ -412,6 +415,18 @@ export function NotchPanel() {
   // From the centre of the pill's left slot to the centre of its right one: how far the lapwing walks (D-127). The
   // row has 12 px of padding (px-3) on each side and the notch's width in the middle.
   const pillSpan = (bodyWidth(layout, 'pill') - 24 + layout.collapsed.width) / 2;
+  // The pill's moving background and, on a floating pill whose middle is seen, one line of status (D-128). The line
+  // steps aside while the bird walks through the middle.
+  const pillShown = visual === 'pill' && mascot.on;
+  const pillLine =
+    pillShown && floating && !mascot.away
+      ? pillLineOf(
+          mascot.mood,
+          nowList.list.rows,
+          nextDue?.dueTime ? { title: nextDue.title, time: nextDue.dueTime } : null,
+          mascot.workingMs,
+        )
+      : null;
 
   return (
     <div
@@ -470,7 +485,18 @@ export function NotchPanel() {
             visibility: visual === 'pill' ? 'visible' : 'hidden',
           }}
         >
-          <Reveal show={visual === 'pill'} from="left" className="min-w-0 justify-self-center">
+          {pillShown && (
+            <PillAmbience
+              ambience={ambienceOf(mascot.mood)}
+              night={nightField(mascot.hour)}
+              still={mascot.still}
+            />
+          )}
+          <Reveal
+            show={visual === 'pill'}
+            from="left"
+            className="relative min-w-0 justify-self-center"
+          >
             {mascot.on ? (
               <Lapwing
                 mood={mascot.mood}
@@ -490,8 +516,15 @@ export function NotchPanel() {
               />
             )}
           </Reveal>
-          <span />
-          <Reveal show={visual === 'pill'} from="right" index={1} className="justify-self-center">
+          <span className="relative flex min-w-0 justify-center px-2">
+            <PillLine line={pillLine} />
+          </span>
+          <Reveal
+            show={visual === 'pill'}
+            from="right"
+            index={1}
+            className="relative justify-self-center"
+          >
             {mascot.on ? (
               <PillBadge badge={mascot.badge} />
             ) : (

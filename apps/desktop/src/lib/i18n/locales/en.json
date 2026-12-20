@@ -1542,6 +1542,15 @@
       "finished_one": "An agent finished",
       "finished_other": "{{count}} agents finished",
       "finishedDetail": "Your turn"
+    },
+    "line": {
+      "approval": "{{name}} asks to go ahead",
+      "waiting": "{{name}} may need you",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "workingMany": "{{count}} agents working",
+      "done_one": "Done · your turn",
+      "done_other": "{{count}} agents done · your turn"
     }
   }
 }

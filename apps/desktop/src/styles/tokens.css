@@ -47,6 +47,20 @@
   --mascot-ping: 900ms;
   --mascot-dots: 1100ms;
   --mascot-burst: 800ms;
+  /* The pill's moving background (D-128): clouds while an agent works, a sheen when it is done */
+  --mascot-cloud-work-1: #d97757;
+  --mascot-cloud-work-2: #5d7262;
+  --mascot-cloud-work-3: #e6a77a;
+  --mascot-cloud-attention-1: #f0a35e;
+  --mascot-cloud-attention-2: #d97757;
+  --mascot-cloud-attention-3: #f0a35e;
+  --mascot-cloud-night-1: #3b5bdb;
+  --mascot-cloud-night-2: #5d7262;
+  --mascot-cloud-night-3: #8ec5ff;
+  --mascot-done: #6fcf97;
+  --mascot-cloud-strength: 0.55;
+  --mascot-cloud: 9000ms;
+  --mascot-sheen-sweep: 1400ms;
 
   /* Surfaces */
   --bg-notch: #000000;

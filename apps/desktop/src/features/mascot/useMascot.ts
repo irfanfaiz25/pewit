@@ -29,6 +29,7 @@ import {
   type Trip,
 } from './mood';
 import { tripEnd, tripMs, tripSteps, type Gait, type Side, type TripName } from './stroll';
+import { agentName } from './ambience';
 
 /** How often the bird asks whether it should hold still (locked, asleep, Low Power Mode). */
 export const QUIET_POLL_MS = 30_000;
@@ -116,6 +117,12 @@ export interface Mascot {
   gait: Gait;
   /** Where it faces; null is towards the person. */
   look: Side | null;
+  /** On a trip or standing on the right side: the middle and the right of the pill are its way. */
+  away: boolean;
+  /** How long the shown agent has worked (0 while nothing works). */
+  workingMs: number;
+  /** The local hour, for the night colours. */
+  hour: number;
 }
 
 type Travel = { name: TripName; from: Side; index: number };
@@ -343,9 +350,7 @@ export function useMascot({
     let title: string;
     let detail: string;
     if (notice.kind === 'started') {
-      const agent = notice.row.agent;
-      const name = agent === 'codex' ? 'Codex' : !agent || agent === 'claude' ? 'Claude' : agent;
-      title = t('mascot.notice.started', { name });
+      title = t('mascot.notice.started', { name: agentName(notice.row.agent) });
       detail = notice.row.title;
     } else {
       title = t('mascot.notice.finished', { count: notice.count });
@@ -370,5 +375,8 @@ export function useMascot({
     moveMs: step && step.gait !== 'stand' ? step.ms : 0,
     gait: step ? step.gait : 'stand',
     look: step ? step.look : null,
+    away: away || travel !== null,
+    workingMs: mood === 'working' ? workingFor : 0,
+    hour,
   };
 }

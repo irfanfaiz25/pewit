@@ -270,6 +270,39 @@ describe('NotchPanel (the open panel)', () => {
     }
   });
 
+  it('lets a floating pill say who works and colours it while an agent works (D-128)', async () => {
+    mascot = 'calm';
+    const floating = { ...layout, hasNotch: false, gap: 6, floatOffset: -40 };
+    const working = {
+      kind: 'agent_working',
+      id: 's1',
+      title: 'pewit',
+      spaceId: null,
+      date: null,
+      time: null,
+      agent: 'claude',
+    };
+    const first = invoke.getMockImplementation();
+    invoke.mockImplementation((command: string, args?: unknown) =>
+      command === 'notch_layout'
+        ? Promise.resolve(floating)
+        : command === 'now_list'
+          ? Promise.resolve({ rows: [working], more: 0, urgent: 0 })
+          : (first?.(command, args) ?? Promise.resolve(null)),
+    );
+    try {
+      const { container } = render(<NotchPanel />);
+      // The bird follows a new state after its 3 s hold; the line and the clouds follow the bird.
+      await waitFor(
+        () => expect(container.querySelector('.pill-line')).toHaveTextContent('Claude · pewit'),
+        { timeout: 5_000 },
+      );
+      expect(container.querySelector('.pill-ambience')).toHaveAttribute('data-tone', 'work');
+    } finally {
+      invoke.mockImplementation(first as never);
+    }
+  }, 10_000);
+
   it('keeps a notch glued to the top with square top corners', async () => {
     const { container } = render(<NotchPanel />);
     await act(async () => {});

@@ -1542,6 +1542,15 @@
       "finished_one": "Agent selesai",
       "finished_other": "{{count}} agent selesai",
       "finishedDetail": "Giliran Anda"
+    },
+    "line": {
+      "approval": "{{name}} minta izin",
+      "waiting": "{{name}} mungkin butuh Anda",
+      "minutes_one": "{{count}} mnt",
+      "minutes_other": "{{count}} mnt",
+      "workingMany": "{{count}} agent bekerja",
+      "done_one": "Selesai · giliran Anda",
+      "done_other": "{{count}} agent selesai · giliran Anda"
     }
   }
 }
