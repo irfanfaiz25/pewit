@@ -29,7 +29,7 @@ import {
   type Trip,
 } from './mood';
 import { tripEnd, tripMs, tripSteps, type Gait, type Side, type TripName } from './stroll';
-import { agentName } from './ambience';
+import { agentKind, agentName } from './ambience';
 
 /** How often the bird asks whether it should hold still (locked, asleep, Low Power Mode). */
 export const QUIET_POLL_MS = 30_000;
@@ -225,7 +225,13 @@ export function useMascot({
     return () => timers.forEach(clearTimeout);
   }, [mood, workingSince]);
   const workingFor = now() - workingSince;
-  const rawBadge = badgeOf(urgent, signals, mood === 'working' && workingFor < START_MARK_MS);
+  const workingRow = rows.find((row) => row.kind === 'agent_working');
+  const rawBadge = badgeOf(
+    urgent,
+    signals,
+    mood === 'working' && workingFor < START_MARK_MS,
+    agentKind(workingRow?.agent ?? null),
+  );
 
   // Plays a moment once, then the bird is still again.
   const play = useRef<(next: Moment) => void>(() => {});

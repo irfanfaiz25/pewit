@@ -1018,6 +1018,46 @@ html[data-meta] .inline-link:hover {
     transform: scale(1);
   }
 }
+.home-gauge {
+  --p: 0;
+  --tone: var(--success);
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--tone) calc(var(--p) * 1%),
+    color-mix(in srgb, white 10%, transparent) 0
+  );
+}
+.home-gauge::after {
+  content: '';
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-notch);
+}
+.home-segment {
+  display: block;
+  height: 4px;
+  flex: 1;
+  border-radius: 2px;
+  background: color-mix(in srgb, white 12%, transparent);
+}
+.home-segment[data-filled] {
+  background: var(--accent-fill);
+}
+.home-bar {
+  display: block;
+  flex: 1;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--accent-fill) 55%, transparent);
+}
+.home-bar[data-today] {
+  background: var(--accent-fill);
+}
 .island-count {
   position: absolute;
   left: 16px;

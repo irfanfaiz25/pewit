@@ -160,7 +160,7 @@ describe('the lapwing mood', () => {
       value: 3,
       alert: false,
     });
-    expect(badgeOf(0, { ...calm, working: 1 }, true)).toEqual({ kind: 'agent' });
+    expect(badgeOf(0, { ...calm, working: 1 }, true)).toEqual({ kind: 'agent', agent: 'claude' });
     expect(badgeOf(0, { ...calm, working: 1 }, false)).toEqual({ kind: 'working' });
     expect(badgeOf(0, { ...calm, done: 1 }, false)).toEqual({ kind: 'check' });
     expect(badgeOf(0, calm, false)).toBeNull();

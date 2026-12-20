@@ -23,6 +23,13 @@ export function nightField(hour: number): boolean {
   return isNight(hour);
 }
 
+/** Which of the two agents a row belongs to: Codex, or Claude (also an APX profile, which runs Claude Code). */
+export type AgentKind = 'claude' | 'codex';
+
+export function agentKind(agent: string | null): AgentKind {
+  return agent === 'codex' ? 'codex' : 'claude';
+}
+
 /** The name shown for an agent row: an added folder's name (an APX profile) as is, else Claude or Codex. */
 export function agentName(agent: string | null): string {
   if (agent === 'codex') return 'Codex';

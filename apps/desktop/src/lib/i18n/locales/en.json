@@ -1460,6 +1460,11 @@
       "todos_other": "{{count}} todos",
       "notes": "Notes",
       "docs": "Docs",
+      "limit": "5 h limit",
+      "limitPercent": "5 hour limit: {{percent}}% used",
+      "limitUsed": "{{tokens}} tokens in the last 5 hours",
+      "tokens": "Tokens today",
+      "notesDocs": "Notes · Docs",
       "open": "Open {{name}}: {{value}}"
     },
     "nextUp": {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { AgentLogo } from '@/features/mascot/AgentLogo';
 import { Lapwing } from '@/features/mascot/Lapwing';
 import { PillAmbience } from '@/features/mascot/PillAmbience';
 import { nightField } from '@/features/mascot/ambience';
@@ -25,6 +26,9 @@ interface HomeHeroProps {
  */
 export function HomeHero({ row, detail, bird, still, action }: HomeHeroProps) {
   const pose = poseOf(row.kind);
+  // An agent's own mark names the tool; a request from an unknown agent (not Claude or Codex) shows none.
+  const knownAgent =
+    row.kind.startsWith('agent_') || row.agent === 'claude' || row.agent === 'codex';
   return (
     <div
       className="home-hero relative isolate flex items-center gap-3.5 overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.05] px-4 py-3.5"
@@ -61,7 +65,12 @@ export function HomeHero({ row, detail, bird, still, action }: HomeHeroProps) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[15px] font-semibold text-white/95">{row.title}</span>
-        <span className="truncate text-[12px] text-white/65">{detail}</span>
+        <span className="flex items-center gap-1.5 text-[12px] text-white/65">
+          {knownAgent && (
+            <AgentLogo agent={row.agent} size={13} className="shrink-0 text-white/85" />
+          )}
+          <span className="truncate">{detail}</span>
+        </span>
       </span>
       {action}
       {!still && pose.tone !== 'done' && (

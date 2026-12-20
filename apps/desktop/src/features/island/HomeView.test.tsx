@@ -90,6 +90,9 @@ describe('HomeView', () => {
     const rowsList = screen.getByRole('list');
     expect(rowsList).toHaveTextContent('siteCodex finished: your turn');
     expect(rowsList.querySelector('.home-dot')).toHaveAttribute('data-kind', 'agent_done');
+    // Each agent shows its own mark: Codex's on its row, Claude's in the banner.
+    expect(rowsList.querySelector('svg[data-agent="codex"]')).not.toBeNull();
+    expect(hero?.querySelector('svg[data-agent="claude"]')).not.toBeNull();
     expect(rowsList.querySelector('.home-line')).toBeNull();
   });
 

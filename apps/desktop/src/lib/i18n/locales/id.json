@@ -1459,7 +1459,12 @@
       "todos_one": "{{count}} tugas",
       "todos_other": "{{count}} tugas",
       "notes": "Catatan",
-      "docs": "Dokumen",
+      "docs": "Doc",
+      "limit": "Limit 5 jam",
+      "limitPercent": "Limit 5 jam: {{percent}}% terpakai",
+      "limitUsed": "{{tokens}} token dalam 5 jam terakhir",
+      "tokens": "Token hari ini",
+      "notesDocs": "Catatan · Doc",
       "open": "Buka {{name}}: {{value}}"
     },
     "nextUp": {

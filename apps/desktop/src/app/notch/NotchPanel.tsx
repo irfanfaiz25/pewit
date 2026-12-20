@@ -17,6 +17,7 @@ import { Dock } from '@/features/island/Dock';
 import { visibleModules } from '@/features/island/modules';
 import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
+import { useHomeUsage } from '@/features/usage/useHomeUsage';
 import { NextUpCard } from '@/features/calendar/NextUpCard';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
@@ -194,6 +195,8 @@ export function NotchPanel() {
   const [own, setOwn] = useState<'home' | 'code' | null>('home');
   const home = own === 'home';
   const setHome = (on: boolean) => setOwn(on ? 'home' : null);
+  // Agent usage for Home's cards: read only while Home is open and only if the person turned the reader on (D-130).
+  const homeUsage = useHomeUsage(tauriUsageApi, home && visual === 'expanded');
   const [lastTab, setLastTab] = useState(tab);
   if (tab !== lastTab) {
     // Something else chose a tab (smart paste, a search result): leave Home for it.
@@ -674,6 +677,7 @@ export function NotchPanel() {
                           docs: session.docs.docs.length,
                         }}
                         now={now}
+                        usage={homeUsage}
                         focusable={expanded}
                         onOpenTab={(next) => {
                           setHome(false);

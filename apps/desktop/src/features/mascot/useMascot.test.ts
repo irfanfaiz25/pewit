@@ -132,7 +132,7 @@ describe('useMascot', () => {
     expect(result.current.gait).toBe('stand');
     await run(HOLD_MS);
     expect(result.current.mood).toBe('working');
-    expect(result.current.badge).toEqual({ kind: 'agent' });
+    expect(result.current.badge).toEqual({ kind: 'agent', agent: 'claude' });
   });
 
   it('shows the agent mark when one starts, then the working dots', async () => {
@@ -143,7 +143,7 @@ describe('useMascot', () => {
       vi.advanceTimersByTime(HOLD_MS);
     });
     expect(result.current.moment).toBe('perk');
-    expect(result.current.badge).toEqual({ kind: 'agent' });
+    expect(result.current.badge).toEqual({ kind: 'agent', agent: 'claude' });
     await act(async () => {
       vi.advanceTimersByTime(START_MARK_MS);
     });

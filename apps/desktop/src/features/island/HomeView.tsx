@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { AgentLogo } from '@/features/mascot/AgentLogo';
 import { agentName } from '@/features/mascot/ambience';
 import { formatTime } from '@/features/todos/due';
 import { useReducedMotion } from '@/lib/motion';
@@ -142,7 +143,10 @@ export function HomeView({
                 />
                 <span className="flex min-w-0 flex-1 flex-col text-[12px]">
                   <span className="truncate font-semibold text-white/95">{row.title}</span>
-                  <span className="truncate text-white/60">{detail(row)}</span>
+                  <span className="flex items-center gap-1.5 text-white/60">
+                    <AgentLogo agent={row.agent} size={12} className="shrink-0 text-white/75" />
+                    <span className="truncate">{detail(row)}</span>
+                  </span>
                 </span>
                 {row.kind === 'agent_working' && !still && (
                   <i aria-hidden="true" className="home-line home-line-thin" data-tone="work" />

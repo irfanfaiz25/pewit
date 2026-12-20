@@ -1,5 +1,6 @@
 import type { MascotMode } from '@/lib/ipc/mascot';
 import type { NowRow } from '@/lib/ipc/now';
+import type { AgentKind } from './ambience';
 
 /**
  * The lapwing's mind (17H, D-125): pure rules for what the bird shows. No timers and no DOM here; `useMascot` feeds it
@@ -174,7 +175,7 @@ export function fidgets(mood: Mood): boolean {
 /** What the right side of the closed notch shows beside the bird. */
 export type Badge =
   | { kind: 'count'; value: number; alert: boolean }
-  | { kind: 'agent' }
+  | { kind: 'agent'; agent: AgentKind }
   | { kind: 'working' }
   | { kind: 'check' }
   | null;
@@ -187,12 +188,17 @@ export const START_MARK_MS = 2_500;
  * agents work when more than one does; else one agent: its mark just after it started, then the working dots; else a
  * check while an agent's turn is done.
  */
-export function badgeOf(urgent: number, signals: Signals, starting: boolean): Badge {
+export function badgeOf(
+  urgent: number,
+  signals: Signals,
+  starting: boolean,
+  agent: AgentKind = 'claude',
+): Badge {
   if (urgent > 0) {
     return { kind: 'count', value: urgent, alert: signals.approvals + signals.waiting > 0 };
   }
   if (signals.working > 1) return { kind: 'count', value: signals.working, alert: false };
-  if (signals.working === 1) return starting ? { kind: 'agent' } : { kind: 'working' };
+  if (signals.working === 1) return starting ? { kind: 'agent', agent } : { kind: 'working' };
   if (signals.done > 0) return { kind: 'check' };
   return null;
 }

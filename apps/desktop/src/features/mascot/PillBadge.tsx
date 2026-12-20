@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { AgentLogo } from './AgentLogo';
 import type { Badge } from './mood';
 
 /** Where each bit of the check's little burst flies (px), and its colour. */
@@ -15,7 +16,7 @@ const ring = 'border-clay pointer-events-none absolute inset-0 rounded-full bord
 
 /**
  * The right side of the pill beside the lapwing (D-125, D-127): a count (pulsing while an agent waits for you), the
- * agent's mark with one ping when it starts, three dots while it works, a check with a little burst when it is done.
+ * agent's own mark (Claude's or Codex's, D-130) with one ping when it starts, three dots while it works, a check with a little burst when it is done.
  * Each kind mounts anew (`key`), so its arrival plays once. Decorative: the notch button names the status.
  */
 export function PillBadge({ badge }: { badge: Badge }) {
@@ -36,12 +37,7 @@ function BadgeContent({ badge }: { badge: NonNullable<Badge> }) {
       return (
         <>
           <span className={`${ring} mascot-ping`} />
-          <svg viewBox="0 0 16 16" width={14} height={14} aria-hidden="true" focusable="false">
-            <path
-              d="M8 1.5l1.2 4.1 4.3-1.2-3.1 3.1 3.1 3.1-4.3-1.2L8 13.5l-1.2-4.1-4.3 1.2 3.1-3.1-3.1-3.1 4.3 1.2z"
-              fill="var(--accent-fill)"
-            />
-          </svg>
+          <AgentLogo agent={badge.agent} size={13} className="relative text-white/90" />
         </>
       );
     case 'working':
