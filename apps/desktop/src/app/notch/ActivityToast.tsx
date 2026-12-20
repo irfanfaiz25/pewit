@@ -17,10 +17,10 @@ interface ActivityToastProps {
 
 /**
  * The island's message for an agent that started or whose work is done (D-129): the lapwing acts it out (it perks up
- * and pecks, or hops) beside a speech bubble with the title and the project. A soft colour field sits behind (clouds
+ * and pecks, or hops) beside the title and the project, with no box around them. A soft colour field sits behind (clouds
  * while it starts, one sheen when done) and a thin line under it shrinks over the time the message stays, so the
  * person sees when it will go; it holds while the pointer is on the island, like the message itself. The row keeps
- * 14 px free at the bottom for that line, so nothing is drawn over the bubble or the bird.
+ * 12 px free at the bottom for that line, so nothing is drawn over the text or the bird.
  */
 export function ActivityToast({ message, shown, reducedMotion, onOpen }: ActivityToastProps) {
   const { t } = useTranslation();
@@ -30,7 +30,7 @@ export function ActivityToast({ message, shown, reducedMotion, onOpen }: Activit
   const still = reducedMotion || !shown;
   return (
     <div
-      className="motion-fade relative isolate flex h-full items-center gap-2.5 px-4 pb-3 text-[12px]"
+      className="motion-fade relative isolate flex h-full items-center gap-3 px-5 pb-3 text-[12px]"
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       style={revealStyle(
@@ -58,12 +58,8 @@ export function ActivityToast({ message, shown, reducedMotion, onOpen }: Activit
         tabIndex={-1}
         onClick={onOpen}
         aria-label={t(`island.open.${message.kind}`, { title: message.title })}
-        className="relative flex min-w-0 flex-1 cursor-default flex-col rounded-xl bg-white/[0.08] px-3 py-1.5 text-left"
+        className="relative flex min-w-0 flex-1 cursor-default flex-col gap-0.5 text-left leading-tight"
       >
-        <span
-          aria-hidden="true"
-          className="absolute top-1/2 -left-[5px] h-2.5 w-2.5 -translate-y-1/2 rotate-45 rounded-[2px] bg-white/[0.08]"
-        />
         <span className="truncate text-[13px] font-semibold text-white/95">{message.title}</span>
         {message.detail && <span className="truncate text-white/60">{message.detail}</span>}
       </button>

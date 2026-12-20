@@ -5,7 +5,7 @@ import type { MascotMode } from '@/lib/ipc/mascot';
 import type { NowRow } from '@/lib/ipc/now';
 import { HOLD_MS, MOMENT_MS, NOTICE_DELAY_MS, START_MARK_MS, START_QUIET_MS } from './mood';
 import { tripMs } from './stroll';
-import { QUIET_POLL_MS, useMascot, useMascotMode } from './useMascot';
+import { QUIET_POLL_MS, WARMUP_MS, useMascot, useMascotMode } from './useMascot';
 
 const NOON = new Date(2026, 11, 20, 12, 0, 0).getTime();
 
@@ -25,6 +25,7 @@ interface Props {
   rows: NowRow[];
   visible: boolean;
   reducedMotion: boolean;
+  ready: boolean;
 }
 
 function setup(
@@ -41,7 +42,14 @@ function setup(
     }),
   };
   const readFiveHour = vi.fn(() => Promise.resolve(options.fiveHour ?? null));
-  const props: Props = { mode: 'calm', rows: [], visible: true, reducedMotion: false, ...initial };
+  const props: Props = {
+    mode: 'calm',
+    rows: [],
+    visible: true,
+    reducedMotion: false,
+    ready: true,
+    ...initial,
+  };
   const hook = renderHook(
     (p: Props) =>
       useMascot({
@@ -51,6 +59,7 @@ function setup(
         urgent: 0,
         visible: p.visible,
         reducedMotion: p.reducedMotion,
+        ready: p.ready,
         readFiveHour,
         now: () => Date.now(),
         // The same number every time: 0 is the earliest act and a preen; 0.1 is a stroll on Calm.
@@ -215,6 +224,57 @@ describe('useMascot', () => {
     });
     expect(api.activity).toHaveBeenLastCalledWith('finished', 'An agent finished', 'Your turn');
     expect(api.activity).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells a new agent even while others are busy, and a short task that was never seen working', async () => {
+    const { rerender, api, props } = setup();
+    await flush();
+    vi.setSystemTime(NOON + WARMUP_MS);
+    const first = row({ id: 'a', title: 'site' });
+    rerender({ ...props, rows: [first] });
+    await act(async () => {
+      vi.advanceTimersByTime(NOTICE_DELAY_MS);
+    });
+    expect(api.activity).toHaveBeenLastCalledWith('started', 'Claude started', 'site');
+    // A second agent starts while the first is still working: this one was swallowed before.
+    rerender({ ...props, rows: [first, row({ id: 'b', title: 'api', agent: 'codex' })] });
+    await act(async () => {
+      vi.advanceTimersByTime(NOTICE_DELAY_MS);
+    });
+    expect(api.activity).toHaveBeenLastCalledWith('started', 'Codex started', 'api');
+    // Both finish; then a task appears as done without having been seen working (a short Codex task).
+    const done = (id: string) => row({ id, kind: 'agent_done' });
+    rerender({ ...props, rows: [done('a'), done('b')] });
+    await act(async () => {
+      vi.advanceTimersByTime(NOTICE_DELAY_MS);
+    });
+    expect(api.activity).toHaveBeenLastCalledWith('finished', '2 agents finished', 'Your turn');
+    rerender({ ...props, rows: [done('a'), done('b'), done('c')] });
+    await act(async () => {
+      vi.advanceTimersByTime(NOTICE_DELAY_MS);
+    });
+    expect(api.activity).toHaveBeenLastCalledWith('finished', 'An agent finished', 'Your turn');
+    expect(api.activity).toHaveBeenCalledTimes(4);
+  });
+
+  it('says nothing while the list is unread or just after Pewit opens', async () => {
+    const early = setup();
+    await flush();
+    // Only a few seconds after opening: the first pass over old logs is not news.
+    early.rerender({ ...early.props, rows: [row({})] });
+    await act(async () => {
+      vi.advanceTimersByTime(NOTICE_DELAY_MS);
+    });
+    expect(early.api.activity).not.toHaveBeenCalled();
+    early.unmount();
+    const unread = setup({ ready: false });
+    await flush();
+    vi.setSystemTime(NOON + WARMUP_MS);
+    unread.rerender({ ...unread.props, rows: [row({})] });
+    await act(async () => {
+      vi.advanceTimersByTime(NOTICE_DELAY_MS);
+    });
+    expect(unread.api.activity).not.toHaveBeenCalled();
   });
 
   it('sweats while the 5 hour window is nearly used', async () => {

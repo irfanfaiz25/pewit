@@ -1018,6 +1018,12 @@ html[data-meta] .inline-link:hover {
     transform: scale(1);
   }
 }
+.home-scroll {
+  scrollbar-width: none;
+}
+.home-scroll::-webkit-scrollbar {
+  display: none;
+}
 .home-gauge {
   --p: 0;
   --tone: var(--success);

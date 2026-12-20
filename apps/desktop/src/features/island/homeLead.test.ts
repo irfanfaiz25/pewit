@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NowRow } from '@/lib/ipc/now';
-import { isAgentState, poseOf, splitLead } from './homeLead';
+import { HOME_REST_MAX, isAgentState, poseOf, shownRows, splitLead } from './homeLead';
 
 const row = (kind: NowRow['kind'], id: string): NowRow => ({
   kind,
@@ -57,5 +57,23 @@ describe('the Home banner', () => {
       moment: 'hop',
       tone: 'done',
     });
+  });
+
+  it('lists at most a few other rows, working agents before finished ones, and counts the rest', () => {
+    const rows = [
+      row('agent_done', 'd1'),
+      row('agent_done', 'd2'),
+      row('agent_done', 'd3'),
+      row('agent_working', 'w1'),
+      row('overdue', 't1'),
+      row('due_today', 't2'),
+    ];
+    const shown = shownRows(rows);
+    expect(shown.rows).toHaveLength(HOME_REST_MAX);
+    // An overdue todo, then the working agent, then a finished one; the rest is only counted.
+    expect(shown.rows.map((r) => r.id)).toEqual(['t1', 'w1', 'd1']);
+    expect(shown.hiddenAgents).toBe(2);
+    expect(shown.hiddenOthers).toBe(1);
+    expect(shownRows([])).toEqual({ rows: [], hiddenAgents: 0, hiddenOthers: 0 });
   });
 });

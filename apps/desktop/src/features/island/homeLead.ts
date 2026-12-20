@@ -40,3 +40,37 @@ export function poseOf(kind: NowKind): Pose {
   if (kind === 'agent_done') return { mood: 'done', loop: null, moment: 'hop', tone: 'done' };
   return { mood: 'needsYou', loop: 'nod', moment: null, tone: 'attention' };
 }
+
+/** How many other rows Home lists under the banner; the rest is a count, so the cards below are never pushed out. */
+export const HOME_REST_MAX = 3;
+
+/** The order the short list is read in: what needs the person, then work in progress, then what is done. */
+const SHOW_ORDER: NowKind[] = [
+  'approval',
+  'agent_waiting',
+  'reminder',
+  'overdue',
+  'agent_working',
+  'agent_done',
+  'due_today',
+];
+
+export interface Shown {
+  rows: NowRow[];
+  /** Agent rows that did not fit, only counted. */
+  hiddenAgents: number;
+  /** Other rows that did not fit (todos, reminders, requests). */
+  hiddenOthers: number;
+}
+
+/** The first `HOME_REST_MAX` rows in reading order, and how many of each sort were left out. */
+export function shownRows(rest: NowRow[]): Shown {
+  const sorted = [...rest].sort((a, b) => SHOW_ORDER.indexOf(a.kind) - SHOW_ORDER.indexOf(b.kind));
+  const rows = sorted.slice(0, HOME_REST_MAX);
+  const hidden = sorted.slice(HOME_REST_MAX);
+  return {
+    rows,
+    hiddenAgents: hidden.filter(isAgentState).length,
+    hiddenOthers: hidden.length - hidden.filter(isAgentState).length,
+  };
+}

@@ -8,7 +8,7 @@ import { useReducedMotion } from '@/lib/motion';
 import type { DataApi } from '@/lib/ipc/data';
 import type { NowKind, NowRow } from '@/lib/ipc/now';
 import { HomeHero } from './HomeHero';
-import { isAgentState, splitLead } from './homeLead';
+import { isAgentState, shownRows, splitLead } from './homeLead';
 import type { Now } from './useNow';
 
 const ICONS: Record<NowKind, IconName> = {
@@ -101,140 +101,152 @@ export function HomeView({
 
   // The lead agent gets the banner; the other rows keep their place in the list (D-129).
   const { lead, rest } = splitLead(now.list.rows);
+  const shown = shownRows(rest);
+  const hiddenOthers = shown.hiddenOthers + now.list.more;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 text-white">
       <h2 className="text-[12px] font-medium text-white/60">{t('home.now.title')}</h2>
-      {lead && (
-        <HomeHero
-          row={lead}
-          detail={detail(lead)}
-          bird={bird}
-          still={still}
-          action={
-            lead.kind === 'approval' ? (
-              <button
-                type="button"
-                tabIndex={tab}
-                className={`${loud} relative`}
-                onClick={onOpenAgents}
-              >
-                {t('home.now.review')}
-              </button>
-            ) : undefined
-          }
-        />
-      )}
-      {now.list.rows.length === 0 ? (
-        <p className="text-[13px] text-white/70">{t('home.now.empty')}</p>
-      ) : rest.length > 0 ? (
-        <ul aria-label={t('home.now.title')} className="flex flex-col gap-1">
-          {rest.map((row) =>
-            isAgentState(row) ? (
-              <li
-                key={`${row.kind}-${row.id}`}
-                className="relative flex items-center gap-2.5 overflow-hidden rounded-xl bg-white/[0.05] px-3 py-2"
-              >
-                <span
-                  aria-hidden="true"
-                  className="home-dot"
-                  data-kind={row.kind}
-                  data-still={still ? 'true' : undefined}
-                />
-                <span className="flex min-w-0 flex-1 flex-col text-[12px]">
-                  <span className="truncate font-semibold text-white/95">{row.title}</span>
-                  <span className="flex items-center gap-1.5 text-white/60">
+      {/* Only this part scrolls, if it ever outgrows the panel: the cards below always stay in view. */}
+      <div className="home-scroll flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+        {lead && (
+          <HomeHero
+            row={lead}
+            detail={detail(lead)}
+            bird={bird}
+            still={still}
+            action={
+              lead.kind === 'approval' ? (
+                <button
+                  type="button"
+                  tabIndex={tab}
+                  className={`${loud} relative`}
+                  onClick={onOpenAgents}
+                >
+                  {t('home.now.review')}
+                </button>
+              ) : undefined
+            }
+          />
+        )}
+        {now.list.rows.length === 0 ? (
+          <p className="text-[13px] text-white/70">{t('home.now.empty')}</p>
+        ) : shown.rows.length > 0 ? (
+          <ul aria-label={t('home.now.title')} className="flex flex-col gap-1">
+            {shown.rows.map((row) =>
+              isAgentState(row) ? (
+                <li
+                  key={`${row.kind}-${row.id}`}
+                  className="relative flex items-center gap-2.5 overflow-hidden rounded-xl bg-white/[0.05] px-3 py-1.5 text-[12px]"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="home-dot"
+                    data-kind={row.kind}
+                    data-still={still ? 'true' : undefined}
+                  />
+                  <span className="min-w-0 flex-1 truncate font-semibold text-white/95">
+                    {row.title}
+                  </span>
+                  <span className="flex max-w-[55%] shrink-0 items-center gap-1.5 text-white/60">
                     <AgentLogo agent={row.agent} size={12} className="shrink-0 text-white/75" />
                     <span className="truncate">{detail(row)}</span>
                   </span>
-                </span>
-                {row.kind === 'agent_working' && !still && (
-                  <i aria-hidden="true" className="home-line home-line-thin" data-tone="work" />
-                )}
-              </li>
-            ) : (
-              <li
-                key={`${row.kind}-${row.id}`}
-                className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-3 py-2"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                    row.kind === 'overdue' ||
-                    row.kind === 'approval' ||
-                    row.kind === 'agent_waiting'
-                      ? 'bg-clay text-white'
-                      : 'bg-white/10 text-white'
-                  }`}
+                  {row.kind === 'agent_working' && !still && (
+                    <i aria-hidden="true" className="home-line home-line-thin" data-tone="work" />
+                  )}
+                </li>
+              ) : (
+                <li
+                  key={`${row.kind}-${row.id}`}
+                  className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-3 py-2"
                 >
-                  <Icon name={ICONS[row.kind]} size="sm" className="h-3.5 w-3.5" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col text-[12px]">
-                  <span className="truncate font-semibold text-white/95">{row.title}</span>
-                  <span className="truncate text-white/60">{detail(row)}</span>
-                </span>
-                {row.kind === 'approval' && (
-                  <button type="button" tabIndex={tab} className={loud} onClick={onOpenAgents}>
-                    {t('home.now.review')}
-                  </button>
-                )}
-                {row.kind === 'reminder' && (
-                  <button
-                    type="button"
-                    tabIndex={tab}
-                    disabled={busy === row.id}
-                    aria-label={t('home.now.doneLabel', { title: row.title })}
-                    className={loud}
-                    onClick={() => act(row.id, api.remindersDone(row.id))}
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                      row.kind === 'overdue' ||
+                      row.kind === 'approval' ||
+                      row.kind === 'agent_waiting'
+                        ? 'bg-clay text-white'
+                        : 'bg-white/10 text-white'
+                    }`}
                   >
-                    {t('home.now.done')}
-                  </button>
-                )}
-                {(row.kind === 'overdue' || row.kind === 'due_today') && (
-                  <>
-                    <button
-                      type="button"
-                      tabIndex={tab}
-                      disabled={busy === row.id}
-                      aria-label={t('home.now.tomorrowLabel', { title: row.title })}
-                      className={quiet}
-                      onClick={() => act(row.id, api.todosPostpone(row.id, 'tomorrow'))}
-                    >
-                      {t('home.now.tomorrow')}
+                    <Icon name={ICONS[row.kind]} size="sm" className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col text-[12px]">
+                    <span className="truncate font-semibold text-white/95">{row.title}</span>
+                    <span className="truncate text-white/60">{detail(row)}</span>
+                  </span>
+                  {row.kind === 'approval' && (
+                    <button type="button" tabIndex={tab} className={loud} onClick={onOpenAgents}>
+                      {t('home.now.review')}
                     </button>
+                  )}
+                  {row.kind === 'reminder' && (
                     <button
                       type="button"
                       tabIndex={tab}
                       disabled={busy === row.id}
                       aria-label={t('home.now.doneLabel', { title: row.title })}
                       className={loud}
-                      onClick={() => act(row.id, api.todosSetDone(row.id, true))}
+                      onClick={() => act(row.id, api.remindersDone(row.id))}
                     >
                       {t('home.now.done')}
                     </button>
-                  </>
-                )}
-              </li>
-            ),
-          )}
-        </ul>
-      ) : null}
-      {now.list.more > 0 && (
-        <button
-          type="button"
-          tabIndex={tab}
-          onClick={onOpenTodos}
-          className="cursor-default self-start text-[12px] text-white/60 hover:text-white/90"
-        >
-          {t('home.now.more', { count: now.list.more })}
-        </button>
-      )}
-      {now.failed && (
-        <p role="status" className="text-[11px] text-white/50">
-          {t('home.now.failed')}
-        </p>
-      )}
-      {nextUp}
+                  )}
+                  {(row.kind === 'overdue' || row.kind === 'due_today') && (
+                    <>
+                      <button
+                        type="button"
+                        tabIndex={tab}
+                        disabled={busy === row.id}
+                        aria-label={t('home.now.tomorrowLabel', { title: row.title })}
+                        className={quiet}
+                        onClick={() => act(row.id, api.todosPostpone(row.id, 'tomorrow'))}
+                      >
+                        {t('home.now.tomorrow')}
+                      </button>
+                      <button
+                        type="button"
+                        tabIndex={tab}
+                        disabled={busy === row.id}
+                        aria-label={t('home.now.doneLabel', { title: row.title })}
+                        className={loud}
+                        onClick={() => act(row.id, api.todosSetDone(row.id, true))}
+                      >
+                        {t('home.now.done')}
+                      </button>
+                    </>
+                  )}
+                </li>
+              ),
+            )}
+          </ul>
+        ) : null}
+        {(shown.hiddenAgents > 0 || hiddenOthers > 0) && (
+          <p className="flex items-center gap-3 text-[12px] text-white/60">
+            {shown.hiddenAgents > 0 && (
+              <span>{t('home.now.moreAgents', { count: shown.hiddenAgents })}</span>
+            )}
+            {hiddenOthers > 0 && (
+              <button
+                type="button"
+                tabIndex={tab}
+                onClick={onOpenTodos}
+                className="cursor-default hover:text-white/90"
+              >
+                {t('home.now.more', { count: hiddenOthers })}
+              </button>
+            )}
+          </p>
+        )}
+        {now.failed && (
+          <p role="status" className="text-[11px] text-white/50">
+            {t('home.now.failed')}
+          </p>
+        )}
+        {nextUp}
+      </div>
       {cards && <div className="mt-auto pt-1">{cards}</div>}
     </div>
   );

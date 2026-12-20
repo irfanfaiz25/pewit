@@ -137,6 +137,25 @@ describe('HomeView', () => {
     expect(onOpenAgents).toHaveBeenCalled();
   });
 
+  it('keeps the list short with many agents, and says how many are not shown', () => {
+    const { container } = setup({
+      rows: [
+        row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' }),
+        ...['a', 'b', 'c', 'd', 'e'].map((id) =>
+          row({ kind: 'agent_done', id, title: `site-${id}`, agent: 'codex' }),
+        ),
+      ],
+      more: 0,
+      urgent: 0,
+    });
+    // The banner and three short rows; two agents are only counted, so the cards below are never pushed out.
+    expect(container.querySelectorAll('.home-hero')).toHaveLength(1);
+    expect(screen.getByRole('list').querySelectorAll('li')).toHaveLength(3);
+    expect(screen.getByText('+2 agents')).toBeInTheDocument();
+    // Only the part above the cards scrolls.
+    expect(container.querySelector('.home-scroll')).not.toBeNull();
+  });
+
   it('names the APX profile an agent runs in', () => {
     setup({
       rows: [row({ kind: 'agent_working', id: 'a', title: 'pewit', agent: 'AIF (pro)' })],

@@ -1449,6 +1449,8 @@
       "tomorrowLabel": "Pindah ke besok: {{title}}",
       "more_other": "{{count}} lagi",
       "failed": "Tidak bisa memperbarui. Menampilkan daftar terakhir.",
+      "moreAgents_one": "+{{count}} agen",
+      "moreAgents_other": "+{{count}} agen",
       "more_one": "{{count}} lagi"
     },
     "cards": {

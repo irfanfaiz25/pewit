@@ -214,23 +214,53 @@ export const START_QUIET_MS = 60_000;
  */
 export const NOTICE_DELAY_MS = HOLD_MS + 1_200;
 
+/** When each agent session last worked (ms), by its row id: a session that just worked again is not a new start. */
+export type SeenWorking = ReadonlyMap<string, number>;
+
+/** How long a session is remembered as having worked. */
+export const SEEN_FOR_MS = 30 * 60_000;
+
 /**
- * Compares two looks at the agents. A start is told only when nothing worked for `START_QUIET_MS` before; the end only
- * when the last working agent stops and at least one turn is done.
+ * Compares two looks at the agents, row by row (D-132). A start is an agent working that was not a moment ago and had
+ * been quiet for `START_QUIET_MS` (so a busy session of several agents tells each new one, and the next turn of the
+ * same chat is not a start). The end is told once nobody works: when the last worker stopped, or when a turn is done
+ * that was never seen working (a short task that fell between two looks, as Codex's often do).
  */
 export function noticeOf(
-  before: Signals,
-  after: Signals,
-  rows: NowRow[],
-  lastWorkingAt: number,
+  before: NowRow[],
+  after: NowRow[],
+  seen: SeenWorking,
   now: number,
 ): Notice {
-  if (before.working === 0 && after.working > 0 && now - lastWorkingAt >= START_QUIET_MS) {
-    const row = rows.find((r) => r.kind === 'agent_working');
-    return row ? { kind: 'started', row } : null;
-  }
-  if (before.working > 0 && after.working === 0 && after.done > 0) {
-    return { kind: 'finished', count: after.done };
+  const ids = (rows: NowRow[], kind: NowRow['kind']) =>
+    new Set(rows.filter((row) => row.kind === kind).map((row) => row.id));
+  const workingBefore = ids(before, 'agent_working');
+  const doneBefore = ids(before, 'agent_done');
+  const workingAfter = after.filter((row) => row.kind === 'agent_working');
+  const doneAfter = after.filter((row) => row.kind === 'agent_done');
+
+  const started = workingAfter.find(
+    (row) =>
+      !workingBefore.has(row.id) &&
+      now - (seen.get(row.id) ?? Number.NEGATIVE_INFINITY) >= START_QUIET_MS,
+  );
+  if (started) return { kind: 'started', row: started };
+
+  if (workingAfter.length === 0 && doneAfter.length > 0) {
+    if (workingBefore.size > 0) return { kind: 'finished', count: doneAfter.length };
+    const fresh = doneAfter.filter((row) => !doneBefore.has(row.id));
+    if (fresh.length > 0) return { kind: 'finished', count: fresh.length };
   }
   return null;
+}
+
+/** The sessions working now, remembered with `now`; sessions not seen working for `SEEN_FOR_MS` are forgotten. */
+export function rememberWorking(
+  seen: SeenWorking,
+  rows: NowRow[],
+  now: number,
+): Map<string, number> {
+  const next = new Map([...seen].filter(([, at]) => now - at < SEEN_FOR_MS));
+  for (const row of rows) if (row.kind === 'agent_working') next.set(row.id, now);
+  return next;
 }

@@ -31,7 +31,7 @@ export function HomeHero({ row, detail, bird, still, action }: HomeHeroProps) {
     row.kind.startsWith('agent_') || row.agent === 'claude' || row.agent === 'codex';
   return (
     <div
-      className="home-hero relative isolate flex items-center gap-3.5 overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.05] px-4 py-3.5"
+      className="home-hero relative isolate flex items-center gap-3.5 overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.05] px-4 py-3"
       data-tone={pose.tone}
       style={{ '--mascot-cloud-strength': 0.4 } as React.CSSProperties}
     >
@@ -44,7 +44,7 @@ export function HomeHero({ row, detail, bird, still, action }: HomeHeroProps) {
       </span>
       <span
         aria-hidden="true"
-        className="home-orb relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/20"
+        className="home-orb relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20"
         data-tone={pose.tone}
       >
         {pose.tone === 'attention' && !still && <span className="home-ring" />}
@@ -57,7 +57,7 @@ export function HomeHero({ row, detail, bird, still, action }: HomeHeroProps) {
             loop={still ? null : pose.loop}
             sweat={false}
             still={still}
-            size={46}
+            size={38}
           />
         ) : (
           <Icon name="bot" size="sm" className="h-5 w-5 text-white/80" />

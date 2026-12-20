@@ -13,6 +13,8 @@ import {
   moodOf,
   nextMomentIn,
   noticeOf,
+  rememberWorking,
+  SEEN_FOR_MS,
   settle,
   settled,
   signalsOf,
@@ -166,19 +168,50 @@ describe('the lapwing mood', () => {
     expect(badgeOf(0, calm, false)).toBeNull();
   });
 
-  it('tells a start only after a quiet minute, and the end when the last agent stops', () => {
-    const rows = [row({ kind: 'agent_working', title: 'site' })];
-    const working = { ...calm, working: 1 };
-    expect(noticeOf(calm, working, rows, 0, START_QUIET_MS)).toEqual({
+  it('tells each new agent that starts, but not the next turn of one that just worked', () => {
+    const a = row({ id: 'a', title: 'site' });
+    const b = row({ id: 'b', title: 'api' });
+    const none = new Map<string, number>();
+    expect(noticeOf([], [a], none, 0)).toEqual({ kind: 'started', row: a });
+    // Another agent is busy already: a new one is still news (this used to be swallowed).
+    expect(noticeOf([a], [a, b], new Map([['a', 0]]), START_QUIET_MS)).toEqual({
       kind: 'started',
-      row: rows[0],
+      row: b,
     });
-    expect(noticeOf(calm, working, rows, 1_000, 30_000)).toBeNull();
-    expect(noticeOf(working, { ...calm, done: 2 }, [], 0, 1)).toEqual({
+    // The same session worked half a minute ago: its next turn is not a start.
+    expect(noticeOf([], [a], new Map([['a', 0]]), 30_000)).toBeNull();
+    expect(noticeOf([], [a], new Map([['a', 0]]), START_QUIET_MS)).toEqual({
+      kind: 'started',
+      row: a,
+    });
+    expect(noticeOf([a], [a], none, 0)).toBeNull();
+  });
+
+  it('tells the end once nobody works, also for a task that fell between two looks', () => {
+    const work = row({ id: 'a' });
+    const done = (id: string) => row({ id, kind: 'agent_done' });
+    const none = new Map<string, number>();
+    expect(noticeOf([work], [done('a'), done('b')], none, 0)).toEqual({
       kind: 'finished',
       count: 2,
     });
-    expect(noticeOf(working, calm, [], 0, 1)).toBeNull();
-    expect(noticeOf(working, working, rows, 0, 1)).toBeNull();
+    // Never seen working (a 16 s Codex task): a new done row is still told, counting only the new ones.
+    expect(noticeOf([done('a')], [done('a'), done('c')], none, 0)).toEqual({
+      kind: 'finished',
+      count: 1,
+    });
+    expect(noticeOf([done('a')], [done('a')], none, 0)).toBeNull();
+    // Someone else still works: the end waits.
+    const other = row({ id: 'z' });
+    expect(noticeOf([work, other], [done('a'), other], none, 0)).toBeNull();
+    expect(noticeOf([work], [], none, 0)).toBeNull();
+  });
+
+  it('remembers which sessions worked, and forgets them after a while', () => {
+    const a = row({ id: 'a' });
+    const seen = rememberWorking(new Map(), [a, row({ id: 'd', kind: 'agent_done' })], 1_000);
+    expect([...seen]).toEqual([['a', 1_000]]);
+    const later = rememberWorking(seen, [], 1_000 + SEEN_FOR_MS);
+    expect(later.size).toBe(0);
   });
 });

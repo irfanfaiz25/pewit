@@ -289,6 +289,7 @@ export function NotchPanel() {
     visible: visual === 'pill' && !menuBarDown,
     reducedMotion,
     readFiveHour,
+    ready: !nowList.loading,
   });
   const island = useIsland({
     api: tauriIslandApi,

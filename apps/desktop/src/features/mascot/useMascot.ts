@@ -16,6 +16,7 @@ import {
   moodOf,
   nextMomentIn,
   noticeOf,
+  rememberWorking,
   settle,
   settled,
   signalsOf,
@@ -25,7 +26,7 @@ import {
   type Loop,
   type Moment,
   type Mood,
-  type Signals,
+  type SeenWorking,
   type Trip,
 } from './mood';
 import { tripEnd, tripMs, tripSteps, type Gait, type Side, type TripName } from './stroll';
@@ -35,6 +36,8 @@ import { agentKind, agentName } from './ambience';
 export const QUIET_POLL_MS = 30_000;
 /** How often the 5 hour window is read for the sweat drop. */
 export const LIMIT_POLL_MS = 60_000;
+/** After Pewit opens, the island says nothing for this long: the first pass over old logs finds sessions that are not news. */
+export const WARMUP_MS = 20_000;
 /** The pause between two motions of "Show me". */
 export const SHOWCASE_GAP_MS = 350;
 
@@ -94,6 +97,8 @@ interface MascotOptions {
   reducedMotion: boolean;
   /** Reads the usual Claude account's 5 hour share, or null when unknown. */
   readFiveHour: () => Promise<number | null>;
+  /** The Home list has been read at least once; before that nothing is news. */
+  ready?: boolean;
   /** Clock and dice, replaceable in tests. */
   now?: () => number;
   random?: () => number;
@@ -141,6 +146,7 @@ export function useMascot({
   visible,
   reducedMotion,
   readFiveHour,
+  ready = true,
   now = Date.now,
   random = Math.random,
 }: MascotOptions): Mascot {
@@ -342,16 +348,22 @@ export function useMascot({
   }, [api]);
 
   // Start and end of work, told in the island (it follows "Show alerts in the notch" in Rust) once the bird greeted it.
-  const before = useRef<Signals>(signals);
-  const lastWorkingAt = useRef(Number.NEGATIVE_INFINITY);
+  // The first look is only remembered: agents that were already there when Pewit opened are not news.
+  const mountedAt = useRef(now());
+  const before = useRef<NowRow[] | null>(null);
+  const seenWorking = useRef<SeenWorking>(new Map());
   const notices = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => notices.current.forEach(clearTimeout), []);
   useEffect(() => {
+    if (!ready) return;
     const previous = before.current;
-    before.current = signals;
+    before.current = rows;
     const at = clock.current();
-    const notice = on ? noticeOf(previous, signals, rows, lastWorkingAt.current, at) : null;
-    if (previous.working > 0 || signals.working > 0) lastWorkingAt.current = at;
+    // The reader may still be going through old logs just after Pewit opens: nothing it finds then is news either.
+    const warm = at - mountedAt.current >= WARMUP_MS;
+    const notice =
+      on && warm && previous ? noticeOf(previous, rows, seenWorking.current, at) : null;
+    seenWorking.current = rememberWorking(seenWorking.current, rows, at);
     if (!notice) return;
     const tone = notice.kind;
     let title: string;
@@ -366,7 +378,7 @@ export function useMascot({
     notices.current.push(
       setTimeout(() => void api.activity(tone, title, detail).catch(() => {}), NOTICE_DELAY_MS),
     );
-  }, [signals, rows, on, api, t]);
+  }, [rows, ready, on, api, t]);
 
   const step = travel ? (tripSteps(travel.name, travel.from)[travel.index] ?? null) : null;
   const still = !moving;

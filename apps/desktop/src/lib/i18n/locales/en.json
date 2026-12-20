@@ -1447,6 +1447,8 @@
       "doneLabel": "Mark done: {{title}}",
       "tomorrow": "Tomorrow",
       "tomorrowLabel": "Move to tomorrow: {{title}}",
+      "moreAgents_one": "+{{count}} agent",
+      "moreAgents_other": "+{{count}} agents",
       "more_one": "{{count}} more",
       "more_other": "{{count}} more",
       "failed": "Could not refresh. Showing the last list."
