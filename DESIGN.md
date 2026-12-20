@@ -376,25 +376,26 @@ The lapwing (D-125, D-126, D-127) is the one exception to "nothing moves while i
 so it reads on the black notch in both themes, and moved only by CSS keyframes and transitions on `transform` and
 `opacity`. A test keeps `MOMENT_MS` in `mood.ts` equal to these tokens.
 
-| Token                                          | Value                                 | Use                                                   |
-| ---------------------------------------------- | ------------------------------------- | ----------------------------------------------------- |
-| `mascot-back` / `mascot-sheen`                 | `#565d6e` / `#5d7262`                 | Back and the green sheen on the wings                 |
-| `mascot-belly` / `mascot-eye` / `mascot-light` | `#f5efe3` / `#0b0b0b` / `#ffffff`     | Cream face and belly, the eyes and their light        |
-| `mascot-drop`                                  | `#8ec5ff`                             | The sweat drop near the 5 h limit                     |
-| beak, feet, agent mark, dots                   | `accent-fill` (clay)                  |                                                       |
-| `mascot-blink` / `-glance` / `-crest`          | 400 / 1800 / 700 ms                   | Small idle moments (every 30 to 90 s on Calm)         |
-| `mascot-preen` / `-fluff`                      | 1400 / 1200 ms                        | Big idle moments                                      |
-| `mascot-peck` / `-shake`                       | 520 / 420 ms                          | On a trip: one peck, settling the feathers            |
-| `mascot-hop` / `-perk` / `-stretch` / `-look`  | 700 / 900 / 1600 / 1200 ms            | Done, an agent starts, waking, something needs you    |
-| `mascot-loop-peck` / `-peck-slow` / `-nod`     | 900 / 4000 / 2400 ms, looping         | An agent works (slower after 10 min); something waits |
-| `mascot-step`                                  | 240 ms, looping while it runs         | The waddle and the steps on a trip                    |
-| `mascot-ease-dash` / `-dive` / `-stand`        | eased run / run that speeds up / none | How the bird moves along the pill                     |
-| `mascot-ping` / `-dots` / `-burst`             | 900 / 1100 / 800 ms                   | The agent mark's ping, the working dots, the check    |
-| `mascot-cloud-work-1..3`                       | `#d97757` / `#5d7262` / `#e6a77a`     | The pill's clouds while an agent works (D-128)        |
-| `mascot-cloud-attention-1..3`                  | `#f0a35e` / `#d97757` / `#f0a35e`     | The clouds while something needs you, half the speed  |
-| `mascot-cloud-night-1..3`                      | `#3b5bdb` / `#5d7262` / `#8ec5ff`     | The work's clouds at night                            |
-| `mascot-done` / `mascot-cloud-strength`        | `#6fcf97` / 0.55                      | The sheen when done; how strong the field is          |
-| `mascot-cloud` / `mascot-sheen-sweep`          | 9000 ms (x1, 1.3, 1.6) / 1400 ms once | Cloud drift; the sheen                                |
+| Token                                          | Value                                 | Use                                                          |
+| ---------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
+| `mascot-back` / `mascot-sheen`                 | `#565d6e` / `#5d7262`                 | Back and the green sheen on the wings                        |
+| `mascot-belly` / `mascot-eye` / `mascot-light` | `#f5efe3` / `#0b0b0b` / `#ffffff`     | Cream face and belly, the eyes and their light               |
+| `mascot-drop`                                  | `#8ec5ff`                             | The sweat drop near the 5 h limit                            |
+| beak, feet, agent mark, dots                   | `accent-fill` (clay)                  |                                                              |
+| `mascot-blink` / `-glance` / `-crest`          | 400 / 1800 / 700 ms                   | Small idle moments (every 30 to 90 s on Calm)                |
+| `mascot-preen` / `-fluff`                      | 1400 / 1200 ms                        | Big idle moments                                             |
+| `mascot-peck` / `-shake`                       | 520 / 420 ms                          | On a trip: one peck, settling the feathers                   |
+| `mascot-hop` / `-perk` / `-stretch` / `-look`  | 700 / 900 / 1600 / 1200 ms            | Done, an agent starts, waking, something needs you           |
+| `mascot-loop-peck` / `-peck-slow` / `-nod`     | 900 / 4000 / 2400 ms, looping         | An agent works (slower after 10 min); something waits        |
+| `mascot-step`                                  | 240 ms, looping while it runs         | The waddle and the steps on a trip                           |
+| `mascot-ease-dash` / `-dive` / `-stand`        | eased run / run that speeds up / none | How the bird moves along the pill                            |
+| `mascot-ping` / `-dots` / `-burst`             | 900 / 1100 / 800 ms                   | The agent mark's ping, the working dots, the check           |
+| `mascot-cloud-work-1..3`                       | `#d97757` / `#5d7262` / `#e6a77a`     | The pill's clouds while an agent works (D-128)               |
+| `mascot-cloud-attention-1..3`                  | `#f0a35e` / `#d97757` / `#f0a35e`     | The clouds while something needs you, half the speed         |
+| `mascot-cloud-night-1..3`                      | `#3b5bdb` / `#5d7262` / `#8ec5ff`     | The work's clouds at night                                   |
+| `mascot-done` / `mascot-cloud-strength`        | `#6fcf97` / 0.55                      | The sheen when done; how strong the field is                 |
+| `mascot-line` / `-line-slow` / `-ring`         | 1800 / 3600 / 2400 ms, looping        | Home's running line (slow and amber while waiting), its ring |
+| `mascot-cloud` / `mascot-sheen-sweep`          | 9000 ms (x1, 1.3, 1.6) / 1400 ms once | Cloud drift; the sheen                                       |
 
 Reduce Motion: no animation and no walk; the bird changes pose (sleeping, head down, looking up) without moving and
 stays in its slot.

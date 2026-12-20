@@ -1633,7 +1633,7 @@ Building 17H showed where D-125 had to bend, and the Codex chip still showed no 
 - **Pauses:** locked, display asleep, Pewit hidden, Low Power Mode (`NSProcessInfo.isLowPowerModeEnabled`, already in `objc2-foundation`), and a
   full-screen app (the menu bar is down). **Dropped from D-125:** under 20% battery (needs IOKit, a new dependency) and Focus (no public API);
   looking at the pointer on hover (the pill opens on hover anyway); a widening island at start and a glow while maybe waiting.
-- **Start and finish:** a short island message (`IslandKind::Activity`, 2.2 s, follows "Show alerts in the notch"): "Claude started" only after 60 s
+- **Start and finish:** a short island message (`IslandKind::Activity`, 2.2 s; split and drawn by the bird in D-129; follows "Show alerts in the notch"): "Claude started" only after 60 s
   with nothing working, so a busy session does not chatter; "An agent finished / Your turn" when the last working agent stops. Approvals keep
   their own peek (D-118).
 - **Motion:** CSS keyframes on `transform` and `opacity` only, durations as `--mascot-*` tokens (not `--motion-*`, which stay under 450 ms),
@@ -1699,6 +1699,32 @@ chose the combination below.
 - **Revised the same day, after trying it on a notched Mac:** only the two wings of the pill show there, and the clouds
   read as two stray patches that also dim the bird and the badge. A notched Mac keeps the plain black pill (bird,
   badge, dots, check); the colour field and the line are for a floating pill only.
+
+## D-129: Home gets an agent banner with the lapwing, and the island message is the bird in a speech bubble (2026-12-20, accepted)
+
+The author found Home plain next to the Code tab and the start and finish message under the notch flat. Compared in
+browser previews (live cards, a bird banner, a bird with a speech bubble, a result summary); the author chose the
+banner for Home and the speech bubble for the island, and asked that the bird move and nothing cover it.
+
+- **Home:** the lead agent row gets a banner: the lapwing in an outlined circle (a fill would cover it), the project
+  as the title and the existing second line ("Claude is working"). Lead order: a request, an agent that may wait, one
+  that works, one that is done (`homeLead.ts`). The bird pecks while it works, nods and a ring pulses (amber, at most 6 px
+  wide so it is never cut) while it waits, hops once when it is done. The colour field is the pill's (`PillAmbience`: clouds,
+  amber and slower, one green sheen), and a thin line runs along the bottom while it works (slow and amber while it waits).
+  A request's Review button sits in the banner.
+- **Other agent rows** become short rows: a status dot (clay and breathing while working, amber, green), the project, the
+  second line, and the running line while working. Requests, reminders and todos keep their rows and buttons.
+- **Rules:** with the lapwing Off the banner shows a plain mark; the closed panel and Reduce Motion draw poses only and
+  no line (nothing runs while Home is not open). No new text: the banner reuses `home.now.*`.
+- **The island message** (an agent started, or all finished): the bird acts it out (perks up and pecks; hops, with a green
+  check) beside a speech bubble with the title and project, over the same colour field, with a thin line that shrinks over
+  the time the message stays and holds while the pointer is on it. `IslandKind::Activity` is split into `AgentStarted` and
+  `AgentFinished` (new in the unreleased 17H, so nothing is migrated), 2.8 s instead of 2.2 s. The bird waits until the
+  island has opened before it moves.
+- **Not done:** a timer and token count on the banner (a row carries neither; it needs a start time and the session's
+  tokens from Rust), the new info cards (limit ring, tokens of the day), and an "APX" chip on the message.
+- **Alternatives:** live cards for every agent (informative, but a card per agent is tall with several), a result summary
+  with duration and token chips (needs data the message does not carry), keeping a flat row.
 
 ## Open
 

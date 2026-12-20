@@ -9,6 +9,16 @@ Entry format:
 ```
 
 
+## 2026-12-20: Home banner with the lapwing, the island message as a speech bubble (D-129)
+
+- Home: the lead agent gets a banner (bird in an outlined circle, project, existing second line, colour field, running
+  line); other agents become short rows with a status dot; a request's Review sits in the banner. Pure rules in `homeLead.ts`.
+- Island: `Activity` is split into `AgentStarted` and `AgentFinished`; `ActivityToast` draws the bird (perk and peck, or
+  hop and a check) beside a bubble, with a countdown line that holds while the pointer is on it. Stay 2.8 s.
+- Fixed while previewing: the ping ring had grown to 1.9x and was cut at the card's edge; it now grows at most 6 px.
+- Not done (noted in D-129): timer and tokens on the banner, new info cards, an APX chip on the message.
+- Checks: `pnpm check`; UI 1254 and Rust 976 tests. Open: look at the banner and the message in the real notch (17F).
+
 ## 2026-12-20: A moving colour field in the pill, a status line without a notch (D-128)
 
 - Compared edge light, lines, text, a scene and moving gradients in browser previews; the author chose: clouds while

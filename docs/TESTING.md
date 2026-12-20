@@ -141,6 +141,17 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
 - [ ] "Show alerts in the notch" off: no start or finish message. Agent usage off: the bird never reads usage.
 - [ ] Activity Monitor: Pewit's idle CPU stays under 0.5% with the bird on (17F).
 
+## Home banner and island message checklist (D-129)
+
+- [ ] Home with an agent working: a banner with the lapwing in an outlined circle (nothing over it), pecking, soft clouds
+      behind and a line running along the bottom. Waiting for a yes: it nods, an amber ring pulses and is not cut at the
+      edge. Done: one hop and a green sheen. A request: its Review button is in the banner.
+- [ ] Two agents: the first is the banner, the second a short row with a breathing dot (and a line while it works).
+- [ ] Settings > The lapwing: Off: the banner shows a plain mark. Reduce Motion, or the panel closed: no motion.
+- [ ] Start an agent after a quiet minute: the island opens, the bird perks up and pecks beside a bubble ("Claude
+      started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
+      When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
+
 ## Live agent status checklist (Phase 17C, D-118)
 
 - [ ] With the reader on, send Claude Code a prompt: a "Claude is working" row shows on Home within a few seconds (the
