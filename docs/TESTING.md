@@ -152,6 +152,13 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
       When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
 
+## Limit and work clock checklist (D-133)
+
+- [ ] With an APX profile at a higher percentage than the usual account, Home's _5 h limit_ shows the profile's number
+      and its name; with one account, no name.
+- [ ] Start an agent with Home closed, open Home 30 s later: the banner says about 30 s and counts up each second. Restart
+      Pewit during a run: no clock until the next run.
+
 ## Many agents checklist (D-132)
 
 - [ ] Four agents finished and one starts: the island says "Claude started" and the bird pecks; Home keeps the banner,

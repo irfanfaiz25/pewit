@@ -1783,6 +1783,24 @@ finished agents, and the message bar untidy.
 - **Alternatives:** raising the Rust limit only for the mascot (two reads), ranking working above finished in Rust (changes
   what Home shows first), a summary row for every hidden agent (taller).
 
+## D-133: The 5 h limit on Home is the highest account, and the banner shows a work clock (2026-12-20, accepted)
+
+- **Limit:** Home's _5 h limit_ card (and the lapwing's sweat drop) used only the usual Claude account. It is now the
+  highest 5 hour percentage of every account that reported one that has not reset: the usual Claude account, each added
+  log folder (an APX profile) and Codex, so the ring warns before any of them runs out. When more than one reported, the
+  card names the account that is highest ("AIF"); the details per account stay in the Code tab. A Codex window counts only
+  when Codex says it is 300 minutes long (a free plan's is 30 days). Without any plan percentage the card falls back to
+  the person's budget, then to the tokens of the window.
+- **Clock:** the banner shows how long the lead agent has worked ("2 min 14 s", "running"). The logs do not say when a
+  turn began (and Claude's do not tell a prompt from a tool's answer without reading it), so Pewit notes when it first saw a
+  session working (`workRuns.ts`): one run is a stretch of "working" whose gaps are shorter than a minute. A session that was
+  already working when Pewit opened has no known start and shows no clock, rather than a wrong one. It looks at every list,
+  so a run that starts while the panel is closed is timed from its start, and redraws once a second only while Home is open.
+  No Rust, no migration, nothing stored.
+- **Not done:** the tokens of the session on the banner (a row does not carry them; it needs a field from Rust).
+- **Alternatives:** the first account only (what it was), a start time stored per turn (a migration and a guess for
+  Claude), the session's age (not what "working" means).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
