@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   ClaudeLimits,
@@ -156,24 +156,42 @@ function WindowText({
   info,
   focusable,
   onSetBudget,
+  compact,
 }: {
   info: WindowInfo;
   focusable: boolean;
   onSetBudget: () => void;
+  /** The label and the number share one line, so two windows stacked keep the card low (the list needs the room). */
+  compact: boolean;
 }) {
   const { t } = useTranslation();
   const calm = info.level === 'ok';
+  const label = (
+    <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">
+      <i aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT[info.tone]}`} />
+      {info.label}
+    </span>
+  );
+  const value = (
+    <span
+      className={`truncate font-mono ${compact ? 'text-[15px]' : 'text-[18px]'} leading-tight font-semibold tabular-nums ${TEXT[info.tone]}`}
+    >
+      {info.level === 'none' ? formatTokens(info.used) : `${info.percent}%`}
+    </span>
+  );
   return (
     <div className="flex min-w-0 flex-col">
-      <span className="flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] text-white/55 uppercase">
-        <i aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${DOT[info.tone]}`} />
-        {info.label}
-      </span>
-      <span
-        className={`truncate font-mono text-[18px] leading-tight font-semibold tabular-nums ${TEXT[info.tone]}`}
-      >
-        {info.level === 'none' ? formatTokens(info.used) : `${info.percent}%`}
-      </span>
+      {compact ? (
+        <span className="flex min-w-0 items-baseline justify-between gap-2">
+          {label}
+          {value}
+        </span>
+      ) : (
+        <>
+          {label}
+          {value}
+        </>
+      )}
       {info.exact ? (
         <span
           className={calm ? 'truncate text-[11px] text-white/55' : 'text-clay truncate text-[11px]'}
@@ -222,9 +240,12 @@ function Rings({
   wide,
   focusable,
   onSetBudget,
+  note,
 }: {
   five: WindowInfo;
   seven: WindowInfo;
+  /** A small line in the card's bottom right corner: when the limits were reported. */
+  note?: ReactNode;
   /** Nothing beside the card: the two windows sit side by side instead of one above the other. */
   wide: boolean;
   focusable: boolean;
@@ -247,9 +268,10 @@ function Rings({
         </span>
       </div>
       <div className={`relative flex min-w-0 flex-1 ${wide ? 'flex-row gap-8' : 'flex-col gap-2'}`}>
-        <WindowText info={five} focusable={focusable} onSetBudget={onSetBudget} />
-        <WindowText info={seven} focusable={focusable} onSetBudget={onSetBudget} />
+        <WindowText info={five} focusable={focusable} onSetBudget={onSetBudget} compact={!wide} />
+        <WindowText info={seven} focusable={focusable} onSetBudget={onSetBudget} compact={!wide} />
       </div>
+      {note && <div className="absolute right-4 bottom-2.5">{note}</div>}
     </div>
   );
 }
@@ -339,9 +361,16 @@ function Freshness({ updatedAt, now }: { updatedAt: number; now: number }) {
   const { t, i18n } = useTranslation();
   const time = timeAgo(updatedAt, now, i18n.language);
   const stale = now - updatedAt > STALE_MS;
+  const label = t(stale ? 'code.ring.stale' : 'code.ring.reportedAt', { time });
+  // Short on screen (it sits in the card's corner, taking no row from the list); the full sentence for VoiceOver
+  // and the pointer.
   return (
-    <p className={`px-1 text-[11px] ${stale ? 'text-clay' : 'text-white/40'}`}>
-      {t(stale ? 'code.ring.stale' : 'code.ring.reportedAt', { time })}
+    <p
+      title={label}
+      className={`text-[10px] leading-none ${stale ? 'text-clay' : 'text-white/40'}`}
+    >
+      <span aria-hidden="true">{t('code.ring.reportedAt', { time })}</span>
+      <span className="sr-only">{label}</span>
     </p>
   );
 }
@@ -516,34 +545,36 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
       )}
 
       {summary && (
-        <div className="flex flex-col gap-1">
-          <div className="flex gap-2.5">
-            {account.only && account.limits === null ? (
-              <NoReport origin={shownOrigin ?? CLAUDE} />
-            ) : (
-              <Rings
-                wide={shownOrigin !== null || view === 'projects' || summary.byFolder.length === 0}
-                five={windowInfo(
-                  t('code.ring.fiveHour'),
-                  summary.fiveHour,
-                  account.limits?.fiveHour,
-                  at,
-                )}
-                seven={windowInfo(
-                  t('code.ring.sevenDay'),
-                  summary.sevenDay,
-                  account.limits?.sevenDay,
-                  at,
-                )}
-                focusable={focusable}
-                onSetBudget={onOpenSettings}
-              />
-            )}
-            {shownOrigin === null && view !== 'projects' && summary.byFolder.length > 0 && (
-              <ProjectBars groups={summary.byFolder} title={t('code.bars.today')} />
-            )}
-          </div>
-          {account.limits && <Freshness updatedAt={account.limits.updatedAt} now={at} />}
+        <div className="flex gap-2.5">
+          {account.only && account.limits === null ? (
+            <NoReport origin={shownOrigin ?? CLAUDE} />
+          ) : (
+            <Rings
+              wide={shownOrigin !== null || view === 'projects' || summary.byFolder.length === 0}
+              five={windowInfo(
+                t('code.ring.fiveHour'),
+                summary.fiveHour,
+                account.limits?.fiveHour,
+                at,
+              )}
+              seven={windowInfo(
+                t('code.ring.sevenDay'),
+                summary.sevenDay,
+                account.limits?.sevenDay,
+                at,
+              )}
+              focusable={focusable}
+              onSetBudget={onOpenSettings}
+              note={
+                account.limits ? (
+                  <Freshness updatedAt={account.limits.updatedAt} now={at} />
+                ) : undefined
+              }
+            />
+          )}
+          {shownOrigin === null && view !== 'projects' && summary.byFolder.length > 0 && (
+            <ProjectBars groups={summary.byFolder} title={t('code.bars.today')} />
+          )}
         </div>
       )}
 

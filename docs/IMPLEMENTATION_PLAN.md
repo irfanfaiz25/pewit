@@ -1416,6 +1416,15 @@ to them. Off by default.
       Needs the Calendars permission, asked at first use; event text stays in memory. The author approved the EventKit
       binding and the permission (2026-12-20); D-121. Still to check by hand: the 17E checklist in `TESTING.md`.
 
+#### 17H: The lapwing on the island (D-125)
+
+- [ ] Spike: the SVG bird and one moment in the notch ear and the floating pill; measure idle CPU before going on. Record it in DECISIONS.
+- [ ] The bird's state machine (pure, tested): priority, the 3 s hold, night, Reduce Motion, the pause conditions.
+- [ ] The moments and agent states (start, working, maybe waiting, approval, done, count, near limit), and Settings Off / Calm / Lively (EN + ID).
+- [ ] Codex limits from the `rate_limits` of Codex logs, so the Codex chip shows rings.
+- [x] Home names the APX profile an agent runs in ("AIF (pro) is working"), not only "Claude".
+- [ ] Tests, `ISLAND.md` and `DESIGN.md` motion tokens, PRIVACY (nothing new is read), WORKLOG.
+
 #### 17F: Review, budget and release
 
 - [ ] UX review of the Code tab and Home with real agent sessions; VoiceOver; Reduce Motion.

@@ -302,7 +302,7 @@ describe('CodeView', () => {
         },
       });
     const { unmount } = setup({ summary: at(NOW - 3 * 60_000) });
-    expect(screen.getByText('Limits as of 3 minutes ago')).toBeInTheDocument();
+    expect(screen.getAllByText('Limits as of 3 minutes ago').length).toBeGreaterThan(0);
     unmount();
     setup({ summary: at(NOW - 2 * 3_600_000) });
     expect(

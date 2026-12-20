@@ -1598,6 +1598,27 @@ APX keeps what each answer carried, per account, in its own `~/Library/Applicati
 - **Alternatives:** ask Anthropic's usage endpoint with each profile's token (a network call and reading credentials, against rules 1 and 3); run a
   status line through APX (not possible in `-p` mode); keep showing only the status line (stale and wrong for APX users).
 
+## D-125: A lapwing mascot on the island, with short idle moments and agent states (2026-12-20, accepted)
+
+The author asked for a light, cute idle animation on the notch that also works without a notch, and for motion while an agent starts, works and
+finishes. Agreed with the author after discussion; this loosens ISLAND.md rule 1 ("nothing moves while idle") and removes "a mascot" from Not planned.
+
+- **The mascot:** an original lapwing (Pewit's namesake, D-008): round body, swept-back crest, Ink back, cream belly, clay beak. A concept sheet was
+  made in APX Imagine (item `img-fdbf58261397`); the shipped art is a hand-made SVG with `currentColor` and tokens, not the generated image.
+- **Idle:** still. Every 3 to 10 minutes (random) one short moment (blink, head tilt, crest flick), 1 to 2 s, then still again. Night: sleeps.
+  Morning: one stretch when the Mac wakes. Hover: looks at the pointer.
+- **Agents:** start = the island widens a little and a 2 s label ("Claude · folder", or the APX profile name); working = pecking (the one loop,
+  slower after 10 minutes); maybe waiting (a guess, D-118) = looks at you and a slow clay glow, no peek; a Pewit approval (certain) = glow and one
+  peek with Review; done = a hop and a check, a 2 s peek, a clay dot until hover. More than one agent = a count badge. 5 h limit over 90% = one sweat
+  drop; limit reached = sits low until the reset.
+- **Rules:** priority needs-you > working > done > idle moment; one animation at a time; a state must hold 3 s before the bird changes; only
+  `transform` and `opacity` with CSS keyframes, no `requestAnimationFrame` loop; stops when the Mac is locked, the display sleeps, in Low Power Mode,
+  or under 20% battery; full screen or Focus = no peek. Reduce Motion = pose changes without motion. Setting Off / Calm (default) / Lively. No sound.
+- **Placement:** with a notch the bird sits in the left ear (Ink) and the status (badge, check) in the right; without a notch the same inside the
+  floating pill, following Paper or Ink; none on the sticky panel.
+- **Budget:** idle CPU under 0.5% on average, under 2% while an agent works; measured in 17F.
+- **Alternatives:** a breathing dot (safe but not what was asked), two eyes in the notch (common in other notch apps), no motion (rule 1 as it was).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

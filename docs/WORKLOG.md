@@ -9,6 +9,16 @@ Entry format:
 ```
 
 
+## 2026-12-20: Code tab room, profile names on Home, plan for the mascot (D-125)
+
+- The Code list showed about one row: the "Limits as of" line now sits in the ring card's corner (full sentence for VoiceOver and on hover), and
+  with the project card beside it each window's label and number share one line, so the card is lower.
+- Checked APX profile agents: the watcher already reads their folders live and Home lists their states; Home now names the profile
+  ("AIF (pro) is working") instead of "Claude".
+- Agreed the lapwing mascot and its agent states with the author (D-125, plan 17H); concept sheet in APX Imagine `img-fdbf58261397`.
+- KI-036: an MCP timing test failed once under load, then passed 3 of 3.
+- Checks: `pnpm check`, UI 1194 and Rust 967 tests.
+
 ## 2026-12-20: Limits from APX chats (D-124)
 
 - Found why APX profiles showed no limits: APX runs `claude -p` (headless), where Claude Code never runs the status line. The usual account was also

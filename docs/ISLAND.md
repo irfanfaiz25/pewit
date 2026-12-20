@@ -59,7 +59,7 @@ Three motions only: **shape** (the island's silhouette), **content** (fade and a
 
 Limits (a requirement, like the budget in `PRODUCT.md`):
 
-1. **Nothing moves while idle.** A looping animation exists only for a live state (an agent working, music playing), is
+1. **Nothing moves while idle**, except the mascot's short moments (D-125: one 1 to 2 s CSS animation every few minutes, then still). A looping animation exists only for a live state (an agent working, music playing), is
    one element, and stops when the island is closed or the Mac is locked. Idle CPU stays at about 0%.
 2. **Only `transform`, `opacity` and `clip-path` animate.** The page is laid out once for the largest size and the visible
    shape is a `clip-path` (as `NotchPanel.tsx` does today). The window is never resized (D-108); a state only moves where it takes the pointer.
@@ -90,4 +90,4 @@ and arrive as one summary.
 ## Not planned
 
 Approve-in-place for agents (R-027: needs a security design for hooks), system monitor, window manager, uninstaller,
-weather, lyrics and covers from the internet (rule 1), lock-screen widgets, a mascot, Windows (R-029).
+weather, lyrics and covers from the internet (rule 1), lock-screen widgets, Windows (R-029). (A mascot was here until D-125.)

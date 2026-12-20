@@ -66,7 +66,13 @@ export function HomeView({
 
   const detail = (row: NowRow): string => {
     if (row.kind.startsWith('agent_')) {
-      const name = row.agent === 'codex' ? 'Codex' : 'Claude';
+      // An agent row carries `claude`, `codex` or the name of the log folder it came from (an APX profile).
+      const name =
+        row.agent === 'codex'
+          ? 'Codex'
+          : !row.agent || row.agent === 'claude'
+            ? 'Claude'
+            : row.agent;
       if (row.kind === 'agent_waiting') return t('home.now.agentWaiting', { name });
       if (row.kind === 'agent_done') return t('home.now.agentDone', { name });
       return t('home.now.agentWorking', { name });

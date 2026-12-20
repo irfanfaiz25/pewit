@@ -61,6 +61,15 @@ describe('HomeView', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('names the APX profile an agent runs in', () => {
+    setup({
+      rows: [row({ kind: 'agent_working', id: 'a', title: 'pewit', agent: 'AIF (pro)' })],
+      more: 0,
+      urgent: 0,
+    });
+    expect(screen.getByText('AIF (pro) is working')).toBeInTheDocument();
+  });
+
   it('says calmly that nothing needs the person', () => {
     setup({ rows: [], more: 0, urgent: 0 });
     expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
