@@ -195,6 +195,15 @@ html[data-meta] .inline-link:hover {
 .soft-pulse {
   animation: soft-pulse 1.8s ease-out infinite;
 }
+/* A part of the notch that is not shown (the pill while the notch is closed, the peek strip while it is not open)
+   keeps its animations paused. A looping animation on a hidden element still makes the page paint every frame, which
+   cost about 9% of a core at rest (D-135). */
+[data-paused],
+[data-paused] *,
+[data-paused] *::before,
+[data-paused] *::after {
+  animation-play-state: paused !important;
+}
 
 /* The reading view: rendered markdown, styled from the tokens. The HTML is generated (and cleaned), so
    it is styled here by tag instead of with classes. */
@@ -409,13 +418,41 @@ html[data-meta] .inline-link:hover {
   animation: float-in 120ms ease-out;
 }
 
-/* The lapwing on the island (D-125, D-127). It faces the person; parts pivot in the drawing's own units
-   (24 x 24). Only transform and opacity change; a moment plays once, a loop only while its mood lasts, and
-   nothing moves under Reduce Motion or while the bird holds still (`data-still`): the mood's pose is shown. */
+/* The lapwing on the island (D-125, D-127, D-135). It faces the person. It is two HTML layers (the body with the
+   head on it) each holding a small SVG, so every motion that loops moves a whole layer with `transform`, which the
+   compositor does without painting; a part inside an SVG is moved only by the short one-off motions (a blink, the
+   crest, the face). Pose offsets are percentages of the layer, so they scale with the bird. Only transform and
+   opacity change; a moment plays once, a loop only while its mood lasts, and nothing moves under Reduce Motion or
+   while the bird holds still (`data-still`): the mood's pose is shown instead. */
+.lapwing {
+  position: relative;
+  display: block;
+}
+.lapwing-layer {
+  position: absolute;
+  inset: 0;
+}
+.lapwing-layer > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lapwing :is(.lapwing-body, .lapwing-head) {
+  transition: transform var(--motion-micro);
+}
+.lapwing .lapwing-body {
+  transform-origin: 50% 92%;
+}
+.lapwing .lapwing-head {
+  transform-origin: 50% 50%;
+}
+.lapwing[data-loop] :is(.lapwing-head),
+.lapwing[data-gait] .lapwing-body {
+  will-change: transform;
+}
 .lapwing
   :is(
-    .lapwing-body,
-    .lapwing-head,
     .lapwing-face,
     .lapwing-crest,
     .lapwing-eyes,
@@ -425,12 +462,6 @@ html[data-meta] .inline-link:hover {
   ) {
   transform-box: view-box;
   transition: transform var(--motion-micro);
-}
-.lapwing .lapwing-body {
-  transform-origin: 12px 22px;
-}
-.lapwing .lapwing-head {
-  transform-origin: 12px 12px;
 }
 .lapwing .lapwing-crest {
   transform-origin: 12.4px 4.8px;
@@ -461,16 +492,16 @@ html[data-meta] .inline-link:hover {
 
 /* Poses of a mood (also what Reduce Motion shows) */
 .lapwing[data-mood='working'] .lapwing-head {
-  transform: translateY(1.2px);
+  transform: translateY(5%);
 }
 .lapwing:is([data-mood='needsYou'], [data-mood='approval']) .lapwing-head {
-  transform: translateY(-0.6px);
+  transform: translateY(-2.5%);
 }
 .lapwing:is([data-mood='needsYou'], [data-mood='approval']) .lapwing-crest {
   transform: rotate(-16deg);
 }
 .lapwing[data-mood='sleep'] .lapwing-head {
-  transform: rotate(12deg) translate(0.5px, 1.2px);
+  transform: rotate(12deg) translate(2%, 5%);
 }
 .lapwing[data-mood='sleep'] .lapwing-eyes {
   transform: scaleY(0.15);
@@ -479,7 +510,7 @@ html[data-meta] .inline-link:hover {
   transform: scaleY(0.5);
 }
 .lapwing[data-mood='tired'] .lapwing-body {
-  transform: translateY(1px) scaleY(0.94);
+  transform: translateY(4.2%) scaleY(0.94);
 }
 
 /* Moments */
@@ -523,7 +554,7 @@ html[data-meta] .inline-link:hover {
   animation: lapwing-look var(--mascot-look) var(--ease-standard);
 }
 
-/* Loops (the only ones the island has; stopped by `data-still`) */
+/* Loops (the only ones the island has; stopped by `data-still`). Each moves a whole HTML layer. */
 .lapwing[data-loop='peck'] .lapwing-head {
   animation: lapwing-peck var(--mascot-loop-peck) var(--ease-standard) infinite;
 }
@@ -540,7 +571,7 @@ html[data-meta] .inline-link:hover {
   animation-delay: 60ms !important;
 }
 
-/* The gait on a trip: a waddle and steps, one foot after the other */
+/* The gait on a trip: a waddle of the whole bird, and steps, one foot after the other */
 .lapwing[data-gait] .lapwing-body {
   animation: lapwing-waddle var(--mascot-step) ease-in-out infinite;
 }
@@ -551,6 +582,7 @@ html[data-meta] .inline-link:hover {
   animation: lapwing-step var(--mascot-step) ease-in-out calc(var(--mascot-step) / 2) infinite;
 }
 
+/* Inside an SVG, in drawing units (24 x 24) */
 @keyframes lapwing-blink {
   0%,
   100% {
@@ -575,6 +607,41 @@ html[data-meta] .inline-link:hover {
     transform: translateX(1.6px);
   }
 }
+@keyframes lapwing-crest {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-22deg) scale(1.15);
+  }
+}
+@keyframes lapwing-crumb {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -4px);
+  }
+}
+@keyframes lapwing-step {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6px);
+  }
+}
+
+/* On a layer, in percentages of the bird (1 drawing unit is 4.17 %) */
 @keyframes lapwing-glance-head {
   0%,
   100% {
@@ -589,15 +656,6 @@ html[data-meta] .inline-link:hover {
     transform: rotate(6deg);
   }
 }
-@keyframes lapwing-crest {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  35% {
-    transform: rotate(-22deg) scale(1.15);
-  }
-}
 @keyframes lapwing-preen {
   0%,
   100% {
@@ -605,10 +663,10 @@ html[data-meta] .inline-link:hover {
   }
   25%,
   60% {
-    transform: rotate(28deg) translate(2px, 2px);
+    transform: rotate(28deg) translate(8.3%, 8.3%);
   }
   42% {
-    transform: rotate(34deg) translate(2px, 2px);
+    transform: rotate(34deg) translate(8.3%, 8.3%);
   }
 }
 @keyframes lapwing-fluff {
@@ -630,32 +688,17 @@ html[data-meta] .inline-link:hover {
     transform: rotate(0deg) translateY(0);
   }
   25% {
-    transform: rotate(-4deg) translateY(4px);
+    transform: rotate(-4deg) translateY(16.7%);
   }
 }
 @keyframes lapwing-peck-slow {
   0%,
   16%,
   100% {
-    transform: rotate(0deg) translateY(1.2px);
+    transform: rotate(0deg) translateY(5%);
   }
   6% {
-    transform: rotate(-4deg) translateY(4px);
-  }
-}
-@keyframes lapwing-crumb {
-  0%,
-  22% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  30% {
-    opacity: 1;
-  }
-  60%,
-  100% {
-    opacity: 0;
-    transform: translate(-3px, -4px);
+    transform: rotate(-4deg) translateY(16.7%);
   }
 }
 @keyframes lapwing-shake {
@@ -682,7 +725,7 @@ html[data-meta] .inline-link:hover {
     transform: translateY(0) scale(1.08, 0.88);
   }
   50% {
-    transform: translateY(-5px) scale(0.95, 1.06);
+    transform: translateY(-20.8%) scale(0.95, 1.06);
   }
   80% {
     transform: translateY(0) scale(1.06, 0.94);
@@ -695,7 +738,7 @@ html[data-meta] .inline-link:hover {
   }
   40%,
   60% {
-    transform: translateY(-1px) scaleY(1.08);
+    transform: translateY(-4.2%) scaleY(1.08);
   }
 }
 @keyframes lapwing-look {
@@ -705,18 +748,18 @@ html[data-meta] .inline-link:hover {
   }
   25%,
   75% {
-    transform: translateY(-1px);
+    transform: translateY(-4.2%);
   }
 }
 @keyframes lapwing-nod {
   0%,
   30%,
   100% {
-    transform: translateY(-0.6px);
+    transform: translateY(-2.5%);
   }
   10%,
   20% {
-    transform: translateY(0.8px);
+    transform: translateY(3.3%);
   }
 }
 @keyframes lapwing-waddle {
@@ -726,19 +769,10 @@ html[data-meta] .inline-link:hover {
   }
   25%,
   75% {
-    transform: rotate(0deg) translateY(-1.3px);
+    transform: rotate(0deg) translateY(-5.4%);
   }
   50% {
     transform: rotate(5deg) translateY(0);
-  }
-}
-@keyframes lapwing-step {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1.6px);
   }
 }
 

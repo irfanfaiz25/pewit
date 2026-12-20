@@ -88,7 +88,7 @@ describe('HomeView', () => {
     expect(hero).toHaveAttribute('data-tone', 'work');
     expect(hero).toHaveTextContent('apiClaude is working');
     // The bird pecks while it works, and a line runs along the bottom.
-    const bird = hero?.querySelector('svg.lapwing');
+    const bird = hero?.querySelector('.lapwing');
     expect(bird).toHaveAttribute('data-loop', 'peck');
     expect(hero?.querySelector('.home-line')).not.toBeNull();
     // The finished one is a short row below, with a status dot and no line.
@@ -107,7 +107,7 @@ describe('HomeView', () => {
       more: 0,
       urgent: 1,
     });
-    expect(off.container.querySelector('svg.lapwing')).toBeNull();
+    expect(off.container.querySelector('.lapwing')).toBeNull();
     expect(off.container.querySelector('.home-hero')).toHaveAttribute('data-tone', 'attention');
     off.unmount();
     const closed = setup(
@@ -120,7 +120,7 @@ describe('HomeView', () => {
       { bird: true, focusable: false },
     );
     // Closed: the pose without motion, and no running line.
-    expect(closed.container.querySelector('svg.lapwing')).toHaveAttribute('data-still', 'true');
+    expect(closed.container.querySelector('.lapwing')).toHaveAttribute('data-still', 'true');
     expect(closed.container.querySelector('.home-line')).toBeNull();
   });
 
@@ -150,6 +150,27 @@ describe('HomeView', () => {
     known.unmount();
     const unknown = setup({ rows: [working], more: 0, urgent: 0 }, {}, { elapsedMs: () => null });
     expect(unknown.container.querySelector('.home-hero')).not.toHaveTextContent('running');
+  });
+
+  it('keeps names and roles with a banner, short rows and a clock', async () => {
+    const { container } = setup(
+      {
+        rows: [
+          row({ kind: 'approval', id: 'a1', title: 'Plan', agent: 'codex' }),
+          row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' }),
+          row({ kind: 'agent_done', id: 'd', title: 'site', agent: 'AIF (pro)' }),
+          row({}),
+        ],
+        more: 2,
+        urgent: 1,
+      },
+      {},
+      { bird: true, elapsedMs: () => 61_000 },
+    );
+    await expectAccessible(container);
+    // The banner's art is decorative: only its words and its button are heard.
+    expect(container.querySelector('.home-orb')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
   });
 
   it('keeps the list short with many agents, and says how many are not shown', () => {

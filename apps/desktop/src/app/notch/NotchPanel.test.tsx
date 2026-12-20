@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -89,6 +91,8 @@ async function openPanel() {
   await act(async () => handlers.get('notch://open')?.({ payload: null }));
   await waitFor(() => expect(screen.getByRole('tablist', { name: 'Sections' })).toBeVisible());
 }
+
+const css = readFileSync(resolve(process.cwd(), 'src/styles/index.css'), 'utf8');
 
 describe('NotchPanel (the open panel)', () => {
   beforeEach(async () => {
@@ -204,12 +208,24 @@ describe('NotchPanel (the open panel)', () => {
     const { container } = render(<NotchPanel />);
     await act(async () => {});
     expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
-    expect(container.querySelector('svg.lapwing')).not.toBeNull();
+    expect(container.querySelector('.lapwing')).not.toBeNull();
     // Under a notch the pill stays plain black: no colour field and no middle line (D-128).
     expect(container.querySelector('.pill-ambience')).toBeNull();
     expect(container.querySelector('.pill-line')).toBeNull();
     // Nothing needs the person: the label does not count zero things.
     expect(screen.getByRole('button', { name: 'Open Pewit' })).toBeInTheDocument();
+  });
+
+  it('keeps every animation paused in the parts that are not shown (the pill closed, the peek strip)', async () => {
+    mascot = 'calm';
+    const { container } = render(<NotchPanel />);
+    await act(async () => {});
+    // Pill showing: its row runs; the peek strip is hidden and paused.
+    const hidden = container.querySelectorAll('[data-paused]');
+    expect(hidden).toHaveLength(1);
+    expect(hidden[0]).toHaveStyle({ visibility: 'hidden' });
+    // The rule that pauses them is in the CSS, for the element and everything inside it.
+    expect(css).toMatch(/\[data-paused\] \*::after \{\s*animation-play-state: paused !important;/);
   });
 
   it('stays the plain notch when nothing is urgent, or when the status is turned off', async () => {

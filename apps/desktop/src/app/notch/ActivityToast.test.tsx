@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { IslandMessage } from '@/lib/ipc/island';
+import { expectAccessible } from '@/test/a11y';
 import { ActivityToast } from './ActivityToast';
 import { IslandView } from './IslandView';
 
@@ -32,7 +33,7 @@ describe('ActivityToast', () => {
     const { container } = render(
       <ActivityToast message={message({})} shown reducedMotion={false} onOpen={vi.fn()} />,
     );
-    const bird = container.querySelector('svg.lapwing');
+    const bird = container.querySelector('.lapwing');
     expect(bird).toHaveAttribute('data-moment', 'perk');
     expect(bird).toHaveAttribute('data-loop', 'peck');
     expect(
@@ -45,6 +46,18 @@ describe('ActivityToast', () => {
     expect(css).toMatch(
       /\.island-count i \{[^}]*animation: island-count var\(--stay\) linear forwards/,
     );
+  });
+
+  it('keeps names and roles, and hides the art from VoiceOver', async () => {
+    const { container } = render(
+      <ActivityToast message={message({})} shown reducedMotion={false} onOpen={vi.fn()} />,
+    );
+    await expectAccessible(container);
+    expect(container.querySelector('.lapwing')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.island-count')).toHaveAttribute('aria-hidden', 'true');
+    expect(
+      container.querySelector('.pill-ambience')?.closest('[aria-hidden="true"]'),
+    ).not.toBeNull();
   });
 
   it('hops and shows a check when the work is done', () => {
@@ -60,7 +73,7 @@ describe('ActivityToast', () => {
         onOpen={vi.fn()}
       />,
     );
-    const bird = container.querySelector('svg.lapwing');
+    const bird = container.querySelector('.lapwing');
     expect(bird).toHaveAttribute('data-moment', 'hop');
     expect(bird).not.toHaveAttribute('data-loop');
     expect(container.querySelector('.pill-ambience')).toHaveAttribute('data-tone', 'done');
@@ -74,7 +87,7 @@ describe('ActivityToast', () => {
       <ActivityToast message={message({})} shown={false} reducedMotion={false} onOpen={onOpen} />,
     );
     // Still growing: the bird holds its pose and no line runs yet.
-    expect(container.querySelector('svg.lapwing')).toHaveAttribute('data-still', 'true');
+    expect(container.querySelector('.lapwing')).toHaveAttribute('data-still', 'true');
     expect(container.querySelector('.island-count')).toBeNull();
     rerender(<ActivityToast message={message({})} shown reducedMotion={false} onOpen={onOpen} />);
     const line = container.querySelector<HTMLElement>('.island-count i');
@@ -91,8 +104,8 @@ describe('ActivityToast', () => {
     const { container } = render(
       <ActivityToast message={message({})} shown reducedMotion onOpen={vi.fn()} />,
     );
-    expect(container.querySelector('svg.lapwing')).toHaveAttribute('data-still', 'true');
-    expect(container.querySelector('svg.lapwing')).not.toHaveAttribute('data-moment');
+    expect(container.querySelector('.lapwing')).toHaveAttribute('data-still', 'true');
+    expect(container.querySelector('.lapwing')).not.toHaveAttribute('data-moment');
     expect(container.querySelector('.island-count')).toBeNull();
   });
 
@@ -108,7 +121,7 @@ describe('ActivityToast', () => {
         api={api as never}
       />,
     );
-    expect(started.container.querySelector('svg.lapwing')).not.toBeNull();
+    expect(started.container.querySelector('.lapwing')).not.toBeNull();
     started.unmount();
     const copied = render(
       <IslandView
@@ -120,7 +133,7 @@ describe('ActivityToast', () => {
         api={api as never}
       />,
     );
-    expect(copied.container.querySelector('svg.lapwing')).toBeNull();
+    expect(copied.container.querySelector('.lapwing')).toBeNull();
   });
 
   it('stops every new motion under Reduce Motion in the CSS', () => {

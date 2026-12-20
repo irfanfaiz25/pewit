@@ -493,6 +493,8 @@ export function NotchPanel() {
             gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
             visibility: visual === 'pill' ? 'visible' : 'hidden',
           }}
+          // Hidden, nothing in it may animate: a looping animation keeps the page painting (D-135).
+          data-paused={visual === 'pill' ? undefined : 'true'}
         >
           {floatingPill && (
             <PillAmbience
@@ -555,6 +557,7 @@ export function NotchPanel() {
             gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
             visibility: peek ? 'visible' : 'hidden',
           }}
+          data-paused={peek ? undefined : 'true'}
         >
           <Reveal show={peek} from="left" className="min-w-0">
             <span className="font-medium text-white/90">

@@ -13,7 +13,7 @@ describe('Lapwing', () => {
     const { container } = render(
       <Lapwing mood="working" moment="blink" loop="peck" sweat={false} still={false} />,
     );
-    const svg = container.querySelector('svg');
+    const svg = container.querySelector('.lapwing');
     expect(svg).toHaveAttribute('aria-hidden', 'true');
     expect(svg).toHaveAttribute('data-mood', 'working');
     expect(svg).toHaveAttribute('data-moment', 'blink');
@@ -24,7 +24,7 @@ describe('Lapwing', () => {
     const { container } = render(
       <Lapwing mood="working" moment="blink" loop="peck" sweat={false} still />,
     );
-    const svg = container.querySelector('svg');
+    const svg = container.querySelector('.lapwing');
     expect(svg).toHaveAttribute('data-mood', 'working');
     expect(svg).not.toHaveAttribute('data-moment');
     expect(svg).not.toHaveAttribute('data-loop');
@@ -78,7 +78,7 @@ describe('Lapwing', () => {
     const walker = container.querySelector<HTMLElement>('.lapwing-walker');
     expect(walker?.style.transform).toBe('translateX(100px)');
     expect(walker?.style.transition).toContain('650ms');
-    const svg = container.querySelector('svg');
+    const svg = container.querySelector('.lapwing');
     expect(svg).toHaveAttribute('data-gait', 'dash');
     expect(svg).toHaveAttribute('data-look', 'right');
     expect(css).toContain('[data-gait]');
@@ -99,6 +99,28 @@ describe('Lapwing', () => {
       />,
     );
     expect(container.querySelector<HTMLElement>('.lapwing-walker')?.style.transition).toBe('none');
-    expect(container.querySelector('svg')).not.toHaveAttribute('data-gait');
+    expect(container.querySelector('.lapwing')).not.toHaveAttribute('data-gait');
+  });
+
+  it('moves the loops on HTML layers, never on a part inside the SVG (that repaints the page every frame)', () => {
+    const { container } = render(
+      <Lapwing mood="working" moment={null} loop="peck" sweat={false} still={false} gait="dash" />,
+    );
+    // The layers the loops move are HTML elements the compositor can animate.
+    for (const layer of ['.lapwing-body', '.lapwing-head']) {
+      expect(container.querySelector(layer)?.tagName).toBe('SPAN');
+    }
+    // Every selector that starts a looping animation names one of those layers, or a foot or crumb for a short trip.
+    const loops = [...css.matchAll(/\.lapwing\[data-(?:loop|gait)[^{]*\{[^}]*infinite/g)].map(
+      (m) => m[0],
+    );
+    expect(loops.length).toBeGreaterThanOrEqual(5);
+    for (const rule of loops) {
+      const target = /\.lapwing-(body|head|crumb|foot-left|foot-right)\b/.exec(rule)?.[1];
+      expect(target, rule).toBeDefined();
+    }
+    for (const rule of loops.filter((r) => /lapwing-(peck|nod|waddle)/.test(r))) {
+      expect(rule).toMatch(/\.lapwing-(body|head)\b(?!-)/);
+    }
   });
 });

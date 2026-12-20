@@ -89,6 +89,15 @@ describe('HomeCards with agent usage', () => {
     expect(screen.getByText('4.2k')).toBeInTheDocument();
   });
 
+  it('keeps names and roles with usage on, in English and Indonesian', async () => {
+    const { container } = withUsage({ account: 'AIF' });
+    await expectAccessible(container);
+    expect(screen.getByRole('img', { name: '5 hour limit of AIF: 7% used' })).toBeInTheDocument();
+    await i18n.changeLanguage('id');
+    expect(await screen.findByText('Token hari ini')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Limit 5 jam AIF: 7% terpakai' })).toBeInTheDocument();
+  });
+
   it('still opens the todo, note and doc tabs', async () => {
     const user = userEvent.setup();
     const { onOpenTab } = withUsage();
