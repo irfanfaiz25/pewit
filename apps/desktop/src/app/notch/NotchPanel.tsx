@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
 import { copyNotice } from '@/features/capture/notice';
@@ -10,7 +17,20 @@ import { Dock } from '@/features/island/Dock';
 import { visibleModules } from '@/features/island/modules';
 import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
+import { useWorkRuns } from '@/features/island/useWorkRuns';
+import { highestFiveHour } from '@/features/usage/homeUsage';
+import { useHomeUsage } from '@/features/usage/useHomeUsage';
+import { NextUpCard } from '@/features/calendar/NextUpCard';
+import { useCalendar } from '@/features/calendar/useCalendar';
+import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
+import { Lapwing } from '@/features/mascot/Lapwing';
+import { PillBadge } from '@/features/mascot/PillBadge';
+import { PillAmbience } from '@/features/mascot/PillAmbience';
+import { PillLine } from '@/features/mascot/PillLine';
+import { ambienceOf, nightField, pillLineOf } from '@/features/mascot/ambience';
+import { useMascot, useMascotMode } from '@/features/mascot/useMascot';
+import { tauriMascotApi } from '@/lib/ipc/mascot';
 import { CodeTab } from '@/features/usage/CodeTab';
 import { NOW_LIMIT, useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
@@ -101,6 +121,7 @@ export function NotchPanel() {
   const { t, i18n } = useTranslation();
   // What needs the person (Home) also decides whether the closed notch rests as the pill (D-107).
   const nowList = useNow(tauriNowApi, tauriDataApi, true, NOW_LIMIT, NOW_POLL_MS);
+  const calendar = useCalendar(tauriCalendarApi, { active: true, withEvents: true });
   const [statusOn, setStatusOn] = useState(true);
   useEffect(() => {
     let off: (() => void) | undefined;
@@ -151,8 +172,10 @@ export function NotchPanel() {
     };
   }, []);
   const hover = useNotchHover(tauriNotchHoverApi);
+  // The lapwing (D-125) lives in the pill, so while it is on the closed notch rests as the pill.
+  const mascotMode = useMascotMode(tauriMascotApi);
   const notch = useNotch(tauriNotchApi, {
-    pill: statusOn && urgent > 0,
+    pill: (statusOn && urgent > 0) || (mascotMode !== null && mascotMode !== 'off'),
     openDelayMs: hover.openMs,
     closeDelayMs: hover.closeMs,
   });
@@ -174,6 +197,10 @@ export function NotchPanel() {
   const [own, setOwn] = useState<'home' | 'code' | null>('home');
   const home = own === 'home';
   const setHome = (on: boolean) => setOwn(on ? 'home' : null);
+  // Agent usage for Home's cards: read only while Home is open and only if the person turned the reader on (D-130).
+  // How long the working agents have worked, for the Home banner (D-133).
+  const elapsedMs = useWorkRuns(nowList.list.rows, !nowList.loading, home && visual === 'expanded');
+  const homeUsage = useHomeUsage(tauriUsageApi, home && visual === 'expanded');
   const [lastTab, setLastTab] = useState(tab);
   if (tab !== lastTab) {
     // Something else chose a tab (smart paste, a search result): leave Home for it.
@@ -237,6 +264,11 @@ export function NotchPanel() {
   );
   const bodyNow = layout ? panelBody : 0;
   const lift = Math.max(0, fullBody - bodyNow);
+  // The panel just opened: look at the calendar now rather than at the next poll (a meeting added a moment ago shows at once).
+  const reloadCalendar = calendar.reload;
+  useEffect(() => {
+    if (isOpen) reloadCalendar();
+  }, [isOpen, reloadCalendar]);
   useDockZone(tauriNotchApi, visual === 'expanded', dockHolder, dockBox, {
     lift,
     body: layout && lift > 0 ? bodyNow : null,
@@ -246,6 +278,23 @@ export function NotchPanel() {
   const float = useFloatDrag(tauriNotchApi, floating, layout?.floatOffset ?? 0);
 
   const reducedMotion = useReducedMotion();
+  // The sweat drop reads the usage summary, so only while the person turned the reader on (rule 1, D-103).
+  const readFiveHour = useCallback(async () => {
+    if (!(await tauriUsageApi.enabledGet())) return null;
+    const at = Date.now();
+    const summary = await tauriUsageApi.summary(at, at);
+    return highestFiveHour(summary)?.percent ?? null;
+  }, []);
+  const mascot = useMascot({
+    api: tauriMascotApi,
+    mode: mascotMode,
+    rows: nowList.list.rows,
+    urgent: statusOn ? urgent : 0,
+    visible: visual === 'pill' && !menuBarDown,
+    reducedMotion,
+    readFiveHour,
+    ready: !nowList.loading,
+  });
   const island = useIsland({
     api: tauriIslandApi,
     onPointer: tauriNotchApi.onPointer,
@@ -371,6 +420,22 @@ export function NotchPanel() {
     );
   };
   const nextDue = nextDueToday(workspace.todos, now);
+  // From the centre of the pill's left slot to the centre of its right one: how far the lapwing walks (D-127). The
+  // row has 12 px of padding (px-3) on each side and the notch's width in the middle.
+  const pillSpan = (bodyWidth(layout, 'pill') - 24 + layout.collapsed.width) / 2;
+  // A floating pill, whose middle is seen, gets the moving background and one line of status (D-128). Under a notch
+  // only the two wings show, where the clouds read as two stray patches, so the pill stays plain black there. The line
+  // steps aside while the bird walks through the middle.
+  const floatingPill = visual === 'pill' && mascot.on && floating;
+  const pillLine =
+    floatingPill && !mascot.away
+      ? pillLineOf(
+          mascot.mood,
+          nowList.list.rows,
+          nextDue?.dueTime ? { title: nextDue.title, time: nextDue.dueTime } : null,
+          mascot.workingMs,
+        )
+      : null;
 
   return (
     <div
@@ -402,7 +467,11 @@ export function NotchPanel() {
         {!expanded && !islandShown && (
           <button
             type="button"
-            aria-label={visual === 'pill' ? t('notch.pill', { count: urgent }) : t('notch.open')}
+            aria-label={
+              visual === 'pill' && statusOn && urgent > 0
+                ? t('notch.pill', { count: urgent })
+                : t('notch.open')
+            }
             onClick={() => {
               // The click that ends a drag of the floating pill is not a click.
               if (!float.wasDragged()) notch.expand();
@@ -424,17 +493,56 @@ export function NotchPanel() {
             gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
             visibility: visual === 'pill' ? 'visible' : 'hidden',
           }}
+          // Hidden, nothing in it may animate: a looping animation keeps the page painting (D-135).
+          data-paused={visual === 'pill' ? undefined : 'true'}
         >
-          <Reveal show={visual === 'pill'} from="left" className="min-w-0 justify-self-center">
-            <span
-              className={`bg-clay block h-2 w-2 rounded-full ${reducedMotion ? '' : 'soft-pulse'}`}
+          {floatingPill && (
+            <PillAmbience
+              ambience={ambienceOf(mascot.mood)}
+              night={nightField(mascot.hour)}
+              still={mascot.still}
             />
+          )}
+          <Reveal
+            show={visual === 'pill'}
+            from="left"
+            className="relative min-w-0 justify-self-center"
+          >
+            {mascot.on ? (
+              <Lapwing
+                mood={mascot.mood}
+                moment={mascot.moment}
+                loop={mascot.loop}
+                sweat={mascot.sweat}
+                still={mascot.still}
+                at={mascot.at}
+                span={pillSpan}
+                moveMs={mascot.moveMs}
+                gait={mascot.gait}
+                look={mascot.look}
+              />
+            ) : (
+              <span
+                className={`bg-clay block h-2 w-2 rounded-full ${reducedMotion ? '' : 'soft-pulse'}`}
+              />
+            )}
           </Reveal>
-          <span />
-          <Reveal show={visual === 'pill'} from="right" index={1} className="justify-self-center">
-            <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
-              {urgent > 9 ? '9+' : urgent}
-            </span>
+          <span className="relative flex min-w-0 justify-center px-2">
+            <PillLine line={pillLine} />
+          </span>
+          <Reveal
+            show={visual === 'pill'}
+            from="right"
+            index={1}
+            className="relative justify-self-center"
+          >
+            {mascot.on ? (
+              <PillBadge badge={mascot.badge} />
+            ) : (
+              <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
+                {urgent > 9 ? '9+' : urgent}
+              </span>
+            )}
           </Reveal>
         </div>
 
@@ -449,6 +557,7 @@ export function NotchPanel() {
             gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
             visibility: peek ? 'visible' : 'hidden',
           }}
+          data-paused={peek ? undefined : 'true'}
         >
           <Reveal show={peek} from="left" className="min-w-0">
             <span className="font-medium text-white/90">
@@ -565,6 +674,9 @@ export function NotchPanel() {
                       setTab('todos');
                     }}
                     onOpenAgents={() => void tauriSettingsWindowApi.open()}
+                    bird={mascot.on}
+                    elapsedMs={elapsedMs}
+                    nextUp={<NextUpCard calendar={calendar} focusable={expanded} />}
                     cards={
                       <HomeCards
                         summary={{
@@ -574,6 +686,7 @@ export function NotchPanel() {
                           docs: session.docs.docs.length,
                         }}
                         now={now}
+                        usage={homeUsage}
                         focusable={expanded}
                         onOpenTab={(next) => {
                           setHome(false);

@@ -28,7 +28,10 @@ describe('modules', () => {
 
   it('hides and shows a tab, writing the whole order down', () => {
     const hidden = setModuleVisible(none, 'notes', false);
-    expect(hidden).toEqual({ order: ['todos', 'notes', 'docs', 'checkin', 'code'], hidden: ['notes'] });
+    expect(hidden).toEqual({
+      order: ['todos', 'notes', 'docs', 'checkin', 'code'],
+      hidden: ['notes'],
+    });
     expect(ids(hidden)).not.toContain('notes');
     expect(setModuleVisible(hidden, 'notes', true).hidden).toEqual([]);
   });

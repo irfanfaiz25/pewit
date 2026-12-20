@@ -72,8 +72,46 @@ pub fn write_atomic(path: &Path, text: &str) -> io::Result<()> {
     })
 }
 
+/// Which Claude config folder this status line runs for: `None` for the usual `~/.claude`, else a short key of the
+/// folder (D-123). Accounts differ per config folder (for example one per APX profile), so each gets its own file.
+/// The key is a hash, never the path; the app computes the same one for a folder the person added.
+pub fn config_key(config_dir: Option<&str>, home: Option<&str>) -> Option<String> {
+    let dir = config_dir?.trim().trim_end_matches('/');
+    if dir.is_empty() {
+        return None;
+    }
+    if let Some(home) = home
+        && dir == format!("{}/.claude", home.trim_end_matches('/'))
+    {
+        return None;
+    }
+    // FNV-1a, 64 bit: tiny, stable across releases and enough to tell a handful of folders apart.
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in dir.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    Some(format!("{hash:016x}"))
+}
+
+/// The file for `key`: `claude-limits.json` for the usual folder, `claude-limits.<key>.json` beside it for another.
+pub fn file_for(out: &Path, key: Option<&str>) -> std::path::PathBuf {
+    match (key, out.file_stem().and_then(|stem| stem.to_str())) {
+        (Some(key), Some(stem)) => out.with_file_name(format!("{stem}.{key}.json")),
+        _ => out.to_path_buf(),
+    }
+}
+
 /// Runs the command: `args` are what follows `statusline`. Returns nothing: every failure is swallowed.
-pub fn run(args: &[String], mut input: impl Read) {
+pub fn run(args: &[String], input: impl Read) {
+    let key = config_key(
+        std::env::var("CLAUDE_CONFIG_DIR").ok().as_deref(),
+        std::env::var("HOME").ok().as_deref(),
+    );
+    run_for(args, input, key.as_deref());
+}
+
+fn run_for(args: &[String], mut input: impl Read, key: Option<&str>) {
     let mut out = None;
     let mut rest = args.iter();
     while let Some(arg) = rest.next() {
@@ -99,7 +137,7 @@ pub fn run(args: &[String], mut input: impl Read) {
         .and_then(|d| i64::try_from(d.as_millis()).ok())
         .unwrap_or(0);
     if let Some(text) = extract(&bytes, now) {
-        let _ = write_atomic(Path::new(out), &text);
+        let _ = write_atomic(&file_for(Path::new(out), key), &text);
     }
 }
 
@@ -137,6 +175,38 @@ mod tests {
     }
 
     #[test]
+    fn the_usual_folder_has_no_key_and_another_has_a_stable_one() {
+        assert_eq!(config_key(None, Some("/Users/x")), None);
+        assert_eq!(config_key(Some(""), Some("/Users/x")), None);
+        assert_eq!(
+            config_key(Some("/Users/x/.claude/"), Some("/Users/x")),
+            None
+        );
+        let a = config_key(Some("/p/a/claude"), Some("/Users/x")).unwrap();
+        assert_eq!(a.len(), 16);
+        assert_eq!(
+            config_key(Some("/p/a/claude/"), Some("/Users/x")),
+            Some(a.clone())
+        );
+        assert_ne!(Some(a), config_key(Some("/p/b/claude"), Some("/Users/x")));
+        // Pinned: the app computes the same value for a folder the person added.
+        assert_eq!(
+            config_key(Some("/p/a"), None).as_deref(),
+            Some("a3eba29c60f25c9a"),
+        );
+    }
+
+    #[test]
+    fn each_folder_writes_its_own_file() {
+        let out = Path::new("/d/usage/claude-limits.json");
+        assert_eq!(file_for(out, None), out);
+        assert_eq!(
+            file_for(out, Some("abc")),
+            Path::new("/d/usage/claude-limits.abc.json")
+        );
+    }
+
+    #[test]
     fn absurd_numbers_are_dropped() {
         let bad = r#"{"rate_limits":{"five_hour":{"used_percentage":-5,"resets_at":1},
             "seven_day":{"used_percentage":50,"resets_at":1e300}}}"#;
@@ -155,13 +225,13 @@ mod tests {
         let dir = temp("write");
         let file = dir.join("usage").join("claude-limits.json");
         let args = vec!["--out".to_owned(), file.to_string_lossy().into_owned()];
-        run(&args, INPUT.as_bytes());
+        run_for(&args, INPUT.as_bytes(), None);
         let first = fs::read_to_string(&file).unwrap();
         assert!(first.contains("\"fiveHour\""));
         let mode = fs::metadata(&file).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
         // Input without limits keeps the last good file.
-        run(&args, br#"{"model":{}}"#.as_slice());
+        run_for(&args, br#"{"model":{}}"#.as_slice(), None);
         assert_eq!(fs::read_to_string(&file).unwrap(), first);
         // No leftovers from the temporary file.
         let names: Vec<_> = fs::read_dir(file.parent().unwrap())
@@ -173,12 +243,24 @@ mod tests {
     }
 
     #[test]
+    fn another_config_folder_writes_a_file_of_its_own() {
+        let dir = temp("keyed");
+        let file = dir.join("claude-limits.json");
+        let args = vec!["--out".to_owned(), file.to_string_lossy().into_owned()];
+        run_for(&args, INPUT.as_bytes(), Some("abc"));
+        assert!(dir.join("claude-limits.abc.json").exists());
+        assert!(!file.exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn without_an_out_argument_or_a_writable_place_it_does_nothing_and_does_not_fail() {
-        run(&[], INPUT.as_bytes());
-        run(&["--out".to_owned()], INPUT.as_bytes());
-        run(
+        run_for(&[], INPUT.as_bytes(), None);
+        run_for(&["--out".to_owned()], INPUT.as_bytes(), None);
+        run_for(
             &["--out".to_owned(), "/proc/none/x.json".to_owned()],
             INPUT.as_bytes(),
+            None,
         );
     }
 }

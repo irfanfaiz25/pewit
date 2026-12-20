@@ -557,7 +557,8 @@
       "sharing": "Berbagi",
       "ai": "Akses AI",
       "appearance": "Tampilan",
-      "usage": "Penggunaan agent"
+      "usage": "Penggunaan agent",
+      "calendar": "Kalender"
     },
     "language": {
       "label": "Bahasa",
@@ -900,7 +901,8 @@
       "sharing": "bagikan tautan dibagikan cabut",
       "ai": "agen mcp token claude apx cursor codex akses",
       "about": "versi pembaruan log crash rilis",
-      "usage": "claude codex agent penggunaan token anggaran batas biaya sesi"
+      "usage": "claude codex agent penggunaan token anggaran batas biaya sesi",
+      "calendar": "kalender rapat acara gabung zoom meet teams berikutnya"
     },
     "status": {
       "aiOn_other": "Izinkan agen AI: nyala · {{count}} agen",
@@ -967,7 +969,40 @@
         "unreadable": "Pewit tidak bisa membaca {{path}} sebagai JSON, jadi dibiarkan.",
         "unavailable": "Tidak tersedia di build ini.",
         "stuck": "Pewit tidak bisa menghapus barisnya karena file sudah diedit. Hapus entri \"statusLine\" di {{path}} secara manual."
+      },
+      "sources": {
+        "title": "Folder log lain",
+        "hint": "Tambahkan log dari folder konfigurasi Claude lain, misalnya profil AI APX Terminal, supaya sesinya ikut terhitung. Pewit membacanya dengan cara yang sama: hanya angka.",
+        "name": "Nama untuk {{path}}",
+        "remove": "Hapus",
+        "add": "Tambah folder…",
+        "addApx": "Tambah profil APX",
+        "rereads": "Mengubah daftar ini membaca ulang semua log kamu.",
+        "recent": "Terbaru: {{projects}}",
+        "noRecent": "Belum ada sesi terbaca dari sini.",
+        "limits": "Limit: {{limits}}",
+        "limitFive": "5 j {{percent}}%",
+        "limitSeven": "7 h {{percent}}%",
+        "noneFound": "Tidak ada profil APX baru.",
+        "failed": "Folder itu tidak bisa disimpan. Cek namanya dan pastikan folder ada."
       }
+    },
+    "calendar": {
+      "label": "Berikutnya",
+      "hint": "Tampilkan rapat berikutnya di Beranda, dengan tombol Gabung untuk video call. Mati secara bawaan.",
+      "switch": "Tampilkan rapat berikutnya",
+      "privacy": "Pewit membaca acara di kalender Mac ini, hanya baca, saat Beranda terbuka. Pewit tidak pernah membuat, mengubah atau menyimpan acara, dan tombol Gabung hanya membuka tautan dari Zoom, Google Meet, Microsoft Teams, Webex dan layanan serupa. macOS meminta izin saat kamu menyalakan ini.",
+      "denied": "macOS tidak mengizinkan akses kalender. Izinkan Pewit di Pengaturan Sistem → Privasi & Keamanan → Kalender, lalu nyalakan lagi.",
+      "restricted": "Akses kalender dibatasi di Mac ini, jadi Pewit tidak bisa membacanya.",
+      "failed": "Tidak bisa membaca kalender. Coba lagi sebentar."
+    },
+    "mascot": {
+      "label": "Burung lapwing di notch",
+      "hint": "Burung kecil di samping notch. Ia menengok, merapikan bulu, dan sesekali berjalan menyeberangi notch; ia mematuk saat agent bekerja dan mendongak saat ada yang butuh Anda. Mati membuat notch seperti semula.",
+      "off": "Mati",
+      "calm": "Tenang",
+      "lively": "Aktif",
+      "preview": "Coba gerakan"
     }
   },
   "docs": {
@@ -1250,7 +1285,10 @@
       "copied": "{{title}}",
       "reminder": "Buka pengingat “{{title}}”",
       "checkin": "Buka check-in",
-      "update": "Buka Pengaturan untuk memasang pembaruan"
+      "update": "Buka Pengaturan untuk memasang pembaruan",
+      "agent": "Buka Pengaturan untuk melihat yang ditambahkan agen",
+      "agent_started": "Buka panel: {{title}}",
+      "agent_finished": "Buka panel: {{title}}"
     }
   },
   "share": {
@@ -1411,7 +1449,12 @@
       "tomorrowLabel": "Pindah ke besok: {{title}}",
       "more_other": "{{count}} lagi",
       "failed": "Tidak bisa memperbarui. Menampilkan daftar terakhir.",
+      "moreAgents_one": "+{{count}} agen",
+      "moreAgents_other": "+{{count}} agen",
       "more_one": "{{count}} lagi"
+    },
+    "hero": {
+      "running": "berjalan"
     },
     "cards": {
       "title": "Sekilas",
@@ -1421,8 +1464,24 @@
       "todos_one": "{{count}} tugas",
       "todos_other": "{{count}} tugas",
       "notes": "Catatan",
-      "docs": "Dokumen",
+      "docs": "Doc",
+      "limit": "Limit 5 jam",
+      "limitPercent": "Limit 5 jam: {{percent}}% terpakai",
+      "limitAccount": "Limit 5 jam {{account}}: {{percent}}% terpakai",
+      "limitUsed": "{{tokens}} token dalam 5 jam terakhir",
+      "tokens": "Token hari ini",
+      "notesDocs": "Catatan · Doc",
       "open": "Buka {{name}}: {{value}}"
+    },
+    "nextUp": {
+      "title": "Berikutnya",
+      "now": "Sekarang",
+      "untitled": "Acara tanpa judul",
+      "join": "Gabung",
+      "joinLabel": "Gabung {{title}}",
+      "inMinutes_one": "dalam {{count}} mnt",
+      "inMinutes_other": "dalam {{count}} mnt",
+      "happening": "Sedang berlangsung"
     }
   },
   "code": {
@@ -1433,7 +1492,6 @@
     "reading": "Membaca riwayat Anda untuk pertama kali… tetap berjalan di latar belakang.",
     "empty": "Belum ada sesi agent. Pakai Claude Code atau Codex dan sesinya akan tampil di sini.",
     "noneToday": "Belum ada aktivitas agent hari ini.",
-    "projectsNote": "7 hari terakhir, per folder proyek.",
     "readAt": "Terakhir dibaca {{time}}",
     "off": {
       "what": "Lihat berapa banyak anggaran Anda yang dipakai Claude Code dan Codex, dan apa yang sedang mereka kerjakan.",
@@ -1447,6 +1505,14 @@
       "headsUp": "Hampir habis",
       "over": "Melebihi anggaran",
       "setBudget": "Atur anggaran",
+      "noReport": "Limit {{name}} tampil setelah jawaban berikutnya di Claude Code atau APX.",
+      "reportedAt": "Limit per {{time}}",
+      "stale": "Limit per {{time}}. Akan diperbarui setelah jawaban berikutnya.",
+      "codexNone": "Codex menampilkan limit paketnya setelah jawaban berikutnya. Paket gratis tidak melaporkannya.",
+      "days_one": "{{count}} hari",
+      "days_other": "{{count}} hari",
+      "hours_one": "{{count}} jam",
+      "hours_other": "{{count}} jam",
       "label": "{{window}}: {{percent}}% anggaran terpakai",
       "noBudgetLabel": "{{window}}: {{used}} token terpakai, belum ada anggaran",
       "exactLabel": "{{window}}: {{percent}}% dari batas paket Anda terpakai, reset dalam {{time}}",
@@ -1457,7 +1523,7 @@
       "label": "Tampilan",
       "sessions": "Sesi",
       "today": "Hari ini",
-      "projects": "Proyek"
+      "projects": "Proyek (7 h)"
     },
     "state": {
       "working": "{{name}} sedang bekerja",
@@ -1473,6 +1539,31 @@
       "thinking": "Berpikir",
       "subAgents": "Pesan sub-agent",
       "models": "Model"
+    },
+    "bars": {
+      "today": "Hari ini per proyek"
+    },
+    "origins": {
+      "label": "Sumber",
+      "all": "Semua",
+      "totalsNote": "Total dan proyek di bawah mencakup semua sumber sekaligus."
+    }
+  },
+  "mascot": {
+    "notice": {
+      "started": "{{name}} mulai bekerja",
+      "finished_one": "Agent selesai",
+      "finished_other": "{{count}} agent selesai",
+      "finishedDetail": "Giliran Anda"
+    },
+    "line": {
+      "approval": "{{name}} minta izin",
+      "waiting": "{{name}} mungkin butuh Anda",
+      "minutes_one": "{{count}} mnt",
+      "minutes_other": "{{count}} mnt",
+      "workingMany": "{{count}} agent bekerja",
+      "done_one": "Selesai · giliran Anda",
+      "done_other": "{{count}} agent selesai · giliran Anda"
     }
   }
 }

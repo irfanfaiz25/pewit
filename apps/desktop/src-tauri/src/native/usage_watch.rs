@@ -4,7 +4,7 @@
 //! launch). When it is on: one full pass in the background, then a watcher on the two log folders; changed files
 //! are read again from where they stopped, in bursts at most a few seconds apart. Turning it off stops all of it.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -15,7 +15,7 @@ use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::DataServices;
-use crate::store::usage_logs::LogRoots;
+use crate::store::usage_logs::{ExtraRoot, LogRoots};
 
 /// How long the logs must be quiet before the changes are read.
 const QUIET: Duration = Duration::from_millis(500);
@@ -97,9 +97,19 @@ pub fn enable(app: &AppHandle) {
     let Some(state) = app.try_state::<UsageWatch>() else {
         return;
     };
-    let Some(roots) = state.roots.clone() else {
+    let Some(usual) = state.roots.clone() else {
         return;
     };
+    // The folders the person added (D-122) are read when the reader starts, so changing the list restarts it.
+    let extra: Vec<ExtraRoot> = app
+        .state::<DataServices>()
+        .0
+        .usage_sources_get()
+        .unwrap_or_default()
+        .iter()
+        .map(|source| ExtraRoot::new(&source.label, Path::new(&source.path)))
+        .collect();
+    let roots = usual.with_extra(extra);
     let mut running = state.running.lock().unwrap_or_else(PoisonError::into_inner);
     if running.is_some() {
         return;
@@ -123,7 +133,8 @@ pub fn enable(app: &AppHandle) {
         }
     })
     .map(|mut watcher| {
-        for root in [&roots.claude, &roots.codex] {
+        let added = roots.extra.iter().map(|root| &root.projects);
+        for root in [&roots.claude, &roots.codex].into_iter().chain(added) {
             if root.is_dir()
                 && let Err(error) = watcher.watch(root, RecursiveMode::Recursive)
             {

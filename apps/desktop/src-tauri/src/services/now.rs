@@ -41,6 +41,7 @@ impl Services {
                     session_id: s.session_id,
                     folder: s.folder,
                     provider: s.provider.as_str().to_owned(),
+                    source: s.source,
                     state: s.state,
                     last_at: s.last_at,
                 })

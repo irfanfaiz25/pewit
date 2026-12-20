@@ -75,6 +75,20 @@ pub struct UsageSummary {
     pub seven_day: UsageWindow,
     /// What Claude Code itself reports about the plan's limits, when the person linked it (D-120).
     pub limits: Option<ClaudeLimits>,
+    /// The same for each log folder the person added (D-123): each one is its own Claude account.
+    pub source_limits: Vec<SourceLimits>,
+    /// Codex's plan windows (D-126): `fiveHour` holds Codex's primary window and `sevenDay` its secondary; each
+    /// says its own length in `windowMinutes`. `None` when Codex reported none (a free plan writes none).
+    pub codex_limits: Option<ClaudeLimits>,
+}
+
+/// What Claude Code last reported for one added log folder; `None` until it has said something there.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SourceLimits {
+    pub source: String,
+    pub limits: Option<ClaudeLimits>,
 }
 
 /// What the person set: tokens per window, 0 for none.
@@ -122,6 +136,8 @@ pub struct UsageSessionView {
     pub api_ms: Option<i64>,
     #[ts(type = "number | null")]
     pub tool_ms: Option<i64>,
+    /// The name of the extra log folder the session was found in; empty for the usual place (D-122).
+    pub source: String,
 }
 
 /// What the reader has done, for the settings line.
@@ -247,6 +263,8 @@ pub fn summarize(
         five_hour: window(recent, now, FIVE_HOURS_MS, budgets.five_hour),
         seven_day: window(recent, now, SEVEN_DAYS_MS, budgets.seven_day),
         limits,
+        source_limits: Vec::new(),
+        codex_limits: None,
     }
 }
 

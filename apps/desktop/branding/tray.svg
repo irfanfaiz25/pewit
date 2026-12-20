@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="44" height="44">
+  <!--
+    The menu bar icon: the lapwing of the notch (features/mascot/Lapwing.tsx), facing the person, drawn as a macOS
+    template image. Everything is black; the system colours it for light and dark menu bars. Two tones come from the
+    alpha channel: the back, head and crest are solid, the face and the belly are a light grey (alpha 0.28), and the
+    eyes and the beak are solid again on top of the face.
+  -->
+  <defs>
+    <mask id="solid">
+      <rect width="24" height="24" fill="#fff"/>
+      <g fill="#000">
+        <ellipse cx="12" cy="11.2" rx="4.3" ry="3.5"/>
+        <ellipse cx="12" cy="17.6" rx="4.5" ry="4.4"/>
+      </g>
+    </mask>
+  </defs>
+  <g mask="url(#solid)" fill="#000">
+    <!-- crest -->
+    <path d="M11 5.6C10.4 2.6 12.6.4 16.4 0c-2 1.1-3.2 2.9-3.5 5.6z"/>
+    <path d="M12.3 5.8c.6-1.9 2.5-3.1 4.7-2.8-1.5.6-2.6 1.6-3.1 3z"/>
+    <!-- body with the wings, and the head -->
+    <ellipse cx="12" cy="16.2" rx="7.6" ry="6.2"/>
+    <path d="M4.4 14.4c-1.1 2.6.2 5.5 3 6.2-.5-2.3-.5-4.4.3-6.3z M19.6 14.4c1.1 2.6-.2 5.5-3 6.2.5-2.3.5-4.4-.3-6.3z"/>
+    <circle cx="12" cy="9.8" r="5.8"/>
+    <!-- feet -->
+    <path d="M9.4 21v2.4M14.6 21v2.4" stroke="#000" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- the light parts: face and belly -->
+  <g fill="#000" fill-opacity="0.28">
+    <ellipse cx="12" cy="11.2" rx="4.3" ry="3.5"/>
+    <ellipse cx="12" cy="17.6" rx="4.5" ry="4.4"/>
+  </g>
+  <!-- the eyes and the beak, solid again -->
+  <g fill="#000">
+    <circle cx="9.7" cy="9.9" r="1.5"/>
+    <circle cx="14.3" cy="9.9" r="1.5"/>
+    <path d="M10.7 11.8h2.6L12 13.6z"/>
+  </g>
+</svg>

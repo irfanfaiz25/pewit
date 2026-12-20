@@ -3,11 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/Switch';
 import { formatTokens, parseTokens, timeAgo } from './format';
 import type { ClaudeLink } from './useClaudeLink';
+import type { Sources } from './useSources';
+import type { UsageSessionView } from '@/lib/ipc/generated/UsageSessionView';
+import type { UsageSummary } from '@/lib/ipc/generated/UsageSummary';
 import type { Usage } from './useUsage';
 
 interface UsageSectionProps {
   usage: Usage;
   link: ClaudeLink;
+  sources: Sources;
 }
 
 const field =
@@ -19,7 +23,7 @@ const button =
  * Settings → Agent usage (Phase 17D, D-117): the switch (off by default; turning it off deletes what was stored), what
  * is read and what is not, the person's own budgets for the 5 hour and 7 day windows, and "read again from scratch".
  */
-export function UsageSection({ usage, link }: UsageSectionProps) {
+export function UsageSection({ usage, link, sources }: UsageSectionProps) {
   const { t, i18n } = useTranslation();
   const ids = [useId(), useId()];
   const { enabled, status, budgets, busy } = usage;
@@ -80,6 +84,8 @@ export function UsageSection({ usage, link }: UsageSectionProps) {
           )}
 
           <ExactLimits link={link} adding={adding} setAdding={setAdding} />
+
+          <SourcesBlock sources={sources} sessions={usage.sessions} summary={usage.summary} />
 
           <fieldset className="flex flex-col gap-2">
             <legend className="text-[13px] font-medium">{t('settings.usage.budget')}</legend>
@@ -266,6 +272,128 @@ function ExactLimits({
       {link.failed && (
         <p role="alert" className="text-[12px] text-red-600">
           {t('settings.usage.failed')}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Other log folders (D-122): another Claude config folder, such as an APX profile, read like `~/.claude`. */
+/** The newest project folders seen in a source, so a profile can be told apart by what was worked on. */
+function recentProjects(sessions: UsageSessionView[], label: string): string[] {
+  const names = sessions
+    .filter((s) => s.source === label && s.folder)
+    .sort((a, b) => b.lastAt - a.lastAt)
+    .map((s) => s.folder);
+  return [...new Set(names)].slice(0, 3);
+}
+
+function SourcesBlock({
+  sources,
+  sessions,
+  summary,
+}: {
+  sources: Sources;
+  sessions: UsageSessionView[];
+  summary: UsageSummary | null;
+}) {
+  const { t } = useTranslation();
+  /** What Claude Code reported for a folder's own account: it tells two profiles apart. */
+  const limitsText = (label: string): string | null => {
+    const limits = summary?.sourceLimits.find((e) => e.source === label)?.limits;
+    if (!limits) return null;
+    const parts = [
+      limits.fiveHour &&
+        t('settings.usage.sources.limitFive', { percent: Math.round(limits.fiveHour.usedPercent) }),
+      limits.sevenDay &&
+        t('settings.usage.sources.limitSeven', {
+          percent: Math.round(limits.sevenDay.usedPercent),
+        }),
+    ].filter(Boolean);
+    return parts.length > 0
+      ? t('settings.usage.sources.limits', { limits: parts.join(' · ') })
+      : null;
+  };
+  return (
+    <div className="flex flex-col gap-2">
+      <h4 className="text-[13px] font-medium">{t('settings.usage.sources.title')}</h4>
+      <p className="text-ink-2 text-[12px]">{t('settings.usage.sources.hint')}</p>
+      {sources.list.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {sources.list.map((source, index) => (
+            <li key={source.path} className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <input
+                  aria-label={t('settings.usage.sources.name', { path: source.path })}
+                  defaultValue={source.label}
+                  maxLength={24}
+                  disabled={sources.busy}
+                  onBlur={(event) => void sources.rename(index, event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur();
+                  }}
+                  className={`${field} w-32`}
+                />
+                <span
+                  className="text-ink-2 min-w-0 flex-1 truncate text-[12px]"
+                  style={{ direction: 'rtl', textAlign: 'left' }}
+                  title={source.path}
+                >
+                  <bdi>{source.path}</bdi>
+                </span>
+                <button
+                  type="button"
+                  disabled={sources.busy}
+                  onClick={() => void sources.remove(index)}
+                  className={button}
+                >
+                  {t('settings.usage.sources.remove')}
+                </button>
+              </div>
+              <p className="text-ink-2 text-[11px]">
+                {[
+                  (() => {
+                    const projects = recentProjects(sessions, source.label);
+                    return projects.length > 0
+                      ? t('settings.usage.sources.recent', { projects: projects.join(', ') })
+                      : t('settings.usage.sources.noRecent');
+                  })(),
+                  limitsText(source.label),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={sources.busy}
+          onClick={() => void sources.add()}
+          className={button}
+        >
+          {t('settings.usage.sources.add')}
+        </button>
+        <button
+          type="button"
+          disabled={sources.busy}
+          onClick={() => void sources.addProfiles()}
+          className={button}
+        >
+          {t('settings.usage.sources.addApx')}
+        </button>
+      </div>
+      <p className="text-ink-2 text-[12px]">{t('settings.usage.sources.rereads')}</p>
+      {sources.noneFound && (
+        <p role="status" className="text-[12px]">
+          {t('settings.usage.sources.noneFound')}
+        </p>
+      )}
+      {sources.failed && (
+        <p role="alert" className="text-[12px] text-red-600">
+          {t('settings.usage.sources.failed')}
         </p>
       )}
     </div>

@@ -15,6 +15,10 @@ pub struct LimitWindow {
     /// When the window resets, in milliseconds.
     #[ts(type = "number")]
     pub resets_at: i64,
+    /// How long the window is, in minutes, when the agent says so (Codex: 300, 10080, 43200). `None` for Claude,
+    /// whose windows are always 5 hours and 7 days.
+    #[ts(type = "number | null")]
+    pub window_minutes: Option<i64>,
 }
 
 /// What Claude Code last said about the person's limits.
@@ -61,6 +65,7 @@ fn window(raw: Option<RawWindow>) -> Option<LimitWindow> {
     Some(LimitWindow {
         used_percent: percent,
         resets_at: (resets as i64).saturating_mul(1000),
+        window_minutes: None,
     })
 }
 

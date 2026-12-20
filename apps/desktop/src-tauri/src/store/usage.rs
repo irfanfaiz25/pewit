@@ -166,12 +166,17 @@ pub fn apply(conn: &Connection, batch: &Batch) -> rusqlite::Result<()> {
         }
     }
     for (key, delta) in &batch.sessions {
-        apply_session(conn, key, delta)?;
+        apply_session(conn, key, delta, &batch.source)?;
     }
     Ok(())
 }
 
-fn apply_session(conn: &Connection, key: &SessionKey, d: &SessionDelta) -> rusqlite::Result<()> {
+fn apply_session(
+    conn: &Connection,
+    key: &SessionKey,
+    d: &SessionDelta,
+    source: &str,
+) -> rusqlite::Result<()> {
     let c = &d.counters;
     if !d.seen {
         // Only what the provider reported: it can update a session that is stored, never start one.
@@ -196,11 +201,13 @@ fn apply_session(conn: &Connection, key: &SessionKey, d: &SessionDelta) -> rusql
         &format!(
             "INSERT INTO usage_sessions (provider, session_id, folder, model, client, client_version, first_at, \
              last_at, last_stop, open_turn, {COUNTER_COLUMNS}, reported_cost_usd, lines_added, lines_removed, \
-             api_ms, tool_ms) \
+             api_ms, tool_ms, source) \
              VALUES (:provider, :id, :folder, :model, :client, :version, :first_at, :last_at, :stop, :open, \
              :messages, :turns, :tool_steps, :sub, :input, :output, :cache_read, :cache_write, :cache_write_1h, \
-             :thinking, :other, :searches, :fetches, :thinking_ms, :cost, :added, :removed, :api_ms, :tool_ms) \
+             :thinking, :other, :searches, :fetches, :thinking_ms, :cost, :added, :removed, :api_ms, :tool_ms, \
+             :source) \
              ON CONFLICT (provider, session_id) DO UPDATE SET \
+             source = excluded.source, \
              folder = CASE WHEN excluded.folder <> '' THEN excluded.folder ELSE folder END, \
              client = CASE WHEN excluded.client <> '' THEN excluded.client ELSE client END, \
              client_version = CASE WHEN excluded.client_version <> '' THEN excluded.client_version \
@@ -260,6 +267,7 @@ fn apply_session(conn: &Connection, key: &SessionKey, d: &SessionDelta) -> rusql
             ":removed": d.lines_removed,
             ":api_ms": d.api_ms,
             ":tool_ms": d.tool_ms,
+            ":source": source,
         },
     )?;
     Ok(())
@@ -309,13 +317,14 @@ pub struct SessionRow {
     pub lines_removed: Option<i64>,
     pub api_ms: Option<i64>,
     pub tool_ms: Option<i64>,
+    pub source: String,
 }
 
 /// The newest sessions, newest first.
 pub fn sessions_recent(conn: &Connection, limit: i64) -> rusqlite::Result<Vec<SessionRow>> {
     let mut statement = conn.prepare(&format!(
         "SELECT provider, session_id, folder, model, client, client_version, first_at, last_at, last_stop, \
-         open_turn, reported_cost_usd, lines_added, lines_removed, api_ms, tool_ms, {COUNTER_COLUMNS} \
+         open_turn, reported_cost_usd, lines_added, lines_removed, api_ms, tool_ms, source, {COUNTER_COLUMNS} \
          FROM usage_sessions ORDER BY last_at DESC, session_id LIMIT ?1"
     ))?;
     let rows = statement.query_map([limit], |row| {
@@ -336,7 +345,8 @@ pub fn sessions_recent(conn: &Connection, limit: i64) -> rusqlite::Result<Vec<Se
             lines_removed: row.get(12)?,
             api_ms: row.get(13)?,
             tool_ms: row.get(14)?,
-            counters: counters_at(row, 15)?,
+            source: row.get(15)?,
+            counters: counters_at(row, 16)?,
         })
     })?;
     rows.collect()

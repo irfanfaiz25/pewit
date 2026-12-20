@@ -10,6 +10,7 @@ mod agent_writes;
 mod agents;
 mod archive;
 mod backup;
+mod calendar;
 mod checkins;
 mod docs;
 mod docs_sync;

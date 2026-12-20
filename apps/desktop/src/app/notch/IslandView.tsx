@@ -3,6 +3,7 @@ import { Icon, type IconName } from '@/components/ui/Icon';
 import { revealDelayMs, revealStyle } from '@/lib/motion';
 import type { DataApi } from '@/lib/ipc/data';
 import type { IslandKind, IslandMessage } from '@/lib/ipc/island';
+import { ActivityToast } from './ActivityToast';
 
 const ICONS: Record<IslandKind, IconName> = {
   copied: 'check',
@@ -10,6 +11,8 @@ const ICONS: Record<IslandKind, IconName> = {
   checkin: 'message',
   update: 'download',
   agent: 'edit',
+  agent_started: 'bot',
+  agent_finished: 'check',
 };
 
 interface IslandViewProps {
@@ -40,6 +43,16 @@ export function IslandView({
 }: IslandViewProps) {
   const { t } = useTranslation();
   if (!message) return null;
+  if (message.kind === 'agent_started' || message.kind === 'agent_finished') {
+    return (
+      <ActivityToast
+        message={message}
+        shown={shown}
+        reducedMotion={reducedMotion}
+        onOpen={onOpen}
+      />
+    );
+  }
   const reminderId = message.kind === 'reminder' ? message.reminderId : null;
   const act = (work: Promise<unknown>) => {
     // Whatever the answer, the message is dealt with; a failure still shows in the panel's bar.
