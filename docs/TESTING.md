@@ -123,6 +123,18 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       Contrast leave everything readable.
 - [ ] Denied logs (remove access in System Settings) show the Files and Folders hint in both places.
 
+## The lapwing checklist (Phase 17H, D-125, D-126)
+
+- [ ] Calm (default): the bird sits left of the notch and stays still; a blink, tilt or crest flick comes every few minutes. Lively: more often,
+      with a look around or a hop. Off: the notch closes as before.
+- [ ] On a Mac without a notch: the same inside the floating pill, in Paper and Ink.
+- [ ] Send an agent a prompt after a minute of quiet: "Claude started" shows briefly, the bird pecks (slower after 10 minutes). When the last one
+      stops: a hop, a check on the right and "An agent finished · Your turn". An unanswered approval: the bird looks up and nods, the count shows.
+- [ ] 5 h limit at 90 to 99%: a sweat drop; at 100%: the bird sits low. 23:00 to 06:00: it sleeps.
+- [ ] Reduce Motion on: no animation, only poses. Locked, display asleep, Low Power Mode or a full-screen app: nothing moves.
+- [ ] "Show alerts in the notch" off: no start or finish message. Agent usage off: the bird never reads usage.
+- [ ] Activity Monitor: Pewit's idle CPU stays under 0.5% with the bird on (17F).
+
 ## Live agent status checklist (Phase 17C, D-118)
 
 - [ ] With the reader on, send Claude Code a prompt: a "Claude is working" row shows on Home within a few seconds (the

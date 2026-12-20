@@ -1418,18 +1418,18 @@ to them. Off by default.
 
 #### 17H: The lapwing on the island (D-125)
 
-- [ ] Spike: the SVG bird and one moment in the notch ear and the floating pill; measure idle CPU before going on. Record it in DECISIONS.
-- [ ] The bird's state machine (pure, tested): priority, the 3 s hold, night, Reduce Motion, the pause conditions.
-- [ ] The moments and agent states (start, working, maybe waiting, approval, done, count, near limit), and Settings Off / Calm / Lively (EN + ID).
-- [ ] Codex limits from the `rate_limits` of Codex logs, so the Codex chip shows rings.
+- [x] The SVG bird in the pill's left slot, under a notch and in the floating pill (D-126). Idle CPU is measured in 17F.
+- [x] The bird's state machine (pure, tested): priority, the 3 s hold, night, Reduce Motion, the pause conditions.
+- [x] The moments and agent states (start, working, maybe waiting, approval, done, count, near limit), and Settings Off / Calm / Lively (EN + ID).
+- [x] Codex limits from the `rate_limits` of Codex logs and APX, so the Codex chip shows rings (D-126).
 - [x] Home names the APX profile an agent runs in ("AIF (pro) is working"), not only "Claude".
-- [ ] Tests, `ISLAND.md` and `DESIGN.md` motion tokens, PRIVACY (nothing new is read), WORKLOG.
+- [x] Tests, `ISLAND.md` and `DESIGN.md` motion tokens, PRIVACY (the Codex log tail), WORKLOG.
 
 #### 17F: Review, budget and release
 
 - [ ] UX review of the Code tab and Home with real agent sessions; VoiceOver; Reduce Motion.
 - [ ] Budget: a first read of a large history in the background without blocking the panel, idle CPU about 0%, memory of
-      the aggregates, the size of the SQLite table after a year of use.
+      the aggregates, the size of the SQLite table after a year of use; the lapwing's idle CPU (under 0.5%, D-125).
 - [ ] `PRIVACY.md` lists the exact paths and fields; `SECURITY.md` (the reader is read-only, bounded and skips what it
       cannot parse); `TESTING`, `CHANGELOG`, `WORKLOG`; release `1.0.0-beta.13` with the author's go-ahead.
 

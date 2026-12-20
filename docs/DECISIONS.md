@@ -1619,6 +1619,32 @@ finishes. Agreed with the author after discussion; this loosens ISLAND.md rule 1
 - **Budget:** idle CPU under 0.5% on average, under 2% while an agent works; measured in 17F.
 - **Alternatives:** a breathing dot (safe but not what was asked), two eyes in the notch (common in other notch apps), no motion (rule 1 as it was).
 
+## D-126: How the lapwing was built, and Codex limits from its logs and APX (2026-12-20, accepted)
+
+Building 17H showed where D-125 had to bend, and the Codex chip still showed no rings.
+
+- **Where the bird sits:** in the pill's left slot (D-107), the status (a count capped at 9+, or a check) in the right. While the mascot is on,
+  the notch rests as the pill instead of collapsing, so the same layout works under a notch and in the floating pill. The cost: the pill's pointer
+  zone always covers about 44 pt plus the ear on each side of the notch (KNOWN_ISSUES KI-055). Off gives the old notch back.
+- **The mind is pure TypeScript** (`features/mascot/mood.ts`): priority approval > needs you > working > done > tired (5 h limit reached) > sleep
+  (23:00 to 06:00) > idle; a new mood holds 3 s; moments last 0.4 to 1.6 s; one loop at a time (peck, a slower peck after 10 minutes, a nod while
+  something needs you). Calm plays a moment every 3 to 10 minutes, Lively every 1 to 4 and adds a look around and a hop. A sweat drop at 90 to 99%.
+  The 5 h figure is read only while the usage reader is on (rule: with the module off, Pewit reads nothing of the agents).
+- **Pauses:** locked, display asleep, Pewit hidden, Low Power Mode (`NSProcessInfo.isLowPowerModeEnabled`, already in `objc2-foundation`), and a
+  full-screen app (the menu bar is down). **Dropped from D-125:** under 20% battery (needs IOKit, a new dependency) and Focus (no public API);
+  looking at the pointer on hover (the pill opens on hover anyway); a widening island at start and a glow while maybe waiting.
+- **Start and finish:** a short island message (`IslandKind::Activity`, 2.2 s, follows "Show alerts in the notch"): "Claude started" only after 60 s
+  with nothing working, so a busy session does not chatter; "An agent finished / Your turn" when the last working agent stops. Approvals keep
+  their own peek (D-118).
+- **Motion:** CSS keyframes on `transform` and `opacity` only, durations as `--mascot-*` tokens (not `--motion-*`, which stay under 450 ms),
+  Reduce Motion stops every animation and keeps the pose. No timer runs while the bird is off, paused or not shown.
+- **Codex limits:** Codex writes `rate_limits` (primary and secondary, with `used_percent`, `window_minutes`, `resets_at`) in its session logs;
+  Pewit reads the tail (256 KB) of the newest log in the last three day folders and keeps only those numbers. APX records the same for its Codex
+  chats (`awLimits.codex`); the newer report wins (D-124). Windows carry `windowMinutes`, so the rings say "5 hours", "7 days" or "30 days". A plan
+  that reports none (free) shows the "after its next answer" card. A chosen account shows only the windows it reported, never the budget's.
+- **Alternatives:** an `NSPanel` of its own for the bird (more native code for a 22 pt drawing); a Rust state machine (the inputs already live in
+  the UI); Codex's usage endpoint (a network call with its token, against rules 1 and 3).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

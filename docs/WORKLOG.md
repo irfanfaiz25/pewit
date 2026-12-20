@@ -9,6 +9,19 @@ Entry format:
 ```
 
 
+## 2026-12-20: The lapwing in the notch and Codex limits (17H, D-126)
+
+- A lapwing sits in the pill's left slot (notch and floating pill), with a status badge on the right: still while idle, one short moment every few
+  minutes (Calm) or more often (Lively), pecking while an agent works, looking up while something needs you, a hop and a check when a turn is done,
+  a sweat drop near the 5 h limit, asleep at night. Pure rules in `mood.ts`, CSS keyframes only, Reduce Motion keeps poses. Pauses when locked,
+  asleep, hidden, in Low Power Mode or under a full-screen app. Settings > General: Off / Calm / Lively (EN + ID).
+- Short island messages when an agent starts after a quiet minute and when the last one finishes (follow "Show alerts in the notch").
+- Codex limits come from its logs (only while Agent usage is on) and from APX; rings name the window ("30 days"); a free plan shows the card.
+- Dropped from D-125: battery under 20% (IOKit dependency), Focus (no API), hover look, start widening. KI-055: the pill zone stays while the bird is on.
+- Codex log limits are read only while Agent usage is on (found in review, now tested).
+- Checks: `pnpm check`; UI 1219 and Rust 976 tests (plus MCP and smoke suites).
+- Open (17F): measure idle CPU with the bird on; look at it on a real notch and a display without one.
+
 ## 2026-12-20: Code tab room, profile names on Home, plan for the mascot (D-125)
 
 - The Code list showed about one row: the "Limits as of" line now sits in the ring card's corner (full sentence for VoiceOver and on hover), and

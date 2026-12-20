@@ -40,6 +40,14 @@ what was counted. "Add APX profiles" looks at folder names under APX Terminal's 
 reads APX's own settings file (`~/Library/Application Support/APX Terminal/config.json`), read-only. It keeps only the 5 hour and 7 day limit
 of each Claude account and the names of APX's Claude Code profiles (used to name the folders you add). Everything else in that file, such as
 keys and hosts, is dropped while reading and never stored or logged. Pewit never writes to APX's folder. Removing every APX profile folder stops it.
+APX also records Codex's limits; Pewit keeps those numbers the same way (D-126).
+
+**Codex limits (while Agent usage is on, D-126).** Codex writes its plan limits into its session logs. Pewit reads the end of the newest log
+(at most 256 KB) and keeps only the percentages, window lengths and reset times, in memory; nothing you or Codex wrote.
+
+**The lapwing in the notch (D-125).** The bird reacts to what Pewit already knows: agent states and, while Agent usage is on, the 5 hour
+limit. To rest while you are away it asks macOS whether the screen is locked or asleep and whether Low Power Mode is on. Nothing is stored
+except the setting (Off, Calm or Lively).
 
 **Next up (off by default, D-121).** If you turn it on in Settings → Calendar, macOS asks once for access to your calendars. Pewit
 then reads, while Home is open, the title and time of events in the next 12 hours (and the event's link, location and notes to find a

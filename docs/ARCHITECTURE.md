@@ -248,6 +248,16 @@ APX limits (D-124): APX runs Claude Code headless, where no status line runs. `d
 `aiProfiles`) and `store/apx.rs` reads it with a size/time cache. `Services::usage_summary` takes the APX file (read only when an APX profile folder
 was added) and, per account, keeps the newer of the status line report and APX's. `usage_sources_detect` names found profiles from APX.
 
+Codex limits (D-126): `domain/usage/codex_limits.rs` parses the `rate_limits` of a `token_count` line (numbers only); `store/codex_limits.rs` finds
+the newest log in the last three day folders of `~/.codex/sessions`, reads its last 256 KB and caches by path, length and time. Read only while the
+usage reader is on; `UsageSummary.codexLimits` keeps the newer of it and APX's `awLimits.codex`. `LimitWindow.windowMinutes` names the window.
+
+The lapwing (D-125, D-126): `domain/mascot.rs` (`MascotMode` Off / Calm / Lively, the `island_mascot` setting, and `quiet`: locked, asleep,
+hidden or Low Power Mode). Commands in `native/island.rs`: `island_mascot_get`/`_set` (Settings; emits `island://mascot`), `island_mascot_quiet`
+and `island_activity` (an `IslandKind::Activity` message). The UI: `features/mascot/mood.ts` (pure rules: priority, 3 s hold, moments, loops,
+badge, start/finish notices), `useMascot.ts` (timers only while the bird is on and shown), `Lapwing.tsx` (SVG with `data-mood`, `data-moment`,
+`data-loop`), the keyframes in `styles/index.css`; `NotchPanel` keeps the pill while the mode is not Off and puts the bird in its left slot.
+
 Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`, which folder a file is in, finding APX profiles), `usage_sessions.source` (migration 0016), the watcher includes the folders when it starts and is restarted when the list changes (`commands/usage.rs`: `usage_sources_get`, `usage_sources_set`, `usage_source_pick`, `usage_sources_detect`). The page: `features/usage/useSources.ts`, the block in `UsageSection`, origin chips and tags in `CodeView`.
 
 Extra log folders (D-122): `domain/usage/sources.rs` validates the list (`UsageSource`, kept as JSON in the `usage_sources` setting); `LogRoots` in

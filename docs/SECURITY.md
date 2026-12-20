@@ -93,6 +93,13 @@ path (`CLAUDE_CONFIG_DIR`), never the path itself (D-123).
 the two limit windows per Claude account and the names of Claude Code profiles; keys, hosts and every other field are dropped at parse time and never
 stored or logged. The file is capped at 64 MB; damaged or unexpected text gives nothing. Nothing is written to APX's folder.
 
+**Codex limits (D-126):** only while the usage reader is on; the newest `.jsonl` in the last three dated folders of `~/.codex/sessions`, at most its
+last 256 KB, links not followed beyond what the reader already allows; a whitelist struct keeps the numbers of `rate_limits`, the rest is dropped.
+
+**The lapwing (D-125, D-126):** no new permission or dependency. `island_mascot_quiet` reads `NSProcessInfo.isLowPowerModeEnabled` and the screen
+state Pewit already watches; the notch window gets `island_mascot_get`, `island_mascot_quiet` and `island_activity` (a fixed message kind, text
+shown as text), Settings gets `island_mascot_get`/`_set`. The mode is parsed to an enum; an unknown value falls back to Calm.
+
 **Other log folders (D-122):** only folders the person added are read, with the same whitelist parser and bounds as `~/.claude`; the list is checked
 (absolute paths that exist, 8 at most, unique names) before it is saved. "Add APX profiles" lists folder names only. Nothing is read until the list is
 saved.

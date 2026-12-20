@@ -371,6 +371,23 @@ animate; no single motion is longer than 450 ms, and a second one starts after t
 the only loop the island may have, on one element, only while the island is open and something waits.
 Reduce Motion: the shape does not grow, content cross-fades in 100 ms, the glow is still.
 
+The lapwing (D-125, D-126) is the one exception to "nothing moves while idle" and to the 450 ms limit: a 22 pt SVG in
+the pill's left slot (`features/mascot/Lapwing.tsx`), drawn with its own colour tokens so it reads on the black notch
+in both themes, and moved only by CSS keyframes on `transform` and `opacity`. A test keeps `MOMENT_MS` in `mood.ts`
+equal to these tokens.
+
+| Token                                 | Value                          | Use                                                   |
+| ------------------------------------- | ------------------------------ | ----------------------------------------------------- |
+| `mascot-back` / `mascot-sheen`        | `#565d6e` / `#5d7262`          | Back and the green sheen on the wing                  |
+| `mascot-belly` / `mascot-eye`         | `#f5efe3` / `#0b0b0b`          | Cream belly and face, the eye                         |
+| `mascot-drop`                         | `#8ec5ff`                      | The sweat drop near the 5 h limit                     |
+| beak and feet                         | `accent-fill` (clay)           |                                                       |
+| `mascot-blink` / `-tilt` / `-crest`   | 400 / 1200 / 900 ms            | Idle moments (Calm: one every 3 to 10 min)            |
+| `mascot-stretch` / `-hop` / `-look`   | 1600 / 900 / 1200 ms           | Waking, a finished turn, something needs you (Lively) |
+| `mascot-peck` / `-peck-slow` / `-nod` | 1200 / 4000 / 2400 ms, looping | An agent works (slower after 10 min); something waits |
+
+Reduce Motion: no animation at all; the bird changes pose (sleeping, low, looking up) without moving.
+
 - Notch: the shape grows from the center of the notch, wider and taller at the same time
   (peek 340ms, open 420ms, close 260ms). Content comes into focus after a short delay (80ms):
   it fades in, loses a 6px blur and slides out from the center towards its place (left flank
