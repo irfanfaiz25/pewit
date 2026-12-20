@@ -23,6 +23,7 @@ import { CalendarSection } from '@/features/calendar/CalendarSection';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { UsageSection } from '@/features/usage/UsageSection';
 import { useClaudeLink } from '@/features/usage/useClaudeLink';
+import { useSources } from '@/features/usage/useSources';
 import { useUsage } from '@/features/usage/useUsage';
 import { useCheckinTemplates } from '@/features/settings/useCheckinTemplates';
 import { useDocsFolder } from '@/features/settings/useDocsFolder';
@@ -62,6 +63,7 @@ export function App() {
   const shares = useShares(tauriShareApi);
   const agents = useAgents(tauriAgentsApi);
   const usage = useUsage(tauriUsageApi, { active: tab === 'usage', range: 'today' });
+  const sources = useSources(tauriUsageApi, tab === 'usage' && usage.enabled === true);
   const claudeLink = useClaudeLink(tauriUsageApi, tab === 'usage' && usage.enabled === true);
   const calendar = useCalendar(tauriCalendarApi, { active: tab === 'calendar', withEvents: false });
   // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).
@@ -129,7 +131,7 @@ export function App() {
           {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
           {tab === 'sharing' && <SharedLinksSection shares={shares} />}
           {tab === 'ai' && <AiAccessSection agents={agents} />}
-          {tab === 'usage' && <UsageSection usage={usage} link={claudeLink} />}
+          {tab === 'usage' && <UsageSection usage={usage} link={claudeLink} sources={sources} />}
           {tab === 'calendar' && <CalendarSection calendar={calendar} />}
           {tab === 'data' && (
             <>

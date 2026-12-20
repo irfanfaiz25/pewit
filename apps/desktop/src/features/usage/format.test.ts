@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatElapsed,
   formatDuration,
   formatTokens,
   parseTokens,
@@ -108,5 +109,17 @@ describe('gaugeTone', () => {
 
   it('has no colour without a budget', () => {
     expect(gaugeTone(0, 'none')).toBe('none');
+  });
+});
+
+describe('formatElapsed', () => {
+  it('counts seconds in the first minute, then minutes with seconds, then hours', () => {
+    expect(formatElapsed(0)).toBe('0 s');
+    expect(formatElapsed(42_900)).toBe('42 s');
+    expect(formatElapsed(134_000)).toBe('2 min 14 s');
+    expect(formatElapsed(125_000)).toBe('2 min 05 s');
+    expect(formatElapsed(3_900_000)).toBe('1 h 5 min');
+    expect(formatElapsed(7_200_000)).toBe('2 h');
+    expect(formatElapsed(-5)).toBe('0 s');
   });
 });

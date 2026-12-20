@@ -47,7 +47,8 @@ pub struct NowRow {
     pub date: Option<String>,
     /// `HH:MM`, when the row has a time.
     pub time: Option<String>,
-    /// The agent that is asking, for an approval.
+    /// The agent that is asking, for an approval. For an agent row: the name of the added log folder it came from
+    /// (an APX profile, D-122), else `claude` or `codex`.
     pub agent: Option<String>,
 }
 
@@ -101,6 +102,8 @@ pub struct NowAgent {
     pub folder: String,
     /// `claude` or `codex`.
     pub provider: String,
+    /// The name of the added log folder the session came from; empty for the usual places.
+    pub source: String,
     pub state: crate::domain::usage::state::AgentState,
     pub last_at: i64,
 }
@@ -200,7 +203,11 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
                 space_id: None,
                 date: None,
                 time: None,
-                agent: Some(agent.provider.clone()),
+                agent: Some(if agent.source.is_empty() {
+                    agent.provider.clone()
+                } else {
+                    agent.source.clone()
+                }),
             },
         ));
     }
@@ -418,9 +425,30 @@ mod tests {
             session_id: id.into(),
             folder: id.into(),
             provider: "claude".into(),
+            source: String::new(),
             state,
             last_at,
         }
+    }
+
+    #[test]
+    fn an_agent_row_names_the_profile_it_came_from() {
+        let mut aif = agent("a", AgentState::Working, 5);
+        aif.source = "AIF".into();
+        let agents = [aif, agent("b", AgentState::Working, 4)];
+        let list = rank(
+            &NowInput {
+                today: "2026-12-19",
+                now_ms: NOW,
+                approvals: &[],
+                reminders: &[],
+                todos: &[],
+                agents: &agents,
+            },
+            10,
+        );
+        let names: Vec<_> = list.rows.iter().map(|r| r.agent.clone()).collect();
+        assert_eq!(names, [Some("AIF".into()), Some("claude".into())]);
     }
 
     #[test]

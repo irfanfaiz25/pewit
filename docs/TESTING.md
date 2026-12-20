@@ -64,6 +64,29 @@ Automated: `cargo test claude_link`, `cargo test -p pewit-mcp-helper`, and the S
 - [ ] With a status line of your own in `settings.json`, the switch is unavailable and the file is untouched.
 - [ ] Move the app (or install an update) and start it: the entry points at the new place. Quit Pewit for good: Claude Code keeps working.
 
+## Other log folders checklist (Phase 17G, D-122)
+
+Automated: `cargo test usage` (folders read and named, the list rules, APX profile detection, counts forgotten on a change) and the Settings, Code tab and `useSources` tests.
+
+- [ ] Settings → Agent usage → Other log folders is empty. "Add APX profiles" adds your profiles as APX, APX 2, … and the Code tab counts go up after a moment.
+- [ ] "Add folder…" opens the dialog with hidden folders visible; picking `~/.claude` of another config or an APX profile's `claude` folder adds it.
+- [ ] Rename a folder (leave the field): the sessions from it carry the new name. A name of Claude or Codex, a duplicate name or a missing folder is refused with a message.
+- [ ] The Code tab shows All, Claude, Codex and each name as chips when there is more than one origin; a chip limits the Sessions list; the rings and project bars stay totals.
+- [ ] Remove a folder: its sessions leave the list after the re-read. Turn the reader off: everything is deleted as before.
+
+## Extra log folders checklist (D-122)
+
+Automated: `cargo test usage` (folders read, sessions named, changing the list starts over), `domain::usage::sources`, and the Settings, Code tab and
+`useSources` tests.
+
+- [ ] Settings → Agent usage → Other log folders: "Add APX profiles" lists your profiles with names (APX, APX 2); each can be renamed and removed.
+- [ ] After adding, the numbers read again; the Code tab shows source chips (All, Claude, the name you gave, Codex) and a tag on each session.
+- [ ] Choosing a source filters the Sessions list; All shows every one. With no added folder there are no chips or tags.
+- [ ] "Add folder…" opens the system dialog with hidden folders visible; picking `~/.claude-work` (or a `projects` folder) works.
+- [ ] With "Exact limits from Claude Code" on, run Claude Code once in each profile: Settings shows `Limits: 5 h … · 7 d …` under each folder's name,
+      and the Code tab chips change the rings to that account (the usual account under `Claude`, `All` as before). A profile that has not answered yet says so.
+- [ ] A folder that is removed or no longer exists is skipped without an error; removing the last one returns to the usual places only.
+
 ## Next up checklist (Phase 17E, D-121)
 
 Automated: `cargo test calendar` (link rules, event choice, the switch) and the Home, Settings and `useCalendar` tests. EventKit itself needs a Mac.
@@ -77,6 +100,16 @@ Automated: `cargo test calendar` (link rules, event choice, the switch) and the 
 - [ ] Turn it off: the card goes away. Withdraw access in System Settings: the switch cannot turn on and says why.
 - [ ] Built app (signed): the permission dialog also appears (the entitlement is in place), and EN and ID texts both read well.
 
+## Other log folders checklist (Phase 17G, D-122)
+
+Automated: `cargo test usage` (the list rules, an added folder read with its name, a changed list forgetting the counts, the APX profile search) and the Settings, Code tab and `useSources` tests.
+
+- [ ] Settings → Agent usage → Other log folders: "Add APX profiles" adds your profiles named APX (and APX 2…); pressing it again says none are new.
+- [ ] "Add a folder…" opens the system dialog with hidden folders shown; choosing a Claude config folder adds it with a name; renaming (leave the field) and Remove work.
+- [ ] After a change the numbers come back after a moment; Code tab sessions from the profile show their name tag, and the chips filter the list.
+- [ ] With only `~/.claude` (no added folder) there are no tags and no chips.
+- [ ] A name of Claude, Codex, a repeated name or a missing folder is refused with a message.
+
 ## Code tab and Agent usage settings checklist (Phase 17D, D-119)
 
 - [ ] The dock still fits with six tabs on a notch Mac and on a Mac without one; the Code tab opens, and Left and Right move
@@ -89,6 +122,73 @@ Automated: `cargo test calendar` (link rules, event choice, the switch) and the 
 - [ ] VoiceOver reads each ring ("5 hours: 85% of your budget used") and the session rows; Reduce Motion and Increase
       Contrast leave everything readable.
 - [ ] Denied logs (remove access in System Settings) show the Files and Folders hint in both places.
+
+## The lapwing checklist (Phase 17H, D-125, D-126)
+
+- [ ] Settings > "Show me": the notch plays a glance, blink, crest, preen, fluff, hop, a peek, and a walk across and back
+      (it disappears behind the notch and comes out on the other side). Calm: a small motion every 30 to 90 s; Lively:
+      more often. Off: the notch closes as before and "Show me" is gone.
+- [ ] With the bird on the right side, start an agent: it runs home first, then the agent mark pings and the dots wave.
+- [ ] On a Mac without a notch, while an agent works, soft clouds drift through the pill; waiting for you: amber and
+      slower; done: one green sheen, then black. At rest the pill is plain black. On a notched Mac it is always plain
+      black (bird, badge, dots, check). On a Mac without a notch the
+      middle says "Claude · project 2 min", a request, "Done · your turn", or the next timed todo.
+- [ ] On a Mac without a notch: the same inside the floating pill, in Paper and Ink.
+- [ ] Send an agent a prompt after a minute of quiet: "Claude started" shows briefly, the bird pecks (slower after 10 minutes). When the last one
+      stops: a hop, a check on the right and "An agent finished · Your turn". An unanswered approval: the bird looks up and nods, the count shows.
+- [ ] 5 h limit at 90 to 99%: a sweat drop; at 100%: the bird sits low. 23:00 to 06:00: it sleeps.
+- [ ] Reduce Motion on: no animation, only poses. Locked, display asleep, Low Power Mode or a full-screen app: nothing moves.
+- [ ] "Show alerts in the notch" off: no start or finish message. Agent usage off: the bird never reads usage.
+- [ ] Activity Monitor: Pewit's idle CPU stays under 0.5% with the bird on (17F).
+
+## Home banner and island message checklist (D-129)
+
+- [ ] Home with an agent working: a banner with the lapwing in an outlined circle (nothing over it), pecking, soft clouds
+      behind and a line running along the bottom. Waiting for a yes: it nods, an amber ring pulses and is not cut at the
+      edge. Done: one hop and a green sheen. A request: its Review button is in the banner.
+- [ ] Two agents: the first is the banner, the second a short row with a breathing dot (and a line while it works).
+- [ ] Settings > The lapwing: Off: the banner shows a plain mark. Reduce Motion, or the panel closed: no motion.
+- [ ] Start an agent after a quiet minute: the island opens, the bird perks up and pecks beside its words ("Claude
+      started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
+      When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
+
+## 17F: what is left for a person (D-135)
+
+- [ ] **Real sessions.** Run a Claude Code and a Codex session for a few minutes with Pewit open: the pill, Home banner, rows,
+      cards, the island messages and the menu bar icon behave as the other checklists say.
+- [ ] **VoiceOver.** Home reads the project and what it does ("Claude is working"); the banner's picture, the ring's fill and
+      the island's bird are not read; the cards read their name and value; the island message is announced once.
+- [ ] **Reduce Motion** on: nothing moves in the pill, banner, rows, cards or island message; the colours stay.
+- [ ] **A clean Mac** (or a new macOS user): the first read of `~/.claude` and `~/.codex` asks for no permission (the debug
+      bundle on the author's Mac did not show one).
+- [ ] **Release build** idle CPU with `scripts/measure-cpu.sh`: under the numbers in `PERFORMANCE.md`.
+
+## Menu bar icon checklist (D-134)
+
+- [ ] The menu bar shows the front-facing lapwing (crest, eyes, light face and belly), on a light and a dark menu bar and
+      on a wallpaper that tints the bar; it is as tall as its neighbours and not blurred on a non-Retina display.
+
+## Limit and work clock checklist (D-133)
+
+- [ ] With an APX profile at a higher percentage than the usual account, Home's _5 h limit_ shows the profile's number
+      and its name; with one account, no name.
+- [ ] Start an agent with Home closed, open Home 30 s later: the banner says about 30 s and counts up each second. Restart
+      Pewit during a run: no clock until the next run.
+
+## Many agents checklist (D-132)
+
+- [ ] Four agents finished and one starts: the island says "Claude started" and the bird pecks; Home keeps the banner,
+      three short rows and "+N agents", and the cards at the bottom are whole.
+- [ ] Start a second agent while the first still works: its start is told. A short Codex task from APX: "An agent finished".
+- [ ] Open Pewit with agents already listed: no message for them.
+
+## Home cards checklist (D-131)
+
+- [ ] Agent usage on: the cards are _5 h limit_ (ring and %), _Today_ (segments, or the next reminder), _Tokens today_
+      (bars for 7 days) and _Notes · Docs_; each todo, note and doc number opens its tab.
+- [ ] Agent usage off: next reminder, today, notes and docs, each with an icon; no usage is read.
+- [ ] The island message for a start or finish: bubble, bird and countdown line do not overlap and nothing is cut at the
+      island's edge, in both languages.
 
 ## Live agent status checklist (Phase 17C, D-118)
 

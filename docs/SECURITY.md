@@ -79,7 +79,30 @@ the person turns it on. It parses with whitelist structs (a marker-string test p
 lines over 16 MiB and anything it cannot parse, never follows links, and reads in bounded chunks. If macOS refuses a log,
 the status says so and Pewit does not ask for the permission on its own.
 
+**Other log folders (D-122):** a folder is read only after the person added it (system dialog or "Add APX profiles", which looks at folder names only). Paths must be absolute, exist as folders and appear once; links are not followed. The same whitelist parsers read it, so what was written never becomes a value. A change to the list stops the reader, forgets the counts and starts a full pass.
+
 **Exact limits (D-120):** the only file outside Pewit that Pewit ever writes is Claude Code's `settings.json`, and only on the person's confirmation: one entry, added and removed as text, with a backup, never over a status line of their own, never when the file is not a JSON object. `pewit-mcp statusline` keeps two numbers per window, writes `0600`, prints nothing and never fails loudly.
+
+**Extra log folders (D-122):** only folders the person chose (dialog or "Add APX profiles", which lists names under `ai-profiles` and reads no log). Each must be
+an absolute path to an existing folder, at most 8, with unique names that are not `Claude` or `Codex`; they are read with the same read-only, bounded,
+whitelist rules as `~/.claude`, links are not followed, and a path is a hash in the file table. The status line entry of D-120 also runs for APX
+profiles because their `settings.json` is a link to `~/.claude/settings.json`. Each config folder gets its own limits file, named by a hash of the folder
+path (`CLAUDE_CONFIG_DIR`), never the path itself (D-123).
+
+**APX limits (D-124):** Pewit reads APX Terminal's `config.json` read-only, and only once the person added an APX profile folder. The parser keeps
+the two limit windows per Claude account and the names of Claude Code profiles; keys, hosts and every other field are dropped at parse time and never
+stored or logged. The file is capped at 64 MB; damaged or unexpected text gives nothing. Nothing is written to APX's folder.
+
+**Codex limits (D-126):** only while the usage reader is on; the newest `.jsonl` in the last three dated folders of `~/.codex/sessions`, at most its
+last 256 KB, links not followed beyond what the reader already allows; a whitelist struct keeps the numbers of `rate_limits`, the rest is dropped.
+
+**The lapwing (D-125, D-126):** no new permission or dependency. `island_mascot_quiet` reads `NSProcessInfo.isLowPowerModeEnabled` and the screen
+state Pewit already watches; the notch window gets `island_mascot_get`, `island_mascot_quiet` and `island_activity` (a fixed message kind, text
+shown as text), Settings gets `island_mascot_get`/`_set` and `island_mascot_preview` (an event with no data). The mode is parsed to an enum; an unknown value falls back to Calm.
+
+**Other log folders (D-122):** only folders the person added are read, with the same whitelist parser and bounds as `~/.claude`; the list is checked
+(absolute paths that exist, 8 at most, unique names) before it is saved. "Add APX profiles" lists folder names only. Nothing is read until the list is
+saved.
 
 **Calendar (D-121):** EventKit is read only and used only after the person turns "Next up" on. Event text exists in memory for one call. The
 Join link is never taken from the page: the page sends an event id, Rust re-reads the event, extracts an `https` link and opens it only if the

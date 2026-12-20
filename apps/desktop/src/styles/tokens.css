@@ -16,6 +16,56 @@
   --gauge-high: #f2994a;
   --gauge-max: #ff6b60;
 
+  /* The lapwing on the always-black notch (D-125): the same in Paper and Ink. Its moments are a character's life,
+     not interface motion, so they may last up to 1.6 s (the 450 ms rule is for motion; see docs/ISLAND.md). */
+  --mascot-back: #565d6e;
+  --mascot-sheen: #5d7262;
+  --mascot-belly: #f5efe3;
+  --mascot-eye: #0b0b0b;
+  --mascot-light: #ffffff;
+  --mascot-drop: #8ec5ff;
+  /* Moments (each equals MOMENT_MS in features/mascot/mood.ts; a test keeps them equal) */
+  --mascot-blink: 400ms;
+  --mascot-glance: 1800ms;
+  --mascot-crest: 700ms;
+  --mascot-preen: 1400ms;
+  --mascot-fluff: 1200ms;
+  --mascot-peck: 520ms;
+  --mascot-shake: 420ms;
+  --mascot-hop: 700ms;
+  --mascot-perk: 900ms;
+  --mascot-stretch: 1600ms;
+  --mascot-look: 1200ms;
+  /* Loops, the gait and the badge beside the bird */
+  --mascot-loop-peck: 900ms;
+  --mascot-loop-peck-slow: 4000ms;
+  --mascot-loop-nod: 2400ms;
+  --mascot-step: 240ms;
+  --mascot-ease-dash: cubic-bezier(0.3, 0.1, 0.3, 1);
+  --mascot-ease-dive: cubic-bezier(0.5, 0, 0.9, 0.6);
+  --mascot-ease-stand: linear;
+  --mascot-ping: 900ms;
+  --mascot-dots: 1100ms;
+  --mascot-burst: 800ms;
+  /* The pill's moving background (D-128): clouds while an agent works, a sheen when it is done */
+  --mascot-cloud-work-1: #d97757;
+  --mascot-cloud-work-2: #5d7262;
+  --mascot-cloud-work-3: #e6a77a;
+  --mascot-cloud-attention-1: #f0a35e;
+  --mascot-cloud-attention-2: #d97757;
+  --mascot-cloud-attention-3: #f0a35e;
+  --mascot-cloud-night-1: #3b5bdb;
+  --mascot-cloud-night-2: #5d7262;
+  --mascot-cloud-night-3: #8ec5ff;
+  --mascot-done: #6fcf97;
+  --mascot-cloud-strength: 0.55;
+  --mascot-cloud: 9000ms;
+  --mascot-sheen-sweep: 1400ms;
+  /* Home's banner and the island toast (D-129) */
+  --mascot-line: 1800ms;
+  --mascot-line-slow: 3600ms;
+  --mascot-ring: 2400ms;
+
   /* Surfaces */
   --bg-notch: #000000;
   --bg-paper: #f4efe6;

@@ -1,5 +1,7 @@
+import { vi } from 'vitest';
 import type { ClaudeLinkView, UsageSessionView, UsageStatus, UsageSummary } from '@/lib/ipc/usage';
 import type { ClaudeLink } from './useClaudeLink';
+import type { Sources } from './useSources';
 import type { Usage } from './useUsage';
 
 export const counts = {
@@ -41,6 +43,8 @@ export function summary(patch: Partial<UsageSummary> = {}): UsageSummary {
     fiveHour: { budget: 100_000, used: 85_000, freesAt: NOW + 1000 },
     sevenDay: { budget: 0, used: 2_000_000, freesAt: null },
     limits: null,
+    sourceLimits: [],
+    codexLimits: null,
     ...patch,
   };
 }
@@ -58,6 +62,7 @@ export function session(patch: Partial<UsageSessionView> = {}): UsageSessionView
     lastStop: 'end_turn',
     openTurn: false,
     state: 'done',
+    source: '',
     counts,
     budgetTokens: 100,
     reportedCostUsd: null,
@@ -117,6 +122,20 @@ export function link(patch: Partial<ClaudeLink> = {}): ClaudeLink {
     failed: false,
     stuck: false,
     set: () => Promise.resolve(),
+    ...patch,
+  };
+}
+
+export function sources(patch: Partial<Sources> = {}): Sources {
+  return {
+    list: [],
+    busy: false,
+    failed: false,
+    noneFound: false,
+    add: vi.fn(() => Promise.resolve()),
+    addProfiles: vi.fn(() => Promise.resolve()),
+    rename: vi.fn(() => Promise.resolve()),
+    remove: vi.fn(() => Promise.resolve()),
     ...patch,
   };
 }

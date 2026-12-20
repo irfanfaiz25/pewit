@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { tauriNotchHoverApi, type NotchHover } from './notchHover';
 import { tauriIslandModulesApi, type IslandModules } from './islandModules';
 import { tauriNotchSwipeApi } from './notchSwipe';
+import { tauriMascotApi, type MascotMode } from './mascot';
 
 /** Mirrors `LoginState` in `src-tauri/src/native/login.rs`. */
 export interface LoginState {
@@ -66,6 +67,11 @@ export interface SettingsApi {
   /** "Show status in the closed notch" (D-107). */
   islandStatusGet(): Promise<boolean>;
   islandStatusSet(enabled: boolean): Promise<void>;
+  /** How lively the lapwing on the island is (D-125). */
+  islandMascotGet(): Promise<MascotMode>;
+  islandMascotSet(mode: MascotMode): Promise<void>;
+  /** Plays every motion of the bird once in the notch ("Show me"). */
+  islandMascotPreview(): Promise<void>;
   /** How long the notch waits before the peek opens and closes (D-109). */
   notchHoverGet(): Promise<NotchHover>;
   notchHoverSet(hover: NotchHover): Promise<NotchHover>;
@@ -95,6 +101,9 @@ export const tauriSettingsApi: SettingsApi = {
   islandStatusGet: () => invoke<boolean>('island_status_get'),
   islandStatusSet: (enabled) =>
     invoke<null>('island_status_set', { enabled }).then(() => undefined),
+  islandMascotGet: () => tauriMascotApi.get(),
+  islandMascotSet: (mode) => tauriMascotApi.set(mode),
+  islandMascotPreview: () => tauriMascotApi.preview(),
   notchHoverGet: () => tauriNotchHoverApi.get(),
   notchHoverSet: (hover) => tauriNotchHoverApi.set(hover),
   notchSwipeGet: () => tauriNotchSwipeApi.get(),

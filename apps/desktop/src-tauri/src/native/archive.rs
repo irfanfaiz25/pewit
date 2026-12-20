@@ -44,15 +44,16 @@ fn words(export: bool) -> (&'static str, &'static str) {
 }
 
 /// Shows the folder dialog. Main thread only.
-fn ask_folder(export: bool) -> Option<PathBuf> {
+fn ask_folder(message: &str, button: &str, create: bool, hidden: bool) -> Option<PathBuf> {
     let mtm = MainThreadMarker::new()?;
     let panel = NSOpenPanel::openPanel(mtm);
-    let (message, button) = words(export);
     panel.setCanChooseDirectories(true);
     panel.setCanChooseFiles(false);
     panel.setAllowsMultipleSelection(false);
     // Exporting may make a new folder to put the export in.
-    panel.setCanCreateDirectories(export);
+    panel.setCanCreateDirectories(create);
+    // A folder of logs may sit in a hidden folder (`~/.claude`): the usage reader asks to show those.
+    panel.setShowsHiddenFiles(hidden);
     panel.setMessage(Some(&NSString::from_str(message)));
     panel.setPrompt(Some(&NSString::from_str(button)));
     if panel.runModal() != NSModalResponseOK {
@@ -67,9 +68,21 @@ pub(super) async fn choose_folder(
     app: &AppHandle,
     export: bool,
 ) -> Result<Option<PathBuf>, ArchiveError> {
+    let (message, button) = words(export);
+    choose_folder_with(app, message.to_string(), button.to_string(), export, false).await
+}
+
+/// The same dialog with the caller's words (the usage reader's "Add a log folder").
+pub(crate) async fn choose_folder_with(
+    app: &AppHandle,
+    message: String,
+    button: String,
+    create: bool,
+    hidden: bool,
+) -> Result<Option<PathBuf>, ArchiveError> {
     let (tx, rx) = mpsc::channel();
     app.run_on_main_thread(move || {
-        let _ = tx.send(ask_folder(export));
+        let _ = tx.send(ask_folder(&message, &button, create, hidden));
     })
     .map_err(|_| ArchiveError::Io)?;
     tauri::async_runtime::spawn_blocking(move || rx.recv())

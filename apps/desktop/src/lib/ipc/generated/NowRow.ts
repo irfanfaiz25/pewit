@@ -14,6 +14,7 @@ date: string | null,
  */
 time: string | null, 
 /**
- * The agent that is asking, for an approval.
+ * The agent that is asking, for an approval. For an agent row: the name of the added log folder it came from
+ * (an APX profile, D-122), else `claude` or `codex`.
  */
 agent: string | null, };

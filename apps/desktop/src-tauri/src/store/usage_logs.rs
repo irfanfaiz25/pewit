@@ -23,6 +23,32 @@ const MAX_DEPTH: usize = 4;
 pub struct LogRoots {
     pub claude: PathBuf,
     pub codex: PathBuf,
+    /// Log folders the person added (D-122), in the Claude Code layout.
+    pub extra: Vec<ExtraRoot>,
+}
+
+/// A log folder the person added: Claude Code's `projects` folder of another config folder (an APX profile).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExtraRoot {
+    /// The name the person gave it: what the Code tab shows.
+    pub label: String,
+    /// The folder that holds the project folders.
+    pub projects: PathBuf,
+}
+
+impl ExtraRoot {
+    /// `path` may be the config folder (it has a `projects` folder inside) or the `projects` folder itself.
+    pub fn new(label: &str, path: &Path) -> Self {
+        let inner = path.join("projects");
+        Self {
+            label: label.to_string(),
+            projects: if inner.is_dir() {
+                inner
+            } else {
+                path.to_path_buf()
+            },
+        }
+    }
 }
 
 impl LogRoots {
@@ -30,7 +56,23 @@ impl LogRoots {
         Self {
             claude: home.join(".claude").join("projects"),
             codex: home.join(".codex").join("sessions"),
+            extra: Vec::new(),
         }
+    }
+
+    /// The same roots plus the folders the person added.
+    pub fn with_extra(mut self, extra: Vec<ExtraRoot>) -> Self {
+        self.extra = extra;
+        self
+    }
+
+    /// The name of the added folder a path is in; empty for the usual places.
+    pub fn source_of(&self, path: &Path) -> String {
+        self.extra
+            .iter()
+            .find(|root| path.starts_with(&root.projects))
+            .map(|root| root.label.clone())
+            .unwrap_or_default()
     }
 
     /// The roots of the person who runs the app, if their home folder is known.
@@ -49,10 +91,36 @@ impl LogRoots {
             Some(Provider::Claude)
         } else if path.starts_with(&self.codex) {
             Some(Provider::Codex)
+        } else if self
+            .extra
+            .iter()
+            .any(|root| path.starts_with(&root.projects))
+        {
+            Some(Provider::Claude)
         } else {
             None
         }
     }
+}
+
+/// The Claude config folders APX Terminal keeps for its AI profiles (`.../ai-profiles/<id>/claude`), those that
+/// hold a `projects` folder, in name order. Looks only at folder names; reads no log.
+pub fn apx_profiles(home: &Path) -> Vec<PathBuf> {
+    let base = home
+        .join("Library")
+        .join("Application Support")
+        .join("APX Terminal")
+        .join("ai-profiles");
+    let Ok(entries) = std::fs::read_dir(base) else {
+        return Vec::new();
+    };
+    let mut found: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path().join("claude"))
+        .filter(|config| config.join("projects").is_dir())
+        .collect();
+    found.sort();
+    found
 }
 
 /// One log file found.
@@ -62,6 +130,8 @@ pub struct LogFile {
     pub provider: Provider,
     /// A hash of the path: how the database knows the file.
     pub key: String,
+    /// The name of the added folder it was found in; empty for the usual places.
+    pub source: String,
 }
 
 impl LogFile {
@@ -71,7 +141,13 @@ impl LogFile {
             path,
             provider,
             key,
+            source: String::new(),
         }
+    }
+
+    pub fn with_source(mut self, source: String) -> Self {
+        self.source = source;
+        self
     }
 }
 
@@ -90,6 +166,13 @@ pub fn discover(roots: &LogRoots) -> Vec<LogFile> {
     let mut found = Vec::new();
     walk(&roots.claude, Provider::Claude, 0, &mut found);
     walk(&roots.codex, Provider::Codex, 0, &mut found);
+    for extra in &roots.extra {
+        let before = found.len();
+        walk(&extra.projects, Provider::Claude, 0, &mut found);
+        for file in &mut found[before..] {
+            file.source.clone_from(&extra.label);
+        }
+    }
     found.sort_by(|a, b| a.path.cmp(&b.path));
     found
 }
@@ -221,6 +304,62 @@ mod tests {
         })
         .unwrap();
         (seen, used)
+    }
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("pewit-logs-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn an_added_folder_may_be_the_config_folder_or_its_projects_folder() {
+        let dir = temp_dir("extra");
+        std::fs::create_dir_all(dir.join("cfg").join("projects")).unwrap();
+        std::fs::create_dir_all(dir.join("plain")).unwrap();
+        assert_eq!(
+            ExtraRoot::new("A", &dir.join("cfg")).projects,
+            dir.join("cfg").join("projects")
+        );
+        assert_eq!(
+            ExtraRoot::new("B", &dir.join("plain")).projects,
+            dir.join("plain")
+        );
+        let roots = LogRoots::from_home(Path::new("/h"))
+            .with_extra(vec![ExtraRoot::new("A", &dir.join("cfg"))]);
+        let inside = dir.join("cfg").join("projects").join("p").join("s.jsonl");
+        assert_eq!(roots.classify(&inside), Some(Provider::Claude));
+        assert_eq!(roots.source_of(&inside), "A");
+        assert_eq!(
+            roots.source_of(Path::new("/h/.claude/projects/p/s.jsonl")),
+            ""
+        );
+        assert_eq!(roots.classify(&dir.join("elsewhere").join("s.jsonl")), None);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn apx_profiles_are_the_config_folders_that_have_projects() {
+        let home = temp_dir("apx");
+        let base = home
+            .join("Library")
+            .join("Application Support")
+            .join("APX Terminal")
+            .join("ai-profiles");
+        std::fs::create_dir_all(base.join("p-b").join("claude").join("projects")).unwrap();
+        std::fs::create_dir_all(base.join("p-a").join("claude").join("projects")).unwrap();
+        std::fs::create_dir_all(base.join("p-empty").join("claude")).unwrap();
+        let found = apx_profiles(&home);
+        assert_eq!(
+            found,
+            [
+                base.join("p-a").join("claude"),
+                base.join("p-b").join("claude")
+            ]
+        );
+        assert!(apx_profiles(&home.join("nowhere")).is_empty());
+        let _ = std::fs::remove_dir_all(home);
     }
 
     #[test]
