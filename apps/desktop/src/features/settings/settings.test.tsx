@@ -2,6 +2,7 @@ import { act, render, renderHook, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
+import { SETTINGS_SECTIONS } from './settingsSections';
 import type { PanelMode, SettingsApi } from '@/lib/ipc/settings';
 import type { Appearance, AppearanceApi } from '@/lib/ipc/appearance';
 import { AppearanceSection } from './AppearanceSection';
@@ -113,6 +114,14 @@ function Harness({
 describe('settings sections', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
+  });
+
+  it.each(['en', 'id'])('names every section and its search words in %s', async (language) => {
+    await i18n.changeLanguage(language);
+    for (const { id } of SETTINGS_SECTIONS) {
+      expect(i18n.exists(`settings.tabs.${id}`), `settings.tabs.${id}`).toBe(true);
+      expect(i18n.exists(`settings.keywords.${id}`), `settings.keywords.${id}`).toBe(true);
+    }
   });
 
   it('records a new shortcut and saves it', async () => {

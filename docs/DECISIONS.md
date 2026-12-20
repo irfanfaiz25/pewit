@@ -1514,7 +1514,8 @@ has). The author approved the one new dependency and the new permission.
 - **Read only, kept nowhere:** events are read when Home asks (every minute while Home is open) and handed back; nothing is written to SQLite, a file
   or a log. Only the switch is stored (`calendar_enabled`). Pewit never creates, changes or deletes an event.
 - **What is shown:** timed events that are on now or start within 12 hours, soonest first, at most three; all-day events (holidays, birthdays) are
-  left out; a title is cut at 120 characters. Rules live in `domain/calendar.rs`, tested without EventKit.
+  left out; a title is cut at 120 characters. On Home the coming meeting is a card after the v2 design's "Up next" (start time large, colon in the
+  accent, Join button), the others are small rows; with nothing on or coming, or the switch off or access missing, the card takes no room. Rules live in `domain/calendar.rs`, tested without EventKit.
 - **Join:** the button shows only when the event's URL, location or notes hold an `https` link whose host is a known video-call service (Zoom, Google
   Meet, Microsoft Teams, Webex, Whereby, Jitsi, GoTo, Around, Chime) or a subdomain of one. No user info, no port, ASCII only, at most 2048
   characters. The page sends only the event's id; Rust reads the event again, takes the link and checks it, then opens it with macOS. A link from

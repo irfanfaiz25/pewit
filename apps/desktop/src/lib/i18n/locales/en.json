@@ -557,7 +557,8 @@
       "sharing": "Sharing",
       "ai": "AI access",
       "appearance": "Appearance",
-      "usage": "Agent usage"
+      "usage": "Agent usage",
+      "calendar": "Calendar"
     },
     "language": {
       "label": "Language",
@@ -888,8 +889,7 @@
       },
       "reset": "Reset this section",
       "resetConfirm": "Reset",
-      "resetCancel": "Cancel",
-      "calendar": "Calendar"
+      "resetCancel": "Cancel"
     },
     "keywords": {
       "general": "panels notch sticky login startup reminder alerts island",
@@ -1440,10 +1440,10 @@
       "now": "Now",
       "inMinutes_one": "in {{count}} min",
       "inMinutes_other": "in {{count}} min",
-      "empty": "No meetings in the next 12 hours.",
       "untitled": "Untitled event",
       "join": "Join",
-      "joinLabel": "Join {{title}}"
+      "joinLabel": "Join {{title}}",
+      "happening": "Happening now"
     }
   },
   "code": {

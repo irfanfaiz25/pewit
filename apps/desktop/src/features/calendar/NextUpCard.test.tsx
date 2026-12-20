@@ -25,9 +25,9 @@ describe('NextUpCard', () => {
     }
   });
 
-  it('says so calmly when nothing is coming', () => {
-    render(<NextUpCard calendar={calendar()} focusable />);
-    expect(screen.getByText('No meetings in the next 12 hours.')).toBeInTheDocument();
+  it('takes no room when nothing is coming', () => {
+    const { container } = render(<NextUpCard calendar={calendar()} focusable />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('lists the events with how soon they start and a Join button only where there is a link', async () => {
@@ -46,7 +46,10 @@ describe('NextUpCard', () => {
         focusable
       />,
     );
-    expect(screen.getByText('in 12 min')).toBeInTheDocument();
+    // The coming one is the card: "Next up · in 12 min", its title and a Join button.
+    expect(screen.getByText(/Next up · in 12 min/)).toBeInTheDocument();
+    expect(screen.getByText('Design review')).toBeInTheDocument();
+    // The others are rows: one is on now, one has no title.
     expect(screen.getByText('Now')).toBeInTheDocument();
     expect(screen.getByText('Untitled event')).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(1);
@@ -62,7 +65,18 @@ describe('NextUpCard', () => {
       />,
     );
     expect(screen.queryByText(/in \d+ min/)).toBeNull();
-    expect(screen.getByText(/\d{1,2}:\d{2}/)).toBeInTheDocument();
+    expect(screen.getByText('Next up')).toBeInTheDocument();
+  });
+
+  it('says "Happening now" for a meeting that has started', () => {
+    render(
+      <NextUpCard
+        calendar={calendar({ events: [event({ startMs: NOW - 5 * 60_000, canJoin: false })] })}
+        focusable
+      />,
+    );
+    expect(screen.getByText('Happening now')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('keeps the button out of the tab order while the panel is closed', () => {

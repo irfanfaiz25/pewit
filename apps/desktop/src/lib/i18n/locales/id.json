@@ -557,7 +557,8 @@
       "sharing": "Berbagi",
       "ai": "Akses AI",
       "appearance": "Tampilan",
-      "usage": "Penggunaan agent"
+      "usage": "Penggunaan agent",
+      "calendar": "Kalender"
     },
     "language": {
       "label": "Bahasa",
@@ -888,8 +889,7 @@
       },
       "reset": "Atur ulang bagian ini",
       "resetConfirm": "Atur ulang",
-      "resetCancel": "Batal",
-      "calendar": "Kalender"
+      "resetCancel": "Batal"
     },
     "keywords": {
       "general": "panel notch sticky login mulai pengingat peringatan island",
@@ -1438,12 +1438,12 @@
     "nextUp": {
       "title": "Berikutnya",
       "now": "Sekarang",
-      "empty": "Tidak ada rapat dalam 12 jam ke depan.",
       "untitled": "Acara tanpa judul",
       "join": "Gabung",
       "joinLabel": "Gabung {{title}}",
       "inMinutes_one": "dalam {{count}} mnt",
-      "inMinutes_other": "dalam {{count}} mnt"
+      "inMinutes_other": "dalam {{count}} mnt",
+      "happening": "Sedang berlangsung"
     }
   },
   "code": {

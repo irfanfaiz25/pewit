@@ -69,7 +69,8 @@ Automated: `cargo test claude_link`, `cargo test -p pewit-mcp-helper`, and the S
 Automated: `cargo test calendar` (link rules, event choice, the switch) and the Home, Settings and `useCalendar` tests. EventKit itself needs a Mac.
 
 - [ ] Fresh install: Settings → Calendar is off and nothing asks for calendar access at launch.
-- [ ] Turn it on: macOS asks for Calendars; Allow: Home shows "Next up" with your next meetings (title, "in 12 min" or the time).
+- [ ] Turn it on: macOS asks for Calendars; Allow: Home shows the "Next up" card for the coming meeting (large time, title, "Next up · in 12 min") and small rows for the next ones. With nothing in the next 12 hours the card is not there.
+- [ ] Settings search finds the section by "calendar" and the sidebar shows "Calendar" (a raw key such as `settings.tabs.calendar` is a bug).
 - [ ] Turn it on and choose Don't Allow: the switch stays off and the text says where to allow it.
 - [ ] An event with a Zoom, Meet or Teams link in its notes, location or URL shows Join; Join opens it in the browser or the app.
 - [ ] An event with an unknown link, or no link, shows no Join. All-day events do not show.
