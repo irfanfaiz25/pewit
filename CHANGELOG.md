@@ -6,6 +6,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.13] - 2026-12-20
+
 ### Added
 
 - Agent usage (off until you turn it on, Settings → Agent usage): Pewit reads the log files that Claude Code and Codex keep on this Mac and stores counts only (tokens, messages, times, the model name, the last folder name of a project), never what you or the agent wrote. A **Code** tab in the notch dock shows your 5 hour and 7 day limits as rings, today by project, your sessions and your projects over 7 days, and lets you set a token budget of your own. Turning it off deletes everything it stored.

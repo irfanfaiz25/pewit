@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-20: Release 1.0.0-beta.13
+
+- The stacked PRs #113 to #117 were merged into their bases from the top down (so no commit on `main` is red), then #112, which
+  then held the whole of Phase 17, was squash-merged into `main` (`9ff6caa`) with CI green on the combined head.
+- Branch `chore/release-1.0.0-beta.13`. Version `1.0.0-beta.13` in `package.json`, `tauri.conf.json`, `Cargo.toml`, the MCP
+  helper's `Cargo.toml` and `Cargo.lock`; the changelog section is dated 2026-12-20; R-023 is Done in the roadmap.
+- Next: merge, tag `v1.0.0-beta.13` on the merge commit, the `Release` workflow makes the draft (unsigned, as every beta until the
+  Apple account exists), read the notes, publish, smoke test the DMG (`TESTING.md`).
+
 ## 2026-12-20: 17F, measured and fixed (D-135)
 
 - Measured a debug bundle with the production page (`scripts/measure-cpu.sh`, new): the first read of 3.4 GB of logs takes
