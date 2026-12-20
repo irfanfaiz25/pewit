@@ -35,6 +35,8 @@ permissions = [
   "allow-usage-sessions",
   "allow-usage-status",
   "allow-usage-rescan",
+  "allow-usage-claude-link-get",
+  "allow-usage-claude-link-set",
   "allow-copy-text",
   "allow-shortcut-state",
   "allow-shortcut-set",

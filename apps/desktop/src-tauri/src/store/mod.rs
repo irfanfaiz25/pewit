@@ -5,6 +5,7 @@ pub mod agents;
 pub mod archive;
 pub mod backup;
 pub mod checkins;
+pub mod claude_link;
 pub mod db;
 pub mod docfiles;
 pub mod docmove;

@@ -9,6 +9,14 @@ Entry format:
 ```
 
 
+## 2026-12-20: Exact limits from Claude Code (D-120)
+
+- Branch `feat/usage-claude-limits` (on top of 17D). Verified on Claude Code 2.1.348 that the status line input carries `rate_limits`
+  (matches APX). `pewit-mcp statusline` writes the two windows; Settings adds or removes one `statusLine` entry by text edit with
+  confirmation and backup; rings and the reset time use it, with the budget as the fallback. Never touches a status line of the person's.
+- Checks: `pnpm check`, UI and Rust tests, `cargo test -p pewit-mcp-helper`; the helper was also run by hand on a sample input.
+- Open: the D-120 checklist in TESTING.md with the built app. Not built: automatic limit from usage history, Codex limits.
+
 ## 2026-12-20: Phase 17D, the Code tab (D-119)
 
 - Branch `feat/usage-code-tab` (on top of 17C). New dock module `code` with rings, Sessions, Today and Projects; Settings →

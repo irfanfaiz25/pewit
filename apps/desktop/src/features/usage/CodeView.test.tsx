@@ -132,4 +132,42 @@ describe('CodeView', () => {
     expect(screen.getByRole('button', { name: 'Sesi' })).toBeInTheDocument();
     expect(screen.getByText('Hampir habis')).toBeInTheDocument();
   });
+
+  it("shows the plan's own limits and when they reset, instead of the budget, when Claude Code reports them", () => {
+    setup({
+      summary: summary({
+        limits: {
+          fiveHour: { usedPercent: 17, resetsAt: NOW + (3 * 60 + 59) * 60_000 },
+          sevenDay: { usedPercent: 95, resetsAt: NOW + 2 * 86_400_000 },
+          updatedAt: NOW,
+        },
+      }),
+    });
+    expect(
+      screen.getByRole('img', {
+        name: "5 hours: 17% of your plan's limit used, resets in 3 h 59 min",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Resets in 3 h 59 min')).toBeInTheDocument();
+    expect(screen.getByText('17%')).toBeInTheDocument();
+    // 95% is the heads-up, with its reset time.
+    expect(screen.getByText(/Nearly used · resets in 48 h/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set a budget' })).toBeNull();
+  });
+
+  it('falls back to the budget for a window Claude Code did not report', () => {
+    setup({
+      summary: summary({
+        limits: {
+          fiveHour: { usedPercent: 3, resetsAt: NOW + 60_000 },
+          sevenDay: null,
+          updatedAt: NOW,
+        },
+      }),
+    });
+    expect(screen.getByText('3%')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: '7 days: 2M tokens used, no budget set' }),
+    ).toBeInTheDocument();
+  });
 });

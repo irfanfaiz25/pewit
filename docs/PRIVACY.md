@@ -31,6 +31,8 @@ What you export (Settings, Data) goes where you choose.
 the last folder name of the project and the cost the log itself reports. It never reads, shows or keeps what you or the
 agent wrote, tool output or file contents, and never stores a log's path. Turning it off deletes everything it stored.
 
+**Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder. Turning it off removes the entry again. Nothing is sent anywhere.
+
 ## What can leave your Mac
 
 **Nothing is sent by Pewit.** Things that look like contact with the outside, and are not:

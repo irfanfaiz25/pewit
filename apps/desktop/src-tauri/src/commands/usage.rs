@@ -1,9 +1,12 @@
-use tauri::AppHandle;
+use tauri::{AppHandle, State};
 
 use super::run;
 use crate::domain::error::AppError;
+use crate::domain::usage::claude_link::ClaudeLinkView;
 use crate::domain::usage::summary::{UsageBudgets, UsageSessionView, UsageStatus, UsageSummary};
-use crate::native::usage_watch;
+use crate::native::backup::DataDir;
+use crate::native::{claude_link as link, usage_watch};
+use crate::store::claude_link as link_store;
 
 #[tauri::command]
 pub async fn usage_enabled_get(app: AppHandle) -> Result<bool, AppError> {
@@ -38,8 +41,41 @@ pub async fn usage_budgets_set(
 
 /// The sums for `[from, to)` in milliseconds, and the rolling windows now. Reads only.
 #[tauri::command]
-pub async fn usage_summary(app: AppHandle, from: i64, to: i64) -> Result<UsageSummary, AppError> {
-    run(&app, move |s| s.usage_summary(from, to)).await
+pub async fn usage_summary(
+    app: AppHandle,
+    dir: State<'_, DataDir>,
+    from: i64,
+    to: i64,
+) -> Result<UsageSummary, AppError> {
+    let file = link::limits_file(&dir.0);
+    run(&app, move |s| s.usage_summary(from, to, Some(&file))).await
+}
+
+/// Where "Exact limits from Claude Code" stands, and the line that turning it on adds to Claude Code's settings.
+#[tauri::command]
+pub async fn usage_claude_link_get(app: AppHandle) -> Result<ClaudeLinkView, AppError> {
+    let paths = link::paths(&app).ok_or(AppError::Storage)?;
+    tauri::async_runtime::spawn_blocking(move || link::view(&paths))
+        .await
+        .map_err(AppError::storage)?
+        .map_err(AppError::storage)
+}
+
+/// Turns it on (adds one `statusLine` entry to Claude Code's settings, after saving a copy) or off (removes it).
+/// A status line the person has of their own is never touched: the answer says so.
+#[tauri::command]
+pub async fn usage_claude_link_set(
+    app: AppHandle,
+    enabled: bool,
+) -> Result<ClaudeLinkView, AppError> {
+    let paths = link::paths(&app).ok_or(AppError::Storage)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        link_store::set(&paths, enabled)?;
+        link::view(&paths)
+    })
+    .await
+    .map_err(AppError::storage)?
+    .map_err(AppError::storage)
 }
 
 #[tauri::command]

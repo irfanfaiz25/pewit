@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import type { UsageSessionView, UsageWindow } from '@/lib/ipc/usage';
-import { formatDuration, formatTokens, timeAgo, windowShare } from './format';
+import type { LimitWindow, UsageSessionView, UsageWindow } from '@/lib/ipc/usage';
+import { formatDuration, formatTokens, percentShare, timeAgo, windowShare } from './format';
 import type { Usage } from './useUsage';
 
 export type CodeViewKind = 'sessions' | 'today' | 'projects';
@@ -25,16 +25,25 @@ const quiet = 'cursor-default text-[12px] text-white/60 hover:text-white/90';
 function Ring({
   label,
   window: share,
+  limit,
+  now,
   focusable,
   onSetBudget,
 }: {
   label: string;
   window: UsageWindow;
+  /** What Claude Code itself says about the plan's limit for this window (D-120); it wins over the budget. */
+  limit?: LimitWindow | null;
+  now: number;
   focusable: boolean;
   onSetBudget: () => void;
 }) {
   const { t } = useTranslation();
-  const { fraction, level, percent } = windowShare(share.used, share.budget);
+  const exact = limit !== undefined && limit !== null;
+  const { fraction, level, percent } = exact
+    ? percentShare(limit.usedPercent)
+    : windowShare(share.used, share.budget);
+  const resetsIn = exact ? formatDuration(Math.max(0, limit.resetsAt - now)) : '';
   const radius = 22;
   const circumference = 2 * Math.PI * radius;
   const stroke = level === 'warn' || level === 'over' ? 'stroke-clay' : 'stroke-white/85';
@@ -45,9 +54,11 @@ function Ring({
         className="h-14 w-14 shrink-0 -rotate-90"
         role="img"
         aria-label={
-          level === 'none'
-            ? t('code.ring.noBudgetLabel', { window: label, used: formatTokens(share.used) })
-            : t('code.ring.label', { window: label, percent })
+          exact
+            ? t('code.ring.exactLabel', { window: label, percent, time: resetsIn })
+            : level === 'none'
+              ? t('code.ring.noBudgetLabel', { window: label, used: formatTokens(share.used) })
+              : t('code.ring.label', { window: label, percent })
         }
       >
         <circle
@@ -75,7 +86,16 @@ function Ring({
         <span className="truncate text-[15px] font-semibold text-white/95">
           {level === 'none' ? formatTokens(share.used) : `${percent}%`}
         </span>
-        {level === 'none' ? (
+        {exact ? (
+          <span className={level === 'ok' ? 'truncate text-white/60' : 'text-clay truncate'}>
+            {level === 'ok'
+              ? t('code.ring.resetsIn', { time: resetsIn })
+              : t('code.ring.nearlyReset', {
+                  state: level === 'over' ? t('code.ring.over') : t('code.ring.headsUp'),
+                  time: resetsIn,
+                })}
+          </span>
+        ) : level === 'none' ? (
           <button
             type="button"
             tabIndex={focusable ? 0 : -1}
@@ -206,12 +226,16 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
           <Ring
             label={t('code.ring.fiveHour')}
             window={summary.fiveHour}
+            limit={summary.limits?.fiveHour}
+            now={at}
             focusable={focusable}
             onSetBudget={onOpenSettings}
           />
           <Ring
             label={t('code.ring.sevenDay')}
             window={summary.sevenDay}
+            limit={summary.limits?.sevenDay}
+            now={at}
             focusable={focusable}
             onSetBudget={onOpenSettings}
           />

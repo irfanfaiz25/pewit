@@ -295,7 +295,12 @@ impl Services {
     }
 
     /// Sums the usage in `[from, to)` and measures the rolling windows now.
-    pub fn usage_summary(&self, from: i64, to: i64) -> Result<UsageSummary, AppError> {
+    pub fn usage_summary(
+        &self,
+        from: i64,
+        to: i64,
+        limits_file: Option<&std::path::Path>,
+    ) -> Result<UsageSummary, AppError> {
         let budgets = self.usage_budgets_get()?;
         self.read(|conn, moment| {
             let range = usage::buckets_between(conn, from, to)?;
@@ -310,6 +315,8 @@ impl Services {
                 (from, to),
                 moment.now_ms,
                 budgets,
+                limits_file
+                    .and_then(|file| crate::store::claude_link::read_limits(file, moment.now_ms)),
                 |at| format_date(SystemZone.local_of(at).date()),
             ))
         })
@@ -575,7 +582,7 @@ mod tests {
         let temp = Temp::new("summary");
         std::fs::write(temp.claude_file("s1.jsonl"), line("a", 10) + &line("b", 5)).unwrap();
         pass(&services, &temp);
-        let summary = services.usage_summary(0, i64::MAX / 2).unwrap();
+        let summary = services.usage_summary(0, i64::MAX / 2, None).unwrap();
         assert_eq!(summary.total.messages, 2);
         assert_eq!(summary.total.output_tokens, 15);
         assert_eq!(summary.by_folder[0].name, "app");
@@ -632,7 +639,7 @@ mod tests {
         let second = services.usage_ingest_all(&roots, &AtomicBool::new(false));
         println!("first pass {first:?} in {first_took:?}");
         println!("second pass {second:?} in {:?}", again.elapsed());
-        let summary = services.usage_summary(0, i64::MAX / 2).unwrap();
+        let summary = services.usage_summary(0, i64::MAX / 2, None).unwrap();
         println!(
             "messages {} budget tokens {} cache hit {:?} folders {} models {}",
             summary.total.messages,

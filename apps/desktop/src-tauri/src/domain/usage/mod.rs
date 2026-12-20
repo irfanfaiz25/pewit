@@ -3,8 +3,10 @@
 //! person wrote and what a tool returned never becomes a value here.
 
 pub mod claude;
+pub mod claude_link;
 pub mod codex;
 mod fold;
+pub mod limits;
 pub mod state;
 pub mod summary;
 

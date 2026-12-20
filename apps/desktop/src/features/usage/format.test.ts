@@ -3,6 +3,7 @@ import {
   formatDuration,
   formatTokens,
   parseTokens,
+  percentShare,
   startOfDay,
   timeAgo,
   windowShare,
@@ -77,5 +78,17 @@ describe('formatDuration and startOfDay', () => {
   it('starts the local day at midnight', () => {
     const noon = new Date(2026, 11, 20, 12, 30).getTime();
     expect(startOfDay(noon)).toBe(new Date(2026, 11, 20, 0, 0).getTime());
+  });
+});
+
+describe('percentShare', () => {
+  it('uses the same thresholds for the percent the plan reports', () => {
+    expect(percentShare(79.4).level).toBe('ok');
+    expect(percentShare(80).level).toBe('warn');
+    expect(percentShare(100).level).toBe('over');
+    expect(percentShare(31.4)).toEqual({ fraction: 0.314, level: 'ok', percent: 31 });
+    expect(percentShare(140).fraction).toBe(1);
+    expect(percentShare(Number.NaN).percent).toBe(0);
+    expect(percentShare(-5).percent).toBe(0);
   });
 });

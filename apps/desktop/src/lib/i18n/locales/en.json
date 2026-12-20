@@ -954,7 +954,20 @@
       "rescanButton": "Read again…",
       "rescanConfirm": "Delete and read again",
       "cancel": "Cancel",
-      "failed": "Couldn't change that. Try again."
+      "failed": "Couldn't change that. Try again.",
+      "exact": {
+        "label": "Exact limits from Claude Code",
+        "hint": "Show your plan's real 5 hour and weekly limits and when they reset, as Claude Code reports them. Off by default.",
+        "switch": "Use the limits Claude Code reports",
+        "confirm": "Pewit will add this one line to {{path}}, so Claude Code tells Pewit your limits:",
+        "safe": "It keeps only the percentages and reset times, nothing else, and sends nothing anywhere. A copy of the file is saved first as {{backup}}. Turning this off removes the line again. A status line of your own is never touched.",
+        "add": "Add the line",
+        "on": "On. Limits update as you use Claude Code (for Pro and Max plans, after the first answer of a session).",
+        "other": "You already have a status line in Claude Code, so Pewit leaves it alone. The rings keep using your budget.",
+        "unreadable": "Pewit can't read {{path}} as JSON, so it leaves it alone.",
+        "unavailable": "Not available in this build.",
+        "stuck": "Pewit couldn't remove the line because the file was edited. Please delete the \"statusLine\" entry in {{path}} by hand."
+      }
     }
   },
   "docs": {
@@ -1435,7 +1448,10 @@
       "over": "Over budget",
       "setBudget": "Set a budget",
       "label": "{{window}}: {{percent}}% of your budget used",
-      "noBudgetLabel": "{{window}}: {{used}} tokens used, no budget set"
+      "noBudgetLabel": "{{window}}: {{used}} tokens used, no budget set",
+      "exactLabel": "{{window}}: {{percent}}% of your plan's limit used, resets in {{time}}",
+      "resetsIn": "Resets in {{time}}",
+      "nearlyReset": "{{state}} · resets in {{time}}"
     },
     "views": {
       "label": "View",

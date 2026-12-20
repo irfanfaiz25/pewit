@@ -54,6 +54,13 @@ export function windowShare(used: number, budget: number): WindowShare {
   return { fraction: Math.min(1, ratio), level, percent: Math.round(ratio * 100) };
 }
 
+/** The same thresholds for a percentage the plan itself reports (Claude Code's own limit). */
+export function percentShare(percent: number): WindowShare {
+  const clean = Number.isFinite(percent) ? Math.max(0, percent) : 0;
+  const level: WindowLevel = clean >= 100 ? 'over' : clean >= 80 ? 'warn' : 'ok';
+  return { fraction: Math.min(1, clean / 100), level, percent: Math.round(clean) };
+}
+
 /** "5 min ago", "2 hours ago", "yesterday", in the person's language. */
 export function timeAgo(at: number, now: number, locale: string): string {
   const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });

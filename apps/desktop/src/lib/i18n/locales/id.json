@@ -954,7 +954,20 @@
       "rescanButton": "Baca ulang…",
       "rescanConfirm": "Hapus dan baca ulang",
       "cancel": "Batal",
-      "failed": "Tidak bisa mengubahnya. Coba lagi."
+      "failed": "Tidak bisa mengubahnya. Coba lagi.",
+      "exact": {
+        "label": "Limit akurat dari Claude Code",
+        "hint": "Tampilkan limit 5 jam dan mingguan paket Anda yang sebenarnya beserta waktu resetnya, seperti yang dilaporkan Claude Code. Mati secara default.",
+        "switch": "Pakai limit yang dilaporkan Claude Code",
+        "confirm": "Pewit akan menambahkan satu baris ini ke {{path}}, supaya Claude Code memberi tahu Pewit limit Anda:",
+        "safe": "Yang disimpan hanya persentase dan waktu reset, tidak ada yang lain, dan tidak ada yang dikirim ke mana pun. Salinan file disimpan dulu sebagai {{backup}}. Mematikannya menghapus baris itu lagi. Status line milik Anda sendiri tidak pernah disentuh.",
+        "add": "Tambahkan baris",
+        "on": "Aktif. Limit diperbarui saat Anda memakai Claude Code (untuk paket Pro dan Max, setelah jawaban pertama sesi).",
+        "other": "Anda sudah punya status line di Claude Code, jadi Pewit tidak menyentuhnya. Ring tetap memakai anggaran Anda.",
+        "unreadable": "Pewit tidak bisa membaca {{path}} sebagai JSON, jadi dibiarkan.",
+        "unavailable": "Tidak tersedia di build ini.",
+        "stuck": "Pewit tidak bisa menghapus barisnya karena file sudah diedit. Hapus entri \"statusLine\" di {{path}} secara manual."
+      }
     }
   },
   "docs": {
@@ -1435,7 +1448,10 @@
       "over": "Melebihi anggaran",
       "setBudget": "Atur anggaran",
       "label": "{{window}}: {{percent}}% anggaran terpakai",
-      "noBudgetLabel": "{{window}}: {{used}} token terpakai, belum ada anggaran"
+      "noBudgetLabel": "{{window}}: {{used}} token terpakai, belum ada anggaran",
+      "exactLabel": "{{window}}: {{percent}}% dari batas paket Anda terpakai, reset dalam {{time}}",
+      "resetsIn": "Reset dalam {{time}}",
+      "nearlyReset": "{{state}} · reset dalam {{time}}"
     },
     "views": {
       "label": "Tampilan",

@@ -53,6 +53,17 @@ Automated: `cargo test usage` (parsers, fold, store, reader, watcher bursts, sum
 - [ ] Turn the reader off: `usage_status` shows zero buckets, sessions and files; turn it on: it reads again.
 - [ ] Quit and reopen Pewit: nothing is counted twice.
 
+## Exact limits from Claude Code checklist (D-120)
+
+Automated: `cargo test claude_link`, `cargo test -p pewit-mcp-helper`, and the Settings and Code tab tests.
+
+- [ ] Settings, Agent usage: the switch is off. Turning it on shows the exact line and the backup name; Cancel writes nothing; Add writes one
+      entry (`cat ~/.claude/settings.json` shows it, everything else unchanged, `settings.json.pewit-backup` beside it).
+- [ ] Send a prompt in Claude Code in a terminal: the Code tab rings show the same percent and reset time as APX (Pro or Max plan).
+- [ ] Turning the switch off removes the entry and leaves the file as it was before.
+- [ ] With a status line of your own in `settings.json`, the switch is unavailable and the file is untouched.
+- [ ] Move the app (or install an update) and start it: the entry points at the new place. Quit Pewit for good: Claude Code keeps working.
+
 ## Code tab and Agent usage settings checklist (Phase 17D, D-119)
 
 - [ ] The dock still fits with six tabs on a notch Mac and on a Mac without one; the Code tab opens, and Left and Right move

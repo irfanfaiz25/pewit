@@ -332,6 +332,8 @@ pub fn run() {
             commands::usage_sessions,
             commands::usage_status,
             commands::usage_rescan,
+            commands::usage_claude_link_get,
+            commands::usage_claude_link_set,
             commands::reminders_list,
             commands::reminders_parse,
             commands::reminders_quick_add,

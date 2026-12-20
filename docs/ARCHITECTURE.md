@@ -236,6 +236,10 @@ few names are ever read); `domain/usage/fold.rs` folds events into 15-minute buc
 `store/usage.rs` adds them and stores the offset in the same transaction. Tables: `usage_buckets`, `usage_sessions`,
 `usage_files` (a file is a hash of its path). `domain/usage/summary.rs` builds the views and the rolling 5 h and 7 d windows.
 
+The plan's own limits (D-120) come another way: with the person's confirmation, `store/claude_link.rs` adds one `statusLine` entry to Claude
+Code's `settings.json` (text edit rules in `domain/usage/claude_link.rs`), and `pewit-mcp statusline` writes the two windows to
+`usage/claude-limits.json`, which `domain/usage/limits.rs` reads for `usage_summary`.
+
 ## Share links (D-078)
 
 - `domain/share.rs` and `domain/share_crypto.rs` are pure: the payload, the link, AES-256-GCM (format v1, shared

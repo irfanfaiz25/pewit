@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::limits::ClaudeLimits;
 use super::state::AgentState;
 use super::{BUCKET_MS, BucketKey, Counters, Provider};
 
@@ -72,6 +73,8 @@ pub struct UsageSummary {
     pub by_day: Vec<UsageDay>,
     pub five_hour: UsageWindow,
     pub seven_day: UsageWindow,
+    /// What Claude Code itself reports about the plan's limits, when the person linked it (D-120).
+    pub limits: Option<ClaudeLimits>,
 }
 
 /// What the person set: tokens per window, 0 for none.
@@ -191,6 +194,7 @@ pub fn summarize(
     (from, to): (i64, i64),
     now: i64,
     budgets: UsageBudgets,
+    limits: Option<ClaudeLimits>,
     day_of: impl Fn(i64) -> String,
 ) -> UsageSummary {
     let mut total = Counters::default();
@@ -242,6 +246,7 @@ pub fn summarize(
             .collect(),
         five_hour: window(recent, now, FIVE_HOURS_MS, budgets.five_hour),
         seven_day: window(recent, now, SEVEN_DAYS_MS, budgets.seven_day),
+        limits,
     }
 }
 
@@ -286,6 +291,7 @@ mod tests {
             (0, 40 * HOUR),
             40 * HOUR,
             UsageBudgets::default(),
+            None,
             |at| format!("day-{}", at / (24 * HOUR)),
         );
         assert_eq!(s.total.messages, 3);
@@ -302,11 +308,17 @@ mod tests {
     #[test]
     fn the_cache_hit_ratio_is_reads_over_the_whole_prompt() {
         let rows = vec![(key(0, Provider::Claude, "m", "a"), counts(100, 0, 300))];
-        let s = summarize(&rows, &rows, (0, 1), 1, UsageBudgets::default(), |_| {
-            String::new()
-        });
+        let s = summarize(
+            &rows,
+            &rows,
+            (0, 1),
+            1,
+            UsageBudgets::default(),
+            None,
+            |_| String::new(),
+        );
         assert_eq!(s.cache_hit_ratio, Some(0.75));
-        let none = summarize(&[], &[], (0, 1), 1, UsageBudgets::default(), |_| {
+        let none = summarize(&[], &[], (0, 1), 1, UsageBudgets::default(), None, |_| {
             String::new()
         });
         assert_eq!(none.cache_hit_ratio, None);
@@ -333,7 +345,9 @@ mod tests {
             five_hour: 1000,
             seven_day: 0,
         };
-        let s = summarize(&rows, &rows, (0, now), now, budgets, |_| String::new());
+        let s = summarize(&rows, &rows, (0, now), now, budgets, None, |_| {
+            String::new()
+        });
         assert_eq!(s.five_hour.used, 150);
         assert_eq!(s.five_hour.budget, 1000);
         assert_eq!(
@@ -346,7 +360,7 @@ mod tests {
 
     #[test]
     fn an_empty_window_frees_nothing() {
-        let s = summarize(&[], &[], (0, 1), 1, UsageBudgets::default(), |_| {
+        let s = summarize(&[], &[], (0, 1), 1, UsageBudgets::default(), None, |_| {
             String::new()
         });
         assert_eq!(s.five_hour.frees_at, None);

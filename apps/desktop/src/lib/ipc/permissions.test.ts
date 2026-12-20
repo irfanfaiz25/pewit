@@ -217,6 +217,8 @@ const SETTINGS = [
   'usage_sessions',
   'usage_status',
   'usage_rescan',
+  'usage_claude_link_get',
+  'usage_claude_link_set',
 ];
 const SHARE = [
   'shares_list',

@@ -79,6 +79,8 @@ the person turns it on. It parses with whitelist structs (a marker-string test p
 lines over 16 MiB and anything it cannot parse, never follows links, and reads in bounded chunks. If macOS refuses a log,
 the status says so and Pewit does not ask for the permission on its own.
 
+**Exact limits (D-120):** the only file outside Pewit that Pewit ever writes is Claude Code's `settings.json`, and only on the person's confirmation: one entry, added and removed as text, with a backup, never over a status line of their own, never when the file is not a JSON object. `pewit-mcp statusline` keeps two numbers per window, writes `0600`, prints nothing and never fails loudly.
+
 ## Private API note
 
 Pewit uses Tauri's `macos-private-api` (transparent notch panel) and a `tauri-nspanel` private

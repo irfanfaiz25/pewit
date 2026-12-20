@@ -6,6 +6,7 @@ pub mod appearance;
 pub mod archive;
 pub mod backup;
 pub mod capture;
+pub mod claude_link;
 pub mod crashlog;
 pub mod docs_folder;
 pub mod docs_watch;

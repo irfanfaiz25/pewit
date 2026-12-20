@@ -32,6 +32,7 @@ const summary = (): UsageSummary => ({
   byDay: [],
   fiveHour: window_,
   sevenDay: window_,
+  limits: null,
 });
 const status = (patch: Partial<UsageStatus> = {}): UsageStatus => ({
   enabled: true,
@@ -43,6 +44,13 @@ const status = (patch: Partial<UsageStatus> = {}): UsageStatus => ({
   reading: false,
   ...patch,
 });
+
+const link = {
+  state: 'off' as const,
+  line: '"statusLine": {}',
+  settingsPath: '~/.claude/settings.json',
+  backupPath: '~/.claude/settings.json.pewit-backup',
+};
 
 function fakeApi(enabled: boolean) {
   const api = {
@@ -58,6 +66,8 @@ function fakeApi(enabled: boolean) {
     sessions: vi.fn(() => Promise.resolve([])),
     status: vi.fn(() => Promise.resolve(status())),
     rescan: vi.fn(() => Promise.resolve()),
+    claudeLinkGet: vi.fn(() => Promise.resolve(link)),
+    claudeLinkSet: vi.fn(() => Promise.resolve(link)),
     onChanged: vi.fn((callback: () => void) => {
       api.changed = callback;
       return Promise.resolve(() => {});

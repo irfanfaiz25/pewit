@@ -3,14 +3,16 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
-import { status, usage } from './fixtures';
+import { link, linkView, status, usage } from './fixtures';
+import type { ClaudeLink } from './useClaudeLink';
 import { UsageSection } from './UsageSection';
 import type { Usage } from './useUsage';
 
-function setup(patch: Partial<Usage> = {}) {
+function setup(patch: Partial<Usage> = {}, linkPatch: Partial<ClaudeLink> = {}) {
   const data = usage(patch);
-  const result = render(<UsageSection usage={data} />);
-  return { data, ...result };
+  const exact = link(linkPatch);
+  const result = render(<UsageSection usage={data} link={exact} />);
+  return { data, exact, ...result };
 }
 
 describe('UsageSection', () => {
@@ -72,5 +74,55 @@ describe('UsageSection', () => {
   it('has no accessibility violations', async () => {
     const { container } = setup();
     await expectAccessible(container);
+  });
+
+  it('shows the exact line and the backup before anything is written, and writes only on Add', async () => {
+    const user = userEvent.setup();
+    const set = vi.fn(() => Promise.resolve());
+    setup({}, { set });
+    await user.click(screen.getByRole('switch', { name: 'Use the limits Claude Code reports' }));
+    expect(set).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(/add this one line to ~\/\.claude\/settings\.json/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/statusline --out/)).toBeInTheDocument();
+    expect(screen.getByText(/settings\.json\.pewit-backup/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add the line' }));
+    expect(set).toHaveBeenCalledWith(true);
+  });
+
+  it('cancelling the confirmation writes nothing', async () => {
+    const user = userEvent.setup();
+    const set = vi.fn(() => Promise.resolve());
+    setup({}, { set });
+    await user.click(screen.getByRole('switch', { name: 'Use the limits Claude Code reports' }));
+    await user.click(screen.getAllByRole('button', { name: 'Cancel' })[0] as HTMLElement);
+    expect(set).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Add the line' })).toBeNull();
+  });
+
+  it('turns it off at once, with no confirmation', async () => {
+    const user = userEvent.setup();
+    const set = vi.fn(() => Promise.resolve());
+    setup({}, { set, view: linkView({ state: 'on' }) });
+    const toggle = screen.getByRole('switch', { name: 'Use the limits Claude Code reports' });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(set).toHaveBeenCalledWith(false);
+  });
+
+  it('leaves a status line of their own alone, and says why the switch is off', () => {
+    setup({}, { view: linkView({ state: 'other' }) });
+    expect(
+      screen.getByRole('switch', { name: 'Use the limits Claude Code reports' }),
+    ).toBeDisabled();
+    expect(screen.getByText(/already have a status line/)).toBeInTheDocument();
+  });
+
+  it('tells them to remove the line by hand when it was edited', () => {
+    setup({}, { view: linkView({ state: 'on' }), stuck: true });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /delete the "statusLine" entry in ~\/\.claude\/settings\.json/,
+    );
   });
 });

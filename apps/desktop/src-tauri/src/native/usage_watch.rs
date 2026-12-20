@@ -78,6 +78,7 @@ fn is_change(event: &Event) -> bool {
 
 /// Registers the state and, when the reader is on, starts it. Does nothing else at launch.
 pub fn start(app: &AppHandle) {
+    super::claude_link::repair(app);
     app.manage(UsageWatch {
         roots: LogRoots::from_env(),
         running: Mutex::new(None),

@@ -1472,6 +1472,31 @@ Phase 17D. The usage reader (D-117) gets its screens.
 - **Alternatives:** a ring that never shows a budget (loses the point); a hidden Code tab until the reader is on (nobody
   would find the switch); putting the budget in the Code tab (a form in a hover panel).
 
+## D-120: "Exact limits from Claude Code" through one status line entry (2026-12-20, accepted)
+
+The logs do not carry the plan's limits, but Claude Code gives them to its status line command (checked on 2.1.348: `rate_limits.five_hour` and
+`seven_day`, each with `used_percentage` and `resets_at`; they matched what APX shows). So Pewit offers, **off by default**, to be that command.
+
+- **How:** turning it on (Settings, Agent usage) adds one `statusLine` entry to Claude Code's `settings.json` (`$CLAUDE_CONFIG_DIR` or
+  `~/.claude`) that runs `pewit-mcp statusline --out <data folder>/usage/claude-limits.json`. The helper is the one already inside the app
+  (D-094), so there is no new binary, no network and no credential.
+- **What is kept:** only the two windows' percent and reset time, and when they were read. The helper drops the rest of the input (folder,
+  model, transcript path) before writing, writes the file `0600` in a `0700` folder through a temporary file, prints nothing, and always
+  exits quietly so it can never break a Claude Code session. Tests prove no path or id survives.
+- **Editing the settings:** by text, not by parsing and rewriting, so the person's order, spacing and keys stay exactly as they were. The line
+  is shown, with the file's name and the backup's name, and nothing is written until the person confirms. A copy is saved first as
+  `settings.json.pewit-backup`. Turning it off removes exactly the text Pewit wrote; if the person edited that entry, Pewit does not guess and
+  says to remove it by hand. A status line of the person's own is never touched, and the option is then unavailable.
+- **Staying right:** if Pewit's helper moved (the app was moved or updated), the entry is pointed at the new place at launch; nothing else is
+  ever changed without the person asking. A build without the helper cannot turn it on.
+- **Using it:** the rings show the plan's percent and "resets in 3 h 59 min" for each window Claude Code reported; a window that has reset is
+  dropped, as Claude Code does; a window it did not report falls back to the person's own budget. Claude Code only reports for Pro and Max, after
+  the first answer of a session, so a missing value is normal.
+- **Who it affects:** Claude Code runs on this Mac that reads that config folder (terminal, editor extension). The entry has no output, so
+  nothing changes on screen. Codex is not affected and has no source like this yet.
+- **Alternatives:** the Anthropic API with the person's token (credentials and network); guessing the plan's limit (a wrong number is worse than
+  none, D-117); parsing and rewriting `settings.json` (loses the person's formatting).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

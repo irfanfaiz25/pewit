@@ -161,6 +161,8 @@ const COMMANDS: &[&str] = &[
     "usage_sessions",
     "usage_status",
     "usage_rescan",
+    "usage_claude_link_get",
+    "usage_claude_link_set",
     "reminders_list",
     "reminders_parse",
     "reminders_quick_add",

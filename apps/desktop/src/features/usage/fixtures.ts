@@ -1,4 +1,5 @@
-import type { UsageSessionView, UsageStatus, UsageSummary } from '@/lib/ipc/usage';
+import type { ClaudeLinkView, UsageSessionView, UsageStatus, UsageSummary } from '@/lib/ipc/usage';
+import type { ClaudeLink } from './useClaudeLink';
 import type { Usage } from './useUsage';
 
 export const counts = {
@@ -39,6 +40,7 @@ export function summary(patch: Partial<UsageSummary> = {}): UsageSummary {
     byDay: [],
     fiveHour: { budget: 100_000, used: 85_000, freesAt: NOW + 1000 },
     sevenDay: { budget: 0, used: 2_000_000, freesAt: null },
+    limits: null,
     ...patch,
   };
 }
@@ -94,6 +96,27 @@ export function usage(patch: Partial<Usage> = {}): Usage {
     setBudgets: () => Promise.resolve(true),
     rescan: () => Promise.resolve(),
     reload: () => {},
+    ...patch,
+  };
+}
+
+export function linkView(patch: Partial<ClaudeLinkView> = {}): ClaudeLinkView {
+  return {
+    state: 'off',
+    line: '"statusLine": { "type": "command", "command": "\\"/App/pewit-mcp\\" statusline --out \\"/d/l.json\\"" }',
+    settingsPath: '~/.claude/settings.json',
+    backupPath: '~/.claude/settings.json.pewit-backup',
+    ...patch,
+  };
+}
+
+export function link(patch: Partial<ClaudeLink> = {}): ClaudeLink {
+  return {
+    view: linkView(),
+    busy: false,
+    failed: false,
+    stuck: false,
+    set: () => Promise.resolve(),
     ...patch,
   };
 }
