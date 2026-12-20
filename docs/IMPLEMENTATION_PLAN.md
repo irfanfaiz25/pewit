@@ -1431,11 +1431,14 @@ to them. Off by default.
 
 #### 17F: Review, budget and release
 
-- [ ] UX review of the Code tab and Home with real agent sessions; VoiceOver; Reduce Motion.
-- [ ] Budget: a first read of a large history in the background without blocking the panel, idle CPU about 0%, memory of
-      the aggregates, the size of the SQLite table after a year of use; the lapwing's idle CPU (under 0.5%, D-125).
-- [ ] `PRIVACY.md` lists the exact paths and fields; `SECURITY.md` (the reader is read-only, bounded and skips what it
-      cannot parse); `TESTING`, `CHANGELOG`, `WORKLOG`; release `1.0.0-beta.13` with the author's go-ahead.
+- [~] UX review of the Code tab and Home with real agent sessions; VoiceOver; Reduce Motion. Done: axe checks on the new views, Reduce Motion in the CSS and tests, the manual checklists in `TESTING.md`. Left for the author: real sessions, VoiceOver and a clean Mac (see `TESTING.md`).
+- [x] Budget (measured 2026-12-20, `PERFORMANCE.md`, D-135): the first read of 3.4 GB runs in the background in about 50 s,
+      idle CPU 0.3 to 0.8%, a working agent 1.3%, footprint 70 MB, SQLite 5 MB after the first read. Two costs found and
+      fixed on the way. Left: the table's size after a year of use (extrapolated from 5 MB for 130 sessions).
+- [x] `PRIVACY.md` lists the exact paths and fields; `SECURITY.md` (the reader is read-only, bounded and skips what it
+      cannot parse); `TESTING`, `CHANGELOG`, `WORKLOG` are up to date.
+- [ ] Release `1.0.0-beta.13` with the author's go-ahead (`RELEASING.md`): the version is still `beta.12` in `tauri.conf.json`,
+      `package.json` and `Cargo.toml`; the CHANGELOG entry is under Unreleased.
 
 Exit: with the module on, the island shows live agent states and usage against your own budget; with it off, Pewit reads
 nothing of the agents.

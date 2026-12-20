@@ -1815,6 +1815,29 @@ The menu bar icon was a side-view silhouette made from the app icon's artwork, w
 - **Alternatives:** a plain silhouette of the new bird (loses the face, the thing that makes it Pewit), colour in the menu bar
   (not allowed for a template image, and clashes with the other icons).
 
+## D-135: Hidden parts of the notch do not animate, and the bird's loops run on the compositor (2026-12-20, accepted)
+
+Phase 17F measured Pewit running instead of assuming. Two costs were found and fixed.
+
+- **A closed notch cost 9 to 10% of a core.** A looping CSS animation (the pulsing dot of the pill and of the peek
+  strip) kept running inside an element hidden with `visibility: hidden`, and WebKit paints and commits every frame for
+  a running animation whether or not it is visible. The pill row and the peek strip now carry `data-paused` while they are
+  not shown, and one rule pauses every animation inside them. This predates Phase 17 (the pill's dot, D-107); it showed
+  because the bird Off path is the old path. Result: 9.8% to 0.3%.
+- **A working agent cost 7.6% of a core.** The pecking loop moved a part inside an SVG, which WebKit does not
+  composite, so each frame repainted. The bird is now two HTML layers (body, with the head on it), each holding a small
+  SVG, and the loops (peck, nod, waddle) and the big one-off motions (hop, fluff, shake, stretch, preen) move a whole layer
+  with `transform`. Offsets are percentages of the layer, so they scale with the bird. Only the short parts (a blink, the
+  crest, the face, the feet and crumbs on a trip) still move inside an SVG. Result: 7.6% to 1.3%, and 132 MB to 73 MB.
+- **Budgets (D-125):** the bird adds about 0.25% at rest (debug build) and a working agent costs 1.3% against 2%; the
+  first read of the whole history takes about 50 s in the background and 5 MB of SQLite. Numbers and the way to repeat
+  them are in `docs/PERFORMANCE.md` and `scripts/measure-cpu.sh`.
+- **Rule going forward:** a looping animation goes on a layer the compositor can move (an HTML element, `transform` or
+  `opacity`), never on a part inside an SVG, and never on something that can be hidden without being unmounted unless
+  its container pauses it. A test keeps the loops on the layers.
+- **Alternatives:** lowering the frame rate with `steps()` (cheaper but choppy), animating the whole SVG element (loses the
+  head-only pecking), a canvas or sprite sheet (a new kind of asset), unmounting hidden parts (breaks their fade-out).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -6,6 +6,29 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Agent usage (off until you turn it on, Settings → Agent usage): Pewit reads the log files that Claude Code and Codex keep on this Mac and stores counts only (tokens, messages, times, the model name, the last folder name of a project), never what you or the agent wrote. A **Code** tab in the notch dock shows your 5 hour and 7 day limits as rings, today by project, your sessions and your projects over 7 days, and lets you set a token budget of your own. Turning it off deletes everything it stored.
+- Limits that match the real ones: "Exact limits from Claude Code" (off by default) adds one status line to Claude Code's settings; the limits of each Claude account are kept apart; for APX Terminal profiles Pewit reads the limits APX recorded; Codex's limits come from its logs or APX, with the window's length ("5 hours", "7 days", "30 days").
+- Other log folders: add the logs of another Claude config folder, such as an APX Terminal AI profile ("Add APX profiles" finds them), and each shows under its own name on Home and in the Code tab.
+- Live agent status on Home: an agent that is working, one that may be waiting for a yes, and one that finished its turn, with the project and the tool. With Agent usage off, Pewit reads nothing of your agents.
+- Next up (off by default, Settings → Calendar): your next meeting on Home, with a Join button for a known video-call service. Pewit only reads the next 12 hours and stores nothing.
+- A small lapwing lives in the closed notch (and in the floating pill on a Mac without a notch). It faces you, blinks, looks around, preens and now and then walks across the notch; it pecks while an agent works, nods while something needs you, hops when a turn is done, sweats near your 5 hour limit and sleeps at night. Settings → General has Off, Calm (the default) and Lively, and "Show me" plays every motion once. It rests when the Mac is locked, asleep or in Low Power Mode, and stops moving under Reduce Motion.
+- Notch: the closed pill shows the real Claude or Codex mark when an agent starts, three waving dots while it works, a check when it is done, and the count when something needs you. A short message under the notch says when an agent starts and when the last one finishes.
+- Home: the agent that matters most gets a banner with the lapwing, the project, what it is doing and how long it has worked; the other agents are one-line rows, and "+N agents" counts the rest. The cards under the list show your 5 hour limit as a ring, today's todos, the tokens of today with the last week as bars, and notes with docs (with Agent usage off they are the next reminder, today, notes and docs, now with icons).
+- Menu bar: the icon is the same front-facing lapwing as in the notch.
+
+### Changed
+
+- The 5 hour limit on Home (and the bird's sweat drop) is the highest of every account that reported one, and names the account when several did.
+- The Now list on Home reads every agent, so a working agent is no longer hidden behind four finished ones, and a new agent is told even while others work.
+
+### Fixed
+
+- Notch: a closed notch used about 9% of a core because a hidden, pulsing dot kept the page painting; hidden parts of the notch no longer animate.
+- The lapwing's pecking cost about 7% of a core while an agent worked; it now costs about 1%.
+- Home no longer pushes its cards out of the panel when several agents are listed.
+
 ## [1.0.0-beta.12] - 2026-12-20
 
 ### Added

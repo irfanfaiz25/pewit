@@ -15,6 +15,19 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-20: 17F, measured and fixed (D-135)
+
+- Measured a debug bundle with the production page (`scripts/measure-cpu.sh`, new): the first read of 3.4 GB of logs takes
+  about 50 s in the background (CPU peak 7.7%, SQLite 5 MB); idle CPU 0.3 to 0.8%; footprint about 70 MB with the notch
+  window alone.
+- Found two costs on the way and fixed them: a closed notch used 9 to 10% of a core (a pulsing dot kept animating inside a
+  hidden element; hidden parts of the notch now pause their animations), and a working agent used 7.6% (the pecking moved a
+  part inside an SVG, which is repainted every frame; the bird is now two HTML layers moved by the compositor): 1.3%.
+- axe checks on the banner, rows, cards and island message; PRIVACY (Calendars permission row, Home's cards and clock), plan,
+  `PERFORMANCE.md`, `TESTING.md` (what is left for a person) and the CHANGELOG (under Unreleased) are up to date.
+- Left: real sessions, VoiceOver, a clean Mac, a release build, and the release itself (`1.0.0-beta.13`, the author's go-ahead).
+- Checks: `pnpm check`; UI 1291 and Rust 976 tests.
+
 ## 2026-12-20: The menu bar icon is the notch's lapwing (D-134)
 
 - New `branding/tray.svg` (front view, two tones through alpha) rendered to `icons/tray.png`; `make_icons.py` no longer

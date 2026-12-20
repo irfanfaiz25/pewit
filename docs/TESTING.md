@@ -152,6 +152,17 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
       When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
 
+## 17F: what is left for a person (D-135)
+
+- [ ] **Real sessions.** Run a Claude Code and a Codex session for a few minutes with Pewit open: the pill, Home banner, rows,
+      cards, the island messages and the menu bar icon behave as the other checklists say.
+- [ ] **VoiceOver.** Home reads the project and what it does ("Claude is working"); the banner's picture, the ring's fill and
+      the island's bird are not read; the cards read their name and value; the island message is announced once.
+- [ ] **Reduce Motion** on: nothing moves in the pill, banner, rows, cards or island message; the colours stay.
+- [ ] **A clean Mac** (or a new macOS user): the first read of `~/.claude` and `~/.codex` asks for no permission (the debug
+      bundle on the author's Mac did not show one).
+- [ ] **Release build** idle CPU with `scripts/measure-cpu.sh`: under the numbers in `PERFORMANCE.md`.
+
 ## Menu bar icon checklist (D-134)
 
 - [ ] The menu bar shows the front-facing lapwing (crest, eyes, light face and belly), on a light and a dark menu bar and

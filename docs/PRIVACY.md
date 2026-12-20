@@ -49,6 +49,10 @@ APX also records Codex's limits; Pewit keeps those numbers the same way (D-126).
 limit. To rest while you are away it asks macOS whether the screen is locked or asleep and whether Low Power Mode is on. Nothing is stored
 except the setting (Off, Calm or Lively).
 
+**Home's cards and clock (D-131, D-133).** With Agent usage on, Home's cards show the 5 hour limit, the tokens of today and of the
+last 7 days. They come from the counts Pewit already keeps (one summary read while Home is open) and are never sent anywhere. The clock
+on the banner ("2 min 14 s") is worked out in memory from when Pewit first saw an agent working; nothing is stored.
+
 **Next up (off by default, D-121).** If you turn it on in Settings → Calendar, macOS asks once for access to your calendars. Pewit
 then reads, while Home is open, the title and time of events in the next 12 hours (and the event's link, location and notes to find a
 meeting link). It keeps none of it: nothing is written to disk or logs, and Pewit never creates, changes or deletes an event. The Join
@@ -119,6 +123,7 @@ to one doc or note; nothing is shared until you click Share in Pewit, and no ans
 | ---------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
 | Screen Recording | The first time you read the screen | To read text or a QR code in the area you select. Nothing is recorded or kept. |
 | Notifications    | The first time you add a reminder  | To show the reminder when it is due                                            |
+| Calendars        | Only if you turn on Next up        | To show your next meeting on Home. Read while Home is open, never stored.      |
 | Login item       | Only if you turn it on in Settings | To start Pewit when you log in                                                 |
 
 Pewit does not ask for Accessibility, Full Disk Access, contacts, location, camera or microphone.
