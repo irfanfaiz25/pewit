@@ -2,6 +2,7 @@ import { act, render, renderHook, screen, waitFor, within } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
+import { SETTINGS_SECTIONS } from './settingsSections';
 import type { PanelMode, SettingsApi } from '@/lib/ipc/settings';
 import type { Appearance, AppearanceApi } from '@/lib/ipc/appearance';
 import { AppearanceSection } from './AppearanceSection';
@@ -58,6 +59,9 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     islandAlertsSet: vi.fn(() => Promise.resolve()),
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
+    islandMascotGet: vi.fn(() => Promise.resolve('calm' as const)),
+    islandMascotSet: vi.fn(() => Promise.resolve()),
+    islandMascotPreview: vi.fn(() => Promise.resolve()),
     notchSwipeGet: vi.fn(() => Promise.resolve(true)),
     islandModulesGet: vi.fn(() => Promise.resolve({ order: [], hidden: [] })),
     islandModulesSet: vi.fn((modules) => Promise.resolve(modules)),
@@ -113,6 +117,14 @@ function Harness({
 describe('settings sections', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
+  });
+
+  it.each(['en', 'id'])('names every section and its search words in %s', async (language) => {
+    await i18n.changeLanguage(language);
+    for (const { id } of SETTINGS_SECTIONS) {
+      expect(i18n.exists(`settings.tabs.${id}`), `settings.tabs.${id}`).toBe(true);
+      expect(i18n.exists(`settings.keywords.${id}`), `settings.keywords.${id}`).toBe(true);
+    }
   });
 
   it('records a new shortcut and saves it', async () => {
@@ -178,6 +190,29 @@ describe('settings sections', () => {
     await waitFor(() => expect(status).not.toBeChecked());
   });
 
+  it('chooses how lively the lapwing in the notch is', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} only="general" />);
+    const group = await screen.findByRole('group', { name: 'The lapwing in the notch' });
+    expect(within(group).getByRole('button', { name: 'Calm' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    // "Show me" asks the notch to play every motion, and goes away with the bird.
+    await user.click(screen.getByRole('button', { name: 'Show me' }));
+    expect(api.islandMascotPreview).toHaveBeenCalledTimes(1);
+    await user.click(within(group).getByRole('button', { name: 'Off' }));
+    expect(api.islandMascotSet).toHaveBeenCalledWith('off');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show me' })).toBeNull());
+    await waitFor(() =>
+      expect(within(group).getByRole('button', { name: 'Off' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+  });
+
   it('sets how long the notch waits before the peek opens and closes', async () => {
     const api = makeApi();
     const user = userEvent.setup();
@@ -228,16 +263,16 @@ describe('settings sections', () => {
     expect(screen.getByText('Always shown')).toBeInTheDocument();
     await user.click(notes);
     expect(api.islandModulesSet).toHaveBeenLastCalledWith({
-      order: ['todos', 'notes', 'docs', 'checkin'],
+      order: ['todos', 'notes', 'docs', 'checkin', 'code'],
       hidden: ['notes'],
     });
     await waitFor(() => expect(notes).not.toBeChecked());
     // The first tab after Home cannot go earlier; the last cannot go later.
     expect(screen.getByRole('button', { name: 'Move Todos earlier' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move Check-in later' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Code later' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Move Docs earlier' }));
     expect(api.islandModulesSet).toHaveBeenLastCalledWith({
-      order: ['todos', 'docs', 'notes', 'checkin'],
+      order: ['todos', 'docs', 'notes', 'checkin', 'code'],
       hidden: ['notes'],
     });
   });

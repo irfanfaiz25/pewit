@@ -2,9 +2,14 @@
 //! logs, and how they add up. Pure: no files, no SQL. The parsers read a whitelist of fields only, so what the
 //! person wrote and what a tool returned never becomes a value here.
 
+pub mod apx;
 pub mod claude;
+pub mod claude_link;
 pub mod codex;
+pub mod codex_limits;
 mod fold;
+pub mod limits;
+pub mod sources;
 pub mod state;
 pub mod summary;
 
@@ -70,27 +75,41 @@ impl Stop {
 #[ts(export)]
 pub struct Counters {
     /// API messages (assistant lines, repeats of one message counted once).
+    #[ts(type = "number")]
     pub messages: i64,
     /// Turns that ended (`end_turn`), for Claude; tasks completed, for Codex.
+    #[ts(type = "number")]
     pub turns: i64,
     /// Messages that ended in a tool call: the steps an agent took inside its turns.
+    #[ts(type = "number")]
     pub tool_steps: i64,
     /// Messages written by a sub-agent.
+    #[ts(type = "number")]
     pub sub_agent_messages: i64,
+    #[ts(type = "number")]
     pub input_tokens: i64,
+    #[ts(type = "number")]
     pub output_tokens: i64,
+    #[ts(type = "number")]
     pub cache_read_tokens: i64,
     /// Tokens written to the prompt cache (both lifetimes).
+    #[ts(type = "number")]
     pub cache_write_tokens: i64,
     /// Of `cache_write_tokens`, the ones kept for an hour.
+    #[ts(type = "number")]
     pub cache_write_1h_tokens: i64,
     /// Of `output_tokens`, the ones spent thinking.
+    #[ts(type = "number")]
     pub thinking_tokens: i64,
     /// Tokens a log only gives as one total (Codex): not split into input and output.
+    #[ts(type = "number")]
     pub other_tokens: i64,
+    #[ts(type = "number")]
     pub web_searches: i64,
+    #[ts(type = "number")]
     pub web_fetches: i64,
     /// Time the model spent thinking, in milliseconds.
+    #[ts(type = "number")]
     pub thinking_ms: i64,
 }
 
@@ -153,6 +172,12 @@ pub struct SessionTotals {
 pub enum ClaudeEvent {
     Message(MessageUsage),
     Totals(SessionTotals),
+    /// The person's prompt or a tool's answer reached the model: it now has to reply (17C). Carries no text.
+    Prompt {
+        session_id: String,
+        at_ms: i64,
+        folder: String,
+    },
 }
 
 /// One thing a Codex log line told us. Codex lines other than `session_meta` do not carry the session, so the

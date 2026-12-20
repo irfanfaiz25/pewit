@@ -13,9 +13,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use super::Services;
 use crate::domain::civil::format_date;
 use crate::domain::error::AppError;
+use crate::domain::usage::sources::{self, UsageSource};
 use crate::domain::usage::state::state_of;
 use crate::domain::usage::summary::{
-    SEVEN_DAYS_MS, UsageBudgets, UsageSessionView, UsageStatus, UsageSummary, summarize,
+    SEVEN_DAYS_MS, SourceLimits, UsageBudgets, UsageSessionView, UsageStatus, UsageSummary,
+    summarize,
 };
 use crate::domain::usage::{BUCKET_MS, Batch, CodexState, Provider, claude, codex};
 use crate::domain::zone::{SystemZone, Zone};
@@ -87,7 +89,8 @@ impl Services {
                 break;
             }
             if let Some(provider) = roots.classify(path) {
-                report.add(self.usage_ingest_file(&LogFile::new(path.clone(), provider), stop));
+                let file = LogFile::new(path.clone(), provider).with_source(roots.source_of(path));
+                report.add(self.usage_ingest_file(&file, stop));
             }
         }
         // A refusal is remembered until a pass reads something; a quiet pass does not clear it.
@@ -145,7 +148,10 @@ impl Services {
         let mut reader = BufReader::with_capacity(64 * 1024, handle);
         let mut done = Done::default();
         loop {
-            let mut batch = Batch::default();
+            let mut batch = Batch {
+                source: file.source.clone(),
+                ..Batch::default()
+            };
             let mut lines = 0u64;
             let mut codex_state = CodexState {
                 session_id: state.session_id.clone(),
@@ -261,6 +267,7 @@ impl Services {
 }
 
 const USAGE_ENABLED: &str = "usage_enabled";
+const USAGE_SOURCES: &str = "usage_sources";
 const USAGE_BUDGET_5H: &str = "usage_budget_5h";
 const USAGE_BUDGET_7D: &str = "usage_budget_7d";
 /// A budget above this is a typing mistake.
@@ -270,6 +277,35 @@ fn parse_budget(value: Option<String>) -> i64 {
     value
         .and_then(|text| text.parse::<i64>().ok())
         .map_or(0, |n| n.clamp(0, MAX_BUDGET))
+}
+
+impl Services {
+    /// The log folders the person added (D-122); none until they add one. A damaged value reads as none.
+    pub fn usage_sources_get(&self) -> Result<Vec<UsageSource>, AppError> {
+        Ok(self
+            .settings_get(USAGE_SOURCES)?
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default())
+    }
+
+    /// Saves the list. What was counted so far is forgotten when the list changed, because the counts do not say
+    /// which folder they came from: the next pass reads everything again, from the usual places and the added ones.
+    pub fn usage_sources_set(
+        &self,
+        sources: Vec<UsageSource>,
+    ) -> Result<Vec<UsageSource>, AppError> {
+        let clean = sources::clean(sources, |path| std::path::Path::new(path).is_dir())?;
+        if clean == self.usage_sources_get()? {
+            return Ok(clean);
+        }
+        let json = serde_json::to_string(&clean).map_err(AppError::storage)?;
+        self.write(|tx, _, _| {
+            usage::forget_all(tx)?;
+            crate::store::settings::set(tx, USAGE_SOURCES, &json)?;
+            Ok(())
+        })?;
+        Ok(clean)
+    }
 }
 
 impl Services {
@@ -295,23 +331,71 @@ impl Services {
     }
 
     /// Sums the usage in `[from, to)` and measures the rolling windows now.
-    pub fn usage_summary(&self, from: i64, to: i64) -> Result<UsageSummary, AppError> {
+    ///
+    /// Limits per account come from two reporters (D-124): the status line file (Claude Code in a terminal) and APX
+    /// Terminal's own record (its headless chats, where no status line runs). Each hears only its own sessions, so the
+    /// newer report wins. APX is read only once the person added one of its profile folders.
+    pub fn usage_summary(
+        &self,
+        from: i64,
+        to: i64,
+        limits_file: Option<&std::path::Path>,
+        apx_file: Option<&std::path::Path>,
+        codex_root: Option<&std::path::Path>,
+    ) -> Result<UsageSummary, AppError> {
+        use crate::domain::usage::apx::{newest, profile_id};
+        use crate::store::claude_link::{limits_file_for, read_limits};
         let budgets = self.usage_budgets_get()?;
+        let sources = self.usage_sources_get()?;
+        let uses_apx = sources
+            .iter()
+            .any(|s| profile_id(sources::config_dir(&s.path)).is_some());
+        let apx = apx_file
+            .filter(|_| uses_apx)
+            .map(crate::store::apx::read_claude)
+            .unwrap_or_default();
+        // Codex's own logs are agent data: read only while the person has the usage reader on.
+        let codex_logged = if self.usage_enabled_get()? {
+            codex_root.and_then(crate::store::codex_limits::read)
+        } else {
+            None
+        };
         self.read(|conn, moment| {
+            let live = |limits| crate::domain::usage::limits::live(limits, moment.now_ms);
+            let main = newest(
+                limits_file.and_then(|file| read_limits(file, moment.now_ms)),
+                apx.main.and_then(live),
+            );
             let range = usage::buckets_between(conn, from, to)?;
             let recent = usage::buckets_between(
                 conn,
                 moment.now_ms - SEVEN_DAYS_MS - BUCKET_MS,
                 moment.now_ms + BUCKET_MS,
             )?;
-            Ok(summarize(
+            let mut summary = summarize(
                 &range,
                 &recent,
                 (from, to),
                 moment.now_ms,
                 budgets,
+                main,
                 |at| format_date(SystemZone.local_of(at).date()),
-            ))
+            );
+            summary.source_limits = sources
+                .iter()
+                .map(|source| SourceLimits {
+                    limits: newest(
+                        limits_file.and_then(|base| {
+                            read_limits(&limits_file_for(base, &source.path), moment.now_ms)
+                        }),
+                        apx.for_config_dir(sources::config_dir(&source.path))
+                            .and_then(live),
+                    ),
+                    source: source.label.clone(),
+                })
+                .collect();
+            summary.codex_limits = newest(codex_logged.and_then(live), apx.codex.and_then(live));
+            Ok(summary)
         })
     }
 
@@ -349,6 +433,7 @@ impl Services {
                         lines_removed: row.lines_removed,
                         api_ms: row.api_ms,
                         tool_ms: row.tool_ms,
+                        source: row.source,
                     }
                 })
                 .collect())
@@ -546,6 +631,188 @@ mod tests {
     }
 
     #[test]
+    fn a_log_folder_added_by_the_person_is_read_and_its_sessions_carry_its_name() {
+        let (services, _) = fixture();
+        let temp = Temp::new("extra");
+        std::fs::write(temp.claude_file("s1.jsonl"), line("a", 10)).unwrap();
+        let extra = temp.0.join("apx").join("claude");
+        let project = extra.join("projects").join("-Users-me-site");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(
+            project.join("s2.jsonl"),
+            line("b", 5).replace("\"s1\"", "\"s2\""),
+        )
+        .unwrap();
+        services
+            .usage_sources_set(vec![UsageSource {
+                label: "APX".into(),
+                path: extra.to_string_lossy().into_owned(),
+            }])
+            .unwrap();
+        let roots = temp
+            .roots()
+            .with_extra(vec![crate::store::usage_logs::ExtraRoot::new(
+                "APX", &extra,
+            )]);
+        let report = services.usage_ingest_all(&roots, &AtomicBool::new(false));
+        assert_eq!(report.files, 2);
+        let sessions = services.usage_sessions(10).unwrap();
+        let by = |id: &str| {
+            sessions
+                .iter()
+                .find(|s| s.session_id == id)
+                .unwrap()
+                .source
+                .clone()
+        };
+        assert_eq!(by("s1"), "");
+        assert_eq!(by("s2"), "APX");
+        assert_eq!(output_tokens(&services), 15, "both folders count");
+    }
+
+    #[test]
+    fn each_added_folder_reports_the_limits_of_its_own_account() {
+        let (services, _) = fixture();
+        let temp = Temp::new("limits");
+        let folder = temp.0.join("apx");
+        std::fs::create_dir_all(&folder).unwrap();
+        services
+            .usage_sources_set(vec![
+                UsageSource {
+                    label: "APX".into(),
+                    path: folder.to_string_lossy().into_owned(),
+                },
+                UsageSource {
+                    label: "Other".into(),
+                    path: temp.0.to_string_lossy().into_owned(),
+                },
+            ])
+            .unwrap();
+        let base = temp.0.join("claude-limits.json");
+        let file = crate::store::claude_link::limits_file_for(&base, &folder.to_string_lossy());
+        let reset = (services.read(|_, m| Ok(m.now_ms)).unwrap() / 1000) + 3600;
+        std::fs::write(
+            &file,
+            format!(
+                r#"{{"v":1,"updatedAt":1000,"fiveHour":{{"usedPercent":91.0,"resetsAt":{reset}}},"sevenDay":null}}"#
+            ),
+        )
+        .unwrap();
+        let summary = services
+            .usage_summary(0, 1, Some(&base), None, None)
+            .unwrap();
+        assert!(
+            summary.limits.is_none(),
+            "the usual account has said nothing"
+        );
+        let by = |name: &str| {
+            summary
+                .source_limits
+                .iter()
+                .find(|s| s.source == name)
+                .unwrap()
+                .limits
+        };
+        assert_eq!(by("APX").unwrap().five_hour.unwrap().used_percent, 91.0);
+        assert!(by("Other").is_none());
+    }
+
+    #[test]
+    fn apx_reports_fill_in_and_the_newer_report_of_an_account_wins() {
+        let (services, _) = fixture();
+        let temp = Temp::new("apx");
+        let support = temp.0.join("APX Terminal");
+        let folder = support.join("ai-profiles").join("p-aif").join("claude");
+        std::fs::create_dir_all(folder.join("projects")).unwrap();
+        let now = services.read(|_, m| Ok(m.now_ms)).unwrap();
+        let reset_ms = now + 3_600_000;
+        let apx_file = support.join("config.json");
+        std::fs::write(
+            &apx_file,
+            format!(
+                r#"{{"awLimits":{{
+                    "claude":{{"fiveHour":{{"utilization":0.28,"resetsAt":{reset_ms}}},"updatedAt":{newer}}},
+                    "claude@p-aif":{{"fiveHour":{{"utilization":0.99,"resetsAt":{reset_ms}}},"updatedAt":{older}}}}}}}"#,
+                newer = now - 1_000,
+                older = now - 900_000,
+            ),
+        )
+        .unwrap();
+        let base = temp.0.join("claude-limits.json");
+        // The terminal's status line: older than APX for the usual account, newer for the profile.
+        let line = |percent: f64, at: i64| {
+            format!(
+                r#"{{"v":1,"updatedAt":{at},"fiveHour":{{"usedPercent":{percent},"resetsAt":{}}},"sevenDay":null}}"#,
+                reset_ms / 1000
+            )
+        };
+        std::fs::write(&base, line(4.0, now - 3_600_000)).unwrap();
+        let profile_file =
+            crate::store::claude_link::limits_file_for(&base, &folder.to_string_lossy());
+        std::fs::write(&profile_file, line(50.0, now - 60_000)).unwrap();
+
+        // No APX folder added yet: APX is not read.
+        let before = services
+            .usage_summary(0, 1, Some(&base), Some(&apx_file), None)
+            .unwrap();
+        assert_eq!(before.limits.unwrap().five_hour.unwrap().used_percent, 4.0);
+
+        services
+            .usage_sources_set(vec![UsageSource {
+                label: "AIF".into(),
+                path: folder.to_string_lossy().into_owned(),
+            }])
+            .unwrap();
+        let summary = services
+            .usage_summary(0, 1, Some(&base), Some(&apx_file), None)
+            .unwrap();
+        let main = summary.limits.unwrap().five_hour.unwrap().used_percent;
+        assert!(
+            (main - 28.0).abs() < 1e-9,
+            "APX is newer for the usual account"
+        );
+        let aif = summary.source_limits[0].limits.unwrap().five_hour.unwrap();
+        assert_eq!(
+            aif.used_percent, 50.0,
+            "the status line is newer for the profile"
+        );
+    }
+
+    #[test]
+    fn changing_the_list_forgets_the_counts_and_the_same_list_does_not() {
+        let (services, _) = fixture();
+        let temp = Temp::new("sources");
+        std::fs::write(temp.claude_file("s1.jsonl"), line("a", 10)).unwrap();
+        pass(&services, &temp);
+        let list = vec![UsageSource {
+            label: "APX".into(),
+            path: temp.0.to_string_lossy().into_owned(),
+        }];
+        services.usage_sources_set(list.clone()).unwrap();
+        assert_eq!(
+            output_tokens(&services),
+            0,
+            "a change starts the counts again"
+        );
+        pass(&services, &temp);
+        services.usage_sources_set(list.clone()).unwrap();
+        assert_eq!(
+            output_tokens(&services),
+            10,
+            "the same list leaves them alone"
+        );
+        assert_eq!(services.usage_sources_get().unwrap(), list);
+        assert!(
+            services
+                .usage_sources_set(vec![UsageSource {
+                    label: "X".into(),
+                    path: "/no/such/folder".into()
+                }])
+                .is_err()
+        );
+    }
+
+    #[test]
     fn turning_the_reader_off_forgets_everything() {
         let (services, _) = fixture();
         let temp = Temp::new("off");
@@ -575,7 +842,9 @@ mod tests {
         let temp = Temp::new("summary");
         std::fs::write(temp.claude_file("s1.jsonl"), line("a", 10) + &line("b", 5)).unwrap();
         pass(&services, &temp);
-        let summary = services.usage_summary(0, i64::MAX / 2).unwrap();
+        let summary = services
+            .usage_summary(0, i64::MAX / 2, None, None, None)
+            .unwrap();
         assert_eq!(summary.total.messages, 2);
         assert_eq!(summary.total.output_tokens, 15);
         assert_eq!(summary.by_folder[0].name, "app");
@@ -632,7 +901,9 @@ mod tests {
         let second = services.usage_ingest_all(&roots, &AtomicBool::new(false));
         println!("first pass {first:?} in {first_took:?}");
         println!("second pass {second:?} in {:?}", again.elapsed());
-        let summary = services.usage_summary(0, i64::MAX / 2).unwrap();
+        let summary = services
+            .usage_summary(0, i64::MAX / 2, None, None, None)
+            .unwrap();
         println!(
             "messages {} budget tokens {} cache hit {:?} folders {} models {}",
             summary.total.messages,
@@ -671,5 +942,29 @@ mod tests {
         assert_eq!(list.rows[0].kind, crate::domain::now::NowKind::AgentWaiting);
         assert_eq!(list.rows[0].title, "pewit");
         assert_eq!(list.urgent, 1);
+    }
+
+    #[test]
+    fn codex_logs_give_limits_only_while_the_reader_is_on() {
+        let (services, _) = fixture();
+        let temp = Temp::new("codex-limits");
+        let day = temp.0.join("codex-root/2026/12/20");
+        std::fs::create_dir_all(&day).unwrap();
+        std::fs::write(
+            day.join("rollout-a.jsonl"),
+            r#"{"timestamp":"2026-12-20T10:00:00.000Z","type":"event_msg","payload":{"type":"token_count","rate_limits":{"primary":{"used_percent":12.0,"window_minutes":300,"resets_at":4102444800},"secondary":null}}}"#,
+        )
+        .unwrap();
+        let root = temp.0.join("codex-root");
+        let summary = |services: &Services| {
+            services
+                .usage_summary(0, 1, None, None, Some(&root))
+                .unwrap()
+                .codex_limits
+        };
+        assert!(summary(&services).is_none(), "off: Codex logs are not read");
+        services.usage_enabled_set(true).unwrap();
+        let limits = summary(&services).expect("on: the last report is read");
+        assert_eq!(limits.five_hour.unwrap().window_minutes, Some(300));
     }
 }

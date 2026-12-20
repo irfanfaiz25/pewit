@@ -85,7 +85,7 @@ fn optional_count(value: Option<f64>) -> Option<i64> {
 /// What a line's `type` and spelling let the reader skip before parsing: a line with neither word cannot be
 /// one it wants. A faster path only; the parse decides.
 pub fn worth_parsing(line: &str) -> bool {
-    line.contains("assistant") || line.contains("cost-state")
+    line.contains("assistant") || line.contains("cost-state") || line.contains("\"type\":\"user\"")
 }
 
 pub fn parse_line(bytes: &[u8]) -> Option<ClaudeEvent> {
@@ -160,6 +160,11 @@ pub fn parse_line(bytes: &[u8]) -> Option<ClaudeEvent> {
             api_ms: optional_count(line.api_ms),
             tool_ms: optional_count(line.tool_ms),
         })),
+        "user" => Some(ClaudeEvent::Prompt {
+            session_id,
+            at_ms: parse_time_ms(line.timestamp.as_deref()?)?,
+            folder: folder_of(line.cwd.as_deref().unwrap_or_default()),
+        }),
         _ => None,
     }
 }
@@ -183,7 +188,7 @@ mod tests {
             .into_iter()
             .filter_map(|event| match event {
                 ClaudeEvent::Message(message) => Some(message),
-                ClaudeEvent::Totals(_) => None,
+                ClaudeEvent::Totals(_) | ClaudeEvent::Prompt { .. } => None,
             })
             .collect()
     }
@@ -217,8 +222,8 @@ mod tests {
 
     #[test]
     fn the_lines_of_other_kinds_and_the_damaged_one_give_nothing() {
-        // 2 lines of msg_A, msg_B, msg_C, the cost-state line: the rest is skipped without a word.
-        assert_eq!(events(SESSION).len(), 5);
+        // 2 lines of msg_A, msg_B, msg_C, the cost-state line, and the 2 user lines (prompts): the rest is skipped.
+        assert_eq!(events(SESSION).len(), 7);
         assert_eq!(parse_line(b"this line is damaged"), None);
         assert_eq!(parse_line(b""), None);
         assert_eq!(parse_line(&[0xff, 0xfe, b'a']), None);
@@ -257,7 +262,7 @@ mod tests {
     fn what_claude_reports_for_the_session_is_read_as_totals() {
         let totals = events(SESSION).into_iter().find_map(|event| match event {
             ClaudeEvent::Totals(totals) => Some(totals),
-            ClaudeEvent::Message(_) => None,
+            ClaudeEvent::Message(_) | ClaudeEvent::Prompt { .. } => None,
         });
         let totals = totals.unwrap_or_else(|| SessionTotals {
             session_id: String::new(),
@@ -295,5 +300,28 @@ mod tests {
         assert_eq!(counters.input_tokens, 0);
         assert_eq!(counters.output_tokens, 0);
         assert_eq!(counters.cache_read_tokens, 2);
+    }
+
+    #[test]
+    fn a_prompt_line_gives_only_its_session_time_and_folder() {
+        let line = format!(
+            "{{\"type\":\"user\",\"sessionId\":\"s\",\"cwd\":\"/a/b/app\",\"timestamp\":\"2026-01-01T09:00:00.000Z\",\"message\":{{\"role\":\"user\",\"content\":\"{MARKER}\"}}}}"
+        );
+        let event = parse_line(line.as_bytes()).unwrap();
+        assert_eq!(
+            event,
+            ClaudeEvent::Prompt {
+                session_id: "s".into(),
+                at_ms: parse_time_ms("2026-01-01T09:00:00.000Z").unwrap_or(-1),
+                folder: "app".into(),
+            }
+        );
+        assert!(!format!("{event:?}").contains(MARKER));
+    }
+
+    #[test]
+    fn a_user_line_without_a_session_or_time_is_skipped() {
+        assert!(parse_line(br#"{"type":"user","timestamp":"2026-01-01T09:00:00.000Z"}"#).is_none());
+        assert!(parse_line(br#"{"type":"user","sessionId":"s"}"#).is_none());
     }
 }

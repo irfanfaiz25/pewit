@@ -7,36 +7,36 @@ export type Counters = {
 /**
  * API messages (assistant lines, repeats of one message counted once).
  */
-messages: bigint, 
+messages: number, 
 /**
  * Turns that ended (`end_turn`), for Claude; tasks completed, for Codex.
  */
-turns: bigint, 
+turns: number, 
 /**
  * Messages that ended in a tool call: the steps an agent took inside its turns.
  */
-toolSteps: bigint, 
+toolSteps: number, 
 /**
  * Messages written by a sub-agent.
  */
-subAgentMessages: bigint, inputTokens: bigint, outputTokens: bigint, cacheReadTokens: bigint, 
+subAgentMessages: number, inputTokens: number, outputTokens: number, cacheReadTokens: number, 
 /**
  * Tokens written to the prompt cache (both lifetimes).
  */
-cacheWriteTokens: bigint, 
+cacheWriteTokens: number, 
 /**
  * Of `cache_write_tokens`, the ones kept for an hour.
  */
-cacheWrite1hTokens: bigint, 
+cacheWrite1hTokens: number, 
 /**
  * Of `output_tokens`, the ones spent thinking.
  */
-thinkingTokens: bigint, 
+thinkingTokens: number, 
 /**
  * Tokens a log only gives as one total (Codex): not split into input and output.
  */
-otherTokens: bigint, webSearches: bigint, webFetches: bigint, 
+otherTokens: number, webSearches: number, webFetches: number, 
 /**
  * Time the model spent thinking, in milliseconds.
  */
-thinkingMs: bigint, };
+thinkingMs: number, };

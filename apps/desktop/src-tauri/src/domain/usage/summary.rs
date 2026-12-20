@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::limits::ClaudeLimits;
 use super::state::AgentState;
 use super::{BUCKET_MS, BucketKey, Counters, Provider};
 
@@ -22,6 +23,7 @@ pub struct UsageGroup {
     pub provider: Option<Provider>,
     pub counts: Counters,
     /// What a budget counts of these (input, output, cache writes).
+    #[ts(type = "number")]
     pub budget_tokens: i64,
 }
 
@@ -33,6 +35,7 @@ pub struct UsageDay {
     /// `YYYY-MM-DD`, the person's local day.
     pub day: String,
     pub counts: Counters,
+    #[ts(type = "number")]
     pub budget_tokens: i64,
 }
 
@@ -42,9 +45,12 @@ pub struct UsageDay {
 #[ts(export)]
 pub struct UsageWindow {
     /// Tokens the person allows in this window; 0 means no budget was set.
+    #[ts(type = "number")]
     pub budget: i64,
+    #[ts(type = "number")]
     pub used: i64,
     /// When the oldest usage in the window leaves it (so room frees up); none when the window is empty.
+    #[ts(type = "number | null")]
     pub frees_at: Option<i64>,
 }
 
@@ -52,9 +58,12 @@ pub struct UsageWindow {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct UsageSummary {
+    #[ts(type = "number")]
     pub from: i64,
+    #[ts(type = "number")]
     pub to: i64,
     pub total: Counters,
+    #[ts(type = "number")]
     pub budget_tokens: i64,
     /// Share of the prompt served from the cache: reads / (reads + writes + fresh input). None without input.
     pub cache_hit_ratio: Option<f64>,
@@ -64,6 +73,22 @@ pub struct UsageSummary {
     pub by_day: Vec<UsageDay>,
     pub five_hour: UsageWindow,
     pub seven_day: UsageWindow,
+    /// What Claude Code itself reports about the plan's limits, when the person linked it (D-120).
+    pub limits: Option<ClaudeLimits>,
+    /// The same for each log folder the person added (D-123): each one is its own Claude account.
+    pub source_limits: Vec<SourceLimits>,
+    /// Codex's plan windows (D-126): `fiveHour` holds Codex's primary window and `sevenDay` its secondary; each
+    /// says its own length in `windowMinutes`. `None` when Codex reported none (a free plan writes none).
+    pub codex_limits: Option<ClaudeLimits>,
+}
+
+/// What Claude Code last reported for one added log folder; `None` until it has said something there.
+#[derive(Debug, Clone, PartialEq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SourceLimits {
+    pub source: String,
+    pub limits: Option<ClaudeLimits>,
 }
 
 /// What the person set: tokens per window, 0 for none.
@@ -71,7 +96,9 @@ pub struct UsageSummary {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct UsageBudgets {
+    #[ts(type = "number")]
     pub five_hour: i64,
+    #[ts(type = "number")]
     pub seven_day: i64,
 }
 
@@ -86,7 +113,9 @@ pub struct UsageSessionView {
     pub model: String,
     pub client: String,
     pub client_version: String,
+    #[ts(type = "number")]
     pub first_at: i64,
+    #[ts(type = "number")]
     pub last_at: i64,
     /// How the last message ended: `end_turn`, `tool_use` or `other`; empty when unknown.
     pub last_stop: String,
@@ -95,13 +124,20 @@ pub struct UsageSessionView {
     /// What the session is doing now (17C).
     pub state: AgentState,
     pub counts: Counters,
+    #[ts(type = "number")]
     pub budget_tokens: i64,
     /// What the log itself reported (Claude Code), never computed here; none when the log has none (D-117).
     pub reported_cost_usd: Option<f64>,
+    #[ts(type = "number | null")]
     pub lines_added: Option<i64>,
+    #[ts(type = "number | null")]
     pub lines_removed: Option<i64>,
+    #[ts(type = "number | null")]
     pub api_ms: Option<i64>,
+    #[ts(type = "number | null")]
     pub tool_ms: Option<i64>,
+    /// The name of the extra log folder the session was found in; empty for the usual place (D-122).
+    pub source: String,
 }
 
 /// What the reader has done, for the settings line.
@@ -110,9 +146,13 @@ pub struct UsageSessionView {
 #[ts(export)]
 pub struct UsageStatus {
     pub enabled: bool,
+    #[ts(type = "number")]
     pub buckets: i64,
+    #[ts(type = "number")]
     pub sessions: i64,
+    #[ts(type = "number")]
     pub files: i64,
+    #[ts(type = "number | null")]
     pub last_read_at: Option<i64>,
     /// The last pass met logs macOS would not let the app open.
     pub denied: bool,
@@ -170,6 +210,7 @@ pub fn summarize(
     (from, to): (i64, i64),
     now: i64,
     budgets: UsageBudgets,
+    limits: Option<ClaudeLimits>,
     day_of: impl Fn(i64) -> String,
 ) -> UsageSummary {
     let mut total = Counters::default();
@@ -221,6 +262,9 @@ pub fn summarize(
             .collect(),
         five_hour: window(recent, now, FIVE_HOURS_MS, budgets.five_hour),
         seven_day: window(recent, now, SEVEN_DAYS_MS, budgets.seven_day),
+        limits,
+        source_limits: Vec::new(),
+        codex_limits: None,
     }
 }
 
@@ -265,6 +309,7 @@ mod tests {
             (0, 40 * HOUR),
             40 * HOUR,
             UsageBudgets::default(),
+            None,
             |at| format!("day-{}", at / (24 * HOUR)),
         );
         assert_eq!(s.total.messages, 3);
@@ -281,11 +326,17 @@ mod tests {
     #[test]
     fn the_cache_hit_ratio_is_reads_over_the_whole_prompt() {
         let rows = vec![(key(0, Provider::Claude, "m", "a"), counts(100, 0, 300))];
-        let s = summarize(&rows, &rows, (0, 1), 1, UsageBudgets::default(), |_| {
-            String::new()
-        });
+        let s = summarize(
+            &rows,
+            &rows,
+            (0, 1),
+            1,
+            UsageBudgets::default(),
+            None,
+            |_| String::new(),
+        );
         assert_eq!(s.cache_hit_ratio, Some(0.75));
-        let none = summarize(&[], &[], (0, 1), 1, UsageBudgets::default(), |_| {
+        let none = summarize(&[], &[], (0, 1), 1, UsageBudgets::default(), None, |_| {
             String::new()
         });
         assert_eq!(none.cache_hit_ratio, None);
@@ -312,7 +363,9 @@ mod tests {
             five_hour: 1000,
             seven_day: 0,
         };
-        let s = summarize(&rows, &rows, (0, now), now, budgets, |_| String::new());
+        let s = summarize(&rows, &rows, (0, now), now, budgets, None, |_| {
+            String::new()
+        });
         assert_eq!(s.five_hour.used, 150);
         assert_eq!(s.five_hour.budget, 1000);
         assert_eq!(
@@ -325,7 +378,7 @@ mod tests {
 
     #[test]
     fn an_empty_window_frees_nothing() {
-        let s = summarize(&[], &[], (0, 1), 1, UsageBudgets::default(), |_| {
+        let s = summarize(&[], &[], (0, 1), 1, UsageBudgets::default(), None, |_| {
             String::new()
         });
         assert_eq!(s.five_hour.frees_at, None);
