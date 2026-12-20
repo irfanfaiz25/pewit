@@ -11,6 +11,8 @@ const handlers = new Map<string, (event: { payload: unknown }) => void>();
 let overdue = 0;
 /** How many things the Now list says are urgent (the closed notch becomes the pill). */
 let urgent = 0;
+/** The lapwing's setting (D-125); off unless a test turns it on, so the plain notch tests keep their notch. */
+let mascot: 'off' | 'calm' | 'lively' = 'off';
 
 const layout = {
   hasNotch: true,
@@ -44,6 +46,10 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
       ]);
     case 'island_status_get':
       return Promise.resolve(true);
+    case 'island_mascot_get':
+      return Promise.resolve(mascot);
+    case 'island_mascot_quiet':
+      return Promise.resolve(false);
     case 'usage_enabled_get':
       return Promise.resolve(false);
     case 'now_list':
@@ -90,6 +96,7 @@ describe('NotchPanel (the open panel)', () => {
     invoke.mockClear();
     overdue = 0;
     urgent = 0;
+    mascot = 'off';
     await i18n.changeLanguage('en');
   });
 
@@ -190,6 +197,16 @@ describe('NotchPanel (the open panel)', () => {
     const pill = await screen.findByRole('button', { name: 'Open Pewit: 3 need you' });
     expect(pill).toBeInTheDocument();
     expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
+  });
+
+  it('rests as the pill with the lapwing while it is on, and as the plain notch when it is off', async () => {
+    mascot = 'calm';
+    const { container } = render(<NotchPanel />);
+    await act(async () => {});
+    expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
+    expect(container.querySelector('svg.lapwing')).not.toBeNull();
+    // Nothing needs the person: the label does not count zero things.
+    expect(screen.getByRole('button', { name: 'Open Pewit' })).toBeInTheDocument();
   });
 
   it('stays the plain notch when nothing is urgent, or when the status is turned off', async () => {

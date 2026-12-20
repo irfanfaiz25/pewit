@@ -59,6 +59,8 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     islandAlertsSet: vi.fn(() => Promise.resolve()),
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
+    islandMascotGet: vi.fn(() => Promise.resolve('calm' as const)),
+    islandMascotSet: vi.fn(() => Promise.resolve()),
     notchSwipeGet: vi.fn(() => Promise.resolve(true)),
     islandModulesGet: vi.fn(() => Promise.resolve({ order: [], hidden: [] })),
     islandModulesSet: vi.fn((modules) => Promise.resolve(modules)),
@@ -185,6 +187,25 @@ describe('settings sections', () => {
     expect(api.islandStatusSet).toHaveBeenCalledWith(false);
     expect(api.islandAlertsSet).not.toHaveBeenCalled();
     await waitFor(() => expect(status).not.toBeChecked());
+  });
+
+  it('chooses how lively the lapwing in the notch is', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} only="general" />);
+    const group = await screen.findByRole('group', { name: 'The lapwing in the notch' });
+    expect(within(group).getByRole('button', { name: 'Calm' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(within(group).getByRole('button', { name: 'Off' }));
+    expect(api.islandMascotSet).toHaveBeenCalledWith('off');
+    await waitFor(() =>
+      expect(within(group).getByRole('button', { name: 'Off' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
   });
 
   it('sets how long the notch waits before the peek opens and closes', async () => {

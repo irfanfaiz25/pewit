@@ -153,8 +153,8 @@ describe('UsageSection', () => {
             {
               source: 'AIF',
               limits: {
-                fiveHour: { usedPercent: 91.2, resetsAt: 1 },
-                sevenDay: { usedPercent: 37, resetsAt: 1 },
+                fiveHour: { usedPercent: 91.2, resetsAt: 1, windowMinutes: null },
+                sevenDay: { usedPercent: 37, resetsAt: 1, windowMinutes: null },
                 updatedAt: 1,
               },
             },

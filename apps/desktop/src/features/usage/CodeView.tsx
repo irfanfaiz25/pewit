@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type {
   ClaudeLimits,
@@ -96,6 +97,47 @@ function windowInfo(
     resetsIn: exact ? formatDuration(Math.max(0, limit.resetsAt - now)) : '',
     budget: share.budget,
   };
+}
+
+/** The name of a window: its own length when the agent says it (Codex), else the slot's (5 hours, 7 days). */
+function windowLabel(
+  t: TFunction,
+  slot: 'fiveHour' | 'sevenDay',
+  minutes: number | null | undefined,
+): string {
+  if (!minutes) return t(`code.ring.${slot}`);
+  if (minutes === 300) return t('code.ring.fiveHour');
+  if (minutes === 10080) return t('code.ring.sevenDay');
+  if (minutes % 1440 === 0) return t('code.ring.days', { count: minutes / 1440 });
+  return t('code.ring.hours', { count: Math.max(1, Math.round(minutes / 60)) });
+}
+
+/**
+ * The windows the card shows for the chosen account. A chosen account (`only`) never borrows the budget for a window it
+ * did not report, because the budget counts every source together (D-123); All keeps the budget as the fallback.
+ */
+function ringWindows(
+  summary: UsageSummary,
+  account: LimitsOfOrigin,
+  at: number,
+  t: TFunction,
+): [WindowInfo] | [WindowInfo, WindowInfo] {
+  const five = account.limits?.fiveHour;
+  const seven = account.limits?.sevenDay;
+  const first = windowInfo(
+    windowLabel(t, 'fiveHour', five?.windowMinutes),
+    summary.fiveHour,
+    five,
+    at,
+  );
+  const second = windowInfo(
+    windowLabel(t, 'sevenDay', seven?.windowMinutes),
+    summary.sevenDay,
+    seven,
+    at,
+  );
+  if (!account.only || (five && seven)) return [first, second];
+  return five ? [first] : [second];
 }
 
 /** One ring of the pair, drawn on its own circle so each keeps its own picture name for screen readers. */
@@ -231,19 +273,19 @@ function WindowText({
 }
 
 /**
- * The hero card, after the v2 design: the 5 hour window as the outer ring and the 7 day window as the inner one, the
- * 5 hour share in the middle, and what each window says beside them.
+ * The hero card, after the v2 design: the first window (5 hours) as the outer ring and the second (7 days) as the inner
+ * one, the first window's share in the middle, and what each window says beside them. A chosen account that reported
+ * one window only shows that one (D-126).
  */
 function Rings({
-  five,
-  seven,
+  windows,
   wide,
   focusable,
   onSetBudget,
   note,
 }: {
-  five: WindowInfo;
-  seven: WindowInfo;
+  /** One or two windows, outer ring first. */
+  windows: [WindowInfo] | [WindowInfo, WindowInfo];
   /** A small line in the card's bottom right corner: when the limits were reported. */
   note?: ReactNode;
   /** Nothing beside the card: the two windows sit side by side instead of one above the other. */
@@ -251,6 +293,7 @@ function Rings({
   focusable: boolean;
   onSetBudget: () => void;
 }) {
+  const [outer, inner] = windows;
   return (
     <div className="relative flex min-w-0 flex-1 items-center gap-4 overflow-hidden rounded-[22px] bg-gradient-to-br from-white/[0.09] to-white/[0.03] p-3.5 ring-1 ring-white/[0.07] ring-inset">
       <span
@@ -258,18 +301,25 @@ function Rings({
         className="bg-clay/25 pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full blur-2xl"
       />
       <div className="relative h-[84px] w-[84px] shrink-0">
-        <RingArc info={five} radius={38} stroke={8} width={8} />
-        <RingArc info={seven} radius={26} stroke={6} width={6} />
+        <RingArc info={outer} radius={38} stroke={8} width={8} />
+        {inner && <RingArc info={inner} radius={26} stroke={6} width={6} />}
         <span
           aria-hidden="true"
           className="absolute inset-0 flex items-center justify-center font-mono text-[14px] font-semibold text-white tabular-nums"
         >
-          {five.level === 'none' ? formatTokens(five.used) : `${five.percent}%`}
+          {outer.level === 'none' ? formatTokens(outer.used) : `${outer.percent}%`}
         </span>
       </div>
       <div className={`relative flex min-w-0 flex-1 ${wide ? 'flex-row gap-8' : 'flex-col gap-2'}`}>
-        <WindowText info={five} focusable={focusable} onSetBudget={onSetBudget} compact={!wide} />
-        <WindowText info={seven} focusable={focusable} onSetBudget={onSetBudget} compact={!wide} />
+        {windows.map((info) => (
+          <WindowText
+            key={info.label}
+            info={info}
+            focusable={focusable}
+            onSetBudget={onSetBudget}
+            compact={!wide}
+          />
+        ))}
       </div>
       {note && <div className="absolute right-4 bottom-2.5">{note}</div>}
     </div>
@@ -326,7 +376,7 @@ function originsOf(sessions: UsageSessionView[], summary: UsageSummary | null): 
 function limitsOf(summary: UsageSummary, origin: string | null): LimitsOfOrigin {
   if (origin === null) return { limits: summary.limits, only: false };
   if (origin === CLAUDE) return { limits: summary.limits, only: true };
-  if (origin === CODEX) return { limits: null, only: true };
+  if (origin === CODEX) return { limits: summary.codexLimits, only: true };
   const entry = summary.sourceLimits.find((e) => e.source === origin);
   return { limits: entry?.limits ?? null, only: true };
 }
@@ -551,18 +601,7 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
           ) : (
             <Rings
               wide={shownOrigin !== null || view === 'projects' || summary.byFolder.length === 0}
-              five={windowInfo(
-                t('code.ring.fiveHour'),
-                summary.fiveHour,
-                account.limits?.fiveHour,
-                at,
-              )}
-              seven={windowInfo(
-                t('code.ring.sevenDay'),
-                summary.sevenDay,
-                account.limits?.sevenDay,
-                at,
-              )}
+              windows={ringWindows(summary, account, at, t)}
               focusable={focusable}
               onSetBudget={onOpenSettings}
               note={

@@ -11,4 +11,9 @@ usedPercent: number,
 /**
  * When the window resets, in milliseconds.
  */
-resetsAt: number, };
+resetsAt: number, 
+/**
+ * How long the window is, in minutes, when the agent says so (Codex: 300, 10080, 43200). `None` for Claude,
+ * whose windows are always 5 hours and 7 days.
+ */
+windowMinutes: number | null, };

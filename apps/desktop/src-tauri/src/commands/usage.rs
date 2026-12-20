@@ -51,8 +51,9 @@ pub async fn usage_summary(
     let file = link::limits_file(&dir.0);
     let apx = std::env::var_os("HOME")
         .map(|home| crate::store::apx::config_file(std::path::Path::new(&home)));
+    let codex = crate::store::usage_logs::LogRoots::from_env().map(|roots| roots.codex);
     run(&app, move |s| {
-        s.usage_summary(from, to, Some(&file), apx.as_deref())
+        s.usage_summary(from, to, Some(&file), apx.as_deref(), codex.as_deref())
     })
     .await
 }

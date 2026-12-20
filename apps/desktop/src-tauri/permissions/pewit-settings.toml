@@ -78,6 +78,8 @@ permissions = [
   "allow-island-alerts-set",
   "allow-island-status-get",
   "allow-island-status-set",
+  "allow-island-mascot-get",
+  "allow-island-mascot-set",
   "allow-notch-hover-get",
   "allow-notch-hover-set",
   "allow-notch-swipe-get",

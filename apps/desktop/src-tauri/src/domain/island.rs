@@ -34,13 +34,15 @@ pub enum IslandKind {
     Update,
     /// An AI agent changed something today for the first time (14D); a click opens Settings.
     Agent,
+    /// An agent started working, or every agent finished (17H, D-125); a click opens the panel.
+    Activity,
 }
 
 impl IslandKind {
     /// How long a message stays when the pointer is not on it, in milliseconds.
     pub const fn stay_ms(self) -> u32 {
         match self {
-            Self::Copied => 2_200,
+            Self::Copied | Self::Activity => 2_200,
             Self::Reminder => 8_000,
             Self::Checkin | Self::Update | Self::Agent => 6_000,
         }

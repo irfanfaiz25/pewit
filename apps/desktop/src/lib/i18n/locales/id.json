@@ -995,6 +995,13 @@
       "denied": "macOS tidak mengizinkan akses kalender. Izinkan Pewit di Pengaturan Sistem → Privasi & Keamanan → Kalender, lalu nyalakan lagi.",
       "restricted": "Akses kalender dibatasi di Mac ini, jadi Pewit tidak bisa membacanya.",
       "failed": "Tidak bisa membaca kalender. Coba lagi sebentar."
+    },
+    "mascot": {
+      "label": "Burung lapwing di notch",
+      "hint": "Burung kecil di samping notch. Ia beristirahat, sesekali berkedip, mematuk saat agent bekerja, dan menoleh saat ada yang butuh Anda. Mati membuat notch seperti semula.",
+      "off": "Mati",
+      "calm": "Tenang",
+      "lively": "Aktif"
     }
   },
   "docs": {
@@ -1277,7 +1284,8 @@
       "copied": "{{title}}",
       "reminder": "Buka pengingat “{{title}}”",
       "checkin": "Buka check-in",
-      "update": "Buka Pengaturan untuk memasang pembaruan"
+      "update": "Buka Pengaturan untuk memasang pembaruan",
+      "activity": "Buka panel"
     }
   },
   "share": {
@@ -1486,7 +1494,11 @@
       "noReport": "Limit {{name}} tampil setelah jawaban berikutnya di Claude Code atau APX.",
       "reportedAt": "Limit per {{time}}",
       "stale": "Limit per {{time}}. Akan diperbarui setelah jawaban berikutnya.",
-      "codexNone": "Codex tidak melaporkan limit paket di sini.",
+      "codexNone": "Codex menampilkan limit paketnya setelah jawaban berikutnya. Paket gratis tidak melaporkannya.",
+      "days_one": "{{count}} hari",
+      "days_other": "{{count}} hari",
+      "hours_one": "{{count}} jam",
+      "hours_other": "{{count}} jam",
       "label": "{{window}}: {{percent}}% anggaran terpakai",
       "noBudgetLabel": "{{window}}: {{used}} token terpakai, belum ada anggaran",
       "exactLabel": "{{window}}: {{percent}}% dari batas paket Anda terpakai, reset dalam {{time}}",
@@ -1521,6 +1533,14 @@
       "label": "Sumber",
       "all": "Semua",
       "totalsNote": "Total dan proyek di bawah mencakup semua sumber sekaligus."
+    }
+  },
+  "mascot": {
+    "notice": {
+      "started": "{{name}} mulai bekerja",
+      "finished_one": "Agent selesai",
+      "finished_other": "{{count}} agent selesai",
+      "finishedDetail": "Giliran Anda"
     }
   }
 }

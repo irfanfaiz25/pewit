@@ -137,10 +137,47 @@ describe('CodeView', () => {
     ).toHaveLength(3);
   });
 
+  it("shows Codex's own window with its length, and only that one", async () => {
+    const user = userEvent.setup();
+    setup({
+      summary: summary({
+        codexLimits: {
+          fiveHour: { usedPercent: 3, resetsAt: NOW + 86_400_000, windowMinutes: 43200 },
+          sevenDay: null,
+          updatedAt: NOW,
+        },
+      }),
+      sessions: [
+        session({ sessionId: 'a' }),
+        session({ sessionId: 'b', provider: 'codex', source: '' }),
+      ],
+    });
+    await user.click(
+      within(screen.getByRole('group', { name: 'Source' })).getByRole('button', { name: 'Codex' }),
+    );
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(screen.getByText('30 days')).toBeInTheDocument();
+    expect(screen.getAllByText('3%').length).toBeGreaterThan(0);
+  });
+
+  it('says when Codex has not reported plan limits', async () => {
+    const user = userEvent.setup();
+    setup({
+      sessions: [
+        session({ sessionId: 'a' }),
+        session({ sessionId: 'b', provider: 'codex', source: '' }),
+      ],
+    });
+    await user.click(
+      within(screen.getByRole('group', { name: 'Source' })).getByRole('button', { name: 'Codex' }),
+    );
+    expect(screen.getByText(/A free plan reports none/)).toBeInTheDocument();
+  });
+
   describe('with more than one account', () => {
     const limits = (percent: number) => ({
-      fiveHour: { usedPercent: percent, resetsAt: NOW + 3_600_000 },
-      sevenDay: { usedPercent: 10, resetsAt: NOW + 86_400_000 },
+      fiveHour: { usedPercent: percent, resetsAt: NOW + 3_600_000, windowMinutes: null },
+      sevenDay: { usedPercent: 10, resetsAt: NOW + 86_400_000, windowMinutes: null },
       updatedAt: NOW,
     });
     const two = (view: CodeViewKind = 'sessions') =>
@@ -273,8 +310,12 @@ describe('CodeView', () => {
     setup({
       summary: summary({
         limits: {
-          fiveHour: { usedPercent: 17, resetsAt: NOW + (3 * 60 + 59) * 60_000 },
-          sevenDay: { usedPercent: 95, resetsAt: NOW + 2 * 86_400_000 },
+          fiveHour: {
+            usedPercent: 17,
+            resetsAt: NOW + (3 * 60 + 59) * 60_000,
+            windowMinutes: null,
+          },
+          sevenDay: { usedPercent: 95, resetsAt: NOW + 2 * 86_400_000, windowMinutes: null },
           updatedAt: NOW,
         },
       }),
@@ -296,7 +337,7 @@ describe('CodeView', () => {
     const at = (updatedAt: number) =>
       summary({
         limits: {
-          fiveHour: { usedPercent: 4, resetsAt: NOW + 3_600_000 },
+          fiveHour: { usedPercent: 4, resetsAt: NOW + 3_600_000, windowMinutes: null },
           sevenDay: null,
           updatedAt,
         },
@@ -314,7 +355,7 @@ describe('CodeView', () => {
     setup({
       summary: summary({
         limits: {
-          fiveHour: { usedPercent: 3, resetsAt: NOW + 60_000 },
+          fiveHour: { usedPercent: 3, resetsAt: NOW + 60_000, windowMinutes: null },
           sevenDay: null,
           updatedAt: NOW,
         },

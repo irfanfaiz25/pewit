@@ -77,6 +77,9 @@ pub struct UsageSummary {
     pub limits: Option<ClaudeLimits>,
     /// The same for each log folder the person added (D-123): each one is its own Claude account.
     pub source_limits: Vec<SourceLimits>,
+    /// Codex's plan windows (D-126): `fiveHour` holds Codex's primary window and `sevenDay` its secondary; each
+    /// says its own length in `windowMinutes`. `None` when Codex reported none (a free plan writes none).
+    pub codex_limits: Option<ClaudeLimits>,
 }
 
 /// What Claude Code last reported for one added log folder; `None` until it has said something there.
@@ -261,6 +264,7 @@ pub fn summarize(
         seven_day: window(recent, now, SEVEN_DAYS_MS, budgets.seven_day),
         limits,
         source_limits: Vec::new(),
+        codex_limits: None,
     }
 }
 

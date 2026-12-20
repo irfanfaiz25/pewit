@@ -10,6 +10,7 @@ const ICONS: Record<IslandKind, IconName> = {
   checkin: 'message',
   update: 'download',
   agent: 'edit',
+  activity: 'bot',
 };
 
 interface IslandViewProps {

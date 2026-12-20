@@ -4,6 +4,7 @@ use super::Services;
 use crate::domain::error::AppError;
 use crate::domain::hover::NotchHover;
 use crate::domain::island_modules::IslandModules;
+use crate::domain::mascot::MascotMode;
 use crate::domain::pill;
 use crate::store::settings as store;
 
@@ -26,7 +27,20 @@ const ISLAND_MODULES: &str = "island_modules";
 /// Where the floating pill rests (D-112): points from the middle of the display, along the top.
 const PILL_OFFSET: &str = "notch_pill_offset";
 
+/// How lively the lapwing on the island is (D-125): `off`, `calm` (the default) or `lively`.
+const ISLAND_MASCOT: &str = "island_mascot";
+
 impl Services {
+    pub fn island_mascot_get(&self) -> Result<MascotMode, AppError> {
+        Ok(MascotMode::parse(
+            self.settings_get(ISLAND_MASCOT)?.as_deref(),
+        ))
+    }
+
+    pub fn island_mascot_set(&self, mode: MascotMode) -> Result<(), AppError> {
+        self.settings_set(ISLAND_MASCOT, mode.as_str())
+    }
+
     /// Whether the closed notch shows a status when something needs the person (on unless turned off).
     pub fn island_status_get(&self) -> Result<bool, AppError> {
         Ok(self.settings_get(ISLAND_STATUS)?.as_deref() != Some("false"))

@@ -18,4 +18,9 @@ limits: ClaudeLimits | null,
 /**
  * The same for each log folder the person added (D-123): each one is its own Claude account.
  */
-sourceLimits: Array<SourceLimits>, };
+sourceLimits: Array<SourceLimits>, 
+/**
+ * Codex's plan windows (D-126): `fiveHour` holds Codex's primary window and `sevenDay` its secondary; each
+ * says its own length in `windowMinutes`. `None` when Codex reported none (a free plan writes none).
+ */
+codexLimits: ClaudeLimits | null, };

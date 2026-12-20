@@ -408,3 +408,186 @@ html[data-meta] .inline-link:hover {
 .float-in {
   animation: float-in 120ms ease-out;
 }
+
+/* The lapwing on the island (D-125). Parts pivot in the drawing's own units (24 x 24). Only transform and
+   opacity change; a moment plays once, a loop only while its mood lasts, and nothing moves under Reduce
+   Motion or while the bird holds still (`data-still`): the mood's pose is shown instead. */
+.lapwing :is(.lapwing-body, .lapwing-head, .lapwing-crest, .lapwing-eye) {
+  transform-box: view-box;
+  transition: transform var(--motion-micro);
+}
+.lapwing .lapwing-body {
+  transform-origin: 12px 22px;
+}
+.lapwing .lapwing-head {
+  transform-origin: 10.5px 12.5px;
+}
+.lapwing .lapwing-crest {
+  transform-origin: 10px 4.8px;
+}
+.lapwing .lapwing-eye {
+  transform-origin: 7.8px 8.9px;
+}
+.lapwing :is(.lapwing-drop, .lapwing-z) {
+  transition: opacity var(--motion-reveal-fade);
+}
+
+/* Poses of a mood (also what Reduce Motion shows) */
+.lapwing[data-mood='working'] .lapwing-head {
+  transform: rotate(-18deg) translateY(0.6px);
+}
+.lapwing:is([data-mood='needsYou'], [data-mood='approval']) .lapwing-head {
+  transform: rotate(10deg);
+}
+.lapwing[data-mood='sleep'] .lapwing-head {
+  transform: rotate(22deg) translate(1px, 1.4px);
+}
+.lapwing[data-mood='sleep'] .lapwing-eye,
+.lapwing[data-mood='tired'] .lapwing-eye {
+  transform: scaleY(0.15);
+}
+.lapwing[data-mood='tired'] .lapwing-body {
+  transform: translateY(1px) scaleY(0.94);
+}
+
+/* Moments */
+.lapwing[data-moment='blink'] .lapwing-eye {
+  animation: lapwing-blink var(--mascot-blink) var(--ease-standard);
+}
+.lapwing[data-moment='tilt'] .lapwing-head {
+  animation: lapwing-tilt var(--mascot-tilt) var(--ease-standard);
+}
+.lapwing[data-moment='crest'] .lapwing-crest {
+  animation: lapwing-crest var(--mascot-crest) var(--ease-standard);
+}
+.lapwing[data-moment='stretch'] .lapwing-body {
+  animation: lapwing-stretch var(--mascot-stretch) var(--ease-standard);
+}
+.lapwing[data-moment='hop'] .lapwing-body {
+  animation: lapwing-hop var(--mascot-hop) var(--ease-standard);
+}
+.lapwing[data-moment='look'] .lapwing-head {
+  animation: lapwing-look var(--mascot-look) var(--ease-standard);
+}
+
+/* Loops (the only ones the island has; stopped by `data-still`) */
+.lapwing[data-loop='peck'] .lapwing-head {
+  animation: lapwing-peck var(--mascot-peck) var(--ease-standard) infinite;
+}
+.lapwing[data-loop='peckSlow'] .lapwing-head {
+  animation: lapwing-peck-slow var(--mascot-peck-slow) var(--ease-standard) infinite;
+}
+.lapwing[data-loop='nod'] .lapwing-head {
+  animation: lapwing-nod var(--mascot-nod) var(--ease-standard) infinite;
+}
+
+@keyframes lapwing-blink {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  45%,
+  55% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes lapwing-tilt {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  30%,
+  70% {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes lapwing-crest {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(18deg);
+  }
+  65% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes lapwing-stretch {
+  0%,
+  100% {
+    transform: none;
+  }
+  40%,
+  60% {
+    transform: translateY(-1px) scaleY(1.08);
+  }
+}
+@keyframes lapwing-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(0.6px) scaleY(0.94);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+  75% {
+    transform: translateY(0.4px) scaleY(0.97);
+  }
+}
+@keyframes lapwing-look {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25%,
+  75% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes lapwing-peck {
+  0%,
+  60%,
+  100% {
+    transform: rotate(-18deg) translateY(0.6px);
+  }
+  15%,
+  45% {
+    transform: rotate(-38deg) translateY(2.2px);
+  }
+  30% {
+    transform: rotate(-20deg) translateY(0.8px);
+  }
+}
+@keyframes lapwing-peck-slow {
+  0%,
+  16%,
+  100% {
+    transform: rotate(-18deg) translateY(0.6px);
+  }
+  5%,
+  11% {
+    transform: rotate(-38deg) translateY(2.2px);
+  }
+}
+@keyframes lapwing-nod {
+  0%,
+  30%,
+  100% {
+    transform: rotate(10deg) translateY(0);
+  }
+  10%,
+  20% {
+    transform: rotate(10deg) translateY(1.2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lapwing *,
+  .lapwing {
+    animation: none !important;
+  }
+}

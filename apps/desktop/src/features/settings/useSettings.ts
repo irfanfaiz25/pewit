@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { IslandModules } from '@/lib/ipc/islandModules';
+import type { MascotMode } from '@/lib/ipc/mascot';
 import type { NotchHover } from '@/lib/ipc/notchHover';
 import {
   toSettingsError,
@@ -25,6 +26,8 @@ export interface Settings {
   islandAlerts: boolean | null;
   /** Whether the closed notch shows a status when something needs the person. Null until known. */
   islandStatus: boolean | null;
+  /** How lively the lapwing on the island is (D-125). Null until known. */
+  islandMascot: MascotMode | null;
   /** How long the notch waits before the peek opens and closes (D-109). Null until known. */
   notchHover: NotchHover | null;
   /** Whether swipes open and close the notch (D-111). Null until known. */
@@ -40,6 +43,7 @@ export interface Settings {
   setTodoReminder: (enabled: boolean) => Promise<void>;
   setIslandAlerts: (enabled: boolean) => Promise<void>;
   setIslandStatus: (enabled: boolean) => Promise<void>;
+  setIslandMascot: (mode: MascotMode) => Promise<void>;
   setNotchHover: (hover: NotchHover) => Promise<void>;
   setNotchSwipe: (enabled: boolean) => Promise<void>;
   setIslandModules: (modules: IslandModules) => Promise<void>;
@@ -58,6 +62,7 @@ export function useSettings(api: SettingsApi): Settings {
   const [todoReminder, setTodoReminderState] = useState<boolean | null>(null);
   const [islandAlerts, setIslandAlertsState] = useState<boolean | null>(null);
   const [islandStatus, setIslandStatusState] = useState<boolean | null>(null);
+  const [islandMascot, setIslandMascotState] = useState<MascotMode | null>(null);
   const [notchHover, setNotchHoverState] = useState<NotchHover | null>(null);
   const [notchSwipe, setNotchSwipeState] = useState<boolean | null>(null);
   const [islandModules, setIslandModulesState] = useState<IslandModules | null>(null);
@@ -74,6 +79,7 @@ export function useSettings(api: SettingsApi): Settings {
       api.todoReminderGet(),
       api.islandAlertsGet(),
       api.islandStatusGet(),
+      api.islandMascotGet(),
       api.notchHoverGet(),
       api.notchSwipeGet(),
       api.islandModulesGet(),
@@ -88,6 +94,7 @@ export function useSettings(api: SettingsApi): Settings {
           nextTodoReminder,
           nextIslandAlerts,
           nextIslandStatus,
+          nextIslandMascot,
           nextNotchHover,
           nextNotchSwipe,
           nextIslandModules,
@@ -103,6 +110,7 @@ export function useSettings(api: SettingsApi): Settings {
           setTodoReminderState(nextTodoReminder);
           setIslandAlertsState(nextIslandAlerts);
           setIslandStatusState(nextIslandStatus);
+          setIslandMascotState(nextIslandMascot);
           setNotchHoverState(nextNotchHover);
           setNotchSwipeState(nextNotchSwipe);
           setIslandModulesState(nextIslandModules);
@@ -179,6 +187,19 @@ export function useSettings(api: SettingsApi): Settings {
       try {
         await api.islandAlertsSet(enabled);
         setIslandAlertsState(enabled);
+        setError(null);
+      } catch (failure) {
+        setError(toSettingsError(failure));
+      }
+    },
+    [api],
+  );
+
+  const setIslandMascot = useCallback(
+    async (mode: MascotMode) => {
+      try {
+        await api.islandMascotSet(mode);
+        setIslandMascotState(mode);
         setError(null);
       } catch (failure) {
         setError(toSettingsError(failure));
@@ -271,6 +292,7 @@ export function useSettings(api: SettingsApi): Settings {
     todoReminder,
     islandAlerts,
     islandStatus,
+    islandMascot,
     notchHover,
     notchSwipe,
     islandModules,
@@ -283,6 +305,7 @@ export function useSettings(api: SettingsApi): Settings {
     setTodoReminder,
     setIslandAlerts,
     setIslandStatus,
+    setIslandMascot,
     setNotchHover,
     setNotchSwipe,
     setIslandModules,

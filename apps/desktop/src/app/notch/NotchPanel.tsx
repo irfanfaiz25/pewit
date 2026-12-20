@@ -1,5 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { copyNotice } from '@/features/capture/notice';
 import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
@@ -14,6 +22,10 @@ import { NextUpCard } from '@/features/calendar/NextUpCard';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
+import { Lapwing } from '@/features/mascot/Lapwing';
+import type { Badge } from '@/features/mascot/mood';
+import { useMascot, useMascotMode } from '@/features/mascot/useMascot';
+import { tauriMascotApi } from '@/lib/ipc/mascot';
 import { CodeTab } from '@/features/usage/CodeTab';
 import { NOW_LIMIT, useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
@@ -89,6 +101,23 @@ const EAR_OVERLAP = 1;
 const NOW_POLL_MS = 20_000;
 
 /** Width of the visible black body for a state (the window frames other than collapsed add the ears). */
+/** The right side of the pill beside the lapwing (D-125): a count, a check when a turn is done, or nothing. */
+function PillBadge({ badge }: { badge: Badge }) {
+  if (!badge) return null;
+  if (badge.kind === 'check') {
+    return (
+      <span className="bg-clay text-on-clay flex h-5 w-5 items-center justify-center rounded-full">
+        <Icon name="check" size="sm" className="h-3 w-3" />
+      </span>
+    );
+  }
+  return (
+    <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
+      {badge.value > 9 ? '9+' : badge.value}
+    </span>
+  );
+}
+
 function bodyWidth(layout: NotchLayout, state: NotchState): number {
   return state === 'collapsed' ? layout.collapsed.width : layout[state].width - 2 * layout.ear;
 }
@@ -155,8 +184,10 @@ export function NotchPanel() {
     };
   }, []);
   const hover = useNotchHover(tauriNotchHoverApi);
+  // The lapwing (D-125) lives in the pill, so while it is on the closed notch rests as the pill.
+  const mascotMode = useMascotMode(tauriMascotApi);
   const notch = useNotch(tauriNotchApi, {
-    pill: statusOn && urgent > 0,
+    pill: (statusOn && urgent > 0) || (mascotMode !== null && mascotMode !== 'off'),
     openDelayMs: hover.openMs,
     closeDelayMs: hover.closeMs,
   });
@@ -255,6 +286,22 @@ export function NotchPanel() {
   const float = useFloatDrag(tauriNotchApi, floating, layout?.floatOffset ?? 0);
 
   const reducedMotion = useReducedMotion();
+  // The sweat drop reads the usage summary, so only while the person turned the reader on (rule 1, D-103).
+  const readFiveHour = useCallback(async () => {
+    if (!(await tauriUsageApi.enabledGet())) return null;
+    const at = Date.now();
+    const summary = await tauriUsageApi.summary(at, at);
+    return summary.limits?.fiveHour?.usedPercent ?? null;
+  }, []);
+  const mascot = useMascot({
+    api: tauriMascotApi,
+    mode: mascotMode,
+    rows: nowList.list.rows,
+    urgent: statusOn ? urgent : 0,
+    visible: visual === 'pill' && !menuBarDown,
+    reducedMotion,
+    readFiveHour,
+  });
   const island = useIsland({
     api: tauriIslandApi,
     onPointer: tauriNotchApi.onPointer,
@@ -411,7 +458,11 @@ export function NotchPanel() {
         {!expanded && !islandShown && (
           <button
             type="button"
-            aria-label={visual === 'pill' ? t('notch.pill', { count: urgent }) : t('notch.open')}
+            aria-label={
+              visual === 'pill' && statusOn && urgent > 0
+                ? t('notch.pill', { count: urgent })
+                : t('notch.open')
+            }
             onClick={() => {
               // The click that ends a drag of the floating pill is not a click.
               if (!float.wasDragged()) notch.expand();
@@ -435,15 +486,29 @@ export function NotchPanel() {
           }}
         >
           <Reveal show={visual === 'pill'} from="left" className="min-w-0 justify-self-center">
-            <span
-              className={`bg-clay block h-2 w-2 rounded-full ${reducedMotion ? '' : 'soft-pulse'}`}
-            />
+            {mascot.on ? (
+              <Lapwing
+                mood={mascot.mood}
+                moment={mascot.moment}
+                loop={mascot.loop}
+                sweat={mascot.sweat}
+                still={mascot.still}
+              />
+            ) : (
+              <span
+                className={`bg-clay block h-2 w-2 rounded-full ${reducedMotion ? '' : 'soft-pulse'}`}
+              />
+            )}
           </Reveal>
           <span />
           <Reveal show={visual === 'pill'} from="right" index={1} className="justify-self-center">
-            <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
-              {urgent > 9 ? '9+' : urgent}
-            </span>
+            {mascot.on ? (
+              <PillBadge badge={mascot.badge} />
+            ) : (
+              <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
+                {urgent > 9 ? '9+' : urgent}
+              </span>
+            )}
           </Reveal>
         </div>
 

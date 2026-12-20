@@ -7,6 +7,7 @@ pub mod archive;
 pub mod backup;
 pub mod checkins;
 pub mod claude_link;
+pub mod codex_limits;
 pub mod db;
 pub mod docfiles;
 pub mod docmove;

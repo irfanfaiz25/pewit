@@ -4,6 +4,7 @@ import { ChoiceRow } from './ChoiceRow';
 import { Switch } from '@/components/ui/Switch';
 import { HOVER_DEFAULT, HOVER_STEPS_MS, type NotchHover } from '@/lib/ipc/notchHover';
 import { PANEL_MODES, type PanelMode } from '@/lib/ipc/settings';
+import type { MascotMode } from '@/lib/ipc/mascot';
 import { DockTabsSetting } from './DockTabsSetting';
 import type { Settings } from './useSettings';
 
@@ -20,6 +21,9 @@ function nearestStep(ms: number): string {
 interface GeneralSectionProps {
   settings: Settings;
 }
+
+/** The lapwing's choices, quietest first (D-125). */
+const MASCOT_MODES: readonly MascotMode[] = ['off', 'calm', 'lively'];
 
 /** Which panels to show, alerts, how the notch answers hover, and opening at login. */
 export function GeneralSection({ settings }: GeneralSectionProps) {
@@ -106,6 +110,19 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
           onChange={(enabled) => void settings.setIslandStatus(enabled)}
         />
       </div>
+
+      <ChoiceRow label={t('settings.mascot.label')} hint={t('settings.mascot.hint')}>
+        {settings.islandMascot && (
+          <SegmentedControl<MascotMode>
+            fill
+            label={t('settings.mascot.label')}
+            options={MASCOT_MODES}
+            value={settings.islandMascot}
+            onChange={(mode) => void settings.setIslandMascot(mode)}
+            renderOption={(mode) => t(`settings.mascot.${mode}`)}
+          />
+        )}
+      </ChoiceRow>
 
       {hoverRow('openMs', 'open')}
       {hoverRow('closeMs', 'close')}

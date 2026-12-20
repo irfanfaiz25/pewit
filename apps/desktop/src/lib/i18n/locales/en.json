@@ -995,6 +995,13 @@
       "denied": "macOS did not allow calendar access. Allow Pewit in System Settings → Privacy & Security → Calendars, then turn this on again.",
       "restricted": "Calendar access is restricted on this Mac, so Pewit cannot read it.",
       "failed": "Could not read the calendar. Try again in a moment."
+    },
+    "mascot": {
+      "label": "The lapwing in the notch",
+      "hint": "A small bird beside the notch. It rests, blinks now and then, pecks while an agent works and looks up when something needs you. Off keeps the notch as it was.",
+      "off": "Off",
+      "calm": "Calm",
+      "lively": "Lively"
     }
   },
   "docs": {
@@ -1277,7 +1284,8 @@
       "copied": "{{title}}",
       "reminder": "Open the reminder “{{title}}”",
       "checkin": "Open the check-in",
-      "update": "Open Settings to install the update"
+      "update": "Open Settings to install the update",
+      "activity": "Open the panel"
     }
   },
   "share": {
@@ -1486,7 +1494,11 @@
       "noReport": "{{name}}'s limits show after its next answer in Claude Code or APX.",
       "reportedAt": "Limits as of {{time}}",
       "stale": "Limits as of {{time}}. They catch up after the next answer.",
-      "codexNone": "Codex does not report plan limits here.",
+      "codexNone": "Codex shows its plan limits after its next answer. A free plan reports none.",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
       "label": "{{window}}: {{percent}}% of your budget used",
       "noBudgetLabel": "{{window}}: {{used}} tokens used, no budget set",
       "exactLabel": "{{window}}: {{percent}}% of your plan's limit used, resets in {{time}}",
@@ -1521,6 +1533,14 @@
       "label": "Source",
       "all": "All",
       "totalsNote": "Totals and projects below cover every source together."
+    }
+  },
+  "mascot": {
+    "notice": {
+      "started": "{{name}} started",
+      "finished_one": "An agent finished",
+      "finished_other": "{{count}} agents finished",
+      "finishedDetail": "Your turn"
     }
   }
 }

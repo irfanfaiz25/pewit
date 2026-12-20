@@ -1,7 +1,7 @@
 //! What APX Terminal knows about Claude limits (D-124). APX runs Claude Code headless (`claude -p`), where Claude
 //! Code never runs a status line, so `pewit-mcp statusline` hears nothing from those sessions. APX itself keeps the
 //! limits each answer carried, per account, in its own `config.json`. This reads that text, keeps only the two windows
-//! of each Claude account and the names of APX's Claude Code profiles, and drops everything else. Pure.
+//! of each Claude account, Codex's windows and the names of APX's Claude Code profiles, and drops everything else. Pure.
 //!
 //! The format is APX's own and can change without notice: anything unexpected gives nothing, never an error.
 
@@ -13,6 +13,8 @@ use super::limits::{ClaudeLimits, LimitWindow};
 
 /// The key APX uses for the account of the usual Claude config folder.
 const MAIN: &str = "claude";
+/// The key APX uses for Codex (`~/.codex`).
+const CODEX: &str = "codex";
 /// The prefix of a profile's key: `claude@<profile id>`.
 const PROFILE_PREFIX: &str = "claude@";
 
@@ -25,6 +27,8 @@ pub struct ApxClaude {
     pub profiles: HashMap<String, ClaudeLimits>,
     /// The names APX shows for its Claude Code profiles, by id.
     pub names: HashMap<String, String>,
+    /// Codex's windows, as APX heard them (`primary` in the first slot, `secondary` in the second).
+    pub codex: Option<ClaudeLimits>,
 }
 
 impl ApxClaude {
@@ -61,7 +65,33 @@ fn window(value: Option<&Value>) -> Option<LimitWindow> {
     Some(LimitWindow {
         used_percent: share * 100.0,
         resets_at: resets as i64,
+        window_minutes: None,
     })
+}
+
+/// One Codex window. APX keeps `usedPercent` (0 to 100), `windowMinutes` and `resetsAt` in milliseconds.
+fn codex_window(value: Option<&Value>) -> Option<LimitWindow> {
+    let value = value?;
+    let percent = number(value.get("usedPercent")).filter(|p| (0.0..=1000.0).contains(p))?;
+    let resets = number(value.get("resetsAt")).filter(|r| (0.0..1e15).contains(r))?;
+    let minutes = number(value.get("windowMinutes"))
+        .filter(|m| (1.0..=1e6).contains(m))
+        .map(|m| m as i64);
+    Some(LimitWindow {
+        used_percent: percent,
+        resets_at: resets as i64,
+        window_minutes: minutes,
+    })
+}
+
+fn codex_account(value: &Value) -> Option<ClaudeLimits> {
+    let updated = number(value.get("updatedAt")).filter(|u| (0.0..1e15).contains(u))?;
+    let limits = ClaudeLimits {
+        five_hour: codex_window(value.get("primary")),
+        seven_day: codex_window(value.get("secondary")),
+        updated_at: updated as i64,
+    };
+    (limits.five_hour.is_some() || limits.seven_day.is_some()).then_some(limits)
 }
 
 fn account(value: &Value) -> Option<ClaudeLimits> {
@@ -93,6 +123,8 @@ pub fn parse(text: &str, max_name: usize) -> ApxClaude {
         for (key, value) in limits {
             if key == MAIN {
                 out.main = account(value);
+            } else if key == CODEX {
+                out.codex = codex_account(value);
             } else if let Some(id) = key.strip_prefix(PROFILE_PREFIX)
                 && valid_id(id)
                 && let Some(found) = account(value)
@@ -134,7 +166,8 @@ mod tests {
         "awLimits": {
             "claude": {"status":"allowed","fiveHour":{"utilization":0.27,"resetsAt":1797754800000},
                 "sevenDay":{"utilization":0.33,"resetsAt":1797976800000},"updatedAt":1797749194415},
-            "codex": {"primary":{"usedPercent":3},"updatedAt":1},
+            "codex": {"primary":{"usedPercent":3,"windowMinutes":43200,"resetsAt":1796453990000},"secondary":null,
+                "plan":"free","updatedAt":1793931520101.02},
             "claude@p-fb1cc4eb6b": {"fiveHour":{"utilization":0.99,"resetsAt":1797754800000},
                 "sevenDay":{"utilization":0.38,"resetsAt":1798149600000},"updatedAt":1797749000000.5},
             "claude@../etc": {"fiveHour":{"utilization":0.5,"resetsAt":1},"updatedAt":1},
@@ -160,6 +193,11 @@ mod tests {
             1,
             "codex, a bad id and a broken entry are dropped"
         );
+        let codex = apx.codex.unwrap();
+        let primary = codex.five_hour.unwrap();
+        assert_eq!(primary.used_percent, 3.0);
+        assert_eq!(primary.window_minutes, Some(43200));
+        assert!(codex.seven_day.is_none());
         let aif = apx.profiles["p-fb1cc4eb6b"];
         assert!((aif.five_hour.unwrap().used_percent - 99.0).abs() < 1e-9);
     }
@@ -216,6 +254,7 @@ mod tests {
             seven_day: Some(LimitWindow {
                 used_percent: 1.0,
                 resets_at: 9,
+                window_minutes: None,
             }),
             updated_at,
         };

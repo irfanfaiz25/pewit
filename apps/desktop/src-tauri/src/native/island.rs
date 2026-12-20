@@ -14,6 +14,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::commands::{DataServices, run};
 use crate::domain::error::AppError;
 use crate::domain::island::{IslandKind, IslandMessage, IslandQueue, one_line, shows_in_island};
+use crate::domain::mascot::MascotMode;
 
 use super::island_panel::{self, Frame};
 use super::notch::NotchLayoutState;
@@ -217,7 +218,7 @@ fn open_for(app: &AppHandle, kind: IslandKind) {
     match kind {
         IslandKind::Copied => {}
         IslandKind::Update | IslandKind::Agent => main_window::open(app),
-        IslandKind::Reminder | IslandKind::Checkin => {
+        IslandKind::Reminder | IslandKind::Checkin | IslandKind::Activity => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);
             } else {
@@ -291,6 +292,34 @@ pub async fn island_status_set(app: AppHandle, enabled: bool) -> Result<(), AppE
     run(&app, move |s| s.island_status_set(enabled)).await?;
     let _ = app.emit_to(NOTCH, "island://status", enabled);
     Ok(())
+}
+
+/// How lively the lapwing on the island is (D-125).
+#[tauri::command]
+pub async fn island_mascot_get(app: AppHandle) -> Result<MascotMode, AppError> {
+    run(&app, |s| s.island_mascot_get()).await
+}
+
+/// Saves it and tells the notch, which shows, hides or calms the bird at once.
+#[tauri::command]
+pub async fn island_mascot_set(app: AppHandle, mode: MascotMode) -> Result<(), AppError> {
+    run(&app, move |s| s.island_mascot_set(mode)).await?;
+    let _ = app.emit_to(NOTCH, "island://mascot", mode);
+    Ok(())
+}
+
+/// Whether the bird should hold still now: the screen is locked, asleep or Pewit is hidden, or Low Power Mode is on.
+#[tauri::command]
+pub fn island_mascot_quiet() -> bool {
+    let low_power = objc2_foundation::NSProcessInfo::processInfo().isLowPowerModeEnabled();
+    crate::domain::mascot::quiet(screen_watch::screen().visible(), low_power)
+}
+
+/// An agent started, or every agent finished (D-125): a short message in the island, already translated. It follows
+/// "Show alerts in the notch" like any other alert.
+#[tauri::command]
+pub async fn island_activity(app: AppHandle, title: String, detail: String) {
+    post(&app, IslandKind::Activity, &title, &detail, None);
 }
 
 #[tauri::command]
