@@ -44,6 +44,11 @@ Settings → Privacy & Security → Calendars.
 
 **Other log folders (D-122).** In Settings → Agent usage you can add another Claude config folder, for example an APX Terminal AI profile, so its sessions count too. Pewit reads it exactly like `~/.claude`: counts only, never what was written. It stores the folder's path and the name you gave it in its settings (you can remove them any time) and the name on each session from that folder. It never reads such a folder you did not add.
 
+**Other log folders (off until you add one, D-122).** In Settings → Agent usage you can add another Claude config folder, for example an APX
+Terminal AI profile (the "Add APX profiles" button looks only at folder names). Pewit reads it exactly as it reads `~/.claude`: counts only, never what
+you or the agent wrote. The list of folders you added, with the name you gave each, is stored on this Mac; each session keeps the name of its folder.
+Removing a folder, or turning usage off, deletes what was counted.
+
 **Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder. Turning it off removes the entry again. Nothing is sent anywhere.
 
 ## What can leave your Mac

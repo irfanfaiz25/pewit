@@ -1408,6 +1408,7 @@ to them. Off by default.
 - [x] Empty states that explain what is read, with the off switch and "Delete what Pewit stored".
 - [x] Settings: module on or off and the budget (D-119).
 - [ ] Folder to Space links and providers on or off: not built (D-119); add when someone asks.
+- [x] Extra log folders and APX profiles, with a source tag and filter in the Code tab (17G, D-122).
 
 #### 17E: Next up (calendar)
 

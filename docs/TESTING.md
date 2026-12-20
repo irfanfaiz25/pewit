@@ -98,6 +98,16 @@ Automated: `cargo test calendar` (link rules, event choice, the switch) and the 
 - [ ] Turn it off: the card goes away. Withdraw access in System Settings: the switch cannot turn on and says why.
 - [ ] Built app (signed): the permission dialog also appears (the entitlement is in place), and EN and ID texts both read well.
 
+## Other log folders checklist (Phase 17G, D-122)
+
+Automated: `cargo test usage` (the list rules, an added folder read with its name, a changed list forgetting the counts, the APX profile search) and the Settings, Code tab and `useSources` tests.
+
+- [ ] Settings → Agent usage → Other log folders: "Add APX profiles" adds your profiles named APX (and APX 2…); pressing it again says none are new.
+- [ ] "Add a folder…" opens the system dialog with hidden folders shown; choosing a Claude config folder adds it with a name; renaming (leave the field) and Remove work.
+- [ ] After a change the numbers come back after a moment; Code tab sessions from the profile show their name tag, and the chips filter the list.
+- [ ] With only `~/.claude` (no added folder) there are no tags and no chips.
+- [ ] A name of Claude, Codex, a repeated name or a missing folder is refused with a message.
+
 ## Code tab and Agent usage settings checklist (Phase 17D, D-119)
 
 - [ ] The dock still fits with six tabs on a notch Mac and on a Mac without one; the Code tab opens, and Left and Right move

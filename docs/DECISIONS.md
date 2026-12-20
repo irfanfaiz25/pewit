@@ -1492,8 +1492,11 @@ The logs do not carry the plan's limits, but Claude Code gives them to its statu
 - **Using it:** the rings show the plan's percent and "resets in 3 h 59 min" for each window Claude Code reported; a window that has reset is
   dropped, as Claude Code does; a window it did not report falls back to the person's own budget. Claude Code only reports for Pro and Max, after
   the first answer of a session, so a missing value is normal.
-- **Who it affects:** Claude Code runs on this Mac that reads that config folder (terminal, editor extension). The entry has no output, so
-  nothing changes on screen. Codex is not affected and has no source like this yet. **Corrected 2026-12-20 (D-122):** an APX Terminal AI profile
+- **Who it affects:** Claude Code runs on this Mac that reads that config folder (terminal, editor extension) and any other config folder whose
+  `settings.json` is a link to it. Checked on a real Mac (D-122): the settings file of an APX Terminal AI profile is a symlink to
+  `~/.claude/settings.json`, so those sessions run the entry too; it has no output and writes the same limits file, so it is harmless and the
+  plan's percent then also reflects the work done through APX. A profile with its own, separate `settings.json` is not touched. Codex is not
+  affected and has no source like this yet. (The first version of this note said APX was unaffected; that was wrong.) **Corrected 2026-12-20 (D-122):** an APX Terminal AI profile
   keeps its own Claude config folder, but its `settings.json` is a symlink to `~/.claude/settings.json`, so those Claude sessions run the entry too.
   That is harmless (the helper stays silent and writes the same limits file) and it means the plan's limits are seen from APX sessions as well.
 - **Alternatives:** the Anthropic API with the person's token (credentials and network); guessing the plan's limit (a wrong number is worse than
@@ -1575,6 +1578,31 @@ Claude Code run through APX Terminal's AI profiles keeps its logs in `~/Library/
 **Correction to D-120.** It said APX is not affected by the status line entry. APX's profile `settings.json` is a symlink to `~/.claude/settings.json`,
 so Claude Code sessions run through those profiles run the entry too. That is harmless (the helper prints nothing and writes the same limits file) and
 it means their limits are read as well.
+
+## D-122: Extra log folders for agent usage, such as APX profiles (2026-12-20, accepted)
+
+Phase 17G. The reader (D-117) looked only at `~/.claude` and `~/.codex`. Claude Code runs started through APX Terminal's AI profiles keep their logs in
+`~/Library/Application Support/APX Terminal/ai-profiles/<id>/claude/projects` (checked: same format, 24 logs and 1.4 GB on the author's Mac), so
+that work was not counted.
+
+- **A list the person keeps, not a hard-coded path.** Settings → Agent usage → "Other log folders": add a folder with the system dialog (hidden
+  folders shown; the config folder or its `projects` folder both work), or press "Add APX profiles", which looks only at the names of the folders under
+  `ai-profiles` and adds those that have a `projects` folder, named `APX`, `APX 2`, … The person can rename or remove each. At most 8, names 1 to
+  24 characters, not `Claude` or `Codex`, different from each other, folders that exist and appear once. Pewit never reads a folder nobody added.
+- **Claude layout only.** An added folder is read like `~/.claude/projects` (same parser, same whitelist of fields, no text). Codex profiles are not
+  covered; add that when one exists.
+- **What is stored:** the list (names and paths) is a setting; this is the one place Pewit keeps a path, because the person chose it and it is
+  needed to read it again. Log files stay keyed by a hash of their path. Each session also keeps the **name** of the folder it was found in
+  (`usage_sessions.source`, migration 0016, empty for the usual places). Counts per 15 minutes are not split by source: the rings are about one
+  plan and one account, so they add up everything (the plan's own limit does the same).
+- **Changing the list forgets the counts** and reads everything again, because the counts do not say where they came from (about two seconds per
+  3 GB). The same list saved again changes nothing.
+- **In the Code tab** a session shows a small tag with its origin (`Claude`, `Codex` or the folder's name) when there is more than one origin, and
+  chips above the list (`All`, then each origin) limit the Sessions view to one. The Today and Projects views and the rings stay total.
+- **Not built:** per-source totals and rings (would need the source in the buckets), a tag for Codex profiles, watching a folder that is not there
+  yet (it is read when it appears and the reader starts again).
+- **Alternatives:** reading every folder under `ai-profiles` on its own (a new place read without being asked: no); `CLAUDE_CONFIG_DIR` discovery
+  from running processes (fragile, reads other apps' state); a source column in the buckets (a larger migration for a view nobody asked for).
 
 ## Open
 

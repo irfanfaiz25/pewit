@@ -88,6 +88,10 @@ an absolute path to an existing folder, at most 8, with unique names that are no
 whitelist rules as `~/.claude`, links are not followed, and a path is a hash in the file table. The status line entry of D-120 also runs for APX
 profiles because their `settings.json` is a link to `~/.claude/settings.json`.
 
+**Other log folders (D-122):** only folders the person added are read, with the same whitelist parser and bounds as `~/.claude`; the list is checked
+(absolute paths that exist, 8 at most, unique names) before it is saved. "Add APX profiles" lists folder names only. Nothing is read until the list is
+saved.
+
 **Calendar (D-121):** EventKit is read only and used only after the person turns "Next up" on. Event text exists in memory for one call. The
 Join link is never taken from the page: the page sends an event id, Rust re-reads the event, extracts an `https` link and opens it only if the
 host is on the video-call list (no user info, no port, ASCII, 2048 characters at most). The Calendars entitlement is the only one the app asks

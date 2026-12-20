@@ -247,6 +247,10 @@ Extra log folders (D-122): `domain/usage/sources.rs` validates the list (`UsageS
 `usage_sessions.source` (migration 0016). `native/usage_watch.rs` reads the list each time the reader starts and watches the added folders;
 `usage_sources_set` restarts it. The picker reuses the archive folder dialog (`choose_folder_with`).
 
+Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`,
+`apx_profiles`), the list in the `usage_sources` setting (`services/usage.rs`), `usage_sources_*` and `usage_source_pick` commands, and the watcher,
+which builds its roots from the list when it starts and starts again when the list changes. `usage_sessions.source` carries the folder's name.
+
 Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open link) and returns plain `RawEvent`s; `domain/calendar.rs`
 (pure) picks the events to show and the one link a Join button may open; `commands/calendar.rs` is thin (`calendar_state`,
 `calendar_enabled_set`, `calendar_next`, `calendar_join`); the only stored thing is the `calendar_enabled` setting

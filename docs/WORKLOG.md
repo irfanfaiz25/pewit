@@ -25,6 +25,14 @@ Entry format:
 - Checks: `pnpm check`, UI and Rust tests.
 - Open: the D-122 checklist in TESTING.md. Not built: per-source totals, Codex folders.
 
+## 2026-12-20: Phase 17G, extra log folders (D-122)
+
+- Branch `feat/usage-extra-roots` (on top of the Code tab restyle). Settings → Agent usage → Other log folders (add a folder, add APX profiles,
+  rename, remove); sessions carry the folder's name (migration 0016); the Code tab tags each session and filters by origin. Counting is total across
+  sources. Also corrected D-120: APX profiles' `settings.json` is a symlink to `~/.claude/settings.json`, so they share the status line entry.
+- Checks: `pnpm check`, UI and Rust tests.
+- Open: the 17G checklist in TESTING.md with real profiles.
+
 ## 2026-12-20: Code tab restyled after the v2 design
 
 - Branch `feat/usage-code-design`. The rings are one card (5 hour outer, 7 day inner, the 5 hour share in the middle, each window's text beside
