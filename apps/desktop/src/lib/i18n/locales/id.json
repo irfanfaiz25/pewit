@@ -969,6 +969,17 @@
         "unreadable": "Pewit tidak bisa membaca {{path}} sebagai JSON, jadi dibiarkan.",
         "unavailable": "Tidak tersedia di build ini.",
         "stuck": "Pewit tidak bisa menghapus barisnya karena file sudah diedit. Hapus entri \"statusLine\" di {{path}} secara manual."
+      },
+      "sources": {
+        "title": "Folder log lain",
+        "hint": "Tambahkan log dari folder konfigurasi Claude lain, misalnya profil AI APX Terminal, supaya sesinya ikut terhitung. Pewit membacanya dengan cara yang sama: hanya angka.",
+        "name": "Nama untuk {{path}}",
+        "remove": "Hapus",
+        "add": "Tambah folder…",
+        "addApx": "Tambah profil APX",
+        "rereads": "Mengubah daftar ini membaca ulang semua log kamu.",
+        "noneFound": "Tidak ada profil APX baru.",
+        "failed": "Folder itu tidak bisa disimpan. Cek namanya dan pastikan folder ada."
       }
     },
     "calendar": {
@@ -1496,6 +1507,10 @@
     },
     "bars": {
       "today": "Hari ini per proyek"
+    },
+    "origins": {
+      "label": "Sumber",
+      "all": "Semua"
     }
   }
 }

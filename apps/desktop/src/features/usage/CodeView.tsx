@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LimitWindow, UsageGroup, UsageSessionView, UsageWindow } from '@/lib/ipc/usage';
 import {
@@ -275,7 +276,21 @@ function ProjectBars({ groups, title }: { groups: UsageGroup[]; title: string })
   );
 }
 
-function SessionRow({ session, now }: { session: UsageSessionView; now: number }) {
+/** Where a session came from: the name of an added log folder, else the agent itself. */
+function originOf(session: UsageSessionView): string {
+  if (session.source) return session.source;
+  return session.provider === 'codex' ? 'Codex' : 'Claude';
+}
+
+function SessionRow({
+  session,
+  now,
+  showOrigin,
+}: {
+  session: UsageSessionView;
+  now: number;
+  showOrigin: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const name = session.provider === 'codex' ? 'Codex' : 'Claude';
   const waiting = session.state === 'waiting';
@@ -302,8 +317,15 @@ function SessionRow({ session, now }: { session: UsageSessionView; now: number }
     >
       {indicator}
       <span className="flex min-w-0 flex-1 flex-col text-[12px]">
-        <span className="truncate text-[13px] font-semibold text-white/95">
-          {session.folder || name}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-[13px] font-semibold text-white/95">
+            {session.folder || name}
+          </span>
+          {showOrigin && (
+            <span className="shrink-0 rounded-full bg-white/10 px-1.5 text-[10px] leading-4 text-white/65">
+              {originOf(session)}
+            </span>
+          )}
         </span>
         <span className={`truncate ${waiting ? 'text-clay' : 'text-white/55'}`}>
           {t(`code.state.${session.state}`, { name })}
@@ -336,6 +358,8 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
   const { t, i18n } = useTranslation();
   const tab = focusable ? 0 : -1;
   const at = now ?? usage.now;
+  // Which origin the Sessions list is limited to; null is all of them (D-122).
+  const [origin, setOrigin] = useState<string | null>(null);
   const { enabled, status, summary, sessions } = usage;
 
   if (enabled === null) return <div aria-busy="true" className="min-h-24 flex-1" />;
@@ -369,6 +393,10 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
     );
   }
 
+  const origins = [...new Set(sessions.map(originOf))];
+  const shownOrigin = origin !== null && origins.includes(origin) ? origin : null;
+  const shown =
+    shownOrigin === null ? sessions : sessions.filter((s) => originOf(s) === shownOrigin);
   const empty = status !== null && status.sessions === 0 && !status.reading;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 text-white">
@@ -445,16 +473,38 @@ export function CodeView({ usage, view, onView, onOpenSettings, focusable, now }
 
       {empty && <p className="text-[13px] text-white/70">{t('code.empty')}</p>}
 
-      {view === 'sessions' && sessions.length > 0 && (
+      {view === 'sessions' && origins.length > 1 && (
+        <div role="group" aria-label={t('code.origins.label')} className="flex flex-wrap gap-1">
+          {[null, ...origins].map((option) => (
+            <button
+              key={option ?? 'all'}
+              type="button"
+              tabIndex={tab}
+              aria-pressed={option === shownOrigin}
+              onClick={() => setOrigin(option)}
+              className={`h-5 cursor-default rounded-full px-2 text-[10px] font-medium ${
+                option === shownOrigin
+                  ? 'bg-white/15 text-white'
+                  : 'bg-white/[0.06] text-white/60 hover:text-white/90'
+              }`}
+            >
+              {option ?? t('code.origins.all')}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {view === 'sessions' && shown.length > 0 && (
         <ul
           aria-label={t('code.views.sessions')}
           className="flex min-h-0 flex-col gap-1 overflow-y-auto"
         >
-          {sessions.map((session) => (
+          {shown.map((session) => (
             <SessionRow
               key={`${session.provider}-${session.sessionId}`}
               session={session}
               now={at}
+              showOrigin={origins.length > 1}
             />
           ))}
         </ul>

@@ -64,6 +64,27 @@ Automated: `cargo test claude_link`, `cargo test -p pewit-mcp-helper`, and the S
 - [ ] With a status line of your own in `settings.json`, the switch is unavailable and the file is untouched.
 - [ ] Move the app (or install an update) and start it: the entry points at the new place. Quit Pewit for good: Claude Code keeps working.
 
+## Other log folders checklist (Phase 17G, D-122)
+
+Automated: `cargo test usage` (folders read and named, the list rules, APX profile detection, counts forgotten on a change) and the Settings, Code tab and `useSources` tests.
+
+- [ ] Settings → Agent usage → Other log folders is empty. "Add APX profiles" adds your profiles as APX, APX 2, … and the Code tab counts go up after a moment.
+- [ ] "Add folder…" opens the dialog with hidden folders visible; picking `~/.claude` of another config or an APX profile's `claude` folder adds it.
+- [ ] Rename a folder (leave the field): the sessions from it carry the new name. A name of Claude or Codex, a duplicate name or a missing folder is refused with a message.
+- [ ] The Code tab shows All, Claude, Codex and each name as chips when there is more than one origin; a chip limits the Sessions list; the rings and project bars stay totals.
+- [ ] Remove a folder: its sessions leave the list after the re-read. Turn the reader off: everything is deleted as before.
+
+## Extra log folders checklist (D-122)
+
+Automated: `cargo test usage` (folders read, sessions named, changing the list starts over), `domain::usage::sources`, and the Settings, Code tab and
+`useSources` tests.
+
+- [ ] Settings → Agent usage → Other log folders: "Add APX profiles" lists your profiles with names (APX, APX 2); each can be renamed and removed.
+- [ ] After adding, the numbers read again; the Code tab shows source chips (All, Claude, the name you gave, Codex) and a tag on each session.
+- [ ] Choosing a source filters the Sessions list; All shows every one. With no added folder there are no chips or tags.
+- [ ] "Add folder…" opens the system dialog with hidden folders visible; picking `~/.claude-work` (or a `projects` folder) works.
+- [ ] A folder that is removed or no longer exists is skipped without an error; removing the last one returns to the usual places only.
+
 ## Next up checklist (Phase 17E, D-121)
 
 Automated: `cargo test calendar` (link rules, event choice, the switch) and the Home, Settings and `useCalendar` tests. EventKit itself needs a Mac.

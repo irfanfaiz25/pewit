@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use super::Services;
 use crate::domain::civil::format_date;
 use crate::domain::error::AppError;
+use crate::domain::usage::sources::{self, UsageSource};
 use crate::domain::usage::state::state_of;
 use crate::domain::usage::summary::{
     SEVEN_DAYS_MS, UsageBudgets, UsageSessionView, UsageStatus, UsageSummary, summarize,
@@ -87,7 +88,8 @@ impl Services {
                 break;
             }
             if let Some(provider) = roots.classify(path) {
-                report.add(self.usage_ingest_file(&LogFile::new(path.clone(), provider), stop));
+                let file = LogFile::new(path.clone(), provider).with_source(roots.source_of(path));
+                report.add(self.usage_ingest_file(&file, stop));
             }
         }
         // A refusal is remembered until a pass reads something; a quiet pass does not clear it.
@@ -145,7 +147,10 @@ impl Services {
         let mut reader = BufReader::with_capacity(64 * 1024, handle);
         let mut done = Done::default();
         loop {
-            let mut batch = Batch::default();
+            let mut batch = Batch {
+                source: file.source.clone(),
+                ..Batch::default()
+            };
             let mut lines = 0u64;
             let mut codex_state = CodexState {
                 session_id: state.session_id.clone(),
@@ -261,6 +266,7 @@ impl Services {
 }
 
 const USAGE_ENABLED: &str = "usage_enabled";
+const USAGE_SOURCES: &str = "usage_sources";
 const USAGE_BUDGET_5H: &str = "usage_budget_5h";
 const USAGE_BUDGET_7D: &str = "usage_budget_7d";
 /// A budget above this is a typing mistake.
@@ -270,6 +276,35 @@ fn parse_budget(value: Option<String>) -> i64 {
     value
         .and_then(|text| text.parse::<i64>().ok())
         .map_or(0, |n| n.clamp(0, MAX_BUDGET))
+}
+
+impl Services {
+    /// The log folders the person added (D-122); none until they add one. A damaged value reads as none.
+    pub fn usage_sources_get(&self) -> Result<Vec<UsageSource>, AppError> {
+        Ok(self
+            .settings_get(USAGE_SOURCES)?
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default())
+    }
+
+    /// Saves the list. What was counted so far is forgotten when the list changed, because the counts do not say
+    /// which folder they came from: the next pass reads everything again, from the usual places and the added ones.
+    pub fn usage_sources_set(
+        &self,
+        sources: Vec<UsageSource>,
+    ) -> Result<Vec<UsageSource>, AppError> {
+        let clean = sources::clean(sources, |path| std::path::Path::new(path).is_dir())?;
+        if clean == self.usage_sources_get()? {
+            return Ok(clean);
+        }
+        let json = serde_json::to_string(&clean).map_err(AppError::storage)?;
+        self.write(|tx, _, _| {
+            usage::forget_all(tx)?;
+            crate::store::settings::set(tx, USAGE_SOURCES, &json)?;
+            Ok(())
+        })?;
+        Ok(clean)
+    }
 }
 
 impl Services {
@@ -356,6 +391,7 @@ impl Services {
                         lines_removed: row.lines_removed,
                         api_ms: row.api_ms,
                         tool_ms: row.tool_ms,
+                        source: row.source,
                     }
                 })
                 .collect())
@@ -550,6 +586,80 @@ mod tests {
         assert!(!dump.contains("SECRET MARKER"));
         assert!(!dump.contains(".claude"), "no log path is kept");
         assert!(dump.contains("app"), "the folder name is kept");
+    }
+
+    #[test]
+    fn a_log_folder_added_by_the_person_is_read_and_its_sessions_carry_its_name() {
+        let (services, _) = fixture();
+        let temp = Temp::new("extra");
+        std::fs::write(temp.claude_file("s1.jsonl"), line("a", 10)).unwrap();
+        let extra = temp.0.join("apx").join("claude");
+        let project = extra.join("projects").join("-Users-me-site");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(
+            project.join("s2.jsonl"),
+            line("b", 5).replace("\"s1\"", "\"s2\""),
+        )
+        .unwrap();
+        services
+            .usage_sources_set(vec![UsageSource {
+                label: "APX".into(),
+                path: extra.to_string_lossy().into_owned(),
+            }])
+            .unwrap();
+        let roots = temp
+            .roots()
+            .with_extra(vec![crate::store::usage_logs::ExtraRoot::new(
+                "APX", &extra,
+            )]);
+        let report = services.usage_ingest_all(&roots, &AtomicBool::new(false));
+        assert_eq!(report.files, 2);
+        let sessions = services.usage_sessions(10).unwrap();
+        let by = |id: &str| {
+            sessions
+                .iter()
+                .find(|s| s.session_id == id)
+                .unwrap()
+                .source
+                .clone()
+        };
+        assert_eq!(by("s1"), "");
+        assert_eq!(by("s2"), "APX");
+        assert_eq!(output_tokens(&services), 15, "both folders count");
+    }
+
+    #[test]
+    fn changing_the_list_forgets_the_counts_and_the_same_list_does_not() {
+        let (services, _) = fixture();
+        let temp = Temp::new("sources");
+        std::fs::write(temp.claude_file("s1.jsonl"), line("a", 10)).unwrap();
+        pass(&services, &temp);
+        let list = vec![UsageSource {
+            label: "APX".into(),
+            path: temp.0.to_string_lossy().into_owned(),
+        }];
+        services.usage_sources_set(list.clone()).unwrap();
+        assert_eq!(
+            output_tokens(&services),
+            0,
+            "a change starts the counts again"
+        );
+        pass(&services, &temp);
+        services.usage_sources_set(list.clone()).unwrap();
+        assert_eq!(
+            output_tokens(&services),
+            10,
+            "the same list leaves them alone"
+        );
+        assert_eq!(services.usage_sources_get().unwrap(), list);
+        assert!(
+            services
+                .usage_sources_set(vec![UsageSource {
+                    label: "X".into(),
+                    path: "/no/such/folder".into()
+                }])
+                .is_err()
+        );
     }
 
     #[test]

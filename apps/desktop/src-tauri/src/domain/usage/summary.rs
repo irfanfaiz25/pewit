@@ -122,6 +122,8 @@ pub struct UsageSessionView {
     pub api_ms: Option<i64>,
     #[ts(type = "number | null")]
     pub tool_ms: Option<i64>,
+    /// The name of the extra log folder the session was found in; empty for the usual place (D-122).
+    pub source: String,
 }
 
 /// What the reader has done, for the settings line.

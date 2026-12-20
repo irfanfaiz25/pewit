@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
@@ -97,6 +97,44 @@ describe('CodeView', () => {
     });
     expect(screen.getByText('184k')).toBeInTheDocument();
     expect(container.querySelector('li.ring-clay\\/40')).not.toBeNull();
+  });
+
+  it('shows no source tags or filter while every session comes from the usual places of one agent', () => {
+    setup({ sessions: [session({ sessionId: 'a' }), session({ sessionId: 'b' })] });
+    expect(screen.queryByRole('group', { name: 'Source' })).toBeNull();
+  });
+
+  it('tags sessions by where they were found and filters the list by source', async () => {
+    const user = userEvent.setup();
+    setup({
+      sessions: [
+        session({ sessionId: 'a', folder: 'site', source: '' }),
+        session({ sessionId: 'b', folder: 'api', source: 'APX' }),
+        session({ sessionId: 'c', folder: 'tool', provider: 'codex', source: '' }),
+      ],
+    });
+    const chips = screen.getByRole('group', { name: 'Source' });
+    expect(
+      within(chips)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['All', 'Claude', 'APX', 'Codex']);
+    expect(
+      within(screen.getByRole('list', { name: 'Sessions' })).getAllByRole('listitem'),
+    ).toHaveLength(3);
+    await user.click(within(chips).getByRole('button', { name: 'APX' }));
+    expect(within(chips).getByRole('button', { name: 'APX' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const list = within(screen.getByRole('list', { name: 'Sessions' }));
+    expect(list.getByText('api')).toBeInTheDocument();
+    expect(list.queryByText('site')).toBeNull();
+    expect(list.queryByText('tool')).toBeNull();
+    await user.click(within(chips).getByRole('button', { name: 'All' }));
+    expect(
+      within(screen.getByRole('list', { name: 'Sessions' })).getAllByRole('listitem'),
+    ).toHaveLength(3);
   });
 
   it('lists the sessions with what each is doing, and nothing to press', () => {

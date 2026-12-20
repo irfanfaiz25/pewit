@@ -3,6 +3,7 @@ use tauri::{AppHandle, State};
 use super::run;
 use crate::domain::error::AppError;
 use crate::domain::usage::claude_link::ClaudeLinkView;
+use crate::domain::usage::sources::{self, UsageSource};
 use crate::domain::usage::summary::{UsageBudgets, UsageSessionView, UsageStatus, UsageSummary};
 use crate::native::backup::DataDir;
 use crate::native::{claude_link as link, usage_watch};
@@ -100,4 +101,77 @@ pub async fn usage_rescan(app: AppHandle) -> Result<(), AppError> {
         usage_watch::enable(&app);
     }
     Ok(())
+}
+
+/// The extra log folders the person added (D-122).
+#[tauri::command]
+pub async fn usage_sources_get(app: AppHandle) -> Result<Vec<UsageSource>, AppError> {
+    run(&app, |s| s.usage_sources_get()).await
+}
+
+/// Saves the list. A change forgets what was counted and, when the reader is on, reads everything again.
+#[tauri::command]
+pub async fn usage_sources_set(
+    app: AppHandle,
+    sources: Vec<UsageSource>,
+) -> Result<Vec<UsageSource>, AppError> {
+    usage_watch::disable(&app);
+    let saved = run(&app, move |s| s.usage_sources_set(sources)).await;
+    if run(&app, |s| s.usage_enabled_get()).await.unwrap_or(false) {
+        usage_watch::enable(&app);
+    }
+    saved
+}
+
+/// Asks for a folder with the system dialog (hidden folders shown). `None` when the person cancels.
+#[tauri::command]
+pub async fn usage_source_pick(app: AppHandle) -> Result<Option<String>, AppError> {
+    let indonesian = crate::native::locale::preferred_language().starts_with("id");
+    let (message, button) = if indonesian {
+        (
+            "Pilih folder konfigurasi Claude (yang berisi folder projects)",
+            "Tambah",
+        )
+    } else {
+        (
+            "Choose a Claude config folder (the one with a projects folder)",
+            "Add",
+        )
+    };
+    let picked = crate::native::archive::choose_folder_with(
+        &app,
+        message.to_string(),
+        button.to_string(),
+        false,
+        true,
+    )
+    .await
+    .map_err(|error| AppError::storage(format!("{error:?}")))?;
+    Ok(picked.map(|path| path.to_string_lossy().into_owned()))
+}
+
+/// The APX Terminal AI profiles on this Mac that are not in the list yet, named `APX`, `APX 2`, … Only folder names
+/// are looked at; nothing is added until the person saves the list.
+#[tauri::command]
+pub async fn usage_sources_detect(app: AppHandle) -> Result<Vec<UsageSource>, AppError> {
+    let current = run(&app, |s| s.usage_sources_get()).await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(home) = std::env::var_os("HOME") else {
+            return Vec::new();
+        };
+        let mut taken: Vec<String> = current.iter().map(|s| s.label.clone()).collect();
+        let mut found = Vec::new();
+        for config in crate::store::usage_logs::apx_profiles(std::path::Path::new(&home)) {
+            let path = config.to_string_lossy().into_owned();
+            if current.iter().any(|s| s.path == path) {
+                continue;
+            }
+            let label = sources::next_label("APX", &taken);
+            taken.push(label.clone());
+            found.push(UsageSource { label, path });
+        }
+        found
+    })
+    .await
+    .map_err(AppError::storage)
 }

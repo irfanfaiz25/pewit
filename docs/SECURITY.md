@@ -79,7 +79,14 @@ the person turns it on. It parses with whitelist structs (a marker-string test p
 lines over 16 MiB and anything it cannot parse, never follows links, and reads in bounded chunks. If macOS refuses a log,
 the status says so and Pewit does not ask for the permission on its own.
 
+**Other log folders (D-122):** a folder is read only after the person added it (system dialog or "Add APX profiles", which looks at folder names only). Paths must be absolute, exist as folders and appear once; links are not followed. The same whitelist parsers read it, so what was written never becomes a value. A change to the list stops the reader, forgets the counts and starts a full pass.
+
 **Exact limits (D-120):** the only file outside Pewit that Pewit ever writes is Claude Code's `settings.json`, and only on the person's confirmation: one entry, added and removed as text, with a backup, never over a status line of their own, never when the file is not a JSON object. `pewit-mcp statusline` keeps two numbers per window, writes `0600`, prints nothing and never fails loudly.
+
+**Extra log folders (D-122):** only folders the person chose (dialog or "Add APX profiles", which lists names under `ai-profiles` and reads no log). Each must be
+an absolute path to an existing folder, at most 8, with unique names that are not `Claude` or `Codex`; they are read with the same read-only, bounded,
+whitelist rules as `~/.claude`, links are not followed, and a path is a hash in the file table. The status line entry of D-120 also runs for APX
+profiles because their `settings.json` is a link to `~/.claude/settings.json`.
 
 **Calendar (D-121):** EventKit is read only and used only after the person turns "Next up" on. Event text exists in memory for one call. The
 Join link is never taken from the page: the page sends an event id, Rust re-reads the event, extracts an `https` link and opens it only if the

@@ -969,6 +969,17 @@
         "unreadable": "Pewit can't read {{path}} as JSON, so it leaves it alone.",
         "unavailable": "Not available in this build.",
         "stuck": "Pewit couldn't remove the line because the file was edited. Please delete the \"statusLine\" entry in {{path}} by hand."
+      },
+      "sources": {
+        "title": "Other log folders",
+        "hint": "Add the logs of another Claude config folder, for example an APX Terminal AI profile, so its sessions count here too. Pewit reads them the same way: counts only.",
+        "name": "Name for {{path}}",
+        "remove": "Remove",
+        "add": "Add folder…",
+        "addApx": "Add APX profiles",
+        "rereads": "Changing this list reads all your logs again.",
+        "noneFound": "No new APX profiles found.",
+        "failed": "Couldn't save that folder. Check the name and that the folder exists."
       }
     },
     "calendar": {
@@ -1496,6 +1507,10 @@
     },
     "bars": {
       "today": "Today by project"
+    },
+    "origins": {
+      "label": "Source",
+      "all": "All"
     }
   }
 }

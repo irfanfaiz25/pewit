@@ -9,6 +9,22 @@ Entry format:
 ```
 
 
+## 2026-12-20: Phase 17G, extra log folders (D-122)
+
+- Branch `feat/usage-extra-roots` (on top of the Code tab restyle). Add other Claude config folders (an APX profile) in Settings; sessions carry
+  their origin (`source`, migration 0016); the Code tab tags them and filters by origin. Changing the list forgets the counts and reads all logs
+  again. Corrected D-120: an APX profile's `settings.json` is a symlink to `~/.claude/settings.json`, so its Claude sessions run the entry too.
+- Checks: `pnpm check`, UI and Rust tests.
+- Open: the 17G checklist in TESTING.md with real APX profiles.
+
+## 2026-12-20: Extra log folders (D-122)
+
+- Branch `feat/usage-extra-roots` (on top of the Code tab restyle). Folders the person adds (a Claude config folder such as an APX profile) are read like
+  `~/.claude`; sessions carry a source name (migration 0016); Settings lists, renames and removes them and can add the APX profiles found; the Code
+  tab tags sessions and filters by source. Corrected D-120: the APX profile's `settings.json` is a link to `~/.claude/settings.json`.
+- Checks: `pnpm check`, UI and Rust tests.
+- Open: the D-122 checklist in TESTING.md. Not built: per-source totals, Codex folders.
+
 ## 2026-12-20: Code tab restyled after the v2 design
 
 - Branch `feat/usage-code-design`. The rings are one card (5 hour outer, 7 day inner, the 5 hour share in the middle, each window's text beside

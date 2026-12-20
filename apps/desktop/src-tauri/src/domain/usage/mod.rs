@@ -7,6 +7,7 @@ pub mod claude_link;
 pub mod codex;
 mod fold;
 pub mod limits;
+pub mod sources;
 pub mod state;
 pub mod summary;
 

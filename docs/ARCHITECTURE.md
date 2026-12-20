@@ -240,6 +240,13 @@ The plan's own limits (D-120) come another way: with the person's confirmation, 
 Code's `settings.json` (text edit rules in `domain/usage/claude_link.rs`), and `pewit-mcp statusline` writes the two windows to
 `usage/claude-limits.json`, which `domain/usage/limits.rs` reads for `usage_summary`.
 
+Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`, which folder a file is in, finding APX profiles), `usage_sessions.source` (migration 0016), the watcher includes the folders when it starts and is restarted when the list changes (`commands/usage.rs`: `usage_sources_get`, `usage_sources_set`, `usage_source_pick`, `usage_sources_detect`). The page: `features/usage/useSources.ts`, the block in `UsageSection`, origin chips and tags in `CodeView`.
+
+Extra log folders (D-122): `domain/usage/sources.rs` validates the list (`UsageSource`, kept as JSON in the `usage_sources` setting); `LogRoots` in
+`store/usage_logs.rs` carries them as `ExtraRoot`s (Claude layout) and `LogFile.source` names the one a file was found in; `Batch.source` is written to
+`usage_sessions.source` (migration 0016). `native/usage_watch.rs` reads the list each time the reader starts and watches the added folders;
+`usage_sources_set` restarts it. The picker reuses the archive folder dialog (`choose_folder_with`).
+
 Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open link) and returns plain `RawEvent`s; `domain/calendar.rs`
 (pure) picks the events to show and the one link a Join button may open; `commands/calendar.rs` is thin (`calendar_state`,
 `calendar_enabled_set`, `calendar_next`, `calendar_join`); the only stored thing is the `calendar_enabled` setting

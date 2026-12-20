@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { UsageApi, UsageStatus, UsageSummary } from '@/lib/ipc/usage';
+import type { UsageApi, UsageSource, UsageStatus, UsageSummary } from '@/lib/ipc/usage';
 import { useUsage } from './useUsage';
 
 const counts = {
@@ -68,6 +68,10 @@ function fakeApi(enabled: boolean) {
     rescan: vi.fn(() => Promise.resolve()),
     claudeLinkGet: vi.fn(() => Promise.resolve(link)),
     claudeLinkSet: vi.fn(() => Promise.resolve(link)),
+    sourcesGet: vi.fn(() => Promise.resolve([])),
+    sourcesSet: vi.fn((list: UsageSource[]) => Promise.resolve(list)),
+    sourcePick: vi.fn(() => Promise.resolve(null)),
+    sourcesDetect: vi.fn(() => Promise.resolve([])),
     onChanged: vi.fn((callback: () => void) => {
       api.changed = callback;
       return Promise.resolve(() => {});

@@ -3,16 +3,22 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
-import { link, linkView, status, usage } from './fixtures';
+import { link, linkView, sources, status, usage } from './fixtures';
 import type { ClaudeLink } from './useClaudeLink';
 import { UsageSection } from './UsageSection';
+import type { Sources } from './useSources';
 import type { Usage } from './useUsage';
 
-function setup(patch: Partial<Usage> = {}, linkPatch: Partial<ClaudeLink> = {}) {
+function setup(
+  patch: Partial<Usage> = {},
+  linkPatch: Partial<ClaudeLink> = {},
+  sourcesPatch: Partial<Sources> = {},
+) {
   const data = usage(patch);
   const exact = link(linkPatch);
-  const result = render(<UsageSection usage={data} link={exact} />);
-  return { data, exact, ...result };
+  const other = sources(sourcesPatch);
+  const result = render(<UsageSection usage={data} link={exact} sources={other} />);
+  return { data, exact, other, ...result };
 }
 
 describe('UsageSection', () => {
@@ -124,5 +130,34 @@ describe('UsageSection', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       /delete the "statusLine" entry in ~\/\.claude\/settings\.json/,
     );
+  });
+
+  it('lists the added log folders, renames one when the field is left, and removes one', async () => {
+    const user = userEvent.setup();
+    const { other } = setup({}, {}, { list: [{ label: 'APX', path: '/Users/me/ai/claude' }] });
+    expect(screen.getByText('/Users/me/ai/claude')).toBeInTheDocument();
+    const name = screen.getByRole('textbox', { name: 'Name for /Users/me/ai/claude' });
+    await user.clear(name);
+    await user.type(name, 'Work');
+    await user.tab();
+    expect(other.rename).toHaveBeenCalledWith(0, 'Work');
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(other.remove).toHaveBeenCalledWith(0);
+  });
+
+  it('adds a folder and the APX profiles, and says what happens next', async () => {
+    const user = userEvent.setup();
+    const { other } = setup();
+    await user.click(screen.getByRole('button', { name: 'Add folder…' }));
+    expect(other.add).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Add APX profiles' }));
+    expect(other.addProfiles).toHaveBeenCalled();
+    expect(screen.getByText('Changing this list reads all your logs again.')).toBeInTheDocument();
+  });
+
+  it('says when no APX profile was found, and when a change was refused', () => {
+    setup({}, {}, { noneFound: true, failed: true });
+    expect(screen.getByText('No new APX profiles found.')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Couldn't save that/);
   });
 });

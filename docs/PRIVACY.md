@@ -29,13 +29,20 @@ What you export (Settings, Data) goes where you choose.
 **Agent usage (off until you turn it on).** Pewit reads, on this Mac only, the log files that Claude Code
 (`~/.claude/projects`) and Codex (`~/.codex/sessions`) keep, and stores counts: tokens, messages, times, the model name,
 the last folder name of the project and the cost the log itself reports. It never reads, shows or keeps what you or the
-agent wrote, tool output or file contents, and never stores a log's path. Turning it off deletes everything it stored.
+agent wrote, tool output or file contents, and never stores a log's path (except a folder you add yourself). Turning it off deletes everything it stored.
+
+**Other log folders (you add them, D-122).** In Settings → Agent usage you can add the logs of another Claude config folder, for example an APX
+Terminal AI profile. Pewit then reads it exactly like `~/.claude`: counts only. The folder's path and the name you gave it are kept in Pewit's
+settings (nothing else is kept about where a log is); removing the folder or turning the reader off deletes them. "Add APX profiles" only looks at
+folder names under APX Terminal's `ai-profiles`, and nothing is read until you save the list.
 
 **Next up (off by default, D-121).** If you turn it on in Settings → Calendar, macOS asks once for access to your calendars. Pewit
 then reads, while Home is open, the title and time of events in the next 12 hours (and the event's link, location and notes to find a
 meeting link). It keeps none of it: nothing is written to disk or logs, and Pewit never creates, changes or deletes an event. The Join
 button opens only an `https` link of a known video-call service. Turning it off stops all reading; you can also withdraw access in System
 Settings → Privacy & Security → Calendars.
+
+**Other log folders (D-122).** In Settings → Agent usage you can add another Claude config folder, for example an APX Terminal AI profile, so its sessions count too. Pewit reads it exactly like `~/.claude`: counts only, never what was written. It stores the folder's path and the name you gave it in its settings (you can remove them any time) and the name on each session from that folder. It never reads such a folder you did not add.
 
 **Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder. Turning it off removes the entry again. Nothing is sent anywhere.
 

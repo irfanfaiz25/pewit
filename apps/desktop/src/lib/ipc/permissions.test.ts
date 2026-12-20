@@ -219,6 +219,10 @@ const SETTINGS = [
   'usage_sessions',
   'usage_status',
   'usage_rescan',
+  'usage_sources_get',
+  'usage_sources_set',
+  'usage_source_pick',
+  'usage_sources_detect',
   'usage_claude_link_get',
   'usage_claude_link_set',
 ];
