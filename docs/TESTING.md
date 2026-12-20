@@ -152,6 +152,11 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
       When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
 
+## Menu bar icon checklist (D-134)
+
+- [ ] The menu bar shows the front-facing lapwing (crest, eyes, light face and belly), on a light and a dark menu bar and
+      on a wallpaper that tints the bar; it is as tall as its neighbours and not blurred on a non-Retina display.
+
 ## Limit and work clock checklist (D-133)
 
 - [ ] With an APX profile at a higher percentage than the usual account, Home's _5 h limit_ shows the profile's number

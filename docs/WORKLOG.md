@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-20: The menu bar icon is the notch's lapwing (D-134)
+
+- New `branding/tray.svg` (front view, two tones through alpha) rendered to `icons/tray.png`; `make_icons.py` no longer
+  makes the tray icon, and the README says how to rebuild it. The app icon is unchanged.
+
 ## 2026-12-20: The highest 5 h limit and a work clock on Home (D-133)
 
 - *5 h limit* on Home (and the bird's sweat drop) is now the highest of every account that reported one, naming it when

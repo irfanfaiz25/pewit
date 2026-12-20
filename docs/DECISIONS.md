@@ -1801,6 +1801,20 @@ finished agents, and the message bar untidy.
 - **Alternatives:** the first account only (what it was), a start time stored per turn (a migration and a guess for
   Claude), the session's age (not what "working" means).
 
+## D-134: The menu bar icon is the lapwing of the notch, facing you (2026-12-20, accepted)
+
+The menu bar icon was a side-view silhouette made from the app icon's artwork, while the bird everywhere else in Pewit
+(the notch, Home, the island) is the front-facing lapwing. The author asked for the menu bar to match.
+
+- **Icon:** `branding/tray.svg`, a one-colour macOS template image (the system tints it for light and dark bars): solid
+  back, head and crest; a light face and belly (alpha 0.28, cut out of the solid shapes with a mask); solid eyes and beak.
+  Rendered at 44 px (22 pt at 2x) with `rsvg-convert`; no Pillow or NumPy needed for it any more.
+- **Checked** at 22 and 44 px on a light and a dark bar against the old icon; the eyes and the face still read at 22 px.
+- **Not changed:** the app icon (Dock, Finder, the installer) is still the paper tile with the side-view bird. It can
+  follow later if the author wants the same face there.
+- **Alternatives:** a plain silhouette of the new bird (loses the face, the thing that makes it Pewit), colour in the menu bar
+  (not allowed for a template image, and clashes with the other icons).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
