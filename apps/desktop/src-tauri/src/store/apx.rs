@@ -76,6 +76,39 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Checks APX's real file still has the shape D-124 reads (rerun after an APX update). Prints counts and
+    /// percents only, never names of hosts or keys: `cargo test real_apx -- --ignored --nocapture`
+    #[test]
+    #[ignore = "reads APX Terminal's real settings on this Mac"]
+    fn real_apx_smoke() {
+        let Some(home) = std::env::var_os("HOME") else {
+            return;
+        };
+        let file = config_file(Path::new(&home));
+        let started = std::time::Instant::now();
+        let found = read_claude(&file);
+        let took = started.elapsed();
+        let cached = std::time::Instant::now();
+        assert_eq!(read_claude(&file), found);
+        println!("read in {took:?}, again (cache) in {:?}", cached.elapsed());
+        let show = |limits: &crate::domain::usage::limits::ClaudeLimits| {
+            format!(
+                "5h {:?} 7d {:?} updated {}",
+                limits.five_hour.map(|w| w.used_percent.round()),
+                limits.seven_day.map(|w| w.used_percent.round()),
+                limits.updated_at
+            )
+        };
+        println!("main: {:?}", found.main.as_ref().map(show));
+        for (id, limits) in &found.profiles {
+            println!("{id} ({:?}): {}", found.names.get(id), show(limits));
+        }
+        assert!(
+            file.exists() == (found.main.is_some() || !found.names.is_empty()),
+            "APX is installed but nothing was read: its format may have changed"
+        );
+    }
+
     #[test]
     fn the_file_sits_in_apx_terminal_support_folder() {
         assert_eq!(

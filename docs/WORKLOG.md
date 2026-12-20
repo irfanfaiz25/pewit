@@ -16,6 +16,7 @@ Entry format:
   profile folder is added; per account the newer report wins. The rings say when the limits were reported and warn after 30 minutes. "Add APX
   profiles" uses APX's profile names.
 - Checks: `pnpm check`, UI and Rust tests.
+- Verified against the real APX file (ignored test `real_apx_smoke`): usual account 31% / 34%, AIF 99% / 38%; first read 51 ms, cached after.
 - Open: confirm in the app with real APX chats.
 
 ## 2026-12-20: Phase 17G, extra log folders (D-122)
