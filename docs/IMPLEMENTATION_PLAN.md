@@ -1437,8 +1437,8 @@ to them. Off by default.
       fixed on the way. Left: the table's size after a year of use (extrapolated from 5 MB for 130 sessions).
 - [x] `PRIVACY.md` lists the exact paths and fields; `SECURITY.md` (the reader is read-only, bounded and skips what it
       cannot parse); `TESTING`, `CHANGELOG`, `WORKLOG` are up to date.
-- [ ] Release `1.0.0-beta.13` with the author's go-ahead (`RELEASING.md`): the version is still `beta.12` in `tauri.conf.json`,
-      `package.json` and `Cargo.toml`; the CHANGELOG entry is under Unreleased.
+- [x] Release `1.0.0-beta.13` with the author's go-ahead (`RELEASING.md`): `chore(release): 1.0.0-beta.13`, the tag and the
+      draft release. Phase 17 is done; the checks that need a person are in `TESTING.md` (17F).
 
 Exit: with the module on, the island shows live agent states and usage against your own budget; with it off, Pewit reads
 nothing of the agents.
