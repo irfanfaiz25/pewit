@@ -9,6 +9,16 @@ Entry format:
 ```
 
 
+## 2026-12-20: The lapwing faces you and walks across the notch (D-127)
+
+- The author found the bird frozen and the agent animations thin. Compared a side and a front view in a browser preview;
+  the front view won, and the walk became a plover's gait (runs, stops, a peck, into the notch and out).
+- Idle acts every 30 to 90 s (Calm) or 15 to 45 s (Lively), small most of the time, sometimes preening, fluffing or a
+  trip (`stroll.ts`). The right side shows the agent's mark with a ping, then working dots; a check with a burst when done;
+  a pulsing count while something waits. The island message now follows the bird's greeting.
+- Settings: "Show me" plays every motion in the notch (`island_mascot_preview`).
+- Checks: `pnpm check`; UI 1229 and Rust 976 tests. Open: look at it on a real notch and a floating pill (17F).
+
 ## 2026-12-20: The lapwing in the notch and Codex limits (17H, D-126)
 
 - A lapwing sits in the pill's left slot (notch and floating pill), with a status badge on the right: still while idle, one short moment every few

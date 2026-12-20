@@ -371,22 +371,28 @@ animate; no single motion is longer than 450 ms, and a second one starts after t
 the only loop the island may have, on one element, only while the island is open and something waits.
 Reduce Motion: the shape does not grow, content cross-fades in 100 ms, the glow is still.
 
-The lapwing (D-125, D-126) is the one exception to "nothing moves while idle" and to the 450 ms limit: a 22 pt SVG in
-the pill's left slot (`features/mascot/Lapwing.tsx`), drawn with its own colour tokens so it reads on the black notch
-in both themes, and moved only by CSS keyframes on `transform` and `opacity`. A test keeps `MOMENT_MS` in `mood.ts`
-equal to these tokens.
+The lapwing (D-125, D-126, D-127) is the one exception to "nothing moves while idle" and to the 450 ms limit: a
+22 pt SVG facing the person in the pill's left slot (`features/mascot/Lapwing.tsx`), drawn with its own colour tokens
+so it reads on the black notch in both themes, and moved only by CSS keyframes and transitions on `transform` and
+`opacity`. A test keeps `MOMENT_MS` in `mood.ts` equal to these tokens.
 
-| Token                                 | Value                          | Use                                                   |
-| ------------------------------------- | ------------------------------ | ----------------------------------------------------- |
-| `mascot-back` / `mascot-sheen`        | `#565d6e` / `#5d7262`          | Back and the green sheen on the wing                  |
-| `mascot-belly` / `mascot-eye`         | `#f5efe3` / `#0b0b0b`          | Cream belly and face, the eye                         |
-| `mascot-drop`                         | `#8ec5ff`                      | The sweat drop near the 5 h limit                     |
-| beak and feet                         | `accent-fill` (clay)           |                                                       |
-| `mascot-blink` / `-tilt` / `-crest`   | 400 / 1200 / 900 ms            | Idle moments (Calm: one every 3 to 10 min)            |
-| `mascot-stretch` / `-hop` / `-look`   | 1600 / 900 / 1200 ms           | Waking, a finished turn, something needs you (Lively) |
-| `mascot-peck` / `-peck-slow` / `-nod` | 1200 / 4000 / 2400 ms, looping | An agent works (slower after 10 min); something waits |
+| Token                                          | Value                                 | Use                                                   |
+| ---------------------------------------------- | ------------------------------------- | ----------------------------------------------------- |
+| `mascot-back` / `mascot-sheen`                 | `#565d6e` / `#5d7262`                 | Back and the green sheen on the wings                 |
+| `mascot-belly` / `mascot-eye` / `mascot-light` | `#f5efe3` / `#0b0b0b` / `#ffffff`     | Cream face and belly, the eyes and their light        |
+| `mascot-drop`                                  | `#8ec5ff`                             | The sweat drop near the 5 h limit                     |
+| beak, feet, agent mark, dots                   | `accent-fill` (clay)                  |                                                       |
+| `mascot-blink` / `-glance` / `-crest`          | 400 / 1800 / 700 ms                   | Small idle moments (every 30 to 90 s on Calm)         |
+| `mascot-preen` / `-fluff`                      | 1400 / 1200 ms                        | Big idle moments                                      |
+| `mascot-peck` / `-shake`                       | 520 / 420 ms                          | On a trip: one peck, settling the feathers            |
+| `mascot-hop` / `-perk` / `-stretch` / `-look`  | 700 / 900 / 1600 / 1200 ms            | Done, an agent starts, waking, something needs you    |
+| `mascot-loop-peck` / `-peck-slow` / `-nod`     | 900 / 4000 / 2400 ms, looping         | An agent works (slower after 10 min); something waits |
+| `mascot-step`                                  | 240 ms, looping while it runs         | The waddle and the steps on a trip                    |
+| `mascot-ease-dash` / `-dive` / `-stand`        | eased run / run that speeds up / none | How the bird moves along the pill                     |
+| `mascot-ping` / `-dots` / `-burst`             | 900 / 1100 / 800 ms                   | The agent mark's ping, the working dots, the check    |
 
-Reduce Motion: no animation at all; the bird changes pose (sleeping, low, looking up) without moving.
+Reduce Motion: no animation and no walk; the bird changes pose (sleeping, head down, looking up) without moving and
+stays in its slot.
 
 - Notch: the shape grows from the center of the notch, wider and taller at the same time
   (peek 340ms, open 420ms, close 260ms). Content comes into focus after a short delay (80ms):

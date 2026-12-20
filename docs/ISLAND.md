@@ -65,7 +65,8 @@ Limits (a requirement, like the budget in `PRODUCT.md`):
    shape is a `clip-path` (as `NotchPanel.tsx` does today). The window is never resized (D-108); a state only moves where it takes the pointer.
 3. **Reduce Motion:** every shape and content motion becomes an instant change or a short cross-fade; no glow loop.
 4. **No more than 450 ms** for any one motion; a second motion never starts before the first is at 80%. The lapwing's moments (0.4 to 1.6 s) and loops are
-   the exception, with their own `--mascot-*` tokens (DESIGN.md section 9, D-126).
+   the exception, with their own `--mascot-*` tokens (DESIGN.md section 9, D-126, D-127); so is a trip across the
+   pill (under 7 s), made of short runs.
 5. Values live in one place (tokens), not in components.
 
 ### Modules

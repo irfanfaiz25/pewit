@@ -98,7 +98,7 @@ last 256 KB, links not followed beyond what the reader already allows; a whiteli
 
 **The lapwing (D-125, D-126):** no new permission or dependency. `island_mascot_quiet` reads `NSProcessInfo.isLowPowerModeEnabled` and the screen
 state Pewit already watches; the notch window gets `island_mascot_get`, `island_mascot_quiet` and `island_activity` (a fixed message kind, text
-shown as text), Settings gets `island_mascot_get`/`_set`. The mode is parsed to an enum; an unknown value falls back to Calm.
+shown as text), Settings gets `island_mascot_get`/`_set` and `island_mascot_preview` (an event with no data). The mode is parsed to an enum; an unknown value falls back to Calm.
 
 **Other log folders (D-122):** only folders the person added are read, with the same whitelist parser and bounds as `~/.claude`; the list is checked
 (absolute paths that exist, 8 at most, unique names) before it is saved. "Add APX profiles" lists folder names only. Nothing is read until the list is

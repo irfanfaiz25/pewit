@@ -1645,6 +1645,32 @@ Building 17H showed where D-125 had to bend, and the Codex chip still showed no 
 - **Alternatives:** an `NSPanel` of its own for the bird (more native code for a 22 pt drawing); a Rust state machine (the inputs already live in
   the UI); Codex's usage endpoint (a network call with its token, against rules 1 and 3).
 
-## Open
+## D-127: The lapwing faces you, walks across the notch, and shows the agent beside it (2026-12-20, accepted)
+
+After trying D-126 in the notch the author found the bird looked frozen (one small moment every 3 to 10 minutes, a 1 px
+eye), and the start and working animations too thin. A browser preview compared the side view with a front view; the
+author chose the front view and asked for a smoother walk.
+
+- **Front view:** the bird faces the person, with two eyes and a light in each, so a blink or a glance reads at 22 pt.
+  Looking left or right turns the head and shifts the face. New colour token `--mascot-light`.
+- **More life, still cheap:** an idle act every 30 to 90 s on Calm (15 to 45 s on Lively). Most are small (blink, glance
+  left and right, crest); 15% on Calm and 30% on Lively are big (preen, fluff up, or a trip). Each is one CSS animation
+  that plays and stops, so a resting notch still has no running loop.
+- **Trips (`stroll.ts`, pure scripts):** a plover's gait: short runs with a waddle and alternating feet, stops, a peck,
+  a crest flick, a run into the notch, out on the other side, a look back, a shake. Under a hardware notch the middle is
+  hidden by the camera housing; on a floating pill it walks through, so a script never jumps. A stroll leaves the bird
+  on the right until the next one takes it back; a peek goes to the notch's edge and returns. A trip needs the bird idle
+  and the right side free; any badge or mood sends it home at once (a 1.1 s run). Unseen or Reduce Motion: it is simply
+  on the left.
+- **The right side shows the agent:** when an agent starts, the bird perks up (hop and crest) and an agent mark appears
+  with one ping (2.5 s), then three waving dots while it works; done = a check with a small burst and a hop; something
+  waits for you = the count with a slow pulsing ring. More than one agent = their count. Pecking now throws crumbs.
+- **The island message waits** for the bird's greeting (`NOTICE_DELAY_MS` = the 3 s hold + 1.2 s), so the two never
+  play over each other.
+- **"Show me"** in Settings (new command `island_mascot_preview`, Settings window only) makes the notch play every motion
+  once, then a peek and a walk across and back, so nobody has to wait to see them.
+- **Dropped from the preview:** a progress line under the pill (it sits under the camera housing on a notched Mac).
+- **Alternatives:** keep the side view and enlarge the glance (still unclear at 22 pt); a sprite sheet (raster, two
+  themes, heavier); JavaScript animation frames (rule: CSS only).
 
 - Trademark search and domain purchase for Pewit (D-008).

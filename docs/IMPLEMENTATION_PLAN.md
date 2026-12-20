@@ -1422,6 +1422,7 @@ to them. Off by default.
 - [x] The bird's state machine (pure, tested): priority, the 3 s hold, night, Reduce Motion, the pause conditions.
 - [x] The moments and agent states (start, working, maybe waiting, approval, done, count, near limit), and Settings Off / Calm / Lively (EN + ID).
 - [x] Codex limits from the `rate_limits` of Codex logs and APX, so the Codex chip shows rings (D-126).
+- [x] Front-facing bird, idle acts every 30 to 90 s, trips across the notch, the agent's mark and dots beside it, "Show me" (D-127).
 - [x] Home names the APX profile an agent runs in ("AIF (pro) is working"), not only "Claude".
 - [x] Tests, `ISLAND.md` and `DESIGN.md` motion tokens, PRIVACY (the Codex log tail), WORKLOG.
 

@@ -257,6 +257,9 @@ hidden or Low Power Mode). Commands in `native/island.rs`: `island_mascot_get`/`
 and `island_activity` (an `IslandKind::Activity` message). The UI: `features/mascot/mood.ts` (pure rules: priority, 3 s hold, moments, loops,
 badge, start/finish notices), `useMascot.ts` (timers only while the bird is on and shown), `Lapwing.tsx` (SVG with `data-mood`, `data-moment`,
 `data-loop`), the keyframes in `styles/index.css`; `NotchPanel` keeps the pill while the mode is not Off and puts the bird in its left slot.
+D-127 adds `features/mascot/stroll.ts` (pure trip scripts: positions 0 to 1 between the slots, gait, where it looks),
+`PillBadge.tsx` (count, agent mark, dots, check) and `island_mascot_preview` (Settings asks the notch, through the
+`island://mascot-preview` event, to play every motion once). `NotchPanel` passes the distance between the slots.
 
 Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`, which folder a file is in, finding APX profiles), `usage_sessions.source` (migration 0016), the watcher includes the folders when it starts and is restarted when the list changes (`commands/usage.rs`: `usage_sources_get`, `usage_sources_set`, `usage_source_pick`, `usage_sources_detect`). The page: `features/usage/useSources.ts`, the block in `UsageSection`, origin chips and tags in `CodeView`.
 

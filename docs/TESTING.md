@@ -125,8 +125,10 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
 
 ## The lapwing checklist (Phase 17H, D-125, D-126)
 
-- [ ] Calm (default): the bird sits left of the notch and stays still; a blink, tilt or crest flick comes every few minutes. Lively: more often,
-      with a look around or a hop. Off: the notch closes as before.
+- [ ] Settings > "Show me": the notch plays a glance, blink, crest, preen, fluff, hop, a peek, and a walk across and back
+      (it disappears behind the notch and comes out on the other side). Calm: a small motion every 30 to 90 s; Lively:
+      more often. Off: the notch closes as before and "Show me" is gone.
+- [ ] With the bird on the right side, start an agent: it runs home first, then the agent mark pings and the dots wave.
 - [ ] On a Mac without a notch: the same inside the floating pill, in Paper and Ink.
 - [ ] Send an agent a prompt after a minute of quiet: "Claude started" shows briefly, the bird pecks (slower after 10 minutes). When the last one
       stops: a hop, a check on the right and "An agent finished · Your turn". An unanswered approval: the bird looks up and nods, the count shows.
