@@ -260,6 +260,8 @@ badge, start/finish notices), `useMascot.ts` (timers only while the bird is on a
 D-127 adds `features/mascot/stroll.ts` (pure trip scripts: positions 0 to 1 between the slots, gait, where it looks),
 `PillBadge.tsx` (count, agent mark, dots, check) and `island_mascot_preview` (Settings asks the notch, through the
 `island://mascot-preview` event, to play every motion once). `NotchPanel` passes the distance between the slots.
+D-128 adds `features/mascot/ambience.ts` (pure: the colour field of a mood, the floating pill's line), `PillAmbience.tsx`
+(the clouds or the sheen, under the pill's content) and `PillLine.tsx` (the middle of a floating pill).
 
 Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`, which folder a file is in, finding APX profiles), `usage_sessions.source` (migration 0016), the watcher includes the folders when it starts and is restarted when the list changes (`commands/usage.rs`: `usage_sources_get`, `usage_sources_set`, `usage_source_pick`, `usage_sources_detect`). The page: `features/usage/useSources.ts`, the block in `UsageSection`, origin chips and tags in `CodeView`.
 

@@ -9,6 +9,15 @@ Entry format:
 ```
 
 
+## 2026-12-20: A moving colour field in the pill, a status line without a notch (D-128)
+
+- Compared edge light, lines, text, a scene and moving gradients in browser previews; the author chose: clouds while
+  working (amber and slower while waiting, blue at night), one green sheen when done, black at rest, and on a floating
+  pill a line with who works on what, a request, a finished turn or the next timed todo.
+- `ambience.ts` (pure), `PillAmbience`, `PillLine`; the start notice now uses the shared `agentName`.
+- Restored the `## Open` heading in DECISIONS.md that the D-127 entry had dropped.
+- Checks: `pnpm check`; UI 1241 and Rust 976 tests. Open: look at the clouds on a real notch and a floating pill (17F).
+
 ## 2026-12-20: The lapwing faces you and walks across the notch (D-127)
 
 - The author found the bird frozen and the agent animations thin. Compared a side and a front view in a browser preview;

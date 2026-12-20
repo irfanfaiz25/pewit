@@ -1673,4 +1673,29 @@ author chose the front view and asked for a smoother walk.
 - **Alternatives:** keep the side view and enlarge the glance (still unclear at 22 pt); a sprite sheet (raster, two
   themes, heavier); JavaScript animation frames (rule: CSS only).
 
+## D-128: The pill gets a moving colour field, and a floating pill says what is going on (2026-12-20, accepted)
+
+A progress line under the pill is hidden by the camera housing on a notched Mac, and the middle of a floating pill
+looked empty. Compared in a browser preview (edge light, lines, text, a scene, then moving gradients); the author
+chose the combination below.
+
+- **Working:** three soft colour clouds (clay, green sheen, warm cream) drift through the whole pill, under the bird
+  and the badge. They fill the pill, so a notched Mac sees them on both wings. At night (23:00 to 05:59) they are a dim
+  blue.
+- **Needs you** (approval or a waiting agent): the clouds turn amber and move at half the speed.
+- **Done:** one green sheen sweeps across once, then the pill is black again.
+- **Idle, asleep or tired:** no field at all, so a resting pill runs no animation (ISLAND rule 1 stays true at rest).
+- **The middle of a floating pill** (Mac without a notch) shows one line that follows the bird's mood: "Claude ·
+  pewit 2 min", "Codex asks to go ahead · Bash", "Done · your turn", "3 agents working"; at rest the next timed todo of
+  today with its time, or nothing. It steps aside while the bird walks through. A notched Mac shows no line (the
+  camera covers it; the peek and the island already say it).
+- **Rules:** pure (`ambience.ts`: `ambienceOf`, `pillLineOf`, `agentName`), CSS only on `transform` and `opacity`, colours
+  and the 9 s cloud and 1.4 s sheen times as `--mascot-*` tokens, strength 55%. Reduce Motion or a quiet Mac: the colour
+  stays, nothing moves, no sheen.
+- **Alternatives:** a light running along the bottom edge (seen on a notched Mac, but thin); flowing lines (seen only
+  without a notch, no information); a liquid fill showing the 5 h limit (informative but always moving, kept as an idea
+  for later); a scene with grass and stars (a loop at rest).
+
+## Open
+
 - Trademark search and domain purchase for Pewit (D-008).

@@ -390,6 +390,11 @@ so it reads on the black notch in both themes, and moved only by CSS keyframes a
 | `mascot-step`                                  | 240 ms, looping while it runs         | The waddle and the steps on a trip                    |
 | `mascot-ease-dash` / `-dive` / `-stand`        | eased run / run that speeds up / none | How the bird moves along the pill                     |
 | `mascot-ping` / `-dots` / `-burst`             | 900 / 1100 / 800 ms                   | The agent mark's ping, the working dots, the check    |
+| `mascot-cloud-work-1..3`                       | `#d97757` / `#5d7262` / `#e6a77a`     | The pill's clouds while an agent works (D-128)        |
+| `mascot-cloud-attention-1..3`                  | `#f0a35e` / `#d97757` / `#f0a35e`     | The clouds while something needs you, half the speed  |
+| `mascot-cloud-night-1..3`                      | `#3b5bdb` / `#5d7262` / `#8ec5ff`     | The work's clouds at night                            |
+| `mascot-done` / `mascot-cloud-strength`        | `#6fcf97` / 0.55                      | The sheen when done; how strong the field is          |
+| `mascot-cloud` / `mascot-sheen-sweep`          | 9000 ms (x1, 1.3, 1.6) / 1400 ms once | Cloud drift; the sheen                                |
 
 Reduce Motion: no animation and no walk; the bird changes pose (sleeping, head down, looking up) without moving and
 stays in its slot.
