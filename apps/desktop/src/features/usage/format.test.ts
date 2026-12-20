@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatElapsed,
   formatDuration,
   formatTokens,
   parseTokens,
+  percentShare,
   startOfDay,
   timeAgo,
   windowShare,
+  gaugeTone,
 } from './format';
 
 describe('formatTokens', () => {
@@ -77,5 +80,46 @@ describe('formatDuration and startOfDay', () => {
   it('starts the local day at midnight', () => {
     const noon = new Date(2026, 11, 20, 12, 30).getTime();
     expect(startOfDay(noon)).toBe(new Date(2026, 11, 20, 0, 0).getTime());
+  });
+});
+
+describe('percentShare', () => {
+  it('uses the same thresholds for the percent the plan reports', () => {
+    expect(percentShare(79.4).level).toBe('ok');
+    expect(percentShare(80).level).toBe('warn');
+    expect(percentShare(100).level).toBe('over');
+    expect(percentShare(31.4)).toEqual({ fraction: 0.314, level: 'ok', percent: 31 });
+    expect(percentShare(140).fraction).toBe(1);
+    expect(percentShare(Number.NaN).percent).toBe(0);
+    expect(percentShare(-5).percent).toBe(0);
+  });
+});
+
+describe('gaugeTone', () => {
+  it('steps from green to red by the share used', () => {
+    expect(gaugeTone(0, 'ok')).toBe('ok');
+    expect(gaugeTone(49, 'ok')).toBe('ok');
+    expect(gaugeTone(50, 'ok')).toBe('watch');
+    expect(gaugeTone(74, 'ok')).toBe('watch');
+    expect(gaugeTone(75, 'ok')).toBe('high');
+    expect(gaugeTone(89, 'warn')).toBe('high');
+    expect(gaugeTone(90, 'warn')).toBe('max');
+    expect(gaugeTone(140, 'over')).toBe('max');
+  });
+
+  it('has no colour without a budget', () => {
+    expect(gaugeTone(0, 'none')).toBe('none');
+  });
+});
+
+describe('formatElapsed', () => {
+  it('counts seconds in the first minute, then minutes with seconds, then hours', () => {
+    expect(formatElapsed(0)).toBe('0 s');
+    expect(formatElapsed(42_900)).toBe('42 s');
+    expect(formatElapsed(134_000)).toBe('2 min 14 s');
+    expect(formatElapsed(125_000)).toBe('2 min 05 s');
+    expect(formatElapsed(3_900_000)).toBe('1 h 5 min');
+    expect(formatElapsed(7_200_000)).toBe('2 h');
+    expect(formatElapsed(-5)).toBe('0 s');
   });
 });

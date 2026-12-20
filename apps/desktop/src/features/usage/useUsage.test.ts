@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { UsageApi, UsageStatus, UsageSummary } from '@/lib/ipc/usage';
+import type { UsageApi, UsageSource, UsageStatus, UsageSummary } from '@/lib/ipc/usage';
 import { useUsage } from './useUsage';
 
 const counts = {
@@ -32,6 +32,9 @@ const summary = (): UsageSummary => ({
   byDay: [],
   fiveHour: window_,
   sevenDay: window_,
+  limits: null,
+  sourceLimits: [],
+  codexLimits: null,
 });
 const status = (patch: Partial<UsageStatus> = {}): UsageStatus => ({
   enabled: true,
@@ -43,6 +46,13 @@ const status = (patch: Partial<UsageStatus> = {}): UsageStatus => ({
   reading: false,
   ...patch,
 });
+
+const link = {
+  state: 'off' as const,
+  line: '"statusLine": {}',
+  settingsPath: '~/.claude/settings.json',
+  backupPath: '~/.claude/settings.json.pewit-backup',
+};
 
 function fakeApi(enabled: boolean) {
   const api = {
@@ -58,6 +68,12 @@ function fakeApi(enabled: boolean) {
     sessions: vi.fn(() => Promise.resolve([])),
     status: vi.fn(() => Promise.resolve(status())),
     rescan: vi.fn(() => Promise.resolve()),
+    claudeLinkGet: vi.fn(() => Promise.resolve(link)),
+    claudeLinkSet: vi.fn(() => Promise.resolve(link)),
+    sourcesGet: vi.fn(() => Promise.resolve([])),
+    sourcesSet: vi.fn((list: UsageSource[]) => Promise.resolve(list)),
+    sourcePick: vi.fn(() => Promise.resolve(null)),
+    sourcesDetect: vi.fn(() => Promise.resolve([])),
     onChanged: vi.fn((callback: () => void) => {
       api.changed = callback;
       return Promise.resolve(() => {});

@@ -77,6 +77,7 @@ startup, the panels or large lists; do not guess.
 - Memory means **footprint** (Activity Monitor's Memory column, or `footprint -p <pid>` summed
   over the app and its WebKit helper processes). RSS from `ps` overstates and must not be used for
   the budget. CPU: Activity Monitor or `ps -o pcpu`.
+- CPU and memory over a window: `scripts/measure-cpu.sh` (the change in CPU time, not the lifetime average of `ps %cpu`).
 - Tools: Activity Monitor and `footprint` for memory and CPU, Instruments (Time Profiler, Allocations)
   for hot spots, Safari Web Inspector for the WebView, `vitest bench` for pure functions.
 - Idle means about zero CPU: no polling loops, timers only for the next due event.

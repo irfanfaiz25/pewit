@@ -47,7 +47,7 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAlert", "NSScreen", "NSResponder", "NSPasteboard", "NSSavePanel", "NSOpenPanel", "NSPanel", "NSWindow", "NSApplication", "NSPrintInfo", "NSPrintOperation", "NSView", "NSGraphics", "NSVisualEffectView", "NSTextField", "NSControl", "NSText", "NSImageView", "NSImage", "NSColor", "NSFont", "NSEvent", "NSAnimationContext", "NSAppearance", "NSAccessibility", "NSAccessibilityConstants", "NSWorkspace", "NSImageCell", "NSTrackingArea", "NSBezierPath"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSNotification", "NSArray", "NSDictionary", "NSString", "NSURL", "NSError", "NSValue", "NSObject", "NSLocale", "NSProcessInfo", "NSDistributedNotificationCenter"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSNotification", "NSArray", "NSDictionary", "NSString", "NSURL", "NSError", "NSValue", "NSObject", "NSLocale", "NSProcessInfo", "NSDistributedNotificationCenter", "NSDate", "NSPredicate", "NSTimeZone", "NSObjCRuntime"] }
 # Screen capture permission check (CGPreflightScreenCaptureAccess).
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow"] }
 # On-device text and barcode recognition (Apple Vision); see D-020.
@@ -57,6 +57,8 @@ tauri-plugin-notification = "2"
 jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system"] }
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "zip"] }
 qrcode = { version = "0.15.0", default-features = false }
+objc2-event-kit = { version = "0.3", default-features = false, features = ["std", "block2", "EKEventStore", "EKEvent", "EKCalendarItem", "EKObject", "EKTypes", "EKCalendar", "EKAlarm"] }
+block2 = "0.6"
 
 [lints.rust]
 unsafe_code = "deny" # native macOS code will opt in per module in `native/`

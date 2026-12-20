@@ -2,9 +2,12 @@
 
 pub mod agent_activity;
 pub mod agents;
+pub mod apx;
 pub mod archive;
 pub mod backup;
 pub mod checkins;
+pub mod claude_link;
+pub mod codex_limits;
 pub mod db;
 pub mod docfiles;
 pub mod docmove;

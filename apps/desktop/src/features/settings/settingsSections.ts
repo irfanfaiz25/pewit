@@ -11,6 +11,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'sharing', group: 'data', icon: 'link' },
   { id: 'ai', group: 'data', icon: 'bot' },
   { id: 'usage', group: 'data', icon: 'bot' },
+  { id: 'calendar', group: 'data', icon: 'calendar' },
   { id: 'about', group: 'about', icon: 'info' },
 ] as const satisfies readonly { id: string; group: string; icon: IconName }[];
 

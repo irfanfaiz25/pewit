@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +13,8 @@ const handlers = new Map<string, (event: { payload: unknown }) => void>();
 let overdue = 0;
 /** How many things the Now list says are urgent (the closed notch becomes the pill). */
 let urgent = 0;
+/** The lapwing's setting (D-125); off unless a test turns it on, so the plain notch tests keep their notch. */
+let mascot: 'off' | 'calm' | 'lively' = 'off';
 
 const layout = {
   hasNotch: true,
@@ -44,6 +48,10 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
       ]);
     case 'island_status_get':
       return Promise.resolve(true);
+    case 'island_mascot_get':
+      return Promise.resolve(mascot);
+    case 'island_mascot_quiet':
+      return Promise.resolve(false);
     case 'usage_enabled_get':
       return Promise.resolve(false);
     case 'now_list':
@@ -84,12 +92,15 @@ async function openPanel() {
   await waitFor(() => expect(screen.getByRole('tablist', { name: 'Sections' })).toBeVisible());
 }
 
+const css = readFileSync(resolve(process.cwd(), 'src/styles/index.css'), 'utf8');
+
 describe('NotchPanel (the open panel)', () => {
   beforeEach(async () => {
     handlers.clear();
     invoke.mockClear();
     overdue = 0;
     urgent = 0;
+    mascot = 'off';
     await i18n.changeLanguage('en');
   });
 
@@ -192,6 +203,31 @@ describe('NotchPanel (the open panel)', () => {
     expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
   });
 
+  it('rests as the pill with the lapwing while it is on, and as the plain notch when it is off', async () => {
+    mascot = 'calm';
+    const { container } = render(<NotchPanel />);
+    await act(async () => {});
+    expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
+    expect(container.querySelector('.lapwing')).not.toBeNull();
+    // Under a notch the pill stays plain black: no colour field and no middle line (D-128).
+    expect(container.querySelector('.pill-ambience')).toBeNull();
+    expect(container.querySelector('.pill-line')).toBeNull();
+    // Nothing needs the person: the label does not count zero things.
+    expect(screen.getByRole('button', { name: 'Open Pewit' })).toBeInTheDocument();
+  });
+
+  it('keeps every animation paused in the parts that are not shown (the pill closed, the peek strip)', async () => {
+    mascot = 'calm';
+    const { container } = render(<NotchPanel />);
+    await act(async () => {});
+    // Pill showing: its row runs; the peek strip is hidden and paused.
+    const hidden = container.querySelectorAll('[data-paused]');
+    expect(hidden).toHaveLength(1);
+    expect(hidden[0]).toHaveStyle({ visibility: 'hidden' });
+    // The rule that pauses them is in the CSS, for the element and everything inside it.
+    expect(css).toMatch(/\[data-paused\] \*::after \{\s*animation-play-state: paused !important;/);
+  });
+
   it('stays the plain notch when nothing is urgent, or when the status is turned off', async () => {
     render(<NotchPanel />);
     await act(async () => {});
@@ -252,6 +288,39 @@ describe('NotchPanel (the open panel)', () => {
       invoke.mockImplementation(first as never);
     }
   });
+
+  it('lets a floating pill say who works and colours it while an agent works (D-128)', async () => {
+    mascot = 'calm';
+    const floating = { ...layout, hasNotch: false, gap: 6, floatOffset: -40 };
+    const working = {
+      kind: 'agent_working',
+      id: 's1',
+      title: 'pewit',
+      spaceId: null,
+      date: null,
+      time: null,
+      agent: 'claude',
+    };
+    const first = invoke.getMockImplementation();
+    invoke.mockImplementation((command: string, args?: unknown) =>
+      command === 'notch_layout'
+        ? Promise.resolve(floating)
+        : command === 'now_list'
+          ? Promise.resolve({ rows: [working], more: 0, urgent: 0 })
+          : (first?.(command, args) ?? Promise.resolve(null)),
+    );
+    try {
+      const { container } = render(<NotchPanel />);
+      // The bird follows a new state after its 3 s hold; the line and the clouds follow the bird.
+      await waitFor(
+        () => expect(container.querySelector('.pill-line')).toHaveTextContent('Claude · pewit'),
+        { timeout: 5_000 },
+      );
+      expect(container.querySelector('.pill-ambience')).toHaveAttribute('data-tone', 'work');
+    } finally {
+      invoke.mockImplementation(first as never);
+    }
+  }, 10_000);
 
   it('keeps a notch glued to the top with square top corners', async () => {
     const { container } = render(<NotchPanel />);

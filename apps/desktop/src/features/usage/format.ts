@@ -54,6 +54,13 @@ export function windowShare(used: number, budget: number): WindowShare {
   return { fraction: Math.min(1, ratio), level, percent: Math.round(ratio * 100) };
 }
 
+/** The same thresholds for a percentage the plan itself reports (Claude Code's own limit). */
+export function percentShare(percent: number): WindowShare {
+  const clean = Number.isFinite(percent) ? Math.max(0, percent) : 0;
+  const level: WindowLevel = clean >= 100 ? 'over' : clean >= 80 ? 'warn' : 'ok';
+  return { fraction: Math.min(1, clean / 100), level, percent: Math.round(clean) };
+}
+
 /** "5 min ago", "2 hours ago", "yesterday", in the person's language. */
 export function timeAgo(at: number, now: number, locale: string): string {
   const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
@@ -80,4 +87,28 @@ export function formatDuration(ms: number): string {
   if (minutes < 60) return `${minutes} min`;
   const rest = minutes % 60;
   return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
+}
+
+/** A running clock: "42 s", "2 min 14 s", "1 h 5 min" (seconds only while they matter). */
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  if (total < 60) return `${total} s`;
+  const minutes = Math.floor(total / 60);
+  if (minutes < 60) return `${minutes} min ${String(total % 60).padStart(2, '0')} s`;
+  const rest = minutes % 60;
+  return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
+}
+
+export type GaugeTone = 'none' | 'ok' | 'watch' | 'high' | 'max';
+
+/**
+ * The colour step of a ring: green under half used, yellow to 75%, orange to 90%, red from there. No budget (nothing to
+ * measure against) has no colour.
+ */
+export function gaugeTone(percent: number, level: WindowLevel): GaugeTone {
+  if (level === 'none') return 'none';
+  if (percent >= 90) return 'max';
+  if (percent >= 75) return 'high';
+  if (percent >= 50) return 'watch';
+  return 'ok';
 }

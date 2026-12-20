@@ -1472,6 +1472,372 @@ Phase 17D. The usage reader (D-117) gets its screens.
 - **Alternatives:** a ring that never shows a budget (loses the point); a hidden Code tab until the reader is on (nobody
   would find the switch); putting the budget in the Code tab (a form in a hover panel).
 
+## D-120: "Exact limits from Claude Code" through one status line entry (2026-12-20, accepted)
+
+The logs do not carry the plan's limits, but Claude Code gives them to its status line command (checked on 2.1.348: `rate_limits.five_hour` and
+`seven_day`, each with `used_percentage` and `resets_at`; they matched what APX shows). So Pewit offers, **off by default**, to be that command.
+
+- **How:** turning it on (Settings, Agent usage) adds one `statusLine` entry to Claude Code's `settings.json` (`$CLAUDE_CONFIG_DIR` or
+  `~/.claude`) that runs `pewit-mcp statusline --out <data folder>/usage/claude-limits.json`. The helper is the one already inside the app
+  (D-094), so there is no new binary, no network and no credential.
+- **What is kept:** only the two windows' percent and reset time, and when they were read. The helper drops the rest of the input (folder,
+  model, transcript path) before writing, writes the file `0600` in a `0700` folder through a temporary file, prints nothing, and always
+  exits quietly so it can never break a Claude Code session. Tests prove no path or id survives.
+- **Editing the settings:** by text, not by parsing and rewriting, so the person's order, spacing and keys stay exactly as they were. The line
+  is shown, with the file's name and the backup's name, and nothing is written until the person confirms. A copy is saved first as
+  `settings.json.pewit-backup`. Turning it off removes exactly the text Pewit wrote; if the person edited that entry, Pewit does not guess and
+  says to remove it by hand. A status line of the person's own is never touched, and the option is then unavailable.
+- **Staying right:** if Pewit's helper moved (the app was moved or updated), the entry is pointed at the new place at launch; nothing else is
+  ever changed without the person asking. A build without the helper cannot turn it on.
+- **Using it:** the rings show the plan's percent and "resets in 3 h 59 min" for each window Claude Code reported; a window that has reset is
+  dropped, as Claude Code does; a window it did not report falls back to the person's own budget. Claude Code only reports for Pro and Max, after
+  the first answer of a session, so a missing value is normal.
+- **Who it affects:** Claude Code runs on this Mac that reads that config folder (terminal, editor extension) and any other config folder whose
+  `settings.json` is a link to it. Checked on a real Mac (D-122): the settings file of an APX Terminal AI profile is a symlink to
+  `~/.claude/settings.json`, so those sessions run the entry too; it has no output, so it is harmless (from D-123 it writes a limits file of its own for each config folder). A profile with its own, separate `settings.json` is not touched. Codex is not
+  affected and has no source like this yet. (The first version of this note said APX was unaffected; that was wrong.) **Corrected 2026-12-20 (D-122):** an APX Terminal AI profile
+  keeps its own Claude config folder, but its `settings.json` is a symlink to `~/.claude/settings.json`, so those Claude sessions run the entry too.
+  That is harmless (the helper stays silent). **Corrected again (D-123):** each profile is its own account, so the helper now writes one limits file per config folder.
+- **Alternatives:** the Anthropic API with the person's token (credentials and network); guessing the plan's limit (a wrong number is worse than
+  none, D-117); parsing and rewriting `settings.json` (loses the person's formatting).
+
+## D-121: "Next up" from the Mac's calendars, read only (2026-12-20, accepted)
+
+Phase 17E. Home shows the next meetings with a Join button, from the calendars already on the Mac (iCloud, Google, Exchange: whatever Calendar.app
+has). The author approved the one new dependency and the new permission.
+
+- **Off by default, asked at first use.** Settings → Calendar has the switch. Turning it on is when macOS shows its Calendars dialog; nothing is asked
+  at launch (AGENTS rule 3). If the answer is no, the switch stays off and says where to allow it (System Settings → Privacy & Security →
+  Calendars). Write-only access cannot read, so it counts as a no.
+- **Dependency:** `objc2-event-kit` (EventKit bindings, MIT or Apache-2.0, same family as the `objc2-*` crates already used) and `block2` for the
+  permission callback. Needed: the only way to read calendars is EventKit. Alternative: AppleScript to Calendar.app (slow, needs Automation
+  permission, brittle).
+- **Permission:** `NSCalendarsFullAccessUsageDescription` in `src-tauri/Info.plist` and the `com.apple.security.personal-information.calendars`
+  entitlement in `Entitlements.plist` (the hardened runtime silently refuses without it). Full access is the least macOS offers for reading
+  events; Pewit uses it only to read.
+- **Read only, kept nowhere:** events are read when Home asks (every minute while Home is open) and handed back; nothing is written to SQLite, a file
+  or a log. Only the switch is stored (`calendar_enabled`). Pewit never creates, changes or deletes an event.
+- **What is shown:** timed events that are on now or start within 12 hours, soonest first, at most three; all-day events (holidays, birthdays) are
+  left out; a title is cut at 120 characters. On Home the coming meeting is a card after the v2 design's "Up next" (start time large, colon in the
+  accent, Join button), the others are small rows; with nothing on or coming, or the switch off or access missing, the card takes no room. Rules live in `domain/calendar.rs`, tested without EventKit.
+- **Join:** the button shows only when the event's URL, location or notes hold an `https` link whose host is a known video-call service (Zoom, Google
+  Meet, Microsoft Teams, Webex, Whereby, Jitsi, GoTo, Around, Chime) or a subdomain of one. No user info, no port, ASCII only, at most 2048
+  characters. The page sends only the event's id; Rust reads the event again, takes the link and checks it, then opens it with macOS. A link from
+  the page is never opened, and an unknown host never gets a button.
+- **Not built:** other calendars' colours, joining by a link from a service not listed (add it to the list on request), notifications before a
+  meeting (the Reminders module does that), a Now row for a meeting (it would compete with agents and reminders; revisit with Phase 18's focus).
+- **Alternatives:** AppleScript (above); Google Calendar API (network, credentials, rule 1); showing every link in an event (a phishing link would get a
+  button).
+
+## D-122: Extra log folders for the usage reader, such as APX profiles (2026-12-20, accepted)
+
+Sessions run through an APX Terminal AI profile keep their logs in that profile's own Claude config folder
+(`~/Library/Application Support/APX Terminal/ai-profiles/<id>/claude/projects`, the same format as `~/.claude/projects`), which the reader
+did not look at, so that work was missing from the Code tab. The author asked for a way to add such folders and to tell the sources apart.
+
+- **Set in Settings, by the person.** Settings → Agent usage → Other log folders: "Add folder…" (system dialog, hidden folders shown) and
+  "Add APX profiles" (looks only at the folder names under `ai-profiles`, and adds those not in the list yet). Nothing outside the usual
+  places is read until the person adds it; Pewit never reads the APX folder by itself.
+- **What a folder is:** another Claude config folder (or its `projects` folder), read as Claude Code logs: whitelist fields, counts only,
+  nothing of what was written (D-117 holds as it is). Codex is not added this way. Up to 8 folders; each has a name of 1 to 24 characters,
+  not `Claude` or `Codex`, not used twice. The list is kept in the `settings` table (`usage_sources`), which makes the folders' paths the one
+  new thing stored besides counts: they are the person's own choice and the list can be emptied any time.
+- **Telling sources apart:** `usage_sessions.source` (migration 0016) holds the folder's name, empty for `~/.claude` and `~/.codex`. The Code
+  tab tags a session with its origin (Claude, Codex or the name) and shows filter chips when there is more than one origin. The buckets, the
+  rings and the per-project bars stay one total. (Limits per account came with D-123, which also moved the chips above the rings.)
+- **Changing the list starts the counts again** (the counts do not say which folder they came from): they are forgotten and every log is read
+  from the start, about 2 s for 3 GB. The same list saved twice changes nothing.
+- **Alternatives:** reading the APX folder automatically (a new location read without being asked); a `source` column in the buckets (a new
+  primary key and a rebuild for a split nobody needs on the rings); adding Codex folders (no use case yet).
+
+## D-123: One set of limits per Claude config folder, and the Code tab follows the chosen source (2026-12-20, accepted)
+
+Checked on the author's Mac while looking at D-122: an APX Terminal AI profile has its own Claude config folder and **its own account** (APX shows
+"Claude Code - AIF (pro)" at 91% while the usual account is at 25%), and APX sets `CLAUDE_CONFIG_DIR` for each. Its `settings.json` is a symlink
+to `~/.claude/settings.json`, so the one status line entry of D-120 runs in every profile, and all of them wrote the same limits file: the rings
+would have shown whichever account spoke last. D-120 and D-122 were wrong to say the profiles share one plan; this corrects them.
+
+- **One file per config folder.** `pewit-mcp statusline` reads `CLAUDE_CONFIG_DIR` (not the text of its input): unset or `~/.claude` writes
+  `claude-limits.json` as before; any other folder writes `claude-limits.<key>.json` beside it, where the key is a 64 bit FNV-1a hash of the
+  folder path (trailing `/` removed). A hash, never a path, and no new field is kept. The app computes the same key for a log folder the person
+  added (`projects` stripped), so the two meet without a list of paths in a file name; a test pins the same value on both sides.
+- **Summary:** `UsageSummary.sourceLimits` holds, for each added folder, what its account last reported (`null` until it has).
+  `limits` stays the usual account's.
+- **Code tab:** the source chips moved above the rings and now choose the **account** shown: `All` keeps today's behaviour (the usual account, or
+  the person's budget), `Claude` is the usual account, a folder's name is that profile, `Codex` has no limits. A chosen source never falls back to the
+  budget (it counts every source together): it shows the account's exact windows, or says it has not reported yet. The Sessions list follows
+  the same choice. Today, Projects and the bars stay total, and say so once a source is chosen.
+- **Settings:** each folder's row also shows its recent projects and the limits its account reported (5 h and 7 d), which is how two unnamed
+  profiles are told apart.
+- **Not built:** tokens or projects per source (the buckets carry no source), limits for Codex, a profile that has its own `settings.json` (it
+  needs the entry added by hand or by running Pewit's switch with that folder, which is not offered yet).
+- **Alternatives:** read the account from the status line input (it has none); ask APX for its profile names (no stable place for them); split the
+  buckets by source (a primary key change and a full re-read for numbers nobody asked to split).
+
+## D-124: Read Claude limits that APX Terminal recorded, and the newer report of an account wins (2026-12-20, accepted)
+
+Checked on the author's Mac after D-123: an APX profile never showed limits. APX runs Claude Code headless (`claude -p --output-format
+stream-json`), and in that mode Claude Code **does not run a status line**, so `pewit-mcp statusline` never hears an APX chat. The usual account
+showed 4% while APX showed 28% for the same account (same reset time): the status line file was last written by a terminal session hours earlier.
+APX keeps what each answer carried, per account, in its own `~/Library/Application Support/APX Terminal/config.json` (`awLimits.claude` for
+`~/.claude`, `awLimits["claude@<profile id>"]` for a profile), and the names of its Claude Code profiles in `aiProfiles`.
+
+- **Read APX, read-only.** `domain/usage/apx.rs` parses that text and keeps only the two windows of each Claude account (`utilization` × 100,
+  `resetsAt` and `updatedAt` in ms) and the `id`/`name` of profiles whose `kind` is `account`. Everything else in the file (keys, hosts, history) is
+  dropped at parse time. `store/apx.rs` reads it (64 MB cap) and keeps the result until the file's size or time changes. Never written, no network,
+  no new macOS permission (the file is in the person's own Library).
+- **Only once the person tied Pewit to APX:** the file is read only when one of the added log folders is an APX profile
+  (`…/APX Terminal/ai-profiles/<id>/claude`).
+- **Newer report wins, per account.** The status line hears Claude Code in a terminal; APX hears its chats. For the usual account and for each
+  profile, the summary takes whichever report is newer (`apx::newest`), after dropping windows that already reset.
+- **Freshness is shown.** Under the rings: "Limits as of 3 minutes ago"; after 30 minutes it turns clay and says it catches up after the next answer.
+- **Names:** "Add APX profiles" names each found profile as APX does ("AIF (pro)", "IT 2", without APX's `Claude Code - ` prefix), falling back to
+  `APX`, `APX 2`, … when a name cannot be used. Corrects D-123's "no stable place for them".
+- **Risk:** this is APX's private format. Anything unexpected gives nothing (never an error), and the rings fall back to the status line or the
+  "after its next answer" card.
+- **Alternatives:** ask Anthropic's usage endpoint with each profile's token (a network call and reading credentials, against rules 1 and 3); run a
+  status line through APX (not possible in `-p` mode); keep showing only the status line (stale and wrong for APX users).
+
+## D-125: A lapwing mascot on the island, with short idle moments and agent states (2026-12-20, accepted)
+
+The author asked for a light, cute idle animation on the notch that also works without a notch, and for motion while an agent starts, works and
+finishes. Agreed with the author after discussion; this loosens ISLAND.md rule 1 ("nothing moves while idle") and removes "a mascot" from Not planned.
+
+- **The mascot:** an original lapwing (Pewit's namesake, D-008): round body, swept-back crest, Ink back, cream belly, clay beak. A concept sheet was
+  made in APX Imagine (item `img-fdbf58261397`); the shipped art is a hand-made SVG with `currentColor` and tokens, not the generated image.
+- **Idle:** still. Every 3 to 10 minutes (random) one short moment (blink, head tilt, crest flick), 1 to 2 s, then still again. Night: sleeps.
+  Morning: one stretch when the Mac wakes. Hover: looks at the pointer.
+- **Agents:** start = the island widens a little and a 2 s label ("Claude · folder", or the APX profile name); working = pecking (the one loop,
+  slower after 10 minutes); maybe waiting (a guess, D-118) = looks at you and a slow clay glow, no peek; a Pewit approval (certain) = glow and one
+  peek with Review; done = a hop and a check, a 2 s peek, a clay dot until hover. More than one agent = a count badge. 5 h limit over 90% = one sweat
+  drop; limit reached = sits low until the reset.
+- **Rules:** priority needs-you > working > done > idle moment; one animation at a time; a state must hold 3 s before the bird changes; only
+  `transform` and `opacity` with CSS keyframes, no `requestAnimationFrame` loop; stops when the Mac is locked, the display sleeps, in Low Power Mode,
+  or under 20% battery; full screen or Focus = no peek. Reduce Motion = pose changes without motion. Setting Off / Calm (default) / Lively. No sound.
+- **Placement:** with a notch the bird sits in the left ear (Ink) and the status (badge, check) in the right; without a notch the same inside the
+  floating pill, following Paper or Ink; none on the sticky panel.
+- **Budget:** idle CPU under 0.5% on average, under 2% while an agent works; measured in 17F.
+- **Alternatives:** a breathing dot (safe but not what was asked), two eyes in the notch (common in other notch apps), no motion (rule 1 as it was).
+
+## D-126: How the lapwing was built, and Codex limits from its logs and APX (2026-12-20, accepted)
+
+Building 17H showed where D-125 had to bend, and the Codex chip still showed no rings.
+
+- **Where the bird sits:** in the pill's left slot (D-107), the status (a count capped at 9+, or a check) in the right. While the mascot is on,
+  the notch rests as the pill instead of collapsing, so the same layout works under a notch and in the floating pill. The cost: the pill's pointer
+  zone always covers about 44 pt plus the ear on each side of the notch (KNOWN_ISSUES KI-055). Off gives the old notch back.
+- **The mind is pure TypeScript** (`features/mascot/mood.ts`): priority approval > needs you > working > done > tired (5 h limit reached) > sleep
+  (23:00 to 06:00) > idle; a new mood holds 3 s; moments last 0.4 to 1.6 s; one loop at a time (peck, a slower peck after 10 minutes, a nod while
+  something needs you). Calm plays a moment every 3 to 10 minutes, Lively every 1 to 4 and adds a look around and a hop. A sweat drop at 90 to 99%.
+  The 5 h figure is read only while the usage reader is on (rule: with the module off, Pewit reads nothing of the agents).
+- **Pauses:** locked, display asleep, Pewit hidden, Low Power Mode (`NSProcessInfo.isLowPowerModeEnabled`, already in `objc2-foundation`), and a
+  full-screen app (the menu bar is down). **Dropped from D-125:** under 20% battery (needs IOKit, a new dependency) and Focus (no public API);
+  looking at the pointer on hover (the pill opens on hover anyway); a widening island at start and a glow while maybe waiting.
+- **Start and finish:** a short island message (`IslandKind::Activity`, 2.2 s; split and drawn by the bird in D-129; follows "Show alerts in the notch"): "Claude started" only after 60 s
+  with nothing working, so a busy session does not chatter; "An agent finished / Your turn" when the last working agent stops. Approvals keep
+  their own peek (D-118).
+- **Motion:** CSS keyframes on `transform` and `opacity` only, durations as `--mascot-*` tokens (not `--motion-*`, which stay under 450 ms),
+  Reduce Motion stops every animation and keeps the pose. No timer runs while the bird is off, paused or not shown.
+- **Codex limits:** Codex writes `rate_limits` (primary and secondary, with `used_percent`, `window_minutes`, `resets_at`) in its session logs;
+  Pewit reads the tail (256 KB) of the newest log in the last three day folders and keeps only those numbers. APX records the same for its Codex
+  chats (`awLimits.codex`); the newer report wins (D-124). Windows carry `windowMinutes`, so the rings say "5 hours", "7 days" or "30 days". A plan
+  that reports none (free) shows the "after its next answer" card. A chosen account shows only the windows it reported, never the budget's.
+- **Alternatives:** an `NSPanel` of its own for the bird (more native code for a 22 pt drawing); a Rust state machine (the inputs already live in
+  the UI); Codex's usage endpoint (a network call with its token, against rules 1 and 3).
+
+## D-127: The lapwing faces you, walks across the notch, and shows the agent beside it (2026-12-20, accepted)
+
+After trying D-126 in the notch the author found the bird looked frozen (one small moment every 3 to 10 minutes, a 1 px
+eye), and the start and working animations too thin. A browser preview compared the side view with a front view; the
+author chose the front view and asked for a smoother walk.
+
+- **Front view:** the bird faces the person, with two eyes and a light in each, so a blink or a glance reads at 22 pt.
+  Looking left or right turns the head and shifts the face. New colour token `--mascot-light`.
+- **More life, still cheap:** an idle act every 30 to 90 s on Calm (15 to 45 s on Lively). Most are small (blink, glance
+  left and right, crest); 15% on Calm and 30% on Lively are big (preen, fluff up, or a trip). Each is one CSS animation
+  that plays and stops, so a resting notch still has no running loop.
+- **Trips (`stroll.ts`, pure scripts):** a plover's gait: short runs with a waddle and alternating feet, stops, a peck,
+  a crest flick, a run into the notch, out on the other side, a look back, a shake. Under a hardware notch the middle is
+  hidden by the camera housing; on a floating pill it walks through, so a script never jumps. A stroll leaves the bird
+  on the right until the next one takes it back; a peek goes to the notch's edge and returns. A trip needs the bird idle
+  and the right side free; any badge or mood sends it home at once (a 1.1 s run). Unseen or Reduce Motion: it is simply
+  on the left.
+- **The right side shows the agent:** when an agent starts, the bird perks up (hop and crest) and an agent mark appears
+  with one ping (2.5 s), then three waving dots while it works; done = a check with a small burst and a hop; something
+  waits for you = the count with a slow pulsing ring. More than one agent = their count. Pecking now throws crumbs.
+- **The island message waits** for the bird's greeting (`NOTICE_DELAY_MS` = the 3 s hold + 1.2 s), so the two never
+  play over each other.
+- **"Show me"** in Settings (new command `island_mascot_preview`, Settings window only) makes the notch play every motion
+  once, then a peek and a walk across and back, so nobody has to wait to see them.
+- **Dropped from the preview:** a progress line under the pill (it sits under the camera housing on a notched Mac).
+- **Alternatives:** keep the side view and enlarge the glance (still unclear at 22 pt); a sprite sheet (raster, two
+  themes, heavier); JavaScript animation frames (rule: CSS only).
+
+## D-128: The pill gets a moving colour field, and a floating pill says what is going on (2026-12-20, accepted)
+
+A progress line under the pill is hidden by the camera housing on a notched Mac, and the middle of a floating pill
+looked empty. Compared in a browser preview (edge light, lines, text, a scene, then moving gradients); the author
+chose the combination below.
+
+- **Working:** three soft colour clouds (clay, green sheen, warm cream) drift through the whole pill, under the bird
+  and the badge (floating pill only, see the revision below). At night (23:00 to 05:59) they are a dim
+  blue.
+- **Needs you** (approval or a waiting agent): the clouds turn amber and move at half the speed.
+- **Done:** one green sheen sweeps across once, then the pill is black again.
+- **Idle, asleep or tired:** no field at all, so a resting pill runs no animation (ISLAND rule 1 stays true at rest).
+- **The middle of a floating pill** (Mac without a notch) shows one line that follows the bird's mood: "Claude ·
+  pewit 2 min", "Codex asks to go ahead · Bash", "Done · your turn", "3 agents working"; at rest the next timed todo of
+  today with its time, or nothing. It steps aside while the bird walks through. A notched Mac shows no line (the
+  camera covers it; the peek and the island already say it).
+- **Rules:** pure (`ambience.ts`: `ambienceOf`, `pillLineOf`, `agentName`), CSS only on `transform` and `opacity`, colours
+  and the 9 s cloud and 1.4 s sheen times as `--mascot-*` tokens, strength 55%. Reduce Motion or a quiet Mac: the colour
+  stays, nothing moves, no sheen.
+- **Alternatives:** a light running along the bottom edge (seen on a notched Mac, but thin); flowing lines (seen only
+  without a notch, no information); a liquid fill showing the 5 h limit (informative but always moving, kept as an idea
+  for later); a scene with grass and stars (a loop at rest).
+
+- **Revised the same day, after trying it on a notched Mac:** only the two wings of the pill show there, and the clouds
+  read as two stray patches that also dim the bird and the badge. A notched Mac keeps the plain black pill (bird,
+  badge, dots, check); the colour field and the line are for a floating pill only.
+
+## D-129: Home gets an agent banner with the lapwing, and the island message is the bird in a speech bubble (2026-12-20, accepted; the box went in D-132)
+
+The author found Home plain next to the Code tab and the start and finish message under the notch flat. Compared in
+browser previews (live cards, a bird banner, a bird with a speech bubble, a result summary); the author chose the
+banner for Home and the speech bubble for the island, and asked that the bird move and nothing cover it.
+
+- **Home:** the lead agent row gets a banner: the lapwing in an outlined circle (a fill would cover it), the project
+  as the title and the existing second line ("Claude is working"). Lead order: a request, an agent that may wait, one
+  that works, one that is done (`homeLead.ts`). The bird pecks while it works, nods and a ring pulses (amber, at most 6 px
+  wide so it is never cut) while it waits, hops once when it is done. The colour field is the pill's (`PillAmbience`: clouds,
+  amber and slower, one green sheen), and a thin line runs along the bottom while it works (slow and amber while it waits).
+  A request's Review button sits in the banner.
+- **Other agent rows** become short rows: a status dot (clay and breathing while working, amber, green), the project, the
+  second line, and the running line while working. Requests, reminders and todos keep their rows and buttons.
+- **Rules:** with the lapwing Off the banner shows a plain mark; the closed panel and Reduce Motion draw poses only and
+  no line (nothing runs while Home is not open). No new text: the banner reuses `home.now.*`.
+- **The island message** (an agent started, or all finished): the bird acts it out (perks up and pecks; hops, with a green
+  check) beside a speech bubble with the title and project, over the same colour field, with a thin line that shrinks over
+  the time the message stays and holds while the pointer is on it. `IslandKind::Activity` is split into `AgentStarted` and
+  `AgentFinished` (new in the unreleased 17H, so nothing is migrated), 2.8 s instead of 2.2 s. The bird waits until the
+  island has opened before it moves.
+- **Not done:** a timer and token count on the banner (a row carries neither; it needs a start time and the session's
+  tokens from Rust), the new info cards (limit ring, tokens of the day), and an "APX" chip on the message.
+- **Alternatives:** live cards for every agent (informative, but a card per agent is tall with several), a result summary
+  with duration and token chips (needs data the message does not carry), keeping a flat row.
+
+## D-130: Claude's and Codex's own marks stand for the agents (2026-12-20, accepted)
+
+The agent mark in the pill (when an agent starts) was an invented clay star. The author asked for the real logos.
+
+- **Marks:** Claude's from Simple Icons (CC0 data), Codex's from LobeHub Icons (MIT). Both are inline paths in
+  `features/mascot/AgentLogo.tsx`: no file is fetched at run time and no dependency is added. Claude's takes the accent
+  colour (its own brand clay), Codex's the text colour.
+- **Where:** the pill's start mark (`Badge.agent`, taken from the working row), the second line of Home's banner and the
+  short agent rows. An APX profile runs Claude Code, so it shows Claude's mark. A request from an unknown agent in the
+  banner shows no mark.
+- **Trademarks:** the marks belong to Anthropic and OpenAI; Pewit shows them only to name the tool the person already
+  runs, and says so in `TRADEMARKS.md` and `NOTICE`. They are not part of Pewit's own logo or license.
+- **Alternatives:** an invented symbol (what it was; unclear which tool it meant), OpenAI's blossom for Codex (Codex has
+  its own mark), loading the marks from the internet (rule 1: no network).
+
+## D-131: Home's cards show usage, and the island message fits its row (2026-12-20, accepted)
+
+The author expected the cards under Home's list to look like the preview (a ring, bars, icons), and the start and finish
+message was cramped: its bubble and the countdown line overlapped the bird and the island's edge.
+
+- **Cards with usage on** (Settings > Agent usage): _5 h limit_ (a ring: the plan's own percentage, else the budget the
+  person set, else the tokens of the window without a ring), _Today_ (todos as five segments, or the next reminder when
+  one is coming), _Tokens today_ (the number, and the last 7 days as bars, today brighter), _Notes · Docs_ (two numbers,
+  each opens its tab). Colours follow the level: green, amber from 80%, clay at 100%.
+- **Cards with usage off:** the same four as before (next reminder, today, notes, docs), now with an icon each. Nothing is
+  read for the other layout (rule 1 of the reader), and a failed read keeps the last numbers.
+- **Data:** `homeUsage.ts` (pure: percentage, tokens of today, the week), `useHomeUsage.ts` (reads only while Home is open and
+  the reader is on, every 30 s; one `usage_summary` for the last 7 days, no sessions or budgets).
+- **The message:** the row keeps 12 px at the bottom for the countdown line, the bird is 36 px and the bubble is two
+  tight lines, so nothing overlaps (a row under the notch is 58 pt).
+- **Not done:** a timer and tokens on the banner, an agent mark in the island message.
+- **Alternatives:** reusing `useUsage` (it also reads sessions and budgets every 20 s), dropping the reminder card for good
+  (the reminder moves into the Today card instead).
+
+## D-132: The island and the lapwing see every agent, and the message loses its box (2026-12-20, accepted)
+
+The author saw the start message come and go, a Codex task from APX not noticed, Home cut at the bottom with four
+finished agents, and the message bar untidy.
+
+- **Cause of the missed starts:** the Now list is ranked by urgency and cut to four rows, and a _working_ agent ranks
+  below a _finished_ one. With four finished agents a working one was not in the list at all, so neither the bird nor the
+  island messages could see it. Starts were also told only when **no** agent worked before, so a second agent starting
+  during a busy session was swallowed.
+- **Codex:** its log has `task_started` and `task_complete` as expected (checked on this Mac, names only), so it was
+  read; but a task of 16 s can fall between two looks, and then no start or end was told. Not a Codex or APX problem.
+- **Fix:** the notch reads up to 50 rows (`NOW_LIMIT`); Home cuts the list itself. Messages are compared row by row
+  (`noticeOf`): a start is any agent that works now and did not a moment ago, unless that same session worked in the last
+  minute (the next turn of one chat); the end is told once nobody works, and also for a turn that is done and was never seen
+  working. The first look and the first 20 s after Pewit opens are not news (old logs are still being read).
+- **Home:** the banner and at most three other rows, working agents before finished ones; the rest is a count ("+2
+  agents", "N more"). Agent rows are one line (dot, project, mark and state). Only the part above the cards scrolls, so
+  the cards can never be cut. The banner is a little smaller.
+- **The island message:** no box and no tail any more: the bird, the title and project, a check when done, and the
+  countdown line. Replaces the speech bubble of D-129.
+- **Alternatives:** raising the Rust limit only for the mascot (two reads), ranking working above finished in Rust (changes
+  what Home shows first), a summary row for every hidden agent (taller).
+
+## D-133: The 5 h limit on Home is the highest account, and the banner shows a work clock (2026-12-20, accepted)
+
+- **Limit:** Home's _5 h limit_ card (and the lapwing's sweat drop) used only the usual Claude account. It is now the
+  highest 5 hour percentage of every account that reported one that has not reset: the usual Claude account, each added
+  log folder (an APX profile) and Codex, so the ring warns before any of them runs out. When more than one reported, the
+  card names the account that is highest ("AIF"); the details per account stay in the Code tab. A Codex window counts only
+  when Codex says it is 300 minutes long (a free plan's is 30 days). Without any plan percentage the card falls back to
+  the person's budget, then to the tokens of the window.
+- **Clock:** the banner shows how long the lead agent has worked ("2 min 14 s", "running"). The logs do not say when a
+  turn began (and Claude's do not tell a prompt from a tool's answer without reading it), so Pewit notes when it first saw a
+  session working (`workRuns.ts`): one run is a stretch of "working" whose gaps are shorter than a minute. A session that was
+  already working when Pewit opened has no known start and shows no clock, rather than a wrong one. It looks at every list,
+  so a run that starts while the panel is closed is timed from its start, and redraws once a second only while Home is open.
+  No Rust, no migration, nothing stored.
+- **Not done:** the tokens of the session on the banner (a row does not carry them; it needs a field from Rust).
+- **Alternatives:** the first account only (what it was), a start time stored per turn (a migration and a guess for
+  Claude), the session's age (not what "working" means).
+
+## D-134: The menu bar icon is the lapwing of the notch, facing you (2026-12-20, accepted)
+
+The menu bar icon was a side-view silhouette made from the app icon's artwork, while the bird everywhere else in Pewit
+(the notch, Home, the island) is the front-facing lapwing. The author asked for the menu bar to match.
+
+- **Icon:** `branding/tray.svg`, a one-colour macOS template image (the system tints it for light and dark bars): solid
+  back, head and crest; a light face and belly (alpha 0.28, cut out of the solid shapes with a mask); solid eyes and beak.
+  Rendered at 44 px (22 pt at 2x) with `rsvg-convert`; no Pillow or NumPy needed for it any more.
+- **Checked** at 22 and 44 px on a light and a dark bar against the old icon; the eyes and the face still read at 22 px.
+- **Not changed:** the app icon (Dock, Finder, the installer) is still the paper tile with the side-view bird. It can
+  follow later if the author wants the same face there.
+- **Alternatives:** a plain silhouette of the new bird (loses the face, the thing that makes it Pewit), colour in the menu bar
+  (not allowed for a template image, and clashes with the other icons).
+
+## D-135: Hidden parts of the notch do not animate, and the bird's loops run on the compositor (2026-12-20, accepted)
+
+Phase 17F measured Pewit running instead of assuming. Two costs were found and fixed.
+
+- **A closed notch cost 9 to 10% of a core.** A looping CSS animation (the pulsing dot of the pill and of the peek
+  strip) kept running inside an element hidden with `visibility: hidden`, and WebKit paints and commits every frame for
+  a running animation whether or not it is visible. The pill row and the peek strip now carry `data-paused` while they are
+  not shown, and one rule pauses every animation inside them. This predates Phase 17 (the pill's dot, D-107); it showed
+  because the bird Off path is the old path. Result: 9.8% to 0.3%.
+- **A working agent cost 7.6% of a core.** The pecking loop moved a part inside an SVG, which WebKit does not
+  composite, so each frame repainted. The bird is now two HTML layers (body, with the head on it), each holding a small
+  SVG, and the loops (peck, nod, waddle) and the big one-off motions (hop, fluff, shake, stretch, preen) move a whole layer
+  with `transform`. Offsets are percentages of the layer, so they scale with the bird. Only the short parts (a blink, the
+  crest, the face, the feet and crumbs on a trip) still move inside an SVG. Result: 7.6% to 1.3%, and 132 MB to 73 MB.
+- **Budgets (D-125):** the bird adds about 0.25% at rest (debug build) and a working agent costs 1.3% against 2%; the
+  first read of the whole history takes about 50 s in the background and 5 MB of SQLite. Numbers and the way to repeat
+  them are in `docs/PERFORMANCE.md` and `scripts/measure-cpu.sh`.
+- **Rule going forward:** a looping animation goes on a layer the compositor can move (an HTML element, `transform` or
+  `opacity`), never on a part inside an SVG, and never on something that can be hidden without being unmounted unless
+  its container pauses it. A test keeps the loops on the layers.
+- **Alternatives:** lowering the frame rate with `steps()` (cheaper but choppy), animating the whole SVG element (loses the
+  head-only pecking), a canvas or sprite sheet (a new kind of asset), unmounting hidden parts (breaks their fade-out).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

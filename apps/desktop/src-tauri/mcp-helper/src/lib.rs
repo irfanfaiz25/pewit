@@ -4,6 +4,8 @@
 //!
 //! All the rules (tokens, Spaces, limits) live in the app; this only translates.
 
+pub mod statusline;
+
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;

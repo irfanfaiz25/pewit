@@ -3,14 +3,22 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
-import { status, usage } from './fixtures';
+import { link, linkView, sources, status, summary, usage } from './fixtures';
+import type { ClaudeLink } from './useClaudeLink';
 import { UsageSection } from './UsageSection';
+import type { Sources } from './useSources';
 import type { Usage } from './useUsage';
 
-function setup(patch: Partial<Usage> = {}) {
+function setup(
+  patch: Partial<Usage> = {},
+  linkPatch: Partial<ClaudeLink> = {},
+  sourcesPatch: Partial<Sources> = {},
+) {
   const data = usage(patch);
-  const result = render(<UsageSection usage={data} />);
-  return { data, ...result };
+  const exact = link(linkPatch);
+  const other = sources(sourcesPatch);
+  const result = render(<UsageSection usage={data} link={exact} sources={other} />);
+  return { data, exact, other, ...result };
 }
 
 describe('UsageSection', () => {
@@ -72,5 +80,106 @@ describe('UsageSection', () => {
   it('has no accessibility violations', async () => {
     const { container } = setup();
     await expectAccessible(container);
+  });
+
+  it('shows the exact line and the backup before anything is written, and writes only on Add', async () => {
+    const user = userEvent.setup();
+    const set = vi.fn(() => Promise.resolve());
+    setup({}, { set });
+    await user.click(screen.getByRole('switch', { name: 'Use the limits Claude Code reports' }));
+    expect(set).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(/add this one line to ~\/\.claude\/settings\.json/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/statusline --out/)).toBeInTheDocument();
+    expect(screen.getByText(/settings\.json\.pewit-backup/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add the line' }));
+    expect(set).toHaveBeenCalledWith(true);
+  });
+
+  it('cancelling the confirmation writes nothing', async () => {
+    const user = userEvent.setup();
+    const set = vi.fn(() => Promise.resolve());
+    setup({}, { set });
+    await user.click(screen.getByRole('switch', { name: 'Use the limits Claude Code reports' }));
+    await user.click(screen.getAllByRole('button', { name: 'Cancel' })[0] as HTMLElement);
+    expect(set).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Add the line' })).toBeNull();
+  });
+
+  it('turns it off at once, with no confirmation', async () => {
+    const user = userEvent.setup();
+    const set = vi.fn(() => Promise.resolve());
+    setup({}, { set, view: linkView({ state: 'on' }) });
+    const toggle = screen.getByRole('switch', { name: 'Use the limits Claude Code reports' });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(set).toHaveBeenCalledWith(false);
+  });
+
+  it('leaves a status line of their own alone, and says why the switch is off', () => {
+    setup({}, { view: linkView({ state: 'other' }) });
+    expect(
+      screen.getByRole('switch', { name: 'Use the limits Claude Code reports' }),
+    ).toBeDisabled();
+    expect(screen.getByText(/already have a status line/)).toBeInTheDocument();
+  });
+
+  it('tells them to remove the line by hand when it was edited', () => {
+    setup({}, { view: linkView({ state: 'on' }), stuck: true });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      /delete the "statusLine" entry in ~\/\.claude\/settings\.json/,
+    );
+  });
+
+  it('lists the added log folders, renames one when the field is left, and removes one', async () => {
+    const user = userEvent.setup();
+    const { other } = setup({}, {}, { list: [{ label: 'APX', path: '/Users/me/ai/claude' }] });
+    expect(screen.getByText('/Users/me/ai/claude')).toBeInTheDocument();
+    const name = screen.getByRole('textbox', { name: 'Name for /Users/me/ai/claude' });
+    await user.clear(name);
+    await user.type(name, 'Work');
+    await user.tab();
+    expect(other.rename).toHaveBeenCalledWith(0, 'Work');
+    await user.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(other.remove).toHaveBeenCalledWith(0);
+  });
+
+  it('tells two folders apart by the limits their own account reported', () => {
+    setup(
+      {
+        summary: summary({
+          sourceLimits: [
+            {
+              source: 'AIF',
+              limits: {
+                fiveHour: { usedPercent: 91.2, resetsAt: 1, windowMinutes: null },
+                sevenDay: { usedPercent: 37, resetsAt: 1, windowMinutes: null },
+                updatedAt: 1,
+              },
+            },
+          ],
+        }),
+      },
+      {},
+      { list: [{ label: 'AIF', path: '/Users/me/ai/claude' }] },
+    );
+    expect(screen.getByText(/Limits: 5 h 91% · 7 d 37%/)).toBeInTheDocument();
+  });
+
+  it('adds a folder and the APX profiles, and says what happens next', async () => {
+    const user = userEvent.setup();
+    const { other } = setup();
+    await user.click(screen.getByRole('button', { name: 'Add folder…' }));
+    expect(other.add).toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Add APX profiles' }));
+    expect(other.addProfiles).toHaveBeenCalled();
+    expect(screen.getByText('Changing this list reads all your logs again.')).toBeInTheDocument();
+  });
+
+  it('says when no APX profile was found, and when a change was refused', () => {
+    setup({}, {}, { noneFound: true, failed: true });
+    expect(screen.getByText('No new APX profiles found.')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Couldn't save that/);
   });
 });

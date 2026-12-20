@@ -22,4 +22,8 @@ state: AgentState, counts: Counters, budgetTokens: number,
 /**
  * What the log itself reported (Claude Code), never computed here; none when the log has none (D-117).
  */
-reportedCostUsd: number | null, linesAdded: number | null, linesRemoved: number | null, apiMs: number | null, toolMs: number | null, };
+reportedCostUsd: number | null, linesAdded: number | null, linesRemoved: number | null, apiMs: number | null, toolMs: number | null, 
+/**
+ * The name of the extra log folder the session was found in; empty for the usual place (D-122).
+ */
+source: string, };
