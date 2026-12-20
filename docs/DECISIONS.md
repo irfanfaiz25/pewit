@@ -1700,7 +1700,7 @@ chose the combination below.
   read as two stray patches that also dim the bird and the badge. A notched Mac keeps the plain black pill (bird,
   badge, dots, check); the colour field and the line are for a floating pill only.
 
-## D-129: Home gets an agent banner with the lapwing, and the island message is the bird in a speech bubble (2026-12-20, accepted)
+## D-129: Home gets an agent banner with the lapwing, and the island message is the bird in a speech bubble (2026-12-20, accepted; the box went in D-132)
 
 The author found Home plain next to the Code tab and the start and finish message under the notch flat. Compared in
 browser previews (live cards, a bird banner, a bird with a speech bubble, a result summary); the author chose the
@@ -1759,6 +1759,29 @@ message was cramped: its bubble and the countdown line overlapped the bird and t
 - **Not done:** a timer and tokens on the banner, an agent mark in the island message.
 - **Alternatives:** reusing `useUsage` (it also reads sessions and budgets every 20 s), dropping the reminder card for good
   (the reminder moves into the Today card instead).
+
+## D-132: The island and the lapwing see every agent, and the message loses its box (2026-12-20, accepted)
+
+The author saw the start message come and go, a Codex task from APX not noticed, Home cut at the bottom with four
+finished agents, and the message bar untidy.
+
+- **Cause of the missed starts:** the Now list is ranked by urgency and cut to four rows, and a _working_ agent ranks
+  below a _finished_ one. With four finished agents a working one was not in the list at all, so neither the bird nor the
+  island messages could see it. Starts were also told only when **no** agent worked before, so a second agent starting
+  during a busy session was swallowed.
+- **Codex:** its log has `task_started` and `task_complete` as expected (checked on this Mac, names only), so it was
+  read; but a task of 16 s can fall between two looks, and then no start or end was told. Not a Codex or APX problem.
+- **Fix:** the notch reads up to 50 rows (`NOW_LIMIT`); Home cuts the list itself. Messages are compared row by row
+  (`noticeOf`): a start is any agent that works now and did not a moment ago, unless that same session worked in the last
+  minute (the next turn of one chat); the end is told once nobody works, and also for a turn that is done and was never seen
+  working. The first look and the first 20 s after Pewit opens are not news (old logs are still being read).
+- **Home:** the banner and at most three other rows, working agents before finished ones; the rest is a count ("+2
+  agents", "N more"). Agent rows are one line (dot, project, mark and state). Only the part above the cards scrolls, so
+  the cards can never be cut. The banner is a little smaller.
+- **The island message:** no box and no tail any more: the bird, the title and project, a check when done, and the
+  countdown line. Replaces the speech bubble of D-129.
+- **Alternatives:** raising the Rust limit only for the mascot (two reads), ranking working above finished in Rust (changes
+  what Home shows first), a summary row for every hidden agent (taller).
 
 ## Open
 

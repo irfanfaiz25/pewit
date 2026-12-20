@@ -148,9 +148,16 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       edge. Done: one hop and a green sheen. A request: its Review button is in the banner.
 - [ ] Two agents: the first is the banner, the second a short row with a breathing dot (and a line while it works).
 - [ ] Settings > The lapwing: Off: the banner shows a plain mark. Reduce Motion, or the panel closed: no motion.
-- [ ] Start an agent after a quiet minute: the island opens, the bird perks up and pecks beside a bubble ("Claude
+- [ ] Start an agent after a quiet minute: the island opens, the bird perks up and pecks beside its words ("Claude
       started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
       When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
+
+## Many agents checklist (D-132)
+
+- [ ] Four agents finished and one starts: the island says "Claude started" and the bird pecks; Home keeps the banner,
+      three short rows and "+N agents", and the cards at the bottom are whole.
+- [ ] Start a second agent while the first still works: its start is told. A short Codex task from APX: "An agent finished".
+- [ ] Open Pewit with agents already listed: no message for them.
 
 ## Home cards checklist (D-131)
 

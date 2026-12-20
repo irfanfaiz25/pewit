@@ -15,6 +15,16 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-20: Every agent is seen, Home stays whole, the message is simpler (D-132)
+
+- Found why starts came and went: the Now list is cut to four rows and a working agent ranks below finished ones, so it
+  was out of sight; and a start was told only when nobody worked. The notch now reads 50 rows, notices compare row by
+  row, and a task that is done but was never seen working is still told (Codex's short tasks).
+- Home: a banner and three short one-line rows, "+N agents", and a scroll area above the cards, so the cards are never cut.
+- The island message has no box and no tail. Codex checked on this Mac: its log is read as expected.
+- KI-036 fixed: the MCP timeout test no longer races the scheduler (a lock held by the test keeps the call from finishing).
+- Checks: `pnpm check`; UI 1275 and Rust 976 tests.
+
 ## 2026-12-20: Home's usage cards and a roomier island message (D-131)
 
 - The cards under Home's list now show the 5 h limit (ring), today's todos (segments or the next reminder), tokens of the day with

@@ -265,6 +265,7 @@ D-128 adds `features/mascot/ambience.ts` (pure: the colour field of a mood, the 
 `layout.hasNotch` is false.
 D-129: Home's banner is `features/island/HomeHero.tsx` with the pure rules in `homeLead.ts` (which row leads, which pose);
 the island message for `agent_started` and `agent_finished` is `app/notch/ActivityToast.tsx` (`IslandView` routes to it).
+D-132: the notch reads up to 50 Now rows (`NOW_LIMIT`) so the bird and `noticeOf` (row by row, in `mood.ts`) see every agent; `homeLead.ts` (`shownRows`) cuts what Home lists.
 D-131: Home's cards read `features/usage/useHomeUsage.ts` (pure numbers in `homeUsage.ts`), only while Home is open and the reader is on.
 
 Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`, which folder a file is in, finding APX profiles), `usage_sessions.source` (migration 0016), the watcher includes the folders when it starts and is restarted when the list changes (`commands/usage.rs`: `usage_sources_get`, `usage_sources_set`, `usage_source_pick`, `usage_sources_detect`). The page: `features/usage/useSources.ts`, the block in `UsageSection`, origin chips and tags in `CodeView`.
