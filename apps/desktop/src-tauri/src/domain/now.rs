@@ -20,12 +20,18 @@ pub const REMINDER_WINDOW_MS: i64 = 60 * 60 * 1000;
 pub enum NowKind {
     /// An agent waits for a yes or no on a link (Settings, AI access).
     Approval,
+    /// An agent asked for a tool and nothing came back: it may be waiting for a yes (a guess, D-118).
+    AgentWaiting,
     /// A reminder is due within the hour, or already late.
     Reminder,
     /// An open todo due before today.
     Overdue,
+    /// An agent finished its turn a moment ago: it waits for the person's next message.
+    AgentDone,
     /// An open todo due today.
     DueToday,
+    /// An agent is working. Nothing to do; shown so the person sees it is busy.
+    AgentWorking,
 }
 
 /// One line of the list.
@@ -87,6 +93,18 @@ pub struct NowApproval {
     pub requested_at: i64,
 }
 
+/// What the ranking needs of an agent session that is not idle (17C).
+#[derive(Debug, Clone)]
+pub struct NowAgent {
+    pub session_id: String,
+    /// The project folder's name.
+    pub folder: String,
+    /// `claude` or `codex`.
+    pub provider: String,
+    pub state: crate::domain::usage::state::AgentState,
+    pub last_at: i64,
+}
+
 /// The facts of one moment.
 pub struct NowInput<'a> {
     pub today: &'a str,
@@ -95,6 +113,8 @@ pub struct NowInput<'a> {
     pub reminders: &'a [NowReminder],
     /// Open todos; those with no day in the past or today are ignored here.
     pub todos: &'a [NowTodo],
+    /// Sessions of the usage reader that are not idle; empty while the reader is off.
+    pub agents: &'a [NowAgent],
 }
 
 /// Ranks what needs the person and keeps the first `limit` rows.
@@ -160,12 +180,42 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
         ));
     }
 
+    for agent in input.agents {
+        use crate::domain::usage::state::AgentState;
+        let kind = match agent.state {
+            AgentState::Waiting => NowKind::AgentWaiting,
+            AgentState::Done => NowKind::AgentDone,
+            AgentState::Working => NowKind::AgentWorking,
+            AgentState::Idle => continue,
+        };
+        // The one that spoke last comes first.
+        keyed.push((
+            kind,
+            format!("{:020}", i64::MAX - agent.last_at.max(0)),
+            agent.session_id.clone(),
+            NowRow {
+                kind,
+                id: agent.session_id.clone(),
+                title: agent.folder.clone(),
+                space_id: None,
+                date: None,
+                time: None,
+                agent: Some(agent.provider.clone()),
+            },
+        ));
+    }
+
     // `NowKind` derives its order from the declaration, which is the urgency order.
     keyed.sort_by(|a, b| (a.0, &a.1, &a.2).cmp(&(b.0, &b.1, &b.2)));
     let total = keyed.len();
     let urgent = keyed
         .iter()
-        .filter(|(kind, ..)| *kind != NowKind::DueToday)
+        .filter(|(kind, ..)| {
+            !matches!(
+                kind,
+                NowKind::DueToday | NowKind::AgentDone | NowKind::AgentWorking
+            )
+        })
         .count();
     let rows: Vec<NowRow> = keyed.into_iter().take(limit).map(|(.., row)| row).collect();
     let more = u32::try_from(total - rows.len()).unwrap_or(u32::MAX);
@@ -179,6 +229,7 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::usage::state::AgentState;
 
     const NOW: i64 = 1_000_000_000_000;
 
@@ -216,6 +267,7 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &[],
+                agents: &[],
             },
             5,
         );
@@ -248,6 +300,7 @@ mod tests {
                 approvals: &approvals,
                 reminders: &reminders,
                 todos: &todos,
+                agents: &[],
             },
             10,
         );
@@ -270,6 +323,7 @@ mod tests {
                 approvals: &[],
                 reminders: &reminders,
                 todos: &todos,
+                agents: &[],
             },
             10,
         );
@@ -288,6 +342,7 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &todos,
+                agents: &[],
             },
             3,
         );
@@ -307,6 +362,7 @@ mod tests {
                     approvals: &[],
                     reminders: &[],
                     todos,
+                    agents: &[],
                 },
                 5,
             ))
@@ -332,6 +388,7 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &todos,
+                agents: &[],
             },
             1,
         );
@@ -348,10 +405,67 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &todos,
+                agents: &[],
             },
             0,
         );
         assert!(list.rows.is_empty());
         assert_eq!(list.more, 1);
+    }
+
+    fn agent(id: &str, state: AgentState, last_at: i64) -> NowAgent {
+        NowAgent {
+            session_id: id.into(),
+            folder: id.into(),
+            provider: "claude".into(),
+            state,
+            last_at,
+        }
+    }
+
+    #[test]
+    fn agents_rank_waiting_first_and_only_a_waiting_one_is_urgent() {
+        let todos = [todo("t", "2026-12-19", None)];
+        let agents = [
+            agent("working", AgentState::Working, NOW),
+            agent("done", AgentState::Done, NOW),
+            agent("waiting", AgentState::Waiting, NOW),
+            agent("idle", AgentState::Idle, NOW),
+        ];
+        let list = rank(
+            &NowInput {
+                today: "2026-12-19",
+                now_ms: NOW,
+                approvals: &[],
+                reminders: &[],
+                todos: &todos,
+                agents: &agents,
+            },
+            10,
+        );
+        assert_eq!(ids(&list), ["waiting", "done", "t", "working"]);
+        assert_eq!(list.urgent, 1);
+        assert_eq!(list.rows[0].agent.as_deref(), Some("claude"));
+    }
+
+    #[test]
+    fn the_agent_that_spoke_last_comes_first_within_a_state() {
+        let agents = [
+            agent("older", AgentState::Done, NOW - 1000),
+            agent("newer", AgentState::Done, NOW),
+        ];
+        let list = rank(
+            &NowInput {
+                today: "2026-12-19",
+                now_ms: NOW,
+                approvals: &[],
+                reminders: &[],
+                todos: &[],
+                agents: &agents,
+            },
+            10,
+        );
+        assert_eq!(ids(&list), ["newer", "older"]);
+        assert_eq!(list.urgent, 0);
     }
 }

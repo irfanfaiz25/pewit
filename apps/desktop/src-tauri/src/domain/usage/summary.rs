@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use super::state::AgentState;
 use super::{BUCKET_MS, BucketKey, Counters, Provider};
 
 pub const FIVE_HOURS_MS: i64 = 5 * 60 * 60 * 1000;
@@ -91,6 +92,8 @@ pub struct UsageSessionView {
     pub last_stop: String,
     /// Codex only: a task has started and not finished.
     pub open_turn: bool,
+    /// What the session is doing now (17C).
+    pub state: AgentState,
     pub counts: Counters,
     pub budget_tokens: i64,
     /// What the log itself reported (Claude Code), never computed here; none when the log has none (D-117).

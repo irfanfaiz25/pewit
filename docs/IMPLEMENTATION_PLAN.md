@@ -1396,9 +1396,10 @@ to them. Off by default.
 
 #### 17C: Live status
 
-- [ ] Turn events become a session state (working, waiting, idle, error) with a timeout rule for a session that went
+- [x] (D-118) Turn events become a session state (working, waiting, idle, error) with a timeout rule for a session that went
       quiet; the states feed the Now ranking (16D) and the closed pill (16C).
-- [ ] Opening a session's app uses the system's activate call only (no Accessibility permission).
+- [ ] Opening a session's app uses the system's activate call only (no Accessibility permission). Moved to 17D (D-118):
+      the log does not say which terminal or editor.
 
 #### 17D: The Code tab
 

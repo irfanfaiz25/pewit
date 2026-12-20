@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use super::Services;
 use crate::domain::civil::format_date;
 use crate::domain::error::AppError;
+use crate::domain::usage::state::state_of;
 use crate::domain::usage::summary::{
     SEVEN_DAYS_MS, UsageBudgets, UsageSessionView, UsageStatus, UsageSummary, summarize,
 };
@@ -317,27 +318,38 @@ impl Services {
     /// The newest sessions, newest first.
     pub fn usage_sessions(&self, limit: u32) -> Result<Vec<UsageSessionView>, AppError> {
         let limit = i64::from(limit.clamp(1, 200));
-        self.read(|conn, _| {
+        self.read(|conn, moment| {
+            let now = moment.now_ms;
             Ok(usage::sessions_recent(conn, limit)?
                 .into_iter()
-                .map(|row| UsageSessionView {
-                    provider: row.provider,
-                    session_id: row.session_id,
-                    folder: row.folder,
-                    model: row.model,
-                    client: row.client,
-                    client_version: row.client_version,
-                    first_at: row.first_at,
-                    last_at: row.last_at,
-                    last_stop: row.last_stop,
-                    open_turn: row.open_turn,
-                    budget_tokens: row.counters.budget_tokens(),
-                    counts: row.counters,
-                    reported_cost_usd: row.reported_cost_usd,
-                    lines_added: row.lines_added,
-                    lines_removed: row.lines_removed,
-                    api_ms: row.api_ms,
-                    tool_ms: row.tool_ms,
+                .map(|row| {
+                    let state = state_of(
+                        row.provider,
+                        &row.last_stop,
+                        row.open_turn,
+                        row.last_at,
+                        now,
+                    );
+                    UsageSessionView {
+                        provider: row.provider,
+                        session_id: row.session_id,
+                        folder: row.folder,
+                        model: row.model,
+                        client: row.client,
+                        client_version: row.client_version,
+                        first_at: row.first_at,
+                        last_at: row.last_at,
+                        last_stop: row.last_stop,
+                        open_turn: row.open_turn,
+                        state,
+                        budget_tokens: row.counters.budget_tokens(),
+                        counts: row.counters,
+                        reported_cost_usd: row.reported_cost_usd,
+                        lines_added: row.lines_added,
+                        lines_removed: row.lines_removed,
+                        api_ms: row.api_ms,
+                        tool_ms: row.tool_ms,
+                    }
                 })
                 .collect())
         })
@@ -631,5 +643,33 @@ mod tests {
         );
         println!("status {:?}", services.usage_status().unwrap());
         assert_eq!(second.bytes, 0);
+    }
+
+    #[test]
+    fn a_session_waiting_on_a_tool_shows_in_now_only_while_the_reader_is_on() {
+        let (services, clock) = fixture();
+        let temp = Temp::new("now");
+        // A tool call 90 seconds ago, then silence.
+        let at = jiff::Timestamp::from_millisecond(
+            crate::domain::clock::Clock::now_ms(clock.as_ref()) - 90_000,
+        )
+        .unwrap();
+        let text = format!(
+            "{{\"type\":\"assistant\",\"sessionId\":\"s9\",\"cwd\":\"/Users/x/pewit\",\"timestamp\":\"{at}\",\
+             \"message\":{{\"id\":\"m1\",\"model\":\"m\",\"stop_reason\":\"tool_use\",\"usage\":{{\"input_tokens\":1,\"output_tokens\":1}}}}}}\n"
+        );
+        std::fs::write(temp.claude_file("s9.jsonl"), text).unwrap();
+        pass(&services, &temp);
+        assert!(
+            services.now_list(5).unwrap().rows.is_empty(),
+            "off: nothing from the reader"
+        );
+        services.usage_enabled_set(true).unwrap();
+        pass(&services, &temp);
+        let list = services.now_list(5).unwrap();
+        assert_eq!(list.rows.len(), 1);
+        assert_eq!(list.rows[0].kind, crate::domain::now::NowKind::AgentWaiting);
+        assert_eq!(list.rows[0].title, "pewit");
+        assert_eq!(list.urgent, 1);
     }
 }

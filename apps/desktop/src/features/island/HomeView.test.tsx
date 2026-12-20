@@ -45,6 +45,22 @@ describe('HomeView', () => {
     await i18n.changeLanguage('en');
   });
 
+  it('shows what an agent is doing, with no button (a read-only surface)', () => {
+    setup({
+      rows: [
+        row({ kind: 'agent_waiting', id: 'a', title: 'pewit', agent: 'claude' }),
+        row({ kind: 'agent_done', id: 'b', title: 'site', agent: 'codex' }),
+        row({ kind: 'agent_working', id: 'c', title: 'api', agent: 'claude' }),
+      ],
+      more: 0,
+      urgent: 1,
+    });
+    expect(screen.getByText('Claude may be waiting for a yes')).toBeInTheDocument();
+    expect(screen.getByText('Codex finished: your turn')).toBeInTheDocument();
+    expect(screen.getByText('Claude is working')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('says calmly that nothing needs the person', () => {
     setup({ rows: [], more: 0, urgent: 0 });
     expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();

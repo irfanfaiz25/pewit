@@ -81,7 +81,7 @@ const revealWhen = (show: boolean) => (index: number, node: ReactNode) => (
 const EAR_OVERLAP = 1;
 
 /** How often the Now list is read while nothing tells the page it changed (a reminder enters its hour). */
-const NOW_POLL_MS = 60_000;
+const NOW_POLL_MS = 20_000;
 
 /** Width of the visible black body for a state (the window frames other than collapsed add the ears). */
 function bodyWidth(layout: NotchLayout, state: NotchState): number {

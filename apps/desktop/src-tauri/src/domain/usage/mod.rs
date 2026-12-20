@@ -5,6 +5,7 @@
 pub mod claude;
 pub mod codex;
 mod fold;
+pub mod state;
 pub mod summary;
 
 pub use fold::{Batch, BucketKey, CodexState, SessionDelta, SessionKey};

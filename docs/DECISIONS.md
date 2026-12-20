@@ -1435,6 +1435,22 @@ Decided with the author while building 17B. It changes D-103 in these ways:
   and a hash are worth); keeping the offset in a separate file (it could disagree with the counts).
 - **See:** `ARCHITECTURE.md` (Usage reader), `PRIVACY.md`, `SECURITY.md`, 17B in `IMPLEMENTATION_PLAN.md`.
 
+## D-118: A session's state is worked out from its last message and its age; only "may be waiting" counts as urgent (2026-12-20, accepted)
+
+Phase 17C. The logs have no "waiting for approval" line (D-103), so the state is a rule, not a fact (`domain/usage/state.rs`):
+
+- **Claude Code:** the last message asked for a tool: _working_ for 30 s, then _waiting_ until 5 min, then idle. It ended
+  its turn: _done_ for 10 min, then idle. A message with no stop yet: _working_ for 30 s.
+- **Codex:** a task started and not finished: _working_ (believed for 5 min without a line, then idle); finished: _done_ for
+  10 min.
+- **In Now (D-100):** `agent_waiting` ranks right after a request an agent asked in Pewit and counts as urgent (so the
+  closed notch can show it); `agent_done` and `agent_working` are rows without a count, so the pill is not raised by every
+  finished turn. They appear only while the usage reader is on. Rows have no button: the surface is read-only.
+- **Wording:** "may be waiting for a yes", because a long build looks the same.
+- **Not done:** "open the session's app" (17C item 2). A log says `cli` or an IDE, not which terminal or editor, so there
+  is nothing correct to activate yet; it moves to 17D with a per-client mapping.
+- **Alternatives:** counting every finished turn as urgent (noisy); no waiting guess at all (loses the one useful signal).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

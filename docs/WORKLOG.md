@@ -9,6 +9,14 @@ Entry format:
 ```
 
 
+## 2026-12-20: Phase 17C, live status (D-118)
+
+- Branch `feat/usage-live-status`. `domain/usage/state.rs` (working, waiting, done, idle with timeouts); `UsageSessionView.state`;
+  three new Now kinds (`agent_waiting`, `agent_done`, `agent_working`) shown on Home with no button, only while the reader is
+  on; only "waiting" is urgent. The Home list is read every 20 s (was 60 s) because states change with time.
+- Left for 17D: opening the agent's app (the log does not name the terminal or editor).
+- Open: the 17C checklist in TESTING.md (needs a real agent session).
+
 ## 2026-12-20: Phase 17B, the usage reader (D-117)
 
 - Branch `feat/usage-reader`. Rust only: parsers (Claude Code, Codex), folding into 15-minute buckets and per-session

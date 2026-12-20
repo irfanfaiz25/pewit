@@ -53,6 +53,14 @@ Automated: `cargo test usage` (parsers, fold, store, reader, watcher bursts, sum
 - [ ] Turn the reader off: `usage_status` shows zero buckets, sessions and files; turn it on: it reads again.
 - [ ] Quit and reopen Pewit: nothing is counted twice.
 
+## Live agent status checklist (Phase 17C, D-118)
+
+- [ ] With the reader on, start a Claude Code turn: a "Claude is working" row shows on Home within about 20 s.
+- [ ] When the turn ends: "finished: your turn" shows, and the closed notch does not widen for it.
+- [ ] Leave a tool call unanswered (an approval prompt) for over 30 s: "may be waiting for a yes" shows and the closed
+      notch shows its status.
+- [ ] After 10 minutes of quiet the rows are gone. With the reader off, no agent row ever shows.
+
 ## Notch panel manual checklist (Phase 1 onward)
 
 Run with `pnpm dev` or the built app, on a Mac with a notch, then repeat on an external display.

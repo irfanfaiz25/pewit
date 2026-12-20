@@ -8,6 +8,9 @@ import type { Now } from './useNow';
 
 const ICONS: Record<NowKind, IconName> = {
   approval: 'link',
+  agent_waiting: 'bot',
+  agent_done: 'bot',
+  agent_working: 'bot',
   reminder: 'bell',
   overdue: 'listChecks',
   due_today: 'listChecks',
@@ -52,6 +55,12 @@ export function HomeView({ now, api, onOpenTodos, onOpenAgents, focusable, cards
   };
 
   const detail = (row: NowRow): string => {
+    if (row.kind.startsWith('agent_')) {
+      const name = row.agent === 'codex' ? 'Codex' : 'Claude';
+      if (row.kind === 'agent_waiting') return t('home.now.agentWaiting', { name });
+      if (row.kind === 'agent_done') return t('home.now.agentDone', { name });
+      return t('home.now.agentWorking', { name });
+    }
     if (row.kind === 'approval') return t('home.now.askedBy', { name: row.agent ?? '' });
     if (row.kind === 'reminder') {
       return row.time ? t('home.now.at', { time: formatTime(row.time, i18n.language) }) : '';
@@ -83,7 +92,7 @@ export function HomeView({ now, api, onOpenTodos, onOpenAgents, focusable, cards
               <span
                 aria-hidden="true"
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                  row.kind === 'overdue' || row.kind === 'approval'
+                  row.kind === 'overdue' || row.kind === 'approval' || row.kind === 'agent_waiting'
                     ? 'bg-clay text-white'
                     : 'bg-white/10 text-white'
                 }`}
