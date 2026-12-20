@@ -347,6 +347,7 @@ export function useMascot({
     const notice = on ? noticeOf(previous, signals, rows, lastWorkingAt.current, at) : null;
     if (previous.working > 0 || signals.working > 0) lastWorkingAt.current = at;
     if (!notice) return;
+    const tone = notice.kind;
     let title: string;
     let detail: string;
     if (notice.kind === 'started') {
@@ -357,7 +358,7 @@ export function useMascot({
       detail = t('mascot.notice.finishedDetail');
     }
     notices.current.push(
-      setTimeout(() => void api.activity(title, detail).catch(() => {}), NOTICE_DELAY_MS),
+      setTimeout(() => void api.activity(tone, title, detail).catch(() => {}), NOTICE_DELAY_MS),
     );
   }, [signals, rows, on, api, t]);
 

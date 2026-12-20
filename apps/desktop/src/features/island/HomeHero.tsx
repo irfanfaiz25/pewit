@@ -1,0 +1,72 @@
+import type { ReactNode } from 'react';
+import { Icon } from '@/components/ui/Icon';
+import { Lapwing } from '@/features/mascot/Lapwing';
+import { PillAmbience } from '@/features/mascot/PillAmbience';
+import { nightField } from '@/features/mascot/ambience';
+import { poseOf } from './homeLead';
+import type { NowRow } from '@/lib/ipc/now';
+
+interface HomeHeroProps {
+  row: NowRow;
+  /** The row's second line ("Claude is working"). */
+  detail: string;
+  /** The lapwing acts the state out; without it (the setting is Off) a plain mark stands in. */
+  bird: boolean;
+  /** Nothing moves: Reduce Motion, or the panel is closed. */
+  still: boolean;
+  /** The row's one action, if it has one (a request's Review). */
+  action?: ReactNode;
+}
+
+/**
+ * The agent banner at the top of Home (D-129): the lapwing in an outlined circle, so nothing covers it, acts out what
+ * the lead agent does (pecks while it works, nods while it waits, hops once when it is done) over a soft colour field
+ * and a thin line that runs along the bottom while it works. The words are the project and the existing second line.
+ */
+export function HomeHero({ row, detail, bird, still, action }: HomeHeroProps) {
+  const pose = poseOf(row.kind);
+  return (
+    <div
+      className="home-hero relative isolate flex items-center gap-3.5 overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.05] px-4 py-3.5"
+      data-tone={pose.tone}
+      style={{ '--mascot-cloud-strength': 0.4 } as React.CSSProperties}
+    >
+      <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <PillAmbience
+          ambience={pose.tone}
+          night={nightField(new Date().getHours())}
+          still={still}
+        />
+      </span>
+      <span
+        aria-hidden="true"
+        className="home-orb relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-white/20"
+        data-tone={pose.tone}
+      >
+        {pose.tone === 'attention' && !still && <span className="home-ring" />}
+        {bird ? (
+          // A new row or kind is a new bird: its one hop plays again.
+          <Lapwing
+            key={`${row.kind}-${row.id}`}
+            mood={pose.mood}
+            moment={still ? null : pose.moment}
+            loop={still ? null : pose.loop}
+            sweat={false}
+            still={still}
+            size={46}
+          />
+        ) : (
+          <Icon name="bot" size="sm" className="h-5 w-5 text-white/80" />
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-[15px] font-semibold text-white/95">{row.title}</span>
+        <span className="truncate text-[12px] text-white/65">{detail}</span>
+      </span>
+      {action}
+      {!still && pose.tone !== 'done' && (
+        <i aria-hidden="true" className="home-line" data-tone={pose.tone} />
+      )}
+    </div>
+  );
+}

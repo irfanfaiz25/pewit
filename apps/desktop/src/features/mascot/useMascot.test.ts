@@ -208,12 +208,12 @@ describe('useMascot', () => {
     await act(async () => {
       vi.advanceTimersByTime(NOTICE_DELAY_MS);
     });
-    expect(api.activity).toHaveBeenCalledWith('AIF (pro) started', 'site');
+    expect(api.activity).toHaveBeenCalledWith('started', 'AIF (pro) started', 'site');
     rerender({ ...props, rows: [row({ kind: 'agent_done' })] });
     await act(async () => {
       vi.advanceTimersByTime(NOTICE_DELAY_MS);
     });
-    expect(api.activity).toHaveBeenLastCalledWith('An agent finished', 'Your turn');
+    expect(api.activity).toHaveBeenLastCalledWith('finished', 'An agent finished', 'Your turn');
     expect(api.activity).toHaveBeenCalledTimes(2);
   });
 

@@ -18,7 +18,11 @@ const row = (patch: Partial<NowRow>): NowRow => ({
   ...patch,
 });
 
-function setup(list: NowList, extra: Partial<Now> = {}) {
+function setup(
+  list: NowList,
+  extra: Partial<Now> = {},
+  opts: { bird?: boolean; focusable?: boolean } = {},
+) {
   const reload = vi.fn();
   const api = {
     todosSetDone: vi.fn(() => Promise.resolve({} as never)),
@@ -32,7 +36,8 @@ function setup(list: NowList, extra: Partial<Now> = {}) {
     <HomeView
       now={now}
       api={api}
-      focusable
+      focusable={opts.focusable ?? true}
+      bird={opts.bird}
       onOpenTodos={onOpenTodos}
       onOpenAgents={onOpenAgents}
     />,
@@ -59,6 +64,74 @@ describe('HomeView', () => {
     expect(screen.getByText('Codex finished: your turn')).toBeInTheDocument();
     expect(screen.getByText('Claude is working')).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('gives the lead agent a banner with the lapwing, and keeps the others as short rows', () => {
+    const { container } = setup(
+      {
+        rows: [
+          row({ kind: 'agent_done', id: 'b', title: 'site', agent: 'codex' }),
+          row({ kind: 'agent_working', id: 'c', title: 'api', agent: 'claude' }),
+        ],
+        more: 0,
+        urgent: 0,
+      },
+      {},
+      { bird: true },
+    );
+    const hero = container.querySelector('.home-hero');
+    expect(hero).toHaveAttribute('data-tone', 'work');
+    expect(hero).toHaveTextContent('apiClaude is working');
+    // The bird pecks while it works, and a line runs along the bottom.
+    const bird = hero?.querySelector('svg.lapwing');
+    expect(bird).toHaveAttribute('data-loop', 'peck');
+    expect(hero?.querySelector('.home-line')).not.toBeNull();
+    // The finished one is a short row below, with a status dot and no line.
+    const rowsList = screen.getByRole('list');
+    expect(rowsList).toHaveTextContent('siteCodex finished: your turn');
+    expect(rowsList.querySelector('.home-dot')).toHaveAttribute('data-kind', 'agent_done');
+    expect(rowsList.querySelector('.home-line')).toBeNull();
+  });
+
+  it('shows a plain mark instead of the bird while the lapwing is off, and holds still while closed', () => {
+    const off = setup({
+      rows: [row({ kind: 'agent_waiting', id: 'a', title: 'pewit', agent: 'claude' })],
+      more: 0,
+      urgent: 1,
+    });
+    expect(off.container.querySelector('svg.lapwing')).toBeNull();
+    expect(off.container.querySelector('.home-hero')).toHaveAttribute('data-tone', 'attention');
+    off.unmount();
+    const closed = setup(
+      {
+        rows: [row({ kind: 'agent_working', id: 'a', title: 'pewit', agent: 'claude' })],
+        more: 0,
+        urgent: 0,
+      },
+      {},
+      { bird: true, focusable: false },
+    );
+    // Closed: the pose without motion, and no running line.
+    expect(closed.container.querySelector('svg.lapwing')).toHaveAttribute('data-still', 'true');
+    expect(closed.container.querySelector('.home-line')).toBeNull();
+  });
+
+  it('puts a request in the banner with its Review button', async () => {
+    const user = userEvent.setup();
+    const { container, onOpenAgents } = setup({
+      rows: [
+        row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' }),
+        row({ kind: 'approval', id: 'a1', title: 'Plan', agent: 'APX' }),
+      ],
+      more: 0,
+      urgent: 1,
+    });
+    expect(container.querySelector('.home-hero')).toHaveTextContent(
+      'PlanAPX is waiting for your answer',
+    );
+    expect(container.querySelector('.home-hero')).toHaveAttribute('data-tone', 'attention');
+    await user.click(screen.getByRole('button', { name: 'Review' }));
+    expect(onOpenAgents).toHaveBeenCalled();
   });
 
   it('names the APX profile an agent runs in', () => {

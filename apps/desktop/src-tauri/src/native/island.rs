@@ -218,7 +218,10 @@ fn open_for(app: &AppHandle, kind: IslandKind) {
     match kind {
         IslandKind::Copied => {}
         IslandKind::Update | IslandKind::Agent => main_window::open(app),
-        IslandKind::Reminder | IslandKind::Checkin | IslandKind::Activity => {
+        IslandKind::Reminder
+        | IslandKind::Checkin
+        | IslandKind::AgentStarted
+        | IslandKind::AgentFinished => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);
             } else {
@@ -321,11 +324,16 @@ pub fn island_mascot_quiet() -> bool {
     crate::domain::mascot::quiet(screen_watch::screen().visible(), low_power)
 }
 
-/// An agent started, or every agent finished (D-125): a short message in the island, already translated. It follows
+/// An agent started, or every agent finished (D-125, D-129): a short message in the island, already translated. It follows
 /// "Show alerts in the notch" like any other alert.
 #[tauri::command]
-pub async fn island_activity(app: AppHandle, title: String, detail: String) {
-    post(&app, IslandKind::Activity, &title, &detail, None);
+pub async fn island_activity(app: AppHandle, finished: bool, title: String, detail: String) {
+    let kind = if finished {
+        IslandKind::AgentFinished
+    } else {
+        IslandKind::AgentStarted
+    };
+    post(&app, kind, &title, &detail, None);
 }
 
 #[tauri::command]

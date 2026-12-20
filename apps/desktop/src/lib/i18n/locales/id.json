@@ -1286,7 +1286,9 @@
       "reminder": "Buka pengingat “{{title}}”",
       "checkin": "Buka check-in",
       "update": "Buka Pengaturan untuk memasang pembaruan",
-      "activity": "Buka panel"
+      "agent": "Buka Pengaturan untuk melihat yang ditambahkan agen",
+      "agent_started": "Buka panel: {{title}}",
+      "agent_finished": "Buka panel: {{title}}"
     }
   },
   "share": {

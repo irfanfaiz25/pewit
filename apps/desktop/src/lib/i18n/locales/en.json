@@ -1286,7 +1286,9 @@
       "reminder": "Open the reminder “{{title}}”",
       "checkin": "Open the check-in",
       "update": "Open Settings to install the update",
-      "activity": "Open the panel"
+      "agent": "Open Settings to see what the agent added",
+      "agent_started": "Open the panel: {{title}}",
+      "agent_finished": "Open the panel: {{title}}"
     }
   },
   "share": {

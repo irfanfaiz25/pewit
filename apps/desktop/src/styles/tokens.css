@@ -61,6 +61,10 @@
   --mascot-cloud-strength: 0.55;
   --mascot-cloud: 9000ms;
   --mascot-sheen-sweep: 1400ms;
+  /* Home's banner and the island toast (D-129) */
+  --mascot-line: 1800ms;
+  --mascot-line-slow: 3600ms;
+  --mascot-ring: 2400ms;
 
   /* Surfaces */
   --bg-notch: #000000;

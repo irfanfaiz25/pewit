@@ -663,6 +663,7 @@ export function NotchPanel() {
                       setTab('todos');
                     }}
                     onOpenAgents={() => void tauriSettingsWindowApi.open()}
+                    bird={mascot.on}
                     nextUp={<NextUpCard calendar={calendar} focusable={expanded} />}
                     cards={
                       <HomeCards
