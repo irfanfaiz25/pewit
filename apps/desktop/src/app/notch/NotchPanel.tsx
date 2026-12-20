@@ -241,6 +241,11 @@ export function NotchPanel() {
   );
   const bodyNow = layout ? panelBody : 0;
   const lift = Math.max(0, fullBody - bodyNow);
+  // The panel just opened: look at the calendar now rather than at the next poll (a meeting added a moment ago shows at once).
+  const reloadCalendar = calendar.reload;
+  useEffect(() => {
+    if (isOpen) reloadCalendar();
+  }, [isOpen, reloadCalendar]);
   useDockZone(tauriNotchApi, visual === 'expanded', dockHolder, dockBox, {
     lift,
     body: layout && lift > 0 ? bodyNow : null,
