@@ -129,8 +129,9 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       (it disappears behind the notch and comes out on the other side). Calm: a small motion every 30 to 90 s; Lively:
       more often. Off: the notch closes as before and "Show me" is gone.
 - [ ] With the bird on the right side, start an agent: it runs home first, then the agent mark pings and the dots wave.
-- [ ] While an agent works, soft clouds drift through the pill (on a notched Mac on both wings); waiting for you: amber
-      and slower; done: one green sheen, then black. At rest the pill is plain black. On a Mac without a notch the
+- [ ] On a Mac without a notch, while an agent works, soft clouds drift through the pill; waiting for you: amber and
+      slower; done: one green sheen, then black. At rest the pill is plain black. On a notched Mac it is always plain
+      black (bird, badge, dots, check). On a Mac without a notch the
       middle says "Claude · project 2 min", a request, "Done · your turn", or the next timed todo.
 - [ ] On a Mac without a notch: the same inside the floating pill, in Paper and Ink.
 - [ ] Send an agent a prompt after a minute of quiet: "Claude started" shows briefly, the bird pecks (slower after 10 minutes). When the last one

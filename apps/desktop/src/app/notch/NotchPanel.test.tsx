@@ -205,6 +205,9 @@ describe('NotchPanel (the open panel)', () => {
     await act(async () => {});
     expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
     expect(container.querySelector('svg.lapwing')).not.toBeNull();
+    // Under a notch the pill stays plain black: no colour field and no middle line (D-128).
+    expect(container.querySelector('.pill-ambience')).toBeNull();
+    expect(container.querySelector('.pill-line')).toBeNull();
     // Nothing needs the person: the label does not count zero things.
     expect(screen.getByRole('button', { name: 'Open Pewit' })).toBeInTheDocument();
   });

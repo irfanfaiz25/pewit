@@ -415,11 +415,12 @@ export function NotchPanel() {
   // From the centre of the pill's left slot to the centre of its right one: how far the lapwing walks (D-127). The
   // row has 12 px of padding (px-3) on each side and the notch's width in the middle.
   const pillSpan = (bodyWidth(layout, 'pill') - 24 + layout.collapsed.width) / 2;
-  // The pill's moving background and, on a floating pill whose middle is seen, one line of status (D-128). The line
+  // A floating pill, whose middle is seen, gets the moving background and one line of status (D-128). Under a notch
+  // only the two wings show, where the clouds read as two stray patches, so the pill stays plain black there. The line
   // steps aside while the bird walks through the middle.
-  const pillShown = visual === 'pill' && mascot.on;
+  const floatingPill = visual === 'pill' && mascot.on && floating;
   const pillLine =
-    pillShown && floating && !mascot.away
+    floatingPill && !mascot.away
       ? pillLineOf(
           mascot.mood,
           nowList.list.rows,
@@ -485,7 +486,7 @@ export function NotchPanel() {
             visibility: visual === 'pill' ? 'visible' : 'hidden',
           }}
         >
-          {pillShown && (
+          {floatingPill && (
             <PillAmbience
               ambience={ambienceOf(mascot.mood)}
               night={nightField(mascot.hour)}

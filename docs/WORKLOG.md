@@ -16,6 +16,9 @@ Entry format:
   pill a line with who works on what, a request, a finished turn or the next timed todo.
 - `ambience.ts` (pure), `PillAmbience`, `PillLine`; the start notice now uses the shared `agentName`.
 - Restored the `## Open` heading in DECISIONS.md that the D-127 entry had dropped.
+- Tried on a notched Mac: the clouds looked like two stray patches on the wings. A notched Mac now keeps the plain
+  black pill; the colour field and the line are for a floating pill only (D-128, revised).
+- KI-036 again: the MCP timing test failed once in a full run, then passed 3 of 3 alone and in the full Rust suite.
 - Checks: `pnpm check`; UI 1241 and Rust 976 tests. Open: look at the clouds on a real notch and a floating pill (17F).
 
 ## 2026-12-20: The lapwing faces you and walks across the notch (D-127)

@@ -66,7 +66,7 @@ Limits (a requirement, like the budget in `PRODUCT.md`):
 3. **Reduce Motion:** every shape and content motion becomes an instant change or a short cross-fade; no glow loop.
 4. **No more than 450 ms** for any one motion; a second motion never starts before the first is at 80%. The lapwing's moments (0.4 to 1.6 s) and loops are
    the exception, with their own `--mascot-*` tokens (DESIGN.md section 9, D-126, D-127); so is a trip across the
-   pill (under 7 s), made of short runs, and the pill's colour field while an agent works or waits (D-128; none at rest).
+   pill (under 7 s), made of short runs, and the floating pill's colour field while an agent works or waits (D-128; none at rest, none under a notch).
 5. Values live in one place (tokens), not in components.
 
 ### Modules

@@ -1680,7 +1680,7 @@ looked empty. Compared in a browser preview (edge light, lines, text, a scene, t
 chose the combination below.
 
 - **Working:** three soft colour clouds (clay, green sheen, warm cream) drift through the whole pill, under the bird
-  and the badge. They fill the pill, so a notched Mac sees them on both wings. At night (23:00 to 05:59) they are a dim
+  and the badge (floating pill only, see the revision below). At night (23:00 to 05:59) they are a dim
   blue.
 - **Needs you** (approval or a waiting agent): the clouds turn amber and move at half the speed.
 - **Done:** one green sheen sweeps across once, then the pill is black again.
@@ -1695,6 +1695,10 @@ chose the combination below.
 - **Alternatives:** a light running along the bottom edge (seen on a notched Mac, but thin); flowing lines (seen only
   without a notch, no information); a liquid fill showing the 5 h limit (informative but always moving, kept as an idea
   for later); a scene with grass and stars (a loop at rest).
+
+- **Revised the same day, after trying it on a notched Mac:** only the two wings of the pill show there, and the clouds
+  read as two stray patches that also dim the bird and the badge. A notched Mac keeps the plain black pill (bird,
+  badge, dots, check); the colour field and the line are for a floating pill only.
 
 ## Open
 

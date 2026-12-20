@@ -1423,7 +1423,7 @@ to them. Off by default.
 - [x] The moments and agent states (start, working, maybe waiting, approval, done, count, near limit), and Settings Off / Calm / Lively (EN + ID).
 - [x] Codex limits from the `rate_limits` of Codex logs and APX, so the Codex chip shows rings (D-126).
 - [x] Front-facing bird, idle acts every 30 to 90 s, trips across the notch, the agent's mark and dots beside it, "Show me" (D-127).
-- [x] A moving colour field in the pill while agents work or wait, a sheen when done, and a status line on a floating pill (D-128).
+- [x] On a floating pill: a moving colour field while agents work or wait, a sheen when done, and a status line (D-128); a notched Mac keeps the plain pill.
 - [x] Home names the APX profile an agent runs in ("AIF (pro) is working"), not only "Claude".
 - [x] Tests, `ISLAND.md` and `DESIGN.md` motion tokens, PRIVACY (the Codex log tail), WORKLOG.
 
