@@ -40,3 +40,6 @@ playwright-report/
 
 # Local scratch (screen recordings, frames)
 /tmp/
+
+# ts-rs output when cargo runs without the repo config (bindings live in src/lib/ipc/generated)
+apps/desktop/src-tauri/bindings/

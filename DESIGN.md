@@ -140,6 +140,10 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 - Elevation: borders first. `shadow.card` = `0 2px 0 accent @25%` on the focused card only.
   `shadow.popover` = `0 14px 40px rgba(0,0,0,0.30)`. Notch/sticky windows use the native shadow.
 
+**Usage gauges (Code tab).** On the always-black notch the rings and their percentages step through `gauge-ok` `#6FCF97` (under 50% used),
+`gauge-watch` `#F2CC60` (to 75%), `gauge-high` `#F2994A` (to 90%) and `gauge-max` `#FF6B60` (above). Same in Paper and Ink. With no budget set a
+ring has no colour (white) because there is nothing to measure against.
+
 ## 6. Notch panel anatomy
 
 ```
@@ -366,6 +370,36 @@ Limits: nothing moves while idle; only `transform`, `opacity` and `clip-path` (a
 animate; no single motion is longer than 450 ms, and a second one starts after the first is at 80%; the glow is
 the only loop the island may have, on one element, only while the island is open and something waits.
 Reduce Motion: the shape does not grow, content cross-fades in 100 ms, the glow is still.
+
+The lapwing (D-125, D-126, D-127) is the one exception to "nothing moves while idle" and to the 450 ms limit: a
+22 pt SVG facing the person in the pill's left slot (`features/mascot/Lapwing.tsx`), drawn with its own colour tokens
+so it reads on the black notch in both themes, and moved only by CSS keyframes and transitions on `transform` and
+`opacity`. A test keeps `MOMENT_MS` in `mood.ts` equal to these tokens.
+
+| Token                                          | Value                                 | Use                                                          |
+| ---------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
+| `mascot-back` / `mascot-sheen`                 | `#565d6e` / `#5d7262`                 | Back and the green sheen on the wings                        |
+| `mascot-belly` / `mascot-eye` / `mascot-light` | `#f5efe3` / `#0b0b0b` / `#ffffff`     | Cream face and belly, the eyes and their light               |
+| `mascot-drop`                                  | `#8ec5ff`                             | The sweat drop near the 5 h limit                            |
+| beak, feet, agent mark, dots                   | `accent-fill` (clay)                  |                                                              |
+| `mascot-blink` / `-glance` / `-crest`          | 400 / 1800 / 700 ms                   | Small idle moments (every 30 to 90 s on Calm)                |
+| `mascot-preen` / `-fluff`                      | 1400 / 1200 ms                        | Big idle moments                                             |
+| `mascot-peck` / `-shake`                       | 520 / 420 ms                          | On a trip: one peck, settling the feathers                   |
+| `mascot-hop` / `-perk` / `-stretch` / `-look`  | 700 / 900 / 1600 / 1200 ms            | Done, an agent starts, waking, something needs you           |
+| `mascot-loop-peck` / `-peck-slow` / `-nod`     | 900 / 4000 / 2400 ms, looping         | An agent works (slower after 10 min); something waits        |
+| `mascot-step`                                  | 240 ms, looping while it runs         | The waddle and the steps on a trip                           |
+| `mascot-ease-dash` / `-dive` / `-stand`        | eased run / run that speeds up / none | How the bird moves along the pill                            |
+| `mascot-ping` / `-dots` / `-burst`             | 900 / 1100 / 800 ms                   | The agent mark's ping, the working dots, the check           |
+| `mascot-cloud-work-1..3`                       | `#d97757` / `#5d7262` / `#e6a77a`     | The pill's clouds while an agent works (D-128)               |
+| `mascot-cloud-attention-1..3`                  | `#f0a35e` / `#d97757` / `#f0a35e`     | The clouds while something needs you, half the speed         |
+| `mascot-cloud-night-1..3`                      | `#3b5bdb` / `#5d7262` / `#8ec5ff`     | The work's clouds at night                                   |
+| `mascot-done` / `mascot-cloud-strength`        | `#6fcf97` / 0.55                      | The sheen when done; how strong the field is                 |
+| `mascot-line` / `-line-slow` / `-ring`         | 1800 / 3600 / 2400 ms, looping        | Home's running line (slow and amber while waiting), its ring |
+| Home cards: ring, segments, bars               | `success`/amber/clay by level; clay   | 5 h limit ring, todos of the day, a week of tokens (D-131)   |
+| `mascot-cloud` / `mascot-sheen-sweep`          | 9000 ms (x1, 1.3, 1.6) / 1400 ms once | Cloud drift; the sheen                                       |
+
+Reduce Motion: no animation and no walk; the bird changes pose (sleeping, head down, looking up) without moving and
+stays in its slot.
 
 - Notch: the shape grows from the center of the notch, wider and taller at the same time
   (peek 340ms, open 420ms, close 260ms). Content comes into focus after a short delay (80ms):

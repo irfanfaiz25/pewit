@@ -5,6 +5,40 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Agents on the island, 2026-12-20 (Phase 17F, D-125, D-135)
+
+A debug bundle with the production page (`pnpm --filter desktop tauri build --debug --bundles app`), a temporary
+`PEWIT_DATA_DIR` with the first-run setup done, Apple M1, measured with `scripts/measure-cpu.sh` (the change in CPU time
+of Pewit and its WebKit helpers over the window, after 25 s of start-up). The notch window is the only web view. A debug
+Rust binary is slower than the release one, so these numbers are an upper bound for the Rust side.
+
+| Case                                                           | Budget      | Measured                                         | Result |
+| -------------------------------------------------------------- | ----------- | ------------------------------------------------ | ------ |
+| Idle CPU, bird Off, reader off                                 | about 0%    | 0.3 to 0.4%                                      | pass   |
+| Idle CPU, bird Calm (the default), reader off                  | < 0.5% more | 0.4 to 0.8% (about +0.25)                        | pass   |
+| Idle CPU, bird Calm, reader on, history already read           | -           | 0.65%                                            | -      |
+| CPU while an agent works, bird pecking and dots waving         | < 2%        | 1.3% (1.4% over the last 20 s)                   | pass   |
+| First read of the real history (130 logs, about 3.4 GB)        | background  | done in about 50 s, CPU peak 7.7%, then under 1% | pass   |
+| SQLite after that first read                                   | -           | 5 MB                                             | -      |
+| Footprint, idle, notch window only (bird Off, Calm, reader on) | <= 100 MB   | 69, 72, 72 MB                                    | pass   |
+| Footprint during the first read (peak)                         | -           | 218 MB, back to 140 MB in 20 s                   | -      |
+
+What the measurement found and fixed (D-135):
+
+- **Idle, closed notch: 9 to 10% of a core** (before the fix). A pulsing dot inside a part of the notch that was hidden
+  with `visibility: hidden` kept animating, and a looping animation makes WebKit paint and commit every frame even when
+  nothing can be seen. With the bird on, that dot is not drawn, which is why Calm measured low and Off measured high.
+  The hidden parts of the notch now carry `data-paused`, and one CSS rule pauses every animation inside them. Off went
+  from 9.8% to 0.3%.
+- **While an agent worked: 7.6% of a core** (before the fix). The pecking loop moved a part inside an SVG; WebKit does
+  not composite that, so every frame repainted. The bird is now two HTML layers (body and head), each a small SVG, and
+  the loops (peck, nod, waddle) move a whole layer with `transform`. It went from 7.6% to 1.3%, and the footprint from
+  132 MB to 73 MB (the repaint layers were what cost the memory).
+- A fresh data directory opens the first-run setup window, a second web view that adds about 50 MB. Set
+  `preferences` to `{"version":1,"onboarded":true}` in the temporary database before measuring.
+
+Not measured: a release build, VoiceOver, and a clean Mac's permission prompts (`TESTING.md`, 17F checklists).
+
 ## Editor, 2026-12-19 (Phase 15F, D-099)
 
 `vite build` of the Phase 15 branch against `main` (9be9d3c), and a one-off vitest run in jsdom that opens a 5,000-line
@@ -105,6 +139,8 @@ the memory back. Settings is made when it is opened (D-045). With one panel only
 
 ## How to measure
 
+- CPU and memory over a window: `scripts/measure-cpu.sh <Pewit.app> <data dir> <seconds> [every N s]` (see the header of the
+  script; `FAKE_HOME` simulates a working agent without touching your own logs).
 - Memory: `footprint -p <pid>` for `pewit` and each `com.apple.WebKit.*` helper of this app; sum them.
 - CPU: `ps -o %cpu= -p <pids>` after 10 s idle.
 - Start: `open -n Pewit.app`, poll until the first window exists.

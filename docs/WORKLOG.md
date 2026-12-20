@@ -9,6 +9,161 @@ Entry format:
 ```
 
 
+## 2026-12-20: Claude's and Codex's own marks (D-130)
+
+- The agent mark in the pill (and the second line of Home's banner and short rows) is now Claude's or Codex's real
+  mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
+  say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
+
+## 2026-12-20: 17F, measured and fixed (D-135)
+
+- Measured a debug bundle with the production page (`scripts/measure-cpu.sh`, new): the first read of 3.4 GB of logs takes
+  about 50 s in the background (CPU peak 7.7%, SQLite 5 MB); idle CPU 0.3 to 0.8%; footprint about 70 MB with the notch
+  window alone.
+- Found two costs on the way and fixed them: a closed notch used 9 to 10% of a core (a pulsing dot kept animating inside a
+  hidden element; hidden parts of the notch now pause their animations), and a working agent used 7.6% (the pecking moved a
+  part inside an SVG, which is repainted every frame; the bird is now two HTML layers moved by the compositor): 1.3%.
+- axe checks on the banner, rows, cards and island message; PRIVACY (Calendars permission row, Home's cards and clock), plan,
+  `PERFORMANCE.md`, `TESTING.md` (what is left for a person) and the CHANGELOG (under Unreleased) are up to date.
+- Left: real sessions, VoiceOver, a clean Mac, a release build, and the release itself (`1.0.0-beta.13`, the author's go-ahead).
+- Checks: `pnpm check`; UI 1291 and Rust 976 tests.
+
+## 2026-12-20: The menu bar icon is the notch's lapwing (D-134)
+
+- New `branding/tray.svg` (front view, two tones through alpha) rendered to `icons/tray.png`; `make_icons.py` no longer
+  makes the tray icon, and the README says how to rebuild it. The app icon is unchanged.
+
+## 2026-12-20: The highest 5 h limit and a work clock on Home (D-133)
+
+- *5 h limit* on Home (and the bird's sweat drop) is now the highest of every account that reported one, naming it when
+  several did; a Codex window counts only when it is 5 hours long.
+- The banner counts how long the lead agent has worked, from when Pewit first saw it work (no Rust, nothing stored).
+- Checks: `pnpm check`; UI 1286 and Rust 976 tests.
+
+## 2026-12-20: Every agent is seen, Home stays whole, the message is simpler (D-132)
+
+- Found why starts came and went: the Now list is cut to four rows and a working agent ranks below finished ones, so it
+  was out of sight; and a start was told only when nobody worked. The notch now reads 50 rows, notices compare row by
+  row, and a task that is done but was never seen working is still told (Codex's short tasks).
+- Home: a banner and three short one-line rows, "+N agents", and a scroll area above the cards, so the cards are never cut.
+- The island message has no box and no tail. Codex checked on this Mac: its log is read as expected.
+- KI-036 fixed: the MCP timeout test no longer races the scheduler (a lock held by the test keeps the call from finishing).
+- Checks: `pnpm check`; UI 1275 and Rust 976 tests.
+
+## 2026-12-20: Home's usage cards and a roomier island message (D-131)
+
+- The cards under Home's list now show the 5 h limit (ring), today's todos (segments or the next reminder), tokens of the day with
+  7 bars, and notes with docs, when Agent usage is on; with it off they are the old four with icons. `homeUsage.ts` and `useHomeUsage.ts`.
+- The island message row keeps room for its countdown line, with a smaller bird and a two-line bubble, so nothing overlaps.
+- Worked in parallel with another session on the Claude and Codex marks (D-130), splitting files so neither overwrote the other.
+- Checks: `pnpm check`; see the next entry for the final numbers.
+
+## 2026-12-20: Home banner with the lapwing, the island message as a speech bubble (D-129)
+
+- Home: the lead agent gets a banner (bird in an outlined circle, project, existing second line, colour field, running
+  line); other agents become short rows with a status dot; a request's Review sits in the banner. Pure rules in `homeLead.ts`.
+- Island: `Activity` is split into `AgentStarted` and `AgentFinished`; `ActivityToast` draws the bird (perk and peck, or
+  hop and a check) beside a bubble, with a countdown line that holds while the pointer is on it. Stay 2.8 s.
+- Fixed while previewing: the ping ring had grown to 1.9x and was cut at the card's edge; it now grows at most 6 px.
+- Not done (noted in D-129): timer and tokens on the banner, new info cards, an APX chip on the message.
+- Checks: `pnpm check`; UI 1254 and Rust 976 tests. Open: look at the banner and the message in the real notch (17F).
+
+## 2026-12-20: A moving colour field in the pill, a status line without a notch (D-128)
+
+- Compared edge light, lines, text, a scene and moving gradients in browser previews; the author chose: clouds while
+  working (amber and slower while waiting, blue at night), one green sheen when done, black at rest, and on a floating
+  pill a line with who works on what, a request, a finished turn or the next timed todo.
+- `ambience.ts` (pure), `PillAmbience`, `PillLine`; the start notice now uses the shared `agentName`.
+- Restored the `## Open` heading in DECISIONS.md that the D-127 entry had dropped.
+- Tried on a notched Mac: the clouds looked like two stray patches on the wings. A notched Mac now keeps the plain
+  black pill; the colour field and the line are for a floating pill only (D-128, revised).
+- KI-036 again: the MCP timing test failed once in a full run, then passed 3 of 3 alone and in the full Rust suite.
+- Checks: `pnpm check`; UI 1241 and Rust 976 tests. Open: look at the clouds on a real notch and a floating pill (17F).
+
+## 2026-12-20: The lapwing faces you and walks across the notch (D-127)
+
+- The author found the bird frozen and the agent animations thin. Compared a side and a front view in a browser preview;
+  the front view won, and the walk became a plover's gait (runs, stops, a peck, into the notch and out).
+- Idle acts every 30 to 90 s (Calm) or 15 to 45 s (Lively), small most of the time, sometimes preening, fluffing or a
+  trip (`stroll.ts`). The right side shows the agent's mark with a ping, then working dots; a check with a burst when done;
+  a pulsing count while something waits. The island message now follows the bird's greeting.
+- Settings: "Show me" plays every motion in the notch (`island_mascot_preview`).
+- Checks: `pnpm check`; UI 1229 and Rust 976 tests. Open: look at it on a real notch and a floating pill (17F).
+
+## 2026-12-20: The lapwing in the notch and Codex limits (17H, D-126)
+
+- A lapwing sits in the pill's left slot (notch and floating pill), with a status badge on the right: still while idle, one short moment every few
+  minutes (Calm) or more often (Lively), pecking while an agent works, looking up while something needs you, a hop and a check when a turn is done,
+  a sweat drop near the 5 h limit, asleep at night. Pure rules in `mood.ts`, CSS keyframes only, Reduce Motion keeps poses. Pauses when locked,
+  asleep, hidden, in Low Power Mode or under a full-screen app. Settings > General: Off / Calm / Lively (EN + ID).
+- Short island messages when an agent starts after a quiet minute and when the last one finishes (follow "Show alerts in the notch").
+- Codex limits come from its logs (only while Agent usage is on) and from APX; rings name the window ("30 days"); a free plan shows the card.
+- Dropped from D-125: battery under 20% (IOKit dependency), Focus (no API), hover look, start widening. KI-055: the pill zone stays while the bird is on.
+- Codex log limits are read only while Agent usage is on (found in review, now tested).
+- Checks: `pnpm check`; UI 1219 and Rust 976 tests (plus MCP and smoke suites).
+- Open (17F): measure idle CPU with the bird on; look at it on a real notch and a display without one.
+
+## 2026-12-20: Code tab room, profile names on Home, plan for the mascot (D-125)
+
+- The Code list showed about one row: the "Limits as of" line now sits in the ring card's corner (full sentence for VoiceOver and on hover), and
+  with the project card beside it each window's label and number share one line, so the card is lower.
+- Checked APX profile agents: the watcher already reads their folders live and Home lists their states; Home now names the profile
+  ("AIF (pro) is working") instead of "Claude".
+- Agreed the lapwing mascot and its agent states with the author (D-125, plan 17H); concept sheet in APX Imagine `img-fdbf58261397`.
+- KI-036: an MCP timing test failed once under load, then passed 3 of 3.
+- Checks: `pnpm check`, UI 1194 and Rust 967 tests.
+
+## 2026-12-20: Limits from APX chats (D-124)
+
+- Found why APX profiles showed no limits: APX runs `claude -p` (headless), where Claude Code never runs the status line. The usual account was also
+  stale (4% in Pewit vs 28% in APX). Pewit now reads APX's `config.json` read-only (limits per account and profile names, nothing else), once an APX
+  profile folder is added; per account the newer report wins. The rings say when the limits were reported and warn after 30 minutes. "Add APX
+  profiles" uses APX's profile names.
+- Checks: `pnpm check`, UI and Rust tests.
+- Verified against the real APX file (ignored test `real_apx_smoke`): usual account 31% / 34%, AIF 99% / 38%; first read 51 ms, cached after.
+- Open: confirm in the app with real APX chats.
+
+## 2026-12-20: Phase 17G, extra log folders (D-122)
+
+- Branch `feat/usage-extra-roots` (on top of the Code tab restyle). Add other Claude config folders (an APX profile) in Settings; sessions carry
+  their origin (`source`, migration 0016); the Code tab tags them and filters by origin. Changing the list forgets the counts and reads all logs
+  again. Corrected D-120: an APX profile's `settings.json` is a symlink to `~/.claude/settings.json`, so its Claude sessions run the entry too.
+- Checks: `pnpm check`, UI and Rust tests.
+- Open: the 17G checklist in TESTING.md with real APX profiles.
+
+## 2026-12-20: Limits per Claude account (D-123)
+
+- Found that each APX profile is its own Claude account but all share one `settings.json` (symlink), so one limits file mixed accounts. The helper now
+  writes a file per `CLAUDE_CONFIG_DIR` (hash key), the summary carries `sourceLimits`, and the Code tab chips moved above the rings and choose the account.
+  Settings shows each folder's recent projects and limits to tell profiles apart. Corrected the wrong claims in D-120 and D-122.
+- Open: the D-123 checklist in TESTING.md. Not built: tokens per source, Codex limits.
+
+## 2026-12-20: Extra log folders (D-122)
+
+- Branch `feat/usage-extra-roots` (on top of the Code tab restyle). Folders the person adds (a Claude config folder such as an APX profile) are read like
+  `~/.claude`; sessions carry a source name (migration 0016); Settings lists, renames and removes them and can add the APX profiles found; the Code
+  tab tags sessions and filters by source. Corrected D-120: the APX profile's `settings.json` is a link to `~/.claude/settings.json`.
+- Checks: `pnpm check`, UI and Rust tests.
+- Open: the D-122 checklist in TESTING.md. Not built: per-source totals, Codex folders.
+
+## 2026-12-20: Phase 17G, extra log folders (D-122)
+
+- Branch `feat/usage-extra-roots` (on top of the Code tab restyle). Settings → Agent usage → Other log folders (add a folder, add APX profiles,
+  rename, remove); sessions carry the folder's name (migration 0016); the Code tab tags each session and filters by origin. Counting is total across
+  sources. Also corrected D-120: APX profiles' `settings.json` is a symlink to `~/.claude/settings.json`, so they share the status line entry.
+- Checks: `pnpm check`, UI and Rust tests.
+- Open: the 17G checklist in TESTING.md with real profiles.
+
+## 2026-12-20: Code tab restyled after the v2 design
+
+- Branch `feat/usage-code-design`. The rings are one card (5 hour outer, 7 day inner, the 5 hour share in the middle, each window's text beside
+  them) with a "Today by project" bars card next to it; session rows show tokens and a live bars mark, a row that may be waiting has a clay
+  outline. Same data and strings otherwise; no new decision.
+- Follow-up: the rings are coloured by share used (green under 50%, yellow to 75%, orange to 90%, red above; no colour without a budget) with
+  new `gauge-*` tokens that are the same in Paper and Ink (the notch is always black); the hero card is shorter and puts the two windows side
+  by side when nothing is beside it; "last read" moved to the header and the Projects note into the tab name, so the list gets the room.
+- Checks: `pnpm check`, UI tests.
+
 ## 2026-12-20: Phase 17E, Next up (D-121)
 
 - Branch `feat/calendar-next-up` (on top of D-120). EventKit read only (`native/calendar.rs`), pure rules (`domain/calendar.rs`: events to show, the

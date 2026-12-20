@@ -67,6 +67,8 @@ impl SessionDelta {
 /// What one pass found.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Batch {
+    /// The name of the log folder these lines came from; empty for the usual place (D-122).
+    pub source: String,
     pub buckets: BTreeMap<BucketKey, Counters>,
     pub sessions: BTreeMap<SessionKey, SessionDelta>,
 }

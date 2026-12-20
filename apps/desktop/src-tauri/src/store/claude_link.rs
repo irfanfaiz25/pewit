@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 
 use crate::domain::usage::claude_link::{self, LinkState, Refusal};
 use crate::domain::usage::limits::{self, ClaudeLimits};
+use crate::domain::usage::sources;
 
 /// Where everything is.
 #[derive(Debug, Clone)]
@@ -111,6 +112,12 @@ pub fn set(paths: &LinkPaths, enabled: bool) -> io::Result<LinkState> {
         // Ours but reformatted: Pewit will not guess. It reads as linked, so the person is told to remove it by hand.
         Err(Refusal::Edited) => Ok(current),
     }
+}
+
+/// The limits file of an added log folder (D-123): `claude-limits.<key>.json` beside the usual one.
+pub fn limits_file_for(base: &Path, source_path: &str) -> PathBuf {
+    let key = sources::config_key(sources::config_dir(source_path));
+    base.with_file_name(format!("claude-limits.{key}.json"))
 }
 
 /// The limits Claude Code last reported, if the file is there, readable and still current at `now`.
@@ -235,6 +242,17 @@ mod tests {
         paths.helper = moved.join("pewit-mcp");
         assert_eq!(state(&paths).unwrap(), LinkState::Stale);
         assert_eq!(set(&paths, true).unwrap(), LinkState::On);
+    }
+
+    #[test]
+    fn an_added_folder_has_its_own_limits_file_beside_the_usual_one() {
+        let base = Path::new("/d/usage/claude-limits.json");
+        let file = limits_file_for(base, "/p/a/projects");
+        assert_eq!(file, limits_file_for(base, "/p/a"));
+        assert_eq!(
+            file,
+            Path::new("/d/usage/claude-limits.a3eba29c60f25c9a.json")
+        );
     }
 
     #[test]

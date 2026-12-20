@@ -240,6 +240,46 @@ The plan's own limits (D-120) come another way: with the person's confirmation, 
 Code's `settings.json` (text edit rules in `domain/usage/claude_link.rs`), and `pewit-mcp statusline` writes the two windows to
 `usage/claude-limits.json`, which `domain/usage/limits.rs` reads for `usage_summary`.
 
+Limits per account (D-123): `pewit-mcp statusline` writes `claude-limits.json` for `~/.claude` and `claude-limits.<key>.json` for any other
+`CLAUDE_CONFIG_DIR` (key = FNV-1a hash of the folder); `store/claude_link.rs::limits_file_for` computes the same key for an added folder and
+`UsageSummary.sourceLimits` carries what each reported. The Code tab's source chips choose which account the rings show.
+
+APX limits (D-124): APX runs Claude Code headless, where no status line runs. `domain/usage/apx.rs` parses APX's `config.json` (`awLimits`,
+`aiProfiles`) and `store/apx.rs` reads it with a size/time cache. `Services::usage_summary` takes the APX file (read only when an APX profile folder
+was added) and, per account, keeps the newer of the status line report and APX's. `usage_sources_detect` names found profiles from APX.
+
+Codex limits (D-126): `domain/usage/codex_limits.rs` parses the `rate_limits` of a `token_count` line (numbers only); `store/codex_limits.rs` finds
+the newest log in the last three day folders of `~/.codex/sessions`, reads its last 256 KB and caches by path, length and time. Read only while the
+usage reader is on; `UsageSummary.codexLimits` keeps the newer of it and APX's `awLimits.codex`. `LimitWindow.windowMinutes` names the window.
+
+The lapwing (D-125, D-126): `domain/mascot.rs` (`MascotMode` Off / Calm / Lively, the `island_mascot` setting, and `quiet`: locked, asleep,
+hidden or Low Power Mode). Commands in `native/island.rs`: `island_mascot_get`/`_set` (Settings; emits `island://mascot`), `island_mascot_quiet`
+and `island_activity` (an `IslandKind::AgentStarted` or `AgentFinished` message, D-129). The UI: `features/mascot/mood.ts` (pure rules: priority, 3 s hold, moments, loops,
+badge, start/finish notices), `useMascot.ts` (timers only while the bird is on and shown), `Lapwing.tsx` (SVG with `data-mood`, `data-moment`,
+`data-loop`), the keyframes in `styles/index.css`; `NotchPanel` keeps the pill while the mode is not Off and puts the bird in its left slot.
+D-127 adds `features/mascot/stroll.ts` (pure trip scripts: positions 0 to 1 between the slots, gait, where it looks),
+`PillBadge.tsx` (count, agent mark, dots, check) and `island_mascot_preview` (Settings asks the notch, through the
+`island://mascot-preview` event, to play every motion once). `NotchPanel` passes the distance between the slots.
+D-128 adds `features/mascot/ambience.ts` (pure: the colour field of a mood, the floating pill's line), `PillAmbience.tsx`
+(the clouds or the sheen, under the pill's content) and `PillLine.tsx` (the middle of a floating pill); both only when
+`layout.hasNotch` is false.
+D-129: Home's banner is `features/island/HomeHero.tsx` with the pure rules in `homeLead.ts` (which row leads, which pose);
+the island message for `agent_started` and `agent_finished` is `app/notch/ActivityToast.tsx` (`IslandView` routes to it).
+D-133: `usage/homeUsage.ts` (`fiveHourAccounts`, `highestFiveHour`) picks the limit, `island/workRuns.ts` and `useWorkRuns.ts` keep the work clock in memory.
+D-132: the notch reads up to 50 Now rows (`NOW_LIMIT`) so the bird and `noticeOf` (row by row, in `mood.ts`) see every agent; `homeLead.ts` (`shownRows`) cuts what Home lists.
+D-131: Home's cards read `features/usage/useHomeUsage.ts` (pure numbers in `homeUsage.ts`), only while Home is open and the reader is on.
+
+Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`, which folder a file is in, finding APX profiles), `usage_sessions.source` (migration 0016), the watcher includes the folders when it starts and is restarted when the list changes (`commands/usage.rs`: `usage_sources_get`, `usage_sources_set`, `usage_source_pick`, `usage_sources_detect`). The page: `features/usage/useSources.ts`, the block in `UsageSection`, origin chips and tags in `CodeView`.
+
+Extra log folders (D-122): `domain/usage/sources.rs` validates the list (`UsageSource`, kept as JSON in the `usage_sources` setting); `LogRoots` in
+`store/usage_logs.rs` carries them as `ExtraRoot`s (Claude layout) and `LogFile.source` names the one a file was found in; `Batch.source` is written to
+`usage_sessions.source` (migration 0016). `native/usage_watch.rs` reads the list each time the reader starts and watches the added folders;
+`usage_sources_set` restarts it. The picker reuses the archive folder dialog (`choose_folder_with`).
+
+Extra log folders (D-122): `domain/usage/sources.rs` (pure rules for the list), `store/usage_logs.rs` (`ExtraRoot`, `LogRoots::with_extra`,
+`apx_profiles`), the list in the `usage_sources` setting (`services/usage.rs`), `usage_sources_*` and `usage_source_pick` commands, and the watcher,
+which builds its roots from the list when it starts and starts again when the list changes. `usage_sessions.source` carries the folder's name.
+
 Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open link) and returns plain `RawEvent`s; `domain/calendar.rs`
 (pure) picks the events to show and the one link a Join button may open; `commands/calendar.rs` is thin (`calendar_state`,
 `calendar_enabled_set`, `calendar_next`, `calendar_join`); the only stored thing is the `calendar_enabled` setting

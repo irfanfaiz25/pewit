@@ -969,6 +969,22 @@
         "unreadable": "Pewit can't read {{path}} as JSON, so it leaves it alone.",
         "unavailable": "Not available in this build.",
         "stuck": "Pewit couldn't remove the line because the file was edited. Please delete the \"statusLine\" entry in {{path}} by hand."
+      },
+      "sources": {
+        "title": "Other log folders",
+        "hint": "Add the logs of another Claude config folder, for example an APX Terminal AI profile, so its sessions count here too. Pewit reads them the same way: counts only.",
+        "name": "Name for {{path}}",
+        "remove": "Remove",
+        "add": "Add folder…",
+        "addApx": "Add APX profiles",
+        "rereads": "Changing this list reads all your logs again.",
+        "recent": "Recent: {{projects}}",
+        "noRecent": "No sessions read from here yet.",
+        "limits": "Limits: {{limits}}",
+        "limitFive": "5 h {{percent}}%",
+        "limitSeven": "7 d {{percent}}%",
+        "noneFound": "No new APX profiles found.",
+        "failed": "Couldn't save that folder. Check the name and that the folder exists."
       }
     },
     "calendar": {
@@ -979,6 +995,14 @@
       "denied": "macOS did not allow calendar access. Allow Pewit in System Settings → Privacy & Security → Calendars, then turn this on again.",
       "restricted": "Calendar access is restricted on this Mac, so Pewit cannot read it.",
       "failed": "Could not read the calendar. Try again in a moment."
+    },
+    "mascot": {
+      "label": "The lapwing in the notch",
+      "hint": "A small bird beside the notch. It looks around, preens and now and then walks across the notch; it pecks while an agent works and looks up when something needs you. Off keeps the notch as it was.",
+      "off": "Off",
+      "calm": "Calm",
+      "lively": "Lively",
+      "preview": "Show me"
     }
   },
   "docs": {
@@ -1261,7 +1285,10 @@
       "copied": "{{title}}",
       "reminder": "Open the reminder “{{title}}”",
       "checkin": "Open the check-in",
-      "update": "Open Settings to install the update"
+      "update": "Open Settings to install the update",
+      "agent": "Open Settings to see what the agent added",
+      "agent_started": "Open the panel: {{title}}",
+      "agent_finished": "Open the panel: {{title}}"
     }
   },
   "share": {
@@ -1420,9 +1447,14 @@
       "doneLabel": "Mark done: {{title}}",
       "tomorrow": "Tomorrow",
       "tomorrowLabel": "Move to tomorrow: {{title}}",
+      "moreAgents_one": "+{{count}} agent",
+      "moreAgents_other": "+{{count}} agents",
       "more_one": "{{count}} more",
       "more_other": "{{count}} more",
       "failed": "Could not refresh. Showing the last list."
+    },
+    "hero": {
+      "running": "running"
     },
     "cards": {
       "title": "At a glance",
@@ -1433,6 +1465,12 @@
       "todos_other": "{{count}} todos",
       "notes": "Notes",
       "docs": "Docs",
+      "limit": "5 h limit",
+      "limitPercent": "5 hour limit: {{percent}}% used",
+      "limitAccount": "5 hour limit of {{account}}: {{percent}}% used",
+      "limitUsed": "{{tokens}} tokens in the last 5 hours",
+      "tokens": "Tokens today",
+      "notesDocs": "Notes · Docs",
       "open": "Open {{name}}: {{value}}"
     },
     "nextUp": {
@@ -1454,7 +1492,6 @@
     "reading": "Reading your history for the first time… it keeps working in the background.",
     "empty": "No agent sessions found yet. Use Claude Code or Codex and they will show here.",
     "noneToday": "Nothing from the agents today.",
-    "projectsNote": "The last 7 days, by project folder.",
     "readAt": "Last read {{time}}",
     "off": {
       "what": "See how much of your own budget Claude Code and Codex use, and what they are doing now.",
@@ -1468,6 +1505,14 @@
       "headsUp": "Nearly used",
       "over": "Over budget",
       "setBudget": "Set a budget",
+      "noReport": "{{name}}'s limits show after its next answer in Claude Code or APX.",
+      "reportedAt": "Limits as of {{time}}",
+      "stale": "Limits as of {{time}}. They catch up after the next answer.",
+      "codexNone": "Codex shows its plan limits after its next answer. A free plan reports none.",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
       "label": "{{window}}: {{percent}}% of your budget used",
       "noBudgetLabel": "{{window}}: {{used}} tokens used, no budget set",
       "exactLabel": "{{window}}: {{percent}}% of your plan's limit used, resets in {{time}}",
@@ -1478,7 +1523,7 @@
       "label": "View",
       "sessions": "Sessions",
       "today": "Today",
-      "projects": "Projects"
+      "projects": "Projects (7 d)"
     },
     "state": {
       "working": "{{name}} is working",
@@ -1494,6 +1539,31 @@
       "thinking": "Thinking",
       "subAgents": "Sub-agent messages",
       "models": "Models"
+    },
+    "bars": {
+      "today": "Today by project"
+    },
+    "origins": {
+      "label": "Source",
+      "all": "All",
+      "totalsNote": "Totals and projects below cover every source together."
+    }
+  },
+  "mascot": {
+    "notice": {
+      "started": "{{name}} started",
+      "finished_one": "An agent finished",
+      "finished_other": "{{count}} agents finished",
+      "finishedDetail": "Your turn"
+    },
+    "line": {
+      "approval": "{{name}} asks to go ahead",
+      "waiting": "{{name}} may need you",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "workingMany": "{{count}} agents working",
+      "done_one": "Done · your turn",
+      "done_other": "{{count}} agents done · your turn"
     }
   }
 }
