@@ -53,6 +53,19 @@ Automated: `cargo test usage` (parsers, fold, store, reader, watcher bursts, sum
 - [ ] Turn the reader off: `usage_status` shows zero buckets, sessions and files; turn it on: it reads again.
 - [ ] Quit and reopen Pewit: nothing is counted twice.
 
+## Code tab and Agent usage settings checklist (Phase 17D, D-119)
+
+- [ ] The dock still fits with six tabs on a notch Mac and on a Mac without one; the Code tab opens, and Left and Right move
+      through all the tabs.
+- [ ] Settings → Agent usage: the switch is off on a fresh install. Turning it on shows "Reading your history…", then the
+      sessions count. Turning it off shows zero and the Code tab says what it would read.
+- [ ] Set a 5 hour budget of 100k: the ring shows a percentage; at 80% a "Nearly used" line shows, over 100% "Over budget".
+      A budget of nothing shows the tokens and "Set a budget".
+- [ ] "Delete and read again" asks first, then the numbers come back after a moment.
+- [ ] VoiceOver reads each ring ("5 hours: 85% of your budget used") and the session rows; Reduce Motion and Increase
+      Contrast leave everything readable.
+- [ ] Denied logs (remove access in System Settings) show the Files and Folders hint in both places.
+
 ## Live agent status checklist (Phase 17C, D-118)
 
 - [ ] With the reader on, start a Claude Code turn: a "Claude is working" row shows on Home within about 20 s.

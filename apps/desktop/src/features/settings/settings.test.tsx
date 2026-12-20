@@ -228,16 +228,16 @@ describe('settings sections', () => {
     expect(screen.getByText('Always shown')).toBeInTheDocument();
     await user.click(notes);
     expect(api.islandModulesSet).toHaveBeenLastCalledWith({
-      order: ['todos', 'notes', 'docs', 'checkin'],
+      order: ['todos', 'notes', 'docs', 'checkin', 'code'],
       hidden: ['notes'],
     });
     await waitFor(() => expect(notes).not.toBeChecked());
     // The first tab after Home cannot go earlier; the last cannot go later.
     expect(screen.getByRole('button', { name: 'Move Todos earlier' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move Check-in later' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Code later' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Move Docs earlier' }));
     expect(api.islandModulesSet).toHaveBeenLastCalledWith({
-      order: ['todos', 'docs', 'notes', 'checkin'],
+      order: ['todos', 'docs', 'notes', 'checkin', 'code'],
       hidden: ['notes'],
     });
   });

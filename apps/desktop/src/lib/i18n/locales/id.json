@@ -33,7 +33,8 @@
       "docs": "Dokumen",
       "label": "Bagian",
       "checkin": "Check-in",
-      "home": "Beranda"
+      "home": "Beranda",
+      "code": "Kode"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -555,7 +556,8 @@
       "checkin": "Check-in",
       "sharing": "Berbagi",
       "ai": "Akses AI",
-      "appearance": "Tampilan"
+      "appearance": "Tampilan",
+      "usage": "Penggunaan agent"
     },
     "language": {
       "label": "Bahasa",
@@ -897,7 +899,8 @@
       "data": "cadangan ekspor impor arsip sampah terhapus pulihkan",
       "sharing": "bagikan tautan dibagikan cabut",
       "ai": "agen mcp token claude apx cursor codex akses",
-      "about": "versi pembaruan log crash rilis"
+      "about": "versi pembaruan log crash rilis",
+      "usage": "claude codex agent penggunaan token anggaran batas biaya sesi"
     },
     "status": {
       "aiOn_other": "Izinkan agen AI: nyala · {{count}} agen",
@@ -930,6 +933,28 @@
       "earlier": "Geser {{name}} lebih awal",
       "later": "Geser {{name}} lebih akhir",
       "show": "Tampilkan {{name}}"
+    },
+    "usage": {
+      "label": "Penggunaan agent",
+      "hint": "Lihat berapa banyak anggaran Anda yang dipakai Claude Code dan Codex, dan apa yang mereka kerjakan. Mati secara default.",
+      "switch": "Baca penggunaan agent",
+      "privacy": "Pewit membaca file log yang disimpan Claude Code (~/.claude/projects) dan Codex (~/.codex/sessions) di Mac ini, hanya-baca. Yang disimpan hanya angka: token, waktu, model dan nama folder proyek, serta biaya yang dilaporkan log. Pewit tidak pernah membaca atau menyimpan tulisan Anda atau agent, output tool, atau isi file, dan tidak menyimpan path log. Mematikannya menghapus semua yang tersimpan.",
+      "reading": "Membaca riwayat Anda…",
+      "status": "{{sessions}} sesi dari {{files}} log · terakhir dibaca {{time}}",
+      "denied": "macOS tidak mengizinkan Pewit membuka sebagian log. Izinkan di Pengaturan Sistem → Privasi & Keamanan → Files and Folders (atau Full Disk Access).",
+      "budget": "Anggaran Anda",
+      "budgetHint": "Token yang Anda izinkan di tiap jendela (input, output, dan tulis cache; baca cache tidak dihitung). Ketik 500000, 500k atau 1,5M. Kosong berarti tanpa anggaran.",
+      "fiveHour": "Per 5 jam",
+      "sevenDay": "Per 7 hari",
+      "save": "Simpan",
+      "invalid": "Ketik angka seperti 500000, 500k atau 1.5M.",
+      "saved": "Tersimpan: {{five}} per 5 jam, {{seven}} per 7 hari.",
+      "rescan": "Baca ulang dari awal",
+      "rescanHint": "Menghapus hitungan dan membaca log lagi. Berguna kalau angkanya terlihat salah.",
+      "rescanButton": "Baca ulang…",
+      "rescanConfirm": "Hapus dan baca ulang",
+      "cancel": "Batal",
+      "failed": "Tidak bisa mengubahnya. Coba lagi."
     }
   },
   "docs": {
@@ -1385,6 +1410,53 @@
       "notes": "Catatan",
       "docs": "Dokumen",
       "open": "Buka {{name}}: {{value}}"
+    }
+  },
+  "code": {
+    "title": "Agent",
+    "settings": "Pengaturan",
+    "failed": "Tidak bisa memperbarui. Menampilkan angka terakhir.",
+    "denied": "macOS tidak mengizinkan Pewit membuka sebagian log agent. Izinkan di Pengaturan Sistem → Privasi & Keamanan → Files and Folders (atau Full Disk Access).",
+    "reading": "Membaca riwayat Anda untuk pertama kali… tetap berjalan di latar belakang.",
+    "empty": "Belum ada sesi agent. Pakai Claude Code atau Codex dan sesinya akan tampil di sini.",
+    "noneToday": "Belum ada aktivitas agent hari ini.",
+    "projectsNote": "7 hari terakhir, per folder proyek.",
+    "readAt": "Terakhir dibaca {{time}}",
+    "off": {
+      "what": "Lihat berapa banyak anggaran Anda yang dipakai Claude Code dan Codex, dan apa yang sedang mereka kerjakan.",
+      "privacy": "Pewit hanya membaca angka dari file log di Mac ini (~/.claude dan ~/.codex): token, waktu, dan nama folder proyek. Tidak pernah isi tulisan Anda atau agent. Tidak ada yang keluar dari Mac Anda. Mati sampai Anda menyalakannya.",
+      "turnOn": "Nyalakan"
+    },
+    "ring": {
+      "fiveHour": "5 jam",
+      "sevenDay": "7 hari",
+      "of": "{{used}} dari {{budget}}",
+      "headsUp": "Hampir habis",
+      "over": "Melebihi anggaran",
+      "setBudget": "Atur anggaran",
+      "label": "{{window}}: {{percent}}% anggaran terpakai",
+      "noBudgetLabel": "{{window}}: {{used}} token terpakai, belum ada anggaran"
+    },
+    "views": {
+      "label": "Tampilan",
+      "sessions": "Sesi",
+      "today": "Hari ini",
+      "projects": "Proyek"
+    },
+    "state": {
+      "working": "{{name}} sedang bekerja",
+      "waiting": "{{name}} mungkin menunggu persetujuan",
+      "done": "{{name}} selesai: giliran Anda",
+      "idle": "{{name}} diam"
+    },
+    "stats": {
+      "messages": "Pesan",
+      "tokens": "Token",
+      "cache": "Cache terpakai",
+      "toolSteps": "Langkah tool",
+      "thinking": "Berpikir",
+      "subAgents": "Pesan sub-agent",
+      "models": "Model"
     }
   }
 }

@@ -13,4 +13,10 @@ permissions = [
   "allow-notch-hover-get",
   "allow-notch-swipe-get",
   "allow-island-modules-get",
+  "allow-usage-enabled-get",
+  "allow-usage-enabled-set",
+  "allow-usage-budgets-get",
+  "allow-usage-summary",
+  "allow-usage-sessions",
+  "allow-usage-status",
 ]

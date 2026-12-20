@@ -22,6 +22,7 @@ pub struct UsageGroup {
     pub provider: Option<Provider>,
     pub counts: Counters,
     /// What a budget counts of these (input, output, cache writes).
+    #[ts(type = "number")]
     pub budget_tokens: i64,
 }
 
@@ -33,6 +34,7 @@ pub struct UsageDay {
     /// `YYYY-MM-DD`, the person's local day.
     pub day: String,
     pub counts: Counters,
+    #[ts(type = "number")]
     pub budget_tokens: i64,
 }
 
@@ -42,9 +44,12 @@ pub struct UsageDay {
 #[ts(export)]
 pub struct UsageWindow {
     /// Tokens the person allows in this window; 0 means no budget was set.
+    #[ts(type = "number")]
     pub budget: i64,
+    #[ts(type = "number")]
     pub used: i64,
     /// When the oldest usage in the window leaves it (so room frees up); none when the window is empty.
+    #[ts(type = "number | null")]
     pub frees_at: Option<i64>,
 }
 
@@ -52,9 +57,12 @@ pub struct UsageWindow {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct UsageSummary {
+    #[ts(type = "number")]
     pub from: i64,
+    #[ts(type = "number")]
     pub to: i64,
     pub total: Counters,
+    #[ts(type = "number")]
     pub budget_tokens: i64,
     /// Share of the prompt served from the cache: reads / (reads + writes + fresh input). None without input.
     pub cache_hit_ratio: Option<f64>,
@@ -71,7 +79,9 @@ pub struct UsageSummary {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct UsageBudgets {
+    #[ts(type = "number")]
     pub five_hour: i64,
+    #[ts(type = "number")]
     pub seven_day: i64,
 }
 
@@ -86,7 +96,9 @@ pub struct UsageSessionView {
     pub model: String,
     pub client: String,
     pub client_version: String,
+    #[ts(type = "number")]
     pub first_at: i64,
+    #[ts(type = "number")]
     pub last_at: i64,
     /// How the last message ended: `end_turn`, `tool_use` or `other`; empty when unknown.
     pub last_stop: String,
@@ -95,12 +107,17 @@ pub struct UsageSessionView {
     /// What the session is doing now (17C).
     pub state: AgentState,
     pub counts: Counters,
+    #[ts(type = "number")]
     pub budget_tokens: i64,
     /// What the log itself reported (Claude Code), never computed here; none when the log has none (D-117).
     pub reported_cost_usd: Option<f64>,
+    #[ts(type = "number | null")]
     pub lines_added: Option<i64>,
+    #[ts(type = "number | null")]
     pub lines_removed: Option<i64>,
+    #[ts(type = "number | null")]
     pub api_ms: Option<i64>,
+    #[ts(type = "number | null")]
     pub tool_ms: Option<i64>,
 }
 
@@ -110,9 +127,13 @@ pub struct UsageSessionView {
 #[ts(export)]
 pub struct UsageStatus {
     pub enabled: bool,
+    #[ts(type = "number")]
     pub buckets: i64,
+    #[ts(type = "number")]
     pub sessions: i64,
+    #[ts(type = "number")]
     pub files: i64,
+    #[ts(type = "number | null")]
     pub last_read_at: Option<i64>,
     /// The last pass met logs macOS would not let the app open.
     pub denied: bool,

@@ -1,0 +1,171 @@
+import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Switch } from '@/components/ui/Switch';
+import { formatTokens, parseTokens, timeAgo } from './format';
+import type { Usage } from './useUsage';
+
+interface UsageSectionProps {
+  usage: Usage;
+}
+
+const field =
+  'bg-raised border-line text-ink h-8 w-36 rounded-md border px-2 text-[13px] aria-[invalid=true]:border-red-500';
+const button =
+  'bg-raised border-line text-ink h-8 shrink-0 rounded-md border px-3 text-[12px] disabled:opacity-50';
+
+/**
+ * Settings → Agent usage (Phase 17D, D-117): the switch (off by default; turning it off deletes what was stored), what
+ * is read and what is not, the person's own budgets for the 5 hour and 7 day windows, and "read again from scratch".
+ */
+export function UsageSection({ usage }: UsageSectionProps) {
+  const { t, i18n } = useTranslation();
+  const ids = [useId(), useId()];
+  const { enabled, status, budgets, busy } = usage;
+  // The text being typed; null while it shows the saved budget.
+  const [draft, setDraft] = useState<{ five: string; seven: string } | null>(null);
+  const [confirming, setConfirming] = useState(false);
+
+  const five = draft?.five ?? (budgets.fiveHour > 0 ? String(budgets.fiveHour) : '');
+  const seven = draft?.seven ?? (budgets.sevenDay > 0 ? String(budgets.sevenDay) : '');
+  const parsedFive = parseTokens(five);
+  const parsedSeven = parseTokens(seven);
+  const valid = parsedFive !== null && parsedSeven !== null;
+  const changed = draft !== null;
+
+  const save = async () => {
+    if (parsedFive === null || parsedSeven === null) return;
+    if (await usage.setBudgets({ fiveHour: parsedFive, sevenDay: parsedSeven })) setDraft(null);
+  };
+
+  return (
+    <section aria-labelledby="usage-title" className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h3 id="usage-title" className="text-[14px] font-medium">
+            {t('settings.usage.label')}
+          </h3>
+          <p className="text-ink-2 text-[12px]">{t('settings.usage.hint')}</p>
+        </div>
+        <Switch
+          label={t('settings.usage.switch')}
+          checked={enabled === true}
+          disabled={enabled === null || busy}
+          onChange={(next) => void usage.setEnabled(next)}
+        />
+      </div>
+      <p className="text-ink-2 text-[12px]">{t('settings.usage.privacy')}</p>
+
+      {enabled === true && (
+        <>
+          {status && (
+            <p role="status" className="text-ink-2 text-[12px]">
+              {status.reading
+                ? t('settings.usage.reading')
+                : t('settings.usage.status', {
+                    sessions: status.sessions,
+                    files: status.files,
+                    time: status.lastReadAt
+                      ? timeAgo(status.lastReadAt, usage.now, i18n.language)
+                      : '–',
+                  })}
+            </p>
+          )}
+          {status?.denied && (
+            <p role="alert" className="text-[12px] text-red-600">
+              {t('settings.usage.denied')}
+            </p>
+          )}
+
+          <fieldset className="flex flex-col gap-2">
+            <legend className="text-[13px] font-medium">{t('settings.usage.budget')}</legend>
+            <p className="text-ink-2 text-[12px]">{t('settings.usage.budgetHint')}</p>
+            <div className="flex flex-wrap items-end gap-3">
+              <label htmlFor={ids[0]} className="flex flex-col gap-1 text-[12px]">
+                {t('settings.usage.fiveHour')}
+                <input
+                  id={ids[0]}
+                  inputMode="text"
+                  value={five}
+                  placeholder="500k"
+                  aria-invalid={parsedFive === null}
+                  onChange={(event) => setDraft({ five: event.target.value, seven })}
+                  className={field}
+                />
+              </label>
+              <label htmlFor={ids[1]} className="flex flex-col gap-1 text-[12px]">
+                {t('settings.usage.sevenDay')}
+                <input
+                  id={ids[1]}
+                  inputMode="text"
+                  value={seven}
+                  placeholder="5M"
+                  aria-invalid={parsedSeven === null}
+                  onChange={(event) => setDraft({ five, seven: event.target.value })}
+                  className={field}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={!changed || !valid || busy}
+                onClick={() => void save()}
+                className={button}
+              >
+                {t('settings.usage.save')}
+              </button>
+            </div>
+            {!valid && (
+              <p role="alert" className="text-[12px] text-red-600">
+                {t('settings.usage.invalid')}
+              </p>
+            )}
+            {!changed && budgets.fiveHour + budgets.sevenDay > 0 && (
+              <p className="text-ink-2 text-[12px]">
+                {t('settings.usage.saved', {
+                  five: formatTokens(budgets.fiveHour),
+                  seven: formatTokens(budgets.sevenDay),
+                })}
+              </p>
+            )}
+          </fieldset>
+
+          <div className="flex flex-col gap-2">
+            <h4 className="text-[13px] font-medium">{t('settings.usage.rescan')}</h4>
+            <p className="text-ink-2 text-[12px]">{t('settings.usage.rescanHint')}</p>
+            {confirming ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  className={button}
+                  onClick={() => {
+                    setConfirming(false);
+                    void usage.rescan();
+                  }}
+                >
+                  {t('settings.usage.rescanConfirm')}
+                </button>
+                <button type="button" className={button} onClick={() => setConfirming(false)}>
+                  {t('settings.usage.cancel')}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                className={`${button} self-start`}
+                onClick={() => setConfirming(true)}
+              >
+                {t('settings.usage.rescanButton')}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {usage.failed && (
+        <p role="alert" className="text-[12px] text-red-600">
+          {t('settings.usage.failed')}
+        </p>
+      )}
+    </section>
+  );
+}

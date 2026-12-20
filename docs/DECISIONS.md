@@ -1451,6 +1451,24 @@ Phase 17C. The logs have no "waiting for approval" line (D-103), so the state is
   is nothing correct to activate yet; it moves to 17D with a per-client mapping.
 - **Alternatives:** counting every finished turn as urgent (noisy); no waiting guess at all (loses the one useful signal).
 
+## D-119: The Code tab and the Agent usage settings (2026-12-20, accepted)
+
+Phase 17D. The usage reader (D-117) gets its screens.
+
+- **Code tab** (a dock module like Todos, the notch's own like Home): rings for the last 5 hours and 7 days against the
+  person's budget (a heads-up from 80%, "over budget" from 100%; with no budget it shows the tokens used and a
+  "Set a budget" link), then Sessions (state, project, model, time), Today (messages, tokens, cache hits, tool steps,
+  thinking time, sub-agent messages, busiest models) and Projects (the week by folder). Read-only: nothing is ever sent
+  to an agent, and no row has an action.
+- **Off state:** while the reader is off the tab says what it would read and offers "Turn on". It reads nothing else.
+- **Settings → Agent usage:** the switch, what is read and not, the budgets (typed as 500000, 500k or 1.5M; empty is none)
+  and "Delete and read again". Turning the switch off deletes what was stored (D-117).
+- **Polling:** the Code tab and the section read every 20 s while open, every 2 s while the first read runs.
+- **Not done, on purpose:** linking a folder to a Space, and turning one provider off. Both need storage and rules that
+  nobody has asked for yet; the folder name and provider already show on each row. They stay on the roadmap.
+- **Alternatives:** a ring that never shows a budget (loses the point); a hidden Code tab until the reader is on (nobody
+  would find the switch); putting the budget in the Code tab (a form in a hover panel).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

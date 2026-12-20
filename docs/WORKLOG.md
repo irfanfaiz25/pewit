@@ -9,6 +9,14 @@ Entry format:
 ```
 
 
+## 2026-12-20: Phase 17D, the Code tab (D-119)
+
+- Branch `feat/usage-code-tab` (on top of 17C). New dock module `code` with rings, Sessions, Today and Projects; Settings →
+  Agent usage (switch, budgets, delete and read again); `useUsage`, `format.ts`, EN and ID strings. The notch window gets the
+  read commands plus the switch. The generated types now use `number` (they were `bigint`).
+- Checks: `pnpm check`, UI tests, Rust tests; see the PR.
+- Open: the 17D checklist in TESTING.md (needs the built app). Not built: folder to Space links, providers on or off.
+
 ## 2026-12-20: Phase 17C, live status (D-118)
 
 - Branch `feat/usage-live-status`. `domain/usage/state.rs` (working, waiting, done, idle with timeouts); `UsageSessionView.state`;

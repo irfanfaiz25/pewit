@@ -10,6 +10,7 @@ import { Dock } from '@/features/island/Dock';
 import { visibleModules } from '@/features/island/modules';
 import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
+import { CodeTab } from '@/features/usage/CodeTab';
 import { NOW_LIMIT, useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { formatTime, nextDueToday } from '@/features/todos/due';
@@ -151,21 +152,26 @@ export function NotchPanel() {
   const session = usePanelSession();
   const { workspace, now, tab, setTab, setSearching } = session;
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
-  const [home, setHome] = useState(true);
+  // `own` is what the notch shows itself in place of a shared tab: Home or Code (D-100, 17D).
+  const [own, setOwn] = useState<'home' | 'code' | null>('home');
+  const home = own === 'home';
+  const setHome = (on: boolean) => setOwn(on ? 'home' : null);
   const [lastTab, setLastTab] = useState(tab);
   if (tab !== lastTab) {
     // Something else chose a tab (smart paste, a search result): leave Home for it.
     setLastTab(tab);
     setHome(false);
   }
-  if (session.searching && home) setHome(false);
+  if (session.searching && own !== null) setOwn(null);
   // A tab the person just hid in Settings leaves the dock: if it was open, Home takes over. A tab
   // that a search result opens is not in the dock either, and that is fine, so only a change counts.
   const hiddenKey = modules.hidden.join(',');
   const [lastHidden, setLastHidden] = useState(hiddenKey);
   if (hiddenKey !== lastHidden) {
     setLastHidden(hiddenKey);
-    if (!home && modules.hidden.includes(tab)) setHome(true);
+    if (own === 'code' ? modules.hidden.includes('code') : !home && modules.hidden.includes(tab)) {
+      setHome(true);
+    }
   }
 
   // Search starts empty each time the panel opens (state reset while rendering, not in an effect).
@@ -524,8 +530,14 @@ export function NotchPanel() {
             <PanelContent
               session={session}
               capture={capture}
+              homeKey={own === 'code' ? 'code' : 'home'}
               home={
-                home ? (
+                own === 'code' ? (
+                  <CodeTab
+                    focusable={expanded}
+                    onOpenSettings={() => void tauriSettingsWindowApi.open()}
+                  />
+                ) : home ? (
                   <HomeView
                     now={nowList}
                     api={tauriDataApi}
@@ -603,10 +615,10 @@ export function NotchPanel() {
       >
         <Dock
           tabs={dockTabs}
-          active={home ? 'home' : tab}
+          active={own ?? tab}
           onChange={(next) => {
-            if (next === 'home') {
-              setHome(true);
+            if (next === 'home' || next === 'code') {
+              setOwn(next);
               return;
             }
             setHome(false);

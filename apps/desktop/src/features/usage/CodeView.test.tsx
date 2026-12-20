@@ -1,0 +1,135 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/lib/i18n';
+import { expectAccessible } from '@/test/a11y';
+import { CodeView, type CodeViewKind } from './CodeView';
+import { NOW, status, summary, usage } from './fixtures';
+import type { Usage } from './useUsage';
+
+function setup(patch: Partial<Usage> = {}, view: CodeViewKind = 'sessions') {
+  const onView = vi.fn();
+  const onOpenSettings = vi.fn();
+  const data = usage(patch);
+  const result = render(
+    <CodeView
+      usage={data}
+      view={view}
+      onView={onView}
+      onOpenSettings={onOpenSettings}
+      focusable
+      now={NOW}
+    />,
+  );
+  return { data, onView, onOpenSettings, ...result };
+}
+
+describe('CodeView', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows nothing until it knows whether the reader is on', () => {
+    const { container } = setup({ enabled: null });
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+  });
+
+  it('explains what it reads while the reader is off, and offers the switch', async () => {
+    const user = userEvent.setup();
+    const setEnabled = vi.fn(() => Promise.resolve());
+    setup({ enabled: false, status: null, summary: null, sessions: [], setEnabled });
+    expect(screen.getByText(/only counts from the log files/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Turn on' }));
+    expect(setEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it('shows the rings against the budget: a heads-up from 80%, and a way to set a budget', async () => {
+    const user = userEvent.setup();
+    const { onOpenSettings } = setup();
+    expect(
+      screen.getByRole('img', { name: '5 hours: 85% of your budget used' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Nearly used')).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: '7 days: 2M tokens used, no budget set' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Set a budget' }));
+    expect(onOpenSettings).toHaveBeenCalled();
+  });
+
+  it('lists the sessions with what each is doing, and nothing to press', () => {
+    setup();
+    expect(screen.getByText(/finished: your turn · opus/)).toBeInTheDocument();
+    expect(screen.getByText(/may be waiting for a yes/)).toBeInTheDocument();
+    expect(screen.getAllByText('5 minutes ago')).toHaveLength(2);
+    const list = screen.getByRole('list', { name: 'Sessions' });
+    expect(list.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('switches between Sessions, Today and Projects', async () => {
+    const user = userEvent.setup();
+    const { onView } = setup();
+    await user.click(screen.getByRole('button', { name: 'Projects' }));
+    expect(onView).toHaveBeenCalledWith('projects');
+    expect(screen.getByRole('button', { name: 'Sessions' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it("shows today's totals and the busiest models", () => {
+    setup({}, 'today');
+    expect(screen.getByText('12')).toBeInTheDocument();
+    expect(screen.getByText('90%')).toBeInTheDocument();
+    expect(screen.getByText('1 min')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Models' })).toHaveTextContent('opus');
+  });
+
+  it('shows the projects of the week, biggest first', () => {
+    setup({}, 'projects');
+    const items = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(items[0]).toContain('pewit');
+    expect(items[1]).toContain('site');
+  });
+
+  it('says so when macOS refused a log, and when the first read is running', () => {
+    setup({ status: status({ denied: true, reading: true }) });
+    expect(screen.getByRole('alert')).toHaveTextContent(/Files and Folders/);
+    expect(screen.getByText(/Reading your history for the first time/)).toBeInTheDocument();
+  });
+
+  it('has a calm empty state', () => {
+    setup({
+      status: status({ sessions: 0 }),
+      sessions: [],
+      summary: summary({ total: { ...summary().total, messages: 0 } }),
+    });
+    expect(screen.getByText(/No agent sessions found yet/)).toBeInTheDocument();
+  });
+
+  it('keeps the buttons out of the tab order while the panel is closed', () => {
+    render(
+      <CodeView
+        usage={usage()}
+        view="sessions"
+        onView={() => {}}
+        onOpenSettings={() => {}}
+        focusable={false}
+        now={NOW}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Sessions' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('has no accessibility violations', async () => {
+    const { container } = setup();
+    await expectAccessible(container);
+  });
+
+  it('is in Indonesian when asked', async () => {
+    await i18n.changeLanguage('id');
+    setup();
+    expect(screen.getByRole('button', { name: 'Sesi' })).toBeInTheDocument();
+    expect(screen.getByText('Hampir habis')).toBeInTheDocument();
+  });
+});

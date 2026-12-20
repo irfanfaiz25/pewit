@@ -1403,10 +1403,11 @@ to them. Off by default.
 
 #### 17D: The Code tab
 
-- [ ] Usage rings for 5 h and 7 d against the budget (with a heads-up at 80%), a Sessions list (state, project, model,
+- [x] (D-119) Usage rings for 5 h and 7 d against the budget (with a heads-up at 80%), a Sessions list (state, project, model,
       time), Today and Projects views, a Stop-nothing, read-only surface: it never sends anything to an agent.
-- [ ] Empty states that explain what is read, with the off switch and "Delete what Pewit stored".
-- [ ] Settings: module on or off, the budget, folder to Space links, providers on or off.
+- [x] Empty states that explain what is read, with the off switch and "Delete what Pewit stored".
+- [x] Settings: module on or off and the budget (D-119).
+- [ ] Folder to Space links and providers on or off: not built (D-119); add when someone asks.
 
 #### 17E: Next up (calendar)
 

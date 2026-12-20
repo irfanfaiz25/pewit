@@ -58,12 +58,12 @@ describe('Dock', () => {
     expect(home).toHaveAttribute('aria-controls', 'panel-tabpanel-home');
   });
 
-  it('wraps from Home to Check-in with Left', async () => {
+  it('wraps from Home to the last tab with Left', async () => {
     const user = userEvent.setup();
     const { onChange } = setup('home');
     screen.getByRole('tab', { name: 'Home' }).focus();
     await user.keyboard('{ArrowLeft}');
-    expect(onChange).toHaveBeenLastCalledWith('checkin');
+    expect(onChange).toHaveBeenLastCalledWith('code');
   });
 
   it('keeps ids the panel below is labelled by', () => {
@@ -87,7 +87,7 @@ describe('Dock', () => {
     await user.keyboard('{ArrowLeft}');
     expect(onChange).toHaveBeenLastCalledWith('home');
     await user.keyboard('{End}');
-    expect(onChange).toHaveBeenLastCalledWith('checkin');
+    expect(onChange).toHaveBeenLastCalledWith('code');
     await user.keyboard('{Home}');
     expect(onChange).toHaveBeenLastCalledWith('home');
   });

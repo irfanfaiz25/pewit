@@ -19,6 +19,8 @@ import { useAppearanceSettings } from '@/features/settings/useAppearance';
 import { useAgents } from '@/features/settings/useAgents';
 import { useArchive } from '@/features/settings/useArchive';
 import { useBackups } from '@/features/settings/useBackups';
+import { UsageSection } from '@/features/usage/UsageSection';
+import { useUsage } from '@/features/usage/useUsage';
 import { useCheckinTemplates } from '@/features/settings/useCheckinTemplates';
 import { useDocsFolder } from '@/features/settings/useDocsFolder';
 import { useShares } from '@/features/share/useShares';
@@ -31,6 +33,7 @@ import { UpdateSection } from '@/features/settings/UpdateSection';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import { tauriArchiveApi } from '@/lib/ipc/archive';
 import { tauriBackupsApi } from '@/lib/ipc/backups';
+import { tauriUsageApi } from '@/lib/ipc/usage';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriDocsFolderApi } from '@/lib/ipc/docsFolder';
 import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
@@ -54,6 +57,7 @@ export function App() {
   const trash = useTrash(tauriTrashApi);
   const shares = useShares(tauriShareApi);
   const agents = useAgents(tauriAgentsApi);
+  const usage = useUsage(tauriUsageApi, { active: tab === 'usage', range: 'today' });
   // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).
   const [askedSeen, setAskedSeen] = useState(0);
   const asked = agents.approvals.length;
@@ -119,6 +123,7 @@ export function App() {
           {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
           {tab === 'sharing' && <SharedLinksSection shares={shares} />}
           {tab === 'ai' && <AiAccessSection agents={agents} />}
+          {tab === 'usage' && <UsageSection usage={usage} />}
           {tab === 'data' && (
             <>
               <BackupsSection backups={backups} />

@@ -4,7 +4,7 @@ import type { UsageDay } from "./UsageDay";
 import type { UsageGroup } from "./UsageGroup";
 import type { UsageWindow } from "./UsageWindow";
 
-export type UsageSummary = { from: bigint, to: bigint, total: Counters, budgetTokens: bigint, 
+export type UsageSummary = { from: number, to: number, total: Counters, budgetTokens: number, 
 /**
  * Share of the prompt served from the cache: reads / (reads + writes + fresh input). None without input.
  */

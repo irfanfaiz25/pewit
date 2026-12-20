@@ -44,6 +44,8 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
       ]);
     case 'island_status_get':
       return Promise.resolve(true);
+    case 'usage_enabled_get':
+      return Promise.resolve(false);
     case 'now_list':
       return Promise.resolve({ rows: [], more: 0, urgent });
     case 'todos_counts':
@@ -134,9 +136,24 @@ describe('NotchPanel (the open panel)', () => {
       'Docs',
       'Todos',
       'Check-in',
+      'Code',
     ]);
     // Notes was open: Home takes over.
     expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('opens the Code tab, which explains itself while the reader is off and reads nothing more', async () => {
+    const user = userEvent.setup();
+    await openPanel();
+    await user.click(screen.getByRole('tab', { name: 'Code' }));
+    expect(screen.getByRole('tab', { name: 'Code' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('button', { name: 'Turn on' })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'panel-tabpanel-code');
+    expect(invoke).toHaveBeenCalledWith('usage_enabled_get', undefined);
+    expect(invoke).not.toHaveBeenCalledWith('usage_summary', expect.anything());
+    // Back to Home with the dock.
+    await user.click(screen.getByRole('tab', { name: 'Home' }));
+    expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
   });
 
   it('leaves Home for Todos with the "+"', async () => {

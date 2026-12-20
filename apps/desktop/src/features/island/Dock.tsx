@@ -7,6 +7,9 @@ import { MODULES, type ModuleId } from './modules';
 /** A tab of the dock: one of the island's modules (D-116). Home is the one the sticky panel does not have. */
 export type DockTab = ModuleId;
 
+/** Home and Code are the notch's own tabs; the others are the shared panel's. */
+const isOwn = (tab: DockTab): tab is 'home' | 'code' => tab === 'home' || tab === 'code';
+
 const ALL_TABS: readonly DockTab[] = MODULES.map((module) => module.id);
 const ICONS = Object.fromEntries(MODULES.map((module) => [module.id, module.icon])) as Record<
   DockTab,
@@ -80,11 +83,11 @@ export function Dock({
                 if (node) buttons.current.set(tab, node);
                 else buttons.current.delete(tab);
               }}
-              id={tab === 'home' ? 'panel-tab-home' : tabId(tab)}
+              id={isOwn(tab) ? `panel-tab-${tab}` : tabId(tab)}
               type="button"
               role="tab"
               aria-selected={selected}
-              aria-controls={tab === 'home' ? 'panel-tabpanel-home' : tabPanelId(tab)}
+              aria-controls={isOwn(tab) ? `panel-tabpanel-${tab}` : tabPanelId(tab)}
               aria-label={t(`notch.tabs.${tab}`)}
               title={t(`notch.tabs.${tab}`)}
               tabIndex={focusable && entry ? 0 : -1}

@@ -31,6 +31,8 @@ interface PanelContentProps {
   footer?: ReactNode;
   /** The island's Home tab: shown in place of the chosen tab's content while it is given. */
   home?: ReactNode;
+  /** Which of the notch's own tabs `home` is (for the tab panel's id): Home by default, or Code. */
+  homeKey?: 'home' | 'code';
 }
 
 /**
@@ -44,6 +46,7 @@ export function PanelContent({
   reveal,
   footer,
   home,
+  homeKey = 'home',
 }: PanelContentProps) {
   const {
     workspace,
@@ -115,8 +118,8 @@ export function PanelContent({
       {home !== undefined ? (
         <div
           role="tabpanel"
-          id="panel-tabpanel-home"
-          aria-labelledby="panel-tab-home"
+          id={`panel-tabpanel-${homeKey}`}
+          aria-labelledby={`panel-tab-${homeKey}`}
           className="flex min-h-0 flex-1 flex-col"
         >
           {home}

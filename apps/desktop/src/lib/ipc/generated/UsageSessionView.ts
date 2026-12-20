@@ -6,7 +6,7 @@ import type { Provider } from "./Provider";
 /**
  * One agent session, as the views show it. Names and numbers only.
  */
-export type UsageSessionView = { provider: Provider, sessionId: string, folder: string, model: string, client: string, clientVersion: string, firstAt: bigint, lastAt: bigint, 
+export type UsageSessionView = { provider: Provider, sessionId: string, folder: string, model: string, client: string, clientVersion: string, firstAt: number, lastAt: number, 
 /**
  * How the last message ended: `end_turn`, `tool_use` or `other`; empty when unknown.
  */
@@ -18,8 +18,8 @@ openTurn: boolean,
 /**
  * What the session is doing now (17C).
  */
-state: AgentState, counts: Counters, budgetTokens: bigint, 
+state: AgentState, counts: Counters, budgetTokens: number, 
 /**
  * What the log itself reported (Claude Code), never computed here; none when the log has none (D-117).
  */
-reportedCostUsd: number | null, linesAdded: bigint | null, linesRemoved: bigint | null, apiMs: bigint | null, toolMs: bigint | null, };
+reportedCostUsd: number | null, linesAdded: number | null, linesRemoved: number | null, apiMs: number | null, toolMs: number | null, };
