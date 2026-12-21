@@ -591,7 +591,7 @@ change it often.
 
 - **Decision:** a todo with a date and a time also gets an ordinary linked reminder (no new table, no migration). Quick add shows a bell in the preview; it can be switched off for that todo, and the setting "Remind me at a todo's time" (default on, key `todo_time_reminder` in `settings`) sets the default. Editing the time moves the reminder, clearing it removes it, completing the todo silences it (the store already did), and a time that has already passed makes none.
 - **Only Pewit's own reminder is touched:** a reminder is moved or removed only when it still fires at the todo's previous due time and does not repeat. A reminder the user set by hand for another moment is never rewritten. A todo that gets a time later gets a reminder only when the setting is on.
-- **Postpone:** "tomorrow" and "next week" count from today, not from the old date; next week is the next Monday after today. Carry-over moves open overdue todos to today and keeps their time. Both are pure date logic in `domain/postpone.rs`.
+- **Postpone:** (2026-12-21: "today" was added, Alt+←, offered while a todo is open and not already due today; it keeps the time.) "tomorrow" and "next week" count from today, not from the old date; next week is the next Monday after today. Carry-over moves open overdue todos to today and keeps their time. Both are pure date logic in `domain/postpone.rs`.
 - **Peek (KI-002):** the strip is now the notch width plus 80 pt a side (about 94 pt of menu bar covered per side with the ear, was about 113). A setting to peek only by shortcut is left for later.
 - **Sticky (KI-034):** the panel remembers whether it was showing; in Both mode the global shortcut follows the panel used last (kept for the run, not saved).
 - **The notch panel on any Mac:** Settings and the first-run setup now offer Notch and Both on a Mac without a notch. The panel is drawn as a 200 × 32 pt pill at the top center of the screen (the fallback the code already had); Automatic still picks the sticky panel there. Not yet seen on a Mac without a notch (see `TESTING.md`).
@@ -1837,6 +1837,50 @@ Phase 17F measured Pewit running instead of assuming. Two costs were found and f
   its container pauses it. A test keeps the loops on the layers.
 - **Alternatives:** lowering the frame rate with `steps()` (cheaper but choppy), animating the whole SVG element (loses the
   head-only pecking), a canvas or sprite sheet (a new kind of asset), unmounting hidden parts (breaks their fade-out).
+
+## D-136: Agents may change what exists, one exact place at a time (2026-12-21, accepted)
+
+Agents could only add (D-096, D-097). The author needs them to update their own work: add "MOB-009" to a list in a doc,
+move a todo's date, add to a note. D-096's rule "an agent never rewrites your text" is replaced by a narrower one: an agent
+never **deletes** your text, and it changes it only in a way it must prove it understands and that can be undone.
+
+- **Four tools:** `todo_update` (title, due, time, clear due, star), `note_append`, `note_edit` and `doc_edit` (replace one
+  exact snippet, or insert new lines after a line). Not added: a tool that replaces a whole doc or note, moves an item to
+  another Space, edits a todo's notes or steps, or deletes anything.
+- **The guard is the text.** A snippet or anchor must be found exactly once, or nothing happens (`conflict` when it is gone,
+  `invalid` when it is ambiguous); a replacement may not be empty or equal. Text the person typed elsewhere does not stop an
+  edit and cannot be overwritten by it. A todo is changed only with the `updated_at` the agent read (`conflict` otherwise).
+- **Undo reverses exactly the edit,** and only while the note or doc is as the edit left it (a hash), else it says so and
+  changes nothing (as `doc_append`). The log keeps what was taken out and put in, in the entry's `result`.
+- **Off by default, never part of "Read and add".** They are four more switches under Custom. Migration 0017 rebuilds
+  `agent_tools` for the new names and keeps every row: an agent has exactly the tools it had.
+- **Nothing in the protocol breaks:** a new error code `conflict`, new tools, `updated_at` on todos in `todos_list` and in
+  write answers; protocol version 1 stays.
+- **Alternatives:** `doc_replace` with a version check and a copy of the old text (bigger blast radius, a backup store to
+  build); editing by line number (wrong after any change above it); a patch format (more for an agent to get wrong); an
+  `if_updated_at` on notes and docs (stricter than needed and fails when the person types elsewhere).
+
+## D-137: A Mac without a notch can attach the notch to the top edge (2026-12-21, accepted)
+
+On a Mac without a hardware notch the notch panel is the floating pill of D-112: a capsule under the top edge that can be
+slid sideways. The author wants a choice: that, or a notch glued to the top edge like on other Macs.
+
+- **Setting:** Settings → General → "The notch on this Mac": **Floating** (the default, as before) or **Attached**. Only a
+  Mac without a hardware notch shows it; a hardware notch ignores it. It applies at once (the layout is read again and the
+  page moves the panel), and it is kept in the settings table (`notch_style`). It only matters while the notch panel is
+  shown (Panels: Notch or Both), as the floating pill does.
+- **Attached is a virtual notch:** 200 pt wide and as tall as the menu bar (measured from the display, 24 pt when it cannot
+  be measured), at the top centre, glued to the edge (no gap), square on top with the same concave ears as a notch, not
+  draggable. Every state (pill, peek, open panel, island) grows from it exactly as from a hardware notch, so no other
+  geometry is new. The layout gains `attached`; `hasNotch` stays "a hardware notch" (the panel choice depends on it).
+- **Nothing hides its middle,** so the pill's colour field and status line (D-128) show on a floating and an attached
+  notch, and the lapwing's walk crosses the visible middle.
+- **Cost:** it covers about 200 pt of the middle of the menu bar, and an item there is reachable only while the notch is
+  not in the way (the peek strip reaches further, KI-002). That is why it is a choice and the floating pill stays the default.
+- **The floating place is kept.** Switching to Attached does not forget where the pill was slid; dragging is ignored while
+  attached.
+- **Alternatives:** attached only (loses the pill people have chosen); a third style that hangs under the menu bar (a
+  seam with a translucent bar); drawing the camera housing (invented for a Mac without one).
 
 ## Open
 

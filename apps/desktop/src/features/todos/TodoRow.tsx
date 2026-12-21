@@ -129,6 +129,8 @@ export function TodoRow({
   const narrow = usePanelSize() === 'narrow';
   const done = todo.doneAt !== null;
   const due = done ? null : formatDue(todo.dueDate, todo.dueTime, now, i18n.language);
+  /** "Move to today" is offered while the todo is open and not already due today. */
+  const canToday = onPostpone !== undefined && !done && todo.dueDate !== now.date;
   const targets = spaces.filter((space) => space.id !== todo.spaceId);
   const links = linksIn(todo.title, todo.notes);
 
@@ -181,7 +183,12 @@ export function TodoRow({
       menuRef.current?.open('move');
       return;
     }
-    // Alt+Right: tomorrow. Alt+Shift+Right: next Monday.
+    // Alt+Left: today (only when it is not already). Alt+Right: tomorrow. Alt+Shift+Right: next Monday.
+    if (canToday && event.altKey && !event.shiftKey && event.key === 'ArrowLeft') {
+      event.preventDefault();
+      onPostpone('today');
+      return;
+    }
     if (onPostpone && event.altKey && event.key === 'ArrowRight') {
       event.preventDefault();
       onPostpone(event.shiftKey ? 'next_week' : 'tomorrow');
@@ -204,6 +211,7 @@ export function TodoRow({
         [
           reorder && 'Alt+ArrowUp Alt+ArrowDown',
           onPostpone && 'Alt+ArrowRight Alt+Shift+ArrowRight',
+          canToday && 'Alt+ArrowLeft',
           onFlag && 'S',
           onDuplicate && 'Meta+D',
           onMoveTo && targets.length > 0 && 'M',
@@ -326,13 +334,23 @@ export function TodoRow({
         );
       }
     }
+    if (onPostpone && canToday) {
+      items.push({
+        key: 'today',
+        label: t('todos.menu.today'),
+        hint: '⌥←',
+        keyshortcuts: 'Alt+ArrowLeft',
+        separatorBefore: items.length > 0,
+        onSelect: () => onPostpone('today'),
+      });
+    }
     if (onPostpone && !done) {
       items.push({
         key: 'tomorrow',
         label: t('todos.menu.tomorrow'),
         hint: '⌥→',
         keyshortcuts: 'Alt+ArrowRight',
-        separatorBefore: items.length > 0,
+        separatorBefore: items.length > 0 && !canToday,
         onSelect: () => onPostpone('tomorrow'),
       });
     }

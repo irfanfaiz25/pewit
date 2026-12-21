@@ -133,8 +133,9 @@
     "remindToggleOn": "Pengingat aktif. Tekan untuk menambah todo tanpa pengingat.",
     "remindToggleOff": "Pengingat mati. Tekan untuk mengingatkan pada jamnya.",
     "postpone": {
+      "today": "Pindahkan “{{title}}” ke hari ini",
       "tomorrow": "Pindahkan “{{title}}” ke besok",
-      "tip": "Pindah ke besok (Alt+→). Senin depan: Alt+Shift+→"
+      "tip": "Pindah ke besok (Alt+→). Hari ini: Alt+←. Senin depan: Alt+Shift+→"
     },
     "overdue": {
       "offer_one": "{{count}} todo terlambat",
@@ -159,6 +160,7 @@
       "unstar": "Hapus bintang",
       "upNext": "Berikutnya",
       "blocked": "Terhambat",
+      "today": "Pindahkan ke hari ini",
       "tomorrow": "Pindahkan ke besok",
       "move": "Pindahkan ke…",
       "duplicate": "Duplikat",
@@ -477,6 +479,12 @@
       "sticky": "Sticky",
       "both": "Keduanya"
     },
+    "notchStyle": {
+      "label": "Notch di Mac ini",
+      "hint": "Mac ini tidak punya notch. Mengambang adalah kapsul tepat di bawah tepi atas yang bisa digeser ke samping. Menempel adalah tab hitam yang menempel di tepi atas bagian tengah, seperti notch di Mac lain, di atas bilah menu. Berlaku untuk panel notch (lihat Panel).",
+      "floating": "Mengambang",
+      "attached": "Menempel"
+    },
     "capture": {
       "label": "Pintasan baca layar",
       "hint": "Pilih area; teks atau kode QR-nya dibaca di Mac ini."
@@ -783,7 +791,7 @@
       "changes": "Perubahan",
       "changesLabel": "Pilih yang boleh diubah {{name}}",
       "toolsLegend": "Yang boleh diubah",
-      "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus atau menulis ulang teks Anda.",
+      "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus teks Anda. Sebuah suntingan hanya mengubah satu isian atau mengganti satu potongan teks yang persis, ditolak bila teksnya tidak seperti yang agen baca, dan bisa dibatalkan selama belum ada perubahan lain.",
       "setupTitle": "Pengaturan untuk {{name}}",
       "turnOn": "Nyalakan",
       "showSetup": "Lihat pengaturan",
@@ -834,10 +842,14 @@
       "tools": {
         "todo_add": "Tambah todo",
         "todo_complete": "Selesaikan todo",
+        "todo_update": "Ubah todo (judul, tanggal, jam, bintang)",
         "note_add": "Tambah catatan",
+        "note_append": "Tambah di akhir catatan",
+        "note_edit": "Sunting catatan (satu tempat yang persis)",
         "reminder_add": "Tambah pengingat",
         "doc_create": "Buat dokumen",
         "doc_append": "Tambah di akhir dokumen",
+        "doc_edit": "Sunting dokumen (satu tempat yang persis)",
         "share_create": "Minta membagikan (Anda menyetujui tiap tautan)"
       },
       "activity": "Aktivitas agen",
@@ -845,10 +857,14 @@
       "actions": {
         "todo_add": "menambahkan todo",
         "todo_complete": "menyelesaikan todo",
+        "todo_update": "mengubah todo",
         "note_add": "menambahkan catatan",
+        "note_append": "menambahkan ke catatan",
+        "note_edit": "menyunting catatan",
         "reminder_add": "menambahkan pengingat",
         "doc_create": "membuat dokumen",
         "doc_append": "menambahkan ke dokumen",
+        "doc_edit": "menyunting dokumen",
         "share_create": "membagikan"
       },
       "did": "{{name}} {{action}}",

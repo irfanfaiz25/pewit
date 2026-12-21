@@ -59,6 +59,8 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     islandAlertsSet: vi.fn(() => Promise.resolve()),
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
+    notchStyleGet: vi.fn(() => Promise.resolve('floating' as const)),
+    notchStyleSet: vi.fn(() => Promise.resolve()),
     islandMascotGet: vi.fn(() => Promise.resolve('calm' as const)),
     islandMascotSet: vi.fn(() => Promise.resolve()),
     islandMascotPreview: vi.fn(() => Promise.resolve()),
@@ -336,6 +338,34 @@ describe('panel mode setting', () => {
     expect(screen.getByRole('button', { name: 'Sticky' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notch' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Both' })).toBeInTheDocument();
+  });
+
+  it('lets a Mac without a notch choose between a floating and an attached notch, and no other Mac', async () => {
+    const without = makeApi({
+      panelModeGet: vi.fn(() =>
+        Promise.resolve({ mode: 'notch' as const, restartNeeded: false, hasNotch: false }),
+      ),
+    });
+    const user = userEvent.setup();
+    const first = render(<Harness api={without} only="general" />);
+    const group = await screen.findByRole('group', { name: 'The notch on this Mac' });
+    expect(within(group).getByRole('button', { name: 'Floating' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(within(group).getByRole('button', { name: 'Attached' }));
+    expect(without.notchStyleSet).toHaveBeenCalledWith('attached');
+    await waitFor(() =>
+      expect(within(group).getByRole('button', { name: 'Attached' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    first.unmount();
+    // A Mac with a hardware notch has nothing to choose.
+    render(<Harness api={makeApi()} only="general" />);
+    await screen.findByRole('group', { name: 'Panels' });
+    expect(screen.queryByRole('group', { name: 'The notch on this Mac' })).toBeNull();
   });
 
   it('keeps the old mode and shows an error when saving fails', async () => {

@@ -6,6 +6,12 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- AI access: an agent can now change what is already there, if you turn it on for that agent (Settings → AI access → Custom; off by default and not part of "Read and add"). `todo_update` changes a todo's title, date, time or star (only if the todo is as the agent read it); `note_append` adds to the end of a note; `note_edit` and `doc_edit` replace one exact snippet or add new lines after a line (for example a new item in a list). The text must be found exactly once, nothing is ever deleted, and every change is in Agent activity with Undo (Undo refuses once you changed that part yourself).
+- Todos: the row menu has "Move to today" (Alt+←) for a todo that is not due today yet (an undated one, a later one or an overdue one), next to "Move to tomorrow".
+- Settings → General: on a Mac without a notch, "The notch on this Mac" chooses between the floating pill (the default) and a notch attached to the top edge in the middle of the menu bar, like the notch of other Macs.
+
 ## [1.0.0-beta.13] - 2026-12-20
 
 ### Added
