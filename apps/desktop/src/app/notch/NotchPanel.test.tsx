@@ -18,6 +18,7 @@ let mascot: 'off' | 'calm' | 'lively' = 'off';
 
 const layout = {
   hasNotch: true,
+  attached: false,
   ear: 14,
   collapsed: { x: 610, y: 0, width: 220, height: 38 },
   pill: { x: 560, y: 0, width: 336, height: 38 },
@@ -288,6 +289,49 @@ describe('NotchPanel (the open panel)', () => {
       invoke.mockImplementation(first as never);
     }
   });
+
+  it('is glued to the top edge with ears and cannot be dragged when it is attached on a Mac without a notch (D-137)', async () => {
+    mascot = 'calm';
+    // The layout Rust makes for an attached notch: no hardware notch, no gap, nothing slid sideways.
+    const attached = { ...layout, hasNotch: false, attached: true, gap: 0, floatOffset: 0 };
+    const working = {
+      kind: 'agent_working',
+      id: 's1',
+      title: 'pewit',
+      spaceId: null,
+      date: null,
+      time: null,
+      agent: 'claude',
+    };
+    const first = invoke.getMockImplementation();
+    invoke.mockImplementation((command: string, args?: unknown) =>
+      command === 'notch_layout'
+        ? Promise.resolve(attached)
+        : command === 'now_list'
+          ? Promise.resolve({ rows: [working], more: 0, urgent: 0 })
+          : (first?.(command, args) ?? Promise.resolve(null)),
+    );
+    try {
+      const { container } = render(<NotchPanel />);
+      const shape = await waitFor(() => {
+        const found = container.querySelector<HTMLElement>('.bg-notch.absolute');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      // Glued to the edge, square on top (the ears carry the curve), not a capsule.
+      expect(shape.style.top).toBe('0px');
+      expect(shape.style.clipPath).toMatch(/round 0px 0px 14px 14px\)/);
+      const cover = container.querySelector('button[aria-label]');
+      expect(cover?.className).not.toMatch(/cursor-grab/);
+      // Nothing hides its middle, so it says what is going on there, as a floating pill does.
+      await waitFor(
+        () => expect(container.querySelector('.pill-line')).toHaveTextContent('Claude · pewit'),
+        { timeout: 5_000 },
+      );
+    } finally {
+      invoke.mockImplementation(first as never);
+    }
+  }, 10_000);
 
   it('lets a floating pill say who works and colours it while an agent works (D-128)', async () => {
     mascot = 'calm';

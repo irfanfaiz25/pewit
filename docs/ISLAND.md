@@ -89,6 +89,12 @@ is testable: waiting agent requests first, then reminders due within the hour (o
 the first plan had the other way round, because a cut list must never hide it. While the person is in a focus (macOS Focus or a running timer), non-urgent items wait
 and arrive as one summary.
 
+## The notch on a Mac without one (D-112, D-137)
+
+A Mac without a hardware notch shows the closed notch as a floating pill, or, if the person chose it in Settings → General,
+as a virtual notch attached to the top edge (200 pt wide, as tall as the menu bar, with the ears of a notch). Both show the
+colour field and the status line in the middle, since no camera housing hides it. A hardware notch shows neither.
+
 ## Not planned
 
 Approve-in-place for agents (R-027: needs a security design for hooks), system monitor, window manager, uninstaller,

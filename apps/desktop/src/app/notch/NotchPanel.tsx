@@ -273,8 +273,11 @@ export function NotchPanel() {
     lift,
     body: layout && lift > 0 ? bodyNow : null,
   });
-  // A Mac without a notch has a floating pill that can be slid along the top (D-112).
-  const floating = layout !== null && !layout.hasNotch;
+  // A Mac without a hardware notch has a floating pill that can be slid along the top (D-112), unless the person
+  // attached it to the top edge (D-137): then it is glued and has ears like a notch, and is not dragged.
+  const floating = layout !== null && !layout.hasNotch && !layout.attached;
+  // No camera housing hides the middle of the closed notch: a floating pill and an attached one show a line there.
+  const middleSeen = layout !== null && !layout.hasNotch;
   const float = useFloatDrag(tauriNotchApi, floating, layout?.floatOffset ?? 0);
 
   const reducedMotion = useReducedMotion();
@@ -426,7 +429,7 @@ export function NotchPanel() {
   // A floating pill, whose middle is seen, gets the moving background and one line of status (D-128). Under a notch
   // only the two wings show, where the clouds read as two stray patches, so the pill stays plain black there. The line
   // steps aside while the bird walks through the middle.
-  const floatingPill = visual === 'pill' && mascot.on && floating;
+  const floatingPill = visual === 'pill' && mascot.on && middleSeen;
   const pillLine =
     floatingPill && !mascot.away
       ? pillLineOf(

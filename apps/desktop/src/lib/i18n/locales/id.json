@@ -477,6 +477,12 @@
       "sticky": "Sticky",
       "both": "Keduanya"
     },
+    "notchStyle": {
+      "label": "Notch di Mac ini",
+      "hint": "Mac ini tidak punya notch. Mengambang adalah kapsul tepat di bawah tepi atas yang bisa digeser ke samping. Menempel adalah tab hitam yang menempel di tepi atas bagian tengah, seperti notch di Mac lain, di atas bilah menu. Berlaku untuk panel notch (lihat Panel).",
+      "floating": "Mengambang",
+      "attached": "Menempel"
+    },
     "capture": {
       "label": "Pintasan baca layar",
       "hint": "Pilih area; teks atau kode QR-nya dibaca di Mac ini."

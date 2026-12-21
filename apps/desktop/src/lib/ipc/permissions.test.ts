@@ -198,6 +198,8 @@ const SETTINGS = [
   'island_mascot_get',
   'island_mascot_set',
   'island_mascot_preview',
+  'notch_style_get',
+  'notch_style_set',
   'notch_hover_get',
   'notch_hover_set',
   'notch_swipe_get',

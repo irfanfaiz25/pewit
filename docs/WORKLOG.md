@@ -15,6 +15,16 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-21: Agents can edit one exact place, and the notch can attach to the top edge (D-136, D-137)
+
+- An agent asked to add "MOB-009" to a list in a doc could only append at the end. Four new tools (off by default, not in
+  "Read and add"): `todo_update`, `note_append`, `note_edit`, `doc_edit`; edits are found by exact text, never delete, refuse
+  when the text is not there once, and Undo reverses exactly the edit while the text is as it was left. New `domain/textedit.rs`
+  (pure, tested), migration 0017 (tool names), error code `conflict`, `updated_at` on todos.
+- A Mac without a notch can attach the notch to the top edge (a virtual notch, 200 pt, as tall as the menu bar) or keep
+  the floating pill; Settings → General, applied at once (`notch_style`, `attached` in the layout).
+- Checks: `pnpm check`; see the release entry for the final numbers.
+
 ## 2026-12-20: Release 1.0.0-beta.13
 
 - The stacked PRs #113 to #117 were merged into their bases from the top down (so no commit on `main` is red), then #112, which

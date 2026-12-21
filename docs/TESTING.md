@@ -152,6 +152,16 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
       When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
 
+## Attached notch on a Mac without a notch (D-137)
+
+- [ ] On a Mac without a notch with Panels set to Notch (or `PEWIT_FORCE_NO_NOTCH=1` on a debug build): Settings → General shows
+      "The notch on this Mac". Floating: the capsule under the edge, draggable. Attached: a black tab at the top centre of the
+      menu bar, square on top, with ears when it opens; it cannot be dragged. The change shows at once, no restart.
+- [ ] Attached: hover opens the peek, a click opens the panel, the island message grows from it, the lapwing and the status
+      line are in it, and a full-screen app's menu bar slides down over it without trouble.
+- [ ] Back to Floating: the pill is where it was slid before. On a Mac with a notch the row is not shown.
+- [ ] A second display: the virtual notch is on the primary display only.
+
 ## Agents that change what exists (D-136)
 
 - [ ] Settings → AI access → an agent → Custom lists "Change todos", "Add to the end of notes", "Edit notes" and "Edit docs";

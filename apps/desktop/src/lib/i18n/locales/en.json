@@ -477,6 +477,12 @@
       "sticky": "Sticky",
       "both": "Both"
     },
+    "notchStyle": {
+      "label": "The notch on this Mac",
+      "hint": "This Mac has no notch. Floating is a capsule just under the top edge that you can slide sideways. Attached is a black tab glued to the top edge in the middle, like the notch of other Macs, over the menu bar. It applies to the notch panel (see Panels).",
+      "floating": "Floating",
+      "attached": "Attached"
+    },
     "capture": {
       "label": "Read the screen shortcut",
       "hint": "Select an area; its text or QR code is read on this Mac."

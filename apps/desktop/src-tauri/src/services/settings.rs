@@ -5,7 +5,7 @@ use crate::domain::error::AppError;
 use crate::domain::hover::NotchHover;
 use crate::domain::island_modules::IslandModules;
 use crate::domain::mascot::MascotMode;
-use crate::domain::pill;
+use crate::domain::pill::{self, NotchStyle};
 use crate::store::settings as store;
 
 /// "Show alerts in the notch" (D-073): reminders, check-ins and updates grow out of the notch.
@@ -26,6 +26,9 @@ const ISLAND_MODULES: &str = "island_modules";
 
 /// Where the floating pill rests (D-112): points from the middle of the display, along the top.
 const PILL_OFFSET: &str = "notch_pill_offset";
+
+/// How the notch looks on a Mac without one (D-137): `floating` (the default) or `attached`.
+const NOTCH_STYLE: &str = "notch_style";
 
 /// How lively the lapwing on the island is (D-125): `off`, `calm` (the default) or `lively`.
 const ISLAND_MASCOT: &str = "island_mascot";
@@ -109,6 +112,17 @@ impl Services {
 
     pub fn notch_pill_offset_set(&self, offset: f64) -> Result<(), AppError> {
         self.settings_set(PILL_OFFSET, &offset.to_string())
+    }
+
+    /// How the notch looks on a Mac without a hardware notch (the floating pill until `attached` is chosen).
+    pub fn notch_style_get(&self) -> Result<NotchStyle, AppError> {
+        Ok(NotchStyle::parse(
+            self.settings_get(NOTCH_STYLE)?.as_deref(),
+        ))
+    }
+
+    pub fn notch_style_set(&self, style: NotchStyle) -> Result<(), AppError> {
+        self.settings_set(NOTCH_STYLE, style.as_str())
     }
 
     /// Whether alerts show in the island (on unless turned off).
@@ -210,6 +224,17 @@ mod tests {
         assert!(services.notch_pill_offset_get().unwrap().abs() < f64::EPSILON);
         services.notch_pill_offset_set(-123.5).unwrap();
         assert!((services.notch_pill_offset_get().unwrap() + 123.5).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn the_notch_floats_on_a_mac_without_one_until_attached_is_chosen() {
+        use crate::domain::pill::NotchStyle;
+        let (services, _) = fixture();
+        assert_eq!(services.notch_style_get().unwrap(), NotchStyle::Floating);
+        services.notch_style_set(NotchStyle::Attached).unwrap();
+        assert_eq!(services.notch_style_get().unwrap(), NotchStyle::Attached);
+        services.notch_style_set(NotchStyle::Floating).unwrap();
+        assert_eq!(services.notch_style_get().unwrap(), NotchStyle::Floating);
     }
 
     #[test]

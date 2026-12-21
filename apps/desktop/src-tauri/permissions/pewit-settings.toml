@@ -83,6 +83,8 @@ permissions = [
   "allow-island-mascot-preview",
   "allow-notch-hover-get",
   "allow-notch-hover-set",
+  "allow-notch-style-get",
+  "allow-notch-style-set",
   "allow-notch-swipe-get",
   "allow-notch-swipe-set",
   "allow-island-modules-get",

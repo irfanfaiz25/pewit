@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/Switch';
 import { HOVER_DEFAULT, HOVER_STEPS_MS, type NotchHover } from '@/lib/ipc/notchHover';
 import { PANEL_MODES, type PanelMode } from '@/lib/ipc/settings';
 import type { MascotMode } from '@/lib/ipc/mascot';
+import { NOTCH_STYLES, type NotchStyle } from '@/lib/ipc/notchStyle';
 import { DockTabsSetting } from './DockTabsSetting';
 import type { Settings } from './useSettings';
 
@@ -71,6 +72,20 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
           />
         )}
       </ChoiceRow>
+
+      {/* Only a Mac without a hardware notch has a choice: the notch of the others is the real one (D-137). */}
+      {panelMode && !panelMode.hasNotch && settings.notchStyle && (
+        <ChoiceRow label={t('settings.notchStyle.label')} hint={t('settings.notchStyle.hint')}>
+          <SegmentedControl<NotchStyle>
+            fill
+            label={t('settings.notchStyle.label')}
+            options={NOTCH_STYLES}
+            value={settings.notchStyle}
+            onChange={(style) => void settings.setNotchStyle(style)}
+            renderOption={(style) => t(`settings.notchStyle.${style}`)}
+          />
+        </ChoiceRow>
+      )}
 
       <div className="flex items-center justify-between gap-3">
         <div>

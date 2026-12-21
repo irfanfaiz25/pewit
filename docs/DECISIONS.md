@@ -1860,6 +1860,28 @@ never **deletes** your text, and it changes it only in a way it must prove it un
   build); editing by line number (wrong after any change above it); a patch format (more for an agent to get wrong); an
   `if_updated_at` on notes and docs (stricter than needed and fails when the person types elsewhere).
 
+## D-137: A Mac without a notch can attach the notch to the top edge (2026-12-21, accepted)
+
+On a Mac without a hardware notch the notch panel is the floating pill of D-112: a capsule under the top edge that can be
+slid sideways. The author wants a choice: that, or a notch glued to the top edge like on other Macs.
+
+- **Setting:** Settings → General → "The notch on this Mac": **Floating** (the default, as before) or **Attached**. Only a
+  Mac without a hardware notch shows it; a hardware notch ignores it. It applies at once (the layout is read again and the
+  page moves the panel), and it is kept in the settings table (`notch_style`). It only matters while the notch panel is
+  shown (Panels: Notch or Both), as the floating pill does.
+- **Attached is a virtual notch:** 200 pt wide and as tall as the menu bar (measured from the display, 24 pt when it cannot
+  be measured), at the top centre, glued to the edge (no gap), square on top with the same concave ears as a notch, not
+  draggable. Every state (pill, peek, open panel, island) grows from it exactly as from a hardware notch, so no other
+  geometry is new. The layout gains `attached`; `hasNotch` stays "a hardware notch" (the panel choice depends on it).
+- **Nothing hides its middle,** so the pill's colour field and status line (D-128) show on a floating and an attached
+  notch, and the lapwing's walk crosses the visible middle.
+- **Cost:** it covers about 200 pt of the middle of the menu bar, and an item there is reachable only while the notch is
+  not in the way (the peek strip reaches further, KI-002). That is why it is a choice and the floating pill stays the default.
+- **The floating place is kept.** Switching to Attached does not forget where the pill was slid; dragging is ignored while
+  attached.
+- **Alternatives:** attached only (loses the pill people have chosen); a third style that hangs under the menu bar (a
+  seam with a translucent bar); drawing the camera housing (invented for a Mac without one).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

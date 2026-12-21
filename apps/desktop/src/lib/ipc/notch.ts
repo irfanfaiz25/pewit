@@ -11,7 +11,10 @@ export interface Rect {
 
 /** Mirrors `NotchLayout` in `src-tauri/src/native/notch.rs`. Rust owns the frames. */
 export interface NotchLayout {
+  /** A hardware notch: the camera housing hides the middle of the closed notch. */
   hasNotch: boolean;
+  /** A virtual notch glued to the top edge of a Mac without one (D-137): glued and with ears like a notch, not draggable. */
+  attached: boolean;
   /** Concave top-corner radius. Peek and expanded frames already include it on both sides. */
   ear: number;
   collapsed: Rect;

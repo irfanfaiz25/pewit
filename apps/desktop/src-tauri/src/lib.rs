@@ -150,6 +150,8 @@ pub fn run() {
             };
             // Where the floating pill was left (a Mac without a notch), read before the services move.
             let pill_offset = services.notch_pill_offset_get().unwrap_or(0.0);
+            // How the notch looks on a Mac without one (D-137), set before the layout is placed.
+            native::notch::set_style(services.notch_style_get().unwrap_or_default());
             let state = app_state::AppState::new(services, &data_dir, |prefs| {
                 domain::placement::effective_panels(prefs.mode, layout.has_notch)
             });
@@ -183,6 +185,8 @@ pub fn run() {
             native::notch::notch_set_state,
             native::notch::notch_set_dock,
             native::notch::notch_float_to,
+            native::notch::notch_style_get,
+            native::notch::notch_style_set,
             native::notch::notch_hover_get,
             native::notch::notch_hover_set,
             native::notch::notch_swipe_get,
