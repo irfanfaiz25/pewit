@@ -265,6 +265,7 @@ D-128 adds `features/mascot/ambience.ts` (pure: the colour field of a mood, the 
 `layout.hasNotch` is false.
 D-129: Home's banner is `features/island/HomeHero.tsx` with the pure rules in `homeLead.ts` (which row leads, which pose);
 the island message for `agent_started` and `agent_finished` is `app/notch/ActivityToast.tsx` (`IslandView` routes to it).
+D-136: `domain/textedit.rs` (pure: replace one exact snippet, insert after a line, and reverse it), the four edit tools in `services/agent_writes.rs` with their Undo, migration 0017.
 D-133: `usage/homeUsage.ts` (`fiveHourAccounts`, `highestFiveHour`) picks the limit, `island/workRuns.ts` and `useWorkRuns.ts` keep the work clock in memory.
 D-132: the notch reads up to 50 Now rows (`NOW_LIMIT`) so the bird and `noticeOf` (row by row, in `mood.ts`) see every agent; `homeLead.ts` (`shownRows`) cuts what Home lists.
 D-131: Home's cards read `features/usage/useHomeUsage.ts` (pure numbers in `homeUsage.ts`), only while Home is open and the reader is on.

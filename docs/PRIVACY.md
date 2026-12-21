@@ -114,7 +114,9 @@ anywhere for this; what the agent then does with what it read (for example sendi
 the agent, and Settings says so next to the switch. An agent can add todos, notes and reminders or complete todos only
 when you turn that on for it; every change is kept in an activity log in Pewit's own database (on this Mac) with
 Undo, and removing the agent removes its log. An agent can also create docs or add to their end, and ask for a link
-to one doc or note; nothing is shared until you click Share in Pewit, and no answer in two minutes means no. Details:
+to one doc or note; nothing is shared until you click Share in Pewit, and no answer in two minutes means no. Only if you
+turn it on for an agent can it also change what is already there: a todo's title, date, time or star, or one exact place in
+a note or doc (never a deletion, and never a whole text at once); each of these is in the log with Undo too (D-136). Details:
 [`MCP.md`](MCP.md).
 
 ## Permissions

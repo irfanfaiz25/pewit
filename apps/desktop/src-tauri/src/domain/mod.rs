@@ -33,6 +33,7 @@ pub mod share;
 pub mod share_bundle;
 pub mod share_crypto;
 pub mod share_list;
+pub mod textedit;
 pub mod usage;
 pub mod validation;
 pub mod zone;

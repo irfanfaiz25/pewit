@@ -783,7 +783,7 @@
       "changes": "Changes",
       "changesLabel": "Choose what {{name}} may change",
       "toolsLegend": "What it may change",
-      "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete or rewrite your text.",
+      "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete your text. An edit changes one field or replaces one exact snippet, is refused when the text is not as the agent read it, and can be undone while nothing else changed.",
       "setupTitle": "Setup for {{name}}",
       "turnOn": "Turn on",
       "showSetup": "Show setup",
@@ -834,10 +834,14 @@
       "tools": {
         "todo_add": "Add todos",
         "todo_complete": "Complete todos",
+        "todo_update": "Change todos (title, date, time, star)",
         "note_add": "Add notes",
+        "note_append": "Add to the end of notes",
+        "note_edit": "Edit notes (one exact place)",
         "reminder_add": "Add reminders",
         "doc_create": "Create docs",
         "doc_append": "Add to the end of docs",
+        "doc_edit": "Edit docs (one exact place)",
         "share_create": "Ask to share (you approve each link)"
       },
       "activity": "Agent activity",
@@ -845,10 +849,14 @@
       "actions": {
         "todo_add": "added a todo",
         "todo_complete": "completed a todo",
+        "todo_update": "changed a todo",
         "note_add": "added a note",
+        "note_append": "added to a note",
+        "note_edit": "edited a note",
         "reminder_add": "added a reminder",
         "doc_create": "created a doc",
         "doc_append": "added to a doc",
+        "doc_edit": "edited a doc",
         "share_create": "shared"
       },
       "did": "{{name}} {{action}}",

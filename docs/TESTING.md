@@ -152,6 +152,16 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
       When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
 
+## Agents that change what exists (D-136)
+
+- [ ] Settings → AI access → an agent → Custom lists "Change todos", "Add to the end of notes", "Edit notes" and "Edit docs";
+      none is on for an agent that had tools before the update, and "Read and add" does not turn them on.
+- [ ] Ask an agent to add a "MOB-009" item to a list in a doc: it appears under the right line, nothing else moved, and
+      Agent activity shows "edited a doc" with Undo; Undo takes exactly that line out.
+- [ ] Type something in the doc after the edit, then press Undo: it says it cannot, and nothing changes.
+- [ ] Ask an agent to rename a todo and move its date: the star, notes and steps stay; Undo brings the old title and date back.
+- [ ] Ask it to edit text that appears twice, or that you changed a moment ago: the agent is told, nothing changes.
+
 ## 17F: what is left for a person (D-135)
 
 - [ ] **Real sessions.** Run a Claude Code and a Codex session for a few minutes with Pewit open: the pill, Home banner, rows,
@@ -830,7 +840,7 @@ the log-name test and the doc title traversal test. By hand:
 ## Phase 14C checklist: the helper and APX (D-095)
 
 - [ ] A release build has `Pewit.app/Contents/MacOS/pewit-mcp`; `codesign -dv` on it shows the same signature as the app; `scripts/check-signing.sh` passes.
-- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists the Pewit tools (seven at 14C, eleven from 14D, sixteen from 14E).
+- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists the Pewit tools (seven at 14C, eleven from 14D, sixteen from 14E, twenty from D-136).
 - [ ] Ask APX "what are my open todos in Work?": the answer matches the panel. Ask about a Space not chosen for the token: APX cannot see it.
 - [ ] Quit Pewit and ask again: APX says Pewit is not running, at once. Turn AI access off: the same. Revoke the token: `unauthorized`.
 - [ ] Ask APX to read a doc: it reads it by id; a long doc comes in parts.

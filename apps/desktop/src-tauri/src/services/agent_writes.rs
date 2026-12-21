@@ -1,6 +1,7 @@
 //! Careful writes by agents (Phase 14D, D-096, `docs/MCP.md`): `todo_add`, `todo_complete`, `note_add`,
-//! `reminder_add`, and since 14E (D-097) `doc_create` and `doc_append`, each off until the person turns it on for that
-//! agent; the activity log; and Undo. Links (`share_create`) go through an approval, in `agent_shares.rs`.
+//! `reminder_add`, since 14E (D-097) `doc_create` and `doc_append`, and since D-136 `todo_update`, `note_append`,
+//! `note_edit` and `doc_edit`, each off until the person turns it on for that agent; the activity log; and Undo. Links
+//! (`share_create`) go through an approval, in `agent_shares.rs`.
 //!
 //! Every write is one transaction that checks the switch, replays an earlier answer for a repeated idempotency key,
 //! checks the scope, makes the change through the same code the panel uses, and adds the log entry. Either all of
@@ -9,6 +10,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use ts_rs::TS;
 
 use super::agents::AgentScope;
@@ -18,8 +20,9 @@ use crate::domain::civil::Time;
 use crate::domain::error::{AppError, Entity};
 use crate::domain::island::one_line;
 use crate::domain::model::{
-    Doc, NewNote, NewReminder, NewTodo, ReminderTarget, RepeatKind, TargetKind,
+    Doc, NewNote, NewReminder, NewTodo, ReminderTarget, RepeatKind, TargetKind, TodoPatch,
 };
+use crate::domain::textedit::{self, Applied, Edit, Refused};
 use crate::domain::validation;
 use crate::domain::zone::instant_of;
 use crate::store::agent_activity::{self as log, ActivityRow};
@@ -133,14 +136,88 @@ struct DocAppendArgs {
     idempotency_key: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TodoUpdateArgs {
+    id: String,
+    title: Option<String>,
+    due: Option<String>,
+    time: Option<String>,
+    #[serde(default)]
+    clear_due: bool,
+    starred: Option<bool>,
+    /// The `updated_at` the agent read: the todo must not have changed since (D-136).
+    if_updated_at: i64,
+    idempotency_key: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NoteAppendArgs {
+    id: String,
+    text: String,
+    idempotency_key: String,
+}
+
+/// `note_edit` and `doc_edit` (D-136): one exact snippet replaced, or new lines added after a line.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EditArgs {
+    id: String,
+    old_text: Option<String>,
+    new_text: Option<String>,
+    insert_after: Option<String>,
+    text: Option<String>,
+    idempotency_key: String,
+}
+
+impl EditArgs {
+    /// Which of the two forms was asked for; exactly one must be.
+    fn form(&self) -> Result<Edit<'_>, ToolError> {
+        match (
+            self.old_text.as_deref(),
+            self.new_text.as_deref(),
+            self.insert_after.as_deref(),
+            self.text.as_deref(),
+        ) {
+            (Some(old), Some(new), None, None) => Ok(Edit::Replace { old, new }),
+            (None, None, Some(anchor), Some(text)) => Ok(Edit::InsertAfter { anchor, text }),
+            _ => Err(ToolError::invalid(
+                "Give either old_text and new_text (replace one exact snippet) or insert_after and text (add new lines after a line), not a mix.",
+            )),
+        }
+    }
+}
+
+/// What an edit that was refused means to the agent: a snippet that is not there anymore is a conflict (the item
+/// changed since it was read); the rest is a mistake in the call.
+fn refused(why: Refused) -> ToolError {
+    match why {
+        Refused::NotFound => ToolError::conflict(why.message()),
+        _ => ToolError::invalid(why.message()),
+    }
+}
+
+/// SHA-256 of a text in hex: what Undo compares to know the text is as the agent left it.
+fn text_hash(text: &str) -> String {
+    Sha256::digest(text.as_bytes())
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect()
+}
+
 /// A parsed write call.
 enum Call {
     TodoAdd(TodoAddArgs),
     TodoComplete(TodoCompleteArgs),
+    TodoUpdate(TodoUpdateArgs),
     NoteAdd(NoteAddArgs),
+    NoteAppend(NoteAppendArgs),
+    NoteEdit(EditArgs),
     ReminderAdd(ReminderAddArgs),
     DocCreate(DocCreateArgs),
     DocAppend(DocAppendArgs),
+    DocEdit(EditArgs),
 }
 
 fn parse<T: serde::de::DeserializeOwned>(input: Value) -> Result<T, ToolError> {
@@ -153,7 +230,45 @@ impl Call {
         Ok(match tool {
             AgentTool::TodoAdd => Self::TodoAdd(parse(input)?),
             AgentTool::TodoComplete => Self::TodoComplete(parse(input)?),
+            AgentTool::TodoUpdate => {
+                let args: TodoUpdateArgs = parse(input)?;
+                let changes = [
+                    args.title.is_some(),
+                    args.due.is_some(),
+                    args.time.is_some(),
+                    args.clear_due,
+                    args.starred.is_some(),
+                ];
+                if !changes.contains(&true) {
+                    return Err(ToolError::invalid(
+                        "Give at least one change: title, due, time, clear_due or starred.",
+                    ));
+                }
+                if args.clear_due && (args.due.is_some() || args.time.is_some()) {
+                    return Err(ToolError::invalid(
+                        "clear_due cannot be combined with due or time.",
+                    ));
+                }
+                Self::TodoUpdate(args)
+            }
             AgentTool::NoteAdd => Self::NoteAdd(parse(input)?),
+            AgentTool::NoteAppend => {
+                let args: NoteAppendArgs = parse(input)?;
+                if args.text.trim().is_empty() {
+                    return Err(ToolError::invalid("text must not be empty."));
+                }
+                Self::NoteAppend(args)
+            }
+            AgentTool::NoteEdit => {
+                let args: EditArgs = parse(input)?;
+                args.form()?;
+                Self::NoteEdit(args)
+            }
+            AgentTool::DocEdit => {
+                let args: EditArgs = parse(input)?;
+                args.form()?;
+                Self::DocEdit(args)
+            }
             AgentTool::ReminderAdd => {
                 let args: ReminderAddArgs = parse(input)?;
                 if args.title.is_some() == args.todo_id.is_some() {
@@ -182,7 +297,10 @@ impl Call {
         match self {
             Self::TodoAdd(args) => &args.idempotency_key,
             Self::TodoComplete(args) => &args.idempotency_key,
+            Self::TodoUpdate(args) => &args.idempotency_key,
             Self::NoteAdd(args) => &args.idempotency_key,
+            Self::NoteAppend(args) => &args.idempotency_key,
+            Self::NoteEdit(args) | Self::DocEdit(args) => &args.idempotency_key,
             Self::ReminderAdd(args) => &args.idempotency_key,
             Self::DocCreate(args) => &args.idempotency_key,
             Self::DocAppend(args) => &args.idempotency_key,
@@ -205,7 +323,7 @@ fn write_error(error: AppError) -> ToolError {
         } => ToolError::invalid("That todo already has a reminder."),
         AppError::Conflict {
             entity: Entity::Doc,
-        } => ToolError::invalid("The doc changed while this ran. Read it again and retry."),
+        } => ToolError::conflict("The doc changed while this ran. Read it again and retry."),
         _ => ToolError::internal(),
     }
 }
@@ -352,6 +470,148 @@ impl Services {
                         summary: todo.title.clone(),
                         result: todo_json(&todo),
                         put_back: None,
+                    }
+                }
+                Call::TodoUpdate(args) => {
+                    let Some(todo) = todos::get(tx, &args.id)?.filter(|t| scope.sees(&t.space_id))
+                    else {
+                        return Ok(Err(ToolError::not_found()));
+                    };
+                    if todo.updated_at != args.if_updated_at {
+                        return Ok(Err(ToolError::conflict(
+                            "The todo changed since you read it. Read it again (todos_list) and retry with its new updated_at.",
+                        )));
+                    }
+                    // Asking for what is already so changes nothing and is not logged.
+                    let same = args.title.as_deref().is_none_or(|t| t == todo.title)
+                        && args.due.as_deref().is_none_or(|d| todo.due_date.as_deref() == Some(d))
+                        && args.time.as_deref().is_none_or(|t| todo.due_time.as_deref() == Some(t))
+                        && (!args.clear_due || todo.due_date.is_none())
+                        && args.starred.is_none_or(|s| s == todo.starred);
+                    if same {
+                        return Ok(Ok(WriteOutcome {
+                            result: todo_json(&todo),
+                            change: None,
+                        }));
+                    }
+                    let patch = TodoPatch {
+                        title: args.title.clone(),
+                        notes: None,
+                        due_date: args.due.clone(),
+                        due_time: args.time.clone(),
+                        clear_due: args.clear_due,
+                    };
+                    let before = json!({
+                        "title": todo.title,
+                        "due": todo.due_date,
+                        "time": todo.due_time,
+                        "starred": todo.starred,
+                    });
+                    let updated =
+                        self.update_todo_tx(tx, moment, ids, &todo.id, &patch, args.starred)?;
+                    let mut result = todo_json(&updated);
+                    result["before"] = before;
+                    Made {
+                        kind: "todo",
+                        id: updated.id.clone(),
+                        summary: updated.title.clone(),
+                        result,
+                        put_back: None,
+                    }
+                }
+                Call::NoteAppend(args) => {
+                    let note = match super::notes::existing(tx, &args.id) {
+                        Ok(note) if scope.sees(&note.space_id) => note,
+                        Ok(_) | Err(AppError::NotFound { .. }) => {
+                            return Ok(Err(ToolError::not_found()));
+                        }
+                        Err(error) => return Err(error),
+                    };
+                    let added = appended(&note.body, &args.text);
+                    let body = format!("{}{added}", note.body);
+                    let saved = super::notes::set_body_tx(tx, moment, &note.id, &body)?;
+                    Made {
+                        kind: "note",
+                        id: saved.id.clone(),
+                        summary: note_summary(&saved),
+                        result: json!({
+                            "id": saved.id,
+                            "space_id": saved.space_id,
+                            "title": saved.title,
+                            "updated_at": saved.updated_at,
+                            "hash": text_hash(&saved.body),
+                            "added_bytes": added.len(),
+                        }),
+                        put_back: None,
+                    }
+                }
+                Call::NoteEdit(args) => {
+                    let note = match super::notes::existing(tx, &args.id) {
+                        Ok(note) if scope.sees(&note.space_id) => note,
+                        Ok(_) | Err(AppError::NotFound { .. }) => {
+                            return Ok(Err(ToolError::not_found()));
+                        }
+                        Err(error) => return Err(error),
+                    };
+                    let form = match args.form() {
+                        Ok(form) => form,
+                        Err(error) => return Ok(Err(error)),
+                    };
+                    let edited = match textedit::apply(&note.body, &form) {
+                        Ok(edited) => edited,
+                        Err(why) => return Ok(Err(refused(why))),
+                    };
+                    let saved = super::notes::set_body_tx(tx, moment, &note.id, &edited.content)?;
+                    Made {
+                        kind: "note",
+                        id: saved.id.clone(),
+                        summary: note_summary(&saved),
+                        result: json!({
+                            "id": saved.id,
+                            "space_id": saved.space_id,
+                            "title": saved.title,
+                            "updated_at": saved.updated_at,
+                            "hash": text_hash(&saved.body),
+                            "edit": edited.applied,
+                        }),
+                        put_back: None,
+                    }
+                }
+                Call::DocEdit(args) => {
+                    let read = match self.read_doc_in(tx, &args.id) {
+                        Ok(read) if scope.sees(&read.doc.space_id) => read,
+                        Ok(_) | Err(AppError::NotFound { .. }) => {
+                            return Ok(Err(ToolError::not_found()));
+                        }
+                        Err(error) => return Err(error),
+                    };
+                    let form = match args.form() {
+                        Ok(form) => form,
+                        Err(error) => return Ok(Err(error)),
+                    };
+                    let edited = match textedit::apply(&read.content, &form) {
+                        Ok(edited) => edited,
+                        Err(why) => return Ok(Err(refused(why))),
+                    };
+                    let doc = self.save_doc_tx(
+                        tx,
+                        moment,
+                        &args.id,
+                        &edited.content,
+                        &read.doc.content_hash,
+                    )?;
+                    Made {
+                        kind: "doc",
+                        id: doc.id.clone(),
+                        summary: doc.title.clone(),
+                        result: json!({
+                            "id": doc.id,
+                            "space_id": doc.space_id,
+                            "title": doc.title,
+                            "hash": doc.content_hash,
+                            "edit": edited.applied,
+                        }),
+                        put_back: Some((doc, Some(read.content))),
                     }
                 }
                 Call::NoteAdd(args) => {
@@ -556,7 +816,11 @@ impl Services {
                 Some(AgentTool::TodoComplete) => self
                     .set_done_tx(tx, moment, ids, &row.item_id, false)
                     .map(drop),
+                Some(AgentTool::TodoUpdate) => self.undo_todo_update(tx, moment, ids, &row),
                 Some(AgentTool::NoteAdd) => self.delete_note_tx(tx, moment, &row.item_id).map(drop),
+                Some(AgentTool::NoteAppend) => self.undo_note_append(tx, moment, &row),
+                Some(AgentTool::NoteEdit) => self.undo_note_edit(tx, moment, &row),
+                Some(AgentTool::DocEdit) => self.undo_doc_edit(tx, moment, &row).map(drop),
                 Some(AgentTool::ReminderAdd) => {
                     self.delete_reminder_tx(tx, moment, &row.item_id).map(drop)
                 }
@@ -609,6 +873,143 @@ impl Services {
     }
 }
 
+impl Services {
+    /// Puts a todo's title, due date, time and star back as they were before the agent's `todo_update`, but only while
+    /// the todo is as that change left it (`updated_at` is the same). Otherwise nothing is touched (`Conflict`).
+    fn undo_todo_update(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        moment: &super::Moment,
+        ids: &dyn super::IdGen,
+        row: &ActivityRow,
+    ) -> Result<(), AppError> {
+        let result: Value = serde_json::from_str(&row.result).map_err(AppError::storage)?;
+        let (Some(left_at), Some(before)) = (result["updated_at"].as_i64(), result.get("before"))
+        else {
+            return Err(AppError::Storage);
+        };
+        let todo = todos::get(tx, &row.item_id)?.ok_or(AppError::not_found(Entity::Todo))?;
+        if todo.updated_at != left_at {
+            return Err(AppError::Conflict {
+                entity: Entity::Todo,
+            });
+        }
+        let due = before["due"].as_str().map(str::to_owned);
+        let patch = TodoPatch {
+            title: before["title"].as_str().map(str::to_owned),
+            notes: None,
+            clear_due: due.is_none(),
+            due_date: due,
+            due_time: before["time"].as_str().map(str::to_owned),
+        };
+        self.update_todo_tx(
+            tx,
+            moment,
+            ids,
+            &todo.id,
+            &patch,
+            before["starred"].as_bool(),
+        )
+        .map(drop)
+    }
+
+    /// The note's text if it is exactly as the agent left it, else `Conflict`.
+    fn note_as_left(
+        tx: &rusqlite::Transaction<'_>,
+        row: &ActivityRow,
+        result: &Value,
+    ) -> Result<crate::domain::model::Note, AppError> {
+        let note = super::notes::existing(tx, &row.item_id)?;
+        if result["hash"].as_str() == Some(text_hash(&note.body).as_str()) {
+            Ok(note)
+        } else {
+            Err(AppError::Conflict {
+                entity: Entity::Note,
+            })
+        }
+    }
+
+    /// Takes appended text off a note again, while the note is exactly as the agent left it.
+    fn undo_note_append(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        moment: &super::Moment,
+        row: &ActivityRow,
+    ) -> Result<(), AppError> {
+        let result: Value = serde_json::from_str(&row.result).map_err(AppError::storage)?;
+        let Some(added) = result["added_bytes"]
+            .as_u64()
+            .and_then(|n| usize::try_from(n).ok())
+        else {
+            return Err(AppError::Storage);
+        };
+        let note = Self::note_as_left(tx, row, &result)?;
+        match note.body.len().checked_sub(added) {
+            Some(cut) if note.body.is_char_boundary(cut) => {
+                super::notes::set_body_tx(tx, moment, &note.id, &note.body[..cut]).map(drop)
+            }
+            _ => Err(AppError::Conflict {
+                entity: Entity::Note,
+            }),
+        }
+    }
+
+    /// Reverses an agent's `note_edit`, while the note is exactly as the agent left it.
+    fn undo_note_edit(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        moment: &super::Moment,
+        row: &ActivityRow,
+    ) -> Result<(), AppError> {
+        let result: Value = serde_json::from_str(&row.result).map_err(AppError::storage)?;
+        let applied: Applied =
+            serde_json::from_value(result["edit"].clone()).map_err(AppError::storage)?;
+        let note = Self::note_as_left(tx, row, &result)?;
+        match textedit::undo(&note.body, &applied) {
+            Some(text) => super::notes::set_body_tx(tx, moment, &note.id, &text).map(drop),
+            None => Err(AppError::Conflict {
+                entity: Entity::Note,
+            }),
+        }
+    }
+
+    /// Reverses an agent's `doc_edit`, while the doc is exactly as the agent left it.
+    fn undo_doc_edit(
+        &self,
+        tx: &rusqlite::Transaction<'_>,
+        moment: &super::Moment,
+        row: &ActivityRow,
+    ) -> Result<Doc, AppError> {
+        let result: Value = serde_json::from_str(&row.result).map_err(AppError::storage)?;
+        let applied: Applied =
+            serde_json::from_value(result["edit"].clone()).map_err(AppError::storage)?;
+        let Some(left_hash) = result["hash"].as_str() else {
+            return Err(AppError::Storage);
+        };
+        let read = self.read_doc_in(tx, &row.item_id)?;
+        if read.doc.content_hash != left_hash {
+            return Err(AppError::Conflict {
+                entity: Entity::Doc,
+            });
+        }
+        match textedit::undo(&read.content, &applied) {
+            Some(text) => self.save_doc_tx(tx, moment, &row.item_id, &text, left_hash),
+            None => Err(AppError::Conflict {
+                entity: Entity::Doc,
+            }),
+        }
+    }
+}
+
+/// The line the log keeps for a note: its title, or the start of its text.
+fn note_summary(note: &crate::domain::model::Note) -> String {
+    if note.title.trim().is_empty() {
+        note.body.clone()
+    } else {
+        note.title.clone()
+    }
+}
+
 fn todo_json(todo: &crate::domain::model::Todo) -> Value {
     json!({
         "id": todo.id,
@@ -617,6 +1018,8 @@ fn todo_json(todo: &crate::domain::model::Todo) -> Value {
         "due": todo.due_date,
         "time": todo.due_time,
         "done": todo.done_at.is_some(),
+        "starred": todo.starred,
+        "updated_at": todo.updated_at,
     })
 }
 
@@ -778,6 +1181,268 @@ mod tests {
         assert_eq!(entry.tool, AgentTool::TodoComplete);
         t.services.agent_activity_undo(&entry.id).unwrap();
         assert_eq!(t.todos(&t.work, false).len(), 1);
+    }
+
+    #[test]
+    fn a_todo_is_changed_only_if_it_is_as_the_agent_read_it_and_undo_puts_it_back() {
+        let t = setup();
+        let added = t.add_todo("k1");
+        let id = added.result["id"].as_str().unwrap().to_string();
+        let read_at = added.result["updated_at"].as_i64().unwrap();
+        t.clock.advance(hours(1));
+        let changed = t
+            .write(
+                AgentTool::TodoUpdate,
+                json!({"id": id, "title": "Call the vendor back", "due": "2026-12-24", "time": "09:30",
+                       "starred": true, "if_updated_at": read_at, "idempotency_key": "u1"}),
+            )
+            .unwrap();
+        assert_eq!(changed.result["title"], "Call the vendor back");
+        assert_eq!(changed.result["due"], "2026-12-24");
+        assert_eq!(changed.result["time"], "09:30");
+        assert_eq!(changed.result["starred"], true);
+        assert_eq!(changed.result["before"]["title"], "Call the vendor");
+        assert!(changed.change.is_some());
+        // What the todo says now, and nothing else about it changed (the notes stay).
+        let now = t.todos(&t.work, false).remove(0);
+        assert_eq!(
+            (now.title.as_str(), now.starred),
+            ("Call the vendor back", true)
+        );
+
+        // The same todo with the old `updated_at`: the person (or another agent) changed it since. Nothing happens.
+        let stale = t
+            .write(
+                AgentTool::TodoUpdate,
+                json!({"id": id, "title": "Again", "if_updated_at": read_at, "idempotency_key": "u2"}),
+            )
+            .unwrap_err();
+        assert_eq!(stale.code, ErrorCode::Conflict);
+        assert_eq!(t.todos(&t.work, false)[0].title, "Call the vendor back");
+
+        // Undo puts back the title, the date, the time and the star.
+        let entry = t.services.agent_activity_list().unwrap()[0].clone();
+        assert_eq!(entry.tool, AgentTool::TodoUpdate);
+        t.services.agent_activity_undo(&entry.id).unwrap();
+        let back = t.todos(&t.work, false).remove(0);
+        assert_eq!(back.title, "Call the vendor");
+        assert_eq!(
+            (back.due_date, back.due_time, back.starred),
+            (None, None, false)
+        );
+    }
+
+    #[test]
+    fn a_todo_update_needs_a_change_and_never_leaves_its_space_and_undo_waits_for_nobody_else() {
+        let t = setup();
+        let added = t.add_todo("k1");
+        let id = added.result["id"].as_str().unwrap().to_string();
+        let at = added.result["updated_at"].as_i64().unwrap();
+        let update = |args: Value| t.write(AgentTool::TodoUpdate, args);
+        // No change asked, a clash, a bad value and an unknown field are all refused before anything changes.
+        for bad in [
+            json!({"id": id, "if_updated_at": at, "idempotency_key": "a"}),
+            json!({"id": id, "clear_due": true, "due": "2026-12-24", "if_updated_at": at, "idempotency_key": "b"}),
+            json!({"id": id, "due": "not a date", "if_updated_at": at, "idempotency_key": "c"}),
+            json!({"id": id, "space_id": t.home, "if_updated_at": at, "idempotency_key": "d"}),
+            json!({"id": id, "title": "x", "idempotency_key": "e"}),
+        ] {
+            assert_eq!(update(bad).unwrap_err().code, ErrorCode::Invalid);
+        }
+        assert_eq!(t.todos(&t.work, false)[0].title, "Call the vendor");
+        // Asking for what is already so changes nothing and is not logged.
+        let same = update(json!({"id": id, "title": "Call the vendor", "if_updated_at": at, "idempotency_key": "f"}))
+            .unwrap();
+        assert_eq!(same.change, None);
+        assert_eq!(t.services.agent_activity_list().unwrap().len(), 1);
+
+        // After the person edits the todo, Undo of the agent's change refuses and touches nothing.
+        t.clock.advance(hours(1));
+        update(
+            json!({"id": id, "title": "Agent title", "if_updated_at": at, "idempotency_key": "g"}),
+        )
+        .unwrap();
+        t.clock.advance(hours(1));
+        t.services
+            .todos_update(
+                &id,
+                crate::domain::model::TodoPatch {
+                    title: Some("My own title".into()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let entry = t.services.agent_activity_list().unwrap()[0].clone();
+        assert!(matches!(
+            t.services.agent_activity_undo(&entry.id),
+            Err(AppError::Conflict { .. })
+        ));
+        assert_eq!(t.todos(&t.work, false)[0].title, "My own title");
+    }
+
+    #[test]
+    fn an_edit_is_refused_for_a_todo_outside_the_scope() {
+        let t = setup();
+        let hidden = t
+            .services
+            .todos_create(crate::domain::model::NewTodo {
+                space_id: t.home.clone(),
+                title: "Secret".into(),
+                notes: None,
+                due_date: None,
+                due_time: None,
+            })
+            .unwrap();
+        let refused = t
+            .write(
+                AgentTool::TodoUpdate,
+                json!({"id": hidden.id, "title": "x", "if_updated_at": hidden.updated_at, "idempotency_key": "k"}),
+            )
+            .unwrap_err();
+        assert_eq!(refused.code, ErrorCode::NotFound);
+    }
+
+    fn note_of(t: &Setup, text: &str) -> String {
+        t.write(
+            AgentTool::NoteAdd,
+            json!({"space_id": t.work, "text": text, "title": "Ideas", "idempotency_key": "note-1"}),
+        )
+        .unwrap()
+        .result["id"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    #[test]
+    fn text_is_appended_to_a_note_and_taken_off_again_while_the_note_is_unchanged() {
+        let t = setup();
+        let id = note_of(&t, "First line");
+        let outcome = t
+            .write(
+                AgentTool::NoteAppend,
+                json!({"id": id, "text": "- second", "idempotency_key": "a1"}),
+            )
+            .unwrap();
+        assert_eq!(
+            t.services.notes_get(&id).unwrap().body,
+            "First line\n\n- second\n"
+        );
+        assert_eq!(outcome.change.unwrap().entity, Entity::Note);
+        let entry = t.services.agent_activity_list().unwrap()[0].clone();
+        assert_eq!(entry.tool, AgentTool::NoteAppend);
+        t.services.agent_activity_undo(&entry.id).unwrap();
+        assert_eq!(t.services.notes_get(&id).unwrap().body, "First line");
+
+        // Empty text is refused; a note outside the scope is not found.
+        assert_eq!(
+            t.write(
+                AgentTool::NoteAppend,
+                json!({"id": id, "text": "  ", "idempotency_key": "a2"})
+            )
+            .unwrap_err()
+            .code,
+            ErrorCode::Invalid
+        );
+        let hidden = t
+            .services
+            .notes_create(crate::domain::model::NewNote {
+                space_id: t.home.clone(),
+                title: None,
+                body: Some("private".into()),
+            })
+            .unwrap();
+        assert_eq!(
+            t.write(
+                AgentTool::NoteAppend,
+                json!({"id": hidden.id, "text": "x", "idempotency_key": "a3"})
+            )
+            .unwrap_err()
+            .code,
+            ErrorCode::NotFound
+        );
+    }
+
+    #[test]
+    fn a_note_is_edited_in_one_exact_place_and_undo_needs_the_note_as_it_was_left() {
+        let t = setup();
+        let id = note_of(&t, "Buy milk\nCall Ana\nBuy milk again");
+        let edit = |args: Value| t.write(AgentTool::NoteEdit, args);
+        // Replace one exact snippet.
+        edit(json!({"id": id, "old_text": "Call Ana", "new_text": "Call Ana at 3 pm", "idempotency_key": "e1"}))
+            .unwrap();
+        assert_eq!(
+            t.services.notes_get(&id).unwrap().body,
+            "Buy milk\nCall Ana at 3 pm\nBuy milk again"
+        );
+        // A snippet in two places, one that is not there, a deletion and a mix of both forms are refused.
+        assert_eq!(
+            edit(json!({"id": id, "old_text": "Buy milk", "new_text": "Buy oat milk", "idempotency_key": "e2"}))
+                .unwrap_err()
+                .code,
+            ErrorCode::Invalid
+        );
+        assert_eq!(
+            edit(
+                json!({"id": id, "old_text": "Call Bob", "new_text": "x", "idempotency_key": "e3"})
+            )
+            .unwrap_err()
+            .code,
+            ErrorCode::Conflict
+        );
+        assert_eq!(
+            edit(
+                json!({"id": id, "old_text": "Call Ana", "new_text": "", "idempotency_key": "e4"})
+            )
+            .unwrap_err()
+            .code,
+            ErrorCode::Invalid
+        );
+        assert_eq!(
+            edit(json!({"id": id, "old_text": "Call Ana", "new_text": "x", "text": "y", "idempotency_key": "e5"}))
+                .unwrap_err()
+                .code,
+            ErrorCode::Invalid
+        );
+        // Add a line after a line.
+        edit(json!({"id": id, "insert_after": "Call Ana at 3 pm", "text": "Pay rent", "idempotency_key": "e6"}))
+            .unwrap();
+        assert_eq!(
+            t.services.notes_get(&id).unwrap().body,
+            "Buy milk\nCall Ana at 3 pm\nPay rent\nBuy milk again"
+        );
+        // Undo the newest, then the first: the note is as it was.
+        let log = t.services.agent_activity_list().unwrap();
+        t.services.agent_activity_undo(&log[0].id).unwrap();
+        t.services.agent_activity_undo(&log[1].id).unwrap();
+        assert_eq!(
+            t.services.notes_get(&id).unwrap().body,
+            "Buy milk\nCall Ana\nBuy milk again"
+        );
+
+        // After the person changes the edited place, Undo refuses and touches nothing.
+        edit(json!({"id": id, "old_text": "Pay rent", "new_text": "x", "idempotency_key": "e7"}))
+            .unwrap_err();
+        edit(json!({"id": id, "old_text": "Call Ana", "new_text": "Call Eva", "idempotency_key": "e8"}))
+            .unwrap();
+        t.services
+            .notes_update(
+                &id,
+                crate::domain::model::NotePatch {
+                    body: Some("Buy milk\nCall Eva!\nBuy milk again".into()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let entry = t.services.agent_activity_list().unwrap()[0].clone();
+        assert!(matches!(
+            t.services.agent_activity_undo(&entry.id),
+            Err(AppError::Conflict { .. })
+        ));
+        assert_eq!(
+            t.services.notes_get(&id).unwrap().body,
+            "Buy milk\nCall Eva!\nBuy milk again"
+        );
     }
 
     #[test]
@@ -1152,6 +1817,99 @@ mod doc_tests {
                 .undone_at
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_new_item_is_added_to_a_list_in_a_doc_and_undo_takes_exactly_that_out() {
+        let t = setup();
+        let text = "# Integrations\n\n- MOB-007 login\n- MOB-008 push\n\n## Later\n";
+        let id = t.doc(&t.work, text);
+        let outcome = t
+            .run(
+                "doc_edit",
+                json!({"id": id, "insert_after": "- MOB-008 push", "text": "- MOB-009 payments", "idempotency_key": "a"}),
+            )
+            .unwrap();
+        assert_eq!(
+            t.text(&id),
+            "# Integrations\n\n- MOB-007 login\n- MOB-008 push\n- MOB-009 payments\n\n## Later\n"
+        );
+        assert_eq!(outcome.change.unwrap().entity, Entity::Doc);
+        // The same key again: one edit.
+        t.run(
+            "doc_edit",
+            json!({"id": id, "insert_after": "- MOB-008 push", "text": "- MOB-009 payments", "idempotency_key": "a"}),
+        )
+        .unwrap();
+        assert_eq!(t.text(&id).matches("MOB-009").count(), 1);
+        let entry = t.services.agent_activity_list().unwrap()[0].clone();
+        assert_eq!(entry.tool, AgentTool::DocEdit);
+        t.services.agent_activity_undo(&entry.id).unwrap();
+        assert_eq!(t.text(&id), text);
+    }
+
+    #[test]
+    fn a_snippet_of_a_doc_is_replaced_only_if_it_is_found_once_and_undo_needs_the_doc_unchanged() {
+        let t = setup();
+        let id = t.doc(&t.work, "Status: draft\n\nOwner: Ana\nReviewer: Ana\n");
+        let edit = |args: Value| t.run("doc_edit", args);
+        assert_eq!(
+            edit(json!({"id": id, "old_text": "Ana", "new_text": "Eva", "idempotency_key": "1"}))
+                .unwrap_err()
+                .code,
+            ErrorCode::Invalid
+        );
+        assert_eq!(
+            edit(json!({"id": id, "old_text": "Status: final", "new_text": "x", "idempotency_key": "2"}))
+                .unwrap_err()
+                .code,
+            ErrorCode::Conflict
+        );
+        assert_eq!(t.text(&id), "Status: draft\n\nOwner: Ana\nReviewer: Ana\n");
+        edit(json!({"id": id, "old_text": "Status: draft", "new_text": "Status: final", "idempotency_key": "3"}))
+            .unwrap();
+        assert_eq!(t.text(&id), "Status: final\n\nOwner: Ana\nReviewer: Ana\n");
+
+        // The person types elsewhere in the doc afterwards: the edit cannot be undone on a guess.
+        let read = t.services.docs_read(&id).unwrap();
+        let edited = format!("{}Next step: ship.\n", read.content);
+        t.services
+            .docs_save(&id, &edited, &read.doc.content_hash)
+            .unwrap();
+        let entry = t.services.agent_activity_list().unwrap()[0].clone();
+        assert!(matches!(
+            t.services.agent_activity_undo(&entry.id),
+            Err(AppError::Conflict { .. })
+        ));
+        assert_eq!(t.text(&id), edited);
+    }
+
+    #[test]
+    fn doc_edits_stay_in_scope_and_never_leave_a_half_edit() {
+        let t = setup();
+        let hidden = t.doc(&t.home, "private\n");
+        let refused = t
+            .run(
+                "doc_edit",
+                json!({"id": hidden, "old_text": "private", "new_text": "public", "idempotency_key": "k"}),
+            )
+            .unwrap_err();
+        assert_eq!(refused.code, ErrorCode::NotFound);
+        assert_eq!(t.text(&hidden), "private\n");
+        // A doc that would grow past the size limit is refused and keeps its text.
+        let id = t.doc(&t.work, "x\n");
+        let too_big = "y".repeat(crate::domain::validation::MAX_DOC_BYTES);
+        let err = t
+            .run(
+                "doc_edit",
+                json!({"id": id, "insert_after": "x", "text": too_big, "idempotency_key": "big"}),
+            )
+            .unwrap_err();
+        assert!(matches!(
+            err.code,
+            ErrorCode::Invalid | ErrorCode::TooLarge | ErrorCode::Internal
+        ));
+        assert_eq!(t.text(&id), "x\n");
     }
 
     #[test]

@@ -836,6 +836,7 @@ mod tests {
                         "forbidden",
                         "not_found",
                         "invalid",
+                        "conflict",
                         "rate_limited",
                         "too_large",
                         "timeout",

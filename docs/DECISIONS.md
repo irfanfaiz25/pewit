@@ -1838,6 +1838,28 @@ Phase 17F measured Pewit running instead of assuming. Two costs were found and f
 - **Alternatives:** lowering the frame rate with `steps()` (cheaper but choppy), animating the whole SVG element (loses the
   head-only pecking), a canvas or sprite sheet (a new kind of asset), unmounting hidden parts (breaks their fade-out).
 
+## D-136: Agents may change what exists, one exact place at a time (2026-12-21, accepted)
+
+Agents could only add (D-096, D-097). The author needs them to update their own work: add "MOB-009" to a list in a doc,
+move a todo's date, add to a note. D-096's rule "an agent never rewrites your text" is replaced by a narrower one: an agent
+never **deletes** your text, and it changes it only in a way it must prove it understands and that can be undone.
+
+- **Four tools:** `todo_update` (title, due, time, clear due, star), `note_append`, `note_edit` and `doc_edit` (replace one
+  exact snippet, or insert new lines after a line). Not added: a tool that replaces a whole doc or note, moves an item to
+  another Space, edits a todo's notes or steps, or deletes anything.
+- **The guard is the text.** A snippet or anchor must be found exactly once, or nothing happens (`conflict` when it is gone,
+  `invalid` when it is ambiguous); a replacement may not be empty or equal. Text the person typed elsewhere does not stop an
+  edit and cannot be overwritten by it. A todo is changed only with the `updated_at` the agent read (`conflict` otherwise).
+- **Undo reverses exactly the edit,** and only while the note or doc is as the edit left it (a hash), else it says so and
+  changes nothing (as `doc_append`). The log keeps what was taken out and put in, in the entry's `result`.
+- **Off by default, never part of "Read and add".** They are four more switches under Custom. Migration 0017 rebuilds
+  `agent_tools` for the new names and keeps every row: an agent has exactly the tools it had.
+- **Nothing in the protocol breaks:** a new error code `conflict`, new tools, `updated_at` on todos in `todos_list` and in
+  write answers; protocol version 1 stays.
+- **Alternatives:** `doc_replace` with a version check and a copy of the old text (bigger blast radius, a backup store to
+  build); editing by line number (wrong after any change above it); a patch format (more for an agent to get wrong); an
+  `if_updated_at` on notes and docs (stricter than needed and fails when the person types elsewhere).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
