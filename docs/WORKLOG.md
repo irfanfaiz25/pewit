@@ -15,6 +15,10 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-21: Release 1.0.0-beta.14
+
+- Version 1.0.0-beta.14 (agent edit tools D-136, attached notch D-137, Move to today). Checks: `pnpm check`, `pnpm test` and CI green on PR #128.
+
 ## 2026-12-21: Agents can edit one exact place, and the notch can attach to the top edge (D-136, D-137)
 
 - An agent asked to add "MOB-009" to a list in a doc could only append at the end. Four new tools (off by default, not in

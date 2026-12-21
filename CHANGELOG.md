@@ -6,6 +6,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.14] - 2026-12-21
+
 ### Added
 
 - AI access: an agent can now change what is already there, if you turn it on for that agent (Settings → AI access → Custom; off by default and not part of "Read and add"). `todo_update` changes a todo's title, date, time or star (only if the todo is as the agent read it); `note_append` adds to the end of a note; `note_edit` and `doc_edit` replace one exact snippet or add new lines after a line (for example a new item in a list). The text must be found exactly once, nothing is ever deleted, and every change is in Agent activity with Undo (Undo refuses once you changed that part yourself).
