@@ -361,7 +361,7 @@ impl Services {
         Ok(todo)
     }
 
-    /// "Tomorrow" or "next week" for one todo, counted from today (not from its old date).
+    /// "Today", "tomorrow" or "next week" for one todo, counted from today (not from its old date).
     pub fn todos_postpone(&self, id: &str, preset: Postpone) -> Result<Todo, AppError> {
         self.write(|tx, moment, ids| {
             let today = parse_date(&moment.today())

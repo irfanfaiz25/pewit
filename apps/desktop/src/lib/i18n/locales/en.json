@@ -133,8 +133,9 @@
     "remindToggleOn": "Reminder on. Press to add the todo without a reminder.",
     "remindToggleOff": "Reminder off. Press to remind me at the time.",
     "postpone": {
+      "today": "Move “{{title}}” to today",
       "tomorrow": "Move “{{title}}” to tomorrow",
-      "tip": "Move to tomorrow (Alt+→). Next Monday: Alt+Shift+→"
+      "tip": "Move to tomorrow (Alt+→). Today: Alt+←. Next Monday: Alt+Shift+→"
     },
     "overdue": {
       "offer_one": "{{count}} todo is overdue",
@@ -159,6 +160,7 @@
       "unstar": "Unstar",
       "upNext": "Up next",
       "blocked": "Blocked",
+      "today": "Move to today",
       "tomorrow": "Move to tomorrow",
       "move": "Move to…",
       "duplicate": "Duplicate",

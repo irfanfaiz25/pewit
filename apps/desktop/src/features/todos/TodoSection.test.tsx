@@ -210,6 +210,18 @@ describe('TodoSection postponing', () => {
     expect(postpone).toHaveBeenLastCalledWith(workspace.todos[1], 'next_week');
   });
 
+  it('Alt+ArrowLeft and the menu bring a todo that is not due today to today', async () => {
+    const { postpone, workspace } = setup();
+    screen.getByRole('button', { name: 'Edit a' }).focus();
+    await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+    expect(postpone).toHaveBeenLastCalledWith(workspace.todos[0], 'today');
+
+    await userEvent.hover(screen.getByRole('button', { name: 'Edit b' }));
+    await userEvent.click(screen.getAllByRole('button', { name: /^More for/ })[1] as HTMLElement);
+    await userEvent.click(screen.getByRole('menuitem', { name: /Move to today/ }));
+    expect(postpone).toHaveBeenLastCalledWith(workspace.todos[1], 'today');
+  });
+
   it('offers to move the overdue todos to today, and says how many moved', async () => {
     const { carryOver } = setup('today', [item('a')], 3);
     expect(screen.getByText('3 todos are overdue')).toBeInTheDocument();

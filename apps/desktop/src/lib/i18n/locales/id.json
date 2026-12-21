@@ -133,8 +133,9 @@
     "remindToggleOn": "Pengingat aktif. Tekan untuk menambah todo tanpa pengingat.",
     "remindToggleOff": "Pengingat mati. Tekan untuk mengingatkan pada jamnya.",
     "postpone": {
+      "today": "Pindahkan “{{title}}” ke hari ini",
       "tomorrow": "Pindahkan “{{title}}” ke besok",
-      "tip": "Pindah ke besok (Alt+→). Senin depan: Alt+Shift+→"
+      "tip": "Pindah ke besok (Alt+→). Hari ini: Alt+←. Senin depan: Alt+Shift+→"
     },
     "overdue": {
       "offer_one": "{{count}} todo terlambat",
@@ -159,6 +160,7 @@
       "unstar": "Hapus bintang",
       "upNext": "Berikutnya",
       "blocked": "Terhambat",
+      "today": "Pindahkan ke hari ini",
       "tomorrow": "Pindahkan ke besok",
       "move": "Pindahkan ke…",
       "duplicate": "Duplikat",

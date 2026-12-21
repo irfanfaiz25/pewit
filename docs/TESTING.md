@@ -152,6 +152,10 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
       started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
       When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
 
+## Move a todo to today
+
+- [ ] A todo with no date, a later date or an overdue date: its row menu shows "Move to today" (⌥←) above "Move to tomorrow"; Alt+Left on the row does the same, the date becomes today and a time is kept. A todo already due today, or a done one, does not offer it.
+
 ## Attached notch on a Mac without a notch (D-137)
 
 - [ ] On a Mac without a notch with Panels set to Notch (or `PEWIT_FORCE_NO_NOTCH=1` on a debug build): Settings → General shows
