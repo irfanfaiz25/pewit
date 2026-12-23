@@ -2001,6 +2001,19 @@ Built on D-142 after four rounds of animated previews. One module, three ways to
 - **Alternatives:** one look (the author liked three and they share almost everything); a prebuilt framework in the
   repository (nobody could check it); a stored process id to clean up (can hit another process after a restart).
 
+## D-144: Turning Agent usage off takes everything of it away (2026-12-23, accepted)
+
+The Phase 18 review found that turning Agent usage off left the `statusLine` entry (D-120) in Claude Code's settings and the
+limits files on disk, while the switch that removes them was hidden. The app and `PRIVACY.md` promised otherwise.
+
+- Off now removes the entry and every `usage/claude-limits*.json`. The files go even when the entry cannot be removed.
+  Turning only "Exact limits" off deletes the files too.
+- Only an entry that points at this copy of Pewit is removed. An entry the person edited is left alone (as in D-120);
+  while one of Pewit's is still there, its switch stays on show with usage off.
+- Turning usage on again does not bring the entry back: it changes another app's settings, so it is asked again.
+- A development build no longer puts a stale entry right at the start: the entry belongs to the installed app (D-080).
+- **Alternative:** only show the switch while usage is off. It keeps the promise only if the person notices it.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -995,6 +995,7 @@
         "safe": "Yang disimpan hanya persentase dan waktu reset, tidak ada yang lain, dan tidak ada yang dikirim ke mana pun. Salinan file disimpan dulu sebagai {{backup}}. Mematikannya menghapus baris itu lagi. Status line milik Anda sendiri tidak pernah disentuh.",
         "add": "Tambahkan baris",
         "on": "Aktif. Limit diperbarui saat Anda memakai Claude Code (untuk paket Pro dan Max, setelah jawaban pertama sesi).",
+        "leftover": "Agent usage mati, tetapi baris Pewit masih ada di {{path}}. Matikan ini untuk menghapusnya.",
         "other": "Anda sudah punya status line di Claude Code, jadi Pewit tidak menyentuhnya. Ring tetap memakai anggaran Anda.",
         "unreadable": "Pewit tidak bisa membaca {{path}} sebagai JSON, jadi dibiarkan.",
         "unavailable": "Tidak tersedia di build ini.",

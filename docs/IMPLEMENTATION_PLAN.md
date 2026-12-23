@@ -1487,9 +1487,12 @@ done, not one per module.
 
 #### 18F: Review, budget and release
 
-- [ ] UX review, VoiceOver, Reduce Motion; each module's `PRIVACY.md` entry and its delete button tested.
-- [ ] Budget: idle CPU with every module on, memory per module, nothing started for a module that is off.
-- [ ] `TESTING`, `CHANGELOG`, `WORKLOG`; a release per part with the author's go-ahead (from `1.0.0-beta.15`).
+- [x] UX review (round 3), Reduce Motion; each module's `PRIVACY.md` entry, and off deletes what it stored (D-144).
+- [ ] VoiceOver on every module, by a person.
+- [x] Budget: CPU and memory per module and together, nothing started for a module that is off (`PERFORMANCE.md`).
+- [ ] Next up in the budget: it needs the calendar permission, so it is measured by a person or on a release build.
+- [x] `TESTING`, `CHANGELOG`, `WORKLOG`.
+- [ ] A release per part with the author's go-ahead (from `1.0.0-beta.15`).
 
 Exit: each module can be turned on and off from Settings, reads only what it says, and costs nothing when off.
 

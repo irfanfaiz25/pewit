@@ -59,7 +59,7 @@ meeting link). It keeps none of it: nothing is written to disk or logs, and Pewi
 button opens only an `https` link of a known video-call service. Turning it off stops all reading; you can also withdraw access in System
 Settings → Privacy & Security → Calendars.
 
-**Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder. Turning it off removes the entry again. Nothing is sent anywhere.
+**Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder (one more file per Claude config folder). Turning it off, or turning Agent usage off, removes the entry again and deletes those files. If you edited the entry yourself, Pewit does not touch it: the switch stays on show and tells you to delete it. The copy of the settings file (`settings.json.pewit-backup`) stays beside it. Nothing is sent anywhere.
 
 **The timer (D-138).** One timer at a time is kept in Pewit's settings: its kind, its times and, if you started it on a
 todo, that todo's id and title. Stopping or closing it removes them. Nothing is sent anywhere.
