@@ -183,6 +183,7 @@ const SETTINGS = [
   'updater_check',
   'updater_install',
   'updater_set',
+  'updater_skip',
   'updater_state',
   'capture_shortcut_set',
   'capture_shortcut_state',

@@ -97,6 +97,7 @@ permissions = [
   "allow-updater-set",
   "allow-updater-check",
   "allow-updater-install",
+  "allow-updater-skip",
   "allow-todo-time-reminder-get",
   "allow-todo-time-reminder-set",
 ]

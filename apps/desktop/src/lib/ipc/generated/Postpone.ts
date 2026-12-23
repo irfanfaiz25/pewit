@@ -3,4 +3,4 @@
 /**
  * How far to push a todo.
  */
-export type Postpone = "today" | "tomorrow" | "next_week";
+export type Postpone = 'today' | 'tomorrow' | 'next_week';

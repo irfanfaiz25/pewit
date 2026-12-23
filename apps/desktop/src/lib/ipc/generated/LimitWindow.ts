@@ -3,17 +3,18 @@
 /**
  * One window.
  */
-export type LimitWindow = { 
-/**
- * 0 to 100 (it can pass 100 on a bad day; the page clamps the ring).
- */
-usedPercent: number, 
-/**
- * When the window resets, in milliseconds.
- */
-resetsAt: number, 
-/**
- * How long the window is, in minutes, when the agent says so (Codex: 300, 10080, 43200). `None` for Claude,
- * whose windows are always 5 hours and 7 days.
- */
-windowMinutes: number | null, };
+export type LimitWindow = {
+  /**
+   * 0 to 100 (it can pass 100 on a bad day; the page clamps the ring).
+   */
+  usedPercent: number;
+  /**
+   * When the window resets, in milliseconds.
+   */
+  resetsAt: number;
+  /**
+   * How long the window is, in minutes, when the agent says so (Codex: 300, 10080, 43200). `None` for Claude,
+   * whose windows are always 5 hours and 7 days.
+   */
+  windowMinutes: number | null;
+};

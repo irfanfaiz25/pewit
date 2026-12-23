@@ -3,4 +3,4 @@
 /**
  * The half of a Pomodoro that is on.
  */
-export type TimerPhase = "focus" | "break";
+export type TimerPhase = 'focus' | 'break';

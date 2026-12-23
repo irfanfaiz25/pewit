@@ -714,9 +714,6 @@
       "checking": "Memeriksa…",
       "upToDate": "Pewit sudah yang terbaru.",
       "lastChecked": "Terakhir diperiksa {{when}}.",
-      "available": "Pewit {{version}} tersedia",
-      "install": "Pasang dan mulai ulang",
-      "installing": "Memasang…",
       "auto": {
         "label": "Periksa sekali sehari",
         "hint": "Memberi tahu di notch saat ada versi baru. Tidak pernah memasang sendiri."
@@ -734,7 +731,12 @@
         "failed": "Pembaruan gagal. Versi Anda saat ini tidak berubah.",
         "storage": "Pewit tidak bisa menyimpan pengaturan ini.",
         "busy": "Pembaruan sedang diunduh."
-      }
+      },
+      "running": "Pewit {{version}}",
+      "neverChecked": "Belum pernah dicek.",
+      "skipped": "Dilewati: notch tidak mengingatkan lagi.",
+      "installedHere": "Diperbarui dari dalam Pewit.",
+      "verified": "Tanda tangan file diperiksa sebelum dipasang."
     },
     "trash": {
       "label": "Baru dihapus",
@@ -1656,6 +1658,7 @@
       "added": "Baru",
       "changed": "Diubah",
       "fixed": "Fix"
-    }
+    },
+    "available": "ada pembaruan"
   }
 }

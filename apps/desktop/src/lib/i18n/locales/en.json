@@ -714,9 +714,6 @@
       "checking": "Checking…",
       "upToDate": "Pewit is up to date.",
       "lastChecked": "Last checked {{when}}.",
-      "available": "Pewit {{version}} is available",
-      "install": "Install and restart",
-      "installing": "Installing…",
       "auto": {
         "label": "Check once a day",
         "hint": "Tells you in the notch when a new version exists. It never installs by itself."
@@ -734,7 +731,12 @@
         "failed": "The update did not work. Your current version is untouched.",
         "storage": "Pewit could not save this setting.",
         "busy": "The update is already downloading."
-      }
+      },
+      "running": "Pewit {{version}}",
+      "neverChecked": "Not checked yet.",
+      "skipped": "Skipped: the notch stays quiet about it.",
+      "installedHere": "Updated from inside Pewit.",
+      "verified": "The file’s signature is checked before it is installed."
     },
     "trash": {
       "label": "Recently deleted",
@@ -1656,6 +1658,7 @@
       "added": "New",
       "changed": "Changed",
       "fixed": "Fixed"
-    }
+    },
+    "available": "an update is available"
   }
 }

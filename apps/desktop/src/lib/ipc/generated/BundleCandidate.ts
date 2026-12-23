@@ -3,12 +3,15 @@
 /**
  * A doc that can travel with the one being shared, because that doc links to it (13D).
  */
-export type BundleCandidate = { docId: string, title: string, 
-/**
- * Where it is, relative to the docs folder (for example `Work/api.md`).
- */
-path: string, 
-/**
- * The size of its text, to tell whether it all fits in a link.
- */
-bytes: number, };
+export type BundleCandidate = {
+  docId: string;
+  title: string;
+  /**
+   * Where it is, relative to the docs folder (for example `Work/api.md`).
+   */
+  path: string;
+  /**
+   * The size of its text, to tell whether it all fits in a link.
+   */
+  bytes: number;
+};

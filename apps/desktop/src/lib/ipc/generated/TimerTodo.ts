@@ -3,4 +3,4 @@
 /**
  * The todo a timer was started on. The title is a copy, so it still reads if the todo is gone.
  */
-export type TimerTodo = { id: string, title: string, };
+export type TimerTodo = { id: string; title: string };

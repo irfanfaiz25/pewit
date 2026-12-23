@@ -1348,9 +1348,33 @@ html[data-meta] .inline-link:hover {
 .update-tag[data-kind='changed'] {
   --tag: var(--mascot-cloud-attention-1);
 }
-/* On a page of the app the group is told by the words; the tint alone stays. */
+/* On a page of the app the tints are too pale for text: the status colors of the theme. */
 .update-tag[data-tone='page'] {
-  color: var(--ink);
+  --tag: var(--info);
+}
+.update-tag[data-tone='page'][data-kind='added'] {
+  --tag: var(--success);
+}
+.update-tag[data-tone='page'][data-kind='changed'] {
+  --tag: var(--warning);
+}
+/* The round mark of the update card in Settings. */
+.update-orb {
+  --tone: var(--success);
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  color: var(--tone);
+}
+.update-orb[data-tone='info'] {
+  --tone: var(--info);
+}
+.update-orb[data-tone='warning'] {
+  --tone: var(--warning);
 }
 .update-track {
   height: 8px;

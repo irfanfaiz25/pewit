@@ -3,4 +3,4 @@
 /**
  * Whose log a record comes from.
  */
-export type Provider = "claude" | "codex";
+export type Provider = 'claude' | 'codex';
