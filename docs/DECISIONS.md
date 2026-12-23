@@ -1903,6 +1903,18 @@ file shelf, screenshot shelf, music spike; each part ships in its own beta.
 - **Alternatives:** several timers at once (more to show than the notch has room for); a `timers` table with a history of
   focus sessions (nobody asked for statistics yet); chaining Pomodoro phases automatically.
 
+## D-140: One island message design, with art per kind (2026-12-23, accepted)
+
+The island drew a flat icon for most kinds and a separate toast for agents (D-129). Now every message is one component
+(`app/notch/IslandView.tsx`, `IslandArt.tsx`), chosen from an animated preview (option "combined"):
+
+- A colour and one finite motion per kind; the lapwing with a small burst only for the two moments worth it (agents
+  finished, time is up). An agent that starts shows its own mark, so the message now carries the agent's name.
+- Up to two buttons; a countdown line on every kind, held while the pointer is on the message.
+- The art's motions have their own tokens (`--toast-art`, `--toast-art-pop`) and may pass 450 ms, as the lapwing's moments
+  do. Nothing loops (D-135). The colour field behind the agent messages (D-129) is gone.
+- The native island of a Mac without the notch panel is unchanged.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -1091,3 +1091,9 @@ Automated: `useDockZone.test.tsx`, the `PointerZone` and `dock_in_screen` tests 
 - [ ] Pomodoro: after the focus, "Start break" (5 minutes, 15 after the fourth focus); after the break, "Start focus".
 - [ ] Reduce Motion, VoiceOver (the state is read when it changes, not every second), and hiding the Timer tab in Settings.
 - [ ] Idle CPU with a timer running and the panel closed stays about 0% (`scripts/measure-cpu.sh`).
+
+## Island messages (D-140)
+
+- [ ] Each kind (reminder, timer, check-in, update, agent change, copied, Claude and Codex started, agents finished) has its colour and motion once, then is still; the line empties and pauses under the pointer.
+- [ ] Timer buttons: +5 min restarts it, Start break starts the break, Close removes it. Open, View and Review go where the click on the words goes.
+- [ ] Reduce Motion: no motion, no burst, no line. Idle CPU after a message is gone stays about 0%.

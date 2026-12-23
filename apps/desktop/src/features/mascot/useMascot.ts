@@ -368,7 +368,9 @@ export function useMascot({
     const tone = notice.kind;
     let title: string;
     let detail: string;
+    let agent: string | null = null;
     if (notice.kind === 'started') {
+      agent = notice.row.agent;
       title = t('mascot.notice.started', { name: agentName(notice.row.agent) });
       detail = notice.row.title;
     } else {
@@ -376,7 +378,10 @@ export function useMascot({
       detail = t('mascot.notice.finishedDetail');
     }
     notices.current.push(
-      setTimeout(() => void api.activity(tone, title, detail).catch(() => {}), NOTICE_DELAY_MS),
+      setTimeout(
+        () => void api.activity(tone, title, detail, agent).catch(() => {}),
+        NOTICE_DELAY_MS,
+      ),
     );
   }, [rows, ready, on, api, t]);
 

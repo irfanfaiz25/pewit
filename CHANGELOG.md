@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Messages from the notch look livelier: each kind has its own colour and one short motion, an agent that starts shows Claude's or Codex's mark, the lapwing brings a small burst when the agents finish or a timer runs out, and a thin line shows how long the message stays. New buttons in the message: +5 min, Start break or Close for a timer, Open, View or Review for a check-in, an update or an agent's change. Reduce Motion keeps them still.
+
 ### Added
 
 - Timer on the island: a **Timer** tab with a countdown (presets or your own minutes), a stopwatch and a Pomodoro (25 minutes of focus, 5 of break, 15 after every fourth). The closed notch shows the time left, Home shows the running timer, and the island or a notification says when time is up, also after the Mac slept or Pewit was restarted. In the notch panel a todo's menu has "Focus on this (25 min)". The tab can be hidden like any other (Settings → General).
