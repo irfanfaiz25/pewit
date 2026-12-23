@@ -1903,6 +1903,17 @@ file shelf, screenshot shelf, music spike; each part ships in its own beta.
 - **Alternatives:** several timers at once (more to show than the notch has room for); a `timers` table with a history of
   focus sessions (nobody asked for statistics yet); chaining Pomodoro phases automatically.
 
+## D-139: Enter leaves a formatting span before it breaks the line; list previews are plain words (2026-12-23, accepted)
+
+The marks of bold and the like only work when both are on one line, so Enter at the end of bold words (the cursor is still
+inside the hidden closing marks) left `**word` and `**` as visible stars, in the note and in its preview.
+
+- Enter and Shift+Enter first step out of the span at either end of it, or close and reopen it in its middle
+  (`features/docs/editor/breakMarks.ts`); the line break itself is unchanged. Code blocks and tables are left alone.
+- One-line previews of notes take the Markdown marks off (`lib/plainText.ts`), also a mark without its partner, so notes
+  already broken read well. The note's text is never rewritten.
+- **Alternatives:** an HTML renderer for previews (heavy for one line); rewriting broken notes (changes the person's text).
+
 ## D-140: One island message design, with art per kind (2026-12-23, accepted)
 
 The island drew a flat icon for most kinds and a separate toast for agents (D-129). Now every message is one component
