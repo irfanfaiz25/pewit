@@ -260,21 +260,19 @@ mod tests {
     #[test]
     fn a_burst_is_one_batch_and_duplicates_are_dropped() {
         let (tx, rx) = mpsc::channel();
-        let sender = thread::spawn(move || {
-            for _ in 0..5 {
-                tx.send(vec![file("Work", "a.md")]).unwrap();
-                thread::sleep(Duration::from_millis(10));
-            }
-            tx.send(vec![file("Work", "b.md")]).unwrap();
-            // Quiet for longer than the pause: the next one is a second batch.
-            thread::sleep(Duration::from_millis(150));
-            tx.send(vec![file("Home", "c.md")]).unwrap();
-        });
+        for _ in 0..5 {
+            tx.send(vec![file("Work", "a.md")]).unwrap();
+        }
+        tx.send(vec![file("Work", "b.md")]).unwrap();
+        // Sent once the first batch is out, so it is certain to be a second one however busy the machine is.
+        let mut later = Some(tx);
         let mut batches: Vec<Vec<SyncTarget>> = Vec::new();
         settle(&rx, Duration::from_millis(80), |batch| {
-            batches.push(condense(batch))
+            batches.push(condense(batch));
+            if let Some(tx) = later.take() {
+                tx.send(vec![file("Home", "c.md")]).unwrap();
+            }
         });
-        sender.join().unwrap();
         assert_eq!(batches.len(), 2);
         assert_eq!(batches[0], [file("Work", "a.md"), file("Work", "b.md")]);
         assert_eq!(batches[1], [file("Home", "c.md")]);

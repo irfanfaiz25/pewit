@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-23: Three tests no longer depend on the machine's speed
+
+- `scheduler::debounce` failed once on a busy CI machine: a 10 ms pause took longer than its 60 ms quiet period. Pewit itself was
+  right. Its loop is now a function the tests drive step by step; the real thread keeps one test with no upper time.
+- The same weakness is gone from the burst tests of `docs_watch` and `usage_watch`.
+
 ## 2026-12-23: Agent connections are counted right (KI-057)
 
 - A CI failure on `main` led to a real fault: a connection that had closed still held its slot for a moment, so an agent
