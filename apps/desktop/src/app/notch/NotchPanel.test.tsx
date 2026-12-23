@@ -15,6 +15,8 @@ let overdue = 0;
 let urgent = 0;
 /** The lapwing's setting (D-125); off unless a test turns it on, so the plain notch tests keep their notch. */
 let mascot: 'off' | 'calm' | 'lively' = 'off';
+/** The island's timer (D-138): none unless a test starts one. */
+let timer: unknown = null;
 
 const layout = {
   hasNotch: true,
@@ -33,6 +35,8 @@ const layout = {
 const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   void args;
   switch (command) {
+    case 'timer_get':
+      return Promise.resolve(timer);
     case 'notch_layout':
       return Promise.resolve(layout);
     case 'spaces_list':
@@ -102,6 +106,7 @@ describe('NotchPanel (the open panel)', () => {
     overdue = 0;
     urgent = 0;
     mascot = 'off';
+    timer = null;
     await i18n.changeLanguage('en');
   });
 
@@ -123,6 +128,41 @@ describe('NotchPanel (the open panel)', () => {
     await openPanel();
     expect(screen.getByRole('button', { name: /Work/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open Settings' })).toBeInTheDocument();
+  });
+
+  it('rests as the pill with the time of a running timer, and opens the Timer tab', async () => {
+    timer = {
+      kind: 'countdown',
+      phase: 'focus',
+      durationMs: 600_000,
+      bankedMs: 0,
+      runningSince: Date.now(),
+      ended: false,
+      round: 1,
+      todo: null,
+    };
+    const user = userEvent.setup();
+    render(<NotchPanel />);
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' }));
+    await waitFor(() => expect(screen.getByTestId('pill-timer')).toHaveTextContent('10m'));
+    expect(
+      screen.getByRole('button', { name: 'Open the panel: a timer is on' }),
+    ).toBeInTheDocument();
+    await act(async () => handlers.get('notch://open')?.({ payload: null }));
+    await user.click(await screen.findByRole('tab', { name: 'Timer' }));
+    expect(screen.getByRole('timer')).toHaveTextContent(/^(10:00|9:59)$/);
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  });
+
+  it('starts a Pomodoro from the empty Timer tab', async () => {
+    const user = userEvent.setup();
+    await openPanel();
+    await user.click(screen.getByRole('tab', { name: 'Timer' }));
+    await user.click(screen.getByRole('button', { name: 'Pomodoro' }));
+    await user.click(screen.getByRole('button', { name: 'Start' }));
+    expect(invoke).toHaveBeenCalledWith('timer_act', {
+      action: { do: 'start', kind: 'pomodoro', minutes: null, todo: null },
+    });
   });
 
   it('changes tab from the dock', async () => {
@@ -149,6 +189,7 @@ describe('NotchPanel (the open panel)', () => {
       'Todos',
       'Check-in',
       'Code',
+      'Timer',
     ]);
     // Notes was open: Home takes over.
     expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');

@@ -34,7 +34,8 @@
       "label": "Bagian",
       "checkin": "Check-in",
       "home": "Beranda",
-      "code": "Kode"
+      "code": "Kode",
+      "timer": "Timer"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -168,7 +169,8 @@
       "openLink": "Buka tautan",
       "openLinks": "Buka tautan…",
       "skip": "Lewati yang ini",
-      "deleteSeries": "Hapus pengulangan"
+      "deleteSeries": "Hapus pengulangan",
+      "focus": "Fokus ke ini (25 mnt)"
     },
     "sort": {
       "label": "Urutkan dan saring",
@@ -364,6 +366,10 @@
         "empty": "Tidak ada isi daftar untuk dibagikan.",
         "too_many": "Satu daftar memuat paling banyak 500 todo.",
         "invalid": "Itu tidak bisa dibagikan dengan cara ini."
+      },
+      "timer": {
+        "too_long": "Pilih antara 1 menit dan 24 jam.",
+        "invalid": "Timer tidak bisa melakukan itu sekarang."
       }
     },
     "conflict": {
@@ -1304,7 +1310,8 @@
       "update": "Buka Pengaturan untuk memasang pembaruan",
       "agent": "Buka Pengaturan untuk melihat yang ditambahkan agen",
       "agent_started": "Buka panel: {{title}}",
-      "agent_finished": "Buka panel: {{title}}"
+      "agent_finished": "Buka panel: {{title}}",
+      "timer": "Buka timer: {{title}}"
     }
   },
   "share": {
@@ -1581,5 +1588,39 @@
       "done_one": "Selesai · giliran Anda",
       "done_other": "{{count}} agent selesai · giliran Anda"
     }
+  },
+  "timer": {
+    "kind": {
+      "label": "Jenis timer",
+      "countdown": "Timer",
+      "stopwatch": "Stopwatch",
+      "pomodoro": "Pomodoro"
+    },
+    "about": {
+      "stopwatch": "Menghitung naik sampai kamu hentikan.",
+      "pomodoro": "25 menit fokus, lalu istirahat 5 menit."
+    },
+    "phase": {
+      "focus": "Fokus {{round}}",
+      "break": "Istirahat {{round}}"
+    },
+    "minutes_one": "{{count}} mnt",
+    "minutes_other": "{{count}} mnt",
+    "custom": "Menit",
+    "start": "Mulai",
+    "pause": "Jeda",
+    "resume": "Lanjutkan",
+    "stop": "Hentikan",
+    "close": "Tutup",
+    "more_one": "+{{count}} mnt",
+    "more_other": "+{{count}} mnt",
+    "startBreak": "Mulai istirahat",
+    "startFocus": "Mulai fokus",
+    "skipToBreak": "Lompat ke istirahat",
+    "skipBreak": "Lewati istirahat",
+    "todoDone": "Tandai todo selesai",
+    "paused": "Dijeda",
+    "ended": "Waktu habis",
+    "pill": "Buka panel: ada timer berjalan"
   }
 }

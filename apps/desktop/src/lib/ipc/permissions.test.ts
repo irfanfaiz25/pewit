@@ -309,6 +309,8 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'usage_summary',
       'usage_sessions',
       'usage_status',
+      'timer_get',
+      'timer_act',
     ],
     core: EVENTS,
   },

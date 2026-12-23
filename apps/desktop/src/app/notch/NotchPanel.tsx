@@ -11,9 +11,15 @@ import { IconButton } from '@/components/ui/IconButton';
 import { copyNotice } from '@/features/capture/notice';
 import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
+import { FocusTodoContext, type FocusTodo } from '@/features/timer/focusContext';
+import { PillTimer } from '@/features/timer/PillTimer';
+import { TimerStrip } from '@/features/timer/TimerStrip';
+import { TimerTab } from '@/features/timer/TimerTab';
+import { useTimer } from '@/features/timer/useTimer';
+import { tauriTimerApi } from '@/lib/ipc/timer';
 import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
-import { Dock } from '@/features/island/Dock';
+import { Dock, isOwn, type OwnTab } from '@/features/island/Dock';
 import { visibleModules } from '@/features/island/modules';
 import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
@@ -172,10 +178,14 @@ export function NotchPanel() {
     };
   }, []);
   const hover = useNotchHover(tauriNotchHoverApi);
+  // A timer that is on also rests the closed notch as the pill, which says its time (D-138).
+  const timerState = useTimer(tauriTimerApi);
+  const timer = timerState.timer;
   // The lapwing (D-125) lives in the pill, so while it is on the closed notch rests as the pill.
   const mascotMode = useMascotMode(tauriMascotApi);
   const notch = useNotch(tauriNotchApi, {
-    pill: (statusOn && urgent > 0) || (mascotMode !== null && mascotMode !== 'off'),
+    pill:
+      (statusOn && urgent > 0) || timer !== null || (mascotMode !== null && mascotMode !== 'off'),
     openDelayMs: hover.openMs,
     closeDelayMs: hover.closeMs,
   });
@@ -193,8 +203,8 @@ export function NotchPanel() {
   const session = usePanelSession();
   const { workspace, now, tab, setTab, setSearching } = session;
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
-  // `own` is what the notch shows itself in place of a shared tab: Home or Code (D-100, 17D).
-  const [own, setOwn] = useState<'home' | 'code' | null>('home');
+  // `own` is what the notch shows itself in place of a shared tab: Home, Code or Timer (D-100, 17D, D-138).
+  const [own, setOwn] = useState<OwnTab | null>('home');
   const home = own === 'home';
   const setHome = (on: boolean) => setOwn(on ? 'home' : null);
   // Agent usage for Home's cards: read only while Home is open and only if the person turned the reader on (D-130).
@@ -214,7 +224,8 @@ export function NotchPanel() {
   const [lastHidden, setLastHidden] = useState(hiddenKey);
   if (hiddenKey !== lastHidden) {
     setLastHidden(hiddenKey);
-    if (own === 'code' ? modules.hidden.includes('code') : !home && modules.hidden.includes(tab)) {
+    // Home is never hidden, so one test serves the notch's own tabs and the shared ones.
+    if (modules.hidden.includes(own ?? tab)) {
       setHome(true);
     }
   }
@@ -365,6 +376,7 @@ export function NotchPanel() {
   const openIsland = () => {
     const shown = island.message;
     if (!shown) return;
+    if (shown.kind === 'timer') setOwn('timer');
     if (shown.kind === 'update' || shown.kind === 'agent') {
       island.done();
       void tauriSettingsWindowApi.open();
@@ -409,6 +421,17 @@ export function NotchPanel() {
     transformOrigin: side === 'left' ? 'right top' : 'left top',
     transition: `left ${motion}, opacity var(--motion-content-out), transform ${motion}`,
   });
+
+  const focusTodo = (todo: FocusTodo) => {
+    timerState.act({ do: 'start', kind: 'pomodoro', minutes: null, todo });
+    setOwn('timer');
+  };
+  // In the pill, what waits for the person and an agent just starting or done win over the time.
+  const timerInPill =
+    timer !== null &&
+    (mascot.on
+      ? mascot.badge === null || mascot.badge.kind === 'working'
+      : !(statusOn && urgent > 0));
 
   const dueToday = workspace.counts?.today ?? 0;
   const overdue = workspace.counts?.overdue ?? 0;
@@ -473,7 +496,9 @@ export function NotchPanel() {
             aria-label={
               visual === 'pill' && statusOn && urgent > 0
                 ? t('notch.pill', { count: urgent })
-                : t('notch.open')
+                : visual === 'pill' && timer
+                  ? t('timer.pill')
+                  : t('notch.open')
             }
             onClick={() => {
               // The click that ends a drag of the floating pill is not a click.
@@ -539,13 +564,15 @@ export function NotchPanel() {
             index={1}
             className="relative justify-self-center"
           >
-            {mascot.on ? (
+            {timerInPill ? (
+              <PillTimer timer={timer} shown={visual === 'pill'} />
+            ) : mascot.on ? (
               <PillBadge badge={mascot.badge} />
-            ) : (
+            ) : urgent > 0 ? (
               <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
                 {urgent > 9 ? '9+' : urgent}
               </span>
-            )}
+            ) : null}
           </Reveal>
         </div>
 
@@ -657,63 +684,80 @@ export function NotchPanel() {
             ref={measureBody}
             className={`bg-notch flex min-h-0 flex-col px-5 pt-4 pb-4 ${fitsContent ? 'flex-none' : 'flex-1'}`}
           >
-            <PanelContent
-              session={session}
-              capture={capture}
-              homeKey={own === 'code' ? 'code' : 'home'}
-              home={
-                own === 'code' ? (
-                  <CodeTab
-                    focusable={expanded}
-                    onOpenSettings={() => void tauriSettingsWindowApi.open()}
-                  />
-                ) : home ? (
-                  <HomeView
-                    now={nowList}
-                    api={tauriDataApi}
-                    focusable={expanded}
-                    onOpenTodos={() => {
-                      setHome(false);
-                      setTab('todos');
-                    }}
-                    onOpenAgents={() => void tauriSettingsWindowApi.open()}
-                    bird={mascot.on}
-                    elapsedMs={elapsedMs}
-                    nextUp={<NextUpCard calendar={calendar} focusable={expanded} />}
-                    cards={
-                      <HomeCards
-                        summary={{
-                          nextReminder: session.reminders.next,
-                          today: workspace.counts?.today ?? 0,
-                          notes: session.notes.notes.length,
-                          docs: session.docs.docs.length,
-                        }}
-                        now={now}
-                        usage={homeUsage}
-                        focusable={expanded}
-                        onOpenTab={(next) => {
-                          setHome(false);
-                          setTab(next);
-                        }}
-                      />
-                    }
-                  />
-                ) : undefined
-              }
-              reveal={revealWhen(expanded)}
-              footer={
-                import.meta.env.DEV && (
-                  <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
-                    {notch.lastResizeMs === null
-                      ? ''
-                      : t('notch.resizeMs', { ms: notch.lastResizeMs })}
-                    {notch.shortcutMs !== null
-                      ? `  ${t('notch.shortcutMs', { ms: notch.shortcutMs })}`
-                      : ''}
-                  </p>
-                )
-              }
-            />
+            <FocusTodoContext.Provider value={focusTodo}>
+              <PanelContent
+                session={session}
+                capture={capture}
+                homeKey={own ?? 'home'}
+                home={
+                  own === 'timer' ? (
+                    <TimerTab
+                      state={timerState}
+                      focusable={expanded}
+                      onDone={(id) => void tauriDataApi.todosSetDone(id, true).catch(() => {})}
+                    />
+                  ) : own === 'code' ? (
+                    <CodeTab
+                      focusable={expanded}
+                      onOpenSettings={() => void tauriSettingsWindowApi.open()}
+                    />
+                  ) : home ? (
+                    <HomeView
+                      now={nowList}
+                      api={tauriDataApi}
+                      focusable={expanded}
+                      onOpenTodos={() => {
+                        setHome(false);
+                        setTab('todos');
+                      }}
+                      onOpenAgents={() => void tauriSettingsWindowApi.open()}
+                      bird={mascot.on}
+                      elapsedMs={elapsedMs}
+                      nextUp={
+                        <>
+                          <TimerStrip
+                            state={timerState}
+                            focusable={expanded}
+                            onOpen={() => setOwn('timer')}
+                          />
+                          <NextUpCard calendar={calendar} focusable={expanded} />
+                        </>
+                      }
+                      cards={
+                        <HomeCards
+                          summary={{
+                            nextReminder: session.reminders.next,
+                            today: workspace.counts?.today ?? 0,
+                            notes: session.notes.notes.length,
+                            docs: session.docs.docs.length,
+                          }}
+                          now={now}
+                          usage={homeUsage}
+                          focusable={expanded}
+                          onOpenTab={(next) => {
+                            setHome(false);
+                            setTab(next);
+                          }}
+                        />
+                      }
+                    />
+                  ) : undefined
+                }
+                reveal={revealWhen(expanded)}
+                footer={
+                  import.meta.env.DEV && (
+                    <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
+                      {notch.lastResizeMs === null
+                        ? ''
+                        : t('notch.resizeMs', { ms: notch.lastResizeMs })}
+                      {notch.shortcutMs !== null
+                        ? `  ${t('notch.shortcutMs', { ms: notch.shortcutMs })}`
+                        : ''}
+                    </p>
+                  )
+                }
+              />
+            </FocusTodoContext.Provider>
           </div>
         </div>
       </div>
@@ -751,7 +795,7 @@ export function NotchPanel() {
           tabs={dockTabs}
           active={own ?? tab}
           onChange={(next) => {
-            if (next === 'home' || next === 'code') {
+            if (isOwn(next)) {
               setOwn(next);
               return;
             }

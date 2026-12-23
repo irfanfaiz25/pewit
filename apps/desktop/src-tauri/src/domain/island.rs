@@ -38,6 +38,8 @@ pub enum IslandKind {
     AgentStarted,
     /// Every agent finished (17H, D-125); the lapwing hops. A click opens the panel.
     AgentFinished,
+    /// The island's timer reached its end (D-138); a click opens the Timer tab.
+    Timer,
 }
 
 impl IslandKind {
@@ -47,7 +49,7 @@ impl IslandKind {
             Self::Copied => 2_200,
             // Long enough for the bird's perk or hop and a read of two short lines (D-129).
             Self::AgentStarted | Self::AgentFinished => 2_800,
-            Self::Reminder => 8_000,
+            Self::Reminder | Self::Timer => 8_000,
             Self::Checkin | Self::Update | Self::Agent => 6_000,
         }
     }

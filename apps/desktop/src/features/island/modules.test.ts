@@ -18,18 +18,19 @@ describe('modules', () => {
       'notes',
       'checkin',
       'code',
+      'timer',
     ]);
   });
 
   it('ignores ids it does not know, and keeps Home first and shown', () => {
     const pref = { order: ['nope', 'home', 'notes'], hidden: ['home', 'ghost', 'docs'] };
-    expect(ids(pref)).toEqual(['home', 'notes', 'todos', 'checkin', 'code']);
+    expect(ids(pref)).toEqual(['home', 'notes', 'todos', 'checkin', 'code', 'timer']);
   });
 
   it('hides and shows a tab, writing the whole order down', () => {
     const hidden = setModuleVisible(none, 'notes', false);
     expect(hidden).toEqual({
-      order: ['todos', 'notes', 'docs', 'checkin', 'code'],
+      order: ['todos', 'notes', 'docs', 'checkin', 'code', 'timer'],
       hidden: ['notes'],
     });
     expect(ids(hidden)).not.toContain('notes');
@@ -43,9 +44,9 @@ describe('modules', () => {
 
   it('moves a tab by one place, but never past Home or the ends', () => {
     const moved = moveModule(none, 'docs', -1);
-    expect(ids(moved)).toEqual(['home', 'todos', 'docs', 'notes', 'checkin', 'code']);
+    expect(ids(moved)).toEqual(['home', 'todos', 'docs', 'notes', 'checkin', 'code', 'timer']);
     expect(moveModule(none, 'todos', -1)).toBe(none);
-    expect(moveModule(none, 'code', 1)).toBe(none);
+    expect(moveModule(none, 'timer', 1)).toBe(none);
     expect(moveModule(none, 'home', 1)).toBe(none);
     expect(moveModule(none, 'ghost', 1)).toBe(none);
   });
@@ -60,6 +61,7 @@ describe('modules', () => {
       'notes',
       'checkin',
       'code',
+      'timer',
     ]);
   });
 });

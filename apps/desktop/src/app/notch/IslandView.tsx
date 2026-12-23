@@ -13,6 +13,7 @@ const ICONS: Record<IslandKind, IconName> = {
   agent: 'edit',
   agent_started: 'bot',
   agent_finished: 'check',
+  timer: 'timer',
 };
 
 interface IslandViewProps {

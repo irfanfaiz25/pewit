@@ -15,6 +15,7 @@ export const MODULES = [
   { id: 'docs', icon: 'doc', titleKey: 'notch.tabs.docs', locked: false },
   { id: 'checkin', icon: 'sun', titleKey: 'notch.tabs.checkin', locked: false },
   { id: 'code', icon: 'bot', titleKey: 'notch.tabs.code', locked: false },
+  { id: 'timer', icon: 'timer', titleKey: 'notch.tabs.timer', locked: false },
 ] as const satisfies readonly ModuleDef[];
 
 export interface ModuleDef {

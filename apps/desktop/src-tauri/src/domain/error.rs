@@ -46,6 +46,8 @@ pub enum Field {
     Link,
     /// A log folder added to the agent usage reader (D-122).
     Folder,
+    /// The island's timer (D-138).
+    Timer,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

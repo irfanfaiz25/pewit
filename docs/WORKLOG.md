@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-23: Timer on the island (Phase 18D, D-138)
+
+- Countdown, stopwatch and Pomodoro in a new Timer tab; time left in the closed pill; one line on Home; "Focus on this" in a
+  todo's menu in the notch panel. One timer, kept as a setting (no migration), its end found by the reminder scheduler.
+- Phase 18's order is now timers, clipboard, file shelf, screenshot shelf, music spike, one beta each.
+- Checked: `pnpm check`, `pnpm test`, and the page in a browser with a faked IPC (tab states, pill, Home line). Not yet on
+  the real app: the island message, sleep and wake, CPU with a timer running (`TESTING.md`).
+- Left for later: rows that are not urgent wait while a focus runs (16D); changing the Pomodoro lengths.
+
 ## 2026-12-21: Release 1.0.0-beta.14
 
 - Version 1.0.0-beta.14 (agent edit tools D-136, attached notch D-137, Move to today). Checks: `pnpm check`, `pnpm test` and CI green on PR #128.

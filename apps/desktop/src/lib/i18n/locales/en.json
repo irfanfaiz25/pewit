@@ -34,7 +34,8 @@
       "label": "Sections",
       "checkin": "Check-in",
       "home": "Home",
-      "code": "Code"
+      "code": "Code",
+      "timer": "Timer"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -168,7 +169,8 @@
       "openLink": "Open link",
       "openLinks": "Open link…",
       "skip": "Skip this one",
-      "deleteSeries": "Delete the repeat"
+      "deleteSeries": "Delete the repeat",
+      "focus": "Focus on this (25 min)"
     },
     "sort": {
       "label": "Sort and filter",
@@ -364,6 +366,10 @@
         "empty": "There is nothing on the list to share.",
         "too_many": "A list can hold up to 500 todos.",
         "invalid": "That cannot be shared this way."
+      },
+      "timer": {
+        "too_long": "Choose between 1 minute and 24 hours.",
+        "invalid": "The timer cannot do that now."
       }
     },
     "conflict": {
@@ -1304,7 +1310,8 @@
       "update": "Open Settings to install the update",
       "agent": "Open Settings to see what the agent added",
       "agent_started": "Open the panel: {{title}}",
-      "agent_finished": "Open the panel: {{title}}"
+      "agent_finished": "Open the panel: {{title}}",
+      "timer": "Open the timer: {{title}}"
     }
   },
   "share": {
@@ -1581,5 +1588,39 @@
       "done_one": "Done · your turn",
       "done_other": "{{count}} agents done · your turn"
     }
+  },
+  "timer": {
+    "kind": {
+      "label": "Kind of timer",
+      "countdown": "Timer",
+      "stopwatch": "Stopwatch",
+      "pomodoro": "Pomodoro"
+    },
+    "about": {
+      "stopwatch": "Counts up until you stop it.",
+      "pomodoro": "25 minutes of focus, then a 5 minute break."
+    },
+    "phase": {
+      "focus": "Focus {{round}}",
+      "break": "Break {{round}}"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "custom": "Minutes",
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "close": "Close",
+    "more_one": "+{{count}} min",
+    "more_other": "+{{count}} min",
+    "startBreak": "Start break",
+    "startFocus": "Start focus",
+    "skipToBreak": "Skip to break",
+    "skipBreak": "Skip break",
+    "todoDone": "Mark todo done",
+    "paused": "Paused",
+    "ended": "Time is up",
+    "pill": "Open the panel: a timer is on"
   }
 }

@@ -95,6 +95,12 @@ A Mac without a hardware notch shows the closed notch as a floating pill, or, if
 as a virtual notch attached to the top edge (200 pt wide, as tall as the menu bar, with the ears of a notch). Both show the
 colour field and the status line in the middle, since no camera housing hides it. A hardware notch shows neither.
 
+## Timer (D-138)
+
+The first module of Phase 18. The closed notch says the time in whole minutes (seconds only in the last minute); a count of
+things waiting, and an agent just started or done, win over it. Home shows one line while a timer is on. Nothing ticks
+while nothing shows it.
+
 ## Not planned
 
 Approve-in-place for agents (R-027: needs a security design for hooks), system monitor, window manager, uninstaller,

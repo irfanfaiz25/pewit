@@ -221,7 +221,8 @@ fn open_for(app: &AppHandle, kind: IslandKind) {
         IslandKind::Reminder
         | IslandKind::Checkin
         | IslandKind::AgentStarted
-        | IslandKind::AgentFinished => {
+        | IslandKind::AgentFinished
+        | IslandKind::Timer => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);
             } else {

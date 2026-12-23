@@ -33,6 +33,7 @@ mod share_http;
 mod share_list;
 mod spaces;
 mod steps;
+mod timer;
 mod todo_reminders;
 mod todos;
 mod trash;
