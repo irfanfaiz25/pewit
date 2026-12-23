@@ -70,7 +70,11 @@ export function App() {
   const agents = useAgents(tauriAgentsApi);
   const usage = useUsage(tauriUsageApi, { active: tab === 'usage', range: 'today' });
   const sources = useSources(tauriUsageApi, tab === 'usage' && usage.enabled === true);
-  const claudeLink = useClaudeLink(tauriUsageApi, tab === 'usage' && usage.enabled === true);
+  const claudeLink = useClaudeLink(
+    tauriUsageApi,
+    tab === 'usage' && usage.enabled !== null,
+    usage.enabled,
+  );
   const calendar = useCalendar(tauriCalendarApi, { active: tab === 'calendar', withEvents: false });
   const music = useMusic(tauriMusicApi, { withArt: false });
   // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).

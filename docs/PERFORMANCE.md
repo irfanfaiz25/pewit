@@ -5,6 +5,29 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Every module of Phase 18, 2026-12-23 (18F)
+
+A debug bundle, Apple M1, the notch window only, first-run setup done, an empty home folder (no agent logs), a silent test
+player for music, `scripts/measure-cpu.sh` with a window of 11 to 16 s after 25 s of start-up. One run per case, so read the
+CPU as "about". Budget: idle CPU about 0%, footprint <= 100 MB.
+
+| Case                                     | CPU  | Footprint at rest | Peak seen |
+| ---------------------------------------- | ---- | ----------------- | --------- |
+| Every module off, bird Off               | 0.2% | 79 MB             | -         |
+| As installed (bird Calm)                 | 0.4% | 84 MB             | 141 MB    |
+| Timer running                            | 0.3% | 83 to 88 MB       | 92 MB     |
+| Music, Aura                              | 1.7% | 95 MB             | 149 MB    |
+| Music, Tape                              | 1.3% | 85 to 88 MB       | -         |
+| Aura, timer, Agent usage and bird Lively | 1.7% | 91 to 92 MB       | -         |
+
+- **At rest every case is within 100 MB.** The peaks are WebKit's 66 MB buffer (KI-056), taken for about two seconds when the
+  bird moves or Aura redraws. In another 30 s as installed, read once a second, the graphics process stayed at 11 to 13 MB.
+- Music's helper (`sh` and `perl`) is not in these footprints: 7 MB more, so everything on is about 99 MB. It is gone after
+  Pewit quits. With every module off Pewit starts no process of its own.
+- Not measured: Next up (it needs the calendar permission), a real history of agent logs with everything on, a release build.
+- A measurement needs preferences with a version, `{"version":1,"onboarded":true}`. Without it they are not read, the setup
+  window opens and adds about 40 MB.
+
 ## Music in the closed notch, 2026-12-23 (Phase 18E, D-143)
 
 A debug bundle, Apple M1, `scripts/measure-cpu.sh` over 15 s, a silent test player with artwork playing. The first-run window

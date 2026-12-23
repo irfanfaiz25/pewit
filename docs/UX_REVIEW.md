@@ -94,3 +94,27 @@ a popped note moves from anywhere on its title row.
 | U-011 | 11      | S3       | Esc in a table leaves the table first; in a panel note a second Esc closes the note                  | KI-053           |
 | U-012 | 11      | S3       | A table shows as Markdown with pipes while the cursor is in it, also with marks set to Never         | KI-054, R-020    |
 | U-013 | 11      | S3       | Table from the "More" menu inserts 3×3 without the size grid (a menu item cannot hold it)            | accepted         |
+
+## Round 3 (2026-12-23, the modules of Phase 18, from the code, tests and measurements)
+
+The timer, music, island messages, updates and Agent usage's switches. Not a walk on a release build: VoiceOver, sleep and
+wake, and players other than Spotify and Dia wait for a person (`TESTING.md`, Phase 18).
+
+| Part            | Speed | Findability | Feedback | Recovery | Access | Notes                                           |
+| --------------- | ----- | ----------- | -------- | -------- | ------ | ----------------------------------------------- |
+| Timer           | 2     | 2           | 2        | 2        | 1      | VoiceOver not yet by hand                       |
+| Music           | 2     | 1           | 2        | 2        | 1      | Off by default, so it is found only in Settings |
+| Island messages | 2     | 2           | 2        | 2        | 1      | VoiceOver not yet by hand                       |
+| Updates         | 2     | 2           | 2        | 2        | 1      | Not yet tried with a real signed update         |
+| Agent usage     | 2     | 2           | 2        | 2        | 1      | Off left data behind; fixed (U-014)             |
+
+Reduce Motion: one rule in `index.css` ends every animation and transition at once, and no style in the app overrides it to
+move again; the music looks were also seen with it in WebKit.
+
+### Findings
+
+| ID    | Part        | Severity | Finding                                                                                      | Goes to       |
+| ----- | ----------- | -------- | -------------------------------------------------------------------------------------------- | ------------- |
+| U-014 | Agent usage | S1       | Off left Pewit's line in Claude Code's settings and the limits files, with the switch hidden | fixed (D-144) |
+| U-015 | All         | S2       | No module of Phase 18 is checked with VoiceOver by a person yet                              | TESTING.md    |
+| U-016 | Music       | S3       | Nothing tells a new user that the notch can show music                                       | release notes |

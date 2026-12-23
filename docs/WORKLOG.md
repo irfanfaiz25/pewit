@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-23: Phase 18 review (18F, D-144)
+
+- Turning Agent usage off now removes Pewit's line from Claude Code's settings and deletes the limits files; a line that is
+  still there keeps its switch on show. A development build no longer repairs the installed app's line.
+- Measured every module: 79 to 95 MB at rest, short peaks to 149 MB, CPU 0.2 to 1.7% (`PERFORMANCE.md`). A first round
+  was thrown away: its preferences had no version, so the setup window was open.
+- UX review round 3. Checked: `pnpm check` and all tests. Not tried by hand: the new off switch in the real app.
+- Open: VoiceOver, sleep and wake, other players, Next up's cost, a signed build.
+
 ## 2026-12-23: Less memory for music in the closed notch (18F, KI-056)
 
 - The closed notch redraws the place in the track every 5 s instead of every second (a jump or a new track still shows at

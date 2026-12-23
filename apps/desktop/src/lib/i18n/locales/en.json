@@ -995,6 +995,7 @@
         "safe": "It keeps only the percentages and reset times, nothing else, and sends nothing anywhere. A copy of the file is saved first as {{backup}}. Turning this off removes the line again. A status line of your own is never touched.",
         "add": "Add the line",
         "on": "On. Limits update as you use Claude Code (for Pro and Max plans, after the first answer of a session).",
+        "leftover": "Agent usage is off, but Pewit's line is still in {{path}}. Turn this off to remove it.",
         "other": "You already have a status line in Claude Code, so Pewit leaves it alone. The rings keep using your budget.",
         "unreadable": "Pewit can't read {{path}} as JSON, so it leaves it alone.",
         "unavailable": "Not available in this build.",

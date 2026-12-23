@@ -61,6 +61,7 @@ Automated: `cargo test claude_link`, `cargo test -p pewit-mcp-helper`, and the S
       entry (`cat ~/.claude/settings.json` shows it, everything else unchanged, `settings.json.pewit-backup` beside it).
 - [ ] Send a prompt in Claude Code in a terminal: the Code tab rings show the same percent and reset time as APX (Pro or Max plan).
 - [ ] Turning the switch off removes the entry and leaves the file as it was before.
+- [ ] Turning **Agent usage** off with the switch on removes the entry too, and no `usage/claude-limits*.json` is left. If the entry was edited by hand, the switch stays on show and says to delete it.
 - [ ] With a status line of your own in `settings.json`, the switch is unavailable and the file is untouched.
 - [ ] Move the app (or install an update) and start it: the entry points at the new place. Quit Pewit for good: Claude Code keeps working.
 
