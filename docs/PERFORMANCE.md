@@ -19,6 +19,19 @@ was open too, so the footprints compare the looks and are not the budget's numbe
 
 Aura first measured 7.0%: its drop changed its scale all the time. It now only turns. Not measured: battery, a release build.
 
+**Graphics memory (18F, KI-056).** The footprint of WebKit's graphics process with a made-up track, a debug build, read once a
+second for 10 s:
+
+| Case                            | Redraw every 1 s | Every 5 s                  |
+| ------------------------------- | ---------------- | -------------------------- |
+| Aura, closed notch              | 85 MB            | 34 MB (18 MB, peaks of 73) |
+| Aura, after the panel closed    | 84 to 86 MB      | 30 MB                      |
+| Sticker, closed notch           | 17 MB            | 15 MB                      |
+| Sticker, after the panel closed | 88 to 89 MB      | 15 MB                      |
+| Paused                          | 17 to 18 MB      | -                          |
+
+It is a buffer of WebKit's, not a leak. A layer of its own for the line, and a line without dashes, changed nothing.
+
 ## Agents on the island, 2026-12-20 (Phase 17F, D-125, D-135)
 
 A debug bundle with the production page (`pnpm --filter desktop tauri build --debug --bundles app`), a temporary

@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { Profiler } from 'react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { MUSIC_STYLES, type MusicStyle, type Track } from '@/lib/ipc/music';
 import { expectAccessible } from '@/test/a11y';
-import { MusicMessage, MusicPill, MusicStrip, MusicTab } from './MusicViews';
+import { MusicMessage, MusicPill, MusicStrip, MusicTab, PILL_MS } from './MusicViews';
 import { MusicSection } from './MusicSection';
 import { aState, aTrack } from '@/test/music';
 import type { Music } from './useMusic';
@@ -112,6 +113,32 @@ describe.each(MUSIC_STYLES)('the %s look', (style) => {
     expect(stage()).toHaveAttribute('data-hidden');
     rerender(pill({ reducedMotion: true }));
     expect(stage()).toHaveAttribute('data-still');
+  });
+
+  it('redraws the pill only every few seconds, but shows a jump at once', () => {
+    vi.useFakeTimers();
+    try {
+      let draws = 0;
+      const count = () => (draws += 1);
+      const pill = (track: Track) => (
+        <Profiler id="pill" onRender={count}>
+          <MusicPill {...common} track={track} middleSeen={false} />
+        </Profiler>
+      );
+      const { rerender } = render(pill(aTrack()));
+      act(() => vi.advanceTimersByTime(10));
+      const before = draws;
+      act(() => vi.advanceTimersByTime(PILL_MS - 100));
+      expect(draws).toBe(before);
+      act(() => vi.advanceTimersByTime(100));
+      expect(draws).toBeGreaterThan(before);
+      const later = draws;
+      rerender(pill(aTrack({ positionMs: 150_000 })));
+      act(() => vi.advanceTimersByTime(0));
+      expect(draws).toBeGreaterThan(later);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('puts the title in the pill only where the middle can be seen', () => {

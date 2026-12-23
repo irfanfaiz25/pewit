@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-23: Less memory for music in the closed notch (18F, KI-056)
+
+- The closed notch redraws the place in the track every 5 s instead of every second (a jump or a new track still shows at
+  once). WebKit now gives its 66 MB buffer back in between: Aura averages about 32 MB instead of 85 MB.
+- Checked: page tests, and the graphics process measured for Aura and Sticker, before and after opening the panel.
+
 ## 2026-12-23: Music in the notch, three looks (18E, D-143)
 
 - Aura (default), Sticker and Tape: closed notch, new-track message, Music tab, Home row, Settings → Music. The adapter is
