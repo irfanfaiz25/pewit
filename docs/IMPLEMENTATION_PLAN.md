@@ -1478,10 +1478,10 @@ done, not one per module.
 
 #### 18E: Music, spike then go or no-go
 
-- [ ] Compare (a) scripting Music and Spotify through Automation (public, per-app permission, narrower) and (b) reading
-      the system Now Playing through a platform helper as the references do (private API, fragile since macOS 15.4,
-      conflicts with D-011). Write D-105 with the result. Build the tab only on a go; it is not a promise of this release.
-- [ ] If go: artwork, play and pause, next and previous, and in the closed pill a small bar animation driven by play
+- [x] Spike: the system Now Playing through `mediaremote-adapter` works on macOS 26.2, YouTube in a browser included;
+      **go** (D-142, with what is still unchecked).
+- [ ] Animated preview of the closed pill, the island message and the Music tab; the author chooses.
+- [ ] Build: artwork, play and pause, next and previous, and in the closed pill a small bar animation driven by play
       state (not by audio capture, which needs a permission).
 
 #### 18F: Review, budget and release
