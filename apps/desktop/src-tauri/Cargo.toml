@@ -35,7 +35,7 @@ uuid = { version = "1", features = ["v7"] }
 # Checksums of shipped migrations, to catch an edited migration.
 sha2 = "0.10"
 # AES-256-GCM for shared links (D-078): the same cipher the viewer uses through WebCrypto.
-aes-gcm = "0.10"
+aes-gcm = "0.11"
 # Talking to the share service (D-078). Already in the tree through the updater, with the same TLS setup (rustls with
 # the `ring` provider, no OpenSSL, no aws-lc); `blocking` because the use cases are synchronous and run on a worker
 # thread. `rustls` is only here to install that provider, as the updater does, before the first request.
