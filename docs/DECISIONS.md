@@ -1997,6 +1997,7 @@ Built on D-142 after four rounds of animated previews. One module, three ways to
   1, 3, 10, 30 and 60 s, then the module says it is unavailable and offers to try again.
 - **Built from source with Pewit** (`build.rs`, the vendored commit), bundled as a framework; nothing prebuilt is checked in.
 - Loops move whole layers with `transform` only, and stop when paused, hidden or under Reduce Motion (D-135).
+- The closed notch redraws the place in the track every 5 s, not every second, so WebKit can free its buffer (KI-056).
 - **Alternatives:** one look (the author liked three and they share almost everything); a prebuilt framework in the
   repository (nobody could check it); a stored process id to clean up (can hit another process after a restart).
 

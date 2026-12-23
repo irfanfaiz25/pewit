@@ -285,7 +285,7 @@
     0 0 0 2px var(--music-text),
     0 14px 34px var(--music-shadow);
 }
-/* Only the large card tilts: a 3D transform makes WebKit give everything over it a layer of its own (67 MB). */
+/* Only the large card tilts, so only it has a 3D transform. */
 .music-tilt .music-card {
   transform: perspective(520px) rotate(-7deg) rotateX(var(--tilt-x, 0deg))
     rotateY(var(--tilt-y, 0deg));

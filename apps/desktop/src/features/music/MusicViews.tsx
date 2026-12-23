@@ -8,9 +8,15 @@ import type { Frame, Scene } from './scene';
 import type { Music } from './useMusic';
 import { usePlayhead } from './usePlayhead';
 
-/** How often a view reads the place in the track: the large ones often enough to look smooth, the pill once a second. */
+/** How often a large view reads the place in the track: often enough to look smooth. */
 const SMOOTH_MS = 250;
-const CALM_MS = 1000;
+/** The message about a new track is there for a few seconds only. */
+const MESSAGE_MS = 1000;
+/**
+ * The closed notch moves on every 5 seconds (about 6 px of line in a song). Each redraw makes WebKit's graphics process
+ * take a buffer of 66 MB, which it gives back about two seconds later; redrawn every second it never does (KI-056).
+ */
+export const PILL_MS = 5000;
 
 interface ViewProps {
   music: Pick<Music, 'art' | 'act'>;
@@ -75,7 +81,7 @@ function Stage({
 
 /** The closed notch while music plays. Decorative: the notch's button names what plays. */
 export function MusicPill({ middleSeen, ...props }: ViewProps & { middleSeen: boolean }) {
-  const scene = useScene(props, CALM_MS);
+  const scene = useScene(props, PILL_MS);
   const { Pill } = LOOKS[props.style];
   return (
     <Stage scene={scene} className="absolute inset-0" aria-hidden data-testid="music-pill">
@@ -96,7 +102,7 @@ export function MusicMessage({
   ...props
 }: ViewProps & { top: number; onOpen: () => void }) {
   const { t } = useTranslation();
-  const scene = useScene(props, CALM_MS);
+  const scene = useScene(props, MESSAGE_MS);
   const { Message } = LOOKS[props.style];
   return (
     // Another track is another message: the album comes in again.
