@@ -719,7 +719,7 @@
       "installing": "Installing…",
       "auto": {
         "label": "Check once a day",
-        "hint": "Tells you with a notification when a new version exists. It never installs by itself."
+        "hint": "Tells you in the notch when a new version exists. It never installs by itself."
       },
       "channel": {
         "label": "Channel",
@@ -732,7 +732,8 @@
         "signature": "The download did not match Pewit's key, so it was not installed.",
         "nothing_to_install": "Check for updates first.",
         "failed": "The update did not work. Your current version is untouched.",
-        "storage": "Pewit could not save this setting."
+        "storage": "Pewit could not save this setting.",
+        "busy": "The update is already downloading."
       }
     },
     "trash": {
@@ -1311,12 +1312,15 @@
       "agent": "Open Settings to see what the agent added",
       "agent_started": "Open the panel: {{title}}",
       "agent_finished": "Open the panel: {{title}}",
-      "timer": "Open the timer: {{title}}"
+      "timer": "Open the timer: {{title}}",
+      "update_ask": "{{title}}"
     },
     "action": {
       "checkin": "Open",
       "update": "View",
-      "agent": "Review"
+      "agent": "Review",
+      "no": "No",
+      "turnOn": "Turn on"
     }
   },
   "share": {
@@ -1627,5 +1631,31 @@
     "paused": "Paused",
     "ended": "Time is up",
     "pill": "Open the panel: a timer is on"
+  },
+  "update": {
+    "title": "What's new in {{version}}",
+    "ready": "Pewit {{version}} is ready",
+    "changes": "See changes",
+    "installShort": "Install",
+    "install": "Install and restart",
+    "retry": "Try again",
+    "later": "Later",
+    "skip": "Skip this version",
+    "hide": "Hide",
+    "downloading": "Downloading…",
+    "installing": "Installing…",
+    "verified": "The file’s signature is checked before it is installed. You can close the panel.",
+    "failed": "The update did not work",
+    "noNotes": "No notes for this version.",
+    "settingsDot": "Open Settings, an update is available",
+    "done": {
+      "title": "Pewit is now {{version}}",
+      "ok": "Start using it"
+    },
+    "kind": {
+      "added": "New",
+      "changed": "Changed",
+      "fixed": "Fixed"
+    }
   }
 }

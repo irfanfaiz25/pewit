@@ -719,7 +719,7 @@
       "installing": "Memasang…",
       "auto": {
         "label": "Periksa sekali sehari",
-        "hint": "Memberi tahu lewat notifikasi saat ada versi baru. Tidak pernah memasang sendiri."
+        "hint": "Memberi tahu di notch saat ada versi baru. Tidak pernah memasang sendiri."
       },
       "channel": {
         "label": "Kanal",
@@ -732,7 +732,8 @@
         "signature": "Unduhan tidak cocok dengan kunci Pewit, jadi tidak dipasang.",
         "nothing_to_install": "Periksa pembaruan dulu.",
         "failed": "Pembaruan gagal. Versi Anda saat ini tidak berubah.",
-        "storage": "Pewit tidak bisa menyimpan pengaturan ini."
+        "storage": "Pewit tidak bisa menyimpan pengaturan ini.",
+        "busy": "Pembaruan sedang diunduh."
       }
     },
     "trash": {
@@ -1311,12 +1312,15 @@
       "agent": "Buka Pengaturan untuk melihat yang ditambahkan agen",
       "agent_started": "Buka panel: {{title}}",
       "agent_finished": "Buka panel: {{title}}",
-      "timer": "Buka timer: {{title}}"
+      "timer": "Buka timer: {{title}}",
+      "update_ask": "{{title}}"
     },
     "action": {
       "checkin": "Buka",
       "update": "Lihat",
-      "agent": "Tinjau"
+      "agent": "Tinjau",
+      "no": "Tidak",
+      "turnOn": "Nyalakan"
     }
   },
   "share": {
@@ -1627,5 +1631,31 @@
     "paused": "Dijeda",
     "ended": "Waktu habis",
     "pill": "Buka panel: ada timer berjalan"
+  },
+  "update": {
+    "title": "Yang baru di {{version}}",
+    "ready": "Pewit {{version}} siap dipasang",
+    "changes": "Lihat perubahan",
+    "installShort": "Pasang",
+    "install": "Pasang & mulai ulang",
+    "retry": "Coba lagi",
+    "later": "Nanti",
+    "skip": "Lewati versi ini",
+    "hide": "Tutup",
+    "downloading": "Mengunduh…",
+    "installing": "Memasang…",
+    "verified": "Tanda tangan file diperiksa sebelum dipasang. Panel boleh ditutup.",
+    "failed": "Pembaruan gagal",
+    "noNotes": "Tidak ada catatan untuk versi ini.",
+    "settingsDot": "Buka Pengaturan, ada pembaruan",
+    "done": {
+      "title": "Pewit sudah {{version}}",
+      "ok": "Mulai pakai"
+    },
+    "kind": {
+      "added": "Baru",
+      "changed": "Diubah",
+      "fixed": "Fix"
+    }
   }
 }

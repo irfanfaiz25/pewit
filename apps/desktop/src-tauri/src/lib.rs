@@ -372,6 +372,8 @@ pub fn run() {
             native::updater::updater_set,
             native::updater::updater_check,
             native::updater::updater_install,
+            native::updater::updater_skip,
+            native::updater::updater_seen,
             native::appearance::appearance_get,
             native::appearance::appearance_set,
             native::docs_folder::docs_folder_state,

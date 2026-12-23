@@ -1447,7 +1447,10 @@ nothing of the agents.
 
 Goal: the small things you reach for during the day, each an optional module that follows the rules in `ISLAND.md`.
 
-Order since D-138: **18D timers, 18A clipboard, 18C file shelf, 18B screenshot shelf, 18E music**, each in its own beta.
+Order since D-138: **18D timers, 18A clipboard, 18C file shelf, 18B screenshot shelf, 18E music**.
+
+Changed 2026-12-23 (author): **18A, 18B and 18C are on hold**, 18E is next, and there is one release when the phase is
+done, not one per module.
 
 #### 18A: Clipboard history
 

@@ -5,8 +5,8 @@ import type { NotchApi } from '@/lib/ipc/notch';
 /** After the pointer leaves the island, it stays this much longer. */
 export const HOVER_GRACE_MS = 1500;
 
-/** Kinds the open panel shows by itself (the reminders bar, the check-in banner). */
-const SHOWN_BY_PANEL: ReadonlySet<IslandKind> = new Set(['reminder', 'checkin']);
+/** Kinds the open panel shows by itself (the reminders bar, the check-in and update banners). */
+const SHOWN_BY_PANEL: ReadonlySet<IslandKind> = new Set(['reminder', 'checkin', 'update']);
 
 interface IslandOptions {
   api: IslandApi;

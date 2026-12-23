@@ -27,4 +27,10 @@ permissions = [
   "allow-usage-status",
   "allow-timer-get",
   "allow-timer-act",
+  "allow-updater-state",
+  "allow-updater-set",
+  "allow-updater-install",
+  "allow-updater-skip",
+  "allow-updater-seen",
+  "allow-app-restart",
 ]

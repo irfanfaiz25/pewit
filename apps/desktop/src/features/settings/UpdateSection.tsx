@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Switch } from '@/components/ui/Switch';
@@ -7,88 +7,57 @@ import {
   type UpdateChannel,
   type UpdaterApi,
   type UpdaterErrorCode,
-  type UpdaterState,
 } from '@/lib/ipc/updater';
-
-type Phase =
-  | { name: 'idle' }
-  | { name: 'checking' }
-  | { name: 'up_to_date' }
-  | { name: 'available'; version: string; notes: string | null }
-  | { name: 'installing' };
+import { ProgressBar } from '@/features/update/ProgressBar';
+import { isInstalling, percentOf } from '@/features/update/progress';
+import { ReleaseNotes } from '@/features/update/ReleaseNotes';
+import { useUpdater } from '@/features/update/useUpdater';
 
 const CHANNELS: readonly UpdateChannel[] = ['stable', 'beta'];
 
 /**
- * Updates (D-061): "Check for updates" is one request the user starts. The daily check is a
+ * Updates (D-061, D-141): "Check for updates" is one request the user starts. The daily check is a
  * switch that starts off. Nothing is installed without the "Install and restart" click, and the
  * download is checked against Pewit's own key before it is used.
  */
 export function UpdateSection({ api }: { api: UpdaterApi }) {
   const { t, i18n } = useTranslation();
-  const [state, setState] = useState<UpdaterState | null>(null);
-  const [phase, setPhase] = useState<Phase>({ name: 'idle' });
-  const [error, setError] = useState<UpdaterErrorCode | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    api
-      .state()
-      .then((next) => {
-        if (active) setState(next);
-      })
-      .catch(() => {
-        if (active) setError('failed');
-      });
-    return () => {
-      active = false;
-    };
-  }, [api]);
+  const updater = useUpdater(api);
+  const { state, reload } = updater;
+  const [asked, setAsked] = useState<'no' | 'checking' | 'up_to_date'>('no');
+  const [failure, setFailure] = useState<UpdaterErrorCode | null>(null);
+  const install = state?.phase ?? { kind: 'idle' as const };
+  const error = install.kind === 'failed' ? install.error : failure;
+  const installing = isInstalling(install);
 
   const change = useCallback(
     async (patch: { auto?: boolean; channel?: UpdateChannel }) => {
-      setError(null);
+      setFailure(null);
       try {
-        setState(await api.set(patch));
-        // Another channel is another feed; what was found on the old one no longer applies.
-        if (patch.channel) setPhase({ name: 'idle' });
+        await api.set(patch);
+        if (patch.channel) setAsked('no');
+        await reload();
       } catch (caught) {
-        setError(updaterErrorCode(caught));
+        setFailure(updaterErrorCode(caught));
       }
     },
-    [api],
+    [api, reload],
   );
 
   const check = async () => {
-    setError(null);
-    setPhase({ name: 'checking' });
+    setFailure(null);
+    setAsked('checking');
     try {
       const result = await api.check();
-      setPhase(
-        result.kind === 'available'
-          ? { name: 'available', version: result.version, notes: result.notes }
-          : { name: 'up_to_date' },
-      );
-      setState(await api.state());
+      setAsked(result.kind === 'up_to_date' ? 'up_to_date' : 'no');
+      await reload();
     } catch (caught) {
-      setPhase({ name: 'idle' });
-      setError(updaterErrorCode(caught));
+      setAsked('no');
+      setFailure(updaterErrorCode(caught));
     }
   };
 
-  const install = async () => {
-    setError(null);
-    setPhase({ name: 'installing' });
-    try {
-      await api.install();
-      await api.restart();
-    } catch (caught) {
-      setPhase({ name: 'idle' });
-      setError(updaterErrorCode(caught));
-    }
-  };
-
-  const busy = phase.name === 'checking' || phase.name === 'installing';
+  const busy = asked === 'checking' || installing;
   const configured = state?.configured ?? false;
   const checkedAt = state?.lastCheckedAt
     ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }).format(
@@ -114,37 +83,30 @@ export function UpdateSection({ api }: { api: UpdaterApi }) {
           onClick={() => void check()}
           className="bg-raised border-line text-ink h-8 shrink-0 rounded-md border px-3 text-[12px] disabled:opacity-50"
         >
-          {phase.name === 'checking' ? t('settings.updates.checking') : t('settings.updates.check')}
+          {asked === 'checking' ? t('settings.updates.checking') : t('settings.updates.check')}
         </button>
         <p role="status" className="text-ink-2 text-[12px]">
-          {phase.name === 'up_to_date' && t('settings.updates.upToDate')}
-          {phase.name === 'idle' &&
-            checkedAt &&
-            t('settings.updates.lastChecked', { when: checkedAt })}
+          {asked === 'up_to_date' && t('settings.updates.upToDate')}
+          {asked === 'no' && checkedAt && t('settings.updates.lastChecked', { when: checkedAt })}
         </p>
       </div>
 
-      {(phase.name === 'available' || phase.name === 'installing') && (
+      {state?.available && (
         <div className="bg-sunken border-line flex flex-col gap-2 rounded-md border p-3">
           <p className="text-[13px] font-medium">
-            {t('settings.updates.available', {
-              version: phase.name === 'available' ? phase.version : '',
-            })}
+            {t('settings.updates.available', { version: state.available.version })}
           </p>
-          {phase.name === 'available' && phase.notes && (
-            <pre className="text-ink-2 max-h-40 overflow-auto font-sans text-[12px] break-words whitespace-pre-wrap select-text">
-              {phase.notes}
-            </pre>
-          )}
+          <div className="max-h-56 overflow-auto">
+            <ReleaseNotes notes={state.available.notes} tone="page" />
+          </div>
+          {installing && <ProgressBar percent={percentOf(install)} />}
           <button
             type="button"
-            disabled={phase.name === 'installing'}
-            onClick={() => void install()}
+            disabled={installing}
+            onClick={updater.install}
             className="bg-clay text-on-clay h-8 w-fit rounded-md px-3 text-[12px] font-semibold disabled:opacity-50"
           >
-            {phase.name === 'installing'
-              ? t('settings.updates.installing')
-              : t('settings.updates.install')}
+            {installing ? t('settings.updates.installing') : t('settings.updates.install')}
           </button>
         </div>
       )}

@@ -1325,3 +1325,64 @@ html[data-meta] .inline-link:hover {
     transition: none !important;
   }
 }
+
+/* Updates (D-141): the group tag of a change, the download track, the Home line and the dot on the gear. */
+.update-tag {
+  --tag: var(--mascot-drop);
+  flex: none;
+  width: 68px;
+  height: 18px;
+  border-radius: 6px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 18px;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--tag) 22%, transparent);
+  color: var(--tag);
+}
+.update-tag[data-kind='added'] {
+  --tag: var(--mascot-done);
+}
+.update-tag[data-kind='changed'] {
+  --tag: var(--mascot-cloud-attention-1);
+}
+/* On a page of the app the group is told by the words; the tint alone stays. */
+.update-tag[data-tone='page'] {
+  color: var(--ink);
+}
+.update-track {
+  height: 8px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.update-track i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--mascot-drop);
+  transform-origin: left;
+  transition: transform var(--motion-content-out) linear;
+}
+.update-banner {
+  border: 1px solid color-mix(in srgb, var(--mascot-drop) 40%, transparent);
+  background: color-mix(in srgb, var(--mascot-drop) 14%, transparent);
+}
+.update-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mascot-drop);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-track i {
+    transition: none;
+  }
+}

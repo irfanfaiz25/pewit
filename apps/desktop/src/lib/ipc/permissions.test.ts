@@ -311,6 +311,13 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'usage_status',
       'timer_get',
       'timer_act',
+      // The update in the notch (D-141): read, install, skip, the answer to the daily check.
+      'updater_state',
+      'updater_set',
+      'updater_install',
+      'updater_skip',
+      'updater_seen',
+      'app_restart',
     ],
     core: EVENTS,
   },

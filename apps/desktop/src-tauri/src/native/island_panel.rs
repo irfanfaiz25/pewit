@@ -241,7 +241,9 @@ fn symbol(kind: IslandKind) -> (&'static str, Retained<NSColor>) {
         IslandKind::Copied => ("checkmark.circle.fill", NSColor::systemGreenColor()),
         IslandKind::Reminder => ("bell.fill", NSColor::systemOrangeColor()),
         IslandKind::Checkin => ("text.bubble.fill", NSColor::systemOrangeColor()),
-        IslandKind::Update => ("arrow.down.circle.fill", NSColor::controlAccentColor()),
+        IslandKind::Update | IslandKind::UpdateAsk => {
+            ("arrow.down.circle.fill", NSColor::controlAccentColor())
+        }
         IslandKind::Agent => ("sparkles", NSColor::controlAccentColor()),
         IslandKind::AgentStarted => ("bird.fill", NSColor::controlAccentColor()),
         IslandKind::AgentFinished => ("checkmark.circle.fill", NSColor::systemGreenColor()),

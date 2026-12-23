@@ -105,6 +105,11 @@ while nothing shows it.
 
 One design for every message: art per kind, title and detail, up to two buttons, a countdown line. The art moves once.
 
+## Updates (D-141)
+
+The island tells of a version once; after that Home holds one line and the Settings button a dot. The card takes
+Home's place, choosing any tab leaves it, and only its list scrolls. A download shows in the card and in the pill.
+
 ## Not planned
 
 Approve-in-place for agents (R-027: needs a security design for hooks), system monitor, window manager, uninstaller,

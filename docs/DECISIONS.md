@@ -1915,6 +1915,24 @@ The island drew a flat icon for most kinds and a separate toast for agents (D-12
   do. Nothing loops (D-135). The colour field behind the agent messages (D-129) is gone.
 - The native island of a Mac without the notch panel is unchanged.
 
+## D-141: The update is told and installed in the notch (2026-12-23, accepted)
+
+An update was one notification that pointed at Settings, About. Chosen from an interactive preview:
+
+- **Ask once** whether to check daily, in the island, when the check is off and the first-run setup is done. No request
+  is made unless the answer is yes (D-061 stands: opt-in). Ignoring it leaves the check off.
+- A found version is told **once** in the island, then stays as a line on Home and a dot on the Settings button until it
+  is installed or **skipped** (that version only).
+- A card in the open notch lists what is new, from the release notes (the changelog section, shown as plain text),
+  with Install, Later and Skip. It shows the download's progress; the closed pill shows the percent. A failure keeps
+  the running version and offers another try.
+- After the restart the first opening of the notch says once that Pewit was updated, with the changes on request. Only
+  for an update installed from inside Pewit.
+- What was found, skipped and installed is kept in the `updater` setting (no migration); the rules are pure
+  (`domain/update.rs`). The download's state lives in Rust, so closing the panel loses nothing.
+- **Alternatives:** a separate pop-up window (another web view, and it would take the focus); installing by itself
+  (nothing is installed without a click); a server that pushes (needs a server and tells it who runs Pewit).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

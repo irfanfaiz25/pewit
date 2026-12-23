@@ -32,6 +32,8 @@ pub enum IslandKind {
     Checkin,
     /// An update of Pewit was found by the daily check.
     Update,
+    /// Asked once: may Pewit check for updates daily (D-141)? It offers Yes and No.
+    UpdateAsk,
     /// An AI agent changed something today for the first time (14D); a click opens Settings.
     Agent,
     /// An agent started working (17H, D-125); the lapwing perks up. A click opens the panel.
@@ -50,6 +52,8 @@ impl IslandKind {
             // Long enough for the bird's perk or hop and a read of two short lines (D-129).
             Self::AgentStarted | Self::AgentFinished => 2_800,
             Self::Reminder | Self::Timer => 8_000,
+            // A question: long enough to read and answer.
+            Self::UpdateAsk => 15_000,
             Self::Checkin | Self::Update | Self::Agent => 6_000,
         }
     }

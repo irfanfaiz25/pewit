@@ -78,6 +78,8 @@ const COMMANDS: &[&str] = &[
     "updater_set",
     "updater_check",
     "updater_install",
+    "updater_skip",
+    "updater_seen",
     "todo_time_reminder_get",
     "todo_time_reminder_set",
     "todos_list",
