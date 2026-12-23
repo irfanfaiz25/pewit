@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-23: Release 1.0.0-beta.15
+
+- Version 1.0.0-beta.15: the timer, music, livelier island messages and updates in the notch (Phase 18), and the fixes since
+  beta.14. The author checked VoiceOver, sleep and wake, and music in Apple Music, Safari and Chrome on a local build.
+- Open: a signed build, an Intel Mac, what Next up costs, and the update from beta.14 to this version.
+
 ## 2026-12-23: Three tests no longer depend on the machine's speed
 
 - `scheduler::debounce` failed once on a busy CI machine: a 10 ms pause took longer than its 60 ms quiet period. Pewit itself was

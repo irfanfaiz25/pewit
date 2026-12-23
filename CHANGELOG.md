@@ -6,16 +6,18 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
-### Changed
-
-- Updates are shown in the notch: a newer version is a line on Home and a dot on the Settings button, with a card that lists what is new, installs it with a progress bar, or skips that version. After the restart the notch says once that Pewit was updated. Pewit asks once whether to check every day; the check stays off unless you say yes.
-- Settings → About: updates are one card at the top that says where Pewit stands (the running version, a newer one with its changes, downloading, failed or just updated), with Skip and Install; a dot marks About while a newer version waits.
-- Messages from the notch look livelier: each kind has its own colour and one short motion, an agent that starts shows Claude's or Codex's mark, the lapwing brings a small burst when the agents finish or a timer runs out, and a thin line shows how long the message stays. New buttons in the message: +5 min, Start break or Close for a timer, Open, View or Review for a check-in, an update or an agent's change. Reduce Motion keeps them still.
+## [1.0.0-beta.15] - 2026-12-23
 
 ### Added
 
 - Music in the notch (off until you turn it on, Settings → Music): what plays on this Mac, also YouTube in a browser, with the album, play and pause, next, previous and the place in the track. Three looks to choose from: **Aura** (the edge of the notch glows with the song), **Sticker** and **Tape**. It shows in the closed notch, in a **Music** tab, on Home and, if you like, in a short message when a new track starts. What plays is never saved or sent, and no permission is needed. It uses a private part of macOS, so an update of macOS can end it; the rest of Pewit is not affected.
 - Timer on the island: a **Timer** tab with a countdown (presets or your own minutes), a stopwatch and a Pomodoro (25 minutes of focus, 5 of break, 15 after every fourth). The closed notch shows the time left, Home shows the running timer, and the island or a notification says when time is up, also after the Mac slept or Pewit was restarted. In the notch panel a todo's menu has "Focus on this (25 min)". The tab can be hidden like any other (Settings → General).
+
+### Changed
+
+- Updates are shown in the notch: a newer version is a line on Home and a dot on the Settings button, with a card that lists what is new, installs it with a progress bar, or skips that version. After the restart the notch says once that Pewit was updated. Pewit asks once whether to check every day; the check stays off unless you say yes.
+- Settings → About: updates are one card at the top that says where Pewit stands (the running version, a newer one with its changes, downloading, failed or just updated), with Skip and Install; a dot marks About while a newer version waits.
+- Messages from the notch look livelier: each kind has its own colour and one short motion, an agent that starts shows Claude's or Codex's mark, the lapwing brings a small burst when the agents finish or a timer runs out, and a thin line shows how long the message stays. New buttons in the message: +5 min, Start break or Close for a timer, Open, View or Review for a check-in, an update or an agent's change. Reduce Motion keeps them still.
 
 ### Fixed
 
