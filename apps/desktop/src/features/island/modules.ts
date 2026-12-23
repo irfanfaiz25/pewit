@@ -16,6 +16,8 @@ export const MODULES = [
   { id: 'checkin', icon: 'sun', titleKey: 'notch.tabs.checkin', locked: false },
   { id: 'code', icon: 'bot', titleKey: 'notch.tabs.code', locked: false },
   { id: 'timer', icon: 'timer', titleKey: 'notch.tabs.timer', locked: false },
+  // In the dock only while the module is on (Settings, Music).
+  { id: 'music', icon: 'music', titleKey: 'notch.tabs.music', locked: false },
 ] as const satisfies readonly ModuleDef[];
 
 export interface ModuleDef {

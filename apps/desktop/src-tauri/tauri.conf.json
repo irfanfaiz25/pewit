@@ -35,8 +35,9 @@
     ],
     "macOS": {
       "minimumSystemVersion": "14.0",
-      "entitlements": "Entitlements.plist"
+      "entitlements": "Entitlements.plist",
+      "frameworks": ["binaries/MediaRemoteAdapter.framework"]
     },
-    "externalBin": ["binaries/pewit-mcp"]
+    "externalBin": ["binaries/pewit-mcp", "binaries/pewit-nowplaying-test"]
   }
 }

@@ -53,6 +53,9 @@ const MIN_BODY: f64 = 120.0;
 const DOCK_SPACE: f64 = 90.0;
 /// The island (D-073): the visible body is this wide, and a row this high hangs under the notch.
 const ISLAND_WIDTH: f64 = 360.0;
+/// The message of a new track (D-143) is larger, as the album is its point.
+const TRACK_WIDTH: f64 = 470.0;
+const TRACK_ROW: f64 = 80.0;
 pub const ISLAND_ROW: f64 = super::island_panel::ROW;
 /// Size used on Macs without a notch (sticky mode will replace this later).
 const FALLBACK_NOTCH: (f64, f64) = (200.0, 32.0);
@@ -100,6 +103,8 @@ pub struct NotchLayout {
     pub dock: f64,
     /// A message growing out of the notch (D-073); its frame includes the ears like peek's.
     pub island: Rect,
+    /// The island for a new track (D-143): larger, for the album.
+    pub track: Rect,
     /// Space between the top of the screen and the shape: the floating pill (a Mac without a
     /// notch, D-112) floats, a notch (or an attached one) is glued to the edge.
     pub gap: f64,
@@ -115,6 +120,7 @@ pub enum NotchState {
     Peek,
     Expanded,
     Island,
+    Track,
 }
 
 #[derive(Debug, Serialize)]
@@ -150,6 +156,10 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
         island: centered(
             ISLAND_WIDTH.max(notch.width + 2.0 * PEEK_SIDE) + 2.0 * EAR,
             notch.height + ISLAND_ROW,
+        ),
+        track: centered(
+            TRACK_WIDTH.max(notch.width + 2.0 * PEEK_SIDE) + 2.0 * EAR,
+            notch.height + TRACK_ROW,
         ),
         gap: if has_notch { 0.0 } else { pill::GAP },
         float_offset: 0.0,
@@ -390,6 +400,7 @@ pub fn zone(layout: &NotchLayout, state: NotchState) -> Rect {
         NotchState::Peek => layout.peek,
         NotchState::Expanded => layout.expanded,
         NotchState::Island => layout.island,
+        NotchState::Track => layout.track,
     }
 }
 
@@ -1376,6 +1387,7 @@ mod tests {
             layout.peek,
             layout.expanded,
             layout.island,
+            layout.track,
         ] {
             assert!((frame.x + frame.width / 2.0 - centre).abs() < f64::EPSILON);
         }
@@ -1392,6 +1404,7 @@ mod tests {
                 NotchState::Peek,
                 NotchState::Expanded,
                 NotchState::Island,
+                NotchState::Track,
             ] {
                 let part = zone(&layout, state);
                 assert!(part.x >= window.x && part.y >= window.y, "{state:?}");
@@ -1420,6 +1433,7 @@ mod tests {
             layout.peek,
             layout.expanded,
             layout.island,
+            layout.track,
         ] {
             assert!((frame.x + frame.width / 2.0 - center).abs() < f64::EPSILON);
             assert!(frame.y.abs() < f64::EPSILON);

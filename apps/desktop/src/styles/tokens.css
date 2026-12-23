@@ -70,6 +70,34 @@
   --toast-art-pop: 440ms;
   --toast-art: 900ms;
 
+  /* The music module on the always-black notch (D-143): the same in Paper and Ink. The album's own colours are set by
+     the page (--music-a, -b, -c). An entrance plays once, so it may last longer than interface motion. */
+  --music-text: #ffffff;
+  --music-text-2: rgb(255 255 255 / 0.72);
+  --music-ghost: rgb(255 255 255 / 0.18);
+  --music-line: rgb(255 255 255 / 0.19);
+  --music-row: rgb(255 255 255 / 0.06);
+  --music-glass: rgb(255 255 255 / 0.16);
+  --music-glass-line: rgb(255 255 255 / 0.28);
+  --music-star-rest: rgb(255 255 255 / 0.22);
+  --music-shade: rgb(0 0 0 / 0.75);
+  --music-shadow: rgb(0 0 0 / 0.6);
+  --music-shadow-soft: rgb(0 0 0 / 0.2);
+  --music-ink: #14110d;
+  --music-ink-2: #3a342b;
+  --music-paper: #ffffff;
+  --music-peel: #d8d2c7;
+  --music-tape: #4a3226;
+  --music-tape-edge: #6b4a38;
+  --music-tape-line: #8a5f48;
+  --music-metal: #cfc6b8;
+  --music-deck: #2b2622;
+  --music-foil-1: #ff5fd2;
+  --music-foil-2: #ffe66b;
+  --music-foil-3: #5bffd0;
+  --music-foil-4: #62a8ff;
+  --music-enter: 600ms;
+
   /* Surfaces */
   --bg-notch: #000000;
   --bg-paper: #f4efe6;

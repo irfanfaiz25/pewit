@@ -5,6 +5,20 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Music in the closed notch, 2026-12-23 (Phase 18E, D-143)
+
+A debug bundle, Apple M1, `scripts/measure-cpu.sh` over 15 s, a silent test player with artwork playing. The first-run window
+was open too, so the footprints compare the looks and are not the budget's number.
+
+| Case             | CPU         | Footprint | WebKit's graphics process |
+| ---------------- | ----------- | --------- | ------------------------- |
+| Music off        | 0.2%        | 142 MB    | -                         |
+| Aura, playing    | 1.1 to 1.2% | 203 MB    | 85 MB (KI-056)            |
+| Sticker, playing | 2.1%        | 150 MB    | 18 MB                     |
+| Tape, playing    | 1.3%        | 144 MB    | 17 MB                     |
+
+Aura first measured 7.0%: its drop changed its scale all the time. It now only turns. Not measured: battery, a release build.
+
 ## Agents on the island, 2026-12-20 (Phase 17F, D-125, D-135)
 
 A debug bundle with the production page (`pnpm --filter desktop tauri build --debug --bundles app`), a temporary

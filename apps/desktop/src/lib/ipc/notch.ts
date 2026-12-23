@@ -27,6 +27,8 @@ export interface NotchLayout {
   dock: number;
   /** A message growing out of the notch (D-073); its frame includes the ears like peek's. */
   island: Rect;
+  /** The island for a new track (D-143): larger, for the album. */
+  track: Rect;
   /** Space between the top of the screen and the shape: the floating pill floats (D-112), a notch does not. */
   gap: number;
   /** Where the floating pill rests: points from the middle of the display (0 with a notch). */
@@ -36,7 +38,7 @@ export interface NotchLayout {
 /** Where the open panel's dock is, in the window's own coordinates (top-left). */
 export type DockBox = Rect;
 
-export type NotchState = 'collapsed' | 'pill' | 'peek' | 'expanded' | 'island';
+export type NotchState = 'collapsed' | 'pill' | 'peek' | 'expanded' | 'island' | 'track';
 
 export interface NotchApi {
   layout(): Promise<NotchLayout>;

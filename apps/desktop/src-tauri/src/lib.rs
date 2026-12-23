@@ -93,6 +93,7 @@ fn open_data(
     handle.manage(native::docs_folder::ActiveDocsRoot(docs_root.clone()));
     native::docs_watch::start(handle, docs_root);
     native::usage_watch::start(handle);
+    native::music::start(handle);
     native::updater::start_daily_check(handle);
     Ok(services)
 }
@@ -109,6 +110,7 @@ pub fn run() {
         .plugin(native::updater::plugin())
         .manage(native::perf::Latency::default())
         .manage(native::island::IslandState::default())
+        .manage(native::music::Music::default())
         .manage(native::updater::Pending::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
@@ -363,6 +365,10 @@ pub fn run() {
             commands::search,
             commands::timer_get,
             commands::timer_act,
+            native::music::music_get,
+            native::music::music_set,
+            native::music::music_art,
+            native::music::music_act,
             native::main_window::settings_open,
             native::onboarding::onboarding_done,
             native::onboarding::onboarding_finish,
@@ -403,6 +409,9 @@ pub fn run() {
             if let tauri::RunEvent::Reopen { .. } = event {
                 native::panels::reopen(handle);
                 return;
+            }
+            if matches!(event, tauri::RunEvent::Exit) {
+                native::music::stop(handle);
             }
             if matches!(event, tauri::RunEvent::Ready) {
                 // macOS ignores an activation made while the app is still finishing its launch, so

@@ -15,6 +15,16 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-23: Music in the notch, three looks (18E, D-143)
+
+- Aura (default), Sticker and Tape: closed notch, new-track message, Music tab, Home row, Settings → Music. The adapter is
+  vendored and built with Pewit; its helper ends with Pewit.
+- Checked: `pnpm check`, all page and Rust tests, every look in WebKit (long, Japanese and missing texts, live stream, floating
+  notch, Reduce Motion, keyboard, click and drag), the real app with a silent test player (helper gone after quit and
+  `kill -9`, CPU), and the adapter's buttons against that player.
+- After a look at the real notch: Aura's line now runs at one distance inside the edge and starts under the ears.
+- Open: real players other than Dia, sleep and wake, Intel, a signed build (`TESTING.md`), Aura's memory (KI-056).
+
 ## 2026-12-23: Music spike (18E, D-142)
 
 - `mediaremote-adapter` reads and controls Now Playing on macOS 26.2; tried with a YouTube video in Dia. Go; next is the

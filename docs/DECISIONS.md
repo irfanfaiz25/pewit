@@ -1974,6 +1974,32 @@ built with `clang`, run by `/usr/bin/perl`:
   App Store), which Apple can close in any update, and `perl`, which Apple may stop shipping.
 - **Alternative:** AppleScript for Music and Spotify only (public, narrower, a permission per app, no browser).
 
+## D-143: The music module has three looks, Aura first (2026-12-23, accepted)
+
+Built on D-142 after four rounds of animated previews. One module, three ways to draw it, chosen in Settings → Music:
+
+| Look               | Closed notch                                    | The place in the track           |
+| ------------------ | ----------------------------------------------- | -------------------------------- |
+| **Aura** (default) | album card, a drop that changes shape           | the notch's own edge lights up   |
+| **Sticker**        | album as a sticker, a star that fills           | a hand-drawn wave and a star     |
+| **Tape**           | two reels, the album in the hub of the left one | the tape moves to the right reel |
+
+- All looks share the title lettering (italic New York with an offset print), the words, the buttons and one real slider,
+  so the keyboard and VoiceOver work the same in each. A look is one file with four places (pill, message, tab, Home row).
+  The album is always shown; without artwork a cover is drawn in colours made from the name.
+- Colours come from the artwork, read on the Mac. The light one is made lighter until dark text on it has a contrast of 7.
+- **Off by default.** On, a playing track rests the notch as the pill for as long as it plays and 4 s after (the gap between
+  two tracks). What waits for the person, a download and the timer win over it. Home keeps a paused track for 5 minutes.
+- A new track is said once in a larger island message, not in the first 3 s after the start and not for clips under 30 s;
+  it can be turned off, and it never makes another message wait.
+- **The helper cannot outlive Pewit.** A small `sh` holds the other end of a pipe from Pewit; when Pewit quits, crashes or is
+  killed the pipe closes and the shell ends the helper. No process id is stored. A helper that stops is started again after
+  1, 3, 10, 30 and 60 s, then the module says it is unavailable and offers to try again.
+- **Built from source with Pewit** (`build.rs`, the vendored commit), bundled as a framework; nothing prebuilt is checked in.
+- Loops move whole layers with `transform` only, and stop when paused, hidden or under Reduce Motion (D-135).
+- **Alternatives:** one look (the author liked three and they share almost everything); a prebuilt framework in the
+  repository (nobody could check it); a stored process id to clean up (can hit another process after a restart).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

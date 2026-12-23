@@ -14,6 +14,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Music in the notch (off until you turn it on, Settings → Music): what plays on this Mac, also YouTube in a browser, with the album, play and pause, next, previous and the place in the track. Three looks to choose from: **Aura** (the edge of the notch glows with the song), **Sticker** and **Tape**. It shows in the closed notch, in a **Music** tab, on Home and, if you like, in a short message when a new track starts. What plays is never saved or sent, and no permission is needed. It uses a private part of macOS, so an update of macOS can end it; the rest of Pewit is not affected.
 - Timer on the island: a **Timer** tab with a countdown (presets or your own minutes), a stopwatch and a Pomodoro (25 minutes of focus, 5 of break, 15 after every fourth). The closed notch shows the time left, Home shows the running timer, and the island or a notification says when time is up, also after the Mac slept or Pewit was restarted. In the notch panel a todo's menu has "Focus on this (25 min)". The tab can be hidden like any other (Settings → General).
 
 ### Fixed

@@ -63,7 +63,7 @@ describe('Dock', () => {
     const { onChange } = setup('home');
     screen.getByRole('tab', { name: 'Home' }).focus();
     await user.keyboard('{ArrowLeft}');
-    expect(onChange).toHaveBeenLastCalledWith('timer');
+    expect(onChange).toHaveBeenLastCalledWith('music');
   });
 
   it('keeps ids the panel below is labelled by', () => {
@@ -87,7 +87,7 @@ describe('Dock', () => {
     await user.keyboard('{ArrowLeft}');
     expect(onChange).toHaveBeenLastCalledWith('home');
     await user.keyboard('{End}');
-    expect(onChange).toHaveBeenLastCalledWith('timer');
+    expect(onChange).toHaveBeenLastCalledWith('music');
     await user.keyboard('{Home}');
     expect(onChange).toHaveBeenLastCalledWith('home');
   });

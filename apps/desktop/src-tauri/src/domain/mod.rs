@@ -17,6 +17,7 @@ pub mod island;
 pub mod island_modules;
 pub mod mascot;
 pub mod model;
+pub mod music;
 pub mod now;
 pub mod ordering;
 pub mod paste;

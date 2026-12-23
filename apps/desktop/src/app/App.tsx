@@ -21,6 +21,8 @@ import { useArchive } from '@/features/settings/useArchive';
 import { useBackups } from '@/features/settings/useBackups';
 import { CalendarSection } from '@/features/calendar/CalendarSection';
 import { useCalendar } from '@/features/calendar/useCalendar';
+import { MusicSection } from '@/features/music/MusicSection';
+import { useMusic } from '@/features/music/useMusic';
 import { UsageSection } from '@/features/usage/UsageSection';
 import { useClaudeLink } from '@/features/usage/useClaudeLink';
 import { useSources } from '@/features/usage/useSources';
@@ -42,6 +44,7 @@ import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriDocsFolderApi } from '@/lib/ipc/docsFolder';
+import { tauriMusicApi } from '@/lib/ipc/music';
 import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
 import { tauriShareApi } from '@/lib/ipc/share';
@@ -69,6 +72,7 @@ export function App() {
   const sources = useSources(tauriUsageApi, tab === 'usage' && usage.enabled === true);
   const claudeLink = useClaudeLink(tauriUsageApi, tab === 'usage' && usage.enabled === true);
   const calendar = useCalendar(tauriCalendarApi, { active: tab === 'calendar', withEvents: false });
+  const music = useMusic(tauriMusicApi, { withArt: false });
   // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).
   const [askedSeen, setAskedSeen] = useState(0);
   const asked = agents.approvals.length;
@@ -130,9 +134,12 @@ export function App() {
               }),
           }}
         >
-          {tab === 'general' && <GeneralSection settings={settings} />}
+          {tab === 'general' && (
+            <GeneralSection settings={settings} musicOff={music.state?.prefs.enabled === false} />
+          )}
           {tab === 'appearance' && <AppearanceSection appearance={appearance} />}
           {tab === 'checkin' && <CheckinSettingsSection checkins={checkinTemplates} />}
+          {tab === 'music' && <MusicSection music={music} />}
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
           {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
           {tab === 'sharing' && <SharedLinksSection shares={shares} />}

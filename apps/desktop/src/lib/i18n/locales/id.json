@@ -35,7 +35,8 @@
       "checkin": "Check-in",
       "home": "Beranda",
       "code": "Kode",
-      "timer": "Timer"
+      "timer": "Timer",
+      "music": "Musik"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -48,7 +49,8 @@
       "add": "Tambah todo"
     },
     "pill_one": "Buka Pewit: {{count}} perlu Anda",
-    "pill_other": "Buka Pewit: {{count}} perlu Anda"
+    "pill_other": "Buka Pewit: {{count}} perlu Anda",
+    "pillMusic": "Buka panel: {{title}} sedang diputar"
   },
   "capture": {
     "scan": "Baca teks atau QR dari layar",
@@ -572,7 +574,8 @@
       "ai": "Akses AI",
       "appearance": "Tampilan",
       "usage": "Penggunaan agent",
-      "calendar": "Kalender"
+      "calendar": "Kalender",
+      "music": "Musik"
     },
     "language": {
       "label": "Bahasa",
@@ -927,7 +930,8 @@
       "ai": "agen mcp token claude apx cursor codex akses",
       "about": "versi pembaruan log crash rilis",
       "usage": "claude codex agent penggunaan token anggaran batas biaya sesi",
-      "calendar": "kalender rapat acara gabung zoom meet teams berikutnya"
+      "calendar": "kalender rapat acara gabung zoom meet teams berikutnya",
+      "music": "musik lagu diputar spotify youtube album aura stiker pita kaset"
     },
     "status": {
       "aiOn_other": "Izinkan agen AI: nyala · {{count}} agen",
@@ -959,7 +963,8 @@
       "always": "Selalu tampil",
       "earlier": "Geser {{name}} lebih awal",
       "later": "Geser {{name}} lebih akhir",
-      "show": "Tampilkan {{name}}"
+      "show": "Tampilkan {{name}}",
+      "musicOff": "Nyalakan di Musik"
     },
     "usage": {
       "label": "Penggunaan agent",
@@ -1028,6 +1033,34 @@
       "calm": "Tenang",
       "lively": "Aktif",
       "preview": "Coba gerakan"
+    },
+    "music": {
+      "label": "Musik di notch",
+      "hint": "Menampilkan yang diputar di Mac ini, juga dari browser seperti YouTube, lengkap dengan album dan tombol putar. Mati secara bawaan.",
+      "switch": "Tampilkan musik di notch",
+      "privacy": "Pewit membaca yang sudah diketahui macOS tentang pemutar saat ini: judul, artis, album, gambar, dan posisi. Semuanya hanya di memori, tidak disimpan dan tidak dikirim ke mana pun. Pewit tidak mendengarkan suaranya dan tidak butuh izin.",
+      "starting": "Menyambung ke macOS…",
+      "unavailable": "macOS tidak mengizinkan Pewit membaca yang diputar. Ini bisa terjadi setelah macOS diperbarui. Bagian lain di Pewit tetap berjalan seperti biasa.",
+      "retry": "Coba lagi",
+      "failed": "Tidak bisa disimpan. Coba lagi.",
+      "style": {
+        "label": "Gaya",
+        "hint": "Musik yang sama dalam tiga gaya.",
+        "aura": "Aura",
+        "auraHint": "Tepi notch menyala mengikuti lagu.",
+        "sticker": "Stiker",
+        "stickerHint": "Poster berwarna album.",
+        "tape": "Pita kaset",
+        "tapeHint": "Dua gulungan menunjukkan sisa lagu."
+      },
+      "sample": {
+        "title": "Senja di Beranda",
+        "artist": "Langit Kemarau"
+      },
+      "announce": {
+        "label": "Beri tahu saat lagu berganti",
+        "hint": "Pesan singkat di notch. Mengikuti “Tampilkan pemberitahuan di notch”."
+      }
     }
   },
   "docs": {
@@ -1315,7 +1348,8 @@
       "agent_started": "Buka panel: {{title}}",
       "agent_finished": "Buka panel: {{title}}",
       "timer": "Buka timer: {{title}}",
-      "update_ask": "{{title}}"
+      "update_ask": "{{title}}",
+      "track": "Buka tab Musik: {{title}}"
     },
     "action": {
       "checkin": "Buka",
@@ -1660,5 +1694,21 @@
       "fixed": "Fix"
     },
     "available": "ada pembaruan"
+  },
+  "music": {
+    "nowPlaying": "Sedang diputar",
+    "controls": "Tombol pemutar",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "play": "Putar",
+    "pause": "Jeda",
+    "seek": "Posisi lagu",
+    "at": "{{position}} dari {{duration}}",
+    "open": "Buka tab Musik: {{title}}",
+    "onAir": "SEDANG DIPUTAR ✦ PEWIT FM ✦ ",
+    "nothing": "Tidak ada yang diputar",
+    "nothingHint": "Putar sesuatu di Music, Spotify, atau browser, lalu akan muncul di sini.",
+    "unavailable": "Musik tidak tersedia di Mac ini",
+    "unavailableHint": "macOS tidak mengizinkan Pewit membaca yang diputar. Bagian lain di Pewit tetap berjalan seperti biasa."
   }
 }

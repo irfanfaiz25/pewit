@@ -27,6 +27,10 @@ import { useWorkRuns } from '@/features/island/useWorkRuns';
 import { highestFiveHour } from '@/features/usage/homeUsage';
 import { useHomeUsage } from '@/features/usage/useHomeUsage';
 import { NextUpCard } from '@/features/calendar/NextUpCard';
+import { MusicMessage, MusicPill, MusicStrip, MusicTab } from '@/features/music/MusicViews';
+import { useLinger } from '@/features/music/useLinger';
+import { useMusic } from '@/features/music/useMusic';
+import { tauriMusicApi } from '@/lib/ipc/music';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
@@ -59,7 +63,7 @@ import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notc
 import { revealDelayMs, revealStyle, useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
-import { useNotch } from './useNotch';
+import { isIsland, useNotch } from './useNotch';
 import { useDockZone } from './useDockZone';
 import { usePanelHeight } from './usePanelHeight';
 import { useFloatDrag } from './useFloatDrag';
@@ -70,6 +74,13 @@ import { useSwipe } from './useSwipe';
 
 /** How long the result card of a scan that only copied is kept, so the panel can still save it. */
 const RESULT_KEPT_MS = 30_000;
+
+/** Music that stops keeps the pill this long: the gap between two tracks is not the end of the music. */
+const MUSIC_PILL_MS = 4000;
+/** Paused music keeps its row on Home this long, to go on with it. */
+const MUSIC_STRIP_MS = 5 * 60_000;
+/** The panel's padding at both sides (`px-5`), which a row on Home does not have. */
+const PANEL_PADDING = 40;
 
 interface RevealProps {
   show: boolean;
@@ -190,6 +201,12 @@ export function NotchPanel() {
   const updater = useUpdater(tauriUpdaterApi);
   const updatePhase = updater.state?.phase ?? { kind: 'idle' as const };
   const installing = isInstalling(updatePhase);
+  // What plays (D-143), only while the module is on. Playing music rests the closed notch as the pill.
+  const music = useMusic(tauriMusicApi, { withArt: true });
+  const musicStyle = music.state?.prefs.style ?? 'aura';
+  const playing = music.track?.playing ?? false;
+  const musicOnPill = useLinger(playing, MUSIC_PILL_MS) && music.track !== null;
+  const musicOnHome = useLinger(playing, MUSIC_STRIP_MS) && music.track !== null;
   // The lapwing (D-125) lives in the pill, so while it is on the closed notch rests as the pill.
   const mascotMode = useMascotMode(tauriMascotApi);
   const notch = useNotch(tauriNotchApi, {
@@ -197,13 +214,17 @@ export function NotchPanel() {
       (statusOn && urgent > 0) ||
       timer !== null ||
       installing ||
+      musicOnPill ||
       (mascotMode !== null && mascotMode !== 'off'),
     openDelayMs: hover.openMs,
     closeDelayMs: hover.closeMs,
   });
   const swipeOn = useNotchSwipe(tauriNotchSwipeApi);
   const modules = useIslandModules(tauriIslandModulesApi);
-  const dockTabs = visibleModules(modules).map((module) => module.id);
+  const musicOff = music.state?.prefs.enabled !== true;
+  const dockTabs = visibleModules(modules)
+    .map((module) => module.id)
+    .filter((id) => id !== 'music' || !musicOff);
   const onWheel = useSwipe({
     enabled: swipeOn,
     visual: notch.visual,
@@ -215,7 +236,7 @@ export function NotchPanel() {
   const session = usePanelSession();
   const { workspace, now, tab, setTab, setSearching } = session;
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
-  // `own` is what the notch shows itself in place of a shared tab: Home, Code or Timer (D-100, 17D, D-138).
+  // `own` is what the notch shows itself in place of a shared tab: Home, Code, Timer or Music (D-100, 17D, D-138, D-143).
   const [own, setOwn] = useState<OwnTab | null>('home');
   const home = own === 'home';
   const setHome = (on: boolean) => setOwn(on ? 'home' : null);
@@ -241,6 +262,9 @@ export function NotchPanel() {
       setHome(true);
     }
   }
+
+  // Music was turned off while its tab was open.
+  if (own === 'music' && musicOff) setOwn('home');
 
   // The update card takes Home's place; choosing another tab (or search) leaves it.
   const [updateCard, setUpdateCard] = useState(false);
@@ -285,11 +309,11 @@ export function NotchPanel() {
   // The space beside the open panel's dock lets clicks through (D-110).
   const dockHolder = useRef<HTMLDivElement>(null);
   const dockBox = useRef<HTMLDivElement>(null);
-  // The panel is as high as Home's content while Home is shown; the other tabs keep the full height
+  // The panel is as high as its content on Home and Music; the other tabs keep the full height
   // (D-115). The window never changes size: only the shape, the dock and the pointer zone follow.
   const fullBody = layout ? layout.expanded.height - layout.dock : 0;
   const fitsContent =
-    home &&
+    (home || own === 'music') &&
     !session.searching &&
     capture.state.status !== 'done' &&
     capture.state.status !== 'error';
@@ -338,7 +362,7 @@ export function NotchPanel() {
     api: tauriIslandApi,
     onPointer: tauriNotchApi.onPointer,
     panelOpen: visual === 'expanded',
-    show: notch.showIsland,
+    show: (kind) => notch.showIsland(kind === 'track' ? 'track' : 'island'),
     hide: notch.hideIsland,
   });
   const visualNow = useRef(visual);
@@ -379,11 +403,21 @@ export function NotchPanel() {
 
   const expanded = visual === 'expanded';
   const peek = visual === 'peek';
-  const islandShown = visual === 'island';
+  const islandShown = isIsland(visual);
   // The ears blend a notch into the menu bar; a floating pill is a capsule and has none.
   const showEars = visual !== 'collapsed' && !floating;
   const closed = visual === 'collapsed' || visual === 'pill';
-  const bottomRadius = expanded ? 22 : islandShown ? 20 : peek ? 16 : floating && closed ? 16 : 14;
+  const bottomRadius = expanded
+    ? 22
+    : visual === 'track'
+      ? 24
+      : islandShown
+        ? 20
+        : peek
+          ? 16
+          : floating && closed
+            ? 16
+            : 14;
   // Floating: the top corners are round too, as the shape hangs free of the screen's edge.
   const topRadius = floating ? bottomRadius : 0;
   // Opening is a calm ease-out, the island a soft spring; closing is quicker so the panel gets
@@ -393,7 +427,7 @@ export function NotchPanel() {
       ? 'var(--motion-collapse)'
       : visual === 'peek'
         ? 'var(--motion-peek)'
-        : visual === 'island'
+        : islandShown
           ? 'var(--motion-island)'
           : 'var(--motion-expand)';
   // A click on the island opens what it is about: the panel for a reminder or a check-in (they
@@ -402,6 +436,7 @@ export function NotchPanel() {
     const shown = island.message;
     if (!shown) return;
     if (shown.kind === 'timer') setOwn('timer');
+    if (shown.kind === 'track') setOwn('music');
     if (shown.kind === 'update') {
       island.done({ keepShape: true });
       openUpdateCard();
@@ -455,19 +490,26 @@ export function NotchPanel() {
     timerState.act({ do: 'start', kind: 'pomodoro', minutes: null, todo });
     setOwn('timer');
   };
-  // In the pill, what waits for the person and an agent just starting or done win over the time.
-  const timerInPill =
-    timer !== null &&
-    (mascot.on
-      ? mascot.badge === null || mascot.badge.kind === 'working'
-      : !(statusOn && urgent > 0));
-
-  // A download wins over the time, under the same rule.
-  const downloadInPill =
-    installing &&
-    (mascot.on
-      ? mascot.badge === null || mascot.badge.kind === 'working'
-      : !(statusOn && urgent > 0));
+  // In the pill, what waits for the person and an agent just starting or done win over everything else. After that a
+  // download, then the time, then music.
+  const pillFree = mascot.on
+    ? mascot.badge === null || mascot.badge.kind === 'working'
+    : !(statusOn && urgent > 0);
+  const downloadInPill = installing && pillFree;
+  const timerInPill = timer !== null && pillFree;
+  const musicInPill =
+    musicOnPill && music.track !== null && pillFree && !installing && timer === null;
+  /** The black shape as a music view's edge follows it. */
+  const frameOf = (state: NotchState, radius: number) => ({
+    width: bodyWidth(layout, state),
+    height: bodyHeight(state),
+    radius,
+    topRadius: floating ? radius : 0,
+    ear: floating ? 0 : layout.ear,
+  });
+  // The message about a new track is drawn by the look, with the album; without a track (it ended meanwhile) the
+  // plain message says the same.
+  const trackShown = visual === 'track' && island.message?.kind === 'track' ? music.track : null;
 
   const dueToday = workspace.counts?.today ?? 0;
   const overdue = workspace.counts?.overdue ?? 0;
@@ -535,7 +577,9 @@ export function NotchPanel() {
                 ? t('notch.pill', { count: urgent })
                 : visual === 'pill' && timer
                   ? t('timer.pill')
-                  : t('notch.open')
+                  : visual === 'pill' && musicInPill && music.track
+                    ? t('notch.pillMusic', { title: music.track.title })
+                    : t('notch.open')
             }
             onClick={() => {
               // The click that ends a drag of the floating pill is not a click.
@@ -556,10 +600,10 @@ export function NotchPanel() {
             height: layout.pill.height,
             transform: 'translateX(-50%)',
             gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
-            visibility: visual === 'pill' ? 'visible' : 'hidden',
+            visibility: visual === 'pill' && !musicInPill ? 'visible' : 'hidden',
           }}
           // Hidden, nothing in it may animate: a looping animation keeps the page painting (D-135).
-          data-paused={visual === 'pill' ? undefined : 'true'}
+          data-paused={visual === 'pill' && !musicInPill ? undefined : 'true'}
         >
           {floatingPill && (
             <PillAmbience
@@ -617,6 +661,29 @@ export function NotchPanel() {
           </Reveal>
         </div>
 
+        {/* Music takes the whole pill, in the look the person chose (D-143). */}
+        {musicInPill && music.track && (
+          <div
+            className="pointer-events-none absolute top-0 left-1/2"
+            style={{
+              width: bodyWidth(layout, 'pill'),
+              height: layout.pill.height,
+              transform: 'translateX(-50%)',
+              visibility: visual === 'pill' ? 'visible' : 'hidden',
+            }}
+          >
+            <MusicPill
+              music={music}
+              track={music.track}
+              style={musicStyle}
+              frame={frameOf('pill', floating ? 16 : 14)}
+              shown={visual === 'pill' && !menuBarDown}
+              reducedMotion={reducedMotion}
+              middleSeen={middleSeen}
+            />
+          </div>
+        )}
+
         {/* Peek strip */}
         <div
           aria-hidden={!peek}
@@ -654,11 +721,11 @@ export function NotchPanel() {
             width: bodyWidth(layout, 'island'),
             height: layout.island.height - layout.collapsed.height,
             transform: 'translateX(-50%)',
-            visibility: islandShown ? 'visible' : 'hidden',
+            visibility: islandShown && !trackShown ? 'visible' : 'hidden',
           }}
         >
           <IslandView
-            message={island.message}
+            message={trackShown ? null : island.message}
             shown={islandShown}
             reducedMotion={reducedMotion}
             onOpen={openIsland}
@@ -668,6 +735,28 @@ export function NotchPanel() {
             onDailyCheck={updater.turnOnDaily}
           />
         </div>
+
+        {trackShown && (
+          <div
+            className="absolute top-0 left-1/2"
+            style={{
+              width: bodyWidth(layout, 'track'),
+              height: layout.track.height,
+              transform: 'translateX(-50%)',
+            }}
+          >
+            <MusicMessage
+              music={music}
+              track={trackShown}
+              style={musicStyle}
+              frame={frameOf('track', 24)}
+              shown
+              reducedMotion={reducedMotion}
+              top={layout.collapsed.height}
+              onOpen={openIsland}
+            />
+          </div>
+        )}
 
         {/* Expanded sheet */}
         <div
@@ -681,7 +770,7 @@ export function NotchPanel() {
           }}
         >
           <div
-            className="grid shrink-0 items-center px-5 text-white"
+            className="relative z-10 grid shrink-0 items-center px-5 text-white"
             style={{
               height: layout.collapsed.height + 2,
               // `minmax(0, 1fr)`: a wide side may never push the gap away from the notch (or the
@@ -728,7 +817,7 @@ export function NotchPanel() {
 
           <div
             ref={measureBody}
-            className={`bg-notch flex min-h-0 flex-col px-5 pt-4 pb-4 ${fitsContent ? 'flex-none' : 'flex-1'}`}
+            className={`bg-notch isolate flex min-h-0 flex-col px-5 pt-4 pb-4 ${fitsContent ? 'flex-none' : 'flex-1'}`}
           >
             <FocusTodoContext.Provider value={focusTodo}>
               <PanelContent
@@ -741,6 +830,14 @@ export function NotchPanel() {
                       state={timerState}
                       focusable={expanded}
                       onDone={(id) => void tauriDataApi.todosSetDone(id, true).catch(() => {})}
+                    />
+                  ) : own === 'music' ? (
+                    <MusicTab
+                      music={music}
+                      frame={frameOf('expanded', 22)}
+                      shown={expanded}
+                      reducedMotion={reducedMotion}
+                      onOpenSettings={() => void tauriSettingsWindowApi.open()}
                     />
                   ) : own === 'code' ? (
                     <CodeTab
@@ -777,6 +874,22 @@ export function NotchPanel() {
                       }
                       nextUp={
                         <>
+                          {musicOnHome && music.track && (
+                            <MusicStrip
+                              music={music}
+                              track={music.track}
+                              style={musicStyle}
+                              frame={{
+                                width: bodyWidth(layout, 'expanded') - PANEL_PADDING,
+                                height: 0,
+                                radius: 18,
+                                topRadius: 18,
+                                ear: 0,
+                              }}
+                              shown={expanded}
+                              reducedMotion={reducedMotion}
+                            />
+                          )}
                           <TimerStrip
                             state={timerState}
                             focusable={expanded}
@@ -807,7 +920,8 @@ export function NotchPanel() {
                 }
                 reveal={revealWhen(expanded)}
                 footer={
-                  import.meta.env.DEV && (
+                  import.meta.env.DEV &&
+                  own !== 'music' && (
                     <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
                       {notch.lastResizeMs === null
                         ? ''
