@@ -1,20 +1,22 @@
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
 import { Switch } from '@/components/ui/Switch';
-import { moduleRows, moveModule, setModuleVisible } from '@/features/island/modules';
+import { moduleRows, moveModule, setModuleVisible, type ModuleId } from '@/features/island/modules';
 import { DEFAULT_MODULES, type IslandModules } from '@/lib/ipc/islandModules';
 
 interface DockTabsSettingProps {
   /** The stored choice; `null` until it is known. */
   modules: IslandModules | null;
   onChange: (modules: IslandModules) => void;
+  /** Tabs that are not in the dock whatever is chosen here, as their module is off; the words say where it is. */
+  off?: Partial<Record<ModuleId, string>>;
 }
 
 /**
  * "Dock tabs" (D-116): which tabs the island's dock shows and in what order. Home is first and
  * always there. Each other tab can be hidden (nothing is deleted) and moved earlier or later.
  */
-export function DockTabsSetting({ modules, onChange }: DockTabsSettingProps) {
+export function DockTabsSetting({ modules, onChange, off = {} }: DockTabsSettingProps) {
   const { t } = useTranslation();
   const pref = modules ?? DEFAULT_MODULES;
   const rows = moduleRows(pref);
@@ -36,7 +38,12 @@ export function DockTabsSetting({ modules, onChange }: DockTabsSettingProps) {
               key={module.id}
               className="border-line flex items-center gap-2 rounded-lg border px-3 py-1.5"
             >
-              <span className="flex-1 text-[13px]">{name}</span>
+              <span className="flex-1 text-[13px]">
+                {name}
+                {off[module.id] && (
+                  <span className="text-ink-2 ml-2 text-[12px]">{off[module.id]}</span>
+                )}
+              </span>
               {module.locked ? (
                 <span className="text-ink-3 text-[12px]">{t('settings.dock.always')}</span>
               ) : (

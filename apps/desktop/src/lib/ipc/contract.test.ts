@@ -57,13 +57,16 @@ describe('the commands between the page and the native side', () => {
   });
 
   it('calls only commands that exist', () => {
-    const missing = called().filter((name) => !registered().includes(name));
+    const known = registered();
+    const missing = called().filter((name) => !known.includes(name));
     expect(missing).toEqual([]);
   });
 
   it('registers only commands that the page calls, or that are listed with a reason', () => {
+    // Read once: `called` goes through every source file.
+    const used = called();
     const unused = registered().filter(
-      (name) => !called().includes(name) && !(name in NOT_CALLED_BY_THE_PAGE),
+      (name) => !used.includes(name) && !(name in NOT_CALLED_BY_THE_PAGE),
     );
     expect(unused).toEqual([]);
   });

@@ -217,6 +217,8 @@ const SETTINGS = [
   'shortcut_state',
   'calendar_state',
   'calendar_enabled_set',
+  'music_get',
+  'music_set',
   'usage_enabled_get',
   'usage_enabled_set',
   'usage_budgets_get',
@@ -312,6 +314,9 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'usage_status',
       'timer_get',
       'timer_act',
+      'music_get',
+      'music_art',
+      'music_act',
       // The update in the notch (D-141): read, install, skip, the answer to the daily check.
       'updater_state',
       'updater_set',

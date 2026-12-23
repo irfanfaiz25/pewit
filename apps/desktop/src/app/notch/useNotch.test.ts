@@ -13,6 +13,7 @@ const layout: NotchLayout = {
   expanded: { x: 607, y: 0, width: 588, height: 530 },
   dock: 90,
   island: { x: 677, y: 0, width: 448, height: 90 },
+  track: { x: 658, y: 0, width: 486, height: 112 },
   gap: 0,
   floatOffset: 0,
 };

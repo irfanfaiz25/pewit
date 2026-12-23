@@ -1112,3 +1112,19 @@ Automated: `useDockZone.test.tsx`, the `PointerZone` and `dock_in_screen` tests 
 - [ ] Each kind (reminder, timer, check-in, update, agent change, copied, Claude and Codex started, agents finished) has its colour and motion once, then is still; the line empties and pauses under the pointer.
 - [ ] Timer buttons: +5 min restarts it, Start break starts the break, Close removes it. Open, View and Review go where the click on the words goes.
 - [ ] Reduce Motion: no motion, no burst, no line. Idle CPU after a message is gone stays about 0%.
+
+## Music on the island (Phase 18E, D-143)
+
+Automated: merging the helper's lines, position, titles, retries, the message rules, the helper's end, colours and contrast,
+every look with a poor track (no artwork, artist, length or buttons), priority in the pill. With a real player:
+`cargo test --lib follows_the_real_player -- --ignored` (reads only, music must be playing).
+
+- [x] Spotify works (checked by the author, 2026-12-23).
+- [ ] Apple Music, Safari and Chrome: title, album, position, and every button. A button the player lacks is dimmed.
+- [ ] Next and previous change the track; the message comes once, with the new album, and a click opens the Music tab.
+- [ ] Two players at once: Pewit follows the one macOS calls current. Closing the player ends the pill within a few seconds.
+- [ ] A live stream has no length and no slider. A podcast at 1.5x keeps the right time.
+- [ ] Sleep and wake, and a change of display: the position is right and the pill comes back.
+- [ ] Aura: a click on the edge goes there. Sticker and Tape: dragging the line does. Arrow keys on the slider, VoiceOver.
+- [ ] Turning the module off while its tab is open goes Home, and no `perl` of Pewit is left (`pgrep -fl mediaremote`).
+- [ ] An Intel Mac, a fresh Mac (no permission is asked), and a signed and notarized build.

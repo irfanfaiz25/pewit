@@ -64,6 +64,11 @@ Settings → Privacy & Security → Calendars.
 **The timer (D-138).** One timer at a time is kept in Pewit's settings: its kind, its times and, if you started it on a
 todo, that todo's id and title. Stopping or closing it removes them. Nothing is sent anywhere.
 
+**Music (off by default, D-143).** When you turn it on, Pewit reads what macOS knows about the current player: title,
+artist, album, artwork, position and which app plays, also when that is a browser. It is held in memory while it plays and
+never written to disk or sent anywhere; only your choices (on or off, the look, the message) are saved. Pewit does not
+capture sound and needs no permission. Turning it off stops the helper that reads it.
+
 ## What can leave your Mac
 
 **Nothing is sent by Pewit.** Things that look like contact with the outside, and are not:

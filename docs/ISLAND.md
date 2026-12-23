@@ -110,6 +110,13 @@ One design for every message: art per kind, title and detail, up to two buttons,
 The island tells of a version once; after that Home holds one line and the Settings button a dot. The card takes
 Home's place, choosing any tab leaves it, and only its list scrolls. A download shows in the card and in the pill.
 
+## Music (D-142, D-143)
+
+Off until turned on in Settings → Music. It shows the system's current player, a browser included, in one of three looks
+(Aura, Sticker, Tape) in the same four places: the pill, the message about a new track, the Music tab and a row on Home.
+In the pill, what needs the person, a download and the timer come first. Nothing moves or ticks while the music is
+paused or nobody sees it. If macOS closes the way in, only this module says so.
+
 ## Not planned
 
 Approve-in-place for agents (R-027: needs a security design for hooks), system monitor, window manager, uninstaller,

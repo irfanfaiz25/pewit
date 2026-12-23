@@ -5,6 +5,7 @@ use crate::domain::error::AppError;
 use crate::domain::hover::NotchHover;
 use crate::domain::island_modules::IslandModules;
 use crate::domain::mascot::MascotMode;
+use crate::domain::music::MusicPrefs;
 use crate::domain::pill::{self, NotchStyle};
 use crate::store::settings as store;
 
@@ -33,7 +34,21 @@ const NOTCH_STYLE: &str = "notch_style";
 /// How lively the lapwing on the island is (D-125): `off`, `calm` (the default) or `lively`.
 const ISLAND_MASCOT: &str = "island_mascot";
 
+/// The music module (D-143): on or off, its look, and whether a new track is said in the island. JSON.
+const ISLAND_MUSIC: &str = "island_music";
+
 impl Services {
+    pub fn music_prefs_get(&self) -> Result<MusicPrefs, AppError> {
+        Ok(MusicPrefs::parse(
+            self.settings_get(ISLAND_MUSIC)?.as_deref(),
+        ))
+    }
+
+    pub fn music_prefs_set(&self, prefs: MusicPrefs) -> Result<(), AppError> {
+        let json = serde_json::to_string(&prefs).map_err(AppError::storage)?;
+        self.settings_set(ISLAND_MUSIC, &json)
+    }
+
     pub fn island_mascot_get(&self) -> Result<MascotMode, AppError> {
         Ok(MascotMode::parse(
             self.settings_get(ISLAND_MASCOT)?.as_deref(),
@@ -155,6 +170,20 @@ mod tests {
         services.settings_set("k", "1").unwrap();
         services.settings_set("k", "2").unwrap();
         assert_eq!(services.settings_get("k").unwrap().as_deref(), Some("2"));
+    }
+
+    #[test]
+    fn music_is_off_until_turned_on_and_keeps_its_look() {
+        use crate::domain::music::{MusicPrefs, MusicStyle};
+        let (services, _) = fixture();
+        assert!(!services.music_prefs_get().unwrap().enabled);
+        let chosen = MusicPrefs {
+            enabled: true,
+            style: MusicStyle::Sticker,
+            announce: false,
+        };
+        services.music_prefs_set(chosen).unwrap();
+        assert_eq!(services.music_prefs_get().unwrap(), chosen);
     }
 
     #[test]

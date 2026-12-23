@@ -21,13 +21,15 @@ function nearestStep(ms: number): string {
 
 interface GeneralSectionProps {
   settings: Settings;
+  /** The music module is off, so its tab is not in the dock whatever is chosen here. */
+  musicOff?: boolean;
 }
 
 /** The lapwing's choices, quietest first (D-125). */
 const MASCOT_MODES: readonly MascotMode[] = ['off', 'calm', 'lively'];
 
 /** Which panels to show, alerts, how the notch answers hover, and opening at login. */
-export function GeneralSection({ settings }: GeneralSectionProps) {
+export function GeneralSection({ settings, musicOff = false }: GeneralSectionProps) {
   const { t, i18n } = useTranslation();
   const { login, panelMode, error } = settings;
   const hover = settings.notchHover ?? HOVER_DEFAULT;
@@ -167,6 +169,7 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
       <DockTabsSetting
         modules={settings.islandModules}
         onChange={(next) => void settings.setIslandModules(next)}
+        off={musicOff ? { music: t('settings.dock.musicOff') } : undefined}
       />
 
       <div className="flex items-center justify-between gap-3">

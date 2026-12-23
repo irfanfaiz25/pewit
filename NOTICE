@@ -6,3 +6,7 @@ The name "Pewit" and the Pewit logo and app icon are not part of that license (s
 
 Third-party marks: the Claude and Codex marks shown next to agents belong to Anthropic and OpenAI and are used only to
 identify those tools (see TRADEMARKS.md). Their drawings come from Simple Icons (CC0) and LobeHub Icons (MIT).
+
+This product includes mediaremote-adapter (https://github.com/ungive/mediaremote-adapter), BSD 3-Clause License. Its
+license is in apps/desktop/src-tauri/vendor/mediaremote-adapter/LICENSE and inside the app, in
+MediaRemoteAdapter.framework.

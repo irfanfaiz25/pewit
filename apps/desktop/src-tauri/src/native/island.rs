@@ -119,8 +119,11 @@ fn present(app: &AppHandle, message: IslandMessage) {
         if ready {
             let _ = app.emit_to(NOTCH, SHOW_EVENT, &message);
             // The panel never takes the focus, so VoiceOver hears the message from here.
-            let spoken = spoken(&message);
-            let _ = app.run_on_main_thread(move || island_panel::announce(&spoken));
+            // Not a new track: it would talk over the music it is about.
+            if message.kind != IslandKind::Track {
+                let spoken = spoken(&message);
+                let _ = app.run_on_main_thread(move || island_panel::announce(&spoken));
+            }
         }
         finish_after(
             app,
@@ -236,7 +239,8 @@ fn open_for(app: &AppHandle, kind: IslandKind) {
         | IslandKind::Checkin
         | IslandKind::AgentStarted
         | IslandKind::AgentFinished
-        | IslandKind::Timer => {
+        | IslandKind::Timer
+        | IslandKind::Track => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);
             } else {

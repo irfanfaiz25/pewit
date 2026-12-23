@@ -15,6 +15,7 @@ export const LOOK: Record<IslandKind, { tone: string; icon: IconName; motion: st
   agent_started: { tone: 'clay', icon: 'bot', motion: 'bloom' },
   agent_finished: { tone: 'done', icon: 'check', motion: 'stamp' },
   timer: { tone: 'clay', icon: 'timer', motion: 'swing' },
+  track: { tone: 'clay', icon: 'music', motion: 'bloom' },
 };
 
 /** The moments worth the bird and a little burst; everything else is an icon. */

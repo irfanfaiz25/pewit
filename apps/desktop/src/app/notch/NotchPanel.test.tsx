@@ -5,6 +5,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
+import { aState, aTrack } from '@/test/music';
+import type { MusicState } from '@/lib/ipc/music';
 import { NotchPanel } from './NotchPanel';
 
 /** Events the page listens to, so a test can send one. */
@@ -17,6 +19,8 @@ let urgent = 0;
 let mascot: 'off' | 'calm' | 'lively' = 'off';
 /** The island's timer (D-138): none unless a test starts one. */
 let timer: unknown = null;
+/** The music module (D-143): off unless a test turns it on. */
+let music: MusicState | null = null;
 
 const layout = {
   hasNotch: true,
@@ -28,6 +32,7 @@ const layout = {
   expanded: { x: 400, y: 0, width: 668, height: 530 },
   dock: 90,
   island: { x: 500, y: 0, width: 448, height: 90 },
+  track: { x: 480, y: 0, width: 486, height: 112 },
   gap: 0,
   floatOffset: 0,
 };
@@ -35,6 +40,8 @@ const layout = {
 const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   void args;
   switch (command) {
+    case 'music_get':
+      return Promise.resolve(music);
     case 'timer_get':
       return Promise.resolve(timer);
     case 'notch_layout':
@@ -107,6 +114,7 @@ describe('NotchPanel (the open panel)', () => {
     urgent = 0;
     mascot = 'off';
     timer = null;
+    music = null;
     await i18n.changeLanguage('en');
   });
 
@@ -152,6 +160,90 @@ describe('NotchPanel (the open panel)', () => {
     await user.click(await screen.findByRole('tab', { name: 'Timer' }));
     expect(screen.getByRole('timer')).toHaveTextContent(/^(10:00|9:59)$/);
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
+  });
+
+  const heard = (state: MusicState) =>
+    act(async () => handlers.get('music://changed')?.({ payload: state }));
+
+  it('rests as the pill while music plays, and keeps music out of the dock while it is off', async () => {
+    music = aState({ prefs: { enabled: false, style: 'aura', announce: true }, track: null });
+    render(<NotchPanel />);
+    await act(async () => {});
+    expect(screen.queryByTestId('music-pill')).toBeNull();
+    expect(screen.queryByTitle('Music')).toBeNull();
+    await heard(aState());
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' }));
+    expect(screen.getByTestId('music-pill')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Open the panel: Evening Porch is playing' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTitle('Music')).toBeInTheDocument();
+  });
+
+  it('lets what waits for the person, and the timer, win over music in the pill', async () => {
+    music = aState();
+    urgent = 2;
+    const { unmount } = render(<NotchPanel />);
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('music_get', undefined));
+    await act(async () => {});
+    expect(screen.queryByTestId('music-pill')).toBeNull();
+    unmount();
+    urgent = 0;
+    timer = {
+      kind: 'stopwatch',
+      phase: 'focus',
+      durationMs: 0,
+      bankedMs: 0,
+      runningSince: Date.now(),
+      ended: false,
+      round: 1,
+      todo: null,
+    };
+    render(<NotchPanel />);
+    await waitFor(() => expect(screen.getByTestId('pill-timer')).toBeInTheDocument());
+    expect(screen.queryByTestId('music-pill')).toBeNull();
+  });
+
+  it('shows what plays on Home and in its tab, and goes Home when the module is turned off', async () => {
+    music = aState();
+    const user = userEvent.setup();
+    await openPanel();
+    expect(screen.getByTestId('music-strip')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Music' }));
+    expect(screen.getByTestId('music-tab')).toBeInTheDocument();
+    await heard(aState({ prefs: { enabled: false, style: 'aura', announce: true }, track: null }));
+    expect(screen.queryByTestId('music-tab')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('grows the larger island for a new track, and a click on it opens the Music tab', async () => {
+    music = aState();
+    const user = userEvent.setup();
+    render(<NotchPanel />);
+    await act(async () => {});
+    await act(async () =>
+      handlers.get('island://show')?.({
+        payload: { id: 9, kind: 'track', title: 'Evening Porch', detail: '', stayMs: 4000 },
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId('music-message')).toBeInTheDocument());
+    expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'track' });
+    await user.click(screen.getByRole('button', { name: 'Open the Music tab: Evening Porch' }));
+    expect(await screen.findByTestId('music-tab')).toBeInTheDocument();
+  });
+
+  it('says a new track in plain words when it already ended', async () => {
+    music = aState({ track: aTrack() });
+    render(<NotchPanel />);
+    await act(async () => {});
+    await heard(aState({ track: null }));
+    await act(async () =>
+      handlers.get('island://show')?.({
+        payload: { id: 9, kind: 'track', title: 'Evening Porch', detail: 'Sky', stayMs: 4000 },
+      }),
+    );
+    expect(await screen.findByText('Evening Porch')).toBeInTheDocument();
+    expect(screen.queryByTestId('music-message')).toBeNull();
   });
 
   it('starts a Pomodoro from the empty Timer tab', async () => {

@@ -29,6 +29,8 @@ permissions = [
   "allow-agent-approval-deny",
   "allow-calendar-state",
   "allow-calendar-enabled-set",
+  "allow-music-get",
+  "allow-music-set",
   "allow-usage-enabled-get",
   "allow-usage-enabled-set",
   "allow-usage-budgets-get",

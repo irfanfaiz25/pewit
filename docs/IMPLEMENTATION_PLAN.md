@@ -1480,9 +1480,10 @@ done, not one per module.
 
 - [x] Spike: the system Now Playing through `mediaremote-adapter` works on macOS 26.2, YouTube in a browser included;
       **go** (D-142, with what is still unchecked).
-- [ ] Animated preview of the closed pill, the island message and the Music tab; the author chooses.
-- [ ] Build: artwork, play and pause, next and previous, and in the closed pill a small bar animation driven by play
-      state (not by audio capture, which needs a permission).
+- [x] Animated preview of the closed pill, the island message and the Music tab; the author chose three looks.
+- [x] Build: artwork, play and pause, next and previous, seek, in the looks Aura (default), Sticker and Tape, with motion
+      driven by play state (not by audio capture, which needs a permission) (D-143). The checks that need a person or
+      another player are in `TESTING.md`.
 
 #### 18F: Review, budget and release
 

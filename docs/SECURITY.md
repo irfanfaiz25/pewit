@@ -118,9 +118,23 @@ for.
 
 ## Private API note
 
-Pewit uses Tauri's `macos-private-api` (transparent notch panel) and a `tauri-nspanel` private
-selector (see `DECISIONS.md`, D-011). Consequences: no Mac App Store; distribute signed and
+Pewit uses Tauri's `macos-private-api` (transparent notch panel), a `tauri-nspanel` private
+selector (see `DECISIONS.md`, D-011) and, only while the music module is on, MediaRemote (below). Consequences: no Mac App Store; distribute signed and
 notarized with Developer ID, and re-test the panel after every major macOS release.
+
+### Now Playing helper (D-142, D-143)
+
+macOS gives Now Playing only to its own programs, so the music module runs `/usr/bin/perl` with a vendored script that loads
+`MediaRemoteAdapter.framework` (private MediaRemote API). While the module is off nothing of this runs.
+
+- **Source, not binaries:** the adapter is vendored at a fixed commit (`src-tauri/vendor/mediaremote-adapter`, BSD-3-Clause),
+  has no network code, and is compiled by `build.rs`. An update means reading the diff.
+- **Fixed command line:** every path and argument comes from Pewit; the page can only ask for play or pause, next, previous
+  or a position, as a typed value. Nothing the player says reaches a shell.
+- **Untrusted output:** titles and artwork come from any app or website. Lines and artwork have a size limit, bad lines are
+  dropped, text is shown as text, and artwork only in an `<img>`, from a `data:` address.
+- **Lifetime:** the helper ends with Pewit, also after a crash or `kill -9`.
+- **Least privilege:** the notch may read and press buttons, Settings may read and change the choices.
 
 ## Release checklist
 

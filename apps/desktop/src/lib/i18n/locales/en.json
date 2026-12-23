@@ -35,7 +35,8 @@
       "checkin": "Check-in",
       "home": "Home",
       "code": "Code",
-      "timer": "Timer"
+      "timer": "Timer",
+      "music": "Music"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -48,7 +49,8 @@
       "add": "Add a todo"
     },
     "pill_one": "Open Pewit: {{count}} need you",
-    "pill_other": "Open Pewit: {{count}} need you"
+    "pill_other": "Open Pewit: {{count}} need you",
+    "pillMusic": "Open the panel: {{title}} is playing"
   },
   "capture": {
     "scan": "Read text or QR from the screen",
@@ -572,7 +574,8 @@
       "ai": "AI access",
       "appearance": "Appearance",
       "usage": "Agent usage",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "music": "Music"
     },
     "language": {
       "label": "Language",
@@ -927,7 +930,8 @@
       "ai": "agent mcp token claude apx cursor codex access",
       "about": "version update logs crash release",
       "usage": "claude codex agent usage tokens budget limit cost session",
-      "calendar": "calendar meeting event join zoom meet teams next up"
+      "calendar": "calendar meeting event join zoom meet teams next up",
+      "music": "music song now playing spotify youtube album aura sticker tape cassette"
     },
     "status": {
       "aiOn_other": "Allow AI agents: on · {{count}} agents",
@@ -959,7 +963,8 @@
       "always": "Always shown",
       "earlier": "Move {{name}} earlier",
       "later": "Move {{name}} later",
-      "show": "Show {{name}}"
+      "show": "Show {{name}}",
+      "musicOff": "Turn on in Music"
     },
     "usage": {
       "label": "Agent usage",
@@ -1028,6 +1033,34 @@
       "calm": "Calm",
       "lively": "Lively",
       "preview": "Show me"
+    },
+    "music": {
+      "label": "Music in the notch",
+      "hint": "Shows what plays on this Mac, also in a browser such as YouTube, with the album and play buttons. Off by default.",
+      "switch": "Show music in the notch",
+      "privacy": "Pewit reads what macOS itself knows about the current player: title, artist, album, artwork and position. It is kept in memory only, never saved, never sent anywhere. It does not listen to the sound and needs no permission.",
+      "starting": "Connecting to macOS…",
+      "unavailable": "macOS did not let Pewit read what plays. This can happen after a macOS update. Everything else in Pewit works as before.",
+      "retry": "Try again",
+      "failed": "Could not save this. Try again.",
+      "style": {
+        "label": "Look",
+        "hint": "The same music in three looks.",
+        "aura": "Aura",
+        "auraHint": "The edge of the notch glows with the song.",
+        "sticker": "Sticker",
+        "stickerHint": "A poster in the album’s colour.",
+        "tape": "Tape",
+        "tapeHint": "Two reels show how much is left."
+      },
+      "sample": {
+        "title": "Evening Porch",
+        "artist": "Dry Season Sky"
+      },
+      "announce": {
+        "label": "Say when a new track starts",
+        "hint": "A short message in the notch. Follows “Show alerts in the notch”."
+      }
     }
   },
   "docs": {
@@ -1315,7 +1348,8 @@
       "agent_started": "Open the panel: {{title}}",
       "agent_finished": "Open the panel: {{title}}",
       "timer": "Open the timer: {{title}}",
-      "update_ask": "{{title}}"
+      "update_ask": "{{title}}",
+      "track": "Open the Music tab: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -1660,5 +1694,21 @@
       "fixed": "Fixed"
     },
     "available": "an update is available"
+  },
+  "music": {
+    "nowPlaying": "Now playing",
+    "controls": "Player buttons",
+    "previous": "Previous",
+    "next": "Next",
+    "play": "Play",
+    "pause": "Pause",
+    "seek": "Place in the track",
+    "at": "{{position}} of {{duration}}",
+    "open": "Open the Music tab: {{title}}",
+    "onAir": "NOW PLAYING ✦ PEWIT FM ✦ ",
+    "nothing": "Nothing is playing",
+    "nothingHint": "Play something in Music, Spotify or your browser and it shows up here.",
+    "unavailable": "Music is not available on this Mac",
+    "unavailableHint": "macOS did not let Pewit read what plays. Everything else in Pewit works as before."
   }
 }
