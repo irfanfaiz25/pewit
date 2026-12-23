@@ -74,6 +74,8 @@ pub struct IslandMessage {
     pub detail: String,
     /// The reminder a reminder message is about, for Done and Snooze.
     pub reminder_id: Option<String>,
+    /// The agent an "agent started" message is about (`claude`, `codex` or a profile's name), for its mark.
+    pub agent: Option<String>,
     pub stay_ms: u32,
 }
 
@@ -205,6 +207,7 @@ mod tests {
             title: format!("m{id}"),
             detail: String::new(),
             reminder_id: None,
+            agent: None,
             stay_ms: kind.stay_ms(),
         }
     }

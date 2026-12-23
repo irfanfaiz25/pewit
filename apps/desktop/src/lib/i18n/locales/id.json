@@ -1312,6 +1312,11 @@
       "agent_started": "Buka panel: {{title}}",
       "agent_finished": "Buka panel: {{title}}",
       "timer": "Buka timer: {{title}}"
+    },
+    "action": {
+      "checkin": "Buka",
+      "update": "Lihat",
+      "agent": "Tinjau"
     }
   },
   "share": {

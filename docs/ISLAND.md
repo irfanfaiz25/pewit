@@ -101,6 +101,10 @@ The first module of Phase 18. The closed notch says the time in whole minutes (s
 things waiting, and an agent just started or done, win over it. Home shows one line while a timer is on. Nothing ticks
 while nothing shows it.
 
+## Messages (D-140)
+
+One design for every message: art per kind, title and detail, up to two buttons, a countdown line. The art moves once.
+
 ## Not planned
 
 Approve-in-place for agents (R-027: needs a security design for hooks), system monitor, window manager, uninstaller,

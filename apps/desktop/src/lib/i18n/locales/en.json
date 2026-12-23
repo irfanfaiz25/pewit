@@ -1312,6 +1312,11 @@
       "agent_started": "Open the panel: {{title}}",
       "agent_finished": "Open the panel: {{title}}",
       "timer": "Open the timer: {{title}}"
+    },
+    "action": {
+      "checkin": "Open",
+      "update": "View",
+      "agent": "Review"
     }
   },
   "share": {

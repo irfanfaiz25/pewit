@@ -623,6 +623,7 @@ export function NotchPanel() {
             onOpen={openIsland}
             onDone={island.done}
             api={tauriDataApi}
+            timer={timerState}
           />
         </div>
 
