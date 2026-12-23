@@ -61,6 +61,9 @@ Settings → Privacy & Security → Calendars.
 
 **Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder. Turning it off removes the entry again. Nothing is sent anywhere.
 
+**The timer (D-138).** One timer at a time is kept in Pewit's settings: its kind, its times and, if you started it on a
+todo, that todo's id and title. Stopping or closing it removes them. Nothing is sent anywhere.
+
 ## What can leave your Mac
 
 **Nothing is sent by Pewit.** Things that look like contact with the outside, and are not:

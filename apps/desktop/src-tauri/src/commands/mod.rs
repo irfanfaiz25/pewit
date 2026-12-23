@@ -15,6 +15,7 @@ mod series;
 mod shares;
 mod spaces;
 mod steps;
+mod timer;
 mod todos;
 mod usage;
 
@@ -69,5 +70,6 @@ pub use series::*;
 pub use shares::*;
 pub use spaces::*;
 pub use steps::*;
+pub use timer::*;
 pub use todos::*;
 pub use usage::*;

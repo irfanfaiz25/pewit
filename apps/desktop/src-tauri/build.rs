@@ -4,6 +4,8 @@
 
 /// Every command of Pewit that the page may call.
 const COMMANDS: &[&str] = &[
+    "timer_get",
+    "timer_act",
     "notch_layout",
     "notch_set_state",
     "notch_set_dock",

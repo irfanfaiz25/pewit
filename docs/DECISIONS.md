@@ -1882,6 +1882,27 @@ slid sideways. The author wants a choice: that, or a notch glued to the top edge
 - **Alternatives:** attached only (loses the pill people have chosen); a third style that hangs under the menu bar (a
   seam with a translucent bar); drawing the camera housing (invented for a Mac without one).
 
+## D-138: Timers on the island: one at a time, kept as a setting, ended by the scheduler (2026-12-23, accepted)
+
+Phase 18 starts with timers (18D) rather than the clipboard: they read only Pewit's own data, need no new permission or
+dependency, and unlock "non-urgent rows wait while you focus" (16D). The order of Phase 18 is now timers, clipboard,
+file shelf, screenshot shelf, music spike; each part ships in its own beta.
+
+- **One timer at a time:** a countdown, a stopwatch or a Pomodoro (25 minutes of focus, 5 of break, 15 after every
+  fourth focus). Starting another replaces it. A countdown is 1 minute to 24 hours.
+- **A timer is wall-clock facts, not a ticking thing:** the time banked and, while it runs, the moment it was resumed.
+  Nothing counts down in memory, so sleep, restart and a closed panel cost nothing and change nothing. Kept as one JSON
+  value in the settings table (`island_timer`): no migration. A value that cannot be read is no timer.
+- **The end** is found by the reminder scheduler (the same thread, no new one). It says so in the island, or as a
+  notification, once. A Pomodoro does not roll into the next phase by itself: the person starts the break or the next
+  focus, so time away from the desk is never counted as focus.
+- **Where it shows:** a Timer tab in the dock (it can be hidden like any tab), the time left in the closed pill, and
+  "Focus on this" in a todo's menu in the notch panel (the sticky panel would have nowhere to show it).
+- **The pill says whole minutes** (seconds only in the last minute), so a running timer repaints once a minute, not once
+  a second (D-135). Something waiting for the person still wins over the time.
+- **Alternatives:** several timers at once (more to show than the notch has room for); a `timers` table with a history of
+  focus sessions (nobody asked for statistics yet); chaining Pomodoro phases automatically.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

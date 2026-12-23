@@ -1443,9 +1443,11 @@ to them. Off by default.
 Exit: with the module on, the island shows live agent states and usage against your own budget; with it off, Pewit reads
 nothing of the agents.
 
-### Phase 18: Utilities on the island (R-024) (planned 2026-12-19, D-100; `1.0.0-beta.14`)
+### Phase 18: Utilities on the island (R-024) (planned 2026-12-19, D-100; from `1.0.0-beta.15`)
 
 Goal: the small things you reach for during the day, each an optional module that follows the rules in `ISLAND.md`.
+
+Order since D-138: **18D timers, 18A clipboard, 18C file shelf, 18B screenshot shelf, 18E music**, each in its own beta.
 
 #### 18A: Clipboard history
 
@@ -1468,8 +1470,8 @@ Goal: the small things you reach for during the day, each an optional module tha
 
 #### 18D: Timers
 
-- [ ] Timer, stopwatch and Pomodoro on the island, tied to a todo ("work on this for 25 minutes"); the closed pill shows
-      the time left; reminders reuse the scheduler.
+- [x] Timer, stopwatch and Pomodoro on the island, tied to a todo ("work on this for 25 minutes"); the closed pill shows
+      the time left; reminders reuse the scheduler (D-138). The checks that need a person are in `TESTING.md`.
 
 #### 18E: Music, spike then go or no-go
 
@@ -1483,7 +1485,7 @@ Goal: the small things you reach for during the day, each an optional module tha
 
 - [ ] UX review, VoiceOver, Reduce Motion; each module's `PRIVACY.md` entry and its delete button tested.
 - [ ] Budget: idle CPU with every module on, memory per module, nothing started for a module that is off.
-- [ ] `TESTING`, `CHANGELOG`, `WORKLOG`; release `1.0.0-beta.14` with the author's go-ahead.
+- [ ] `TESTING`, `CHANGELOG`, `WORKLOG`; a release per part with the author's go-ahead (from `1.0.0-beta.15`).
 
 Exit: each module can be turned on and off from Settings, reads only what it says, and costs nothing when off.
 

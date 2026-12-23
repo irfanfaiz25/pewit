@@ -237,6 +237,7 @@ fn label(mtm: MainThreadMarker, size: f64, bold: bool) -> Retained<NSTextField> 
 /// The SF Symbol and its tint for a kind of message.
 fn symbol(kind: IslandKind) -> (&'static str, Retained<NSColor>) {
     match kind {
+        IslandKind::Timer => ("timer", NSColor::systemOrangeColor()),
         IslandKind::Copied => ("checkmark.circle.fill", NSColor::systemGreenColor()),
         IslandKind::Reminder => ("bell.fill", NSColor::systemOrangeColor()),
         IslandKind::Checkin => ("text.bubble.fill", NSColor::systemOrangeColor()),

@@ -1080,3 +1080,14 @@ Automated: `useDockZone.test.tsx`, the `PointerZone` and `dock_in_screen` tests 
 - [ ] Open and close the panel quickly several times: the space beside the dock is never stuck taking clicks, and the
       dock never stops taking them.
 - [ ] Indonesian, where the tab names are longer: the dock and the "+" take clicks over their whole width.
+
+## Timer on the island (Phase 18D, D-138)
+
+- [ ] Timer tab: a preset starts at once; typed minutes start with Enter; 0 and more than 1440 cannot be started. Pause, resume, +5 and stop work by mouse and keyboard.
+- [ ] The closed notch shows the minutes left, then seconds in the last minute; paused it is dimmed. A todo that needs you shows its count instead. With the lapwing off it still shows the time.
+- [ ] At the end the island says it (or a notification, with island alerts off or in full screen); a click opens the Timer tab. It is said once.
+- [ ] Start a 2 minute timer, put the Mac to sleep past its end, wake it: it is announced on wake. Quit and reopen Pewit during a timer: it is still right.
+- [ ] A todo's menu in the notch panel has "Focus on this (25 min)"; the sticky panel does not. The focus shows the todo's title; "Mark todo done" ticks it and closes the timer.
+- [ ] Pomodoro: after the focus, "Start break" (5 minutes, 15 after the fourth focus); after the break, "Start focus".
+- [ ] Reduce Motion, VoiceOver (the state is read when it changes, not every second), and hiding the Timer tab in Settings.
+- [ ] Idle CPU with a timer running and the panel closed stays about 0% (`scripts/measure-cpu.sh`).

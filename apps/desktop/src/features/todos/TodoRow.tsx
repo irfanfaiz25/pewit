@@ -1,5 +1,13 @@
-import { useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import {
+  useContext,
+  useRef,
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
+import { FocusTodoContext } from '@/features/timer/focusContext';
 import { Checkbox } from '@/components/ui/Checkbox';
 import {
   DropdownMenu,
@@ -125,6 +133,7 @@ export function TodoRow({
   const makeActions = () => {
     if (!actionsMade) setActionsMade(true);
   };
+  const focus = useContext(FocusTodoContext);
   const menuRef = useRef<DropdownMenuHandle>(null);
   const narrow = usePanelSize() === 'narrow';
   const done = todo.doneAt !== null;
@@ -333,6 +342,14 @@ export function TodoRow({
           },
         );
       }
+    }
+    if (focus && !done) {
+      items.push({
+        key: 'focus',
+        label: t('todos.menu.focus'),
+        separatorBefore: items.length > 0,
+        onSelect: () => focus({ id: todo.id, title: todo.title }),
+      });
     }
     if (onPostpone && canToday) {
       items.push({

@@ -25,4 +25,6 @@ permissions = [
   "allow-usage-summary",
   "allow-usage-sessions",
   "allow-usage-status",
+  "allow-timer-get",
+  "allow-timer-act",
 ]
