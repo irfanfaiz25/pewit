@@ -301,7 +301,7 @@ Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open l
   alias (`tsconfig.json`, `vite.config.ts`); `features/share/previewPage.ts` scopes the stylesheet to a shadow root.
   The page's `main.ts` uses the same `docView` and `listView`.
 - AI agents (D-094, `docs/MCP.md`): `native/mcp.rs` is only the Unix socket (`<data>/mcp/pewit.sock`, a bounded line in,
-  a line out, 4 connections, a time limit per call); `services/agents.rs` keeps tokens (SHA-256 only), Spaces and the
+  a line out, 4 connections (a fifth waits up to 0.5 s for a slot), a time limit per call); `services/agents.rs` keeps tokens (SHA-256 only), Spaces and the
   switch, and checks a token; `services/agent_tools.rs` runs the read-only tools through the same service methods as
   the commands and filters by scope; `domain/agent.rs` is the pure wire format, limits, rate limiter and paging.
   `services/agent_writes.rs` runs the write tools (14D, D-096): one transaction per write for the switch, the

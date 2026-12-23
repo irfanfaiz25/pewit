@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-23: Agent connections are counted right (KI-057)
+
+- A CI failure on `main` led to a real fault: a connection that had closed still held its slot for a moment, so an agent
+  under the limit of 4 could be refused. A new connection now waits up to 0.5 s for a slot.
+- Checked: the failing test repeated under the same load, 512 failures in 6,349 runs before and 0 in 6,223 after; three new
+  tests (waiting for a slot, a slot back after a panic, the fifth connection still refused).
+
 ## 2026-12-23: Phase 18 review (18F, D-144)
 
 - Turning Agent usage off now removes Pewit's line from Claude Code's settings and deletes the limits files; a line that is

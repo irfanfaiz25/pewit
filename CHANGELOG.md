@@ -22,6 +22,7 @@ All notable changes to Pewit are documented here. The format follows
 - Notes and docs: pressing Enter right after bold, italic, strikethrough or code now starts a new line outside it, instead of splitting the marks and showing `**` in the text.
 - The notes list shows its previews as plain words, without Markdown marks.
 - Turning Agent usage off now also takes Pewit's line out of Claude Code's settings and deletes the limits it had reported. Before, both stayed behind while their switch was hidden. If you turned Agent usage off in an earlier version, open Settings → Agent usage once: a line that is still there is shown with its switch.
+- AI access: an agent that opened several short connections in a row could be told "Too many connections" on a busy Mac although it was under the limit. A new connection now waits up to half a second for one that is just closing.
 - A plan limit that resets after more than a day is said in days and hours ("6 d 4 h", not "148 h").
 
 ## [1.0.0-beta.14] - 2026-12-21

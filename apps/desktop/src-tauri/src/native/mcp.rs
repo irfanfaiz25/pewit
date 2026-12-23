@@ -12,9 +12,9 @@ use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::unix::fs::{FileTypeExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -39,6 +39,42 @@ pub const SOCKET_DIR: &str = "mcp";
 pub const SOCKET_FILE: &str = "pewit.sock";
 /// A connection that says nothing for this long is closed.
 const IDLE: Duration = Duration::from_secs(120);
+/// With every slot taken, a new connection waits this long for one before it is refused. A client that hung up keeps
+/// its slot until its thread has seen the end of the stream, which takes a moment on a busy Mac.
+const SLOT_WAIT: Duration = Duration::from_millis(500);
+
+/// Counts the open connections.
+#[derive(Default)]
+struct Slots {
+    taken: Mutex<usize>,
+    freed: Condvar,
+}
+
+impl Slots {
+    /// A slot, waiting up to `wait` for one of `max` to come free. `None` when they all stay taken.
+    fn take(self: &Arc<Self>, max: usize, wait: Duration) -> Option<Slot> {
+        let taken = self.taken.lock().unwrap_or_else(PoisonError::into_inner);
+        let (mut taken, _) = self
+            .freed
+            .wait_timeout_while(taken, wait, |taken| *taken >= max)
+            .unwrap_or_else(PoisonError::into_inner);
+        if *taken >= max {
+            return None;
+        }
+        *taken += 1;
+        Some(Slot(Arc::clone(self)))
+    }
+}
+
+/// One open connection; dropping it gives the slot back, also when its thread panics.
+struct Slot(Arc<Slots>);
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        *self.0.taken.lock().unwrap_or_else(PoisonError::into_inner) -= 1;
+        self.0.freed.notify_one();
+    }
+}
 
 pub fn socket_path(data_dir: &Path) -> PathBuf {
     data_dir.join(SOCKET_DIR).join(SOCKET_FILE)
@@ -253,7 +289,7 @@ impl McpServer {
 
         let stop = Arc::new(AtomicBool::new(false));
         let handler = Arc::new(Handler::new(services).with_hook(on_change));
-        let active = Arc::new(AtomicUsize::new(0));
+        let slots = Arc::new(Slots::default());
         let stopping = Arc::clone(&stop);
         let thread = thread::Builder::new()
             .name("pewit-mcp".into())
@@ -263,20 +299,18 @@ impl McpServer {
                         break;
                     }
                     let Ok(mut stream) = incoming else { continue };
-                    if active.fetch_add(1, Ordering::SeqCst) >= MAX_CONNECTIONS {
-                        active.fetch_sub(1, Ordering::SeqCst);
+                    let Some(slot) = slots.take(MAX_CONNECTIONS, SLOT_WAIT) else {
                         let busy = ToolError::new(
                             ErrorCode::RateLimited,
                             "Too many connections. Try again soon.",
                         );
                         let _ = writeln!(stream, "{}", Answer::err(busy).to_line());
                         continue;
-                    }
+                    };
                     let handler = Arc::clone(&handler);
-                    let active = Arc::clone(&active);
                     thread::spawn(move || {
+                        let _slot = slot;
                         serve(stream, &handler);
-                        active.fetch_sub(1, Ordering::SeqCst);
                     });
                 }
             })?;
@@ -560,6 +594,55 @@ mod tests {
     }
 
     #[test]
+    fn a_connection_waits_for_a_slot_that_is_about_to_come_free() {
+        let slots = Arc::new(Slots::default());
+        let held = slots.take(1, Duration::ZERO).unwrap();
+        assert!(slots.take(1, Duration::ZERO).is_none());
+        let waiting = {
+            let slots = Arc::clone(&slots);
+            // Far longer than the test takes: it ends when the slot comes free, not when the time is up.
+            thread::spawn(move || slots.take(1, Duration::from_secs(60)).is_some())
+        };
+        drop(held);
+        assert!(waiting.join().unwrap());
+        assert_eq!(*slots.taken.lock().unwrap(), 0);
+    }
+
+    #[test]
+    fn a_slot_comes_back_when_its_connection_panics() {
+        let slots = Arc::new(Slots::default());
+        let slot = slots.take(1, Duration::ZERO).unwrap();
+        let crashed = thread::spawn(move || {
+            let _slot = slot;
+            panic!("on purpose");
+        });
+        assert!(crashed.join().is_err());
+        assert!(slots.take(1, Duration::ZERO).is_some());
+    }
+
+    #[test]
+    fn a_connection_over_the_limit_is_refused_until_one_closes() {
+        let t = setup();
+        let dir = temp_dir("full");
+        let server = McpServer::start(Arc::clone(&t.services), &dir, quiet()).unwrap();
+        let line = request(&t.token, "spaces_list", json!({}));
+        let mut open: Vec<_> = (0..MAX_CONNECTIONS)
+            .map(|_| UnixStream::connect(server.path()).unwrap())
+            .collect();
+        let mut refused = String::new();
+        BufReader::new(UnixStream::connect(server.path()).unwrap())
+            .read_line(&mut refused)
+            .unwrap();
+        assert_eq!(parse(&refused)["error"]["code"], "rate_limited");
+        open.pop();
+        let answer = ask(server.path(), &line);
+        assert_eq!(answer["ok"], true, "{answer}");
+        drop(open);
+        drop(server);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn calls_from_several_connections_run_while_the_app_writes() {
         let t = setup();
         let dir = temp_dir("busy");
@@ -590,7 +673,7 @@ mod tests {
                     for _ in 0..5 {
                         let answer =
                             ask(&path, &request(&token, "todos_list", json!({"limit": 100})));
-                        assert_eq!(answer["ok"], true);
+                        assert_eq!(answer["ok"], true, "{answer}");
                     }
                 })
             })
