@@ -3,4 +3,4 @@
 /**
  * Off hides the bird (the notch is as before); Calm gives a short moment every 3 to 10 minutes; Lively more often.
  */
-export type MascotMode = 'off' | 'calm' | 'lively';
+export type MascotMode = "off" | "calm" | "lively";

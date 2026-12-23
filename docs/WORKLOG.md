@@ -21,6 +21,8 @@ Entry format:
   progress (card, Settings, pill), and a one-time note after the restart. New commands `updater_skip`, `updater_seen`.
 - Checked: `pnpm check`, `pnpm test`, the card and Home line in a browser with made-up data. Not yet with a real signed
   update (`TESTING.md`).
+- Settings → About redesigned to match: one status card, preferences, About; a dot in the sidebar. Seen in a browser
+  in both themes with made-up data.
 - Phase 18: clipboard history, screenshot shelf and file shelf are on hold; music is next; no release until the phase is done.
 
 ## 2026-12-23: Timer on the island (Phase 18D, D-138)

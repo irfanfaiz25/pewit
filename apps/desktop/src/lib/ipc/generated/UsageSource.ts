@@ -3,4 +3,4 @@
 /**
  * A log folder the person added: the folder, and the name the Code tab shows for sessions found in it.
  */
-export type UsageSource = { label: string; path: string };
+export type UsageSource = { label: string, path: string, };

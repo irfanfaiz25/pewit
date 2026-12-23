@@ -3,4 +3,4 @@
 /**
  * A part of a check-in.
  */
-export type Section = 'done' | 'plan' | 'blockers' | 'notes';
+export type Section = "done" | "plan" | "blockers" | "notes";

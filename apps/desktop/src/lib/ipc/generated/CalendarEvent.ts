@@ -3,13 +3,8 @@
 /**
  * One row of the card.
  */
-export type CalendarEvent = {
-  id: string;
-  title: string;
-  startMs: number;
-  endMs: number;
-  /**
-   * A meeting link of a known video-call host was found: the Join button shows.
-   */
-  canJoin: boolean;
-};
+export type CalendarEvent = { id: string, title: string, startMs: number, endMs: number, 
+/**
+ * A meeting link of a known video-call host was found: the Join button shows.
+ */
+canJoin: boolean, };

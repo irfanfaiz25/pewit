@@ -4,13 +4,12 @@
  * A QR code as a square of modules, row by row: `true` is a dark module. The UI draws it; it has no
  * quiet zone of its own.
  */
-export type ShareQr = {
-  /**
-   * Modules along one side.
-   */
-  size: number;
-  /**
-   * `size * size` modules.
-   */
-  modules: Array<boolean>;
-};
+export type ShareQr = { 
+/**
+ * Modules along one side.
+ */
+size: number, 
+/**
+ * `size * size` modules.
+ */
+modules: Array<boolean>, };

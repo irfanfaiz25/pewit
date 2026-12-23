@@ -3,4 +3,4 @@
 /**
  * What Settings says about keeping a link in sync.
  */
-export type SyncState = 'off' | 'upToDate' | 'pending' | 'offline' | 'tooLarge' | 'stopped';
+export type SyncState = "off" | "upToDate" | "pending" | "offline" | "tooLarge" | "stopped";

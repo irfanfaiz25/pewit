@@ -1926,6 +1926,8 @@ An update was one notification that pointed at Settings, About. Chosen from an i
 - A card in the open notch lists what is new, from the release notes (the changelog section, shown as plain text),
   with Install, Later and Skip. It shows the download's progress; the closed pill shows the percent. A failure keeps
   the running version and offers another try.
+- Settings → About uses the same list and states in the app's own theme: one status card first, then the daily check and
+  channel, then About. It says "up to date" only when a check of that visit said so.
 - After the restart the first opening of the notch says once that Pewit was updated, with the changes on request. Only
   for an update installed from inside Pewit.
 - What was found, skipped and installed is kept in the `updater` setting (no migration); the rules are pure

@@ -3,4 +3,4 @@
 /**
  * How the text is written for a chat or a document.
  */
-export type Format = 'text' | 'markdown' | 'slack';
+export type Format = "text" | "markdown" | "slack";

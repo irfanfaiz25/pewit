@@ -3,4 +3,4 @@
 /**
  * Where the Calendars permission stands.
  */
-export type CalendarAccess = 'not_determined' | 'granted' | 'denied' | 'restricted';
+export type CalendarAccess = "not_determined" | "granted" | "denied" | "restricted";

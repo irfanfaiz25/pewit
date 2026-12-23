@@ -600,6 +600,8 @@ Needs a signed update to install (a beta newer than the running one), or `PEWIT_
 - [ ] A found update: one island message ("View" opens the card), then a line on Home and a dot on the gear.
 - [ ] The card lists the changes as plain text. "Later" keeps the line; "Skip this version" removes line and dot, and
       Settings still offers it.
+- [ ] Settings → About in Paper and Ink: the card matches the state (version, newer with changes, downloading, failed,
+      updated); About has a dot in the sidebar until the version is installed or skipped.
 - [ ] "Install and restart": progress in the card and, with the panel closed, in the pill; Pewit restarts on the new
       version; the first opening says so once.
 - [ ] Offline during the download: a calm message, "Try again" works once online, the old version still runs.
