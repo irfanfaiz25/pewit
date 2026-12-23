@@ -113,8 +113,8 @@ move again; the music looks were also seen with it in WebKit.
 
 ### Findings
 
-| ID    | Part        | Severity | Finding                                                                                      | Goes to       |
-| ----- | ----------- | -------- | -------------------------------------------------------------------------------------------- | ------------- |
-| U-014 | Agent usage | S1       | Off left Pewit's line in Claude Code's settings and the limits files, with the switch hidden | fixed (D-144) |
-| U-015 | All         | S2       | No module of Phase 18 is checked with VoiceOver by a person yet                              | TESTING.md    |
-| U-016 | Music       | S3       | Nothing tells a new user that the notch can show music                                       | release notes |
+| ID    | Part        | Severity | Finding                                                                                      | Goes to                        |
+| ----- | ----------- | -------- | -------------------------------------------------------------------------------------------- | ------------------------------ |
+| U-014 | Agent usage | S1       | Off left Pewit's line in Claude Code's settings and the limits files, with the switch hidden | fixed (D-144)                  |
+| U-015 | All         | S2       | No module of Phase 18 was checked with VoiceOver by a person yet                             | done by the author, 2026-12-23 |
+| U-016 | Music       | S3       | Nothing tells a new user that the notch can show music                                       | release notes                  |

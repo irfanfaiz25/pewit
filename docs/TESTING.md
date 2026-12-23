@@ -1105,7 +1105,8 @@ Automated: `useDockZone.test.tsx`, the `PointerZone` and `dock_in_screen` tests 
 - [ ] Start a 2 minute timer, put the Mac to sleep past its end, wake it: it is announced on wake. Quit and reopen Pewit during a timer: it is still right.
 - [ ] A todo's menu in the notch panel has "Focus on this (25 min)"; the sticky panel does not. The focus shows the todo's title; "Mark todo done" ticks it and closes the timer.
 - [ ] Pomodoro: after the focus, "Start break" (5 minutes, 15 after the fourth focus); after the break, "Start focus".
-- [ ] Reduce Motion, VoiceOver (the state is read when it changes, not every second), and hiding the Timer tab in Settings.
+- [x] VoiceOver on the Timer tab, and a timer across sleep and wake (checked by the author on a local build, 2026-12-23).
+- [ ] Reduce Motion, and hiding the Timer tab in Settings.
 - [ ] Idle CPU with a timer running and the panel closed stays about 0% (`scripts/measure-cpu.sh`).
 
 ## Island messages (D-140)
@@ -1113,6 +1114,7 @@ Automated: `useDockZone.test.tsx`, the `PointerZone` and `dock_in_screen` tests 
 - [ ] Each kind (reminder, timer, check-in, update, agent change, copied, Claude and Codex started, agents finished) has its colour and motion once, then is still; the line empties and pauses under the pointer.
 - [ ] Timer buttons: +5 min restarts it, Start break starts the break, Close removes it. Open, View and Review go where the click on the words goes.
 - [ ] Reduce Motion: no motion, no burst, no line. Idle CPU after a message is gone stays about 0%.
+- [x] VoiceOver on the island messages (checked by the author on a local build, 2026-12-23).
 
 ## Music on the island (Phase 18E, D-143)
 
@@ -1121,11 +1123,14 @@ every look with a poor track (no artwork, artist, length or buttons), priority i
 `cargo test --lib follows_the_real_player -- --ignored` (reads only, music must be playing).
 
 - [x] Spotify works (checked by the author, 2026-12-23).
-- [ ] Apple Music, Safari and Chrome: title, album, position, and every button. A button the player lacks is dimmed.
+- [x] Apple Music, Safari and Chrome work (checked by the author on a local build, 2026-12-23).
+- [ ] A button the player lacks is dimmed.
 - [ ] Next and previous change the track; the message comes once, with the new album, and a click opens the Music tab.
 - [ ] Two players at once: Pewit follows the one macOS calls current. Closing the player ends the pill within a few seconds.
 - [ ] A live stream has no length and no slider. A podcast at 1.5x keeps the right time.
-- [ ] Sleep and wake, and a change of display: the position is right and the pill comes back.
-- [ ] Aura: a click on the edge goes there. Sticker and Tape: dragging the line does. Arrow keys on the slider, VoiceOver.
+- [x] Sleep and wake (checked by the author on a local build, 2026-12-23).
+- [ ] A change of display: the position is right and the pill comes back.
+- [ ] Aura: a click on the edge goes there. Sticker and Tape: dragging the line does. Arrow keys on the slider.
+- [x] VoiceOver on the Music tab (checked by the author on a local build, 2026-12-23).
 - [ ] Turning the module off while its tab is open goes Home, and no `perl` of Pewit is left (`pgrep -fl mediaremote`).
 - [ ] An Intel Mac, a fresh Mac (no permission is asked), and a signed and notarized build.

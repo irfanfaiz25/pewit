@@ -1488,7 +1488,7 @@ done, not one per module.
 #### 18F: Review, budget and release
 
 - [x] UX review (round 3), Reduce Motion; each module's `PRIVACY.md` entry, and off deletes what it stored (D-144).
-- [ ] VoiceOver on every module, by a person.
+- [x] VoiceOver on the timer, music and island messages, by the author (2026-12-23).
 - [x] Budget: CPU and memory per module and together, nothing started for a module that is off (`PERFORMANCE.md`).
 - [ ] Next up in the budget: it needs the calendar permission, so it is measured by a person or on a release build.
 - [x] `TESTING`, `CHANGELOG`, `WORKLOG`.
