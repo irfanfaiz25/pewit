@@ -27,7 +27,7 @@ Two facts shape the plan:
 
 - **Now Playing is closed to ordinary apps** since macOS 15.4 (the system returns nothing unless the caller is signed
   by Apple). Vorssaint and Atoll work around it through a platform binary (`/usr/bin/perl`). That is a fragile use of a
-  private API and conflicts with D-011. Music is therefore a spike with a go or no-go (Phase 18).
+  private API. The spike said go, with the risk accepted (D-142).
 - **Plan limits come from the vendor's server.** Reading them means a network call, either by Pewit (forbidden by rule 1)
   or by starting the agent's own CLI. We show **consumption** from local logs against a limit the person sets.
 

@@ -1946,6 +1946,34 @@ An update was one notification that pointed at Settings, About. Chosen from an i
 - **Alternatives:** a separate pop-up window (another web view, and it would take the focus); installing by itself
   (nothing is installed without a click); a server that pushes (needs a server and tells it who runs Pewit).
 
+## D-142: Music reads the system's Now Playing through mediaremote-adapter (2026-12-23, accepted)
+
+The author wants the island to show what plays anywhere, the browser included (YouTube). Scripting Music and Spotify
+cannot do that. Spike on macOS 26.2 (Apple silicon) with
+[mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) at `9e9dcbe` (BSD-3-Clause, no network code),
+built with `clang`, run by `/usr/bin/perl`:
+
+| Checked                         | Result                                                                                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Self test (`test`)              | exit 0                                                                                                                                                                |
+| YouTube video in Dia (Chromium) | title, channel as artist, duration, position, playing, app, artwork                                                                                                   |
+| Artwork from that video         | JPEG 150 x 83, 9 KB: too small to show large                                                                                                                          |
+| Pause, play, seek               | work; `stream` sends only what changed                                                                                                                                |
+| Cost of `stream` while playing  | 0.0 % CPU, 4.9 MB footprint                                                                                                                                           |
+| Universal build (arm64, x86_64) | builds, 270 KB                                                                                                                                                        |
+| Not checked                     | Apple Music, Spotify, Safari, Chrome, next, previous, a track change, sleep and wake, an Intel Mac, no permission prompt on a fresh Mac, a signed and notarized build |
+
+- **Go.** Off by default, one isolated module. The `test` command decides whether it is offered; if Apple closes the path
+  the tab says so and the rest of Pewit is unaffected.
+- The adapter's source is vendored at a fixed commit with its licence and built with Pewit; nothing is downloaded at
+  run time and no network request is added.
+- **To design around:** one app at a time (the system's current player); a browser is named, not the site in it; the
+  position is a time stamp to count from, not a ticking value; some media has no artwork or duration; the helper process
+  must be stopped by Pewit (also one left by a crash).
+- **Risks accepted by the author:** a private framework reached through a system binary (D-011 already rules out the Mac
+  App Store), which Apple can close in any update, and `perl`, which Apple may stop shipping.
+- **Alternative:** AppleScript for Music and Spotify only (public, narrower, a permission per app, no browser).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

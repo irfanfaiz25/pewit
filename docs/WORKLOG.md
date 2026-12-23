@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-23: Music spike (18E, D-142)
+
+- `mediaremote-adapter` reads and controls Now Playing on macOS 26.2; tried with a YouTube video in Dia. Go; next is the
+  animated preview. Apple Music, Spotify and Safari still to check.
+
 ## 2026-12-23: Updates in the notch (D-141)
 
 - Ask-once question, island message, Home line and dot, "what is new" card with install, later and skip, download
