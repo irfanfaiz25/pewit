@@ -1119,7 +1119,8 @@ Automated: merging the helper's lines, position, titles, retries, the message ru
 every look with a poor track (no artwork, artist, length or buttons), priority in the pill. With a real player:
 `cargo test --lib follows_the_real_player -- --ignored` (reads only, music must be playing).
 
-- [ ] Apple Music, Spotify, Safari and Chrome: title, album, position, and every button. A button the player lacks is dimmed.
+- [x] Spotify works (checked by the author, 2026-12-23).
+- [ ] Apple Music, Safari and Chrome: title, album, position, and every button. A button the player lacks is dimmed.
 - [ ] Next and previous change the track; the message comes once, with the new album, and a click opens the Music tab.
 - [ ] Two players at once: Pewit follows the one macOS calls current. Closing the player ends the pill within a few seconds.
 - [ ] A live stream has no length and no slider. A podcast at 1.5x keeps the right time.
