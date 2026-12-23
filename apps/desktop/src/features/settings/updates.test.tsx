@@ -11,6 +11,10 @@ const state = (patch: Partial<UpdaterState> = {}): UpdaterState => ({
   channel: 'beta',
   currentVersion: '1.0.0-beta.3',
   lastCheckedAt: null,
+  available: null,
+  skipped: false,
+  phase: { kind: 'idle' },
+  whatsNew: null,
   ...patch,
 });
 
@@ -21,6 +25,9 @@ function makeApi(patch: Partial<UpdaterApi> = {}): UpdaterApi {
     check: vi.fn().mockResolvedValue({ kind: 'up_to_date' }),
     install: vi.fn().mockResolvedValue(undefined),
     restart: vi.fn().mockResolvedValue(undefined),
+    skip: vi.fn().mockResolvedValue(undefined),
+    seen: vi.fn().mockResolvedValue(undefined),
+    onChanged: vi.fn().mockResolvedValue(() => {}),
     ...patch,
   };
 }
@@ -37,6 +44,7 @@ describe('UpdateSection', () => {
       />,
     );
     expect(await screen.findByText(/cannot update itself\. Install/)).toBeInTheDocument();
+    expect(screen.queryByText('Pewit is up to date.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check for updates' })).toBeDisabled();
   });
 
@@ -47,16 +55,13 @@ describe('UpdateSection', () => {
     expect(await screen.findByText('Pewit is up to date.')).toBeInTheDocument();
   });
 
+  const found = { version: '1.0.0-beta.4', notes: '### Added\n\n- Check-ins' };
+
   it('shows the version and notes, and installs only on the click, then restarts', async () => {
     const user = userEvent.setup();
-    const api = makeApi({
-      check: vi
-        .fn()
-        .mockResolvedValue({ kind: 'available', version: '1.0.0-beta.4', notes: 'Check-ins' }),
-    });
+    const api = makeApi({ state: vi.fn().mockResolvedValue(state({ available: found })) });
     render(<UpdateSection api={api} />);
-    await user.click(await screen.findByRole('button', { name: 'Check for updates' }));
-    expect(await screen.findByText('Pewit 1.0.0-beta.4 is available')).toBeInTheDocument();
+    expect(await screen.findByText("What's new in 1.0.0-beta.4")).toBeInTheDocument();
     expect(screen.getByText('Check-ins')).toBeInTheDocument();
     expect(api.install).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Install and restart' }));
@@ -64,17 +69,65 @@ describe('UpdateSection', () => {
     expect(api.install).toHaveBeenCalledTimes(1);
   });
 
+  it('shows how far the download is and takes no second click', async () => {
+    render(
+      <UpdateSection
+        api={makeApi({
+          state: vi
+            .fn()
+            .mockResolvedValue(
+              state({ available: found, phase: { kind: 'downloading', percent: 40 } }),
+            ),
+        })}
+      />,
+    );
+    expect(await screen.findByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
+    expect(screen.queryByRole('button', { name: /Install/ })).not.toBeInTheDocument();
+  });
+
   it('keeps the current version and shows a message when the signature is wrong', async () => {
     const user = userEvent.setup();
     const api = makeApi({
-      check: vi.fn().mockResolvedValue({ kind: 'available', version: '2.0.0', notes: null }),
+      state: vi
+        .fn()
+        .mockResolvedValueOnce(state({ available: found }))
+        .mockResolvedValue(
+          state({ available: found, phase: { kind: 'failed', error: 'signature' } }),
+        ),
       install: vi.fn().mockRejectedValue('signature'),
     });
     render(<UpdateSection api={api} />);
-    await user.click(await screen.findByRole('button', { name: 'Check for updates' }));
     await user.click(await screen.findByRole('button', { name: 'Install and restart' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/did not match Pewit's key/);
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent(/did not match Pewit's key/),
+    );
     expect(api.restart).not.toHaveBeenCalled();
+  });
+
+  it('skips a version, and still offers to install it', async () => {
+    const user = userEvent.setup();
+    const api = makeApi({
+      state: vi
+        .fn()
+        .mockResolvedValueOnce(state({ available: found }))
+        .mockResolvedValue(state({ available: found, skipped: true })),
+    });
+    render(<UpdateSection api={api} />);
+    await user.click(await screen.findByRole('button', { name: 'Skip this version' }));
+    expect(api.skip).toHaveBeenCalledWith('1.0.0-beta.4');
+    expect(await screen.findByText(/^Skipped/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Install and restart' })).toBeInTheDocument();
+  });
+
+  it('says it was updated, with the changes on request', async () => {
+    const user = userEvent.setup();
+    render(
+      <UpdateSection
+        api={makeApi({ state: vi.fn().mockResolvedValue(state({ whatsNew: found })) })}
+      />,
+    );
+    await user.click(await screen.findByRole('button', { name: 'See changes' }));
+    expect(screen.getByText('Check-ins')).toBeInTheDocument();
   });
 
   it('shows a network error calmly', async () => {

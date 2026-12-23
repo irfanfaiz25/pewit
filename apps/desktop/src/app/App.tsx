@@ -34,6 +34,7 @@ import { tauriAboutApi } from '@/lib/ipc/about';
 import { tauriAgentsApi } from '@/lib/ipc/agents';
 import { tauriUpdaterApi } from '@/lib/ipc/updater';
 import { UpdateSection } from '@/features/settings/UpdateSection';
+import { useUpdater } from '@/features/update/useUpdater';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import { tauriArchiveApi } from '@/lib/ipc/archive';
 import { tauriBackupsApi } from '@/lib/ipc/backups';
@@ -54,6 +55,8 @@ export function App() {
   // Leaving the setup (finished or skipped) shows Settings, even before the saved state is read again.
   const [leftSetup, setLeftSetup] = useState(false);
   const settings = useSettings(tauriSettingsApi);
+  // Only for the dot on "About" while a newer version waits (D-141).
+  const updates = useUpdater(tauriUpdaterApi).state;
   const appearance = useAppearanceSettings(tauriAppearanceApi);
   const docsFolder = useDocsFolder(tauriDocsFolderApi);
   const checkinTemplates = useCheckinTemplates(tauriDataApi);
@@ -99,6 +102,9 @@ export function App() {
         <SettingsLayout
           active={tab}
           onChange={setTab}
+          attention={
+            updates?.available && !updates.skipped ? { about: t('update.available') } : undefined
+          }
           status={{
             ai:
               agents.enabled === null
@@ -142,8 +148,8 @@ export function App() {
           )}
           {tab === 'about' && (
             <>
-              <AboutSection api={tauriAboutApi} />
               <UpdateSection api={tauriUpdaterApi} />
+              <AboutSection api={tauriAboutApi} />
             </>
           )}
         </SettingsLayout>

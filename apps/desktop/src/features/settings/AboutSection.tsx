@@ -24,7 +24,10 @@ export function AboutSection({ api }: { api: AboutApi }) {
   }, [api]);
 
   return (
-    <section aria-labelledby="about-title" className="flex flex-col gap-3">
+    <section
+      aria-labelledby="about-title"
+      className="bg-card border-line flex flex-col gap-3 rounded-xl border p-4"
+    >
       <div>
         <h3 id="about-title" className="text-[14px] font-medium">
           {t('settings.about.label')}

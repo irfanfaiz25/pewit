@@ -109,7 +109,7 @@ describe('useIsland', () => {
     await settle();
     send(message(1, 'reminder'));
     expect(api.finished).toHaveBeenCalledWith(1);
-    send(message(2, 'update'));
+    send(message(2, 'agent'));
     expect(result.current.message).toBeNull();
     expect(show).not.toHaveBeenCalled();
 

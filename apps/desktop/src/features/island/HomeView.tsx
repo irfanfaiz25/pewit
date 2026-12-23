@@ -31,6 +31,8 @@ interface HomeViewProps {
   onOpenAgents: () => void;
   /** Keeps the buttons out of the tab order while the panel is closed. */
   focusable: boolean;
+  /** A notice above the list (a newer version of Pewit, D-141). */
+  banner?: ReactNode;
   /** "Next up" (the calendar), under the list; nothing while it is off. */
   nextUp?: ReactNode;
   /** Small cards under the list (`HomeCards`); kept at the foot of the tab. */
@@ -56,6 +58,7 @@ export function HomeView({
   onOpenTodos,
   onOpenAgents,
   focusable,
+  banner,
   nextUp,
   cards,
   bird = false,
@@ -115,6 +118,7 @@ export function HomeView({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 text-white">
+      {banner}
       <h2 className="text-[12px] font-medium text-white/60">{t('home.now.title')}</h2>
       {/* Only this part scrolls, if it ever outgrows the panel: the cards below always stay in view. */}
       <div className="home-scroll flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">

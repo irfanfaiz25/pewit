@@ -16,6 +16,8 @@ interface IslandViewProps {
   /** The message is dealt with (a button on it was used). */
   onDone: () => void;
   api: Pick<DataApi, 'remindersDone' | 'remindersSnooze'>;
+  /** "Yes" to the one-time question about the daily update check (D-141). */
+  onDailyCheck?: () => void;
   /** The timer, for the buttons of its "time is up" message. */
   timer?: TimerState;
 }
@@ -46,6 +48,7 @@ function Toast({
   onDone,
   api,
   timer,
+  onDailyCheck,
 }: IslandViewProps & { message: IslandMessage }) {
   const { t } = useTranslation();
   const [held, setHeld] = useState(false);
@@ -94,6 +97,18 @@ function Toast({
         return [{ label: t('island.action.checkin'), run: onOpen, primary: true }];
       case 'update':
         return [{ label: t('island.action.update'), run: onOpen, primary: true }];
+      case 'update_ask':
+        return [
+          { label: t('island.action.no'), run: onDone },
+          {
+            label: t('island.action.turnOn'),
+            run: () => {
+              onDailyCheck?.();
+              onDone();
+            },
+            primary: true,
+          },
+        ];
       case 'agent':
         return [{ label: t('island.action.agent'), run: onOpen, primary: true }];
       default:

@@ -143,7 +143,7 @@ checked against its SHA-256 before it is installed.
 file from GitHub Releases that names the latest version, with no data about you or your Mac in it
 (GitHub sees your IP address and the app's user agent, like any download). It happens only when you
 press "Check for updates" in Settings, About, or after you switch on "Check once a day" (off by
-default). Nothing is installed without your click, and the download is checked against Pewit's own
+default; Pewit asks once in the notch whether to switch it on). Nothing is installed without your click, and the download is checked against Pewit's own
 signing key before it is used. A build without that key makes no request at all.
 
 ## Check it yourself

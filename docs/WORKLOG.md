@@ -15,6 +15,16 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-23: Updates in the notch (D-141)
+
+- Ask-once question, island message, Home line and dot, "what is new" card with install, later and skip, download
+  progress (card, Settings, pill), and a one-time note after the restart. New commands `updater_skip`, `updater_seen`.
+- Checked: `pnpm check`, `pnpm test`, the card and Home line in a browser with made-up data. Not yet with a real signed
+  update (`TESTING.md`).
+- Settings → About redesigned to match: one status card, preferences, About; a dot in the sidebar. Seen in a browser
+  in both themes with made-up data.
+- Phase 18: clipboard history, screenshot shelf and file shelf are on hold; music is next; no release until the phase is done.
+
 ## 2026-12-23: Timer on the island (Phase 18D, D-138)
 
 - Countdown, stopwatch and Pomodoro in a new Timer tab; time left in the closed pill; one line on Home; "Focus on this" in a

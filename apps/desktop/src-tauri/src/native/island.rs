@@ -229,7 +229,9 @@ fn showing(app: &AppHandle) -> Option<IslandMessage> {
 fn open_for(app: &AppHandle, kind: IslandKind) {
     match kind {
         IslandKind::Copied => {}
-        IslandKind::Update | IslandKind::Agent => main_window::open(app),
+        IslandKind::Update | IslandKind::UpdateAsk | IslandKind::Agent => {
+            main_window::open(app);
+        }
         IslandKind::Reminder
         | IslandKind::Checkin
         | IslandKind::AgentStarted

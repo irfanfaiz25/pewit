@@ -10,6 +10,7 @@ export const LOOK: Record<IslandKind, { tone: string; icon: IconName; motion: st
   reminder: { tone: 'clay', icon: 'bell', motion: 'swing' },
   checkin: { tone: 'sage', icon: 'message', motion: 'hop' },
   update: { tone: 'sky', icon: 'download', motion: 'drop' },
+  update_ask: { tone: 'sky', icon: 'repeat', motion: 'bloom' },
   agent: { tone: 'amber', icon: 'edit', motion: 'write' },
   agent_started: { tone: 'clay', icon: 'bot', motion: 'bloom' },
   agent_finished: { tone: 'done', icon: 'check', motion: 'stamp' },

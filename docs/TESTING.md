@@ -591,6 +591,21 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads each tab by name ("Check-in, tab"), also the icon-only ones.
 - [ ] The list has the height it had in beta.6.
 
+## Updates in the notch (D-141)
+
+Needs a signed update to install (a beta newer than the running one), or `PEWIT_UPDATE_FEED` in a development build.
+
+- [ ] Daily check off, setup done: about 90 s after start the island asks once. "Turn on" switches the setting on; "No" or
+      no answer leaves it off; the question does not come back.
+- [ ] A found update: one island message ("View" opens the card), then a line on Home and a dot on the gear.
+- [ ] The card lists the changes as plain text. "Later" keeps the line; "Skip this version" removes line and dot, and
+      Settings still offers it.
+- [ ] Settings → About in Paper and Ink: the card matches the state (version, newer with changes, downloading, failed,
+      updated); About has a dot in the sidebar until the version is installed or skipped.
+- [ ] "Install and restart": progress in the card and, with the panel closed, in the pill; Pewit restarts on the new
+      version; the first opening says so once.
+- [ ] Offline during the download: a calm message, "Try again" works once online, the old version still runs.
+
 ## Check for updates checklist (D-076)
 
 - [ ] Settings, About, "Check for updates": no crash. While no feed is published it ends with a "could not check" message; with a feed it says "up to date" or offers the update.
@@ -646,7 +661,7 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 
 - [ ] Notch Mac, Notch mode: scan text with the shortcut. The notch grows into the island with a soft spring: a check, "Text copied", the first words. It shrinks back after about 2 s. Activity Monitor, Pewit: CPU is back near 0 % a second later, and the island runs smoothly (Quartz Debug or by eye at 60 fps).
 - [ ] A reminder fires (set one a minute ahead): the island shows "Reminder" and its title with "10 min" and "Done". Hovering keeps it past 8 s, and leaving ends it 1.5 s later. Done completes it, 10 min snoozes it, and a click elsewhere on it opens the panel with the reminder in its bar. No macOS notification appears.
-- [ ] Three reminders at once: they show one after the other, and the island does not shrink between them. A check-in at its time: "Check-in ready", and a click opens the panel. Update found (daily check on, a newer beta): a click opens Settings.
+- [ ] Three reminders at once: they show one after the other, and the island does not shrink between them. A check-in at its time: "Check-in ready", and a click opens the panel. Update found (daily check on, a newer beta): a click opens the update card.
 - [ ] Panel open when a reminder fires: nothing grows over it, and the reminder is in the bar. A copy notice while the panel is open waits, and shows when it closes.
 - [ ] Lock the screen (Ctrl+Cmd+Q) and wait for a reminder: it arrives as a macOS notification, not in the island. The same with Pewit hidden (Cmd+H). Settings, General, "Show alerts in the notch" off: reminders notify again, and copies still show in the island.
 - [ ] Mac without a notch, or `PEWIT_FORCE_NO_NOTCH=1` in a debug build, Notch mode: the island grows from the 200 × 32 pill at the top center.

@@ -30,6 +30,11 @@ import { NextUpCard } from '@/features/calendar/NextUpCard';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
+import { tauriUpdaterApi } from '@/lib/ipc/updater';
+import { isInstalling, percentOf } from '@/features/update/progress';
+import { UpdateBanner } from '@/features/update/UpdateBanner';
+import { UpdateCard } from '@/features/update/UpdateCard';
+import { useUpdater } from '@/features/update/useUpdater';
 import { Lapwing } from '@/features/mascot/Lapwing';
 import { PillBadge } from '@/features/mascot/PillBadge';
 import { PillAmbience } from '@/features/mascot/PillAmbience';
@@ -181,11 +186,18 @@ export function NotchPanel() {
   // A timer that is on also rests the closed notch as the pill, which says its time (D-138).
   const timerState = useTimer(tauriTimerApi);
   const timer = timerState.timer;
+  // A newer version of Pewit (D-141). A download also rests the closed notch as the pill, with its percent.
+  const updater = useUpdater(tauriUpdaterApi);
+  const updatePhase = updater.state?.phase ?? { kind: 'idle' as const };
+  const installing = isInstalling(updatePhase);
   // The lapwing (D-125) lives in the pill, so while it is on the closed notch rests as the pill.
   const mascotMode = useMascotMode(tauriMascotApi);
   const notch = useNotch(tauriNotchApi, {
     pill:
-      (statusOn && urgent > 0) || timer !== null || (mascotMode !== null && mascotMode !== 'off'),
+      (statusOn && urgent > 0) ||
+      timer !== null ||
+      installing ||
+      (mascotMode !== null && mascotMode !== 'off'),
     openDelayMs: hover.openMs,
     closeDelayMs: hover.closeMs,
   });
@@ -230,6 +242,13 @@ export function NotchPanel() {
     }
   }
 
+  // The update card takes Home's place; choosing another tab (or search) leaves it.
+  const [updateCard, setUpdateCard] = useState(false);
+  if (updateCard && !home) setUpdateCard(false);
+  const openUpdateCard = () => {
+    setHome(true);
+    setUpdateCard(true);
+  };
   // Search starts empty each time the panel opens (state reset while rendering, not in an effect).
   const isOpen = notch.visual === 'expanded';
   // A request or reminder that came while the panel was closed is there when it opens.
@@ -237,6 +256,12 @@ export function NotchPanel() {
   useEffect(() => {
     if (isOpen) reloadNow();
   }, [isOpen, reloadNow]);
+  // The first opening after an update says what is new, once.
+  const [greeted, setGreeted] = useState(false);
+  if (isOpen && !greeted && updater.state?.whatsNew) {
+    setGreeted(true);
+    openUpdateCard();
+  }
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
@@ -377,7 +402,11 @@ export function NotchPanel() {
     const shown = island.message;
     if (!shown) return;
     if (shown.kind === 'timer') setOwn('timer');
-    if (shown.kind === 'update' || shown.kind === 'agent') {
+    if (shown.kind === 'update') {
+      island.done({ keepShape: true });
+      openUpdateCard();
+      notch.expand();
+    } else if (shown.kind === 'update_ask' || shown.kind === 'agent') {
       island.done();
       void tauriSettingsWindowApi.open();
     } else if (shown.kind === 'copied') {
@@ -433,11 +462,19 @@ export function NotchPanel() {
       ? mascot.badge === null || mascot.badge.kind === 'working'
       : !(statusOn && urgent > 0));
 
+  // A download wins over the time, under the same rule.
+  const downloadInPill =
+    installing &&
+    (mascot.on
+      ? mascot.badge === null || mascot.badge.kind === 'working'
+      : !(statusOn && urgent > 0));
+
   const dueToday = workspace.counts?.today ?? 0;
   const overdue = workspace.counts?.overdue ?? 0;
   // Something waits for the person: the glow shows only while the panel is open and there is a
   // reason (the one looping animation the island may have, D-100).
   const glow = expanded && windowState === 'expanded' && overdue > 0;
+  const updateWaiting = Boolean(updater.state?.available) && !updater.state?.skipped;
   const addTodo = () => {
     setHome(false);
     setTab('todos');
@@ -564,7 +601,11 @@ export function NotchPanel() {
             index={1}
             className="relative justify-self-center"
           >
-            {timerInPill ? (
+            {downloadInPill ? (
+              <span className="block font-mono text-[11px] font-semibold text-white/90">
+                {percentOf(updatePhase) === null ? '…' : `${percentOf(updatePhase)}%`}
+              </span>
+            ) : timerInPill ? (
               <PillTimer timer={timer} shown={visual === 'pill'} />
             ) : mascot.on ? (
               <PillBadge badge={mascot.badge} />
@@ -624,6 +665,7 @@ export function NotchPanel() {
             onDone={island.done}
             api={tauriDataApi}
             timer={timerState}
+            onDailyCheck={updater.turnOnDaily}
           />
         </div>
 
@@ -670,13 +712,16 @@ export function NotchPanel() {
                   label={t('capture.scan')}
                   onClick={() => void scan()}
                 />
-                <IconButton
-                  icon="settings"
-                  tone="onDark"
-                  tabIndex={expanded ? 0 : -1}
-                  label={t('settings.open')}
-                  onClick={() => void tauriSettingsWindowApi.open()}
-                />
+                <span className="relative flex">
+                  <IconButton
+                    icon="settings"
+                    tone="onDark"
+                    tabIndex={expanded ? 0 : -1}
+                    label={t(updateWaiting ? 'update.settingsDot' : 'settings.open')}
+                    onClick={() => void tauriSettingsWindowApi.open()}
+                  />
+                  {updateWaiting && <span aria-hidden="true" className="update-dot" />}
+                </span>
               </div>
             </Reveal>
           </div>
@@ -702,6 +747,15 @@ export function NotchPanel() {
                       focusable={expanded}
                       onOpenSettings={() => void tauriSettingsWindowApi.open()}
                     />
+                  ) : updateCard &&
+                    (updater.state?.available || updater.state?.whatsNew || installing) ? (
+                    <UpdateCard
+                      updater={updater}
+                      focusable={expanded}
+                      bird={mascot.on}
+                      still={reducedMotion || !expanded}
+                      onClose={() => setUpdateCard(false)}
+                    />
                   ) : home ? (
                     <HomeView
                       now={nowList}
@@ -714,6 +768,13 @@ export function NotchPanel() {
                       onOpenAgents={() => void tauriSettingsWindowApi.open()}
                       bird={mascot.on}
                       elapsedMs={elapsedMs}
+                      banner={
+                        <UpdateBanner
+                          updater={updater}
+                          focusable={expanded}
+                          onOpen={openUpdateCard}
+                        />
+                      }
                       nextUp={
                         <>
                           <TimerStrip
@@ -796,6 +857,8 @@ export function NotchPanel() {
           tabs={dockTabs}
           active={own ?? tab}
           onChange={(next) => {
+            // Choosing a tab, Home included, leaves the update card.
+            setUpdateCard(false);
             if (isOwn(next)) {
               setOwn(next);
               return;
