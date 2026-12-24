@@ -781,7 +781,12 @@ export function NotchPanel() {
             <Reveal show={expanded} from="left" className="min-w-0">
               {/* The Space name is cut short here, so it never reaches the notch. */}
               <PanelSizeContext.Provider value="narrow">
-                <SpaceMenu workspace={workspace} api={tauriDataApi} focusable={expanded} />
+                <SpaceMenu
+                  workspace={workspace}
+                  api={tauriDataApi}
+                  focusable={expanded}
+                  align="start"
+                />
               </PanelSizeContext.Provider>
             </Reveal>
             <span />

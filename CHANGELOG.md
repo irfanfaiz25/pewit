@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The Space menu is no longer cut off: in the notch panel it now opens towards the right, and in a narrow sticky panel it stays inside the window.
+
 ## [1.0.0-beta.15] - 2026-12-23
 
 ### Added
