@@ -34,11 +34,12 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 
 ## Next: up to 1.0
 
-| ID    | Problem                                                                | Proposal                                                          | Size | I×C÷E | Status  | Links      |
-| ----- | ---------------------------------------------------------------------- | ----------------------------------------------------------------- | ---- | ----- | ------- | ---------- |
-| R-008 | macOS warns on first open; Screen Recording may be asked after updates | Developer ID signing and notarization (Apple account)             | M    | 3×3÷2 | Planned | D-056, 9E  |
-| R-009 | The README does not show what Pewit looks like                         | Screenshots and a short GIF of the notch, the scan and a check-in | S    | 2×3÷1 | Planned | 9D         |
-| R-010 | The name and domain are not secured                                    | Trademark search, buy the domain                                  | S    | 2×3÷1 | Planned | KI-017, 9D |
+| ID    | Problem                                                                | Proposal                                                               | Size | I×C÷E | Status  | Links      |
+| ----- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---- | ----- | ------- | ---------- |
+| R-008 | macOS warns on first open; Screen Recording may be asked after updates | Developer ID signing and notarization (Apple account)                  | M    | 3×3÷2 | Planned | D-056, 9E  |
+| R-009 | The README does not show what Pewit looks like                         | Screenshots and a short GIF of the notch, the scan and a check-in      | S    | 2×3÷1 | Planned | 9D         |
+| R-010 | The name and domain are not secured                                    | Trademark search, buy the domain                                       | S    | 2×3÷1 | Planned | KI-017, 9D |
+| R-031 | Checks, releases and the update feed wait for GitHub's macOS machines  | Fewer and shorter macOS jobs, with the same checks (tasks in the plan) | M    | 3×3÷2 | Built   | D-145      |
 
 ## Later: after 1.0
 

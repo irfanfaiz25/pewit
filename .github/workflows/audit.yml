@@ -1,5 +1,5 @@
 # Known vulnerabilities, yanked or unmaintained crates, and licenses (SECURITY.md, "Supply chain").
-# It runs on Linux (1x cost) and not on every push: weekly, by hand, and on a pull request that
+# It runs on Linux and not on every push: weekly, by hand, and on a pull request that
 # changes a dependency or this check. A failure on the weekly run means something new was found
 # in dependencies that did not change.
 name: Audit
@@ -31,13 +31,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
 
-      # cargo-deny looks at the macOS part of the dependency tree (see deny.toml), so no macOS runner.
+      # cargo-deny looks at the macOS part of the dependency tree (see deny.toml), so no macOS runner. The project's own
+      # binary, refused when its checksum differs. To update it, change both values (the release page lists the
+      # checksum). The advisories themselves are always fetched fresh.
       - name: Install cargo-deny
-        run: cargo install cargo-deny --locked
+        env:
+          VERSION: 0.22.3
+          SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
+        run: |
+          name="cargo-deny-$VERSION-x86_64-unknown-linux-musl"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o cargo-deny.tar.gz \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/$VERSION/$name.tar.gz"
+          echo "$SHA256  cargo-deny.tar.gz" | sha256sum --check --strict
+          mkdir -p bin
+          tar -xzf cargo-deny.tar.gz -C bin --strip-components 1 "$name/cargo-deny"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: cargo deny check
         run: cargo deny --manifest-path apps/desktop/src-tauri/Cargo.toml check
@@ -47,11 +61,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm

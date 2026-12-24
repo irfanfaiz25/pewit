@@ -1,23 +1,32 @@
-# macOS checks for the Rust and native code. macOS minutes cost 10x on GitHub, so this only runs
-# when the app changes (a PR that is not a draft, or a push to main), or when started by hand. A change that only
-# touches the share service, the docs or other workflows never starts it (it used to run on every push to main and
-# was queued, then cancelled by the next push, for nothing).
+# The checks that need a Mac: clippy, the Rust tests and the app bundle. GitHub's macOS machines are often queued
+# for a long time (KI-020), so this runs only when something it checks can change (D-145):
+#
+# - on a pull request that is not a draft: clippy and tests;
+# - on main: the same, and the app bundle;
+# - every week and by hand: everything, for what the paths below do not cover (a new Rust, a new Tauri CLI).
+#
+# A change to the page alone is covered by ci.yml, which also builds the page as it ships. The Release workflow looks
+# for a green run of this file on the tagged commit, so every run outside a pull request must include the Rust tests.
 name: Native
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
+    paths: &native
       - apps/desktop/src-tauri/**
+      # Written by the Rust tests, and must match them.
+      - apps/desktop/src/lib/ipc/generated/**
+      # Run by `tauri build`.
+      - apps/desktop/scripts/build-mcp.mjs
+      # The wire format of the share service, which the Rust tests read.
+      - services/share/vectors/**
       - rust-toolchain.toml
       - .github/workflows/native.yml
   push:
     branches: [main]
-    # The whole app, because the bundle built here also holds the web part of it.
-    paths:
-      - apps/desktop/**
-      - rust-toolchain.toml
-      - .github/workflows/native.yml
+    paths: *native
+  schedule:
+    - cron: '43 4 * * 1' # Mondays, 04:43 UTC
   workflow_dispatch:
 
 concurrency:
@@ -29,26 +38,24 @@ permissions:
 
 jobs:
   native:
-    name: Native (fmt, clippy, tests, bundle)
+    name: Native (clippy, tests, bundle)
     # Draft pull requests skip this job; mark the PR ready for review to run it.
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/desktop/src-tauri
+          # The Release workflow reads the same cache.
+          shared-key: macos
           # Only main writes the cache; pull requests read it.
           save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Rust format
-        run: cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --all --check
 
       - name: Clippy
         run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --workspace --all-targets -- -D warnings
@@ -66,11 +73,11 @@ jobs:
       - name: IPC types are up to date
         run: git diff --exit-code -- apps/desktop/src/lib/ipc/generated
 
-      # The unsigned app bundle is the slowest step; build it on main and on demand only.
-      - uses: pnpm/action-setup@v6
+      # The unsigned app bundle is the slowest step; pull requests skip it.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: github.event_name != 'pull_request'
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: github.event_name != 'pull_request'
         with:
           node-version: 22

@@ -16,6 +16,10 @@ on:
       tag:
         description: 'Published release to put in the feed, for example v1.0.0-beta.4'
         required: true
+      dry_run:
+        description: 'Only check: write the feed files but do not upload them'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,7 +32,7 @@ jobs:
   feed:
     name: Write the feed
     if: github.event.release.tag_name != 'updater-feed'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
@@ -36,12 +40,15 @@ jobs:
       TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
 
       - name: Tools
-        run: brew install minisign jq
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq minisign
+          jq --version
 
       - name: Download the update files
         run: |
@@ -76,7 +83,7 @@ jobs:
           ls -la work
 
       - name: Upload to the rolling feed release
-        if: env.SKIP != 'true'
+        if: env.SKIP != 'true' && !inputs.dry_run
         run: |
           gh release view updater-feed --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create updater-feed --repo "$GITHUB_REPOSITORY" --prerelease \

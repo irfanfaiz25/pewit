@@ -126,27 +126,38 @@ Correctness and edge cases; tests that fail without the change; security and pri
 performance against the budget; accessibility and both themes; i18n (EN and ID); docs and
 changelog updated; no stray debug code, secrets or unrelated changes.
 
-## 14. When CI runs, and what it costs
+## 14. When CI runs
 
-GitHub bills Actions in dollars against an included amount (GitHub Free: $12 of compute per month;
-macOS runners cost about 10 times a Linux runner per minute). Checks are split by cost:
+The repository is public, so standard runners cost nothing. What costs time is GitHub's queue for macOS machines (KI-020):
+a job can wait 15 minutes and then be cancelled. So whatever can run on Linux does, and a Mac is used only when what it
+checks can have changed (D-145).
 
-| Workflow     | Runner | Runs when                                                                                                 | Does                                                         |
-| ------------ | ------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `ci.yml`     | Ubuntu | every PR push (not for docs-only changes), push to `main`, on demand                                      | format, types, lint, Vitest                                  |
-| `native.yml` | macOS  | PR touches `src-tauri/` and the PR is not a draft, push to `main` that touches `apps/desktop/`, on demand | `cargo fmt`, clippy, `cargo test`; app bundle only on `main` |
+| Workflow              | Runner | Runs when                                                                                                                                                                 | Does                                                                                                                                      |
+| --------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `ci.yml`              | Linux  | every PR push (not for docs-only changes), push to `main`, by hand                                                                                                        | format, types, lint, Vitest, the production build of the page, `cargo fmt`, script tests, the share service and its page in real browsers |
+| `native.yml`          | macOS  | PR that is not a draft, and push to `main`, when `src-tauri/`, the generated IPC types, `build-mcp.mjs`, the share vectors or the toolchain change; every Monday; by hand | clippy, `cargo test`, IPC types up to date; the app bundle too, except on a PR                                                            |
+| `audit.yml`           | Linux  | every Monday, PR that changes a dependency, by hand                                                                                                                       | advisories, licenses and sources of the Rust and JavaScript dependencies                                                                  |
+| `release.yml`         | both   | a version tag, by hand                                                                                                                                                    | Linux: the tag, the version, the page tests. macOS: the Rust tests unless Native is green for that commit, the DMG, the draft release     |
+| `update-feed.yml`     | Linux  | a release is published, by hand                                                                                                                                           | checks the signature of the update and writes the feed; by hand with `dry_run` it uploads nothing                                         |
+| `share-deploy.yml`    | Linux  | push to `main` that touches the share service (dev), by hand (production)                                                                                                 | tests, deploys and smoke tests the share service                                                                                          |
+| `retry-no-runner.yml` | Linux  | Native, Release or Update feed did not succeed, by hand                                                                                                                   | starts the run again, at most 3 times, only when every job that did not succeed never got a machine                                       |
+| `caches.yml`          | Linux  | every day, by hand                                                                                                                                                        | removes caches of closed PRs and all but the newest of each kind, to stay under GitHub's 10 GB                                            |
 
-Working habits that keep it cheap:
+Rules for these files:
 
-- **Check locally first**: `pnpm check` and `pnpm test` before every push. CI is the final gate, not
-  the first one.
-- **Open PRs as drafts** while work is in progress; native checks wait until you mark the PR ready
-  for review (`gh pr ready <n>`). Push in batches instead of one push per tweak.
+- **Pin every action to a commit**, with its version in a comment; Dependabot moves both. A tool that is downloaded is
+  checked against a checksum in the file. Prefer what the runner already has (`rustup`, `gh`, `jq`) to another action.
+- **`contents: read` for the workflow**; a job that needs more asks for it itself, with the reason.
+- Logic longer than a few lines goes in `scripts/ci/` with a test that `ci.yml` runs.
+- Native outside a pull request must always run all the Rust tests, because Release relies on it.
+- A new file outside `src-tauri/` that Rust reads (`include_str!`) goes in the paths of `native.yml`.
+
+Working habits:
+
+- **Check locally first**: `pnpm check` and `pnpm test` before every push. CI is the final gate, not the first one.
+- **Open PRs as drafts** while work is in progress; the Mac waits until the PR is ready (`gh pr ready <n>`).
 - **Docs-only changes** skip `ci.yml`; run `pnpm format:check` yourself.
-- Run everything by hand when needed: `gh workflow run native.yml --ref <branch>`.
-- Check the budget now and then (GitHub, Settings, Billing and licensing, Usage) and keep the
-  Actions budget at $0 so nothing can be charged. If the repo ever becomes public, standard runners
-  are free.
+- Run a check by hand when needed: `gh workflow run native.yml --ref <branch>`.
 
 ## 15. Repository hygiene
 

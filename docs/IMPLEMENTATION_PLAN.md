@@ -1499,6 +1499,48 @@ Exit: each module can be turned on and off from Settings, reads only what it say
 Not in Phases 16 to 18: approve and deny agent commands from the island (R-027), a way to connect ChatGPT (R-026),
 a system monitor, a window manager, weather, lyrics, lock-screen widgets, Windows (R-029).
 
+### Faster and more reliable CI (R-031, KI-020, D-145)
+
+Written on 2026-12-24 from the workflows and their real times, and built the same day. On 2026-12-23 the macOS queue
+cancelled jobs after 15 minutes again and again: one Native check took over an hour, and the update feed of beta.15 waited too.
+
+Measured: Native on a pull request about 3 to 4 minutes, on `main` 9 (the app bundle is 5 of them); Release 15 to 19 (tests
+6.4, DMG 7); CI on Linux 2 to 3. The Actions cache holds about 11 GB, six Rust caches of 1.8 GB among them, and GitHub's
+usual limit is 10 GB, so it removes caches by itself.
+
+Do first (less waiting):
+
+- [x] **Update feed on Linux.** It checks a minisign signature and writes a JSON file; nothing in it needs macOS. The signature
+      check stays as strict as now; `scripts/make-update-feed.test.sh` runs on Linux, and a bad signature still stops the feed.
+- [x] **Native on `main` builds the bundle only when it can break:** when Rust, `tauri.conf.json`, the vendored adapter or the
+      build scripts change, plus once a week and by hand. A change to the page alone is covered by CI on Linux.
+- [x] **`cargo fmt` moves to Linux**, so a format mistake is known in a minute and does not wait for a Mac.
+- [x] **A job that got no machine is run again by itself**, a limited number of times, and only for that reason; a real
+      failure is never retried. Try a fixed macOS label too and compare its queue with `macos-latest`.
+
+Then (shorter jobs):
+
+- [x] **Release does not repeat finished work:** when Native is green for exactly the tagged commit, the Rust tests are
+      skipped; when it is not, they run as now. The page tests move to a Linux job that the draft waits for.
+- [x] **Cache under the limit:** one current Rust cache per workflow, old ones removed, and measure whether a cache for the
+      release build is worth its size.
+- [x] **Dependabot in groups** (small updates together, major ones apart): fewer pull requests, each of which can start a Mac.
+- [x] **`cargo-deny` as a ready-made binary** with a checked version, instead of compiling it in every audit.
+
+And safer (while in these files):
+
+- [x] Third-party actions pinned to a commit, kept current by Dependabot; `dtolnay/rust-toolchain@stable` is a moving branch today.
+- [x] `docs/ENGINEERING.md` section 14 and `docs/RELEASING.md` say what is true: the repository is public, and what runs when.
+
+Left to see after the merge, because GitHub runs these files only from `main`:
+
+- [ ] `Retry without a runner` starts a run again after a job got no machine (its decision is tested, also on real runs).
+- [ ] `Clean caches` brings the cache under 10 GB, and the times below are filled in from the next runs on `main` and the
+      next release: Native on `main` (was 9 minutes), Release (was 15 to 19).
+
+Exit: every check that runs today still runs before a release; the feed and a page-only change need no Mac; the times above
+are measured again and written beside the old ones. All in one pull request, as the author asked.
+
 ### Cross-cutting items (picked up where they fit)
 
 - [ ] **Developer seed:** a `pnpm dev:seed` that fills the debug data folder (D-080) with sample Spaces, todos, notes and

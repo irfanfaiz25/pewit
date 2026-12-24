@@ -29,27 +29,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: DMG and draft release
-    runs-on: macos-latest
-    timeout-minutes: 45
+  # What can be known without a Mac, first: a wrong tag stops in seconds instead of after the queue.
+  preflight:
+    name: Tag, version and finished checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      contents: write
+      contents: read
+      actions: read
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
-      # Set these repository secrets to sign and notarize (an Apple Developer account is needed).
-      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      # The updater key (D-061, docs/RELEASING.md, "Updater key"). Set both to ship an update that
-      # installed copies can take; without them the release has only the DMG.
-      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    outputs:
+      # The next jobs build exactly this commit, even if the tag is moved meanwhile.
+      sha: ${{ steps.commit.outputs.sha }}
+      rust_tested: ${{ steps.native.outputs.rust_tested }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
           fetch-depth: 0
@@ -68,6 +63,77 @@ jobs:
           for found in "$app" "$tauri" "$cargo"; do
             [ "$found" = "$version" ] || { echo "::error::tag $TAG but the app version is $app / $tauri / $cargo"; exit 1; }
           done
+
+      - name: The commit of the tag
+        id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Native runs clippy and the Rust tests on main. Only the newest finished run for exactly this commit counts, and it
+      # must be green; without one, or when GitHub does not answer, the build job runs the Rust tests itself (D-145).
+      - name: Look for a green Native run of this commit
+        id: native
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/native.yml/runs?head_sha=$SHA&status=completed" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request" and .head_branch == "main")]
+                  | max_by(.run_number) | .conclusion // "none"') || result=unknown
+          if [ "$result" = "success" ]; then
+            echo "rust_tested=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Native is green for $SHA: the Rust tests are not repeated."
+          else
+            echo "rust_tested=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No green Native run for $SHA ($result): the Rust tests run before the build."
+          fi
+
+  page-tests:
+    name: Page tests
+    needs: preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Tests (Vitest)
+        run: pnpm --filter desktop test:web
+
+  release:
+    name: DMG and draft release
+    needs: [preflight, page-tests]
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      # Set these repository secrets to sign and notarize (an Apple Developer account is needed).
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      # The updater key (D-061, docs/RELEASING.md, "Updater key"). Set both to ship an update that
+      # installed copies can take; without them the release has only the DMG.
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
 
       - name: Signing preflight
         run: |
@@ -108,16 +174,19 @@ jobs:
             echo "::warning::No updater key: this release cannot be installed by the in-app updater."
           fi
 
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/desktop/src-tauri
+          # The cache Native writes on main (only main can write it); a release never writes one.
+          shared-key: macos
           save-if: false
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: pnpm
@@ -125,10 +194,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Tests before building
-        run: |
-          pnpm --filter desktop test:web
-          cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --workspace
+      - name: Rust tests, unless Native passed on this commit
+        if: needs.preflight.outputs.rust_tested != 'true'
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --workspace
 
       - name: Build the DMG (signed and notarized when the Apple secrets exist)
         run: |

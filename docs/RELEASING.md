@@ -36,9 +36,11 @@ D-048 (license, name, two tracks) and D-049 (versioning).
 2. Open a PR `chore(release): vX.Y.Z` that sets the version in the three files, runs `cargo update -p
 pewit` if needed, and turns `## [Unreleased]` in `CHANGELOG.md` into `## [X.Y.Z] - YYYY-MM-DD`
    (a new empty `Unreleased` above it). Merge it.
+   Wait for Native to be green on the merge commit: the release then does not repeat the Rust tests (D-145).
 3. Tag the merge commit: `git tag -a vX.Y.Z -m "Pewit X.Y.Z"` and `git push origin vX.Y.Z`.
-4. The `Release` workflow (`.github/workflows/release.yml`) starts on the tag: it checks that the tag is on
-   `main` and equals the app version, runs the tests, builds the DMG, writes its SHA-256 and creates a
+4. The `Release` workflow (`.github/workflows/release.yml`) starts on the tag: on Linux it checks that the
+   tag is on `main` and equals the app version, and runs the page tests; on a Mac it runs the Rust tests (unless
+   Native is green for exactly this commit), builds the DMG, writes its SHA-256 and creates a
    **draft** GitHub Release (a pre-release for a tag with `-`). Read the notes, then publish it. It can
    also be started by hand for an existing tag.
 5. Smoke test the downloaded DMG on a clean Mac (`TESTING.md`, release checklist).
@@ -121,10 +123,13 @@ How it runs: the **Release** workflow builds `Pewit-<version>.app.tar.gz` and it
 **Update feed** workflow checks the signature with minisign against `updater.pub` and writes `latest-beta.json` (and
 `latest.json` for a version without `-`) to the `updater-feed` release. Publishing is the approval; to take a version
 back, edit or delete those two files in the `updater-feed` release. Tests: `bash scripts/make-update-feed.test.sh`.
+It runs on Linux. To check a published release without touching the feed:
+`gh workflow run update-feed.yml -f tag=vX.Y.Z -f dry_run=true`.
 
 ## On your own Mac
 
-The GitHub macOS runner is sometimes queued for a quarter of an hour and then cancelled. A release can be built on
+The GitHub macOS runner is sometimes queued for a quarter of an hour and then cancelled; the run is started again by
+itself, up to 3 times (D-145). When that takes too long, a release can be built on
 your Mac with the same result:
 
 1. Merge the release PR, tag the merge commit and push the tag (steps 2 and 3 above), then be on `main` (or on the tag).
