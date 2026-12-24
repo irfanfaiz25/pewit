@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Timer } from '@/lib/ipc/timer';
-import { clockChangesIn, clockText, elapsedMs, pillChangesIn, pillText } from './time';
+import { clockChangesIn, clockText, dialShare, elapsedMs, pillChangesIn, pillText } from './time';
 
 const running = (over: Partial<Timer> = {}): Timer => ({
   kind: 'countdown',
@@ -48,5 +48,17 @@ describe('timer time', () => {
     expect(clockText(paused, at(500_000))).toBe('9:00');
     expect(pillChangesIn(paused, at(0))).toBeNull();
     expect(clockChangesIn(paused, at(0))).toBeNull();
+  });
+});
+
+describe('dialShare', () => {
+  const timer = (over: object) =>
+    ({ durationMs: 100_000, bankedMs: 0, runningSince: null, ended: false, ...over }) as Timer;
+  it('is the time left of a countdown, and the seconds of the minute of a stopwatch', () => {
+    expect(dialShare(timer({ bankedMs: 25_000 }), 0)).toBe(0.75);
+    expect(dialShare(timer({ durationMs: null, bankedMs: 75_000 }), 0)).toBe(0.25);
+  });
+  it('is full when the time is up, so that the end is seen', () => {
+    expect(dialShare(timer({ bankedMs: 100_000, ended: true }), 0)).toBe(1);
   });
 });

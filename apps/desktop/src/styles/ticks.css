@@ -37,6 +37,26 @@
 .tick-lit[data-tone='max'] {
   stroke: var(--gauge-max);
 }
+/* One tick beside a name, in the colour of its ring. */
+.tone-bar {
+  width: 3px;
+  height: 11px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--ink-1);
+}
+.tone-bar[data-tone='ok'] {
+  background: var(--gauge-ok);
+}
+.tone-bar[data-tone='watch'] {
+  background: var(--gauge-watch);
+}
+.tone-bar[data-tone='high'] {
+  background: var(--gauge-high);
+}
+.tone-bar[data-tone='max'] {
+  background: var(--gauge-max);
+}
 /* A still light behind the lit ticks. Drawn once; it never animates. */
 .tick-glow {
   filter: blur(5px);

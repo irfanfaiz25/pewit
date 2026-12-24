@@ -117,7 +117,7 @@ export function PanelContent({
       <RemindersBar
         reminders={reminders}
         now={now}
-        firedOnly={home !== undefined && (homeKey === 'music' || homeKey === 'home')}
+        firedOnly={home !== undefined || tab !== 'todos'}
       />
       {tab !== 'checkin' && home === undefined && (
         <CheckinBanner checkins={checkins} onOpen={() => setTab('checkin')} />

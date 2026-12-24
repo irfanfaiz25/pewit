@@ -93,6 +93,18 @@ describe.each(Object.entries(themes))('%s contrast', (_name, theme) => {
     }
   });
 
+  it('reads the ink of a note on every paper colour', () => {
+    const paper = themes.Paper;
+    for (const color of ['none', ...PILLS]) {
+      const name = `--sheet-${color}`;
+      const sheet = over(parse(theme.get(name) ?? paper.get(name) ?? 'missing'), [0, 0, 0]);
+      for (const text of ['--sheet-ink-1', '--sheet-ink-2', '--sheet-accent']) {
+        const ink = over(parse(paper.get(text) ?? 'missing'), [0, 0, 0]);
+        expect(ratio(ink, sheet), `${text} on ${name}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it('reads the accent text on the surfaces it is used on', () => {
     for (const surface of ['--bg-paper', '--bg-card', '--bg-raised']) {
       expect(ratio(rgb('--accent-text'), surfaceOf(surface)), surface).toBeGreaterThanOrEqual(4.5);

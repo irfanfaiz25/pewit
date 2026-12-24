@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ActionLine } from '@/components/ui/ActionLine';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -15,7 +16,7 @@ const MAX_WAITING = 2;
 interface RemindersBarProps {
   reminders: RemindersState;
   now: LocalNow;
-  /** Only what fired shows: Home has the coming ones on its day line, and the music tab is a picture. */
+  /** Only what fired shows. The coming ones stand with the todos, and on Home's day line. */
   firedOnly?: boolean;
 }
 
@@ -140,21 +141,12 @@ export function RemindersBar({ reminders, now, firedOnly = false }: RemindersBar
       )}
 
       {lastDeleted && (
-        <div
-          role="status"
-          className="bg-sunken text-ink-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
+        <ActionLine
+          className=""
+          actions={[{ label: t('reminders.undo'), onSelect: reminders.undoDelete }]}
         >
-          <span className="truncate">
-            {t('reminders.deleted', { title: titleOf(lastDeleted) })}
-          </span>
-          <button
-            type="button"
-            onClick={reminders.undoDelete}
-            className="text-clay-text ml-3 shrink-0 font-semibold"
-          >
-            {t('reminders.undo')}
-          </button>
-        </div>
+          {t('reminders.deleted', { title: titleOf(lastDeleted) })}
+        </ActionLine>
       )}
     </section>
   );

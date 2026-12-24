@@ -150,6 +150,20 @@
   --pill-stone-bg: #e3e0d8;
   --pill-stone-fg: #4a4740;
 
+  /* A note is a sheet of paper in both themes (D-148): its own ink, whatever is behind it. */
+  --sheet-none: #fbf8f2;
+  --sheet-sage: #cfdcc3;
+  --sheet-butter: #f0d88c;
+  --sheet-lilac: #d8d0ee;
+  --sheet-peach: #f2cdb8;
+  --sheet-sky: #c4d8e4;
+  --sheet-rose: #eecbd7;
+  --sheet-teal: #c0e0da;
+  --sheet-stone: #d6d1c6;
+  --sheet-ink-1: #1c1b19;
+  --sheet-ink-2: #514c44;
+  --sheet-accent: #8f2f0e;
+
   /* Motion */
   --motion-instant: 80ms ease-out;
   --motion-fast: 140ms ease-out;
@@ -236,6 +250,8 @@
     --pill-teal-fg: #a6dad3;
     --pill-stone-bg: rgb(168 161 148 / 0.2);
     --pill-stone-fg: #d0cabc;
+
+    --sheet-none: #efeae0;
   }
 }
 
@@ -288,6 +304,8 @@
   --pill-teal-fg: #a6dad3;
   --pill-stone-bg: rgb(168 161 148 / 0.2);
   --pill-stone-fg: #d0cabc;
+
+  --sheet-none: #efeae0;
 }
 
 /* Tailwind utilities backed by the tokens above (they follow the active theme at runtime). */

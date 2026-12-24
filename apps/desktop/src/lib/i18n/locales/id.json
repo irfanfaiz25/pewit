@@ -1561,7 +1561,6 @@
     "reading": "Membaca riwayat Anda untuk pertama kali… tetap berjalan di latar belakang.",
     "empty": "Belum ada sesi agent. Pakai Claude Code atau Codex dan sesinya akan tampil di sini.",
     "noneToday": "Belum ada aktivitas agent hari ini.",
-    "readAt": "Terakhir dibaca {{time}}",
     "off": {
       "what": "Lihat berapa banyak anggaran Anda yang dipakai Claude Code dan Codex, dan apa yang sedang mereka kerjakan.",
       "privacy": "Pewit hanya membaca angka dari file log di Mac ini (~/.claude dan ~/.codex): token, waktu, dan nama folder proyek. Tidak pernah isi tulisan Anda atau agent. Tidak ada yang keluar dari Mac Anda. Mati sampai Anda menyalakannya.",
@@ -1586,13 +1585,14 @@
       "noBudgetLabel": "{{window}}: {{used}} token terpakai, belum ada anggaran",
       "exactLabel": "{{window}}: {{percent}}% dari batas paket Anda terpakai, reset dalam {{time}}",
       "resetsIn": "Reset dalam {{time}}",
-      "nearlyReset": "{{state}} · reset dalam {{time}}"
+      "pace": "Dengan laju ini sekitar {{percent}}% saat reset",
+      "paceOver": "Dengan laju ini habis sebelum reset"
     },
     "views": {
       "label": "Tampilan",
       "sessions": "Sesi",
       "today": "Hari ini",
-      "projects": "Proyek (7 h)"
+      "projects": "Proyek 7 hari"
     },
     "state": {
       "working": "{{name}} sedang bekerja",
@@ -1610,7 +1610,9 @@
       "models": "Model"
     },
     "bars": {
-      "today": "Hari ini per proyek"
+      "label": "Hari ini per proyek",
+      "today": "Token hari ini, satu garis {{tokens}}",
+      "week": "Token 7 hari, satu garis {{tokens}}"
     },
     "origins": {
       "label": "Sumber",

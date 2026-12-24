@@ -97,6 +97,78 @@ html[data-window='sticky'] body {
   }
 }
 
+/* Notes are sheets of paper, side by side (D-148). Everything on a sheet uses its ink, in both themes. */
+.note-grid {
+  display: grid;
+  min-height: 0;
+  align-content: start;
+  gap: 8px;
+  overflow-y: auto;
+}
+.sheet {
+  --ink-1: var(--sheet-ink-1);
+  --ink-2: var(--sheet-ink-2);
+  --ink-3: var(--sheet-ink-2);
+  --accent-text: var(--sheet-accent);
+  --focus-ring: var(--sheet-accent);
+  --bg-card: transparent;
+  --bg-sunken: rgb(28 27 25 / 0.07);
+  --bg-raised: var(--sheet-none);
+  --line-default: rgb(28 27 25 / 0.16);
+  --warning: var(--sheet-accent);
+  color-scheme: light;
+  border-radius: 5px;
+  background: var(--sheet-none);
+  color: var(--ink-1);
+}
+.sheet[data-color='sage'] {
+  background: var(--sheet-sage);
+}
+.sheet[data-color='butter'] {
+  background: var(--sheet-butter);
+}
+.sheet[data-color='lilac'] {
+  background: var(--sheet-lilac);
+}
+.sheet[data-color='peach'] {
+  background: var(--sheet-peach);
+}
+.sheet[data-color='sky'] {
+  background: var(--sheet-sky);
+}
+.sheet[data-color='rose'] {
+  background: var(--sheet-rose);
+}
+.sheet[data-color='teal'] {
+  background: var(--sheet-teal);
+}
+.sheet[data-color='stone'] {
+  background: var(--sheet-stone);
+}
+/* The picture of a doc in a list: a small sheet with a title and two lines. */
+.doc-sheet {
+  display: flex;
+  width: 32px;
+  height: 40px;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 3px;
+  background: var(--sheet-none);
+  padding: 7px 6px;
+}
+.doc-sheet i {
+  height: 1.5px;
+  background: var(--sheet-ink-2);
+  opacity: 0.55;
+}
+.doc-sheet i:first-child {
+  width: 70%;
+  height: 2px;
+  background: var(--sheet-ink-1);
+  opacity: 1;
+}
+
 /* A todo that was just moved settles with a short pop (transform only). */
 @keyframes row-landed {
   0% {

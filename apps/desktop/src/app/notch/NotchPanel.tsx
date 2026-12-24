@@ -859,6 +859,7 @@ export function NotchPanel() {
                     <TimerTab
                       state={timerState}
                       focusable={expanded}
+                      bird={mascot.on}
                       onDone={(id) => void tauriDataApi.todosSetDone(id, true).catch(() => {})}
                     />
                   ) : own === 'music' ? (

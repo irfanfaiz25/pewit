@@ -56,7 +56,7 @@ describe('TimerTab', () => {
   it('after a focus offers the break, and ticking off the todo closes the timer', async () => {
     const user = userEvent.setup();
     const { act, onDone } = setup(ended());
-    expect(screen.getByRole('status')).toHaveTextContent('Focus 1 · Time is up');
+    expect(screen.getByRole('status')).toHaveTextContent('Focus 1, Time is up');
     expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start break' }));
     expect(act).toHaveBeenLastCalledWith({ do: 'next' });

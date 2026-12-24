@@ -1561,7 +1561,6 @@
     "reading": "Reading your history for the first time… it keeps working in the background.",
     "empty": "No agent sessions found yet. Use Claude Code or Codex and they will show here.",
     "noneToday": "Nothing from the agents today.",
-    "readAt": "Last read {{time}}",
     "off": {
       "what": "See how much of your own budget Claude Code and Codex use, and what they are doing now.",
       "privacy": "Pewit reads only counts from the log files on this Mac (~/.claude and ~/.codex): tokens, times and the project folder's name. Never what you or the agent wrote. Nothing leaves your Mac. Off until you turn it on.",
@@ -1586,13 +1585,14 @@
       "noBudgetLabel": "{{window}}: {{used}} tokens used, no budget set",
       "exactLabel": "{{window}}: {{percent}}% of your plan's limit used, resets in {{time}}",
       "resetsIn": "Resets in {{time}}",
-      "nearlyReset": "{{state}} · resets in {{time}}"
+      "pace": "At this pace about {{percent}}% by then",
+      "paceOver": "At this pace it runs out before that"
     },
     "views": {
       "label": "View",
       "sessions": "Sessions",
       "today": "Today",
-      "projects": "Projects (7 d)"
+      "projects": "Projects, 7 days"
     },
     "state": {
       "working": "{{name}} is working",
@@ -1610,7 +1610,9 @@
       "models": "Models"
     },
     "bars": {
-      "today": "Today by project"
+      "label": "Today by project",
+      "today": "Tokens today, one tick is {{tokens}}",
+      "week": "Tokens in 7 days, one tick is {{tokens}}"
     },
     "origins": {
       "label": "Source",
