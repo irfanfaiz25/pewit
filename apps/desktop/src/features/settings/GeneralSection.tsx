@@ -6,7 +6,7 @@ import { HOVER_DEFAULT, HOVER_STEPS_MS, type NotchHover } from '@/lib/ipc/notchH
 import { PANEL_MODES, type PanelMode } from '@/lib/ipc/settings';
 import type { MascotMode } from '@/lib/ipc/mascot';
 import { NOTCH_STYLES, type NotchStyle } from '@/lib/ipc/notchStyle';
-import { DockTabsSetting } from './DockTabsSetting';
+import { PanelTabsSetting } from './PanelTabsSetting';
 import type { Settings } from './useSettings';
 
 const HOVER_STEPS = HOVER_STEPS_MS.map(String);
@@ -21,7 +21,7 @@ function nearestStep(ms: number): string {
 
 interface GeneralSectionProps {
   settings: Settings;
-  /** The music module is off, so its tab is not in the dock whatever is chosen here. */
+  /** The music module is off, so its tab is not in the panel whatever is chosen here. */
   musicOff?: boolean;
 }
 
@@ -166,10 +166,10 @@ export function GeneralSection({ settings, musicOff = false }: GeneralSectionPro
         />
       </div>
 
-      <DockTabsSetting
+      <PanelTabsSetting
         modules={settings.islandModules}
         onChange={(next) => void settings.setIslandModules(next)}
-        off={musicOff ? { music: t('settings.dock.musicOff') } : undefined}
+        off={musicOff ? { music: t('settings.panelTabs.musicOff') } : undefined}
       />
 
       <div className="flex items-center justify-between gap-3">

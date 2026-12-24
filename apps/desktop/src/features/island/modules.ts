@@ -2,8 +2,8 @@ import type { IconName } from '@/components/ui/Icon';
 import type { IslandModules } from '@/lib/ipc/islandModules';
 
 /**
- * The island's modules (D-116): the tabs of the dock. Each is its id, its icon and the key of its
- * name. Adding a tab is one row here (and its content in the panel); the dock, the order and the
+ * The island's modules (D-116): the tabs of the notch panel. Each is its id, its icon and the key of its
+ * name. Adding a tab is one row here (and its content in the panel); the tab row, the order and the
  * settings are built from this list, so nothing else lists tabs.
  *
  * `locked` tabs always show and stay first: Home is the front door (D-100).
@@ -13,10 +13,10 @@ export const MODULES = [
   { id: 'todos', icon: 'listChecks', titleKey: 'notch.tabs.todos', locked: false },
   { id: 'notes', icon: 'edit', titleKey: 'notch.tabs.notes', locked: false },
   { id: 'docs', icon: 'doc', titleKey: 'notch.tabs.docs', locked: false },
-  { id: 'checkin', icon: 'sun', titleKey: 'notch.tabs.checkin', locked: false },
+  { id: 'checkin', icon: 'message', titleKey: 'notch.tabs.checkin', locked: false },
   { id: 'code', icon: 'bot', titleKey: 'notch.tabs.code', locked: false },
   { id: 'timer', icon: 'timer', titleKey: 'notch.tabs.timer', locked: false },
-  // In the dock only while the module is on (Settings, Music).
+  // In the row only while the module is on (Settings, Music).
   { id: 'music', icon: 'music', titleKey: 'notch.tabs.music', locked: false },
 ] as const satisfies readonly ModuleDef[];
 
@@ -29,7 +29,7 @@ export interface ModuleDef {
 
 export type ModuleId = (typeof MODULES)[number]['id'];
 
-/** A module as the settings list shows it: where it is, and whether the dock shows it. */
+/** A module as the settings list shows it: where it is, and whether the panel shows it. */
 export interface ModuleRow {
   module: (typeof MODULES)[number];
   visible: boolean;
@@ -50,7 +50,7 @@ export function moduleRows(pref: IslandModules): ModuleRow[] {
   }));
 }
 
-/** The modules the dock shows, in order. Never empty: Home is always there. */
+/** The modules the panel shows, in order. Never empty: Home is always there. */
 export function visibleModules(pref: IslandModules): (typeof MODULES)[number][] {
   return moduleRows(pref)
     .filter((row) => row.visible)

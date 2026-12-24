@@ -46,22 +46,17 @@ describe('usePanelHeight', () => {
     Reflect.deleteProperty(HTMLElement.prototype, 'offsetHeight');
   });
 
-  function Harness({ fit }: { fit: boolean }) {
-    const [measure, body] = usePanelHeight(fit, 40, 440);
+  function Harness() {
+    const [measure, body] = usePanelHeight(40, 440);
     seen.push(body);
     return <div ref={measure} />;
   }
 
   it('is as high as the content while it fits, and follows it', () => {
-    render(<Harness fit />);
+    render(<Harness />);
     expect(seen.at(-1)).toBe(240);
     natural = 300;
     act(() => resize());
     expect(seen.at(-1)).toBe(340);
-  });
-
-  it('keeps the full height for a tab that scrolls', () => {
-    render(<Harness fit={false} />);
-    expect(seen.at(-1)).toBe(440);
   });
 });

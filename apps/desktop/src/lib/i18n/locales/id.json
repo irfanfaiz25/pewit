@@ -45,9 +45,6 @@
     "resizeMs": "resize window {{ms}} ms",
     "open": "Buka Pewit",
     "shortcutMs": "shortcut ke terbuka {{ms}} ms",
-    "dock": {
-      "add": "Tambah todo"
-    },
     "pill_one": "Buka Pewit: {{count}} perlu Anda",
     "pill_other": "Buka Pewit: {{count}} perlu Anda",
     "pillMusic": "Buka panel: {{title}} sedang diputar"
@@ -957,9 +954,9 @@
       "label": "Usap untuk membuka dan menutup",
       "hint": "Dua jari ke bawah di notch membuka panel, dua jari ke atas di panel yang terbuka menutupnya. Daftar yang masih bisa digulir tetap memakai usapannya sendiri."
     },
-    "dock": {
-      "label": "Tab dock",
-      "hint": "Pilih tab yang tampil di dock panel notch dan urutannya. Menyembunyikan tab tidak menghapus apa pun.",
+    "panelTabs": {
+      "label": "Tab panel",
+      "hint": "Pilih tab yang tampil di panel notch dan urutannya. Empat tab pertama menampilkan namanya. Menyembunyikan tab tidak menghapus apa pun.",
       "always": "Selalu tampil",
       "earlier": "Geser {{name}} lebih awal",
       "later": "Geser {{name}} lebih akhir",

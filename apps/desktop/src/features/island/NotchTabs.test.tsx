@@ -3,30 +3,41 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
-import { Dock, type DockTab } from './Dock';
+import { NotchTabs, type NotchTab } from './NotchTabs';
 
-function setup(active: DockTab = 'todos', extra: Partial<Parameters<typeof Dock>[0]> = {}) {
+function setup(active: NotchTab = 'todos', extra: Partial<Parameters<typeof NotchTabs>[0]> = {}) {
   const onChange = vi.fn();
-  const onAdd = vi.fn();
-  render(<Dock active={active} onChange={onChange} onAdd={onAdd} focusable {...extra} />);
-  return { onChange, onAdd };
+  render(<NotchTabs active={active} onChange={onChange} focusable {...extra} />);
+  return { onChange };
 }
 
-describe('Dock', () => {
+describe('NotchTabs', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
   });
 
-  it('is a tab list; the chosen tab shows its name, the others are named icons', () => {
+  it('names its first four tabs and keeps the others as icons with a name', () => {
     setup('notes');
     expect(screen.getByRole('tablist', { name: 'Sections' })).toBeInTheDocument();
     const notes = screen.getByRole('tab', { name: 'Notes' });
     expect(notes).toHaveAttribute('aria-selected', 'true');
-    expect(notes).toHaveTextContent('Notes');
-    const todos = screen.getByRole('tab', { name: 'Todos' });
-    expect(todos).toHaveAttribute('aria-selected', 'false');
-    expect(todos).not.toHaveTextContent('Todos');
-    expect(todos).toHaveAttribute('title', 'Todos');
+    for (const name of ['Home', 'Todos', 'Notes', 'Docs']) {
+      expect(screen.getByRole('tab', { name })).toHaveTextContent(name);
+    }
+    const timer = screen.getByRole('tab', { name: 'Timer' });
+    expect(timer).not.toHaveTextContent('Timer');
+    expect(timer).toHaveAttribute('title', 'Timer');
+    expect(timer).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('shows the name of an icon tab beside the icons while it is open', () => {
+    const { container, rerender } = render(
+      <NotchTabs active="timer" onChange={() => {}} focusable />,
+    );
+    const row = container.querySelector('[role="tablist"]');
+    expect(row).toHaveTextContent(/Timer$/);
+    rerender(<NotchTabs active="todos" onChange={() => {}} focusable />);
+    expect(row).not.toHaveTextContent('Timer');
   });
 
   it('shows only the tabs it is given, in that order, and arrows stay among them', async () => {
@@ -42,7 +53,7 @@ describe('Dock', () => {
     expect(onChange).toHaveBeenLastCalledWith('todos');
   });
 
-  it('lets the first tab take the focus when the open tab is not in the dock', () => {
+  it('lets the first tab take the focus when the open tab is not in the row', () => {
     setup('notes', { tabs: ['home', 'todos'] });
     const [home, todos] = screen.getAllByRole('tab');
     expect(home).toHaveAttribute('tabindex', '0');
@@ -93,30 +104,20 @@ describe('Dock', () => {
   });
 
   it('puts only the chosen tab in the Tab order, and none while the panel is closed', () => {
-    const { unmount } = render(
-      <Dock active="notes" onChange={() => {}} onAdd={() => {}} focusable />,
-    );
+    const { unmount } = render(<NotchTabs active="notes" onChange={() => {}} focusable />);
     expect(screen.getByRole('tab', { name: 'Notes' })).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('tab', { name: 'Todos' })).toHaveAttribute('tabindex', '-1');
     unmount();
-    render(<Dock active="notes" onChange={() => {}} onAdd={() => {}} focusable={false} />);
+    render(<NotchTabs active="notes" onChange={() => {}} focusable={false} />);
     expect(screen.getByRole('tab', { name: 'Notes' })).toHaveAttribute('tabindex', '-1');
-    expect(screen.getByRole('button', { name: 'Add a todo' })).toHaveAttribute('tabindex', '-1');
-  });
-
-  it('adds a todo with the "+" button', async () => {
-    const user = userEvent.setup();
-    const { onAdd } = setup();
-    await user.click(screen.getByRole('button', { name: 'Add a todo' }));
-    expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
   it('marks a tab that needs the person with a dot, but not the chosen one', () => {
     const { container } = render(
-      <Dock
+      <NotchTabs
         active="notes"
         onChange={() => {}}
-        onAdd={() => {}}
+
         focusable
         attention={{ todos: true, notes: true }}
       />,
@@ -130,6 +131,6 @@ describe('Dock', () => {
     setup();
     expectAccessible();
     await i18n.changeLanguage('id');
-    expect(screen.getByRole('button', { name: 'Tambah todo' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Beranda' })).toBeInTheDocument();
   });
 });

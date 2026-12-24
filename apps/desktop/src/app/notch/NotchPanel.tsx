@@ -19,7 +19,7 @@ import { useTimer } from '@/features/timer/useTimer';
 import { tauriTimerApi } from '@/lib/ipc/timer';
 import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
-import { Dock, isOwn, type OwnTab } from '@/features/island/Dock';
+import { NotchTabs, isOwn, type OwnTab } from '@/features/island/NotchTabs';
 import { visibleModules } from '@/features/island/modules';
 import { HomeCards } from '@/features/island/HomeCards';
 import { HomeView } from '@/features/island/HomeView';
@@ -64,8 +64,8 @@ import { revealDelayMs, revealStyle, useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { isIsland, useNotch } from './useNotch';
-import { useDockZone } from './useDockZone';
-import { usePanelHeight } from './usePanelHeight';
+import { useBodyZone } from './useBodyZone';
+import { LIST_BODY, usePanelHeight } from './usePanelHeight';
 import { useFloatDrag } from './useFloatDrag';
 import { useNotchHover } from './useNotchHover';
 import { useIslandModules } from './useIslandModules';
@@ -81,6 +81,8 @@ const MUSIC_PILL_MS = 4000;
 const MUSIC_STRIP_MS = 5 * 60_000;
 /** The panel's padding at both sides (`px-5`), which a row on Home does not have. */
 const PANEL_PADDING = 40;
+/** The bottom corners of the open panel. */
+const PANEL_RADIUS = 34;
 
 interface RevealProps {
   show: boolean;
@@ -222,7 +224,7 @@ export function NotchPanel() {
   const swipeOn = useNotchSwipe(tauriNotchSwipeApi);
   const modules = useIslandModules(tauriIslandModulesApi);
   const musicOff = music.state?.prefs.enabled !== true;
-  const dockTabs = visibleModules(modules)
+  const tabs = visibleModules(modules)
     .map((module) => module.id)
     .filter((id) => id !== 'music' || !musicOff);
   const onWheel = useSwipe({
@@ -232,7 +234,7 @@ export function NotchPanel() {
     close: notch.collapse,
   });
   const capture = useCapture(tauriCaptureApi);
-  const { layout, visual, windowState } = notch;
+  const { layout, visual } = notch;
   const session = usePanelSession();
   const { workspace, now, tab, setTab, setSearching } = session;
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
@@ -251,8 +253,8 @@ export function NotchPanel() {
     setHome(false);
   }
   if (session.searching && own !== null) setOwn(null);
-  // A tab the person just hid in Settings leaves the dock: if it was open, Home takes over. A tab
-  // that a search result opens is not in the dock either, and that is fine, so only a change counts.
+  // A tab the person just hid in Settings leaves the row: if it was open, Home takes over. A tab
+  // that a search result opens is not in the row either, and that is fine, so only a change counts.
   const hiddenKey = modules.hidden.join(',');
   const [lastHidden, setLastHidden] = useState(hiddenKey);
   if (hiddenKey !== lastHidden) {
@@ -306,33 +308,19 @@ export function NotchPanel() {
     }
   }, [notch.visual, capture]);
 
-  // The space beside the open panel's dock lets clicks through (D-110).
-  const dockHolder = useRef<HTMLDivElement>(null);
-  const dockBox = useRef<HTMLDivElement>(null);
-  // The panel is as high as its content on Home and Music; the other tabs keep the full height
-  // (D-115). The window never changes size: only the shape, the dock and the pointer zone follow.
-  const fullBody = layout ? layout.expanded.height - layout.dock : 0;
-  const fitsContent =
-    (home || own === 'music') &&
-    !session.searching &&
-    capture.state.status !== 'done' &&
-    capture.state.status !== 'error';
-  const [measureBody, panelBody] = usePanelHeight(
-    fitsContent,
-    layout ? layout.collapsed.height + 2 : 0,
-    fullBody,
-  );
-  const bodyNow = layout ? panelBody : 0;
-  const lift = Math.max(0, fullBody - bodyNow);
+  // The panel is as high as its content (D-115). A tab with a list keeps a least height, so it does not jump
+  // with every item. The window never changes size: only the shape and the pointer zone follow.
+  const headerHeight = layout ? layout.collapsed.height + 2 : 0;
+  const fullBody = layout ? layout.expanded.height - layout.gap : 0;
+  const showsList = own === null || session.searching;
+  const [measureBody, panelBody] = usePanelHeight(headerHeight, fullBody);
   // The panel just opened: look at the calendar now rather than at the next poll (a meeting added a moment ago shows at once).
   const reloadCalendar = calendar.reload;
   useEffect(() => {
     if (isOpen) reloadCalendar();
   }, [isOpen, reloadCalendar]);
-  useDockZone(tauriNotchApi, visual === 'expanded', dockHolder, dockBox, {
-    lift,
-    body: layout && lift > 0 ? bodyNow : null,
-  });
+  // The empty part of the window under the body lets clicks through (D-110).
+  useBodyZone(tauriNotchApi, visual === 'expanded', layout ? panelBody : null);
   // A Mac without a hardware notch has a floating pill that can be slid along the top (D-112), unless the person
   // attached it to the top edge (D-137): then it is glued and has ears like a notch, and is not dragged.
   const floating = layout !== null && !layout.hasNotch && !layout.attached;
@@ -408,7 +396,7 @@ export function NotchPanel() {
   const showEars = visual !== 'collapsed' && !floating;
   const closed = visual === 'collapsed' || visual === 'pill';
   const bottomRadius = expanded
-    ? 22
+    ? PANEL_RADIUS
     : visual === 'track'
       ? 24
       : islandShown
@@ -454,12 +442,11 @@ export function NotchPanel() {
 
   // Geometry. The native window always has the open panel's frame (D-108: a resize repainted a
   // frame late, and the shape flickered sideways); the shape is clipped down to the size of
-  // `visual`, centered under the notch. `windowState` is only where the window takes the pointer.
+  // `visual`, centered under the notch.
   const windowFrame = layout.expanded;
   const earPad = layout.ear;
   const containerWidth = windowFrame.width - 2 * earPad;
   const targetWidth = bodyWidth(layout, visual);
-  // The open window is taller than its black body: the floating dock hangs in the extra space.
   const bodyHeight = (state: NotchState) =>
     state === 'expanded' ? panelBody : layout[state].height;
   // The shape is sized from the window's centre and top, in percentages of the window itself, never
@@ -513,17 +500,7 @@ export function NotchPanel() {
 
   const dueToday = workspace.counts?.today ?? 0;
   const overdue = workspace.counts?.overdue ?? 0;
-  // Something waits for the person: the glow shows only while the panel is open and there is a
-  // reason (the one looping animation the island may have, D-100).
-  const glow = expanded && windowState === 'expanded' && overdue > 0;
   const updateWaiting = Boolean(updater.state?.available) && !updater.state?.skipped;
-  const addTodo = () => {
-    setHome(false);
-    setTab('todos');
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLInputElement>('[data-quick-add]')?.focus(),
-    );
-  };
   const nextDue = nextDueToday(workspace.todos, now);
   // From the centre of the pill's left slot to the centre of its right one: how far the lapwing walks (D-127). The
   // row has 12 px of padding (px-3) on each side and the notch's width in the middle.
@@ -761,6 +738,7 @@ export function NotchPanel() {
         {/* Expanded sheet */}
         <div
           aria-hidden={!expanded}
+          data-panel-open={expanded ? '' : undefined}
           className="absolute top-0 left-1/2 flex flex-col"
           style={{
             width: bodyWidth(layout, 'expanded'),
@@ -772,9 +750,9 @@ export function NotchPanel() {
           <div
             className="relative z-10 grid shrink-0 items-center px-5 text-white"
             style={{
-              height: layout.collapsed.height + 2,
+              height: headerHeight,
               // `minmax(0, 1fr)`: a wide side may never push the gap away from the notch (or the
-              // pill drawn in its place). Each side has about 200 pt, so the tabs fold to icons.
+              // pill drawn in its place).
               gridTemplateColumns: `minmax(0, 1fr) ${layout.collapsed.width}px minmax(0, 1fr)`,
             }}
           >
@@ -822,8 +800,32 @@ export function NotchPanel() {
 
           <div
             ref={measureBody}
-            className={`bg-notch isolate flex min-h-0 flex-col px-5 pt-4 pb-4 ${fitsContent ? 'flex-none' : 'flex-1'}`}
+            className="bg-notch isolate flex min-h-0 flex-none flex-col px-5 pb-4"
+            style={{
+              maxHeight: fullBody - headerHeight,
+              minHeight: showsList ? LIST_BODY - headerHeight : undefined,
+            }}
           >
+            <Reveal show={expanded} className="relative z-10 mt-1 mb-4 shrink-0">
+              <NotchTabs
+                tabs={tabs}
+                active={own ?? tab}
+                onChange={(next) => {
+                  // Choosing a tab, Home included, leaves the update card, the search and a scan's result.
+                  setUpdateCard(false);
+                  setSearching(false);
+                  capture.dismiss();
+                  if (isOwn(next)) {
+                    setOwn(next);
+                    return;
+                  }
+                  setHome(false);
+                  setTab(next);
+                }}
+                focusable={expanded}
+                attention={{ todos: overdue > 0 }}
+              />
+            </Reveal>
             <FocusTodoContext.Provider value={focusTodo}>
               <PanelContent
                 session={session}
@@ -839,7 +841,7 @@ export function NotchPanel() {
                   ) : own === 'music' ? (
                     <MusicTab
                       music={music}
-                      frame={frameOf('expanded', 22)}
+                      frame={frameOf('expanded', PANEL_RADIUS)}
                       shown={expanded}
                       reducedMotion={reducedMotion}
                       onOpenSettings={() => void tauriSettingsWindowApi.open()}
@@ -941,60 +943,6 @@ export function NotchPanel() {
             </FocusTodoContext.Provider>
           </div>
         </div>
-      </div>
-
-      {/* The glow and the dock live in the transparent part of the window, outside the black shape. */}
-      {glow && (
-        <span
-          aria-hidden="true"
-          className="island-glow pointer-events-none absolute"
-          style={{
-            left: earPad + containerWidth / 2 - 150,
-            width: 300,
-            top: bodyHeight('expanded') - 28 + layout.gap,
-            transition: reducedMotion ? 'none' : `top ${motion}`,
-            height: 56,
-            background:
-              'radial-gradient(ellipse at center, color-mix(in srgb, var(--accent-fill) 55%, transparent), transparent 70%)',
-          }}
-        />
-      )}
-      <div
-        ref={dockHolder}
-        className="absolute flex justify-center"
-        style={{
-          left: earPad,
-          width: containerWidth,
-          bottom: 30,
-          // The dock hangs under the body, which is shorter on some tabs (D-115).
-          transform: `translateY(-${lift}px)`,
-          transition: reducedMotion ? 'none' : `transform ${motion}`,
-          pointerEvents: expanded ? 'auto' : 'none',
-        }}
-      >
-        <Dock
-          tabs={dockTabs}
-          active={own ?? tab}
-          onChange={(next) => {
-            // Choosing a tab, Home included, leaves the update card.
-            setUpdateCard(false);
-            if (isOwn(next)) {
-              setOwn(next);
-              return;
-            }
-            setHome(false);
-            setTab(next);
-          }}
-          onAdd={addTodo}
-          rootRef={dockBox}
-          focusable={expanded}
-          attention={{ todos: overdue > 0 }}
-          style={revealStyle(
-            expanded,
-            { transform: 'translateY(14px) scale(0.96)', filter: 'none' },
-            revealDelayMs(2),
-          )}
-        />
       </div>
     </div>
   );

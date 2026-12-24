@@ -35,7 +35,7 @@ export interface Settings {
   notchStyle: NotchStyle | null;
   /** Whether swipes open and close the notch (D-111). Null until known. */
   notchSwipe: boolean | null;
-  /** Which tabs the dock shows, and in what order (D-116). Null until known. */
+  /** Which tabs the panel shows, and in what order (D-116). Null until known. */
   islandModules: IslandModules | null;
   login: LoginState | null;
   panelMode: PanelModeState | null;

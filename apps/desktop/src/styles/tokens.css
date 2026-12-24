@@ -16,6 +16,9 @@
   --gauge-high: #f2994a;
   --gauge-max: #ff6b60;
 
+  /* A clock tick at rest on the always-black notch (D-148); a lit one is ink, ember or a gauge colour */
+  --tick-rest: #454348;
+
   /* The lapwing on the always-black notch (D-125): the same in Paper and Ink. Its moments are a character's life,
      not interface motion, so they may last up to 1.6 s (the 450 ms rule is for motion; see docs/ISLAND.md). */
   --mascot-back: #565d6e;
@@ -181,6 +184,8 @@
   --motion-leave: 110ms ease-out;
   --motion-content-delay: 110ms;
   --motion-stagger: 30ms;
+  /* The lit ticks coming on in order as the panel opens (D-148). */
+  --motion-sweep: 440ms var(--ease-out);
   /* Small changes: colour, background, a nudge. */
   --motion-micro: 180ms var(--ease-standard);
   /* Status: one slow glow, only while something waits. */
@@ -292,6 +297,7 @@
   --color-gauge-watch: var(--gauge-watch);
   --color-gauge-high: var(--gauge-high);
   --color-gauge-max: var(--gauge-max);
+  --color-tick: var(--tick-rest);
   --color-paper: var(--bg-paper);
   --color-sunken: var(--bg-sunken);
   --color-card: var(--bg-card);
@@ -335,5 +341,6 @@
     --ink-2: var(--ink-1);
     --line-subtle: var(--line-strong);
     --line-default: var(--line-strong);
+    --tick-rest: #7d7a83;
   }
 }

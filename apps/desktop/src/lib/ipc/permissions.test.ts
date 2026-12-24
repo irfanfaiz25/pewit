@@ -293,7 +293,7 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'island_ready',
       'notch_layout',
       'notch_set_state',
-      'notch_set_dock',
+      'notch_set_body',
       'notch_float_to',
       'now_list',
       'island_status_get',

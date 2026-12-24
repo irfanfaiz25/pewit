@@ -82,7 +82,7 @@ export interface SettingsApi {
   /** "Swipe to open and close" (D-111). */
   notchSwipeGet(): Promise<boolean>;
   notchSwipeSet(enabled: boolean): Promise<void>;
-  /** Which tabs the dock shows, and in what order (D-116). */
+  /** Which tabs the panel shows, and in what order (D-116). */
   islandModulesGet(): Promise<IslandModules>;
   islandModulesSet(modules: IslandModules): Promise<IslandModules>;
   loginState(): Promise<LoginState>;

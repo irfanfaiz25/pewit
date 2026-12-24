@@ -12,7 +12,7 @@ const COMMANDS: &[&str] = &[
     "music_act",
     "notch_layout",
     "notch_set_state",
-    "notch_set_dock",
+    "notch_set_body",
     "notch_float_to",
     "notch_style_get",
     "notch_style_set",

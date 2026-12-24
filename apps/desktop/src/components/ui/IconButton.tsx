@@ -19,7 +19,7 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
 const BOX = { sm: 'h-6 w-6', md: 'h-7 w-7' } as const;
 const TONE = {
   quiet: 'text-ink-2 hover:text-ink',
-  onDark: 'border border-white/15 text-white/70 hover:text-white',
+  onDark: 'rounded-full text-ink-2 hover:text-ink hover:bg-raised',
 } as const;
 
 /** A square button with one icon. Put it inside an element with the `group` class to use `revealOnHover`. */
@@ -43,7 +43,7 @@ export function IconButton({
       aria-label={label}
       title={tip ?? label}
       aria-pressed={pressed}
-      className={`grid shrink-0 place-items-center rounded-md ${BOX[size]} ${TONE[tone]} ${reveal} ${
+      className={`grid shrink-0 place-items-center ${tone === 'quiet' ? 'rounded-md' : ''} ${BOX[size]} ${TONE[tone]} ${reveal} ${
         pressed ? 'text-clay-text' : ''
       } ${className}`}
       {...rest}

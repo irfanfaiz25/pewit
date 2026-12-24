@@ -11,7 +11,7 @@ import { NotchPanel } from './NotchPanel';
 
 /** Events the page listens to, so a test can send one. */
 const handlers = new Map<string, (event: { payload: unknown }) => void>();
-/** How many todos are overdue; the glow shows while it is more than none. */
+/** How many todos are overdue; the Todos tab has a dot while it is more than none. */
 let overdue = 0;
 /** How many things the Now list says are urgent (the closed notch becomes the pill). */
 let urgent = 0;
@@ -30,7 +30,6 @@ const layout = {
   pill: { x: 560, y: 0, width: 336, height: 38 },
   peek: { x: 500, y: 0, width: 448, height: 40 },
   expanded: { x: 400, y: 0, width: 668, height: 530 },
-  dock: 90,
   island: { x: 500, y: 0, width: 448, height: 90 },
   track: { x: 480, y: 0, width: 486, height: 112 },
   gap: 0,
@@ -118,12 +117,12 @@ describe('NotchPanel (the open panel)', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('asks the native side for the open frame, which holds the dock', async () => {
+  it('asks the native side for the open frame', async () => {
     await openPanel();
     expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'expanded' });
   });
 
-  it('shows the tabs in the dock under the panel, not in its header', async () => {
+  it('shows the tabs at the top of the panel', async () => {
     await openPanel();
     // The panel opens on Home, the Now list.
     expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
@@ -165,7 +164,7 @@ describe('NotchPanel (the open panel)', () => {
   const heard = (state: MusicState) =>
     act(async () => handlers.get('music://changed')?.({ payload: state }));
 
-  it('rests as the pill while music plays, and keeps music out of the dock while it is off', async () => {
+  it('rests as the pill while music plays, and keeps music out of the tabs while it is off', async () => {
     music = aState({ prefs: { enabled: false, style: 'aura', announce: true }, track: null });
     render(<NotchPanel />);
     await act(async () => {});
@@ -257,7 +256,7 @@ describe('NotchPanel (the open panel)', () => {
     });
   });
 
-  it('changes tab from the dock', async () => {
+  it('changes tab', async () => {
     const user = userEvent.setup();
     await openPanel();
     await user.click(screen.getByRole('tab', { name: 'Notes' }));
@@ -266,7 +265,7 @@ describe('NotchPanel (the open panel)', () => {
     expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('shows the dock tabs the person chose, and goes Home when the open tab is hidden', async () => {
+  it('shows the tabs the person chose, and goes Home when the open tab is hidden', async () => {
     const user = userEvent.setup();
     await openPanel();
     await user.click(screen.getByRole('tab', { name: 'Notes' }));
@@ -296,31 +295,29 @@ describe('NotchPanel (the open panel)', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'panel-tabpanel-code');
     expect(invoke).toHaveBeenCalledWith('usage_enabled_get', undefined);
     expect(invoke).not.toHaveBeenCalledWith('usage_summary', expect.anything());
-    // Back to Home with the dock.
+    // Back to Home.
     await user.click(screen.getByRole('tab', { name: 'Home' }));
     expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
   });
 
-  it('leaves Home for Todos with the "+"', async () => {
-    const user = userEvent.setup();
-    await openPanel();
-    await user.click(screen.getByRole('button', { name: 'Add a todo' }));
-    expect(screen.getByRole('tab', { name: 'Todos' })).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('shows the glow only while something is overdue', async () => {
-    overdue = 0;
-    await openPanel();
-    expect(document.querySelector('.island-glow')).toBeNull();
-  });
-
-  it('glows while a todo is overdue, and marks the Todos tab when it is not the chosen one', async () => {
+  it('marks the Todos tab while something is overdue and it is not the chosen one', async () => {
     overdue = 2;
     const user = userEvent.setup();
     await openPanel();
-    await waitFor(() => expect(document.querySelector('.island-glow')).not.toBeNull());
-    await user.click(screen.getByRole('tab', { name: 'Notes' }));
-    expect(screen.getByRole('tab', { name: 'Todos' }).querySelector('.bg-clay')).not.toBeNull();
+    const todos = screen.getByRole('tab', { name: 'Todos' });
+    await waitFor(() => expect(todos.querySelector('.bg-clay')).not.toBeNull());
+    await user.click(todos);
+    expect(todos.querySelector('.bg-clay')).toBeNull();
+  });
+
+  it('leaves the search for the chosen tab', async () => {
+    const user = userEvent.setup();
+    await openPanel();
+    await user.click(screen.getByRole('button', { name: 'Search' }));
+    expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Home' }));
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('keeps names, roles and ids open', async () => {

@@ -1,0 +1,82 @@
+/*
+ * Detak (D-148): every quantity in the notch is a run of clock ticks. The shapes come from
+ * `components/ui/ticks`; here are their colours and their one motion. Colour is for state only:
+ * ember needs the person or is running, the gauge colours are a level of use, the rest is paper white.
+ */
+.ticks {
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+}
+/* A row is stretched to its box: the ticks keep their thickness. */
+.ticks-row path {
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.tick-rest {
+  stroke: var(--tick-rest);
+}
+.tick-clock {
+  stroke: var(--mascot-light);
+}
+.tick-lit {
+  stroke: var(--ink-1);
+}
+.tick-lit[data-tone='ember'] {
+  stroke: var(--accent-fill);
+}
+.tick-lit[data-tone='ok'] {
+  stroke: var(--gauge-ok);
+}
+.tick-lit[data-tone='watch'] {
+  stroke: var(--gauge-watch);
+}
+.tick-lit[data-tone='high'] {
+  stroke: var(--gauge-high);
+}
+.tick-lit[data-tone='max'] {
+  stroke: var(--gauge-max);
+}
+/* A still light behind the lit ticks. Drawn once; it never animates. */
+.tick-glow {
+  filter: blur(5px);
+  opacity: 0.7;
+}
+
+/* Numbers of the notch: the system font, wide, each digit as wide as the next. */
+.figures {
+  font-stretch: 130%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The lit ticks come on in order, once, each time the panel opens. */
+@property --tick-reach {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+@keyframes tick-reach {
+  from {
+    --tick-reach: 0%;
+  }
+  to {
+    --tick-reach: 100%;
+  }
+}
+[data-panel-open] .tick-sweep-along {
+  clip-path: inset(-4px calc(100% - var(--tick-reach)) -4px -4px);
+  animation: tick-reach var(--motion-sweep) 1;
+}
+[data-panel-open] .tick-sweep-round {
+  animation: island-fade var(--motion-sweep) 1;
+}
+@keyframes island-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-panel-open] :is(.tick-sweep-along, .tick-sweep-round) {
+    animation: none;
+  }
+}

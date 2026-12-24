@@ -3,6 +3,12 @@ import { useEffect, useState } from 'react';
 /** The least height of the open panel's body (D-115). Rust keeps the same floor for its pointer zone. */
 export const MIN_BODY = 120;
 
+/**
+ * The least height of a tab that holds a list (todos, notes, docs, search). A short list keeps this much, so
+ * the panel does not jump with every item that comes or goes.
+ */
+export const LIST_BODY = 360;
+
 /** The body's height for content of `natural` height under a header of `chrome`, kept between the floor and `max`. */
 export function fitBody(natural: number, chrome: number, max: number): number {
   if (!Number.isFinite(natural) || natural <= 0) return max;
@@ -10,15 +16,11 @@ export function fitBody(natural: number, chrome: number, max: number): number {
 }
 
 /**
- * The open panel's height follows the tab (D-115). Tabs that hold a list that grows and scrolls (todos,
- * notes, docs, check-in) keep the full height, so the panel does not jump as items come and go.
- * Home, whose content is a short, finite list, is as high as its content.
- *
- * `fit` says the content column (`measure`, a callback ref) is at its natural height, so its size can be
- * read. Until it has been read, the panel has its full height.
+ * The open panel is as high as its content (D-115, D-148). `measure` is a callback ref for the content
+ * column, which is laid out at its natural height with its own least and most height; a list longer than that
+ * scrolls inside it. Until the column has been read, the panel has its full height.
  */
 export function usePanelHeight(
-  fit: boolean,
   chrome: number,
   max: number,
 ): [measure: (node: HTMLDivElement | null) => void, body: number] {
@@ -26,14 +28,14 @@ export function usePanelHeight(
   const [natural, setNatural] = useState(0);
 
   useEffect(() => {
-    if (!fit || !node) return;
+    if (!node) return;
     const read = () => setNatural(node.offsetHeight);
     read();
     if (typeof ResizeObserver === 'undefined') return;
     const watcher = new ResizeObserver(read);
     watcher.observe(node);
     return () => watcher.disconnect();
-  }, [fit, node]);
+  }, [node]);
 
-  return [setNode, fit ? fitBody(natural, chrome, max) : max];
+  return [setNode, fitBody(natural, chrome, max)];
 }

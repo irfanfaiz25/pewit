@@ -12,7 +12,7 @@ const wellFormed = (value: unknown): value is IslandModules =>
   Array.isArray((value as IslandModules).hidden);
 
 /**
- * The dock's tabs (D-116): read once, then kept in step with Settings. Every tab shows, in the
+ * The panel's tabs (D-116): read once, then kept in step with Settings. Every tab shows, in the
  * built-in order, until the stored choice says otherwise, also when it cannot be read.
  */
 export function useIslandModules(api: IslandModulesApi): IslandModules {

@@ -21,10 +21,8 @@ export interface NotchLayout {
   peek: Rect;
   /** The notch a little wider, with a dot and a count, while something needs the person (D-107). */
   pill: Rect;
-  /** The open panel's window: the black body is `expanded.height - dock` high, the dock hangs under it. */
+  /** The open panel's window: as high as its body can get. The body follows the tab (D-115). */
   expanded: Rect;
-  /** Height of the area under the open panel's body that holds the floating dock. */
-  dock: number;
   /** A message growing out of the notch (D-073); its frame includes the ears like peek's. */
   island: Rect;
   /** The island for a new track (D-143): larger, for the album. */
@@ -35,16 +33,13 @@ export interface NotchLayout {
   floatOffset: number;
 }
 
-/** Where the open panel's dock is, in the window's own coordinates (top-left). */
-export type DockBox = Rect;
-
 export type NotchState = 'collapsed' | 'pill' | 'peek' | 'expanded' | 'island' | 'track';
 
 export interface NotchApi {
   layout(): Promise<NotchLayout>;
   setState(state: NotchState): Promise<void>;
-  /** Says where the open panel's dock is (`null`: it is not shown) and how high its body is (`null`: the full height), so the space beside the dock and under a shorter body lets clicks through. */
-  setDock(dock: DockBox | null, body?: number | null): Promise<void>;
+  /** Says how high the open panel's body is (`null`: the whole window), so the space under a shorter body lets clicks through. */
+  setBody(body: number | null): Promise<void>;
   /** Slides the floating pill (a Mac without a notch) to `offset` points from the middle; `done` ends the drag and saves the place. */
   floatTo(offset: number, done: boolean): Promise<void>;
   /** Native pointer tracking: `true` on enter, `false` on exit. Returns an unsubscribe function. */
@@ -66,8 +61,8 @@ export const tauriNotchApi: NotchApi = {
   setState: async (state) => {
     await invoke('notch_set_state', { state });
   },
-  setDock: async (dock, body) => {
-    await invoke('notch_set_dock', { dock, body: body ?? null });
+  setBody: async (body) => {
+    await invoke('notch_set_body', { body });
   },
   floatTo: async (offset, done) => {
     await invoke('notch_float_to', { offset, done });
