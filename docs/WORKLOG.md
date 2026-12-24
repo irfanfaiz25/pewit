@@ -19,6 +19,8 @@ Entry format:
 
 - The ticks under the pointer were mostly behind the camera housing. They are now in two halves under the words of each wing.
 - `NotchWings` draws both the status and the music strip; a Mac without a notch keeps `OneLine`. New tests for both.
+- A failed run of CI showed a real fault: when the timer of the bird's 3 s hold ended a millisecond early, the mood never changed.
+  The end of the timer now is the end of the hold.
 - Seen in WebKit in English and Indonesian, with notches 32 and 38 pt high. Open: a look on a real notch (`TESTING.md`).
 
 ## 2026-12-24: The notch in ticks, "Detak" (D-148)

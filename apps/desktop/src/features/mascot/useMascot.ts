@@ -206,8 +206,12 @@ export function useMascot({
   useEffect(() => {
     if (state.candidate === state.mood) return;
     const left = Math.max(0, HOLD_MS - (clock.current() - state.since));
+    // The timer is the hold: asking the clock again could find it a millisecond short, and nothing would ask a second time.
     const timer = setTimeout(
-      () => setState((previous) => settle(previous, previous.candidate, clock.current())),
+      () =>
+        setState((previous) =>
+          previous === state ? settled(previous.candidate, clock.current()) : previous,
+        ),
       left,
     );
     return () => clearTimeout(timer);
