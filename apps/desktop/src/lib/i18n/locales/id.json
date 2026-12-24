@@ -40,6 +40,13 @@
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
+    "wing": {
+      "limit": "5 jam",
+      "approval": "Izin",
+      "waiting": "Cek",
+      "todos_one": "{{count}} todo",
+      "todos_other": "{{count}} todo"
+    },
     "leftCount_one": "{{count}} lagi",
     "leftCount_other": "{{count}} lagi",
     "resizeMs": "resize window {{ms}} ms",

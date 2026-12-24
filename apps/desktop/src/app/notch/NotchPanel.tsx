@@ -40,7 +40,7 @@ import { TickRow } from '@/components/ui/ticks/TickRow';
 import { PeekStrip } from './PeekStrip';
 import { Reveal, revealWhen } from './Reveal';
 import { PillLine } from '@/features/mascot/PillLine';
-import { agentName, pillLineOf } from '@/features/mascot/pillWords';
+import { pillLineOf } from '@/features/mascot/pillWords';
 import { useMascot, useMascotMode } from '@/features/mascot/useMascot';
 import { tauriMascotApi } from '@/lib/ipc/mascot';
 import { CodeTab } from '@/features/usage/CodeTab';
@@ -668,12 +668,17 @@ export function NotchPanel() {
             shown={peek}
             reducedMotion={reducedMotion}
             gap={layout.collapsed.width}
+            middleSeen={middleSeen}
+            mood={mascot.mood}
+            bird={mascot.on}
+            urgent={urgent}
             ticks={ticks}
             fiveHour={mascot.fiveHour}
-            worker={worker ? agentName(worker.agent) : null}
+            worker={worker ?? null}
             dueToday={dueToday}
             nextTime={nextDue?.dueTime ?? null}
             track={musicInPill ? music.track : null}
+            art={music.art}
           />
         </div>
 

@@ -1,13 +1,15 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
+import { NotchWings } from '@/components/ui/NotchWings';
 import { TickRow } from '@/components/ui/ticks/TickRow';
 import { WorkBars } from '@/components/ui/WorkBars';
 import { PillButton } from '@/components/ui/PillButton';
 import type { MusicStyle, Track } from '@/lib/ipc/music';
 import { LOOKS } from './looks';
 import { useAlbumColour } from './palette';
-import { positionAt, progressOf, trackTicks } from './progress';
+import { Album } from './parts';
+import { clock, positionAt, progressOf, trackTicks } from './progress';
 import type { Frame, Scene } from './scene';
 import type { Music } from './useMusic';
 import { usePlayhead } from './usePlayhead';
@@ -124,13 +126,22 @@ export function MusicMessage({
   );
 }
 
-/** The strip while the pointer is on the notch (D-148): the title, bars that move, and the song as a line of ticks. */
+/**
+ * The strip while the pointer is on the notch (D-148): the title, bars that move, and the song as a line of ticks.
+ * Around a real notch a title does not fit in a wing: the album and the time so far stand there instead (D-149).
+ */
 export function MusicPeek({
   track,
+  art,
   gap,
+  middleSeen,
   shown,
   reducedMotion,
-}: Pick<ViewProps, 'track' | 'shown' | 'reducedMotion'> & { gap: number }) {
+}: Pick<ViewProps, 'track' | 'shown' | 'reducedMotion'> & {
+  art: string | null;
+  gap: number;
+  middleSeen: boolean;
+}) {
   const [now, setNow] = useState(() => Date.now());
   const moving = shown && track.playing;
   useEffect(() => {
@@ -142,6 +153,31 @@ export function MusicPeek({
       clearInterval(timer);
     };
   }, [shown, moving, track]);
+  const colour = useAlbumColour(art, track.artist + track.title);
+  const position = positionAt(track, now);
+  const share = progressOf(track, position) ?? 0;
+  const bars = <WorkBars still={reducedMotion || !moving} height={12} />;
+  if (!middleSeen) {
+    return (
+      <NotchWings
+        gap={gap}
+        share={share}
+        about="music"
+        left={
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span
+              className="music h-4 w-4 shrink-0 overflow-hidden rounded-[4px]"
+              style={{ '--music-c': colour } as CSSProperties}
+            >
+              <Album art={art} />
+            </span>
+            <span className="figures truncate font-semibold">{clock(position)}</span>
+          </span>
+        }
+        right={bars}
+      />
+    );
+  }
   return (
     <>
       <div
@@ -150,16 +186,10 @@ export function MusicPeek({
       >
         <span className="truncate font-semibold">{track.title}</span>
         <span />
-        <span className="justify-self-end">
-          <WorkBars still={reducedMotion || !moving} height={12} />
-        </span>
+        <span className="justify-self-end">{bars}</span>
       </div>
       <div className="absolute inset-x-4 bottom-1" data-testid="peek-ticks" data-about="music">
-        <TickRow
-          count={trackTicks(track.durationMs, PEEK_TICKS)}
-          share={progressOf(track, positionAt(track, now)) ?? 0}
-          height={6}
-        />
+        <TickRow count={trackTicks(track.durationMs, PEEK_TICKS)} share={share} height={6} />
       </div>
     </>
   );

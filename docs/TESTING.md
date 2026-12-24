@@ -1157,5 +1157,7 @@ Automated: `geometry`, `ticks`, `moments`, `homeLead`, `HomeView`, `agenda`, `co
 - [ ] Space and sort menus in a short panel are not cut off.
 - [ ] Music, each look: press and drag the ticks; arrow keys on the slider; a very long track and a live stream.
 - [ ] A reminder, a finished agent and a new version: ember only for the reminder; the ticks hold while the pointer is on them.
-- [ ] The strip under the pointer: the day, an agent at work, music. The floating pill on a display without a notch.
+- [ ] The strip under the pointer on a real notch (D-149, `NotchWings`, `PeekStrip`): the day, an agent at work, a request, music. Both
+      halves of the ticks and all words can be seen beside the camera housing.
+- [ ] A display without a notch: the strip is one line of ticks with the full name, and the floating pill has its ticks.
 - [ ] Reduce Motion, Increase Contrast, and VoiceOver on Home's day line and the Code dial.

@@ -19,7 +19,7 @@ All notable changes to Pewit are documented here. The format follows
 - Code: the 5 hour and the 7 day limit in one dial, with a mark that shows if you use it faster than the time goes by.
 - Notes are sheets of paper side by side. Docs, check-ins and the timer have a new look too.
 - Music: Aura, Sticker and Tape show the song as ticks of two seconds. Press or drag them to move through the song.
-- Messages under the notch count down with ticks, in orange only when they need you. The small notch shows your day, the 5 hour limit while an agent works, or the song.
+- Messages under the notch count down with ticks, in orange only when they need you. The small notch shows your day, the 5 hour limit while an agent works, or the song. On a MacBook with a notch it stands on both sides of the camera, so nothing is hidden behind it.
 
 ### Fixed
 

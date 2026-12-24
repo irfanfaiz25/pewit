@@ -40,6 +40,13 @@
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
+    "wing": {
+      "limit": "5 hr",
+      "approval": "Allow?",
+      "waiting": "Check",
+      "todos_one": "{{count}} due",
+      "todos_other": "{{count}} due"
+    },
     "leftCount_one": "{{count}} left",
     "leftCount_other": "{{count}} left",
     "resizeMs": "window resize {{ms}} ms",

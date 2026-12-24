@@ -2102,6 +2102,22 @@ from a preview and then the matching music looks and messages.
 - **Alternatives:** keeping the layout and only fixing its room (the list still loses to the banners); the gradient look (turned
   down); the old music looks beside the new panel (two languages in one notch).
 
+## D-149: Around a real notch the strip is two wings (2026-12-25, accepted)
+
+Amends the strip under the pointer of D-148. The author asked for a version for a MacBook whose notch hides the middle, and chose this
+one of three previews.
+
+- **Problem:** the line of ticks ran behind the camera housing, which hid about 60% of it, so 20% and 80% looked the same on
+  the screen (a screenshot shows the whole line). A profile's name was cut off in a wing of 80 pt.
+- **Decision:** with a hardware notch each wing has its own 12 ticks right under its words, and the run goes on from the left
+  wing to the right one. A picture and a short word replace the name: the agent's mark and "5 hr", the lapwing and "3 due", or
+  the album and the time of the song. While something waits, the right wing has the count.
+- **Unchanged:** the size of the strip (KI-002), the closed pill, and every Mac without a notch (floating or attached), whose
+  middle can be seen: one line of ticks with the full name.
+- **Cost:** one tick is about 4% instead of 5 minutes or 10 minutes; the number beside it is exact. The name of the profile and
+  the title of the song are in the open panel.
+- **Alternatives:** ticks around the outline of the notch (10 pt taller); everything in a row under the notch (36 pt taller, over the page).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

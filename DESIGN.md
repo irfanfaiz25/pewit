@@ -173,6 +173,8 @@ ring has no colour (white) because there is nothing to measure against.
 | Music                 | 2 seconds (more in a very long track)         | the album's colour; ink on a slab of it    |
 | A message's line      | a fifth of a second                           | ember when it needs the person, else paper |
 
+- Around a real notch the strip has 12 ticks under each wing (`NotchWings`, D-149), never behind the camera housing; one tick
+  is then a 24th of the whole. Words there fit in about 60 px: a picture and one short word.
 - A resting tick is `tick-rest`. A white mark across a ring is the clock: use past it is faster than the time.
 - Any use lights one tick; all are lit only when it is really full. Beside every run the same thing is said in words.
 - The lapwing stands at now, on the day line and in the todo list. Off in Settings: a plain dot.
