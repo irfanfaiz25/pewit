@@ -419,6 +419,16 @@ mod tests {
         assert_ne!(hash, token_hash(&token_from_bytes(&[8; TOKEN_BYTES])));
     }
 
+    /// The hash of a fixed token, made with `shasum`: a new version of a dependency must still know the tokens that
+    /// agents already have.
+    #[test]
+    fn a_token_made_earlier_keeps_its_hash() {
+        assert_eq!(
+            token_hash(&token_from_bytes(&[0; TOKEN_BYTES])),
+            "2454fa5ee8f24504d0b46e2b57adfea8a01ecb142d35bd6128e1ba742afe1357"
+        );
+    }
+
     fn line(v: u32, token: &str) -> String {
         serde_json::json!({"v": v, "token": token, "tool": "spaces_list", "args": {}}).to_string()
     }

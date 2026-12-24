@@ -60,10 +60,8 @@ impl std::fmt::Display for ShareCryptoError {
 impl std::error::Error for ShareCryptoError {}
 
 fn cipher(key: &[u8]) -> Result<Aes256Gcm, ShareCryptoError> {
-    if key.len() != KEY_LENGTH {
-        return Err(ShareCryptoError::BadKey);
-    }
-    Ok(Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(key)))
+    let key = <&Key<Aes256Gcm>>::try_from(key).map_err(|_| ShareCryptoError::BadKey)?;
+    Ok(Aes256Gcm::new(key))
 }
 
 /// Encrypts `plaintext` into a blob. The nonce must be fresh and random for every call.
@@ -77,7 +75,7 @@ pub fn seal(
     }
     let sealed = cipher(key)?
         .encrypt(
-            Nonce::from_slice(nonce),
+            &Nonce::from(*nonce),
             Payload {
                 msg: plaintext,
                 aad: AAD,
@@ -103,9 +101,10 @@ pub fn open(key: &[u8], blob: &[u8]) -> Result<Vec<u8>, ShareCryptoError> {
         return Err(ShareCryptoError::UnknownVersion(version[0]));
     }
     let (nonce, sealed) = rest.split_at(NONCE_LENGTH);
+    let nonce = <&Nonce<_>>::try_from(nonce).map_err(|_| ShareCryptoError::TooShort)?;
     cipher(key)?
         .decrypt(
-            Nonce::from_slice(nonce),
+            nonce,
             Payload {
                 msg: sealed,
                 aad: AAD,

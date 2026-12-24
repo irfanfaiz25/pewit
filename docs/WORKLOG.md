@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-24: The hash and cipher crates are up to date (#120, #121)
+
+- `sha2` 0.11 needed no change. `aes-gcm` 0.11 dropped `OsRng` and `from_slice`: random bytes now come from its `Generate`
+  (the system's generator, as before), and keys and nonces are checked by `try_from`.
+- Old data stays valid: the share vectors made by the viewer still open and seal to the same bytes, and a new test fixes the
+  hash of an agent token.
+- #142 is on `main`: the cache went from 8.5 to 2.2 GB. The first Native run there took 15 minutes with an empty cache.
+
 ## 2026-12-24: Faster CI with the same checks (R-031, D-145)
 
 - The update feed, `cargo fmt`, the page build and the release's first checks run on Linux; Native runs only when Rust or what
