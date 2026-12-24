@@ -44,6 +44,12 @@ Todos, reminders, notes, docs and Spaces, plus an MCP server with in-app approva
 - **Floating pill (no notch, external display) and the sticky panel:** follow the theme (Paper or Ink).
 - Identity comes from type, the clay accent, layout and content, not from a different surface colour at the notch.
 
+### Ticks (D-148)
+
+Every quantity in the notch is a run of clock ticks; the lapwing marks now; colour is only for state. The parts are in
+`components/ui/ticks` (`TickRow`, `TickDial`, pure `geometry.ts`), the colours in `styles/ticks.css`. The rules and what a tick
+means in each place are in `DESIGN.md`, section 6.
+
 ### Motion (tokens go to `DESIGN.md` and `tokens.css`)
 
 Three motions only: **shape** (the island's silhouette), **content** (fade and a small rise), **status** (a glow).
@@ -66,7 +72,7 @@ Limits (a requirement, like the budget in `PRODUCT.md`):
 3. **Reduce Motion:** every shape and content motion becomes an instant change or a short cross-fade; no glow loop.
 4. **No more than 450 ms** for any one motion; a second motion never starts before the first is at 80%. The lapwing's moments (0.4 to 1.6 s) and loops are
    the exception, with their own `--mascot-*` tokens (DESIGN.md section 9, D-126, D-127); so is a trip across the
-   pill (under 7 s), made of short runs, and the floating pill's colour field while an agent works or waits (D-128; none at rest, none under a notch), and the bird in the start and finish message (D-129: one perk or hop, a short peck, a countdown line).
+   pill (under 7 s), made of short runs, and the bird in the start and finish message (D-129: one perk or hop, a short peck, a countdown line).
 5. Values live in one place (tokens), not in components.
 
 ### Modules
@@ -83,7 +89,8 @@ A module is a tab or a card with an id, a title, an icon, a size and a loader. R
 
 ### Home: "Now"
 
-One ordered list of what needs the person, then small cards. Ranking is a pure function in Rust (`domain/now.rs`) so it
+The day as a line of ticks with the bird at now and a pin for what has a time, one headline with the thing that needs the
+person most, the other rows, and a dial for the agents' limits (D-148). Ranking is a pure function in Rust (`domain/now.rs`) so it
 is testable: waiting agent requests first, then reminders due within the hour (or late), then overdue (oldest first), then due today
 (timed first); errors and finished things join later (D-103). A reminder in minutes outranks an old overdue todo, which
 the first plan had the other way round, because a cut list must never hide it. While the person is in a focus (macOS Focus or a running timer), non-urgent items wait
@@ -93,7 +100,7 @@ and arrive as one summary.
 
 A Mac without a hardware notch shows the closed notch as a floating pill, or, if the person chose it in Settings → General,
 as a virtual notch attached to the top edge (200 pt wide, as tall as the menu bar, with the ears of a notch). Both show the
-colour field and the status line in the middle, since no camera housing hides it. A hardware notch shows neither.
+line of ticks and the status line in the middle, since no camera housing hides it. A hardware notch shows neither.
 
 ## Timer (D-138)
 
@@ -103,7 +110,8 @@ while nothing shows it.
 
 ## Messages (D-140)
 
-One design for every message: art per kind, title and detail, up to two buttons, a countdown line. The art moves once.
+One design for every message: art per kind, title and detail, up to two buttons, a line of ticks that go
+out one by one. The art moves once. Ember when it needs the person, paper white when it only tells something (D-148).
 
 ## Updates (D-141)
 
@@ -112,7 +120,7 @@ Home's place, choosing any tab leaves it, and only its list scrolls. A download 
 
 ## Music (D-142, D-143)
 
-Off until turned on in Settings → Music. It shows the system's current player, a browser included, in one of three looks
+Off until turned on in Settings → Music. The place in the track is ticks of two seconds in every look (D-148). It shows the system's current player, a browser included, in one of three looks
 (Aura, Sticker, Tape) in the same four places: the pill, the message about a new track, the Music tab and a row on Home.
 In the pill, what needs the person, a download and the timer come first. Nothing moves or ticks while the music is
 paused or nobody sees it. If macOS closes the way in, only this module says so.

@@ -1553,6 +1553,17 @@ Not solved: GitHub's macOS queue. Native for the beta.16 commit waited 15 minute
 Exit: every check that runs today still runs before a release; the feed and a page-only change need no Mac; the times above
 are measured again and written beside the old ones. All in one pull request, as the author asked.
 
+### The notch in ticks, "Detak" (R-032, D-148)
+
+- [x] Tick components, tokens, and the tabs at the top of a panel up to 580 pt high.
+- [x] Home with the day line, one headline and one dial; todos by time.
+- [x] Code, notes, docs, check-in and timer.
+- [x] The three music looks, the messages, the strip and the pill.
+- [x] CPU and memory of a real build (`PERFORMANCE.md`).
+- [ ] The checks on a real notch (`TESTING.md`).
+
+Exit: the lists have the room (U-023), every tab has a name (U-024), and the numbers stay inside the budget.
+
 ### Cross-cutting items (picked up where they fit)
 
 - [ ] **Developer seed:** a `pnpm dev:seed` that fills the debug data folder (D-080) with sample Spaces, todos, notes and

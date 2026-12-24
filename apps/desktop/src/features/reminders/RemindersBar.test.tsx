@@ -74,11 +74,11 @@ describe('RemindersBar', () => {
     const fired = reminder({ id: 'a', title: 'Call vendor', state: 'notified' });
     const later = reminder({ id: 'b', title: 'Pay rent' });
     const { rerender } = render(
-      <RemindersBar reminders={fakeReminders([fired, later])} now={now} overArt />,
+      <RemindersBar reminders={fakeReminders([fired, later])} now={now} firedOnly />,
     );
     expect(screen.getByRole('button', { name: /^Mark .* done$/ })).toBeInTheDocument();
     expect(screen.queryByText(/Pay rent/)).toBeNull();
-    rerender(<RemindersBar reminders={fakeReminders([later])} now={now} overArt />);
+    rerender(<RemindersBar reminders={fakeReminders([later])} now={now} firedOnly />);
     expect(screen.queryByRole('region')).toBeNull();
   });
 

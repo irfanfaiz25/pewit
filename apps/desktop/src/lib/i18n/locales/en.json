@@ -40,14 +40,18 @@
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
+    "wing": {
+      "limit": "5 hr",
+      "approval": "Allow?",
+      "waiting": "Check",
+      "todos_one": "{{count}} due",
+      "todos_other": "{{count}} due"
+    },
     "leftCount_one": "{{count}} left",
     "leftCount_other": "{{count}} left",
     "resizeMs": "window resize {{ms}} ms",
     "open": "Open Pewit",
     "shortcutMs": "shortcut to open {{ms}} ms",
-    "dock": {
-      "add": "Add a todo"
-    },
     "pill_one": "Open Pewit: {{count}} need you",
     "pill_other": "Open Pewit: {{count}} need you",
     "pillMusic": "Open the panel: {{title}} is playing"
@@ -112,7 +116,7 @@
     "undo": "Undo",
     "views": {
       "label": "Show",
-      "open": "All Tasks",
+      "open": "All",
       "today": "Today",
       "upcoming": "Upcoming",
       "done": "Done"
@@ -179,7 +183,7 @@
       "manual": "My order",
       "starred": "Starred first",
       "alphabetical": "A to Z",
-      "due": "Due date",
+      "due": "By time",
       "created": "Newest first",
       "starredOnly": "Starred only",
       "showDone": "Show completed"
@@ -279,7 +283,10 @@
       "preview": "repeats every {{days}}"
     },
     "more_one": "Show {{count}} more todo",
-    "more_other": "Show {{count}} more todos"
+    "more_other": "Show {{count}} more todos",
+    "added": "Added: {{title}}",
+    "anytime": "Anytime",
+    "completedAt": "Completed {{when}}"
   },
   "spaces": {
     "title": "Spaces",
@@ -384,8 +391,6 @@
   },
   "notes": {
     "title": "Notes",
-    "count_one": "{{count}} note",
-    "count_other": "{{count}} notes",
     "empty": "No notes yet. Add one below.",
     "untitled": "Untitled note",
     "add": "Add a note",
@@ -957,9 +962,9 @@
       "label": "Swipe to open and close",
       "hint": "Two fingers down on the notch open the panel, and two fingers up on the open panel close it. A list that can still scroll keeps its own swipe."
     },
-    "dock": {
-      "label": "Dock tabs",
-      "hint": "Choose which tabs the notch panel's dock shows and in what order. Hiding a tab does not delete anything.",
+    "panelTabs": {
+      "label": "Panel tabs",
+      "hint": "Choose which tabs the notch panel shows and in what order. The first four show their name. Hiding a tab does not delete anything.",
       "always": "Always shown",
       "earlier": "Move {{name}} earlier",
       "later": "Move {{name}} later",
@@ -1066,8 +1071,6 @@
   },
   "docs": {
     "title": "Docs",
-    "count_one": "{{count}} doc",
-    "count_other": "{{count}} docs",
     "empty": "No docs yet. Name one below to start writing.",
     "add": "New doc",
     "addPlaceholder": "Name a new doc",
@@ -1520,37 +1523,37 @@
       "moreAgents_other": "+{{count}} agents",
       "more_one": "{{count}} more",
       "more_other": "{{count}} more",
-      "failed": "Could not refresh. Showing the last list."
+      "failed": "Could not refresh. Showing the last list.",
+      "nothingElse": "Nothing else for today."
     },
-    "hero": {
-      "running": "running"
-    },
-    "cards": {
-      "title": "At a glance",
-      "reminder": "Next reminder",
-      "none": "None coming",
-      "today": "Today",
-      "todos_one": "{{count}} todo",
-      "todos_other": "{{count}} todos",
-      "notes": "Notes",
-      "docs": "Docs",
-      "limit": "5 h limit",
-      "limitPercent": "5 hour limit: {{percent}}% used",
-      "limitAccount": "5 hour limit of {{account}}: {{percent}}% used",
-      "limitUsed": "{{tokens}} tokens in the last 5 hours",
-      "tokens": "Tokens today",
-      "notesDocs": "Notes · Docs",
-      "open": "Open {{name}}: {{value}}"
-    },
-    "nextUp": {
-      "title": "Next up",
-      "now": "Now",
-      "inMinutes_one": "in {{count}} min",
-      "inMinutes_other": "in {{count}} min",
-      "untitled": "Untitled event",
+    "day": {
+      "label": "Today",
+      "now": "Now, {{time}}",
+      "in": "in {{duration}}",
+      "ago": "{{duration}} ago",
+      "several": "{{title}} and {{count}} more",
+      "next": "Next: {{title}}, {{time}}",
+      "usage": "{{name}}'s 5 hour limit starts again",
+      "used": "{{percent}}% used",
+      "checkin": "{{name}} is ready to fill in",
+      "untitledEvent": "Untitled event",
+      "untitledReminder": "Reminder",
+      "happening": "Happening now",
+      "open": "Open",
+      "view": "View",
+      "fill": "Fill in",
+      "done": "Done",
       "join": "Join",
-      "joinLabel": "Join {{title}}",
-      "happening": "Happening now"
+      "joinLabel": "Join {{title}}"
+    },
+    "usage": {
+      "title": "Usage",
+      "open": "Open agent usage",
+      "window": "5 hours and 7 days",
+      "percent": "5 hour limit: {{percent}}% used",
+      "account": "5 hour limit of {{account}}: {{percent}}% used",
+      "used": "{{tokens}} tokens in the last 5 hours",
+      "resets": "Resets in {{in}}"
     }
   },
   "code": {
@@ -1561,7 +1564,6 @@
     "reading": "Reading your history for the first time… it keeps working in the background.",
     "empty": "No agent sessions found yet. Use Claude Code or Codex and they will show here.",
     "noneToday": "Nothing from the agents today.",
-    "readAt": "Last read {{time}}",
     "off": {
       "what": "See how much of your own budget Claude Code and Codex use, and what they are doing now.",
       "privacy": "Pewit reads only counts from the log files on this Mac (~/.claude and ~/.codex): tokens, times and the project folder's name. Never what you or the agent wrote. Nothing leaves your Mac. Off until you turn it on.",
@@ -1586,13 +1588,14 @@
       "noBudgetLabel": "{{window}}: {{used}} tokens used, no budget set",
       "exactLabel": "{{window}}: {{percent}}% of your plan's limit used, resets in {{time}}",
       "resetsIn": "Resets in {{time}}",
-      "nearlyReset": "{{state}} · resets in {{time}}"
+      "pace": "At this pace about {{percent}}% by then",
+      "paceOver": "At this pace it runs out before that"
     },
     "views": {
       "label": "View",
       "sessions": "Sessions",
       "today": "Today",
-      "projects": "Projects (7 d)"
+      "projects": "Projects, 7 days"
     },
     "state": {
       "working": "{{name}} is working",
@@ -1610,7 +1613,9 @@
       "models": "Models"
     },
     "bars": {
-      "today": "Today by project"
+      "label": "Today by project",
+      "today": "Tokens today, one tick is {{tokens}}",
+      "week": "Tokens in 7 days, one tick is {{tokens}}"
     },
     "origins": {
       "label": "Source",
@@ -1631,8 +1636,8 @@
       "minutes_one": "{{count}} min",
       "minutes_other": "{{count}} min",
       "workingMany": "{{count}} agents working",
-      "done_one": "Done · your turn",
-      "done_other": "{{count}} agents done · your turn"
+      "done_one": "Done, your turn",
+      "done_other": "{{count}} agents done, your turn"
     }
   },
   "timer": {
@@ -1706,7 +1711,7 @@
     "seek": "Place in the track",
     "at": "{{position}} of {{duration}}",
     "open": "Open the Music tab: {{title}}",
-    "onAir": "NOW PLAYING ✦ PEWIT FM ✦ ",
+    "onAir": "Now playing ✦ Pewit FM ✦ ",
     "nothing": "Nothing is playing",
     "nothingHint": "Play something in Music, Spotify or your browser and it shows up here.",
     "unavailable": "Music is not available on this Mac",

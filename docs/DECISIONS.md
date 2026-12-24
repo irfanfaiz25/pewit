@@ -2071,6 +2071,53 @@ two-line row existed, but only under 340 px, and the row between 340 and 460 px 
 - **Alternatives:** the two-line row for every panel under 460 px (at 480 px a title could still have 103 px, and short rows
   would grow for nothing); shorter labels (hides when something is due); a menu for the filters in Indonesian (one more click).
 
+## D-148: "Detak", one language of clock ticks for the notch (2026-12-24, accepted)
+
+The UI review asked for a new layout of the notch (U-023, U-024), and the author wanted a look with an idea behind it. A first
+preview full of soft gradients was turned down as too much and without a reason. The author chose "Detak" (the tick of a clock)
+from a preview and then the matching music looks and messages.
+
+- **One quantity is a run of equal ticks.** The lit ones say how much. A tick means the same thing wherever that quantity shows:
+  10 minutes of the day, 5 minutes of the 5 hour limit, two seconds of a song, a fifth of a second of a message.
+- **The lapwing stands at now:** on the day line of Home and between the todos before and after this moment.
+- **Colour is for state only.** Ember: it needs you, or it runs. The gauge colours: the level of use. The rest is paper white on
+  black. Exceptions: notes, the Space chip, album art. No gradients for decoration, no cards inside lists, no mono labels.
+- **Layout.** The tabs are at the top of the panel, the main four with their names (replaces the floating dock of D-100 and
+  D-110; the "+" is a line at the foot of Home and Todos). The panel may be 580 pt high instead of 440 and follows its content.
+- **Home** (amends D-114, D-129, D-130, D-133): the day as a line, one headline with its action, the other rows, and one dial
+  for the limits. No cards and no banners.
+- **Todos** are listed by time with a line at now; "My order" stays in the sort menu, and every choice is remembered. This
+  changes the order a person sees after the update. The next reminder shows with the todos only.
+- **Code** has the 5 hour and the 7 day ring in one dial with a mark where the clock is, and says whether the pace is too fast.
+- **Notes** are sheets of paper side by side, **docs** are rows with a small sheet, a **check-in** is a flat form, and the
+  **timer** is a dial of a hundred ticks.
+- **Music** (amends D-143): Aura, Sticker and Tape keep their idea. The place in the track is a run of ticks to press or drag. The
+  album gives one colour instead of three, and the clouds, the dots, the foil and the glass are gone.
+- **Messages** (amends D-140): the countdown is ticks that go out one by one. Ember only for a reminder, a check-in, an agent's
+  request and time that is up; everything else is paper white.
+- **The small notch** (amends D-128): the strip under the pointer and the floating pill carry a line of ticks: the day, the 5
+  hour limit while an agent works, all ember while something waits. The song's place shows in the strip while music plays. The line replaces the
+  moving clouds, so a working agent no longer needs a loop behind the pill.
+- **Drawing.** A run of ticks is one or two SVG paths, not a node per tick. The lit part comes on once when the panel opens.
+- **Alternatives:** keeping the layout and only fixing its room (the list still loses to the banners); the gradient look (turned
+  down); the old music looks beside the new panel (two languages in one notch).
+
+## D-149: Around a real notch the strip is two wings (2026-12-25, accepted)
+
+Amends the strip under the pointer of D-148. The author asked for a version for a MacBook whose notch hides the middle, and chose this
+one of three previews.
+
+- **Problem:** the line of ticks ran behind the camera housing, which hid about 60% of it, so 20% and 80% looked the same on
+  the screen (a screenshot shows the whole line). A profile's name was cut off in a wing of 80 pt.
+- **Decision:** with a hardware notch each wing has its own 12 ticks right under its words, and the run goes on from the left
+  wing to the right one. A picture and a short word replace the name: the agent's mark and "5 hr", the lapwing and "3 due", or
+  the album and the time of the song. While something waits, the right wing has the count.
+- **Unchanged:** the size of the strip (KI-002), the closed pill, and every Mac without a notch (floating or attached), whose
+  middle can be seen: one line of ticks with the full name.
+- **Cost:** one tick is about 4% instead of 5 minutes or 10 minutes; the number beside it is exact. The name of the profile and
+  the title of the song are in the open panel.
+- **Alternatives:** ticks around the outline of the notch (10 pt taller); everything in a row under the notch (36 pt taller, over the page).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

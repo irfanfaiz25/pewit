@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './ticks.css';
 @import './music.css';
 
 html,
@@ -74,26 +75,6 @@ html[data-window='sticky'] body {
   -webkit-user-select: none;
 }
 
-/* A todo that was just moved settles with a short pop (transform only). */
-/*
- * Island status glow (D-100): one soft light along the bottom edge while something waits. Put it
- * on a single element, and only while the island is open and there is a reason; it is the only
- * looping animation the island may have. Reduce Motion: a still glow.
- */
-@keyframes island-glow {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.85;
-  }
-}
-
-.island-glow {
-  animation: island-glow var(--motion-status) infinite;
-}
-
 /* A row or card that comes in: a small rise and a fade. */
 @keyframes island-rise {
   from {
@@ -111,16 +92,84 @@ html[data-window='sticky'] body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .island-glow {
-    animation: none;
-    opacity: 0.6;
-  }
-
   .island-rise {
     animation: none;
   }
 }
 
+/* Notes are sheets of paper, side by side (D-148). Everything on a sheet uses its ink, in both themes. */
+.note-grid {
+  display: grid;
+  min-height: 0;
+  align-content: start;
+  gap: 8px;
+  overflow-y: auto;
+}
+.sheet {
+  --ink-1: var(--sheet-ink-1);
+  --ink-2: var(--sheet-ink-2);
+  --ink-3: var(--sheet-ink-2);
+  --accent-text: var(--sheet-accent);
+  --focus-ring: var(--sheet-accent);
+  --bg-card: transparent;
+  --bg-sunken: rgb(28 27 25 / 0.07);
+  --bg-raised: var(--sheet-none);
+  --line-default: rgb(28 27 25 / 0.16);
+  --warning: var(--sheet-accent);
+  color-scheme: light;
+  border-radius: 5px;
+  background: var(--sheet-none);
+  color: var(--ink-1);
+}
+.sheet[data-color='sage'] {
+  background: var(--sheet-sage);
+}
+.sheet[data-color='butter'] {
+  background: var(--sheet-butter);
+}
+.sheet[data-color='lilac'] {
+  background: var(--sheet-lilac);
+}
+.sheet[data-color='peach'] {
+  background: var(--sheet-peach);
+}
+.sheet[data-color='sky'] {
+  background: var(--sheet-sky);
+}
+.sheet[data-color='rose'] {
+  background: var(--sheet-rose);
+}
+.sheet[data-color='teal'] {
+  background: var(--sheet-teal);
+}
+.sheet[data-color='stone'] {
+  background: var(--sheet-stone);
+}
+/* The picture of a doc in a list: a small sheet with a title and two lines. */
+.doc-sheet {
+  display: flex;
+  width: 32px;
+  height: 40px;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 3px;
+  background: var(--sheet-none);
+  padding: 7px 6px;
+}
+.doc-sheet i {
+  height: 1.5px;
+  background: var(--sheet-ink-2);
+  opacity: 0.55;
+}
+.doc-sheet i:first-child {
+  width: 70%;
+  height: 2px;
+  background: var(--sheet-ink-1);
+  opacity: 1;
+}
+
+/* A todo that was just moved settles with a short pop (transform only). */
 @keyframes row-landed {
   0% {
     transform: scale(1.025);
@@ -843,215 +892,54 @@ html[data-meta] .inline-link:hover {
   }
 }
 
-/* The pill's moving background (D-128). Three soft clouds drift through the whole pill while an agent works
-   (on a notched Mac they show on both wings), warmer and twice as slow while it needs you, a dim blue at night;
-   one sheen sweeps across when the work is done. Nothing at rest. Only transform and opacity animate. */
-.pill-ambience {
-  --c1: var(--mascot-cloud-work-1);
-  --c2: var(--mascot-cloud-work-2);
-  --c3: var(--mascot-cloud-work-3);
-  --pace: 1;
-  opacity: var(--mascot-cloud-strength);
-  animation: pill-ambience-in var(--motion-content-in) both;
+/* The state of an agent in a list: working bars rise and fall (whole HTML layers, so the compositor does it, D-135),
+   the rest is a dot. */
+.work-bars {
+  display: inline-flex;
+  width: 16px;
+  align-items: flex-end;
+  gap: 3px;
 }
-.pill-ambience[data-tone='attention'] {
-  --c1: var(--mascot-cloud-attention-1);
-  --c2: var(--mascot-cloud-attention-2);
-  --c3: var(--mascot-cloud-attention-3);
-  --pace: 2;
+.work-bars i {
+  flex: 1;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--bars, var(--accent-fill));
+  transform-origin: bottom;
+  animation: work-bars 1000ms ease-in-out infinite alternate;
 }
-.pill-ambience[data-night] {
-  --c1: var(--mascot-cloud-night-1);
-  --c2: var(--mascot-cloud-night-2);
-  --c3: var(--mascot-cloud-night-3);
+.work-bars i:nth-child(2) {
+  animation-delay: -400ms;
 }
-.pill-ambience-cloud {
-  position: absolute;
-  top: -60%;
-  width: 60%;
-  height: 220%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--cloud), transparent);
+.work-bars i:nth-child(3) {
+  animation-delay: -750ms;
 }
-.pill-ambience-cloud-1 {
-  --cloud: color-mix(in srgb, var(--c1) 85%, transparent);
-  left: -25%;
-  animation: pill-cloud-a calc(var(--mascot-cloud) * var(--pace)) ease-in-out infinite alternate;
-}
-.pill-ambience-cloud-2 {
-  --cloud: color-mix(in srgb, var(--c2) 75%, transparent);
-  left: 20%;
-  animation: pill-cloud-b calc(var(--mascot-cloud) * var(--pace) * 1.3) ease-in-out infinite
-    alternate;
-}
-.pill-ambience-cloud-3 {
-  --cloud: color-mix(in srgb, var(--c3) 65%, transparent);
-  left: 65%;
-  animation: pill-cloud-c calc(var(--mascot-cloud) * var(--pace) * 1.6) ease-in-out infinite
-    alternate;
-}
-.pill-ambience-sheen {
-  position: absolute;
-  top: -50%;
-  bottom: -50%;
-  left: -50%;
-  width: 50%;
-  opacity: 0;
-  background: linear-gradient(
-    100deg,
-    transparent,
-    color-mix(in srgb, var(--mascot-done) 70%, transparent) 50%,
-    transparent
-  );
-  animation: pill-sheen var(--mascot-sheen-sweep) var(--ease-standard) 1 forwards;
-}
-.pill-ambience[data-still] :is(.pill-ambience-cloud, .pill-ambience-sheen) {
+.work-bars[data-still] i {
   animation: none;
 }
-.pill-ambience[data-still] .pill-ambience-sheen {
-  display: none;
+.work-bars[data-still] i:nth-child(1) {
+  transform: scaleY(0.55);
 }
-@keyframes pill-ambience-in {
+.work-bars[data-still] i:nth-child(3) {
+  transform: scaleY(0.75);
+}
+@keyframes work-bars {
   from {
-    opacity: 0;
-  }
-  to {
-    opacity: var(--mascot-cloud-strength);
+    transform: scaleY(0.3);
   }
 }
-@keyframes pill-cloud-a {
-  from {
-    transform: translateX(0) scale(1);
-  }
-  to {
-    transform: translateX(120%) scale(1.25);
-  }
-}
-@keyframes pill-cloud-b {
-  from {
-    transform: translateX(55%) scale(1.2);
-  }
-  to {
-    transform: translateX(-60%) scale(0.9);
-  }
-}
-@keyframes pill-cloud-c {
-  from {
-    transform: translateX(0) scale(0.9);
-  }
-  to {
-    transform: translateX(-110%) scale(1.2);
-  }
-}
-@keyframes pill-sheen {
-  0% {
-    opacity: 1;
-    transform: translateX(0) skewX(-12deg);
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(300%) skewX(-12deg);
-  }
-}
-
-/* Home's agent banner and the island toast (D-129). A thin line runs along the bottom of a working card (slower
-   and amber while it waits), a status dot breathes, the banner's ring pulses only while something needs the person,
-   and the toast's line shrinks over the time the message stays. Only transform and opacity animate. */
-.home-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  overflow: hidden;
-  pointer-events: none;
-}
-.home-line-thin {
-  height: 1.5px;
-}
-.home-line::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 35%;
-  background: linear-gradient(90deg, transparent, var(--accent-fill), transparent);
-  animation: home-line var(--mascot-line) linear infinite;
-}
-.home-line[data-tone='attention']::after {
-  background: linear-gradient(90deg, transparent, var(--mascot-cloud-attention-1), transparent);
-  animation-duration: var(--mascot-line-slow);
-}
-@keyframes home-line {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(286%);
-  }
-}
-.home-orb .home-ring {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  border: 1.5px solid var(--mascot-cloud-attention-1);
-  opacity: 0;
-  animation: home-ring var(--mascot-ring) ease-out infinite;
-}
-/* The ring grows by at most 6 px, so it fits inside the banner's padding and is never cut. */
-@keyframes home-ring {
-  0% {
-    opacity: 0.9;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.22);
-  }
-}
-.home-orb[data-tone='attention'] {
-  border-color: color-mix(in srgb, var(--mascot-cloud-attention-1) 55%, transparent);
-}
-.home-orb[data-tone='done'] {
-  border-color: color-mix(in srgb, var(--mascot-done) 55%, transparent);
-}
-.home-dot {
+.state-dot {
   width: 8px;
   height: 8px;
   flex: none;
   border-radius: 50%;
-  background: color-mix(in srgb, white 35%, transparent);
+  background: var(--tick-rest);
 }
-.home-dot[data-kind='agent_working'] {
+.state-dot:is([data-kind='agent_waiting'], [data-kind='approval']) {
   background: var(--accent-fill);
-  animation: home-breathe 1600ms ease-in-out infinite;
 }
-.home-dot[data-kind='agent_waiting'] {
-  background: var(--mascot-cloud-attention-1);
-}
-.home-dot[data-kind='agent_done'] {
-  background: var(--mascot-done);
-}
-.home-dot[data-still] {
-  animation: none;
-}
-@keyframes home-breathe {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
+.state-dot[data-kind='agent_done'] {
+  background: var(--gauge-ok);
 }
 .home-scroll {
   scrollbar-width: none;
@@ -1059,89 +947,32 @@ html[data-meta] .inline-link:hover {
 .home-scroll::-webkit-scrollbar {
   display: none;
 }
-.home-gauge {
-  --p: 0;
-  --tone: var(--success);
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  place-items: center;
-  border-radius: 50%;
-  background: conic-gradient(
-    var(--tone) calc(var(--p) * 1%),
-    color-mix(in srgb, white 10%, transparent) 0
-  );
-}
-.home-gauge::after {
-  content: '';
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--bg-notch);
-}
-.home-segment {
-  display: block;
-  height: 4px;
-  flex: 1;
-  border-radius: 2px;
-  background: color-mix(in srgb, white 12%, transparent);
-}
-.home-segment[data-filled] {
-  background: var(--accent-fill);
-}
-.home-bar {
-  display: block;
-  flex: 1;
-  border-radius: 1px;
-  background: color-mix(in srgb, var(--accent-fill) 55%, transparent);
-}
-.home-bar[data-today] {
-  background: var(--accent-fill);
-}
 .island-count {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 7px;
-  height: 2px;
-  overflow: hidden;
-  border-radius: 2px;
-  background: color-mix(in srgb, white 8%, transparent);
+  inset: auto 22px 6px;
+  height: 7px;
   pointer-events: none;
 }
-.island-count i {
-  display: block;
-  height: 100%;
-  background: var(--accent-fill);
-  transform-origin: left;
-  animation: island-count var(--stay) linear forwards;
+.island-count > svg {
+  position: absolute;
+  inset: 0;
 }
-.island-count[data-tone='done'] i,
-.island-count[data-tone='sage'] i,
-.island-count[data-tone='sky'] i,
-.island-count[data-tone='amber'] i {
-  background: var(--tone);
-}
-[data-tone='done'] {
-  --tone: var(--mascot-done);
-}
-[data-tone='sage'] {
-  --tone: var(--mascot-sheen);
-}
-[data-tone='sky'] {
-  --tone: var(--mascot-drop);
-}
-[data-tone='amber'] {
-  --tone: var(--mascot-cloud-attention-1);
+/* The lit ticks go out one by one over the time the message stays. */
+.island-count-lit {
+  position: absolute;
+  inset: 0;
+  animation: island-count var(--stay) steps(var(--ticks)) forwards;
 }
 @keyframes island-count {
+  from {
+    clip-path: inset(0);
+  }
   to {
-    transform: scaleX(0);
+    clip-path: inset(0 100% 0 0);
   }
 }
 
-/* The art of an island message (D-140): an orb in the kind's colour that pops in with one ring, and a glyph that
+/* The art of an island message (D-140): an orb, ember when it needs the person and paper white when not, that pops in with one ring, and a glyph that
    moves once the way its meaning suggests. Every motion ends; only transform and opacity animate. */
 .toast-orb {
   position: relative;
@@ -1151,16 +982,13 @@ html[data-meta] .inline-link:hover {
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: var(--tone, var(--accent-fill));
+  background: var(--tone, var(--ink-1));
   color: var(--bg-notch);
   animation: toast-pop var(--toast-art-pop) var(--ease-pop) both;
 }
-.toast-orb[data-tone='clay'] {
+.toast-orb[data-tone='ember'] {
   --tone: var(--accent-fill);
   color: var(--on-accent);
-}
-.toast-orb[data-tone='sage'] {
-  color: var(--mascot-light);
 }
 /* An agent's own mark keeps its colour, on a dark orb. */
 .toast-orb[data-mark] {
@@ -1173,7 +1001,7 @@ html[data-meta] .inline-link:hover {
 .toast-ring {
   position: absolute;
   inset: 0;
-  border: 1.5px solid var(--tone, var(--accent-fill));
+  border: 1.5px solid var(--tone, var(--ink-1));
   border-radius: 50%;
   opacity: 0;
   animation: toast-ring var(--toast-art) ease-out 160ms 2;
@@ -1213,11 +1041,8 @@ html[data-meta] .inline-link:hover {
   background: var(--accent-fill);
   pointer-events: none;
 }
-.toast-bit:nth-of-type(3n) {
-  background: var(--mascot-belly);
-}
-.toast-bit:nth-of-type(3n + 1) {
-  background: var(--mascot-drop);
+.toast-bit:nth-of-type(even) {
+  background: var(--ink-1);
 }
 @keyframes toast-pop {
   from {
@@ -1301,25 +1126,20 @@ html[data-meta] .inline-link:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-line::after,
-  .home-orb .home-ring,
-  .home-dot,
-  .island-count i,
+  .work-bars i,
+  .island-count-lit,
   .toast-orb,
   .toast-glyph,
   .toast-ring,
   .lapwing *,
   .lapwing,
-  .pill-ambience,
-  .pill-ambience-cloud,
   .mascot-ping,
   .mascot-alert,
   .mascot-dot,
   .mascot-arrive {
     animation: none !important;
   }
-  .mascot-bit,
-  .pill-ambience-sheen {
+  .mascot-bit {
     display: none;
   }
   .lapwing-walker {
@@ -1347,7 +1167,7 @@ html[data-meta] .inline-link:hover {
   --tag: var(--mascot-done);
 }
 .update-tag[data-kind='changed'] {
-  --tag: var(--mascot-cloud-attention-1);
+  --tag: var(--gauge-high);
 }
 /* On a page of the app the tints are too pale for text: the status colors of the theme. */
 .update-tag[data-tone='page'] {
@@ -1391,10 +1211,6 @@ html[data-meta] .inline-link:hover {
   background: var(--mascot-drop);
   transform-origin: left;
   transition: transform var(--motion-content-out) linear;
-}
-.update-banner {
-  border: 1px solid color-mix(in srgb, var(--mascot-drop) 40%, transparent);
-  background: color-mix(in srgb, var(--mascot-drop) 14%, transparent);
 }
 .update-dot {
   position: absolute;

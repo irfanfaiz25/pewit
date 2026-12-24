@@ -599,17 +599,13 @@ impl Services {
         self.read(|conn, _| read_sorts(conn))
     }
 
-    /// Remembers the sort of one Space and view; the manual order is the default, so choosing it
-    /// forgets the entry.
+    /// Remembers the sort of one Space and view. Every choice is kept, the default one too: the UI owns
+    /// which order a view starts with (D-148), and a later change of it must not undo a choice.
     pub fn todos_sort_set(&self, key: &str, sort: TodoSort) -> Result<(), AppError> {
         let key = validation::sort_key(key)?;
         self.write(|tx, _, _| {
             let mut sorts = read_sorts(tx)?;
-            if sort == TodoSort::Manual {
-                sorts.remove(&key);
-            } else {
-                sorts.insert(key, sort);
-            }
+            sorts.insert(key, sort);
             while sorts.len() > MAX_SORTS {
                 // Keys are ordered; dropping the first keeps the map small, which is all that
                 // matters (an old Space loses its sort, nothing else).
@@ -1962,7 +1958,7 @@ mod tests {
     }
 
     #[test]
-    fn a_sort_is_remembered_per_space_and_view_and_manual_forgets_it() {
+    fn a_sort_is_remembered_per_space_and_view_and_my_order_too() {
         let (services, _, space) = with_space();
         let today = format!("{space}/today");
         services.todos_sort_set(&today, TodoSort::Due).unwrap();
@@ -1974,7 +1970,10 @@ mod tests {
         assert_eq!(sorts.get("other/open"), Some(&TodoSort::Starred));
 
         services.todos_sort_set(&today, TodoSort::Manual).unwrap();
-        assert_eq!(services.todos_sorts_get().unwrap().len(), 1);
+        assert_eq!(
+            services.todos_sorts_get().unwrap().get(&today),
+            Some(&TodoSort::Manual)
+        );
         assert!(services.todos_sort_set("bad key", TodoSort::Due).is_err());
         assert!(services.todos_sort_set("x/someday", TodoSort::Due).is_err());
 

@@ -31,7 +31,7 @@ describe('QuickAdd by panel size', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('has the full hint and the Enter key when there is room', () => {
+  it('has the full hint when there is room', () => {
     for (const size of ['wide', 'medium'] as const) {
       document.body.innerHTML = '';
       setup(size);
@@ -39,17 +39,15 @@ describe('QuickAdd by panel size', () => {
         'placeholder',
         'Add a todo. Try: call vendor tomorrow 9am',
       );
-      expect(document.querySelector('kbd')).not.toBeNull();
     }
   });
 
-  it('has a short hint that is not cut off, and no key chip, when narrow', () => {
+  it('has a short hint that is not cut off when narrow', () => {
     setup('narrow');
     expect(screen.getByRole('textbox', { name: 'Add a todo' })).toHaveAttribute(
       'placeholder',
       'Add a todo',
     );
-    expect(document.querySelector('kbd')).toBeNull();
   });
 });
 
@@ -137,6 +135,8 @@ describe('QuickAdd reminders', () => {
     const { onSubmit, onReminder } = setupLine({ kind: 'not_a_reminder' });
     await userEvent.type(input(), 'call vendor{Enter}');
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('call vendor', undefined));
+    // Said here, as the new row may be on another tab.
+    expect(await screen.findByText('Added: call vendor')).toBeInTheDocument();
     expect(onReminder).not.toHaveBeenCalled();
   });
 });

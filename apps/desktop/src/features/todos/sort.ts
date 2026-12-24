@@ -6,12 +6,17 @@ export type { TodoSort };
 
 /** The sorts, in the order the menu shows them. */
 export const TODO_SORTS: readonly TodoSort[] = [
+  'due',
   'manual',
   'starred',
   'alphabetical',
-  'due',
   'created',
 ];
+
+/** The order of a list nobody sorted: by time (D-148); in Done, the last completed first (as it is read). */
+export function defaultSort(view: TodoListView): TodoSort {
+  return view === 'done' ? 'manual' : 'due';
+}
 
 /** The key a sort is remembered under in Rust: one per Space and view. */
 export function sortKey(spaceId: string, view: TodoListView): string {

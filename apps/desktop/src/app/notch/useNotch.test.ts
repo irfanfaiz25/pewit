@@ -11,7 +11,6 @@ const layout: NotchLayout = {
   pill: { x: 727, y: 0, width: 336, height: 38 },
   peek: { x: 677, y: 0, width: 448, height: 40 },
   expanded: { x: 607, y: 0, width: 588, height: 530 },
-  dock: 90,
   island: { x: 677, y: 0, width: 448, height: 90 },
   track: { x: 658, y: 0, width: 486, height: 112 },
   gap: 0,
@@ -30,7 +29,7 @@ function fakeApi() {
       calls.push(state);
       return Promise.resolve();
     },
-    setDock: () => Promise.resolve(),
+    setBody: () => Promise.resolve(),
     floatTo: () => Promise.resolve(),
     onPointer: (callback) => {
       pointer = callback;

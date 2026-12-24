@@ -4,19 +4,23 @@ import { AgentLogo } from '@/features/mascot/AgentLogo';
 import { Lapwing } from '@/features/mascot/Lapwing';
 import type { IslandKind, IslandMessage } from '@/lib/ipc/island';
 
-/** How each kind is drawn: its colour, its icon and the one motion the icon makes (D-140). */
-export const LOOK: Record<IslandKind, { tone: string; icon: IconName; motion: string }> = {
-  copied: { tone: 'done', icon: 'check', motion: 'stamp' },
-  reminder: { tone: 'clay', icon: 'bell', motion: 'swing' },
-  checkin: { tone: 'sage', icon: 'message', motion: 'hop' },
-  update: { tone: 'sky', icon: 'download', motion: 'drop' },
-  update_ask: { tone: 'sky', icon: 'repeat', motion: 'bloom' },
-  agent: { tone: 'amber', icon: 'edit', motion: 'write' },
-  agent_started: { tone: 'clay', icon: 'bot', motion: 'bloom' },
-  agent_finished: { tone: 'done', icon: 'check', motion: 'stamp' },
-  timer: { tone: 'clay', icon: 'timer', motion: 'swing' },
-  track: { tone: 'clay', icon: 'music', motion: 'bloom' },
-};
+/**
+ * How each kind is drawn: its icon, the one motion the icon makes (D-140), and its colour (D-148): ember when it needs
+ * the person, paper white when it only tells them something.
+ */
+export const LOOK: Record<IslandKind, { tone: 'ember' | 'paper'; icon: IconName; motion: string }> =
+  {
+    copied: { tone: 'paper', icon: 'check', motion: 'stamp' },
+    reminder: { tone: 'ember', icon: 'bell', motion: 'swing' },
+    checkin: { tone: 'ember', icon: 'message', motion: 'hop' },
+    update: { tone: 'paper', icon: 'download', motion: 'drop' },
+    update_ask: { tone: 'paper', icon: 'repeat', motion: 'bloom' },
+    agent: { tone: 'ember', icon: 'edit', motion: 'write' },
+    agent_started: { tone: 'paper', icon: 'bot', motion: 'bloom' },
+    agent_finished: { tone: 'paper', icon: 'check', motion: 'stamp' },
+    timer: { tone: 'ember', icon: 'timer', motion: 'swing' },
+    track: { tone: 'paper', icon: 'music', motion: 'bloom' },
+  };
 
 /** The moments worth the bird and a little burst; everything else is an icon. */
 const CELEBRATED: ReadonlySet<IslandKind> = new Set(['agent_finished', 'timer']);

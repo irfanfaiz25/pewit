@@ -73,7 +73,7 @@ function BadgeContent({ badge }: { badge: NonNullable<Badge> }) {
       return (
         <>
           {badge.alert && <span className={`${ring} mascot-alert`} />}
-          <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
+          <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tabular-nums">
             {badge.value > 9 ? '9+' : badge.value}
           </span>
         </>

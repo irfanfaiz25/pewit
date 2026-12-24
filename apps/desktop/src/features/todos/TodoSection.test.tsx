@@ -239,6 +239,43 @@ describe('TodoSection postponing', () => {
   });
 });
 
+describe('TodoSection by time', () => {
+  const due = (id: string, dueDate: string, dueTime: string | null = null): Todo => ({
+    ...item(id),
+    dueDate,
+    dueTime,
+  });
+  const byTime = [
+    due('late', '2026-12-15'),
+    due('early', '2026-12-16', '07:30'),
+    due('next', '2026-12-16', '09:00'),
+    item('some day'),
+  ];
+  const rows = () =>
+    screen.getAllByRole('listitem').map((row) => row.textContent?.replace(/\s/g, ' '));
+
+  it('puts the now line between what is late and what comes, with the offer on it', async () => {
+    const { carryOver } = setup('open', byTime, 1, { sort: 'due' });
+    expect(rows()).toEqual([
+      expect.stringMatching(/^Yesterday.*late/),
+      expect.stringMatching(/^7:30 AM.*early/),
+      expect.stringMatching(/^Now, 8:00 AM/),
+      expect.stringMatching(/^9:00 AM.*next/),
+      expect.stringMatching(/^Anytime.*some day/),
+    ]);
+    // The line says it, so the bar above the list does not.
+    expect(screen.queryByText('1 todo is overdue')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Move to today' }));
+    expect(carryOver).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no now line in another order, where the bar makes the offer', () => {
+    setup('open', byTime, 1, { sort: 'alphabetical' });
+    expect(screen.queryByText('Now, 8:00 AM')).toBeNull();
+    expect(screen.getByText('1 todo is overdue')).toBeInTheDocument();
+  });
+});
+
 describe('TodoSection managing todos', () => {
   it('cannot be reordered while sorted or filtered', async () => {
     const { move } = setup('open', undefined, 0, { sort: 'alphabetical' });

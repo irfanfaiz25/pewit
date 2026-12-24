@@ -159,6 +159,16 @@ describe('useMascot', () => {
     expect(result.current.badge).toEqual({ kind: 'working' });
   });
 
+  it('follows a new state also when the clock is a millisecond short as the hold ends', async () => {
+    const { result, rerender, props } = setup();
+    await flush();
+    rerender({ ...props, rows: [row({})] });
+    await flush();
+    vi.setSystemTime(Date.now() - 1);
+    await run(HOLD_MS + 50);
+    expect(result.current.mood).toBe('working');
+  });
+
   it('plays every motion once for "Show me", and is back on its slot under Reduce Motion', async () => {
     const { result, rerender, props, preview } = setup({}, { dice: 0.99 });
     await flush();

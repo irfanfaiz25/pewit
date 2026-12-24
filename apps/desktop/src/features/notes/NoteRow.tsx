@@ -17,7 +17,7 @@ import { LinkedText, linkFromClick } from '@/components/ui/LinkedText';
 import { linkLabel, linksIn } from '@/lib/linkify';
 import { openWebLink } from '@/lib/openLink';
 import { checklistOf } from './checklist';
-import { NOTE_COLORS, noteBackground } from './noteColors';
+import { NOTE_COLORS } from './noteColors';
 import { ReminderField } from '@/features/reminders/ReminderField';
 import type { NoteSharing } from '@/features/share/noteSharing';
 import { ShareMark } from '@/features/share/ShareMark';
@@ -73,6 +73,12 @@ export function firstLine(text: string): string {
   return '';
 }
 
+/** What a sheet shows under its title: the lines after the one that is the heading, as plain text. */
+function previewOf(note: Note): string {
+  const lines = note.body.split('\n').map(plainLine).filter(Boolean);
+  return (note.title ? lines : lines.slice(1)).slice(0, 4).join(' ');
+}
+
 /**
  * One note: a title and a short preview; a click opens it to edit, Cmd+Enter or leaving saves.
  * A web address in it opens on ⌘-click, or from the link button by keyboard.
@@ -108,7 +114,7 @@ export function NoteRow({
   }, [editing]);
 
   const heading = note.title || firstLine(note.body) || t('notes.untitled');
-  const preview = note.title ? firstLine(note.body) : '';
+  const preview = previewOf(note);
   const links = linksIn(note.title, note.body);
 
   const open = (event: MouseEvent) => {
@@ -178,7 +184,7 @@ export function NoteRow({
           key: color,
           label: t(`notes.colors.${color}`),
           checked: note.color === color,
-          swatch: noteBackground(color) ?? 'var(--bg-card)',
+          swatch: `var(--sheet-${color})`,
           onSelect: () => onColor(color),
         })),
       });
@@ -260,10 +266,7 @@ export function NoteRow({
 
   if (editing) {
     return (
-      <li
-        className="field bg-card border-line flex flex-col gap-1.5 rounded-lg border p-3"
-        style={{ background: noteBackground(note.color) }}
-      >
+      <li className="field sheet col-span-full flex flex-col gap-1.5 p-3.5" data-color={note.color}>
         <input
           ref={titleInput}
           value={title}
@@ -318,57 +321,57 @@ export function NoteRow({
 
   return (
     <li
-      className="group bg-card border-line flex items-start gap-2 rounded-lg border px-3 py-2.5"
-      style={{ background: noteBackground(note.color) }}
+      className="group sheet relative flex h-32 min-w-0 flex-col gap-1 p-3 pb-2"
       data-color={note.color}
     >
-      <div className="min-w-0 flex-1">
-        <button
-          type="button"
-          onClick={open}
-          onKeyDown={(event) => {
-            if (onPopOut && isPopKey(event)) {
-              event.preventDefault();
-              onPopOut();
-            }
-          }}
-          aria-label={t(note.popped ? 'notes.showPopped' : 'notes.edit', { title: heading })}
-          aria-keyshortcuts={onPopOut ? 'Meta+Shift+P' : undefined}
-          className="block w-full text-left"
-        >
-          <span className="block truncate text-[14px] font-semibold">
-            <LinkedText text={heading} />
-          </span>
-          {preview && (
-            <span className="text-ink-2 block truncate text-[12px]">
-              <LinkedText text={preview} />
-            </span>
-          )}
-        </button>
-        {sharing?.share && <ShareMark share={sharing.share} onUpdate={sharing.onUpdate} />}
-      </div>
-      {note.popped && (
-        <Icon name="popOut" size="sm" className="text-ink-3 mt-1 h-3.5 w-3.5 shrink-0" />
-      )}
-      {links.length > 0 && linkButton()}
-      <IconButton
-        icon="pin"
-        size="sm"
-        label={t(note.pinned ? 'notes.unpin' : 'notes.pin', { title: heading })}
-        tip={t(note.pinned ? 'notes.unpinTip' : 'notes.pinTip')}
-        pressed={note.pinned}
-        revealOnHover={!note.pinned}
-        onClick={() => onPin(!note.pinned)}
-      />
-      <DropdownMenu
-        label={t('notes.menu.label', { title: heading })}
-        title={t('notes.menu.tip')}
-        align="end"
-        items={menuItems()}
-        className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+      <button
+        type="button"
+        onClick={open}
+        onKeyDown={(event) => {
+          if (onPopOut && isPopKey(event)) {
+            event.preventDefault();
+            onPopOut();
+          }
+        }}
+        aria-label={t(note.popped ? 'notes.showPopped' : 'notes.edit', { title: heading })}
+        aria-keyshortcuts={onPopOut ? 'Meta+Shift+P' : undefined}
+        className="flex min-h-0 w-full flex-1 flex-col text-left"
       >
-        <Icon name="more" size="sm" />
-      </DropdownMenu>
+        <span className="block truncate pr-6 text-[14px] leading-5 font-semibold">
+          <LinkedText text={heading} />
+        </span>
+        {preview && (
+          <span className="text-ink-2 mt-0.5 line-clamp-3 text-[12px] leading-[17px]">
+            <LinkedText text={preview} />
+          </span>
+        )}
+      </button>
+      <div className="flex h-6 shrink-0 items-center gap-1">
+        <span className="min-w-0 flex-1">
+          {sharing?.share && <ShareMark share={sharing.share} onUpdate={sharing.onUpdate} />}
+        </span>
+        {note.popped && <Icon name="popOut" size="sm" />}
+        {links.length > 0 && linkButton()}
+        <IconButton
+          className="absolute top-2 right-2"
+          icon="pin"
+          size="sm"
+          label={t(note.pinned ? 'notes.unpin' : 'notes.pin', { title: heading })}
+          tip={t(note.pinned ? 'notes.unpinTip' : 'notes.pinTip')}
+          pressed={note.pinned}
+          revealOnHover={!note.pinned}
+          onClick={() => onPin(!note.pinned)}
+        />
+        <DropdownMenu
+          label={t('notes.menu.label', { title: heading })}
+          title={t('notes.menu.tip')}
+          align="end"
+          items={menuItems()}
+          className="text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100"
+        >
+          <Icon name="more" size="sm" />
+        </DropdownMenu>
+      </div>
     </li>
   );
 }

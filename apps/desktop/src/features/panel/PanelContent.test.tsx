@@ -90,22 +90,24 @@ describe('PanelContent', () => {
     expect(screen.getByRole('search')).toBeInTheDocument();
   });
 
-  it('leaves the next reminder out over the music only', async () => {
+  it('leaves the next reminder out over Home and the music (Home has it on its day line)', async () => {
     await i18n.changeLanguage('en');
     const withNext = session({ reminders: fakeReminders([reminder()]) });
-    const view = (homeKey: 'home' | 'music') => (
+    const view = (homeKey?: 'home' | 'music') => (
       <PanelContent
         session={withNext}
         capture={idle}
         api={api}
-        home={<p>own tab</p>}
+        home={homeKey && <p>own tab</p>}
         homeKey={homeKey}
       />
     );
-    const { rerender } = render(view('home'));
+    const { rerender } = render(view());
     expect(screen.getByText(/Call vendor/)).toBeInTheDocument();
-    rerender(view('music'));
-    expect(screen.queryByText(/Call vendor/)).toBeNull();
+    for (const own of ['home', 'music'] as const) {
+      rerender(view(own));
+      expect(screen.queryByText(/Call vendor/)).toBeNull();
+    }
   });
 
   it('puts a capture result before search and tabs', async () => {

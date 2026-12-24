@@ -1,10 +1,13 @@
+import type { ComponentProps } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HomeUsage } from '@/features/usage/homeUsage';
 import i18n from '@/lib/i18n';
 import type { NowList, NowRow } from '@/lib/ipc/now';
 import { expectAccessible } from '@/test/a11y';
 import { HomeView } from './HomeView';
+import type { Moment } from './moments';
 import type { Now } from './useNow';
 
 const row = (patch: Partial<NowRow>): NowRow => ({
@@ -18,251 +21,271 @@ const row = (patch: Partial<NowRow>): NowRow => ({
   ...patch,
 });
 
-function setup(
-  list: NowList,
-  extra: Partial<Now> = {},
-  opts: {
-    bird?: boolean;
-    focusable?: boolean;
-    elapsedMs?: (row: NowRow) => number | null;
-  } = {},
-) {
+const moment = (patch: Partial<Moment>): Moment => ({
+  key: 'todo-t1',
+  kind: 'todo',
+  id: 't1',
+  at: 15 * 60,
+  title: 'Review the form',
+  ...patch,
+});
+
+type Props = ComponentProps<typeof HomeView>;
+
+function setup(list: Partial<NowList>, extra: Partial<Now> = {}, props: Partial<Props> = {}) {
   const reload = vi.fn();
   const api = {
     todosSetDone: vi.fn(() => Promise.resolve({} as never)),
     todosPostpone: vi.fn(() => Promise.resolve({} as never)),
     remindersDone: vi.fn(() => Promise.resolve(null)),
   };
-  const onOpenTodos = vi.fn();
-  const onOpenAgents = vi.fn();
-  const now: Now = { list, loading: false, failed: false, reload, ...extra };
-  const view = render(
+  const calls = { onOpenTab: vi.fn(), onOpenAgents: vi.fn(), onJoin: vi.fn() };
+  const now: Now = {
+    list: { rows: [], more: 0, urgent: 0, ...list },
+    loading: false,
+    failed: false,
+    reload,
+    ...extra,
+  };
+  const view = (over: Partial<Props> = {}) => (
     <HomeView
       now={now}
+      clock={{ date: '2026-12-19', time: '14:00' }}
+      moments={[]}
       api={api}
-      focusable={opts.focusable ?? true}
-      bird={opts.bird}
-      elapsedMs={opts.elapsedMs}
-      onOpenTodos={onOpenTodos}
-      onOpenAgents={onOpenAgents}
-    />,
+      focusable
+      {...calls}
+      {...props}
+      {...over}
+    />
   );
-  return { api, reload, onOpenTodos, onOpenAgents, ...view };
+  const { rerender, ...rest } = render(view());
+  return { api, reload, ...calls, ...rest, update: (over: Partial<Props>) => rerender(view(over)) };
 }
+
+const headline = (container: HTMLElement) => container.querySelector('.home-lead');
 
 describe('HomeView', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
   });
 
-  it('shows what an agent is doing, with no button (a read-only surface)', () => {
-    setup({
-      rows: [
-        row({ kind: 'agent_waiting', id: 'a', title: 'pewit', agent: 'claude' }),
-        row({ kind: 'agent_done', id: 'b', title: 'site', agent: 'codex' }),
-        row({ kind: 'agent_working', id: 'c', title: 'api', agent: 'claude' }),
-      ],
-      more: 0,
-      urgent: 1,
-    });
-    expect(screen.getByText('Claude may be waiting for a yes')).toBeInTheDocument();
-    expect(screen.getByText('Codex finished: your turn')).toBeInTheDocument();
-    expect(screen.getByText('Claude is working')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).toBeNull();
-  });
-
-  it('gives the lead agent a banner with the lapwing, and keeps the others as short rows', () => {
-    const { container } = setup(
-      {
-        rows: [
-          row({ kind: 'agent_done', id: 'b', title: 'site', agent: 'codex' }),
-          row({ kind: 'agent_working', id: 'c', title: 'api', agent: 'claude' }),
-        ],
-        more: 0,
-        urgent: 0,
-      },
-      {},
-      { bird: true },
-    );
-    const hero = container.querySelector('.home-hero');
-    expect(hero).toHaveAttribute('data-tone', 'work');
-    expect(hero).toHaveTextContent('apiClaude is working');
-    // The bird pecks while it works, and a line runs along the bottom.
-    const bird = hero?.querySelector('.lapwing');
-    expect(bird).toHaveAttribute('data-loop', 'peck');
-    expect(hero?.querySelector('.home-line')).not.toBeNull();
-    // The finished one is a short row below, with a status dot and no line.
-    const rowsList = screen.getByRole('list');
-    expect(rowsList).toHaveTextContent('siteCodex finished: your turn');
-    expect(rowsList.querySelector('.home-dot')).toHaveAttribute('data-kind', 'agent_done');
-    // Each agent shows its own mark: Codex's on its row, Claude's in the banner.
-    expect(rowsList.querySelector('svg[data-agent="codex"]')).not.toBeNull();
-    expect(hero?.querySelector('svg[data-agent="claude"]')).not.toBeNull();
-    expect(rowsList.querySelector('.home-line')).toBeNull();
-  });
-
-  it('shows a plain mark instead of the bird while the lapwing is off, and holds still while closed', () => {
-    const off = setup({
-      rows: [row({ kind: 'agent_waiting', id: 'a', title: 'pewit', agent: 'claude' })],
-      more: 0,
-      urgent: 1,
-    });
-    expect(off.container.querySelector('.lapwing')).toBeNull();
-    expect(off.container.querySelector('.home-hero')).toHaveAttribute('data-tone', 'attention');
-    off.unmount();
-    const closed = setup(
-      {
-        rows: [row({ kind: 'agent_working', id: 'a', title: 'pewit', agent: 'claude' })],
-        more: 0,
-        urgent: 0,
-      },
-      {},
-      { bird: true, focusable: false },
-    );
-    // Closed: the pose without motion, and no running line.
-    expect(closed.container.querySelector('.lapwing')).toHaveAttribute('data-still', 'true');
-    expect(closed.container.querySelector('.home-line')).toBeNull();
-  });
-
-  it('puts a request in the banner with its Review button', async () => {
-    const user = userEvent.setup();
+  it('leads with what needs the person, and keeps the others as short rows', async () => {
     const { container, onOpenAgents } = setup({
       rows: [
-        row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' }),
-        row({ kind: 'approval', id: 'a1', title: 'Plan', agent: 'APX' }),
+        row({ kind: 'agent_working', id: 'c', title: 'api', agent: 'claude' }),
+        row({ kind: 'agent_done', id: 'b', title: 'site', agent: 'codex' }),
+        row({ kind: 'approval', id: 'a', title: 'Plan', agent: 'APX' }),
       ],
-      more: 0,
       urgent: 1,
     });
-    expect(container.querySelector('.home-hero')).toHaveTextContent(
-      'PlanAPX is waiting for your answer',
-    );
-    expect(container.querySelector('.home-hero')).toHaveAttribute('data-tone', 'attention');
-    await user.click(screen.getByRole('button', { name: 'Review' }));
+    expect(headline(container)).toHaveTextContent('PlanAPX is waiting for your answer');
+    const list = screen.getByRole('list');
+    expect(list).toHaveTextContent('apiClaude is working');
+    expect(list).toHaveTextContent('siteCodex finished: your turn');
+    // Each agent shows its own mark, and only the one that works moves.
+    expect(list.querySelector('svg[data-agent="codex"]')).not.toBeNull();
+    expect(list.querySelectorAll('.work-bars')).toHaveLength(1);
+    await userEvent.click(screen.getByRole('button', { name: 'Review' }));
     expect(onOpenAgents).toHaveBeenCalled();
   });
 
-  it('shows how long the lead agent has worked, when its start is known', () => {
-    const working = row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' });
-    const known = setup({ rows: [working], more: 0, urgent: 0 }, {}, { elapsedMs: () => 134_000 });
-    expect(known.container.querySelector('.home-hero')).toHaveTextContent('2 min 14 s');
-    expect(known.container.querySelector('.home-hero')).toHaveTextContent('running');
-    known.unmount();
-    const unknown = setup({ rows: [working], more: 0, urgent: 0 }, {}, { elapsedMs: () => null });
-    expect(unknown.container.querySelector('.home-hero')).not.toHaveTextContent('running');
+  it('lets the lapwing act out what leads, and holds it still while the panel is closed', () => {
+    const rows = [row({ kind: 'agent_working', id: 'a', title: 'pewit', agent: 'claude' })];
+    const { container, update } = setup({ rows }, {}, { bird: true });
+    expect(container.querySelector('.lapwing')).toHaveAttribute('data-loop', 'peck');
+    update({ focusable: false });
+    expect(container.querySelector('.lapwing')).toHaveAttribute('data-still', 'true');
+    update({ bird: false });
+    expect(container.querySelector('.lapwing')).toBeNull();
   });
 
-  it('keeps names and roles with a banner, short rows and a clock', async () => {
-    const { container } = setup(
-      {
-        rows: [
-          row({ kind: 'approval', id: 'a1', title: 'Plan', agent: 'codex' }),
-          row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' }),
-          row({ kind: 'agent_done', id: 'd', title: 'site', agent: 'AIF (pro)' }),
-          row({}),
-        ],
-        more: 2,
-        urgent: 1,
-      },
-      {},
-      { bird: true, elapsedMs: () => 61_000 },
-    );
-    await expectAccessible(container);
-    // The banner's art is decorative: only its words and its button are heard.
-    expect(container.querySelector('.home-orb')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByRole('button', { name: 'Review' })).toBeInTheDocument();
+  it('shows how long the lead agent has worked, when its start is known', () => {
+    const rows = [row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' })];
+    const { container, update } = setup({ rows }, {}, { elapsedMs: () => 134_000 });
+    expect(headline(container)).toHaveTextContent('Claude is working, 2 min 14 s');
+    update({ elapsedMs: () => null });
+    expect(headline(container)).toHaveTextContent(/Claude is working$|Claude is workingView$/);
+  });
+
+  it('names the APX profile an agent runs in', () => {
+    setup({ rows: [row({ kind: 'agent_working', id: 'a', title: 'pewit', agent: 'AIF (pro)' })] });
+    expect(screen.getByText('AIF (pro) is working')).toBeInTheDocument();
   });
 
   it('keeps the list short with many agents, and says how many are not shown', () => {
-    const { container } = setup({
+    setup({
       rows: [
         row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' }),
         ...['a', 'b', 'c', 'd', 'e'].map((id) =>
           row({ kind: 'agent_done', id, title: `site-${id}`, agent: 'codex' }),
         ),
       ],
-      more: 0,
-      urgent: 0,
     });
-    // The banner and three short rows; two agents are only counted, so the cards below are never pushed out.
-    expect(container.querySelectorAll('.home-hero')).toHaveLength(1);
-    expect(screen.getByRole('list').querySelectorAll('li')).toHaveLength(3);
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getByText('+2 agents')).toBeInTheDocument();
-    // Only the part above the cards scrolls.
-    expect(container.querySelector('.home-scroll')).not.toBeNull();
   });
 
-  it('names the APX profile an agent runs in', () => {
-    setup({
-      rows: [row({ kind: 'agent_working', id: 'a', title: 'pewit', agent: 'AIF (pro)' })],
-      more: 0,
-      urgent: 0,
-    });
-    expect(screen.getByText('AIF (pro) is working')).toBeInTheDocument();
-  });
-
-  it('says calmly that nothing needs the person', () => {
-    setup({ rows: [], more: 0, urgent: 0 });
+  it('says calmly that nothing needs the person, and what comes next', () => {
+    const { container } = setup({}, {}, { moments: [moment({})] });
     expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
+    expect(headline(container)).toHaveTextContent('Next: Review the form, 3:00 PM');
     expect(screen.queryByRole('list')).toBeNull();
   });
 
   it('shows nothing while the first read is on its way', () => {
-    const { container } = setup({ rows: [], more: 0, urgent: 0 }, { loading: true });
+    const { container } = setup({}, { loading: true });
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(screen.queryByText('Nothing needs you right now.')).toBeNull();
   });
 
-  it('completes or postpones a todo, then reads the list again', async () => {
-    const user = userEvent.setup();
-    const { api, reload } = setup({ rows: [row({})], more: 0, urgent: 0 });
-    expect(screen.getByText('Overdue')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Move to tomorrow: Call the vendor' }));
+  it('completes or postpones the todo that leads, then reads the list again', async () => {
+    const { api, reload } = setup({ rows: [row({})] });
+    expect(screen.getByText(/^Overdue, /)).toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Move to tomorrow: Call the vendor' }),
+    );
     expect(api.todosPostpone).toHaveBeenCalledWith('x', 'tomorrow');
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
-    await user.click(screen.getByRole('button', { name: 'Mark done: Call the vendor' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mark done: Call the vendor' }));
     expect(api.todosSetDone).toHaveBeenCalledWith('x', true);
     await waitFor(() => expect(reload).toHaveBeenCalledTimes(2));
   });
 
+  it('completes or postpones a todo in the list too', async () => {
+    const { api } = setup({
+      rows: [row({ kind: 'approval', id: 'a1', title: 'Plan', agent: 'APX' }), row({})],
+    });
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Mark done: Call the vendor' }));
+    expect(api.todosSetDone).toHaveBeenCalledWith('x', true);
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Move to tomorrow: Call the vendor' }),
+    );
+    expect(api.todosPostpone).toHaveBeenCalledWith('x', 'tomorrow');
+  });
+
   it('finishes a reminder and shows its time', async () => {
-    const user = userEvent.setup();
     const { api } = setup({
       rows: [row({ kind: 'reminder', id: 'r1', title: 'Stand-up', time: '09:30' })],
-      more: 0,
-      urgent: 0,
     });
     expect(screen.getByText(/At 9:30/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Mark done: Stand-up' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mark done: Stand-up' }));
     expect(api.remindersDone).toHaveBeenCalledWith('r1');
   });
 
-  it('sends a request from an agent to Settings, and says who asks', async () => {
-    const user = userEvent.setup();
-    const { onOpenAgents } = setup({
-      rows: [row({ kind: 'approval', id: 'a1', title: 'Plan', agent: 'APX' })],
-      more: 0,
-      urgent: 0,
-    });
-    expect(screen.getByText('APX is waiting for your answer')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Review' }));
-    expect(onOpenAgents).toHaveBeenCalled();
-  });
-
   it('offers "more" when the list was cut, and still reloads when an action fails', async () => {
-    const user = userEvent.setup();
-    const { onOpenTodos, api, reload } = setup({ rows: [row({})], more: 3, urgent: 0 });
+    const { onOpenTab, api, reload } = setup({ rows: [row({}), row({ id: 'y' })], more: 3 });
     api.todosSetDone.mockRejectedValueOnce(new Error('no') as never);
-    await user.click(screen.getByRole('button', { name: '3 more' }));
-    expect(onOpenTodos).toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Mark done: Call the vendor' }));
+    await userEvent.click(screen.getByRole('button', { name: '3 more' }));
+    expect(onOpenTab).toHaveBeenCalledWith('todos');
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Mark done: Call the vendor' })[0] as HTMLElement,
+    );
     await waitFor(() => expect(reload).toHaveBeenCalled());
   });
 
+  describe('the day line', () => {
+    const pin = (name: string) => screen.getByRole('button', { name });
+
+    it('says a chosen moment in the headline, and goes back to now', async () => {
+      const { container, onOpenTab } = setup({ rows: [row({})] }, {}, { moments: [moment({})] });
+      await userEvent.click(pin('Review the form'));
+      expect(pin('Review the form')).toHaveAttribute('aria-pressed', 'true');
+      expect(headline(container)).toHaveTextContent('Review the form3:00 PM, in 1 h');
+      await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+      expect(onOpenTab).toHaveBeenCalledWith('todos');
+      await userEvent.click(pin('Now, 2:00 PM'));
+      expect(headline(container)).toHaveTextContent('Call the vendor');
+    });
+
+    it('goes through the moments that share a pin', async () => {
+      const { container } = setup(
+        {},
+        {},
+        {
+          moments: [moment({}), moment({ key: 'todo-t2', id: 't2', title: 'Send it', at: 905 })],
+        },
+      );
+      await userEvent.click(pin('Review the form and 1 more'));
+      expect(headline(container)).toHaveTextContent('Review the form');
+      await userEvent.click(pin('Review the form and 1 more'));
+      expect(headline(container)).toHaveTextContent('Send it');
+    });
+
+    it('starts at now again after the panel was closed, and when the moment is gone', async () => {
+      const { container, update } = setup({}, {}, { moments: [moment({})] });
+      await userEvent.click(pin('Review the form'));
+      update({ focusable: false });
+      update({ focusable: true });
+      expect(headline(container)).toHaveTextContent('Nothing needs you');
+      await userEvent.click(pin('Review the form'));
+      update({ moments: [] });
+      expect(headline(container)).toHaveTextContent('Nothing needs you');
+    });
+
+    it('leads with a meeting about to start, but never over a request', async () => {
+      const meeting = moment({
+        key: 'meeting-m1',
+        kind: 'meeting',
+        id: 'm1',
+        title: 'Design review',
+        at: 14 * 60 + 5,
+        ends: 15 * 60,
+        canJoin: true,
+      });
+      const { container, onJoin } = setup({ rows: [row({})] }, {}, { moments: [meeting] });
+      expect(headline(container)).toHaveTextContent('Design review2:05 PM, in 5 min');
+      // The todo that gave way keeps its place in the list.
+      expect(screen.getByRole('list')).toHaveTextContent('Call the vendor');
+      await userEvent.click(screen.getByRole('button', { name: 'Join Design review' }));
+      expect(onJoin).toHaveBeenCalledWith('m1');
+      const asked = setup(
+        { rows: [row({ kind: 'approval', id: 'a1', title: 'Plan', agent: 'APX' })] },
+        {},
+        { moments: [meeting] },
+      );
+      expect(headline(asked.container)).toHaveTextContent('Plan');
+    });
+  });
+
+  it('shows how much of the limit is used, and opens the Code tab', async () => {
+    const usage: HomeUsage = {
+      percent: 62,
+      week: 38,
+      label: 'Claude',
+      account: null,
+      level: 'ok',
+      resetsAt: 1,
+      resetsIn: 75 * 60_000,
+      clock: 0.75,
+      weekClock: 0.5,
+      usedFiveHour: 100,
+    };
+    const { onOpenTab } = setup({}, {}, { usage });
+    const dial = screen.getByRole('button', {
+      name: 'Open agent usage. 5 hour limit: 62% used. Resets in 1 h 15 min',
+    });
+    expect(dial).toHaveTextContent('62%');
+    await userEvent.click(dial);
+    expect(onOpenTab).toHaveBeenCalledWith('code');
+  });
+
   it('keeps names and roles, in English and Indonesian', async () => {
-    const { container } = setup({ rows: [row({})], more: 1, urgent: 0 });
+    const { container } = setup(
+      {
+        rows: [
+          row({ kind: 'approval', id: 'a1', title: 'Plan', agent: 'codex' }),
+          row({ kind: 'agent_working', id: 'w', title: 'api', agent: 'claude' }),
+          row({}),
+        ],
+        more: 1,
+      },
+      {},
+      { bird: true, moments: [moment({})] },
+    );
     await expectAccessible(container);
     await i18n.changeLanguage('id');
-    expect(await screen.findByText('Sekarang')).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Hari ini' })).toBeInTheDocument();
+    expect(screen.getByText('codex menunggu jawaban Anda')).toBeInTheDocument();
   });
 });

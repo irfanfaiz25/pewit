@@ -112,7 +112,7 @@ export function SpaceMenu({ workspace, api, focusable = true, align = 'end' }: S
           ref={menu}
           role="group"
           aria-label={t('spaces.title')}
-          className={`${align === 'start' ? 'left-0' : 'right-0'} bg-raised text-ink border-line absolute top-full z-30 mt-2 flex max-h-[300px] w-[260px] max-w-[calc(100vw-40px)] flex-col gap-1 overflow-y-auto rounded-xl border p-2 shadow-lg`}
+          className={`${align === 'start' ? 'left-0' : 'right-0'} bg-raised text-ink border-line absolute top-full z-30 mt-2 flex max-h-[240px] w-[260px] max-w-[calc(100vw-40px)] flex-col gap-1 overflow-y-auto rounded-xl border p-2 shadow-lg`}
         >
           <ul className="flex flex-col gap-0.5">
             {spaces.map((space, index) => (

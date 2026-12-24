@@ -47,12 +47,12 @@ describe('CodeView', () => {
     const user = userEvent.setup();
     const { onOpenSettings } = setup();
     expect(
-      screen.getByRole('img', { name: '5 hours: 85% of your budget used' }),
+      screen.getByRole('img', {
+        name: '5 hours: 85% of your budget used. 7 days: 2M tokens used, no budget set',
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Nearly used')).toBeInTheDocument();
-    expect(
-      screen.getByRole('img', { name: '7 days: 2M tokens used, no budget set' }),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Nearly used.')).toBeInTheDocument();
+    expect(screen.getByText('85k of 100k')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Set a budget' }));
     expect(onOpenSettings).toHaveBeenCalled();
   });
@@ -64,11 +64,11 @@ describe('CodeView', () => {
         sevenDay: { used: 95, budget: 100, freesAt: null },
       }),
     });
-    const arcs = () => [...container.querySelectorAll('svg circle:nth-child(2)')];
-    expect(arcs().map((c) => c.getAttribute('class'))).toEqual([
-      'stroke-gauge-ok',
-      'stroke-gauge-max',
-    ]);
+    const tones = (root: HTMLElement) =>
+      [...root.querySelectorAll('.tick-sweep-round .tick-lit')].map((ring) =>
+        ring.getAttribute('data-tone'),
+      );
+    expect(tones(container)).toEqual(['ok', 'max']);
     unmount();
     const none = setup({
       summary: summary({
@@ -76,19 +76,17 @@ describe('CodeView', () => {
         sevenDay: { used: 80, budget: 100, freesAt: null },
       }),
     });
-    expect(
-      [...none.container.querySelectorAll('svg circle:nth-child(2)')].map((c) =>
-        c.getAttribute('class'),
-      ),
-    ).toEqual(['stroke-gauge-watch', 'stroke-gauge-high']);
+    expect(tones(none.container)).toEqual(['watch', 'high']);
   });
 
-  it('shows the busiest projects as bars beside the rings, except on the Projects view', () => {
+  it('shows the busiest projects as ticks under the rings, and says what one tick is', () => {
     const { unmount } = setup();
-    expect(screen.getByText('Today by project')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Today by project' })).toHaveTextContent('pewit9k');
+    expect(screen.getByText('Tokens today, one tick is 200')).toBeInTheDocument();
     unmount();
     setup({}, 'projects');
-    expect(screen.queryByText('Today by project')).toBeNull();
+    expect(screen.queryByRole('list', { name: 'Today by project' })).toBeNull();
+    expect(screen.getByText('Tokens in 7 days, one tick is 200')).toBeInTheDocument();
   });
 
   it('shows each session with its tokens and marks one that may be waiting', () => {
@@ -96,7 +94,7 @@ describe('CodeView', () => {
       sessions: [session({ state: 'waiting', budgetTokens: 184_000 })],
     });
     expect(screen.getByText('184k')).toBeInTheDocument();
-    expect(container.querySelector('li.ring-clay\\/40')).not.toBeNull();
+    expect(container.querySelector('li[data-state="waiting"] .text-clay-text')).not.toBeNull();
   });
 
   it('shows no source tags or filter while every session comes from the usual places of one agent', () => {
@@ -212,7 +210,7 @@ describe('CodeView', () => {
       const chips = screen.getByRole('group', { name: 'Source' });
       await user.click(within(chips).getByRole('button', { name: 'AIF' }));
       expect(screen.getAllByText('91%').length).toBeGreaterThan(0);
-      expect(screen.queryByText('Today by project')).toBeNull();
+      expect(screen.queryByRole('list', { name: 'Today by project' })).toBeNull();
       await user.click(within(chips).getByRole('button', { name: 'IT 2' }));
       expect(
         screen.getByText(/IT 2's limits show after its next answer in Claude Code or APX/),
@@ -232,7 +230,7 @@ describe('CodeView', () => {
 
   it('lists the sessions with what each is doing, and nothing to press', () => {
     setup();
-    expect(screen.getByText(/finished: your turn · opus/)).toBeInTheDocument();
+    expect(screen.getByText(/finished: your turn, opus/)).toBeInTheDocument();
     expect(screen.getByText(/may be waiting for a yes/)).toBeInTheDocument();
     expect(screen.getAllByText('5 minutes ago')).toHaveLength(2);
     const list = screen.getByRole('list', { name: 'Sessions' });
@@ -242,7 +240,7 @@ describe('CodeView', () => {
   it('switches between Sessions, Today and Projects', async () => {
     const user = userEvent.setup();
     const { onView } = setup();
-    await user.click(screen.getByRole('button', { name: 'Projects (7 d)' }));
+    await user.click(screen.getByRole('button', { name: 'Projects, 7 days' }));
     expect(onView).toHaveBeenCalledWith('projects');
     expect(screen.getByRole('button', { name: 'Sessions' })).toHaveAttribute(
       'aria-pressed',
@@ -303,7 +301,7 @@ describe('CodeView', () => {
     await i18n.changeLanguage('id');
     setup();
     expect(screen.getByRole('button', { name: 'Sesi' })).toBeInTheDocument();
-    expect(screen.getByText('Hampir habis')).toBeInTheDocument();
+    expect(screen.getByText('Hampir habis.')).toBeInTheDocument();
   });
 
   it("shows the plan's own limits and when they reset, instead of the budget, when Claude Code reports them", () => {
@@ -322,14 +320,16 @@ describe('CodeView', () => {
     });
     expect(
       screen.getByRole('img', {
-        name: "5 hours: 17% of your plan's limit used, resets in 3 h 59 min",
+        name: /^5 hours: 17% of your plan's limit used, resets in 3 h 59 min\. 7 days/,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Resets in 3 h 59 min')).toBeInTheDocument();
+    expect(screen.getByText(/^Resets in 3 h 59 min/)).toBeInTheDocument();
     // The 5 hour share is also the number in the middle of the rings.
     expect(screen.getAllByText('17%')).toHaveLength(2);
     // 95% is the heads-up, with its reset time.
-    expect(screen.getByText(/Nearly used · resets in 2 d/)).toBeInTheDocument();
+    expect(screen.getByText('Nearly used.').parentElement).toHaveTextContent('Resets in 2 d');
+    // At this pace the week does not last until its reset.
+    expect(screen.getByText(/it runs out before that/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Set a budget' })).toBeNull();
   });
 
@@ -363,7 +363,7 @@ describe('CodeView', () => {
     });
     expect(screen.getAllByText('3%')).toHaveLength(2);
     expect(
-      screen.getByRole('img', { name: '7 days: 2M tokens used, no budget set' }),
+      screen.getByRole('img', { name: /7 days: 2M tokens used, no budget set$/ }),
     ).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clock, edgePath, positionAt, progressOf, reelRadius, wavePath } from './progress';
+import { clock, positionAt, progressOf, reelRadius, trackTicks, waveTicks } from './progress';
 import { aTrack } from '@/test/music';
 
 describe('the place in a track', () => {
@@ -44,19 +44,19 @@ describe('the shapes the looks draw', () => {
     expect(reelRadius(10, 30, 2)).toBe(30);
   });
 
-  it('keeps the edge line at one distance: arcs around the shape’s own corners', () => {
-    const notch = { width: 300, height: 38, radius: 14, topRadius: 0, ear: 12 };
-    // Starts under the ear, where the side of the notch is straight.
-    expect(edgePath(notch, 3)).toBe('M3 12V24A11 11 0 0 0 14 35H286A11 11 0 0 0 297 24V12');
-    // A floating one has round corners at the top too.
-    expect(edgePath({ ...notch, radius: 16, topRadius: 16, ear: 0 }, 3)).toBe(
-      'M16 3A13 13 0 0 0 3 16V22A13 13 0 0 0 16 35H284A13 13 0 0 0 297 22V16A13 13 0 0 0 284 3',
-    );
+  it('has a tick for every two seconds, and no more than there is room for', () => {
+    expect(trackTicks(200_000, 150)).toBe(100);
+    expect(trackTicks(3_600_000, 150)).toBe(150);
+    expect(trackTicks(900, 150)).toBe(1);
+    // A live stream has no length: a full row of ticks, none of them lit.
+    expect(trackTicks(null, 150)).toBe(150);
   });
 
-  it('draws a wave as wide as asked', () => {
-    const path = wavePath(96, 48, 10, 4);
-    expect(path.startsWith('M0 10')).toBe(true);
-    expect(path.endsWith('96 10')).toBe(true);
+  it('draws a wave out of ticks that never leave its height', () => {
+    const path = waveTicks(2, 40, 10, 1);
+    expect(path.match(/M/g)).toHaveLength(38);
+    const ends = [...path.matchAll(/V([\d.]+)/g)].map((match) => Number(match[1]));
+    expect(Math.max(...ends)).toBeLessThanOrEqual(10);
+    expect(Math.min(...ends)).toBeGreaterThan(3);
   });
 });

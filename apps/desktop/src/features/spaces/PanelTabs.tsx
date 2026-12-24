@@ -10,7 +10,7 @@ const TAB_ICONS: Record<PanelTab, IconName> = {
   todos: 'listChecks',
   notes: 'edit',
   docs: 'doc',
-  checkin: 'sun',
+  checkin: 'message',
 };
 
 export const tabId = (tab: PanelTab) => `panel-tab-${tab}`;

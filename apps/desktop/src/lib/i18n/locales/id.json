@@ -40,14 +40,18 @@
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
+    "wing": {
+      "limit": "5 jam",
+      "approval": "Izin",
+      "waiting": "Cek",
+      "todos_one": "{{count}} todo",
+      "todos_other": "{{count}} todo"
+    },
     "leftCount_one": "{{count}} lagi",
     "leftCount_other": "{{count}} lagi",
     "resizeMs": "resize window {{ms}} ms",
     "open": "Buka Pewit",
     "shortcutMs": "shortcut ke terbuka {{ms}} ms",
-    "dock": {
-      "add": "Tambah todo"
-    },
     "pill_one": "Buka Pewit: {{count}} perlu Anda",
     "pill_other": "Buka Pewit: {{count}} perlu Anda",
     "pillMusic": "Buka panel: {{title}} sedang diputar"
@@ -112,7 +116,7 @@
     "undo": "Urungkan",
     "views": {
       "label": "Tampilkan",
-      "open": "Semua Tugas",
+      "open": "Semua",
       "today": "Hari ini",
       "upcoming": "Mendatang",
       "done": "Selesai"
@@ -179,7 +183,7 @@
       "manual": "Urutan saya",
       "starred": "Berbintang dulu",
       "alphabetical": "A sampai Z",
-      "due": "Tenggat",
+      "due": "Menurut waktu",
       "created": "Terbaru dulu",
       "starredOnly": "Hanya berbintang",
       "showDone": "Tampilkan yang selesai"
@@ -279,7 +283,10 @@
       "preview": "berulang tiap {{days}}"
     },
     "more_one": "Tampilkan {{count}} todo lagi",
-    "more_other": "Tampilkan {{count}} todo lagi"
+    "more_other": "Tampilkan {{count}} todo lagi",
+    "added": "Ditambahkan: {{title}}",
+    "anytime": "Kapan saja",
+    "completedAt": "Selesai {{when}}"
   },
   "spaces": {
     "title": "Space",
@@ -384,8 +391,6 @@
   },
   "notes": {
     "title": "Catatan",
-    "count_one": "{{count}} catatan",
-    "count_other": "{{count}} catatan",
     "empty": "Belum ada catatan. Tambahkan di bawah.",
     "untitled": "Catatan tanpa judul",
     "add": "Tambah catatan",
@@ -957,9 +962,9 @@
       "label": "Usap untuk membuka dan menutup",
       "hint": "Dua jari ke bawah di notch membuka panel, dua jari ke atas di panel yang terbuka menutupnya. Daftar yang masih bisa digulir tetap memakai usapannya sendiri."
     },
-    "dock": {
-      "label": "Tab dock",
-      "hint": "Pilih tab yang tampil di dock panel notch dan urutannya. Menyembunyikan tab tidak menghapus apa pun.",
+    "panelTabs": {
+      "label": "Tab panel",
+      "hint": "Pilih tab yang tampil di panel notch dan urutannya. Empat tab pertama menampilkan namanya. Menyembunyikan tab tidak menghapus apa pun.",
       "always": "Selalu tampil",
       "earlier": "Geser {{name}} lebih awal",
       "later": "Geser {{name}} lebih akhir",
@@ -1066,8 +1071,6 @@
   },
   "docs": {
     "title": "Dokumen",
-    "count_one": "{{count}} dokumen",
-    "count_other": "{{count}} dokumen",
     "empty": "Belum ada dokumen. Beri nama di bawah untuk mulai menulis.",
     "add": "Dokumen baru",
     "addPlaceholder": "Beri nama dokumen baru",
@@ -1520,37 +1523,37 @@
       "failed": "Tidak bisa memperbarui. Menampilkan daftar terakhir.",
       "moreAgents_one": "+{{count}} agen",
       "moreAgents_other": "+{{count}} agen",
-      "more_one": "{{count}} lagi"
+      "more_one": "{{count}} lagi",
+      "nothingElse": "Tidak ada lagi untuk hari ini."
     },
-    "hero": {
-      "running": "berjalan"
-    },
-    "cards": {
-      "title": "Sekilas",
-      "reminder": "Pengingat berikutnya",
-      "none": "Belum ada",
-      "today": "Hari ini",
-      "todos_one": "{{count}} tugas",
-      "todos_other": "{{count}} tugas",
-      "notes": "Catatan",
-      "docs": "Doc",
-      "limit": "Limit 5 jam",
-      "limitPercent": "Limit 5 jam: {{percent}}% terpakai",
-      "limitAccount": "Limit 5 jam {{account}}: {{percent}}% terpakai",
-      "limitUsed": "{{tokens}} token dalam 5 jam terakhir",
-      "tokens": "Token hari ini",
-      "notesDocs": "Catatan · Doc",
-      "open": "Buka {{name}}: {{value}}"
-    },
-    "nextUp": {
-      "title": "Berikutnya",
-      "now": "Sekarang",
-      "untitled": "Acara tanpa judul",
+    "day": {
+      "label": "Hari ini",
+      "now": "Sekarang, {{time}}",
+      "in": "{{duration}} lagi",
+      "ago": "{{duration}} lalu",
+      "several": "{{title}} dan {{count}} lainnya",
+      "next": "Berikutnya: {{title}}, {{time}}",
+      "usage": "Batas 5 jam {{name}} dimulai lagi",
+      "used": "terpakai {{percent}}%",
+      "checkin": "{{name}} siap diisi",
+      "untitledEvent": "Acara tanpa judul",
+      "untitledReminder": "Pengingat",
+      "happening": "Sedang berlangsung",
+      "open": "Buka",
+      "view": "Lihat",
+      "fill": "Isi",
+      "done": "Selesai",
       "join": "Gabung",
-      "joinLabel": "Gabung {{title}}",
-      "inMinutes_one": "dalam {{count}} mnt",
-      "inMinutes_other": "dalam {{count}} mnt",
-      "happening": "Sedang berlangsung"
+      "joinLabel": "Gabung {{title}}"
+    },
+    "usage": {
+      "title": "Usage",
+      "open": "Buka usage agent",
+      "window": "5 jam dan 7 hari",
+      "percent": "Batas 5 jam: terpakai {{percent}}%",
+      "account": "Batas 5 jam {{account}}: terpakai {{percent}}%",
+      "used": "{{tokens}} token dalam 5 jam terakhir",
+      "resets": "Reset {{in}} lagi"
     }
   },
   "code": {
@@ -1561,7 +1564,6 @@
     "reading": "Membaca riwayat Anda untuk pertama kali… tetap berjalan di latar belakang.",
     "empty": "Belum ada sesi agent. Pakai Claude Code atau Codex dan sesinya akan tampil di sini.",
     "noneToday": "Belum ada aktivitas agent hari ini.",
-    "readAt": "Terakhir dibaca {{time}}",
     "off": {
       "what": "Lihat berapa banyak anggaran Anda yang dipakai Claude Code dan Codex, dan apa yang sedang mereka kerjakan.",
       "privacy": "Pewit hanya membaca angka dari file log di Mac ini (~/.claude dan ~/.codex): token, waktu, dan nama folder proyek. Tidak pernah isi tulisan Anda atau agent. Tidak ada yang keluar dari Mac Anda. Mati sampai Anda menyalakannya.",
@@ -1586,13 +1588,14 @@
       "noBudgetLabel": "{{window}}: {{used}} token terpakai, belum ada anggaran",
       "exactLabel": "{{window}}: {{percent}}% dari batas paket Anda terpakai, reset dalam {{time}}",
       "resetsIn": "Reset dalam {{time}}",
-      "nearlyReset": "{{state}} · reset dalam {{time}}"
+      "pace": "Dengan laju ini sekitar {{percent}}% saat reset",
+      "paceOver": "Dengan laju ini habis sebelum reset"
     },
     "views": {
       "label": "Tampilan",
       "sessions": "Sesi",
       "today": "Hari ini",
-      "projects": "Proyek (7 h)"
+      "projects": "Proyek 7 hari"
     },
     "state": {
       "working": "{{name}} sedang bekerja",
@@ -1610,7 +1613,9 @@
       "models": "Model"
     },
     "bars": {
-      "today": "Hari ini per proyek"
+      "label": "Hari ini per proyek",
+      "today": "Token hari ini, satu garis {{tokens}}",
+      "week": "Token 7 hari, satu garis {{tokens}}"
     },
     "origins": {
       "label": "Sumber",
@@ -1631,8 +1636,8 @@
       "minutes_one": "{{count}} mnt",
       "minutes_other": "{{count}} mnt",
       "workingMany": "{{count}} agent bekerja",
-      "done_one": "Selesai · giliran Anda",
-      "done_other": "{{count}} agent selesai · giliran Anda"
+      "done_one": "Selesai, giliran Anda",
+      "done_other": "{{count}} agent selesai, giliran Anda"
     }
   },
   "timer": {
@@ -1706,7 +1711,7 @@
     "seek": "Posisi lagu",
     "at": "{{position}} dari {{duration}}",
     "open": "Buka tab Musik: {{title}}",
-    "onAir": "SEDANG DIPUTAR ✦ PEWIT FM ✦ ",
+    "onAir": "Sedang diputar ✦ Pewit FM ✦ ",
     "nothing": "Tidak ada yang diputar",
     "nothingHint": "Putar sesuatu di Music, Spotify, atau browser, lalu akan muncul di sini.",
     "unavailable": "Musik tidak tersedia di Mac ini",

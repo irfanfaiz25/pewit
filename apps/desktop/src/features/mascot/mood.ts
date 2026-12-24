@@ -1,6 +1,6 @@
 import type { MascotMode } from '@/lib/ipc/mascot';
 import type { NowRow } from '@/lib/ipc/now';
-import type { AgentKind } from './ambience';
+import type { AgentKind } from './pillWords';
 
 /**
  * The lapwing's mind (17H, D-125): pure rules for what the bird shows. No timers and no DOM here; `useMascot` feeds it

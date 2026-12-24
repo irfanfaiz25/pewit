@@ -5,6 +5,8 @@ import { TODO_SORTS, type TodoSort } from './sort';
 
 interface SortMenuProps {
   sort: TodoSort;
+  /** The order this view has by itself; the button names any other one. */
+  usual: TodoSort;
   starredOnly: boolean;
   onSort: (sort: TodoSort) => void;
   onStarredOnly: (on: boolean) => void;
@@ -15,10 +17,11 @@ interface SortMenuProps {
 
 /**
  * The order of the list, the "Starred only" filter and "Show completed", in one small menu. The button names the
- * sort when it is not the manual order, so a sorted list never looks like a broken drag.
+ * sort when it is not the usual one, so a list in another order is never a puzzle.
  */
 export function SortMenu({
   sort,
+  usual,
   starredOnly,
   onSort,
   onStarredOnly,
@@ -26,7 +29,7 @@ export function SortMenu({
   onShowDone,
 }: SortMenuProps) {
   const { t } = useTranslation();
-  const active = sort !== 'manual' || starredOnly || showDone === false;
+  const active = sort !== usual || starredOnly || showDone === false;
   return (
     <DropdownMenu
       label={t('todos.sort.label')}
@@ -69,7 +72,7 @@ export function SortMenu({
         size="sm"
         fill={starredOnly ? 'currentColor' : 'none'}
       />
-      {sort !== 'manual' && <span>{t(`todos.sort.${sort}`)}</span>}
+      {sort !== usual && <span>{t(`todos.sort.${sort}`)}</span>}
     </DropdownMenu>
   );
 }

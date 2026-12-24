@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { formatTime } from '@/features/todos/due';
-import type { PillLine as Line } from './ambience';
+import type { PillLine as Line } from './pillWords';
 
 /**
  * The middle of a floating pill (D-128), on a Mac without a notch: who works on what and for how long, what waits for
@@ -22,7 +22,7 @@ export function PillLine({ line }: { line: Line }) {
       detail = line.detail;
       break;
     case 'working':
-      text = `${line.name} · ${line.detail}`;
+      text = `${line.name}, ${line.detail}`;
       detail = line.minutes > 0 ? t('mascot.line.minutes', { count: line.minutes }) : null;
       break;
     case 'workingMany':
@@ -43,8 +43,8 @@ export function PillLine({ line }: { line: Line }) {
       className="pill-line flex min-w-0 items-baseline justify-center gap-1.5 text-[12px] leading-none whitespace-nowrap"
       data-kind={line.kind}
     >
-      <span className="truncate font-medium text-white/90">{text}</span>
-      {detail && <span className="shrink-0 truncate text-white/55">{detail}</span>}
+      <span className="truncate font-medium text-ink">{text}</span>
+      {detail && <span className="shrink-0 truncate text-ink-2">{detail}</span>}
     </span>
   );
 }

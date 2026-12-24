@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Profiler } from 'react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { MUSIC_STYLES, type MusicStyle, type Track } from '@/lib/ipc/music';
 import { expectAccessible } from '@/test/a11y';
@@ -47,7 +47,7 @@ describe.each(MUSIC_STYLES)('the %s look', (style) => {
     const user = userEvent.setup();
     const { container } = render(tab(style, aTrack({ playing: false })));
     expect(screen.getByTestId('music-title')).toHaveTextContent('Evening Porch');
-    expect(screen.getByText('Dry Season Sky · Spotify')).toBeInTheDocument();
+    expect(screen.getByText('Dry Season Sky, Spotify')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Previous' }));
     await user.click(screen.getByRole('button', { name: 'Play' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -168,6 +168,50 @@ describe.each(MUSIC_STYLES)('the %s look', (style) => {
     for (const button of screen.getAllByRole('button'))
       expect(button).toHaveAttribute('tabindex', '-1');
     expect(screen.getByRole('slider')).toHaveAttribute('tabindex', '-1');
+  });
+});
+
+describe('dragging what a look draws', () => {
+  const rect = { left: 0, top: 0, width: 640, height: 260 } as DOMRect;
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('goes to the place on the edge that is pressed, once, when the person lets go (Aura)', () => {
+    render(tab('aura', aTrack()));
+    const grip = screen.getByTestId('music-edge-grip');
+    // The middle of the bottom edge is the middle of the track.
+    fireEvent.pointerDown(grip, { clientX: 320, clientY: 258, button: 0 });
+    expect(press).not.toHaveBeenCalled();
+    expect(screen.getByTestId('music-times')).toHaveTextContent('1:40 / 3:20');
+    fireEvent.pointerUp(grip);
+    expect(press).toHaveBeenCalledExactlyOnceWith({ do: 'seek', ms: 100_000 });
+  });
+
+  it('pulls the tape under its needle, and leaves the track alone when it is only pressed (Tape)', () => {
+    render(tab('tape', aTrack({ playing: false })));
+    const grip = screen.getByTestId('music-tape-grip');
+    fireEvent.pointerDown(grip, { clientX: 300, button: 0 });
+    fireEvent.pointerUp(grip);
+    expect(press).not.toHaveBeenCalled();
+    // 40 px to the left is ten seconds on.
+    fireEvent.pointerDown(grip, { clientX: 300, button: 0 });
+    fireEvent.pointerMove(grip, { clientX: 260 });
+    fireEvent.pointerCancel(grip);
+    expect(press).toHaveBeenCalledExactlyOnceWith({ do: 'seek', ms: 60_000 });
+  });
+
+  it('cannot be dragged when the player cannot be moved', () => {
+    const { unmount } = render(tab('aura', aTrack({ canSeek: false })));
+    expect(screen.queryByTestId('music-edge-grip')).toBeNull();
+    unmount();
+    render(tab('tape', aTrack({ canSeek: false })));
+    fireEvent.pointerDown(screen.getByTestId('music-tape-grip'), { clientX: 300, button: 0 });
+    fireEvent.pointerMove(screen.getByTestId('music-tape-grip'), { clientX: 200 });
+    fireEvent.pointerUp(screen.getByTestId('music-tape-grip'));
+    expect(press).not.toHaveBeenCalled();
   });
 });
 

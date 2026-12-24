@@ -113,11 +113,10 @@ describe('NotesSection', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('lists the notes with a count and a preview', async () => {
+  it('lists the notes with a preview', async () => {
     await renderNotes(makeApi([note({})]));
-    expect(screen.getByText('1 note')).toBeInTheDocument();
     expect(screen.getByText('Groceries')).toBeInTheDocument();
-    expect(screen.getByText('milk')).toBeInTheDocument();
+    expect(screen.getByText(/^milk/)).toBeInTheDocument();
   });
 
   it('shows the empty state', async () => {
@@ -231,7 +230,7 @@ describe('NotesSection', () => {
       await renderNotes(api);
       await userEvent.click(screen.getByRole('button', { name: 'More for Groceries' }));
       await userEvent.click(screen.getByRole('menuitem', { name: 'Turn into a doc' }));
-      await waitFor(() => expect(screen.getByText('milk')).toBeInTheDocument());
+      await waitFor(() => expect(screen.getByText(/^milk/)).toBeInTheDocument());
       expect(screen.queryByText(/Moved/)).toBeNull();
     });
   });
@@ -343,7 +342,6 @@ describe('NotesSection colours', () => {
     expect(api.notesSetColor).toHaveBeenCalledWith('n1', 'sage');
     const card = screen.getByRole('button', { name: 'Edit Groceries' }).closest('li');
     expect(card).toHaveAttribute('data-color', 'sage');
-    expect(card?.getAttribute('style')).toContain('--pill-sage-bg');
   });
 });
 

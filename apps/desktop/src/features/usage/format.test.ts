@@ -27,6 +27,17 @@ describe('formatTokens', () => {
   });
 });
 
+describe('in Indonesian', () => {
+  // Intl puts a no-break space between a number and its unit.
+  const plain = (text: string) => text.replace(/\s/g, ' ');
+  it('uses its own words, as "hr" would be read as a day', () => {
+    expect(plain(formatTokens(12_400, 'id'))).toBe('12,4 rb');
+    expect(plain(formatDuration(65 * 60_000, 'id'))).toBe('1 jam 5 menit');
+    expect(plain(formatDuration(148 * 3_600_000, 'id'))).toBe('6 hari 4 jam');
+    expect(plain(formatElapsed(125_000, 'id'))).toBe('2 menit 05 detik');
+  });
+});
+
 describe('parseTokens', () => {
   it('reads plain numbers and k, M and B', () => {
     expect(parseTokens('500000')).toBe(500_000);

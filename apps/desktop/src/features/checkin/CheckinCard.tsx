@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PillButton } from '@/components/ui/PillButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { usePanelSize } from '@/features/panel/panelSize';
 import type { Checkin, Draft, Format } from '@/lib/ipc/data';
 import type { CheckinsState } from './useCheckins';
 
@@ -18,17 +20,22 @@ interface SectionFieldProps {
   onChange: (value: string) => void;
 }
 
-/** A section of the draft: a titled text area. */
+/** A section of the draft: a text area, with its name beside it where there is room. */
 function SectionField({ title, hint, value, rows, onChange }: SectionFieldProps) {
+  const wide = usePanelSize() === 'wide';
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-ink-2 text-[12px] font-medium">{title}</span>
+    <label className={wide ? 'flex items-start gap-3.5' : 'flex flex-col gap-1'}>
+      <span
+        className={`text-[13px] font-semibold ${wide ? 'w-[88px] shrink-0 pt-2.5 text-right' : ''}`}
+      >
+        {title}
+      </span>
       <textarea
         value={value}
         rows={rows}
         placeholder={hint}
         onChange={(event) => onChange(event.target.value)}
-        className="field bg-raised border-line text-ink w-full resize-y rounded-md border px-2 py-1.5 text-[13px] outline-none"
+        className="field bg-card text-ink placeholder:text-ink-2 min-w-0 flex-1 resize-y rounded-xl px-3.5 py-2.5 text-[13px] leading-5"
       />
     </label>
   );
@@ -75,15 +82,10 @@ export function CheckinCard({ checkin, checkins }: CheckinCardProps) {
   };
 
   return (
-    <section
-      aria-label={checkin.templateName}
-      className="bg-card border-line flex flex-col gap-3 rounded-lg border p-3"
-    >
+    <section aria-label={checkin.templateName} className="flex shrink-0 flex-col gap-2.5">
       <header className="flex items-baseline justify-between gap-2">
         <h3 className="text-[14px] font-semibold">{checkin.templateName}</h3>
-        {checkin.late && (
-          <span className="text-ink-2 font-mono text-[11px]">{t('checkin.late')}</span>
-        )}
+        {checkin.late && <span className="text-ink-2 text-[12px]">{t('checkin.late')}</span>}
       </header>
 
       {checkin.sections.map((section) =>
@@ -108,41 +110,28 @@ export function CheckinCard({ checkin, checkins }: CheckinCardProps) {
         ),
       )}
 
-      <SegmentedControl
-        label={t('checkin.format.label')}
-        options={FORMATS}
-        value={format}
-        onChange={setFormat}
-        renderOption={(option) => t(`checkin.format.${option}`)}
-      />
-
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void copy()}
-          className="bg-clay text-on-clay h-8 rounded-md px-3 text-[13px] font-semibold"
-        >
-          {t('checkin.copy')}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void save()}
-          className="border-line h-8 rounded-md border px-3 text-[13px] font-medium"
-        >
-          {t('checkin.save')}
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void checkins.discard(checkin.id)}
-          className="text-ink-2 ml-auto h-8 px-2 text-[12px]"
-        >
-          {t('checkin.discard')}
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SegmentedControl
+          look="text"
+          label={t('checkin.format.label')}
+          options={FORMATS}
+          value={format}
+          onChange={setFormat}
+          renderOption={(option) => t(`checkin.format.${option}`)}
+        />
+        <div className="ml-auto flex items-center gap-2">
+          <PillButton disabled={busy} onClick={() => void checkins.discard(checkin.id)}>
+            {t('checkin.discard')}
+          </PillButton>
+          <PillButton disabled={busy} onClick={() => void save()}>
+            {t('checkin.save')}
+          </PillButton>
+          <PillButton tone="ember" disabled={busy} onClick={() => void copy()}>
+            {t('checkin.copy')}
+          </PillButton>
+        </div>
       </div>
-      <p role="status" className="text-ink-2 min-h-4 font-mono text-[11px]">
+      <p role="status" className="text-ink-2 min-h-4 text-right text-[12px]">
         {status ? t(`checkin.${status}`) : ''}
       </p>
     </section>

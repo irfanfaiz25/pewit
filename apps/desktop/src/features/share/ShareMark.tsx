@@ -27,13 +27,13 @@ export function ShareMark({ share, onUpdate, disabled = false }: ShareMarkProps)
   return (
     <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
       <span
-        className="text-ink-2 min-w-0 truncate font-mono text-[11px]"
+        className="text-ink-2 min-w-0 truncate text-[12px]"
         title={changed ? `${t('share.changed')} · ${label}` : label}
       >
         {ended
           ? t('share.markEnded')
           : changed
-            ? `${t('share.changed')} · ${when}`
+            ? `${t('share.changed')}, ${when}`
             : t('share.mark', { when })}
       </span>
       {changed && onUpdate && (
@@ -44,7 +44,7 @@ export function ShareMark({ share, onUpdate, disabled = false }: ShareMarkProps)
             event.stopPropagation();
             onUpdate();
           }}
-          className="text-clay-text shrink-0 font-mono text-[11px] font-semibold whitespace-nowrap underline disabled:opacity-50"
+          className="text-clay-text shrink-0 text-[12px] font-semibold whitespace-nowrap underline disabled:opacity-50"
         >
           {t('share.update')}
         </button>

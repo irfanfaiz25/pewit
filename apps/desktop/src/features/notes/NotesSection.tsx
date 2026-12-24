@@ -1,11 +1,12 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyHint } from '@/components/ui/KeyHint';
+import { ActionLine } from '@/components/ui/ActionLine';
+import { AddLine } from '@/components/ui/AddLine';
 import { noteSharing } from '@/features/share/noteSharing';
 import { shareErrorKey } from '@/features/share/shareErrors';
 import { ShareDialog } from '@/features/share/ShareDialog';
 import type { SharesControl } from '@/features/share/useShares';
-import { usePanelSize } from '@/features/panel/panelSize';
+import { usePanelSize, type PanelSize } from '@/features/panel/panelSize';
 import type { RemindersState } from '@/features/reminders/useReminders';
 import type { LocalNow } from '@/features/todos/due';
 import type { Note, Space } from '@/lib/ipc/data';
@@ -26,6 +27,12 @@ interface NotesSectionProps {
   shares?: SharesControl;
 }
 
+const COLUMNS: Record<PanelSize, string> = {
+  wide: 'grid-cols-3',
+  medium: 'grid-cols-2',
+  narrow: 'grid-cols-1',
+};
+
 const plain = (_index: number, node: ReactNode) => node;
 
 /** The notes of the active Space, the undo offer and a line to add a note. Shared by both panels. */
@@ -39,38 +46,19 @@ export function NotesSection({
   shares,
 }: NotesSectionProps) {
   const { t } = useTranslation();
-  const narrow = usePanelSize() === 'narrow';
+  const size = usePanelSize();
   const { notes, error, lastDeleted, lastPromoted } = state;
-  const [text, setText] = useState('');
   /** The note the Share dialog is open for. */
   const [sharing, setSharing] = useState<Note | null>(null);
   const [extending, setExtending] = useState<Note | null>(null);
   const shownError = error ?? reminders.error ?? shares?.error ?? null;
 
-  const submit = async () => {
-    const line = text.trim();
-    if (!line) return;
-    if (await state.create(line)) setText('');
-  };
-
   return (
     <>
-      {reveal(
-        1,
-        <div className="flex items-end justify-between">
-          <h2 className="font-serif text-[28px] leading-8 italic">{t('notes.title')}</h2>
-          <span className="text-ink-2 pb-1 font-mono text-[11px]">
-            {t('notes.count', { count: notes.length })}
-          </span>
-        </div>,
-      )}
-
-      <ul
-        aria-label={t('notes.title')}
-        className="-mx-1 mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto px-1"
-      >
+      <h2 className="sr-only">{t('notes.title')}</h2>
+      <ul aria-label={t('notes.title')} className={`note-grid ${COLUMNS[size]}`}>
         {notes.length === 0 && !state.loading ? (
-          <li className="text-ink-2 px-1 py-3 text-[14px]">{t('notes.empty')}</li>
+          <li className="text-ink-2 col-span-full py-3 text-[14px]">{t('notes.empty')}</li>
         ) : (
           notes.map((note, index) => (
             <Fragment key={note.id}>
@@ -107,102 +95,44 @@ export function NotesSection({
       </ul>
 
       {lastDeleted && (
-        <div
-          role="status"
-          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
-        >
-          <span className="truncate">
-            {t('notes.deleted', { title: lastDeleted.title || t('notes.untitled') })}
-          </span>
-          <button
-            type="button"
-            onClick={state.undoDelete}
-            className="text-clay-text ml-3 shrink-0 font-semibold"
-          >
-            {t('notes.undo')}
-          </button>
-        </div>
+        <ActionLine actions={[{ label: t('notes.undo'), onSelect: state.undoDelete }]}>
+          {t('notes.deleted', { title: lastDeleted.title || t('notes.untitled') })}
+        </ActionLine>
       )}
 
       {state.lastMoved && (
-        <div
-          role="status"
-          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
-        >
-          <span className="truncate">
-            {t('notes.moved', {
-              title: state.lastMoved.note.title || t('notes.untitled'),
-              space: state.lastMoved.to,
-            })}
-          </span>
-          <button
-            type="button"
-            onClick={state.undoMove}
-            className="text-clay-text ml-3 shrink-0 font-semibold"
-          >
-            {t('notes.undo')}
-          </button>
-        </div>
+        <ActionLine actions={[{ label: t('notes.undo'), onSelect: state.undoMove }]}>
+          {t('notes.moved', {
+            title: state.lastMoved.note.title || t('notes.untitled'),
+            space: state.lastMoved.to,
+          })}
+        </ActionLine>
       )}
 
       {lastPromoted && (
-        <div
-          role="status"
-          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
+        <ActionLine
+          actions={[
+            { label: t('notes.openDoc'), onSelect: state.openPromoted },
+            { label: t('notes.undo'), onSelect: state.undoPromote },
+          ]}
         >
-          <span className="truncate">{t('notes.promoted', { title: lastPromoted.doc.title })}</span>
-          <span className="ml-3 flex shrink-0 gap-3">
-            <button
-              type="button"
-              onClick={state.openPromoted}
-              className="text-clay-text font-semibold"
-            >
-              {t('notes.openDoc')}
-            </button>
-            <button
-              type="button"
-              onClick={state.undoPromote}
-              className="text-clay-text font-semibold"
-            >
-              {t('notes.undo')}
-            </button>
-          </span>
-        </div>
+          {t('notes.promoted', { title: lastPromoted.doc.title })}
+        </ActionLine>
       )}
 
-      <div className="shrink-0 pt-2">
+      <div className="mt-auto shrink-0 pt-3">
         {reveal(
           7,
-          <div>
-            <div className="field bg-raised border-line flex h-11 items-center gap-2 rounded-lg border px-4">
-              <span aria-hidden="true" className="text-clay-text text-[18px] leading-none">
-                +
-              </span>
-              <input
-                value={text}
-                maxLength={200}
-                onChange={(event) => setText(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    void submit();
-                  }
-                }}
-                aria-label={t('notes.add')}
-                placeholder={t(narrow ? 'notes.addPlaceholderShort' : 'notes.addPlaceholder')}
-                className="text-ink placeholder:text-ink-2 min-w-0 flex-1 bg-transparent text-[14px] outline-none"
-              />
-              {!narrow && <KeyHint>↵</KeyHint>}
-            </div>
-            <p
-              role={error ? 'alert' : 'status'}
-              className="text-warning mt-1.5 min-h-4 px-1 font-mono text-[11px]"
-            >
-              {shownError
-                ? t(shareErrorKey(shownError), { defaultValue: t('errors.unknown') })
-                : ''}
-            </p>
-          </div>,
+          <AddLine
+            label={t('notes.add')}
+            placeholder={t(
+              size === 'narrow' ? 'notes.addPlaceholderShort' : 'notes.addPlaceholder',
+            )}
+            error={
+              shownError ? t(shareErrorKey(shownError), { defaultValue: t('errors.unknown') }) : ''
+            }
+            onAdd={state.create}
+          />,
         )}
       </div>
 

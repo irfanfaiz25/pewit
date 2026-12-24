@@ -1,18 +1,19 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PillButton } from '@/components/ui/PillButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { TickDial } from '@/components/ui/ticks/TickDial';
+import { Lapwing } from '@/features/mascot/Lapwing';
 import type { Timer, TimerKind } from '@/lib/ipc/timer';
-import { clockChangesIn, clockText } from './time';
+import { useReducedMotion } from '@/lib/motion';
+import { clockChangesIn, clockText, dialShare } from './time';
 import { useClock, type TimerState } from './useTimer';
 
 const KINDS: readonly TimerKind[] = ['countdown', 'stopwatch', 'pomodoro'];
 const PRESETS = [5, 10, 15, 25, 45, 60];
 const MAX_MINUTES = 24 * 60;
-
-const quiet =
-  'h-8 cursor-default rounded-full bg-white/10 px-3.5 text-[12px] font-medium text-white/85 hover:bg-white/15 disabled:opacity-50';
-const loud =
-  'bg-clay hover:bg-clay-hover text-on-clay h-8 cursor-default rounded-full px-4 text-[12px] font-semibold disabled:opacity-50';
+/** A hundred ticks for a length, sixty for the seconds of a stopwatch. */
+const RING = { inner: 82, outer: 97, weight: 3.2 };
 
 interface TimerTabProps {
   state: TimerState;
@@ -20,12 +21,14 @@ interface TimerTabProps {
   focusable: boolean;
   /** Ticks off the todo the timer is for. */
   onDone: (todoId: string) => void;
+  /** The lapwing keeps watch in the dial (unless it is Off in Settings). */
+  bird?: boolean;
 }
 
-/** The island's Timer tab (D-138): choose one of the three, or look after the one that runs. */
-export function TimerTab({ state, focusable, onDone }: TimerTabProps) {
+/** The island's Timer tab (D-138, D-148): choose one of the three, or look after the one that runs. */
+export function TimerTab({ state, focusable, onDone, bird = false }: TimerTabProps) {
   return state.timer ? (
-    <Running timer={state.timer} state={state} focusable={focusable} onDone={onDone} />
+    <Running timer={state.timer} state={state} focusable={focusable} onDone={onDone} bird={bird} />
   ) : (
     <Start state={state} focusable={focusable} />
   );
@@ -46,8 +49,10 @@ function Start({ state, focusable }: { state: TimerState; focusable: boolean }) 
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 text-white">
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 py-6">
       <SegmentedControl
+        look="text"
+        focusable={focusable}
         label={t('timer.kind.label')}
         options={KINDS}
         value={kind}
@@ -58,15 +63,9 @@ function Start({ state, focusable }: { state: TimerState; focusable: boolean }) 
         <>
           <div className="flex flex-wrap justify-center gap-2">
             {PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                tabIndex={tab}
-                className={quiet}
-                onClick={() => start(preset)}
-              >
+              <PillButton key={preset} tabIndex={tab} onClick={() => start(preset)}>
                 {t('timer.minutes', { count: preset })}
-              </button>
+              </PillButton>
             ))}
           </div>
           <form onSubmit={submit} className="flex items-center gap-2">
@@ -78,30 +77,38 @@ function Start({ state, focusable }: { state: TimerState; focusable: boolean }) 
               onChange={(event) => setCustom(event.target.value.replace(/\D/g, '').slice(0, 4))}
               aria-label={t('timer.custom')}
               placeholder={t('timer.custom')}
-              className="h-8 w-36 rounded-full bg-white/10 px-3.5 text-[12px] text-white placeholder:text-white/45"
+              className="bg-card text-ink placeholder:text-ink-2 h-9 w-36 rounded-full px-4 text-[13px]"
             />
-            <button type="submit" tabIndex={tab} disabled={!valid} className={loud}>
+            <PillButton type="submit" tone="ember" tabIndex={tab} disabled={!valid}>
               {t('timer.start')}
-            </button>
+            </PillButton>
           </form>
         </>
       )}
       {kind !== 'countdown' && (
         <>
-          <p className="text-[12px] text-white/60">{t(`timer.about.${kind}`)}</p>
-          <button type="button" tabIndex={tab} className={loud} onClick={() => start(null)}>
+          <p className="text-ink-2 text-[13px]">{t(`timer.about.${kind}`)}</p>
+          <PillButton tone="ember" tabIndex={tab} onClick={() => start(null)}>
             {t('timer.start')}
-          </button>
+          </PillButton>
         </>
       )}
     </div>
   );
 }
 
-function Running({ timer, state, focusable, onDone }: TimerTabProps & { timer: Timer }) {
+function Running({
+  timer,
+  state,
+  focusable,
+  onDone,
+  bird,
+}: Required<TimerTabProps> & { timer: Timer }) {
   const { t } = useTranslation();
   const tab = focusable ? 0 : -1;
   const now = useClock(timer, clockChangesIn, focusable);
+  const still = useReducedMotion() || !focusable;
+  const { act } = state;
   const paused = !timer.ended && timer.runningSince === null;
   const pomodoro = timer.kind === 'pomodoro';
   const heading = pomodoro
@@ -109,84 +116,84 @@ function Running({ timer, state, focusable, onDone }: TimerTabProps & { timer: T
     : t(`timer.kind.${timer.kind}`);
   const status = timer.ended ? t('timer.ended') : paused ? t('timer.paused') : null;
   const todo = timer.todo;
+  const digits = clockText(timer, now);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-white">
-      {/* The state is announced when it changes; the digits are not, or they would never stop. */}
-      <p role="status" className="text-[12px] font-medium text-white/60">
-        {status ? `${heading} · ${status}` : heading}
-      </p>
-      <p
-        role="timer"
-        className={`font-mono text-[44px] leading-none tabular-nums ${
-          timer.ended ? 'text-clay-text' : paused ? 'text-white/55' : ''
-        }`}
+    <div className="flex min-h-0 flex-1 flex-col items-center gap-5 pt-1">
+      <TickDial
+        size={236}
+        rings={[
+          {
+            ...RING,
+            count: timer.durationMs === null ? 60 : 100,
+            share: dialShare(timer, now),
+            tone: paused ? 'paper' : 'ember',
+          },
+        ]}
       >
-        {clockText(timer, now)}
-      </p>
-      {todo && <p className="max-w-full truncate text-[13px] text-white/85">{todo.title}</p>}
+        {bird && (
+          <Lapwing
+            mood={timer.ended ? 'needsYou' : 'idle'}
+            moment={null}
+            loop={timer.ended && !still ? 'nod' : null}
+            sweat={false}
+            still={still}
+            size={52}
+          />
+        )}
+        <span
+          role="timer"
+          className={`figures font-semibold ${digits.length > 5 ? 'text-[31px]' : 'text-[42px]'} leading-[48px] ${
+            timer.ended ? 'text-clay-text' : paused ? 'text-ink-2' : ''
+          }`}
+        >
+          {digits}
+        </span>
+        {/* The state is announced when it changes; the digits are not, or they would never stop. */}
+        <span role="status" className="text-ink-2 text-[13px]">
+          {status ? `${heading}, ${status}` : heading}
+        </span>
+        {todo && <span className="max-w-[124px] truncate text-[13px]">{todo.title}</span>}
+      </TickDial>
       <div className="flex flex-wrap justify-center gap-2">
+        <PillButton tabIndex={tab} onClick={() => act({ do: 'stop' })}>
+          {t(timer.ended ? 'timer.close' : 'timer.stop')}
+        </PillButton>
         {timer.ended && pomodoro && (
-          <button
-            type="button"
-            tabIndex={tab}
-            className={loud}
-            onClick={() => state.act({ do: 'next' })}
-          >
+          <PillButton tone="ember" tabIndex={tab} onClick={() => act({ do: 'next' })}>
             {t(timer.phase === 'focus' ? 'timer.startBreak' : 'timer.startFocus')}
-          </button>
+          </PillButton>
         )}
         {!timer.ended && (
-          <button
-            type="button"
+          <PillButton
+            tone="ember"
             tabIndex={tab}
-            className={loud}
-            onClick={() => state.act({ do: paused ? 'resume' : 'pause' })}
+            onClick={() => act({ do: paused ? 'resume' : 'pause' })}
           >
             {t(paused ? 'timer.resume' : 'timer.pause')}
-          </button>
+          </PillButton>
         )}
         {timer.durationMs !== null && (
-          <button
-            type="button"
-            tabIndex={tab}
-            className={quiet}
-            onClick={() => state.act({ do: 'extend', minutes: 5 })}
-          >
+          <PillButton tabIndex={tab} onClick={() => act({ do: 'extend', minutes: 5 })}>
             {t('timer.more', { count: 5 })}
-          </button>
+          </PillButton>
         )}
         {!timer.ended && pomodoro && (
-          <button
-            type="button"
-            tabIndex={tab}
-            className={quiet}
-            onClick={() => state.act({ do: 'next' })}
-          >
+          <PillButton tabIndex={tab} onClick={() => act({ do: 'next' })}>
             {t(timer.phase === 'focus' ? 'timer.skipToBreak' : 'timer.skipBreak')}
-          </button>
+          </PillButton>
         )}
         {todo && (
-          <button
-            type="button"
+          <PillButton
             tabIndex={tab}
-            className={quiet}
             onClick={() => {
               onDone(todo.id);
-              state.act({ do: 'stop' });
+              act({ do: 'stop' });
             }}
           >
             {t('timer.todoDone')}
-          </button>
+          </PillButton>
         )}
-        <button
-          type="button"
-          tabIndex={tab}
-          className={quiet}
-          onClick={() => state.act({ do: 'stop' })}
-        >
-          {t(timer.ended ? 'timer.close' : 'timer.stop')}
-        </button>
       </div>
     </div>
   );

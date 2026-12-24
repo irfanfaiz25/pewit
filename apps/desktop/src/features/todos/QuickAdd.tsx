@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
-import { KeyHint } from '@/components/ui/KeyHint';
 import {
   errorMessageKey,
   type DataApi,
@@ -18,6 +17,8 @@ import { asOneLine } from './pastePlan';
 
 const PREVIEW_DEBOUNCE_MS = 150;
 const MAX_LINE = 500;
+/** How long the line says what it just added (it may be a todo of another day, so nothing else shows it). */
+const ADDED_MS = 4000;
 
 /** A paste being previewed, and where in the line it would go as text. */
 interface PendingPaste {
@@ -66,6 +67,7 @@ export function QuickAdd({
   // A todo with a time: whether the setting would remind, and what the bell was set to by hand.
   const [timed, setTimed] = useState<{ time: string; remind: boolean } | null>(null);
   const [bell, setBell] = useState<boolean | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
   const latest = useRef(0);
   const field = useRef<HTMLInputElement>(null);
   const [paste, setPaste] = useState<PendingPaste | null>(null);
@@ -171,6 +173,12 @@ export function QuickAdd({
     return () => clearTimeout(timer);
   }, [api, text, now, i18n.language, t]);
 
+  useEffect(() => {
+    if (added === null) return;
+    const timer = setTimeout(() => setAdded(null), ADDED_MS);
+    return () => clearTimeout(timer);
+  }, [added]);
+
   const submit = async () => {
     const line = text.trim();
     if (!line) return;
@@ -188,6 +196,7 @@ export function QuickAdd({
     const saved =
       kind === 'reminder' ? await onReminder(line) : await onSubmit(line, bell ?? undefined);
     if (saved) {
+      setAdded(line);
       setText('');
       setTimed(null);
       setBell(null);
@@ -217,11 +226,9 @@ export function QuickAdd({
   }
 
   return (
-    <div>
-      <div className="field bg-raised border-line flex h-11 items-center gap-2 rounded-lg border px-4">
-        <span aria-hidden="true" className="text-clay-text text-[18px] leading-none">
-          +
-        </span>
+    <div className="relative">
+      <div className="field bg-card flex h-[42px] items-center gap-2.5 rounded-xl px-3.5">
+        <Icon name="plus" className="text-clay-text h-4 w-4 shrink-0" />
         <input
           ref={field}
           data-quick-add=""
@@ -259,18 +266,20 @@ export function QuickAdd({
             <Icon name="bell" />
           </button>
         )}
-        {!narrow && <KeyHint>↵</KeyHint>}
       </div>
+      {/* In the space under the field, which the panel keeps free, so nothing moves while typing. */}
       <p
         role={error ? 'alert' : 'status'}
-        className={`mt-1.5 min-h-4 px-1 font-mono text-[11px] ${error ? 'text-warning' : 'text-ink-2'}`}
+        className={`absolute inset-x-3.5 top-full truncate text-[11px] leading-4 ${error ? 'text-warning' : 'text-ink-2'}`}
       >
         {error
           ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') })
-          : needsTime && text.trim()
-            ? t('reminders.quick.needsTime')
-            : preview && text.trim()
-              ? preview
+          : text.trim()
+            ? needsTime
+              ? t('reminders.quick.needsTime')
+              : (preview ?? '')
+            : added !== null
+              ? t('todos.added', { title: added })
               : ''}
       </p>
     </div>

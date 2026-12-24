@@ -106,7 +106,8 @@ describe('TodoRow editing', () => {
     }
 
     it('moves the labels to a second line instead of squeezing the title', () => {
-      const pill = row().querySelector('span.rounded-full') as HTMLElement;
+      row();
+      const pill = screen.getByText(/^Sun 9:00/);
       const title = screen.getByRole('button', { name: 'Edit Call vendor' });
       expect(title.parentElement).toHaveClass('flex-wrap');
       expect(title).toHaveClass('flex-[1_1_180px]');
@@ -116,8 +117,8 @@ describe('TodoRow editing', () => {
 
     it('keeps its height in a list that is full, and grows for a second line', () => {
       const item = row();
-      expect(item).toHaveClass('min-h-12', 'shrink-0');
-      expect(item).not.toHaveClass('h-12');
+      expect(item).toHaveClass('min-h-10', 'shrink-0');
+      expect(item).not.toHaveClass('h-10');
     });
   });
 });

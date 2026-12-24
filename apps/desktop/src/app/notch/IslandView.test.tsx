@@ -89,14 +89,32 @@ describe('IslandView', () => {
     }
   });
 
-  it('shrinks a line over the time it stays, and holds it while the pointer is on it', () => {
+  it('puts out a line of ticks over the time it stays, and holds it while the pointer is on it', () => {
     const { container } = setup({});
-    const line = container.querySelector<HTMLElement>('.island-count i');
+    const line = container.querySelector<HTMLElement>('.island-count');
     expect(line?.style.getPropertyValue('--stay')).toBe(`${2_800}ms`);
+    // Five a second.
+    expect(line?.style.getPropertyValue('--ticks')).toBe('14');
+    const lit = container.querySelector<HTMLElement>('.island-count-lit');
+    expect(lit?.querySelector('.tick-lit')).toHaveAttribute('data-lit', '14');
     fireEvent.pointerEnter(container.firstElementChild as HTMLElement);
-    expect(line?.style.animationPlayState).toBe('paused');
+    expect(lit?.style.animationPlayState).toBe('paused');
     fireEvent.pointerLeave(container.firstElementChild as HTMLElement);
-    expect(line?.style.animationPlayState).toBe('running');
+    expect(lit?.style.animationPlayState).toBe('running');
+  });
+
+  it('is ember only when it needs the person', () => {
+    const tone = (kind: IslandKind) => {
+      const view = setup({ kind });
+      const found = view.container.querySelector('.island-count-lit .tick-lit');
+      const value = found?.getAttribute('data-tone');
+      view.unmount();
+      return value;
+    };
+    for (const kind of ['reminder', 'timer', 'checkin', 'agent'] as const)
+      expect(tone(kind)).toBe('ember');
+    for (const kind of ['copied', 'agent_started', 'agent_finished', 'update', 'track'] as const)
+      expect(tone(kind)).toBe('paper');
   });
 
   it('holds still before the island has opened, and under Reduce Motion', () => {
@@ -152,9 +170,9 @@ describe('IslandView', () => {
 
   it('stops every motion under Reduce Motion in the CSS', () => {
     const block = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(
-      css.slice(css.indexOf("/* Home's agent banner")),
+      css.slice(css.indexOf('.toast-orb')),
     )?.[1];
-    for (const part of ['.island-count i', '.toast-orb', '.toast-glyph', '.toast-ring']) {
+    for (const part of ['.island-count-lit', '.toast-orb', '.toast-glyph', '.toast-ring']) {
       expect(block).toContain(part);
     }
   });

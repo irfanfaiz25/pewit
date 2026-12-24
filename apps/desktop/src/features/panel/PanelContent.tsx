@@ -33,6 +33,8 @@ interface PanelContentProps {
   home?: ReactNode;
   /** Which of the notch's own tabs `home` is (for the tab panel's id): Home by default, Code, Timer or Music. */
   homeKey?: 'home' | 'code' | 'timer' | 'music';
+  /** The lapwing marks now in the list of todos (the notch, unless it is Off in Settings). */
+  bird?: boolean;
 }
 
 /**
@@ -47,6 +49,7 @@ export function PanelContent({
   footer,
   home,
   homeKey = 'home',
+  bird,
 }: PanelContentProps) {
   const {
     workspace,
@@ -111,11 +114,10 @@ export function PanelContent({
   }
   return (
     <>
-      {/* The music looks fill the whole panel, up to the header: no plain line of text over them. */}
       <RemindersBar
         reminders={reminders}
         now={now}
-        overArt={home !== undefined && homeKey === 'music'}
+        firedOnly={home !== undefined || tab !== 'todos'}
       />
       {tab !== 'checkin' && home === undefined && (
         <CheckinBanner checkins={checkins} onOpen={() => setTab('checkin')} />
@@ -164,6 +166,7 @@ export function PanelContent({
               incoming={incomingTasks}
               onIncomingTaken={takeIncomingTasks}
               shares={shares}
+              bird={bird}
             />
           )}
         </div>

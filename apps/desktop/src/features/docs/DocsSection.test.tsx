@@ -47,8 +47,8 @@ describe('DocsSection', () => {
   it('lists each doc with its file path and when it was edited', () => {
     setup({ docs: [doc('plan', 'Plan'), doc('budget', 'Budget')] });
     expect(screen.getByText('Plan')).toBeInTheDocument();
-    expect(screen.getByText(/File: Work\/budget\.md · Edited /)).toBeInTheDocument();
-    expect(screen.getByText('2 docs')).toBeInTheDocument();
+    expect(screen.getByText('Work/budget.md')).toBeInTheDocument();
+    expect(screen.getAllByTitle(/^Edited /)).toHaveLength(2);
   });
 
   it('creates a doc with Enter and clears the line only when it was created', async () => {

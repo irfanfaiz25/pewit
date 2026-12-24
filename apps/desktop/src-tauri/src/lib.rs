@@ -185,7 +185,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             native::notch::notch_layout,
             native::notch::notch_set_state,
-            native::notch::notch_set_dock,
+            native::notch::notch_set_body,
             native::notch::notch_float_to,
             native::notch::notch_style_get,
             native::notch::notch_style_set,

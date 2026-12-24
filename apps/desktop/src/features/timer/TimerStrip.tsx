@@ -8,10 +8,13 @@ export function TimerStrip({
   state,
   focusable,
   onOpen,
+  beside = false,
 }: {
   state: TimerState;
   focusable: boolean;
   onOpen: () => void;
+  /** Something else is in the row: take a fixed width, so that keeps the rest. */
+  beside?: boolean;
 }) {
   const { t } = useTranslation();
   const { timer } = state;
@@ -27,14 +30,15 @@ export function TimerStrip({
       type="button"
       tabIndex={focusable ? 0 : -1}
       onClick={onOpen}
-      className="flex h-9 w-full shrink-0 cursor-default items-center gap-2 rounded-lg bg-white/5 px-3 text-left text-[12px] text-white hover:bg-white/10"
+      className={`flex h-10 min-w-0 cursor-default items-center gap-3 rounded-lg text-left ${beside ? 'w-[196px] shrink-0' : 'flex-1'}`}
     >
-      <Icon name="timer" className="text-clay-text h-3.5 w-3.5 shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {(timer.ended || timer.runningSince === null) && (
-        <span className="text-white/55">{t(timer.ended ? 'timer.ended' : 'timer.paused')}</span>
-      )}
-      <span className="shrink-0 font-mono tabular-nums">{clockText(timer, now)}</span>
+      <Icon name="timer" className="text-clay-text h-4 w-4 shrink-0" />
+      <span className="figures shrink-0 text-[17px] font-semibold">{clockText(timer, now)}</span>
+      <span className="text-ink-2 min-w-0 flex-1 truncate text-[12px]">
+        {timer.ended || timer.runningSince === null
+          ? `${label}, ${t(timer.ended ? 'timer.ended' : 'timer.paused')}`
+          : label}
+      </span>
     </button>
   );
 }

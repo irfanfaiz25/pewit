@@ -13,6 +13,20 @@ export function shownMs(timer: Timer, now: number): number {
   return timer.durationMs === null ? elapsed : timer.durationMs - elapsed;
 }
 
+/** How much of the dial is lit: the time left of a countdown, or the seconds of a stopwatch's minute; all when it ended. */
+export function dialShare(timer: Timer, now: number): number {
+  if (timer.ended) return 1;
+  const ms = shownMs(timer, now);
+  if (timer.durationMs === null) return (Math.floor(ms / 1000) % 60) / 60;
+  return timer.durationMs > 0 ? ms / timer.durationMs : 0;
+}
+
+/** When a running countdown reaches its end (ms); null for a stopwatch, a paused or an ended timer. */
+export function endsAt(timer: Timer): number | null {
+  if (timer.runningSince === null || timer.durationMs === null || timer.ended) return null;
+  return timer.runningSince + Math.max(0, timer.durationMs - timer.bankedMs);
+}
+
 /** `4:05`, or `1:02:09` from an hour on. A time left counts a started second as a whole one. */
 export function clockText(timer: Timer, now: number): string {
   const ms = shownMs(timer, now);
