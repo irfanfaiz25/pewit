@@ -597,6 +597,26 @@ describe('viewer', () => {
     expect(await response.text()).toContain('hljs');
   });
 
+  it('serves the icons the page names: one for the tab, one for a home screen', async () => {
+    const html = await (await call(`/d/${id}`)).text();
+    const icons = [
+      /<link rel="icon"[^>]* href="(\/icon\.[0-9a-f]{12}\.png)"/.exec(html)?.[1],
+      /<link rel="apple-touch-icon" href="(\/touch-icon\.[0-9a-f]{12}\.png)"/.exec(html)?.[1],
+    ];
+    for (const path of icons) {
+      expect(path).toBeDefined();
+      const response = await call(path ?? '');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('image/png');
+      expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      expect([...bytes.subarray(1, 4)]).toEqual([0x50, 0x4e, 0x47]);
+    }
+    expect((await call('/icon.000000000000.png')).status).toBe(404);
+    expect((await call('/icon.png')).status).toBe(404);
+  });
+
   it('lets browsers keep a fingerprinted file for good, and never the page itself', async () => {
     const paths = await assetPaths();
     for (const path of [paths.script, paths.css]) {

@@ -6,7 +6,7 @@ sell it under that license.
 The **name "Pewit"**, the **logo** and the **app icon** are not part of that license (Apache-2.0
 section 6 already says it grants no right to use the names or marks of the project). In short:
 
-- The lapwing artwork and the icons in `apps/desktop/branding/` and `apps/desktop/src-tauri/icons/` are part of the logo, not of the code.
+- The lapwing artwork and the icons in `apps/desktop/branding/`, `apps/desktop/src-tauri/icons/` and `services/share/viewer/` (`icon.png`, `touch-icon.png`) are part of the logo, not of the code.
 - You may say your app is "based on Pewit" or "a fork of Pewit".
 - Do not publish your build under the name Pewit, or with the Pewit logo or icon, in a way that makes
   people think it is the official app, for example on the Mac App Store.

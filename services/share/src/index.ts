@@ -16,8 +16,8 @@ import { isValidId } from './tokens';
 
 const API = /^\/api\/v1\/shares(?:\/([^/]+))?$/;
 const VIEWER = /^\/d\/([^/]+)$/;
-/** The viewer's script and styles carry a fingerprint of their content (`scripts/build-viewer.mjs`). */
-const ASSET_FILE = /^\/viewer\.[0-9a-f]{12}\.(?:js|css)$/;
+/** The viewer's script, styles and icons carry a fingerprint of their content (`scripts/build-viewer.mjs`). */
+const ASSET_FILE = /^\/(?:viewer\.[0-9a-f]{12}\.(?:js|css)|(?:touch-)?icon\.[0-9a-f]{12}\.png)$/;
 
 /**
  * "Is the service up?" for an uptime check (Phase 12E). It says only `ok` or `unavailable`: nothing about any link, any

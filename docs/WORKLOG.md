@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-24: An icon for the shared page
+
+- share.pewit.my.id has Pewit's icon in the tab and on a home screen: the head of the lapwing, cut from the app icon by
+  `branding/make_favicon.py`. It is served from our own address like the script and styles, so the page's policy did not change.
+- The author updated from beta.15 to beta.16 inside the app and tried the export on the live page: both work.
+
 ## 2026-12-24: Release 1.0.0-beta.16
 
 - Version 1.0.0-beta.16: the Space menu is no longer cut off, and `sha2`, `aes-gcm`, `uuid` and `notify` are up to date.

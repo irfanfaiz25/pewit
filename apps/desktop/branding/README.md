@@ -8,6 +8,7 @@ code; see [TRADEMARKS.md](../../../TRADEMARKS.md).
 | `lapwing-source.png` | The chosen artwork (a lapwing on a paper tile), as it was generated. The only hand-picked input. |
 | `icon-master.png`    | The app icon on the macOS grid: 1024 px, transparent, an 824 px tile with room for the shadow.   |
 | `make_icons.py`      | Makes `icon-master.png` from the source.                                                         |
+| `make_favicon.py`    | Makes the two icons of the shared page from `icon-master.png`.                                   |
 | `tray.svg`           | The menu bar icon: the lapwing of the notch, facing you, as a one-colour template (D-134).       |
 
 ## Rebuild the icons
@@ -22,6 +23,15 @@ cp /tmp/icons/icon-master.png apps/desktop/branding/icon-master.png
 
 # the whole set (.icns, .ico, PNG sizes) from the master; delete the android and ios folders and 64x64.png it adds
 pnpm --filter desktop tauri icon apps/desktop/branding/icon-master.png
+```
+
+## The icons of the shared page
+
+The tab and home screen icons of share.pewit.my.id show the head only: at 16 px the whole bird is a smudge. In the same
+throwaway environment:
+
+```sh
+/tmp/iconenv/bin/python apps/desktop/branding/make_favicon.py apps/desktop/branding/icon-master.png services/share/viewer
 ```
 
 ## The menu bar icon

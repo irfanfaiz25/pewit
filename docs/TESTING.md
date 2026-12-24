@@ -611,7 +611,8 @@ Needs a signed update to install (a beta newer than the running one), or `PEWIT_
 
 - [ ] Settings, About, "Check for updates": no crash. While no feed is published it ends with a "could not check" message; with a feed it says "up to date" or offers the update.
 - [ ] Turn on the daily check: Pewit stays up after the first check (90 s after start).
-- [ ] After the first published feed: install an older beta, check, "Install and restart" lands on the newer one.
+- [x] After the first published feed: install an older beta, check, "Install and restart" lands on the newer one (beta.15 to
+      beta.16 by the author, 2026-12-24).
 
 ## Phase 11 checklist: share links (beta.10, D-078)
 
