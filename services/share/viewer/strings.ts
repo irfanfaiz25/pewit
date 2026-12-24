@@ -33,7 +33,12 @@ export interface Strings {
   progress: (done: number, total: number) => string;
   callouts: Record<CalloutKind, string>;
   tools: string;
-  download: string;
+  export: string;
+  exportPdf: string;
+  exportPdfHint: string;
+  exportMarkdown: string;
+  exportMarkdownHint: string;
+  exportNoPrint: string;
   theme: string;
   themes: Record<Theme, string>;
   textSize: string;
@@ -76,7 +81,13 @@ const en: Strings = {
     caution: 'Caution',
   },
   tools: 'Page options',
-  download: 'Download .md',
+  export: 'Export',
+  exportPdf: 'PDF',
+  exportPdfHint: 'In the print window, choose “Save as PDF”',
+  exportMarkdown: 'Markdown (.md)',
+  exportMarkdownHint: 'The text, to edit in another app',
+  exportNoPrint:
+    'This browser cannot make a PDF. Open the link in Safari, Chrome or another browser and try again.',
   theme: 'Theme',
   themes: { system: 'Auto', light: 'Light', dark: 'Dark' },
   textSize: 'Text size',
@@ -129,7 +140,13 @@ const id: Strings = {
     caution: 'Awas',
   },
   tools: 'Pilihan halaman',
-  download: 'Unduh .md',
+  export: 'Ekspor',
+  exportPdf: 'PDF',
+  exportPdfHint: 'Di jendela cetak, pilih “Simpan sebagai PDF”',
+  exportMarkdown: 'Markdown (.md)',
+  exportMarkdownHint: 'Teksnya, untuk diedit di aplikasi lain',
+  exportNoPrint:
+    'Browser ini tidak dapat membuat PDF. Buka tautannya di Safari, Chrome, atau browser lain, lalu coba lagi.',
   theme: 'Tema',
   themes: { system: 'Otomatis', light: 'Terang', dark: 'Gelap' },
   textSize: 'Ukuran teks',

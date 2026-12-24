@@ -2039,6 +2039,23 @@ The author asked for faster CI that loses no check and stays safe.
   run code on it); `taiki-e/install-action` for cargo-deny (one more third party for one download); required checks on
   `main` (a check skipped by its paths would block the merge).
 
+## D-146: Export on the shared page, and no key on paper (2026-12-24, accepted)
+
+The author asked for an export on the shared page with a tidy result. The page had a "Download .md" button and print styles
+(D-085), but no way to a PDF for a reader who does not think of printing.
+
+- **One "Export" menu: PDF and Markdown.** The PDF comes from the browser's own print window. It has real text and links, needs
+  no library, and the doc is sent nowhere. Where a browser cannot print (some inside other apps) a line says what to do.
+- **A leak found on the way:** browsers print the page's address on every sheet, and here it holds the key. Links between the
+  docs of a link put it in the PDF too. While the page prints (the button, the menu or ⌘P) the key is taken out of the address and
+  of the links, and put back after, or when the reader comes back. Checked in Chrome's real print window.
+- **On paper:** one text size whatever the screen has, page numbers where the browser supports them, headings that stay with
+  their text, tables with a repeated header and smaller text from 6 and from 9 columns, drawn ticks, and no end date or
+  report link.
+- **One doc at a time:** a link with several docs exports the one that is open.
+- **Alternatives:** a PDF library (hundreds of KB, its own layout, weaker with emoji and other scripts); a PDF made by the
+  service (it would have to read the doc, against D-078); Word (.docx), which waits until somebody needs it.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -140,14 +140,14 @@ describe('page options', () => {
     expect(root.getAttribute('data-theme')).toBe('light');
   });
 
-  it('downloads the markdown and the title it was given', () => {
-    tools().querySelector<HTMLButtonElement>('button.download')?.click();
+  it('exports the markdown and the title it was given', () => {
+    tools().querySelector<HTMLButtonElement>('.export-markdown')?.click();
     expect(download).toHaveBeenCalledWith('# Doc\n', 'Doc');
   });
 
   it('speaks Indonesian', () => {
     const bar = tools(readPrefs(storage), 'id-ID');
-    expect(bar.querySelector('.download')?.textContent).toBe('Unduh .md');
+    expect(bar.querySelector('.export-button')?.textContent).toBe('Ekspor');
     expect(bar.querySelector('.theme [data-value="dark"]')?.textContent).toBe('Gelap');
     expect(bar.querySelector('.size [data-value="large"]')?.getAttribute('aria-label')).toBe(
       'Teks besar',

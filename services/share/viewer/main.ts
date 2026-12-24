@@ -8,6 +8,7 @@ import { applyPrefs, localStorageOrNull, readPrefs } from './prefs';
 import { highlightLater } from './highlighter';
 import { docAddress, docFromSearch } from './bundle';
 import { hideDoneSwitch, listMarkdown, type SharedList } from './list';
+import { guardPrint } from './print';
 import { docView, docsOf, listView, type PageDoc } from './page';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
@@ -107,6 +108,7 @@ async function main(): Promise<void> {
   const t = stringsFor(language);
   // Screen readers pick their voice, and browsers their hyphenation and quotes, from this.
   document.documentElement.lang = languageTag(language);
+  guardPrint();
   const found = readLocation();
   if (found === null) return showFailure('incomplete', t);
 

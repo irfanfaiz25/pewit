@@ -6,6 +6,14 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Shared page: an **Export** menu saves the doc as a PDF or as Markdown. The PDF is tidier: page numbers, whole tables, ticks that show. Links you already shared have it too.
+
+### Fixed
+
+- Shared page: printing no longer puts the link's key on the paper or in the PDF.
+
 ## [1.0.0-beta.16] - 2026-12-24
 
 ### Changed
