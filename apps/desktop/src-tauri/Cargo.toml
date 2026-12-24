@@ -33,7 +33,7 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 # Time: the clock and wall-clock due dates (no time zone database needed).
 uuid = { version = "1", features = ["v7"] }
 # Checksums of shipped migrations, to catch an edited migration.
-sha2 = "0.10"
+sha2 = "0.11"
 # AES-256-GCM for shared links (D-078): the same cipher the viewer uses through WebCrypto.
 aes-gcm = "0.10"
 # Talking to the share service (D-078). Already in the tree through the updater, with the same TLS setup (rustls with
