@@ -211,6 +211,17 @@ html[data-window='sticky'] body {
   display: none;
 }
 
+/* Matches in the reading view (`useReaderFind`, D-151). They are for the screen, not for a print. */
+@media screen {
+  ::highlight(find) {
+    background-color: var(--find-match);
+  }
+  ::highlight(find-current) {
+    background-color: var(--find-current);
+    color: var(--find-ink);
+  }
+}
+
 /* The editor is a normal window: opaque, and its text can be selected. */
 html[data-window='editor'],
 html[data-window='editor'] body,

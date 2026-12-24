@@ -1145,6 +1145,15 @@ every look with a poor track (no artwork, artist, length or buttons), priority i
 - [ ] Music tab with a reminder set for later: nothing is written over the title. A reminder that fires still shows with its buttons.
 - [ ] A shared doc in the smallest doc window: its title and "Update link" can both be read.
 
+## Find in a doc (D-151)
+
+Automated: `FindBar`, `EditorFind`, `domFind`, `ReaderView`. By hand, in a real build:
+
+- [ ] Editor: ⌘F from the text and from the title; type, Enter, ⇧Enter, ⌘G, ⇧⌘G, Esc. A match in a table opens the table.
+- [ ] Select a word and press ⌘F: it is looked for at once. The toolbar over a selection stays away until find is closed.
+- [ ] Reading view: the same keys; tick a task while find is open: the matches stay right. Print and PDF show no marks.
+- [ ] VoiceOver says the count and the match. Both themes, and Increase Contrast.
+
 ## Dragging todos (D-150)
 
 Automated: `dragOrder`, `reorder`, `TodoSection`, `useWorkspace`. By hand, in the notch and in the sticky panel of a real build:

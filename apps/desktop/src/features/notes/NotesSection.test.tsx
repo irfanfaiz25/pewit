@@ -21,6 +21,7 @@ vi.mock('./NoteBodyEditor', async () => {
         return node ? node.value.slice(node.selectionStart, node.selectionEnd) : '';
       },
       focus: () => area.current?.focus(),
+      find: () => {},
       state: () => null,
       subscribe: () => () => {},
     }));

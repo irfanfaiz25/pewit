@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-25: Find in a doc (U-029, D-151)
+
+- `FindBar` in the editor (`@codemirror/search`) and in the reading view (`domFind`, CSS highlights). Tried with real keys in WebKit,
+  860 and 420 px wide, in both themes and languages: ⇧⌘G did nothing from the field at first; the bar now takes that key itself.
+- The header of the reading view was drawn over itself in a small window; it now goes on two lines, as in the editor.
+
 ## 2026-12-25: Dragging todos in every order (U-028, D-150)
 
 - `useDragOrder` replaces HTML drag and drop. Tried with a real pointer in WebKit, in both panels: the first version did nothing in

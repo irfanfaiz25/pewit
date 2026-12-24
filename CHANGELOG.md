@@ -8,6 +8,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Docs: find with ⌘F, while you write and in the reading view, with the number of matches; Enter goes to the next one.
 - Shared page: an **Export** menu saves the doc as a PDF or as Markdown. The PDF is tidier: page numbers, whole tables, ticks that show. Links you already shared have it too.
 - Shared page: Pewit's lapwing in the browser tab, and on the home screen of an iPhone or iPad.
 
@@ -29,6 +30,7 @@ All notable changes to Pewit are documented here. The format follows
 - Sticky panel: a todo's title no longer disappears next to its due time and reminder; they move to a second line. Rows keep their height in a long list.
 - Menus: the arrow keys work again after opening one, and Esc closes the menu (also the Space menu) instead of the whole panel.
 - Music tab: the next reminder is no longer written over the song's title.
+- Reading view: in a small window the buttons go below the title instead of over it.
 - Sticky panel in Indonesian: the filters stay inside their box.
 - Shared docs: the link's status no longer pushes the doc's title out of a small window or a narrow panel.
 - About and the privacy page say that shared links use the network too, not only the update check.

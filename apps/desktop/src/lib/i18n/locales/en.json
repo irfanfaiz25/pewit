@@ -1089,6 +1089,16 @@
       "conflict": "The doc was changed in another app, so the tick was not saved. It now shows the new text; tick again."
     }
   },
+  "find": {
+    "label": "Find in this doc",
+    "none": "No matches",
+    "count": "{{current}} of {{total}}",
+    "previous": "Previous match",
+    "next": "Next match",
+    "close": "Close find",
+    "current": "Match",
+    "onLine": "on line"
+  },
   "editor": {
     "title": "Title",
     "text": "Document text",

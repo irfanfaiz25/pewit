@@ -1568,8 +1568,8 @@ Exit: the lists have the room (U-023), every tab has a name (U-024), and the num
 
 - [x] **⌘A (U-027):** in a text field (title, notes, steps) it selects that text; on a row it still selects every todo. With a test.
 - [x] **Drag to order (U-028):** in every sort of the Open view, in both panels, with a grip, edge scrolling, Esc and one undo (D-150).
-- [ ] **Search in a doc (U-029):** ⌘F with next, previous, a count and Esc, while editing and while reading; EN and ID. The editor part
-      needs `@codemirror/search` (ask first) or a small search of our own.
+- [x] **Search in a doc (U-029, D-151):** ⌘F with next, previous, a count and Esc, while editing and while reading; EN and ID. The editor part
+      uses `@codemirror/search`.
 - [ ] **Settings (U-025)** and **onboarding (U-026)**.
 
 Exit: U-025 to U-029 are fixed or have a reason to wait, and the next beta has them.

@@ -1,9 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FindBar } from '@/components/ui/FindBar';
+import { IconButton } from '@/components/ui/IconButton';
 import type { Doc } from '@/lib/ipc/data';
 import { errorMessageKey, type UiError } from '@/lib/ipc/data';
 import type { DocExport } from './export/useDocExport';
 import { RenderedMarkdown } from './render/RenderedMarkdown';
+import { useReaderFind } from './useReaderFind';
 import type { TaskToggle } from './useTaskToggle';
 
 interface ReaderViewProps {
@@ -24,6 +27,8 @@ export function ReaderView({ doc, text, error, exporter, tasks }: ReaderViewProp
   const { t } = useTranslation();
   const canUndo = tasks?.canUndo ?? false;
   const undo = tasks?.undo;
+  const page = useRef<HTMLDivElement>(null);
+  const find = useReaderFind(page, text);
 
   // ⌘Z puts back the last tick made here, as in the editor.
   useEffect(() => {
@@ -39,9 +44,12 @@ export function ReaderView({ doc, text, error, exporter, tasks }: ReaderViewProp
   }, [canUndo, undo]);
   return (
     <main className="bg-paper text-ink flex h-full flex-col">
-      <header className="no-print border-line flex shrink-0 items-center gap-4 border-b px-6 py-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-serif text-[18px] font-semibold">{doc?.title ?? ''}</p>
+      <header className="no-print border-line flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-6 py-3">
+        {/* As in the editor: the actions go on a second line when they leave the title less than 220px. */}
+        <div className="min-w-0 flex-[1_1_220px]">
+          <p className="truncate font-serif text-[18px] leading-normal font-semibold">
+            {doc?.title ?? ''}
+          </p>
           <p className="text-ink-2 font-mono text-[11px]">{t('export.reader.title')}</p>
         </div>
         {exporter.note && (
@@ -77,33 +85,56 @@ export function ReaderView({ doc, text, error, exporter, tasks }: ReaderViewProp
             {t('docs.tasks.undo')}
           </button>
         )}
-        <button
-          type="button"
-          disabled={text === null}
-          onClick={() => void exporter.copyRichText()}
-          className="text-ink-2 hover:text-ink h-7 rounded-md px-2 text-[12px] font-medium disabled:opacity-40"
-        >
-          {t('export.copyRichText')}
-        </button>
-        <button
-          type="button"
-          disabled={text === null}
-          onClick={() => void exporter.print()}
-          className="text-ink-2 hover:text-ink h-7 rounded-md px-2 text-[12px] font-medium disabled:opacity-40"
-        >
-          {t('export.reader.print')}
-        </button>
-        <button
-          type="button"
-          disabled={text === null}
-          onClick={() => void exporter.exportPdf()}
-          className="bg-clay text-on-clay h-7 rounded-md px-3 text-[12px] font-semibold disabled:opacity-40"
-        >
-          {t('export.reader.exportPdf')}
-        </button>
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-2 whitespace-nowrap">
+          <IconButton
+            icon="search"
+            label={t('find.label')}
+            tip={`${t('find.label')} (⌘F)`}
+            aria-keyshortcuts="Meta+F"
+            disabled={text === null}
+            onClick={find.show}
+            className="disabled:opacity-40"
+          />
+          <button
+            type="button"
+            disabled={text === null}
+            onClick={() => void exporter.copyRichText()}
+            className="text-ink-2 hover:text-ink h-7 rounded-md px-2 text-[12px] font-medium disabled:opacity-40"
+          >
+            {t('export.copyRichText')}
+          </button>
+          <button
+            type="button"
+            disabled={text === null}
+            onClick={() => void exporter.print()}
+            className="text-ink-2 hover:text-ink h-7 rounded-md px-2 text-[12px] font-medium disabled:opacity-40"
+          >
+            {t('export.reader.print')}
+          </button>
+          <button
+            type="button"
+            disabled={text === null}
+            onClick={() => void exporter.exportPdf()}
+            className="bg-clay text-on-clay h-7 rounded-md px-3 text-[12px] font-semibold disabled:opacity-40"
+          >
+            {t('export.reader.exportPdf')}
+          </button>
+        </div>
       </header>
 
-      <div className="reading-scroll min-h-0 flex-1 overflow-auto">
+      {find.open && (
+        <FindBar
+          query={find.query}
+          onQuery={find.look}
+          count={find.count}
+          current={find.current}
+          onStep={find.step}
+          onClose={find.close}
+          asked={find.asked}
+        />
+      )}
+
+      <div ref={page} className="reading-scroll min-h-0 flex-1 overflow-auto">
         {error ? (
           <p role="alert" className="text-warning px-6 py-4">
             {t(errorMessageKey(error), { defaultValue: t('errors.unknown') })}

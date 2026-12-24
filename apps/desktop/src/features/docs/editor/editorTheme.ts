@@ -43,6 +43,15 @@ const page: ThemeSpec = {
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection':
     { backgroundColor: 'var(--accent-soft)' },
 
+  // Find (D-151): the bar has its own look, and the matches stand out from the selection.
+  '.cm-panels': { backgroundColor: 'transparent', color: 'inherit' },
+  '.cm-panels-top': { borderBottom: 'none' },
+  '.cm-searchMatch': { backgroundColor: 'var(--find-match)', borderRadius: '2px' },
+  '.cm-searchMatch-selected, .cm-searchMatch-selected *': {
+    backgroundColor: 'var(--find-current)',
+    color: 'var(--find-ink)',
+  },
+
   '.cm-md-h1': {
     fontFamily: 'var(--font-serif)',
     fontSize: '1.9em',

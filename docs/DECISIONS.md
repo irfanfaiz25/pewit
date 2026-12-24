@@ -2134,6 +2134,24 @@ Amends D-148, which made time the usual order and so hid the dragging that only 
 - **Alternatives:** keep the older own order and put only this todo into it (the list would jump to another order under the
   pointer); let a drop change the due time (a drag would change more than the person sees).
 
+## D-151: Find in a doc, with ⌘F, while editing and while reading (2026-12-25, accepted)
+
+The author asked for it (U-029) and approved the new dependency.
+
+- **One bar, two views:** `FindBar` (field, "3 of 12", previous, next, close) is the same in the editor and in the reading view. ⌘F
+  opens it with the selected text, Enter or ⌘G goes on, ⇧ goes back, Esc closes it and gives the text the focus. It goes to
+  the first match while typing, and past the last one it starts again. Text is taken as it is, and capitals do not matter.
+- **Editor:** `@codemirror/search`, the part of CodeMirror made for this, for the matches, the keys and what a screen reader hears.
+  It only needs packages Pewit has. Its own bar is not used: it cannot follow our tokens and languages. Only a doc's
+  window has find (`variant="page"`), not a note.
+- **Reading view:** the page is searched as it is rendered (`domFind`), so a match may run through bold text or a link but never
+  from one paragraph into the next. Matches are painted with CSS highlights, so the page is not changed and a print does not have
+  them. Safari before 17.2 cannot paint them: there the page only goes to the match.
+- **While find is open** the toolbar over a selection stays away: the selection is a match, not something the person picked.
+- **Limit:** up to 999 matches are counted.
+- **Alternatives:** our own search in the editor (more code for what the package does); the web view's find (`window.find`: no count,
+  and it cannot see text the editor has not drawn); replace (not asked for; the package can do it later).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
