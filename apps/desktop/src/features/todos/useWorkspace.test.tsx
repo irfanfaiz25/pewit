@@ -423,9 +423,58 @@ describe('useWorkspace', () => {
     const last = result.current.todos[1];
     if (!last) throw new Error('expected a todo');
 
+    act(() => result.current.setSort('manual'));
     act(() => result.current.move(last, null));
     expect(result.current.todos.map((item) => item.id)).toEqual(['second', 'first']);
     expect(api.todosMove).toHaveBeenCalledWith('second', undefined);
+  });
+
+  describe('moving a todo in a list by time (D-150)', () => {
+    const list = [
+      { ...todo('later', 'a'), dueDate: '2026-12-20', position: 10 },
+      { ...todo('some day', 'a'), position: 20 },
+      { ...todo('sooner', 'a'), dueDate: '2026-12-18', position: 30 },
+    ];
+    const order = (current: { todos: Todo[] }) => current.todos.map((item) => item.id);
+    const place = (id: string, position: number) => ({ id, spaceId: 'a', position });
+
+    const start = async (todosBulk: DataApi['todosBulk']) => {
+      const { api } = fakeApi({ todosList: vi.fn(() => Promise.resolve(list)), todosBulk });
+      const { result } = renderHook(() => useWorkspace(api));
+      await waitFor(() => expect(result.current.todos).toHaveLength(3));
+      expect(order(result.current)).toEqual(['sooner', 'later', 'some day']);
+      return { api, result };
+    };
+
+    it('makes the list as it is shown the own order, and the undo puts all of it back', async () => {
+      const todosBulk = vi.fn(() => Promise.resolve([...list]));
+      const { api, result } = await start(todosBulk);
+      await act(async () => result.current.move(list[1] as Todo, 'sooner'));
+      expect(result.current.sort).toBe('manual');
+      expect(order(result.current)).toEqual(['sooner', 'some day', 'later']);
+      expect(todosBulk).toHaveBeenCalledWith({
+        action: 'place',
+        places: [place('sooner', 10), place('later', 30)],
+      });
+      expect(result.current.lastUndo).toMatchObject({ kind: 'arranged', title: 'some day' });
+
+      await act(async () => result.current.undo());
+      expect(result.current.sort).toBe('due');
+      expect(api.todosSortSet).toHaveBeenLastCalledWith('a/open', 'due');
+      expect(todosBulk).toHaveBeenLastCalledWith({
+        action: 'place',
+        places: [place('later', 10), place('some day', 20), place('sooner', 30)],
+      });
+    });
+
+    it('goes back to the sort when it cannot be saved', async () => {
+      const refused = { code: 'storage' as const };
+      const { result } = await start(vi.fn(() => Promise.reject(refused)));
+      await act(async () => result.current.move(list[1] as Todo, null));
+      await waitFor(() => expect(result.current.sort).toBe('due'));
+      expect(result.current.error).toMatchObject(refused);
+      expect(result.current.lastUndo).toBeNull();
+    });
   });
 
   it('asks the backend for the Today and Upcoming views with their completed todos, to show or count', async () => {

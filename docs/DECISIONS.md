@@ -2118,6 +2118,22 @@ one of three previews.
   the title of the song are in the open panel.
 - **Alternatives:** ticks around the outline of the notch (10 pt taller); everything in a row under the notch (36 pt taller, over the page).
 
+## D-150: Dragging a todo works in every order, and makes the list the person's own (2026-12-25, accepted)
+
+Amends D-148, which made time the usual order and so hid the dragging that only worked under "My order" (U-028).
+
+- **What a drop means:** in the Open view a todo can be dragged in any sort. Outside "My order" the drop makes the list, as it is
+  shown with the todo at its new place, the person's own order, and switches to "My order". Dates and times do not change.
+- **One undo** puts back every position and the sort. The bar says that the list is now in "My order". It replaces an older own
+  order; for the few seconds of the undo that order can still come back.
+- **How it feels:** the row lifts and follows the pointer, the others step aside, the list scrolls at its edges, and Esc puts
+  everything back. A grip shows on hover, but the whole row can be pressed; a click still opens the todo. Alt+arrows do the same.
+- **How it is built:** pointer events and `transform` (`useDragOrder`, `dragOrder`), not HTML drag and drop, whose picture and
+  drop line cannot be shaped and which a web view may keep for files. No new dependency.
+- **Not in Today, Upcoming, Done or a starred list:** those show a part of the todos, or an order that is not the person's.
+- **Alternatives:** keep the older own order and put only this todo into it (the list would jump to another order under the
+  pointer); let a drop change the due time (a drag would change more than the person sees).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

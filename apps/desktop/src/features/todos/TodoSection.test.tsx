@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -31,6 +32,7 @@ function setup(
   todos = [item('a'), item('b'), item('c')],
   overdue = 0,
   extra: Partial<Workspace> = {},
+  reveal?: (index: number, node: ReactNode) => ReactNode,
 ) {
   void i18n.changeLanguage('en');
   const move = vi.fn();
@@ -112,10 +114,14 @@ function setup(
       reminders={fakeReminders()}
       api={api as unknown as DataApi}
       now={{ date: '2026-12-16', time: '08:00' }}
+      reveal={reveal}
     />,
   );
   return { move, workspace, postpone, carryOver };
 }
+
+/** The rows a pointer can drag. */
+const movable = () => [...document.querySelectorAll('[data-movable]')];
 
 describe('TodoSection reordering', () => {
   it('Alt+ArrowDown moves a todo after the next one and announces it', async () => {
@@ -141,32 +147,93 @@ describe('TodoSection reordering', () => {
     await waitFor(() => expect(button).toHaveFocus());
   });
 
-  it('dragging a todo onto another moves it there', () => {
+  /** Rows of 40 px under each other, as jsdom has no layout. */
+  const layRows = () => {
+    const rows = [...document.querySelectorAll<HTMLElement>('ul li')];
+    rows.forEach((row, index) => {
+      row.getBoundingClientRect = () => new DOMRect(0, index * 40, 300, 40);
+    });
+    return rows;
+  };
+  const drag = (row: HTMLElement | undefined, by: number) => {
+    if (!row) throw new Error('expected a row');
+    const title = row.querySelector('[data-todo-title]') as HTMLElement;
+    fireEvent.pointerDown(title, { clientX: 100, clientY: 100, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 100, clientY: 100 + by, pointerId: 1 });
+    return title;
+  };
+  const release = () => fireEvent.pointerUp(window, { pointerId: 1 });
+
+  it('dragging a row makes the others step aside, and dropping it moves the todo', async () => {
     const { move, workspace } = setup();
-    const rows = screen.getAllByRole('listitem').filter((row) => row.draggable);
-    const [a, , c] = rows;
-    if (!a || !c) throw new Error('expected rows');
-    fireEvent.dragStart(a);
-    fireEvent.dragOver(c);
-    fireEvent.drop(c);
-    expect(move).toHaveBeenCalledWith(workspace.todos[0], 'c');
+    const rows = layRows();
+    drag(rows[0], 70);
+    expect(rows.map((row) => row.style.transform)).toEqual([
+      'translateY(70px)',
+      'translateY(-40px)',
+      'translateY(-40px)',
+    ]);
+    release();
+    await waitFor(() => expect(move).toHaveBeenCalledWith(workspace.todos[0], 'c'));
+    expect(rows.map((row) => row.style.transform)).toEqual(['', '', '']);
+    expect(await screen.findByText('Moved a to 3 of 3')).toBeInTheDocument();
   });
 
-  it('shows where the dragged todo would land, and clears it when the drag ends', () => {
-    setup();
-    const [a, b, c] = screen.getAllByRole('listitem').filter((row) => row.draggable);
-    if (!a || !b || !c) throw new Error('expected rows');
-    fireEvent.dragStart(a);
-    fireEvent.dragOver(c);
-    expect(c).toHaveAttribute('data-drop-edge', 'after');
-    expect(b).not.toHaveAttribute('data-drop-edge');
-    fireEvent.dragEnd(a);
-    expect(c).not.toHaveAttribute('data-drop-edge');
+  it('works where the panel wraps every row to animate it in, as the notch does', async () => {
+    const { move, workspace } = setup('open', undefined, 0, {}, (_index, node) => (
+      <div>{node}</div>
+    ));
+    drag(layRows()[0], 70);
+    release();
+    await waitFor(() => expect(move).toHaveBeenCalledWith(workspace.todos[0], 'c'));
+  });
 
-    fireEvent.dragStart(c);
-    fireEvent.dragOver(a);
-    expect(a).toHaveAttribute('data-drop-edge', 'before');
-    fireEvent.dragEnd(c);
+  it('a drag to the top puts the todo first', async () => {
+    const { move, workspace } = setup();
+    drag(layRows()[2], -75);
+    release();
+    await waitFor(() => expect(move).toHaveBeenCalledWith(workspace.todos[2], null));
+  });
+
+  it('a press that hardly moves is a click, and the end of a drag is not', async () => {
+    const { move } = setup();
+    const rows = layRows();
+    const title = drag(rows[0], 70);
+    release();
+    fireEvent.click(title);
+    expect(screen.queryByRole('textbox', { name: 'Title' })).toBeNull();
+    await waitFor(() => expect(move).toHaveBeenCalledTimes(1));
+
+    drag(rows[1], 2);
+    expect(rows[1]).not.toHaveAttribute('data-dragging');
+    release();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit b' }));
+    expect(screen.queryByRole('button', { name: 'Edit b' })).toBeNull();
+    expect(move).toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc puts the row back and keeps the panel open', () => {
+    const { move } = setup();
+    const outer = vi.fn();
+    window.addEventListener('keydown', outer);
+    const rows = layRows();
+    drag(rows[0], 70);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    window.removeEventListener('keydown', outer);
+    expect(outer).not.toHaveBeenCalled();
+    expect(rows.map((row) => row.style.transform)).toEqual(['', '', '']);
+    release();
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('does not start on a checkbox, or with a key that selects', () => {
+    setup();
+    const rows = layRows();
+    const box = screen.getAllByRole('checkbox')[0] as HTMLElement;
+    fireEvent.pointerDown(box, { clientX: 5, clientY: 5, button: 0, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 5, clientY: 90, pointerId: 1 });
+    expect(rows[0]).not.toHaveAttribute('data-dragging');
+    release();
   });
 
   it('marks the moved todo as landed for a moment', async () => {
@@ -180,7 +247,7 @@ describe('TodoSection reordering', () => {
 
   it('cannot be reordered in the other views, or for done todos', async () => {
     const other = setup('today');
-    expect(screen.queryAllByRole('listitem').some((row) => row.draggable)).toBe(false);
+    expect(movable().length > 0).toBe(false);
     screen.getByRole('button', { name: 'Edit a' }).focus();
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
     expect(other.move).not.toHaveBeenCalled();
@@ -190,8 +257,7 @@ describe('TodoSection reordering', () => {
 describe('TodoSection done todos', () => {
   it('are not draggable', () => {
     setup('open', [item('a'), item('b', 100)]);
-    const rows = screen.getAllByRole('listitem').filter((row) => row.draggable);
-    expect(rows).toHaveLength(1);
+    expect(movable()).toHaveLength(1);
   });
 });
 
@@ -277,9 +343,16 @@ describe('TodoSection by time', () => {
 });
 
 describe('TodoSection managing todos', () => {
-  it('cannot be reordered while sorted or filtered', async () => {
-    const { move } = setup('open', undefined, 0, { sort: 'alphabetical' });
-    expect(screen.queryAllByRole('listitem').some((row) => row.draggable)).toBe(false);
+  it('can be reordered in any sort, but not while filtered', async () => {
+    const sorted = setup('open', undefined, 0, { sort: 'alphabetical' });
+    expect(movable()).toHaveLength(3);
+    screen.getByRole('button', { name: 'Edit a' }).focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(sorted.move).toHaveBeenCalledTimes(1);
+    document.body.innerHTML = '';
+
+    const { move } = setup('open', undefined, 0, { starredOnly: true });
+    expect(movable().length > 0).toBe(false);
     screen.getByRole('button', { name: 'Edit a' }).focus();
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
     expect(move).not.toHaveBeenCalled();

@@ -182,6 +182,35 @@ html[data-window='sticky'] body {
   animation: row-landed 220ms var(--ease-out);
 }
 
+/*
+ * A row being dragged to another place (`useDragOrder`, U-028). The script sets the transforms; the rows that step aside glide,
+ * the lifted one stays under the pointer and glides only as it comes to rest.
+ */
+[data-sorting],
+[data-sorting] * {
+  cursor: grabbing;
+}
+[data-sorting] li {
+  pointer-events: none;
+  transition: transform var(--motion-fast);
+}
+[data-sorting] li[data-dragging] {
+  z-index: 2;
+  background: var(--bg-raised);
+  outline: 1px solid var(--line-strong);
+  outline-offset: -1px;
+  transition: none;
+}
+[data-sorting] li[data-dragging][data-settling] {
+  transition: transform var(--motion-fast);
+}
+[data-dragging] > .row-grip {
+  opacity: 1;
+}
+[data-dragging] > .row-actions {
+  display: none;
+}
+
 /* The editor is a normal window: opaque, and its text can be selected. */
 html[data-window='editor'],
 html[data-window='editor'] body,

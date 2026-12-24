@@ -738,7 +738,7 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] Row menu (⋯) on a todo: Star, Up next, Blocked, Move to tomorrow, Move to… (lists the other Spaces), Duplicate, Delete, each with its key. Keyboard only: Tab to a row title, then S stars, M opens the Space list, ⌘D duplicates (the copy is right under it and focused), ⌫ deletes (focus goes to the next row). VoiceOver names the menu "More for …".
 - [ ] The star is importance now: a filled accent star on the row. Up next shows a sun on the row only while it is on, and the check-in still lists it under Plan.
 - [ ] Move a todo with a reminder and (later, 10E) steps to another Space: it disappears here, appears at the end there with its reminder; Undo puts it back in its old place.
-- [ ] Sort menu in the header: each sort orders the list as named (A to Z with "Task 2" before "Task 10", Due date with no date last); the button shows the sort; drag and Alt+arrows do nothing while sorted. Switch Space and view: each keeps its own sort, also after a restart. "Starred only" filters every view and is off after a restart.
+- [ ] Sort menu in the header: each sort orders the list as named (A to Z with "Task 2" before "Task 10", Due date with no date last); the button shows the sort. (Dragging while sorted: see D-150 below.) Switch Space and view: each keeps its own sort, also after a restart. "Starred only" filters every view and is off after a restart.
 - [ ] Select many: ⌘-click two rows, ⇧-click a third, ⌘A selects all, Esc clears. The bar replaces the quick add line: Complete, Star, Move to…, Delete each act on all and give one Undo that reverses all of them. In a narrow sticky the bar shows icons with names for VoiceOver.
 - [ ] Settings, Data, Recently deleted: deleted todos, notes and docs are listed newest first with the Space and the days left; Restore brings each back (a doc to its file); Delete now asks, then removes it for good. Deleting in the panel while Settings is open adds the item to the list.
 - [ ] Light and dark, Increase Contrast: the selected rows, the star and the sun are readable.
@@ -1144,6 +1144,16 @@ every look with a poor track (no artwork, artist, length or buttons), priority i
 - [ ] Click the Space button, then Esc: only the menu closes. The same for the sort and "⋯" menus; the arrow keys move in them.
 - [ ] Music tab with a reminder set for later: nothing is written over the title. A reminder that fires still shows with its buttons.
 - [ ] A shared doc in the smallest doc window: its title and "Update link" can both be read.
+
+## Dragging todos (D-150)
+
+Automated: `dragOrder`, `reorder`, `TodoSection`, `useWorkspace`. By hand, in the notch and in the sticky panel of a real build:
+
+- [ ] By time: drag a todo by its title or its grip. The others step aside, the drop stays, and the bar says "My order" with an undo.
+- [ ] Undo: the list is by time again, and "My order" in the sort menu is as it was before.
+- [ ] A long list scrolls at its edges; Esc in the middle of a drag puts the row back and the panel stays open.
+- [ ] A click on a title still opens it, also right after a drag. ⌘-click still selects.
+- [ ] Reduce Motion: the row lands without gliding.
 
 ## The notch in ticks (D-148)
 

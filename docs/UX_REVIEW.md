@@ -139,5 +139,5 @@ in both themes and languages. Not covered: a real notch, a real pointer, VoiceOv
 | U-025 | Settings     | S3       | A large repeated header, a very long General, near-empty small sections                                                                                     | open          |
 | U-026 | Onboarding   | S3       | A large focus box around each heading; the header says "Settings"                                                                                           | open          |
 | U-027 | Todos        | S1       | From the author: ⌘A while editing a todo selects every todo instead of the text; the list takes the key from its own fields                                 | fixed         |
-| U-028 | Todos        | S2       | From the author: todos cannot be dragged. It works only in the Open view under "My order", and D-148 made time the default, so nothing shows that it exists | open          |
+| U-028 | Todos        | S2       | From the author: todos cannot be dragged. It works only in the Open view under "My order", and D-148 made time the default, so nothing shows that it exists | fixed (D-150) |
 | U-029 | Docs         | S2       | From the author: the doc editor has no search                                                                                                               | open          |

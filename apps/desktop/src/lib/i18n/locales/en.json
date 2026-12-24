@@ -201,7 +201,9 @@
       "delete": "Delete",
       "clear": "Clear the selection (Esc)"
     },
+    "dragTip": "Drag to put it in your own order (⌥↑ ⌥↓)",
     "undoable": {
+      "arranged": "The list is now in “My order”",
       "deleted": "Deleted “{{title}}”",
       "deletedMany_one": "{{count}} todo deleted",
       "deletedMany_other": "{{count}} todos deleted",

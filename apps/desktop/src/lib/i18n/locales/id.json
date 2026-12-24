@@ -201,7 +201,9 @@
       "delete": "Hapus",
       "clear": "Batalkan pilihan (Esc)"
     },
+    "dragTip": "Tarik untuk mengatur urutan sendiri (⌥↑ ⌥↓)",
     "undoable": {
+      "arranged": "Daftar kini memakai “Urutan saya”",
       "deleted": "Dihapus “{{title}}”",
       "deletedMany_one": "{{count}} todo dihapus",
       "deletedMany_other": "{{count}} todo dihapus",

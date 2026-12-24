@@ -1567,8 +1567,7 @@ Exit: the lists have the room (U-023), every tab has a name (U-024), and the num
 ### After the evaluation: feedback and what is left (U-025 to U-029)
 
 - [x] **⌘A (U-027):** in a text field (title, notes, steps) it selects that text; on a row it still selects every todo. With a test.
-- [ ] **Drag to order (U-028):** first check in the real app that a drag works in the panel and the sticky panel. Then make it
-      findable: a grip on hover, and a way to start it from the list by time. What a drop means there needs a decision.
+- [x] **Drag to order (U-028):** in every sort of the Open view, in both panels, with a grip, edge scrolling, Esc and one undo (D-150).
 - [ ] **Search in a doc (U-029):** ⌘F with next, previous, a count and Esc, while editing and while reading; EN and ID. The editor part
       needs `@codemirror/search` (ask first) or a small search of our own.
 - [ ] **Settings (U-025)** and **onboarding (U-026)**.

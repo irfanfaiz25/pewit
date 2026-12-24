@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-25: Dragging todos in every order (U-028, D-150)
+
+- `useDragOrder` replaces HTML drag and drop. Tried with a real pointer in WebKit, in both panels: the first version did nothing in
+  the notch, which wraps each row to animate it in; the unit tests now have such a list too.
+- The name of the sort no longer pushes the filters to a second line in a narrow panel.
+
 ## 2026-12-25: Three more findings from the author (U-027 to U-029)
 
 - ⌘A in a todo's fields, dragging todos, and search in a doc are in `UX_REVIEW.md` and the plan. ⌘A is fixed: a text
