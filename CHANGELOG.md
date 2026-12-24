@@ -6,6 +6,12 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.16] - 2026-12-24
+
+### Changed
+
+- The parts that encrypt shared links and hash agent tokens are up to date. Links and tokens you already have keep working.
+
 ### Fixed
 
 - The Space menu is no longer cut off: in the notch panel it now opens towards the right, and in a narrow sticky panel it stays inside the window.

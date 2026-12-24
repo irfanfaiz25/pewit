@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-24: Release 1.0.0-beta.16
+
+- Version 1.0.0-beta.16: the Space menu is no longer cut off, and `sha2`, `aes-gcm`, `uuid` and `notify` are up to date.
+- The first release through the new workflow (D-145). Native on `main` took 9 minutes with a filled cache.
+
 ## 2026-12-24: The hash and cipher crates are up to date (#120, #121)
 
 - `sha2` 0.11 needed no change. `aes-gcm` 0.11 dropped `OsRng` and `from_slice`: random bytes now come from its `Generate`
