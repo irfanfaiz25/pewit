@@ -224,7 +224,7 @@ the Share menu of a doc window says what it did in a line under it. Panels say i
 
 **Shared page tables (D-082):** a table sits in its own rounded box (`border-line`), centred on the text column and up to 72 rem wide, scrolling sideways when it must. Header on `sunken`, left-aligned unless the doc says otherwise, every other row on `card`. Cells keep whole words; short cells (an id, a status) never wrap. Over 15 rows the box scrolls on its own (75 vh) and the header stays. A link to a file that was not shared is muted text with a dotted underline and a tooltip.
 
-**Todo row (D-065):** checkbox, title, due pill, reminder bell, then the marks: a sun while it is
+**Todo row (D-065, D-147):** at least 48 px high, never squeezed by a full list. The title keeps 180 px: when the labels leave less, they go on a second line under it. Order: checkbox, title, due pill, reminder bell, then the marks: a sun while it is
 up next, the blocked mark while blocked, the **star** (filled clay when important, shown on hover
 otherwise), the "move to tomorrow" arrow on hover, and a "⋯" menu (the hover actions are laid over the end of
 the row with a short fade, so the due pill and bell keep their place) (Star, Up next, Blocked, Move to

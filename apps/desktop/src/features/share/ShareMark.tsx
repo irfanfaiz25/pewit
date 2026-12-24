@@ -12,7 +12,8 @@ interface ShareMarkProps {
 
 /**
  * "Shared · ends in 6 days": the quiet mark on a doc or note that has a link. After an edit it says "Changed
- * since shared", with Update link one click away. Nothing when there is no link.
+ * since shared" first, with Update link one click away. Where there is little room the text is cut at its end (the
+ * tooltip has all of it) and the button stays whole. Nothing when there is no link.
  */
 export function ShareMark({ share, onUpdate, disabled = false }: ShareMarkProps) {
   const { t } = useTranslation();
@@ -22,11 +23,18 @@ export function ShareMark({ share, onUpdate, disabled = false }: ShareMarkProps)
   const ended = left.key === 'ended';
   const when = t(`share.${left.key}`, { count: 'count' in left ? left.count : 0 });
   const changed = share.changed && !ended;
+  const label = t('share.markLabel', { when });
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="text-ink-2 font-mono text-[11px]" title={t('share.markLabel', { when })}>
-        {ended ? t('share.markEnded') : t('share.mark', { when })}
-        {changed && ` · ${t('share.changed')}`}
+    <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+      <span
+        className="text-ink-2 min-w-0 truncate font-mono text-[11px]"
+        title={changed ? `${t('share.changed')} · ${label}` : label}
+      >
+        {ended
+          ? t('share.markEnded')
+          : changed
+            ? `${t('share.changed')} · ${when}`
+            : t('share.mark', { when })}
       </span>
       {changed && onUpdate && (
         <button
@@ -36,7 +44,7 @@ export function ShareMark({ share, onUpdate, disabled = false }: ShareMarkProps)
             event.stopPropagation();
             onUpdate();
           }}
-          className="text-clay-text font-mono text-[11px] font-semibold underline disabled:opacity-50"
+          className="text-clay-text shrink-0 font-mono text-[11px] font-semibold whitespace-nowrap underline disabled:opacity-50"
         >
           {t('share.update')}
         </button>

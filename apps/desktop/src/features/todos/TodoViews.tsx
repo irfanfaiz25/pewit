@@ -61,8 +61,8 @@ export function TodoViews({ view, counts, onChange }: TodoViewsProps) {
       renderOption={(option) => {
         const count = countFor(option, counts);
         return (
-          <span className="inline-flex items-baseline justify-center gap-1">
-            {t(`todos.views.${option}`)}
+          <span className="flex items-baseline justify-center gap-1">
+            <span className="truncate">{t(`todos.views.${option}`)}</span>
             {count ? (
               <span aria-hidden="true" className="text-ink-3 font-mono text-[10px]">
                 {count}

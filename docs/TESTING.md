@@ -1136,3 +1136,11 @@ every look with a poor track (no artwork, artist, length or buttons), priority i
 - [x] VoiceOver on the Music tab (checked by the author on a local build, 2026-12-23).
 - [ ] Turning the module off while its tab is open goes Home, and no `perl` of Pewit is left (`pgrep -fl mediaremote`).
 - [ ] An Intel Mac, a fresh Mac (no permission is asked), and a signed and notarized build.
+
+## Quick fixes of the UI review (D-147)
+
+- [ ] Sticky panel at its default width: a todo with a due time and a reminder shows its title, with both on a second line.
+- [ ] A long list in the sticky panel: every row keeps its height and the list scrolls.
+- [ ] Click the Space button, then Esc: only the menu closes. The same for the sort and "⋯" menus; the arrow keys move in them.
+- [ ] Music tab with a reminder set for later: nothing is written over the title. A reminder that fires still shows with its buttons.
+- [ ] A shared doc in the smallest doc window: its title and "Update link" can both be read.

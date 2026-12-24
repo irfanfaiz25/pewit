@@ -13,6 +13,12 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Sticky panel: a todo's title no longer disappears next to its due time and reminder; they move to a second line. Rows keep their height in a long list.
+- Menus: the arrow keys work again after opening one, and Esc closes the menu (also the Space menu) instead of the whole panel.
+- Music tab: the next reminder is no longer written over the song's title.
+- Sticky panel in Indonesian: the filters stay inside their box.
+- Shared docs: the link's status no longer pushes the doc's title out of a small window or a narrow panel.
+- About and the privacy page say that shared links use the network too, not only the update check.
 - Shared page: printing no longer puts the link's key on the paper or in the PDF.
 
 ## [1.0.0-beta.16] - 2026-12-24

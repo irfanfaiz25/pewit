@@ -9,7 +9,7 @@ interface SegmentedControlProps<T extends string> {
   renderOption: (option: T) => ReactNode;
   /** The accessible name of an option, when what it shows is not all of it (a label and a count). */
   optionLabel?: (option: T) => string;
-  /** Stretch the options over the whole width. */
+  /** Stretch the options over the whole width, each by the length of its label; none leaves the box. */
   fill?: boolean;
 }
 
@@ -36,8 +36,8 @@ export function SegmentedControl<T extends string>({
           aria-pressed={option === value}
           aria-label={optionLabel?.(option)}
           onClick={() => onChange(option)}
-          className={`h-7 rounded-sm px-3 text-[12px] font-medium whitespace-nowrap transition-colors ${
-            fill ? 'flex-1 px-2' : ''
+          className={`h-7 rounded-sm text-[12px] font-medium whitespace-nowrap transition-colors ${
+            fill ? 'min-w-0 flex-auto px-1.5' : 'px-3'
           } ${option === value ? 'bg-raised text-ink shadow-sm' : 'text-ink-2 hover:text-ink'}`}
         >
           {renderOption(option)}

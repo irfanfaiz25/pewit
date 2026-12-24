@@ -8,7 +8,8 @@ it can reach, and how you can check it yourself. It is the long form of the prom
 
 - Everything stays on your Mac. The app has **no account, no analytics, no telemetry** and no
   crash upload.
-- The app makes **one kind of network request**: the update check described below, only when you ask for it or switch the daily check on. Nothing else, and nothing about you is sent.
+- The app uses the network for **two things only**: the update check, when you ask for it or switch the daily check on, and
+  share links, when you share something (encrypted on your Mac first). Both are described below. Nothing else is sent.
 - It asks for **Screen Recording** only the first time you read text from the screen, and
   **Notifications** only for reminders.
 - Your docs are plain `.md` files in a folder you can open with any app.
@@ -141,11 +142,12 @@ Pewit does not ask for Accessibility, Full Disk Access, contacts, location, came
 
 ## Installing and updating
 
-The app itself does not update itself yet. The install command (`scripts/install.sh`) and Homebrew
+The install command (`scripts/install.sh`) and Homebrew
 download from GitHub Releases, and so GitHub sees that download like any other. Each download is
 checked against its SHA-256 before it is installed.
 
-**The update check is the only network request Pewit makes** (D-061). It is a plain GET of one small
+**The update check** (D-061) is, besides [share links](#share-links-d-078-from-100-beta10), the only thing Pewit uses the network
+for. It is a plain GET of one small
 file from GitHub Releases that names the latest version, with no data about you or your Mac in it
 (GitHub sees your IP address and the app's user agent, like any download). It happens only when you
 press "Check for updates" in Settings, About, or after you switch on "Check once a day" (off by
@@ -154,11 +156,11 @@ signing key before it is used. A build without that key makes no request at all.
 
 ## Check it yourself
 
-- **Read the code.** It is open source. There is no HTTP client in the app (`cargo tree` shows none), and
-  its content policy only allows its own local files (`src-tauri/tauri.conf.json`; the tests in
+- **Read the code.** It is open source. Only two files make requests: `native/updater.rs` (the update check) and
+  `services/share_http.rs` (share links). The windows cannot: their content policy only allows its own local files (`src-tauri/tauri.conf.json`; the tests in
   `apps/desktop/src/lib/security.test.ts` keep it that way).
 - **Watch the network.** A tool such as Little Snitch, or `sudo lsof -i -a -p $(pgrep -x pewit)`,
-  should show no connection from Pewit.
+  should show no connection from Pewit, except during an update check or while it makes, changes or removes a link.
 - **Look at your data.** The database and the backups are ordinary SQLite files; the docs are text files.
 
 ## Deleting your data

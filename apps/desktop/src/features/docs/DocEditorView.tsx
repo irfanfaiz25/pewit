@@ -50,8 +50,9 @@ export function DocEditorView({
 
   return (
     <main className="bg-paper text-ink flex h-full flex-col">
-      <header className="border-line flex shrink-0 items-center gap-4 border-b px-6 py-3">
-        <div className="min-w-0 flex-1">
+      <header className="border-line flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-6 py-3">
+        {/* The title keeps at least 220px; the actions go on a second line when they leave it less. */}
+        <div className="min-w-0 flex-[1_1_220px]">
           <input
             value={shownTitle}
             maxLength={200}
@@ -76,7 +77,7 @@ export function DocEditorView({
             </p>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex max-w-full min-w-0 items-center gap-3">
           {exporter.note && (
             <p
               role={exporter.note.kind === 'error' ? 'alert' : 'status'}

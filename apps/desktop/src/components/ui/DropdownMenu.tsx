@@ -187,15 +187,17 @@ export function DropdownMenu({
   }, [controlRef]);
 
   // Opening (or changing level) puts the focus on the chosen item, or on the first one that can
-  // be picked.
+  // be picked. Only once the menu has its place: until then it is hidden, and a browser does not
+  // focus what is hidden, so the arrows did nothing and Esc went to the panel behind it.
+  const placed = place !== null;
   useEffect(() => {
-    if (!open) return;
+    if (!open || !placed) return;
     const chosen = shown.findIndex((item) => item.checked && !item.checkbox);
     const first = shown.findIndex((item) => !item.disabled && item.key !== '__back');
     entries.current[chosen >= 0 ? chosen : Math.max(first, 0)]?.focus();
     // Only when it opens or the level changes: a re-render with new items must not steal focus.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, level]);
+  }, [open, placed, level]);
 
   useEffect(() => {
     if (!open) return;

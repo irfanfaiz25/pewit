@@ -56,6 +56,20 @@ describe('DropdownMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Item one' })).toHaveFocus();
   });
 
+  it('gives an item the focus only once the menu can be seen', async () => {
+    // A browser does not focus what is hidden (jsdom does), so the moment is what is checked.
+    const seen: string[] = [];
+    const onFocus = (event: FocusEvent) => {
+      const menu = (event.target as HTMLElement).closest<HTMLElement>('[role="menu"]');
+      if (menu) seen.push(menu.style.visibility);
+    };
+    document.addEventListener('focusin', onFocus);
+    setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Choices' }));
+    document.removeEventListener('focusin', onFocus);
+    expect(seen).toEqual(['']);
+  });
+
   it('closes with Escape (focus back) and with a click elsewhere', async () => {
     setup();
     await userEvent.click(screen.getByRole('button', { name: 'Choices' }));

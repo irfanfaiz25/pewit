@@ -2056,6 +2056,21 @@ The author asked for an export on the shared page with a tidy result. The page h
 - **Alternatives:** a PDF library (hundreds of KB, its own layout, weaker with emoji and other scripts); a PDF made by the
   service (it would have to read the doc, against D-078); Word (.docx), which waits until somebody needs it.
 
+## D-147: Little room moves things to a second line, never the title away (2026-12-24, accepted)
+
+The UI review of beta.16 (`UX_REVIEW.md`, round 4) found todo titles at 0 px in the sticky panel at its default width. The
+two-line row existed, but only under 340 px, and the row between 340 and 460 px was worse than the narrow one.
+
+- **The content decides, not a width class.** A todo's title has a basis of 180 px. When the due label, steps, repeat and
+  reminder leave less, they wrap to a second line, in any panel. A row is at least 48 px and never shrinks in a full list. The
+  doc window's header does the same with a basis of 220 px for the title.
+- **A link's mark** ("Changed since shared · ends in 6 days") says the change first and is cut at its end; "Update link" stays
+  whole. In lists it has its own line, outside the button that opens the item.
+- **The filter row** gives each view room by the length of its name, so "Semua Tugas" (D-066) keeps its name in Indonesian.
+- **The Music tab** shows no line about the next reminder: its looks fill the panel. Reminders that fired still show there.
+- **Alternatives:** the two-line row for every panel under 460 px (at 480 px a title could still have 103 px, and short rows
+  would grow for nothing); shorter labels (hides when something is due); a menu for the filters in Indonesian (one more click).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
