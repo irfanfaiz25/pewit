@@ -32,12 +32,18 @@ pub enum IslandKind {
     Checkin,
     /// An update of Pewit was found by the daily check.
     Update,
+    /// Asked once: may Pewit check for updates daily (D-141)? It offers Yes and No.
+    UpdateAsk,
     /// An AI agent changed something today for the first time (14D); a click opens Settings.
     Agent,
     /// An agent started working (17H, D-125); the lapwing perks up. A click opens the panel.
     AgentStarted,
     /// Every agent finished (17H, D-125); the lapwing hops. A click opens the panel.
     AgentFinished,
+    /// The island's timer reached its end (D-138); a click opens the Timer tab.
+    Timer,
+    /// Another track started (D-143); a click opens the Music tab. The page draws the track itself.
+    Track,
 }
 
 impl IslandKind {
@@ -47,7 +53,10 @@ impl IslandKind {
             Self::Copied => 2_200,
             // Long enough for the bird's perk or hop and a read of two short lines (D-129).
             Self::AgentStarted | Self::AgentFinished => 2_800,
-            Self::Reminder => 8_000,
+            Self::Track => 4_000,
+            Self::Reminder | Self::Timer => 8_000,
+            // A question: long enough to read and answer.
+            Self::UpdateAsk => 15_000,
             Self::Checkin | Self::Update | Self::Agent => 6_000,
         }
     }
@@ -72,6 +81,8 @@ pub struct IslandMessage {
     pub detail: String,
     /// The reminder a reminder message is about, for Done and Snooze.
     pub reminder_id: Option<String>,
+    /// The agent an "agent started" message is about (`claude`, `codex` or a profile's name), for its mark.
+    pub agent: Option<String>,
     pub stay_ms: u32,
 }
 
@@ -128,21 +139,31 @@ impl IslandQueue {
 
     /// Adds a message. Returns it when the island was free and it should show now.
     ///
-    /// A newer "copied" replaces a waiting one (only the last copy matters). When the line is
-    /// full, the oldest confirmation goes first, then the oldest message.
+    /// A newer "copied" or track replaces a waiting one (only the last matters), and a track that comes while one is
+    /// on show is not queued: the page draws the track that plays now. When the line is full, the oldest message
+    /// nobody has to act on goes first, then the oldest message.
     pub fn push(&mut self, message: IslandMessage) -> Option<IslandMessage> {
         if self.showing.is_none() {
             self.showing = Some(message.clone());
             return Some(message);
         }
-        if message.kind == IslandKind::Copied {
-            self.waiting.retain(|item| item.kind != IslandKind::Copied);
+        if message.kind == IslandKind::Track
+            && self
+                .showing
+                .as_ref()
+                .is_some_and(|item| item.kind == IslandKind::Track)
+        {
+            return None;
+        }
+        // Only the last copy and the last track matter.
+        if matches!(message.kind, IslandKind::Copied | IslandKind::Track) {
+            self.waiting.retain(|item| item.kind != message.kind);
         }
         if self.waiting.len() >= MAX_WAITING {
             let drop = self
                 .waiting
                 .iter()
-                .position(|item| !item.kind.is_alert())
+                .position(|item| !item.kind.is_alert() || item.kind == IslandKind::Track)
                 .unwrap_or(0);
             self.waiting.remove(drop);
         }
@@ -203,6 +224,7 @@ mod tests {
             title: format!("m{id}"),
             detail: String::new(),
             reminder_id: None,
+            agent: None,
             stay_ms: kind.stay_ms(),
         }
     }
@@ -264,6 +286,24 @@ mod tests {
         queue.push(message(3, IslandKind::Copied));
         assert_eq!(queue.waiting(), 1);
         assert_eq!(queue.finish(1).map(|m| m.id), Some(3));
+    }
+
+    #[test]
+    fn skipping_through_tracks_does_not_build_a_line() {
+        let mut queue = IslandQueue::default();
+        queue.push(message(1, IslandKind::Track));
+        assert_eq!(queue.push(message(2, IslandKind::Track)), None);
+        assert_eq!(queue.waiting(), 0);
+        queue.finish(1);
+        queue.push(message(3, IslandKind::Reminder));
+        queue.push(message(4, IslandKind::Track));
+        queue.push(message(5, IslandKind::Track));
+        assert_eq!(queue.waiting(), 1);
+        // A full line gives up the track first.
+        for id in 6..=9 {
+            queue.push(message(id, IslandKind::Reminder));
+        }
+        assert_eq!(queue.finish(3).map(|m| m.id), Some(6));
     }
 
     #[test]

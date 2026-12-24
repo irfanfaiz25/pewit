@@ -187,6 +187,7 @@ impl Services {
                     "time": todo.due_time,
                     "done": todo.done_at.is_some(),
                     "starred": todo.starred,
+                    "updated_at": todo.updated_at,
                 })
             })
             .collect();
@@ -602,10 +603,14 @@ mod tests {
                 "shares_list",
                 "todo_add",
                 "todo_complete",
+                "todo_update",
                 "note_add",
+                "note_append",
+                "note_edit",
                 "reminder_add",
                 "doc_create",
                 "doc_append",
+                "doc_edit",
                 "share_create",
                 "share_status",
                 "share_revoke"

@@ -11,8 +11,15 @@ export interface ClaudeLink {
   set: (enabled: boolean) => Promise<void>;
 }
 
-/** "Exact limits from Claude Code" (D-120): where it stands, and turning it on or off. */
-export function useClaudeLink(api: UsageApi, active: boolean): ClaudeLink {
+/**
+ * "Exact limits from Claude Code" (D-120): where it stands, and turning it on or off. It is read again when `reader`
+ * (whether Agent usage is on) changes, because turning that off takes the link away too.
+ */
+export function useClaudeLink(
+  api: UsageApi,
+  active: boolean,
+  reader: boolean | null = null,
+): ClaudeLink {
   const [view, setView] = useState<ClaudeLinkView | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -35,7 +42,7 @@ export function useClaudeLink(api: UsageApi, active: boolean): ClaudeLink {
     return () => {
       gone = true;
     };
-  }, [api, active]);
+  }, [api, active, reader]);
 
   const set = useCallback(
     async (enabled: boolean) => {

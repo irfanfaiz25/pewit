@@ -591,7 +591,7 @@ change it often.
 
 - **Decision:** a todo with a date and a time also gets an ordinary linked reminder (no new table, no migration). Quick add shows a bell in the preview; it can be switched off for that todo, and the setting "Remind me at a todo's time" (default on, key `todo_time_reminder` in `settings`) sets the default. Editing the time moves the reminder, clearing it removes it, completing the todo silences it (the store already did), and a time that has already passed makes none.
 - **Only Pewit's own reminder is touched:** a reminder is moved or removed only when it still fires at the todo's previous due time and does not repeat. A reminder the user set by hand for another moment is never rewritten. A todo that gets a time later gets a reminder only when the setting is on.
-- **Postpone:** "tomorrow" and "next week" count from today, not from the old date; next week is the next Monday after today. Carry-over moves open overdue todos to today and keeps their time. Both are pure date logic in `domain/postpone.rs`.
+- **Postpone:** (2026-12-21: "today" was added, Alt+←, offered while a todo is open and not already due today; it keeps the time.) "tomorrow" and "next week" count from today, not from the old date; next week is the next Monday after today. Carry-over moves open overdue todos to today and keeps their time. Both are pure date logic in `domain/postpone.rs`.
 - **Peek (KI-002):** the strip is now the notch width plus 80 pt a side (about 94 pt of menu bar covered per side with the ear, was about 113). A setting to peek only by shortcut is left for later.
 - **Sticky (KI-034):** the panel remembers whether it was showing; in Both mode the global shortcut follows the panel used last (kept for the run, not saved).
 - **The notch panel on any Mac:** Settings and the first-run setup now offer Notch and Both on a Mac without a notch. The panel is drawn as a 200 × 32 pt pill at the top center of the screen (the fallback the code already had); Automatic still picks the sticky panel there. Not yet seen on a Mac without a notch (see `TESTING.md`).
@@ -1837,6 +1837,182 @@ Phase 17F measured Pewit running instead of assuming. Two costs were found and f
   its container pauses it. A test keeps the loops on the layers.
 - **Alternatives:** lowering the frame rate with `steps()` (cheaper but choppy), animating the whole SVG element (loses the
   head-only pecking), a canvas or sprite sheet (a new kind of asset), unmounting hidden parts (breaks their fade-out).
+
+## D-136: Agents may change what exists, one exact place at a time (2026-12-21, accepted)
+
+Agents could only add (D-096, D-097). The author needs them to update their own work: add "MOB-009" to a list in a doc,
+move a todo's date, add to a note. D-096's rule "an agent never rewrites your text" is replaced by a narrower one: an agent
+never **deletes** your text, and it changes it only in a way it must prove it understands and that can be undone.
+
+- **Four tools:** `todo_update` (title, due, time, clear due, star), `note_append`, `note_edit` and `doc_edit` (replace one
+  exact snippet, or insert new lines after a line). Not added: a tool that replaces a whole doc or note, moves an item to
+  another Space, edits a todo's notes or steps, or deletes anything.
+- **The guard is the text.** A snippet or anchor must be found exactly once, or nothing happens (`conflict` when it is gone,
+  `invalid` when it is ambiguous); a replacement may not be empty or equal. Text the person typed elsewhere does not stop an
+  edit and cannot be overwritten by it. A todo is changed only with the `updated_at` the agent read (`conflict` otherwise).
+- **Undo reverses exactly the edit,** and only while the note or doc is as the edit left it (a hash), else it says so and
+  changes nothing (as `doc_append`). The log keeps what was taken out and put in, in the entry's `result`.
+- **Off by default, never part of "Read and add".** They are four more switches under Custom. Migration 0017 rebuilds
+  `agent_tools` for the new names and keeps every row: an agent has exactly the tools it had.
+- **Nothing in the protocol breaks:** a new error code `conflict`, new tools, `updated_at` on todos in `todos_list` and in
+  write answers; protocol version 1 stays.
+- **Alternatives:** `doc_replace` with a version check and a copy of the old text (bigger blast radius, a backup store to
+  build); editing by line number (wrong after any change above it); a patch format (more for an agent to get wrong); an
+  `if_updated_at` on notes and docs (stricter than needed and fails when the person types elsewhere).
+
+## D-137: A Mac without a notch can attach the notch to the top edge (2026-12-21, accepted)
+
+On a Mac without a hardware notch the notch panel is the floating pill of D-112: a capsule under the top edge that can be
+slid sideways. The author wants a choice: that, or a notch glued to the top edge like on other Macs.
+
+- **Setting:** Settings → General → "The notch on this Mac": **Floating** (the default, as before) or **Attached**. Only a
+  Mac without a hardware notch shows it; a hardware notch ignores it. It applies at once (the layout is read again and the
+  page moves the panel), and it is kept in the settings table (`notch_style`). It only matters while the notch panel is
+  shown (Panels: Notch or Both), as the floating pill does.
+- **Attached is a virtual notch:** 200 pt wide and as tall as the menu bar (measured from the display, 24 pt when it cannot
+  be measured), at the top centre, glued to the edge (no gap), square on top with the same concave ears as a notch, not
+  draggable. Every state (pill, peek, open panel, island) grows from it exactly as from a hardware notch, so no other
+  geometry is new. The layout gains `attached`; `hasNotch` stays "a hardware notch" (the panel choice depends on it).
+- **Nothing hides its middle,** so the pill's colour field and status line (D-128) show on a floating and an attached
+  notch, and the lapwing's walk crosses the visible middle.
+- **Cost:** it covers about 200 pt of the middle of the menu bar, and an item there is reachable only while the notch is
+  not in the way (the peek strip reaches further, KI-002). That is why it is a choice and the floating pill stays the default.
+- **The floating place is kept.** Switching to Attached does not forget where the pill was slid; dragging is ignored while
+  attached.
+- **Alternatives:** attached only (loses the pill people have chosen); a third style that hangs under the menu bar (a
+  seam with a translucent bar); drawing the camera housing (invented for a Mac without one).
+
+## D-138: Timers on the island: one at a time, kept as a setting, ended by the scheduler (2026-12-23, accepted)
+
+Phase 18 starts with timers (18D) rather than the clipboard: they read only Pewit's own data, need no new permission or
+dependency, and unlock "non-urgent rows wait while you focus" (16D). The order of Phase 18 is now timers, clipboard,
+file shelf, screenshot shelf, music spike; each part ships in its own beta.
+
+- **One timer at a time:** a countdown, a stopwatch or a Pomodoro (25 minutes of focus, 5 of break, 15 after every
+  fourth focus). Starting another replaces it. A countdown is 1 minute to 24 hours.
+- **A timer is wall-clock facts, not a ticking thing:** the time banked and, while it runs, the moment it was resumed.
+  Nothing counts down in memory, so sleep, restart and a closed panel cost nothing and change nothing. Kept as one JSON
+  value in the settings table (`island_timer`): no migration. A value that cannot be read is no timer.
+- **The end** is found by the reminder scheduler (the same thread, no new one). It says so in the island, or as a
+  notification, once. A Pomodoro does not roll into the next phase by itself: the person starts the break or the next
+  focus, so time away from the desk is never counted as focus.
+- **Where it shows:** a Timer tab in the dock (it can be hidden like any tab), the time left in the closed pill, and
+  "Focus on this" in a todo's menu in the notch panel (the sticky panel would have nowhere to show it).
+- **The pill says whole minutes** (seconds only in the last minute), so a running timer repaints once a minute, not once
+  a second (D-135). Something waiting for the person still wins over the time.
+- **Alternatives:** several timers at once (more to show than the notch has room for); a `timers` table with a history of
+  focus sessions (nobody asked for statistics yet); chaining Pomodoro phases automatically.
+
+## D-139: Enter leaves a formatting span before it breaks the line; list previews are plain words (2026-12-23, accepted)
+
+The marks of bold and the like only work when both are on one line, so Enter at the end of bold words (the cursor is still
+inside the hidden closing marks) left `**word` and `**` as visible stars, in the note and in its preview.
+
+- Enter and Shift+Enter first step out of the span at either end of it, or close and reopen it in its middle
+  (`features/docs/editor/breakMarks.ts`); the line break itself is unchanged. Code blocks and tables are left alone.
+- One-line previews of notes take the Markdown marks off (`lib/plainText.ts`), also a mark without its partner, so notes
+  already broken read well. The note's text is never rewritten.
+- **Alternatives:** an HTML renderer for previews (heavy for one line); rewriting broken notes (changes the person's text).
+
+## D-140: One island message design, with art per kind (2026-12-23, accepted)
+
+The island drew a flat icon for most kinds and a separate toast for agents (D-129). Now every message is one component
+(`app/notch/IslandView.tsx`, `IslandArt.tsx`), chosen from an animated preview (option "combined"):
+
+- A colour and one finite motion per kind; the lapwing with a small burst only for the two moments worth it (agents
+  finished, time is up). An agent that starts shows its own mark, so the message now carries the agent's name.
+- Up to two buttons; a countdown line on every kind, held while the pointer is on the message.
+- The art's motions have their own tokens (`--toast-art`, `--toast-art-pop`) and may pass 450 ms, as the lapwing's moments
+  do. Nothing loops (D-135). The colour field behind the agent messages (D-129) is gone.
+- The native island of a Mac without the notch panel is unchanged.
+
+## D-141: The update is told and installed in the notch (2026-12-23, accepted)
+
+An update was one notification that pointed at Settings, About. Chosen from an interactive preview:
+
+- **Ask once** whether to check daily, in the island, when the check is off and the first-run setup is done. No request
+  is made unless the answer is yes (D-061 stands: opt-in). Ignoring it leaves the check off.
+- A found version is told **once** in the island, then stays as a line on Home and a dot on the Settings button until it
+  is installed or **skipped** (that version only).
+- A card in the open notch lists what is new, from the release notes (the changelog section, shown as plain text),
+  with Install, Later and Skip. It shows the download's progress; the closed pill shows the percent. A failure keeps
+  the running version and offers another try.
+- Settings → About uses the same list and states in the app's own theme: one status card first, then the daily check and
+  channel, then About. It says "up to date" only when a check of that visit said so.
+- After the restart the first opening of the notch says once that Pewit was updated, with the changes on request. Only
+  for an update installed from inside Pewit.
+- What was found, skipped and installed is kept in the `updater` setting (no migration); the rules are pure
+  (`domain/update.rs`). The download's state lives in Rust, so closing the panel loses nothing.
+- **Alternatives:** a separate pop-up window (another web view, and it would take the focus); installing by itself
+  (nothing is installed without a click); a server that pushes (needs a server and tells it who runs Pewit).
+
+## D-142: Music reads the system's Now Playing through mediaremote-adapter (2026-12-23, accepted)
+
+The author wants the island to show what plays anywhere, the browser included (YouTube). Scripting Music and Spotify
+cannot do that. Spike on macOS 26.2 (Apple silicon) with
+[mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) at `9e9dcbe` (BSD-3-Clause, no network code),
+built with `clang`, run by `/usr/bin/perl`:
+
+| Checked                         | Result                                                                                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Self test (`test`)              | exit 0                                                                                                                                                                |
+| YouTube video in Dia (Chromium) | title, channel as artist, duration, position, playing, app, artwork                                                                                                   |
+| Artwork from that video         | JPEG 150 x 83, 9 KB: too small to show large                                                                                                                          |
+| Pause, play, seek               | work; `stream` sends only what changed                                                                                                                                |
+| Cost of `stream` while playing  | 0.0 % CPU, 4.9 MB footprint                                                                                                                                           |
+| Universal build (arm64, x86_64) | builds, 270 KB                                                                                                                                                        |
+| Not checked                     | Apple Music, Spotify, Safari, Chrome, next, previous, a track change, sleep and wake, an Intel Mac, no permission prompt on a fresh Mac, a signed and notarized build |
+
+- **Go.** Off by default, one isolated module. The `test` command decides whether it is offered; if Apple closes the path
+  the tab says so and the rest of Pewit is unaffected.
+- The adapter's source is vendored at a fixed commit with its licence and built with Pewit; nothing is downloaded at
+  run time and no network request is added.
+- **To design around:** one app at a time (the system's current player); a browser is named, not the site in it; the
+  position is a time stamp to count from, not a ticking value; some media has no artwork or duration; the helper process
+  must be stopped by Pewit (also one left by a crash).
+- **Risks accepted by the author:** a private framework reached through a system binary (D-011 already rules out the Mac
+  App Store), which Apple can close in any update, and `perl`, which Apple may stop shipping.
+- **Alternative:** AppleScript for Music and Spotify only (public, narrower, a permission per app, no browser).
+
+## D-143: The music module has three looks, Aura first (2026-12-23, accepted)
+
+Built on D-142 after four rounds of animated previews. One module, three ways to draw it, chosen in Settings → Music:
+
+| Look               | Closed notch                                    | The place in the track           |
+| ------------------ | ----------------------------------------------- | -------------------------------- |
+| **Aura** (default) | album card, a drop that changes shape           | the notch's own edge lights up   |
+| **Sticker**        | album as a sticker, a star that fills           | a hand-drawn wave and a star     |
+| **Tape**           | two reels, the album in the hub of the left one | the tape moves to the right reel |
+
+- All looks share the title lettering (italic New York with an offset print), the words, the buttons and one real slider,
+  so the keyboard and VoiceOver work the same in each. A look is one file with four places (pill, message, tab, Home row).
+  The album is always shown; without artwork a cover is drawn in colours made from the name.
+- Colours come from the artwork, read on the Mac. The light one is made lighter until dark text on it has a contrast of 7.
+- **Off by default.** On, a playing track rests the notch as the pill for as long as it plays and 4 s after (the gap between
+  two tracks). What waits for the person, a download and the timer win over it. Home keeps a paused track for 5 minutes.
+- A new track is said once in a larger island message, not in the first 3 s after the start and not for clips under 30 s;
+  it can be turned off, and it never makes another message wait.
+- **The helper cannot outlive Pewit.** A small `sh` holds the other end of a pipe from Pewit; when Pewit quits, crashes or is
+  killed the pipe closes and the shell ends the helper. No process id is stored. A helper that stops is started again after
+  1, 3, 10, 30 and 60 s, then the module says it is unavailable and offers to try again.
+- **Built from source with Pewit** (`build.rs`, the vendored commit), bundled as a framework; nothing prebuilt is checked in.
+- Loops move whole layers with `transform` only, and stop when paused, hidden or under Reduce Motion (D-135).
+- The closed notch redraws the place in the track every 5 s, not every second, so WebKit can free its buffer (KI-056).
+- **Alternatives:** one look (the author liked three and they share almost everything); a prebuilt framework in the
+  repository (nobody could check it); a stored process id to clean up (can hit another process after a restart).
+
+## D-144: Turning Agent usage off takes everything of it away (2026-12-23, accepted)
+
+The Phase 18 review found that turning Agent usage off left the `statusLine` entry (D-120) in Claude Code's settings and the
+limits files on disk, while the switch that removes them was hidden. The app and `PRIVACY.md` promised otherwise.
+
+- Off now removes the entry and every `usage/claude-limits*.json`. The files go even when the entry cannot be removed.
+  Turning only "Exact limits" off deletes the files too.
+- Only an entry that points at this copy of Pewit is removed. An entry the person edited is left alone (as in D-120);
+  while one of Pewit's is still there, its switch stays on show with usage off.
+- Turning usage on again does not bring the entry back: it changes another app's settings, so it is asked again.
+- A development build no longer puts a stale entry right at the start: the entry belongs to the installed app (D-080).
+- **Alternative:** only show the switch while usage is off. It keeps the promise only if the person notices it.
 
 ## Open
 

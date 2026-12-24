@@ -339,6 +339,12 @@ links are under "Open link" in its row menu.
 Loading: content comes from local data and shows instantly; if something takes more than 300ms
 show a small inline spinner. No skeleton shimmer.
 
+**Music (D-143):** three looks (Aura, Sticker, Tape) share the title lettering: `font-serif` italic 600 with a hard offset
+shadow in the album's light colour. `--music-a`, `-b`, `-c` come from the artwork (or the name); `c` always carries
+`--music-ink` at a contrast of 7. Everything else is a `--music-*` token, the same in both themes, as the notch is always
+black. Its loops are slow, move whole layers, and stop when the music does. `--music-enter` (600ms) is for the album's one
+entrance only.
+
 ## 9. Motion
 
 | Token             | Value                                  | Use                                               |

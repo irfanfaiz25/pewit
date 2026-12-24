@@ -49,8 +49,12 @@ pub fn view(paths: &LinkPaths) -> std::io::Result<ClaudeLinkView> {
 }
 
 /// At launch: a link that points to where Pewit used to be is pointed here (the person moved or updated the app).
-/// Nothing else is ever changed without the person asking.
+/// Nothing else is ever changed without the person asking. A debug build leaves it alone: the link belongs to the
+/// installed app (D-080).
 pub fn repair(app: &AppHandle) {
+    if cfg!(debug_assertions) {
+        return;
+    }
     let app = app.clone();
     thread::spawn(move || {
         let Some(paths) = paths(&app) else {

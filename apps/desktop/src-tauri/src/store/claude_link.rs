@@ -114,6 +114,42 @@ pub fn set(paths: &LinkPaths, enabled: bool) -> io::Result<LinkState> {
     }
 }
 
+/// Agent usage was turned off: takes the link away and deletes every limits file, the ones of added folders too.
+///
+/// Only a link that is this app's own is removed. One that points elsewhere is another copy of Pewit's (the installed
+/// one, seen from a development build), and one the person edited is theirs to remove.
+pub fn forget(paths: &LinkPaths) -> io::Result<()> {
+    let unlinked = match state(paths) {
+        Ok(LinkState::On) => set(paths, false).map(|_| ()),
+        Ok(_) => Ok(()),
+        Err(error) => Err(error),
+    };
+    // Whatever became of the link, the numbers go.
+    forget_limits(&paths.out)?;
+    unlinked
+}
+
+/// Deletes `claude-limits.json` and every `claude-limits.<key>.json` beside it; nothing else in the folder.
+pub fn forget_limits(base: &Path) -> io::Result<()> {
+    let Some(dir) = base.parent() else {
+        return Ok(());
+    };
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error),
+    };
+    for entry in entries {
+        let entry = entry?;
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if name.starts_with("claude-limits.") && name.ends_with(".json") {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
+}
+
 /// The limits file of an added log folder (D-123): `claude-limits.<key>.json` beside the usual one.
 pub fn limits_file_for(base: &Path, source_path: &str) -> PathBuf {
     let key = sources::config_key(sources::config_dir(source_path));
@@ -186,6 +222,62 @@ mod tests {
         assert_eq!(mode, 0o640, "permissions are kept");
         assert_eq!(set(&paths, false).unwrap(), LinkState::Off);
         assert_eq!(fs::read_to_string(&paths.settings).unwrap(), MINE);
+    }
+
+    #[test]
+    fn turning_usage_off_takes_the_link_and_every_limits_file_away() {
+        let temp = Temp::new("forget");
+        let paths = temp.paths(true);
+        let before = "{\n  \"model\": \"sonnet\"\n}\n";
+        put(&paths, before);
+        set(&paths, true).unwrap();
+        let dir = paths.out.parent().unwrap();
+        fs::create_dir_all(dir).unwrap();
+        fs::write(&paths.out, "{}").unwrap();
+        fs::write(limits_file_for(&paths.out, "/x/.claude-two/projects"), "{}").unwrap();
+        fs::write(dir.join("keep.json"), "{}").unwrap();
+        forget(&paths).unwrap();
+        assert_eq!(fs::read_to_string(&paths.settings).unwrap(), before);
+        let left: Vec<_> = fs::read_dir(dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(left, ["keep.json"]);
+        // Nothing there any more, or never was: no error.
+        forget(&paths).unwrap();
+        forget(&Temp::new("forget-none").paths(false)).unwrap();
+    }
+
+    #[test]
+    fn the_numbers_go_even_when_the_settings_cannot_be_read() {
+        let temp = Temp::new("forget-unreadable");
+        let paths = temp.paths(true);
+        // A folder where the file should be: reading it fails.
+        fs::create_dir_all(&paths.settings).unwrap();
+        fs::create_dir_all(paths.out.parent().unwrap()).unwrap();
+        fs::write(&paths.out, "{}").unwrap();
+        assert!(forget(&paths).is_err());
+        assert!(!paths.out.exists());
+    }
+
+    #[test]
+    fn turning_usage_off_leaves_the_link_of_another_copy_of_pewit() {
+        let temp = Temp::new("forget-other");
+        let installed = temp.paths(true);
+        put(&installed, "{}\n");
+        set(&installed, true).unwrap();
+        let linked = fs::read_to_string(&installed.settings).unwrap();
+        let helper = temp.0.join("dev").join("pewit-mcp");
+        fs::create_dir_all(helper.parent().unwrap()).unwrap();
+        fs::write(&helper, "x").unwrap();
+        let dev = LinkPaths {
+            helper,
+            out: temp.0.join("dev").join("usage").join("claude-limits.json"),
+            ..installed.clone()
+        };
+        assert_eq!(state(&dev).unwrap(), LinkState::Stale);
+        forget(&dev).unwrap();
+        assert_eq!(fs::read_to_string(&installed.settings).unwrap(), linked);
     }
 
     #[test]

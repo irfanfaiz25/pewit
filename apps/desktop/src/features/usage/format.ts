@@ -85,8 +85,14 @@ export function formatDuration(ms: number): string {
   if (total < 60) return `${total} s`;
   const minutes = Math.floor(total / 60);
   if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  // From a day on, days and hours: a 7 day limit resets in "6 d 4 h", not in "148 h 12 min".
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24);
+    return hours % 24 === 0 ? `${days} d` : `${days} d ${hours % 24} h`;
+  }
   const rest = minutes % 60;
-  return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
 /** A running clock: "42 s", "2 min 14 s", "1 h 5 min" (seconds only while they matter). */

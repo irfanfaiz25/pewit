@@ -5,6 +5,7 @@ import type { Reminder, Todo } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
 import { PanelSizeContext } from '@/features/panel/panelSize';
 import { reminder } from '@/features/reminders/testing';
+import { FocusTodoContext } from '@/features/timer/focusContext';
 import { TodoRow } from './TodoRow';
 
 const todo: Todo = {
@@ -254,5 +255,38 @@ describe('TodoRow links', () => {
     await user.click(screen.getByRole('menuitem', { name: /Open link…/ }));
     await user.click(screen.getByRole('menuitem', { name: 'example.com' }));
     expect(invoke).toHaveBeenCalledWith('open_link', { link: 'https://www.example.com/' });
+  });
+});
+
+describe('TodoRow focus (D-138)', () => {
+  const row = (focus?: (todo: { id: string; title: string }) => void) =>
+    render(
+      <FocusTodoContext.Provider value={focus}>
+        <TodoRow
+          todo={todo}
+          now={now}
+          onToggle={() => {}}
+          onDelete={() => {}}
+          onSave={() => Promise.resolve(true)}
+        />
+      </FocusTodoContext.Provider>,
+    );
+  const openMenu = async () => {
+    await userEvent.hover(screen.getByRole('button', { name: /^Edit/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^More for/ }));
+  };
+
+  it('offers "Focus on this" only where a panel can show the timer', async () => {
+    await i18n.changeLanguage('en');
+    const focus = vi.fn();
+    const first = row(focus);
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: /Focus on this/ }));
+    expect(focus).toHaveBeenCalledWith({ id: todo.id, title: todo.title });
+    first.unmount();
+
+    row();
+    await openMenu();
+    expect(screen.queryByRole('menuitem', { name: /Focus on this/ })).not.toBeInTheDocument();
   });
 });

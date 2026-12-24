@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './tokens.css';
+@import './music.css';
 
 html,
 body,
@@ -1116,12 +1117,186 @@ html[data-meta] .inline-link:hover {
   transform-origin: left;
   animation: island-count var(--stay) linear forwards;
 }
-.island-count[data-tone='done'] i {
-  background: var(--mascot-done);
+.island-count[data-tone='done'] i,
+.island-count[data-tone='sage'] i,
+.island-count[data-tone='sky'] i,
+.island-count[data-tone='amber'] i {
+  background: var(--tone);
+}
+[data-tone='done'] {
+  --tone: var(--mascot-done);
+}
+[data-tone='sage'] {
+  --tone: var(--mascot-sheen);
+}
+[data-tone='sky'] {
+  --tone: var(--mascot-drop);
+}
+[data-tone='amber'] {
+  --tone: var(--mascot-cloud-attention-1);
 }
 @keyframes island-count {
   to {
     transform: scaleX(0);
+  }
+}
+
+/* The art of an island message (D-140): an orb in the kind's colour that pops in with one ring, and a glyph that
+   moves once the way its meaning suggests. Every motion ends; only transform and opacity animate. */
+.toast-orb {
+  position: relative;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tone, var(--accent-fill));
+  color: var(--bg-notch);
+  animation: toast-pop var(--toast-art-pop) var(--ease-pop) both;
+}
+.toast-orb[data-tone='clay'] {
+  --tone: var(--accent-fill);
+  color: var(--on-accent);
+}
+.toast-orb[data-tone='sage'] {
+  color: var(--mascot-light);
+}
+/* An agent's own mark keeps its colour, on a dark orb. */
+.toast-orb[data-mark] {
+  background: color-mix(in srgb, white 10%, transparent);
+  color: var(--mascot-light);
+}
+.toast-orb[data-still] {
+  animation: none;
+}
+.toast-ring {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--tone, var(--accent-fill));
+  border-radius: 50%;
+  opacity: 0;
+  animation: toast-ring var(--toast-art) ease-out 160ms 2;
+}
+.toast-glyph {
+  display: grid;
+  place-items: center;
+}
+.toast-orb:not([data-still]) .toast-glyph {
+  animation: var(--toast-art) ease-in-out 200ms both;
+}
+.toast-orb:not([data-still]) .toast-glyph[data-motion='swing'] {
+  animation-name: toast-swing;
+}
+.toast-orb:not([data-still]) .toast-glyph[data-motion='stamp'] {
+  animation-name: toast-stamp;
+}
+.toast-orb:not([data-still]) .toast-glyph[data-motion='hop'] {
+  animation-name: toast-hop;
+}
+.toast-orb:not([data-still]) .toast-glyph[data-motion='drop'] {
+  animation-name: toast-drop;
+}
+.toast-orb:not([data-still]) .toast-glyph[data-motion='write'] {
+  animation-name: toast-write;
+}
+.toast-orb:not([data-still]) .toast-glyph[data-motion='bloom'] {
+  animation-name: toast-bloom;
+}
+.toast-bit {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--accent-fill);
+  pointer-events: none;
+}
+.toast-bit:nth-of-type(3n) {
+  background: var(--mascot-belly);
+}
+.toast-bit:nth-of-type(3n + 1) {
+  background: var(--mascot-drop);
+}
+@keyframes toast-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes toast-ring {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes toast-swing {
+  20% {
+    transform: rotate(20deg);
+  }
+  40% {
+    transform: rotate(-16deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+  80% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes toast-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-25deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.85);
+  }
+}
+@keyframes toast-hop {
+  30% {
+    transform: translateY(-4px);
+  }
+  55% {
+    transform: none;
+  }
+  75% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes toast-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(2px);
+  }
+  75% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes toast-write {
+  25% {
+    transform: translate(2px, -1px) rotate(9deg);
+  }
+  50% {
+    transform: translate(-2px, 1px) rotate(-5deg);
+  }
+  75% {
+    transform: translate(2px, -1px) rotate(7deg);
+  }
+}
+@keyframes toast-bloom {
+  from {
+    opacity: 0;
+    transform: rotate(-140deg) scale(0.2);
   }
 }
 
@@ -1130,6 +1305,9 @@ html[data-meta] .inline-link:hover {
   .home-orb .home-ring,
   .home-dot,
   .island-count i,
+  .toast-orb,
+  .toast-glyph,
+  .toast-ring,
   .lapwing *,
   .lapwing,
   .pill-ambience,
@@ -1146,5 +1324,90 @@ html[data-meta] .inline-link:hover {
   }
   .lapwing-walker {
     transition: none !important;
+  }
+}
+
+/* Updates (D-141): the group tag of a change, the download track, the Home line and the dot on the gear. */
+.update-tag {
+  --tag: var(--mascot-drop);
+  flex: none;
+  width: 68px;
+  height: 18px;
+  border-radius: 6px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 18px;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--tag) 22%, transparent);
+  color: var(--tag);
+}
+.update-tag[data-kind='added'] {
+  --tag: var(--mascot-done);
+}
+.update-tag[data-kind='changed'] {
+  --tag: var(--mascot-cloud-attention-1);
+}
+/* On a page of the app the tints are too pale for text: the status colors of the theme. */
+.update-tag[data-tone='page'] {
+  --tag: var(--info);
+}
+.update-tag[data-tone='page'][data-kind='added'] {
+  --tag: var(--success);
+}
+.update-tag[data-tone='page'][data-kind='changed'] {
+  --tag: var(--warning);
+}
+/* The round mark of the update card in Settings. */
+.update-orb {
+  --tone: var(--success);
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  color: var(--tone);
+}
+.update-orb[data-tone='info'] {
+  --tone: var(--info);
+}
+.update-orb[data-tone='warning'] {
+  --tone: var(--warning);
+}
+.update-track {
+  height: 8px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.update-track i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--mascot-drop);
+  transform-origin: left;
+  transition: transform var(--motion-content-out) linear;
+}
+.update-banner {
+  border: 1px solid color-mix(in srgb, var(--mascot-drop) 40%, transparent);
+  background: color-mix(in srgb, var(--mascot-drop) 14%, transparent);
+}
+.update-dot {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mascot-drop);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-track i {
+    transition: none;
   }
 }
