@@ -1,3 +1,5 @@
+# Small updates come together in one pull request per ecosystem, so they take one Mac job instead of one each. Major
+# updates stay apart, and so do the crates listed below: they guard shared links and tokens and get their own review.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -5,6 +7,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
     ignore:
       # typescript-eslint does not support TypeScript 7 yet (see docs/DECISIONS.md, D-009).
       - dependency-name: typescript
@@ -14,7 +19,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      cargo-minor-and-patch:
+        update-types: [minor, patch]
+        exclude-patterns: [aes-gcm, sha2, rustls]
+  # The actions are pinned to a commit; this moves the pin and the version in the comment together.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { errorMessageKey, type DataApi, type Space, type SpaceColor } from '@/lib/ipc/data';
@@ -23,7 +23,12 @@ interface SpaceMenuProps {
   api: DataApi;
   /** Keeps the button out of the tab order while its panel is hidden. */
   focusable?: boolean;
+  /** Which edge of the button the menu lines up with: `start` when the button sits at the left of its panel. */
+  align?: 'start' | 'end';
 }
+
+/** The space kept between the menu and the edge of the window (px). */
+const EDGE = 8;
 
 const SMALL_BUTTON =
   'text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md disabled:opacity-30';
@@ -37,7 +42,7 @@ const Dot = ({ color }: { color: SpaceColor }) => (
 );
 
 /** The active Space as a pill; opens a menu to switch, create, rename, recolor, reorder and archive. */
-export function SpaceMenu({ workspace, api, focusable = true }: SpaceMenuProps) {
+export function SpaceMenu({ workspace, api, focusable = true, align = 'end' }: SpaceMenuProps) {
   const { t } = useTranslation();
   const actions = useSpaceActions(api);
   const [open, setOpen] = useState(false);
@@ -45,6 +50,7 @@ export function SpaceMenu({ workspace, api, focusable = true }: SpaceMenuProps) 
   const [showArchived, setShowArchived] = useState(false);
   const [newName, setNewName] = useState('');
   const root = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const { spaces, archivedSpaces, activeSpace } = workspace;
   const editing = spaces.find((space) => space.id === editingId) ?? null;
 
@@ -69,6 +75,15 @@ export function SpaceMenu({ workspace, api, focusable = true }: SpaceMenuProps) 
 
   useEscape(root, close, open);
 
+  // In a narrow sticky panel the button is not far enough from the left edge for the menu: move it back inside.
+  useLayoutEffect(() => {
+    const element = menu.current;
+    if (!open || !element || align !== 'end') return;
+    element.style.right = '';
+    const { left, width } = element.getBoundingClientRect();
+    if (width > 0 && left < EDGE) element.style.right = `${left - EDGE}px`;
+  }, [open, align]);
+
   const create = async () => {
     const name = newName.trim();
     if (!name) return;
@@ -89,9 +104,10 @@ export function SpaceMenu({ workspace, api, focusable = true }: SpaceMenuProps) 
       />
       {open && (
         <div
+          ref={menu}
           role="group"
           aria-label={t('spaces.title')}
-          className="bg-raised text-ink border-line absolute top-full right-0 z-30 mt-2 flex max-h-[300px] w-[260px] max-w-[calc(100vw-40px)] flex-col gap-1 overflow-y-auto rounded-xl border p-2 shadow-lg"
+          className={`${align === 'start' ? 'left-0' : 'right-0'} bg-raised text-ink border-line absolute top-full z-30 mt-2 flex max-h-[300px] w-[260px] max-w-[calc(100vw-40px)] flex-col gap-1 overflow-y-auto rounded-xl border p-2 shadow-lg`}
         >
           <ul className="flex flex-col gap-0.5">
             {spaces.map((space, index) => (

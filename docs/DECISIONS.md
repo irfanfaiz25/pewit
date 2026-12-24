@@ -2014,6 +2014,31 @@ limits files on disk, while the switch that removes them was hidden. The app and
 - A development build no longer puts a stale entry right at the start: the entry belongs to the installed app (D-080).
 - **Alternative:** only show the switch while usage is off. It keeps the promise only if the person notices it.
 
+## D-145: A Mac only for what needs one (2026-12-24, accepted)
+
+GitHub's macOS queue, not our jobs, made checks slow: a job that waited 15 minutes was cancelled and looked like a failure.
+The author asked for faster CI that loses no check and stays safe.
+
+- **Linux does what it can:** `cargo fmt`, the production build of the page, the update feed, and the release's tag, version
+  and page tests.
+- **Native runs only when what it checks can change**, plus every Monday and by hand. Its paths now also hold two things
+  the Rust tests depend on and that never started it: the share service's test vectors and the generated IPC types.
+- **A release repeats the Rust tests unless the newest Native run on `main` for exactly the tagged commit is green.** No run,
+  a failed one or no answer from GitHub all mean: run them. The commit is fixed once, so moving the tag changes nothing.
+- **A run without a machine is started again, at most 3 times.** Every job that did not succeed must have no steps and carry
+  GitHub's own message; a real failure, a cancelled run or one with a newer run on its branch is left alone. The script comes
+  from `main`, never from the pull request.
+- **Actions are pinned to a commit** and moved by Dependabot. `dtolnay/rust-toolchain` is gone: the runner has `rustup`.
+  `cargo-deny` is the project's own binary, checked against a checksum.
+- **One Rust cache**, written by Native on `main` and read by Release (whose own key never matched anything). Only `main` can
+  write it. Old caches are removed every day.
+- Dependabot groups small updates. `aes-gcm`, `sha2` and `rustls` stay apart: they guard shared links, tokens and TLS.
+- **Kept:** `macos-latest`. In one try it got a machine in 2 seconds twice, while `macos-15` and one of two `macos-26` jobs
+  still waited; `macos-14` is no longer offered.
+- **Alternatives:** larger paid runners, or the author's Mac as a runner (unsafe for a public repository: a pull request could
+  run code on it); `taiki-e/install-action` for cargo-deny (one more third party for one download); required checks on
+  `main` (a check skipped by its paths would block the merge).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
