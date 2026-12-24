@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-24: UI review of beta.16 and its quick fixes (D-147)
+
+- Every screen was seen in WebKit with made-up data; findings U-017 to U-026 are in `UX_REVIEW.md`, round 4.
+- Fixed: todo rows in the sticky panel, the focus and Esc of menus, the reminder over the music, the filters in Indonesian, the
+  status of shared docs, and the privacy text (About, README, PRIVACY, SECURITY, AGENTS).
+- The menu bug was older than the review: the item got the focus while the menu was still hidden, which jsdom allows and a
+  browser does not. The test now checks the moment of the focus.
+- Next: the notch's layout (tabs, "+", banners), with a preview for the author to choose from.
+
 ## 2026-12-24: An icon for the shared page
 
 - share.pewit.my.id has Pewit's icon in the tab and on a home screen: the head of the lapwing, cut from the app icon by

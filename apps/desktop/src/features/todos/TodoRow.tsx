@@ -31,7 +31,6 @@ import type {
 } from '@/lib/ipc/data';
 import { linkLabel, linksIn } from '@/lib/linkify';
 import { openWebLink } from '@/lib/openLink';
-import { usePanelSize } from '@/features/panel/panelSize';
 import { formatDue, type LocalNow } from './due';
 import { TodoEditor, type TodoFields } from './TodoEditor';
 import type { TodoFlag } from './useTodoActions';
@@ -135,7 +134,6 @@ export function TodoRow({
   };
   const focus = useContext(FocusTodoContext);
   const menuRef = useRef<DropdownMenuHandle>(null);
-  const narrow = usePanelSize() === 'narrow';
   const done = todo.doneAt !== null;
   const due = done ? null : formatDue(todo.dueDate, todo.dueTime, now, i18n.language);
   /** "Move to today" is offered while the todo is open and not already due today. */
@@ -232,7 +230,7 @@ export function TodoRow({
       }
       aria-label={t('todos.edit.open', { title: todo.title })}
       title={t('todos.edit.openTip')}
-      className={`min-w-0 truncate text-left text-[14px] ${narrow ? 'w-full' : 'flex-1'}`}
+      className="min-w-0 flex-[1_1_180px] truncate text-left text-[14px]"
     >
       <StrikeText done={done}>
         <LinkedText text={todo.title} />
@@ -289,7 +287,7 @@ export function TodoRow({
   );
   const duePill = due && (
     <span
-      className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] ${
+      className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] whitespace-nowrap ${
         due.overdue ? 'bg-clay-soft text-clay-text' : 'bg-sunken text-ink-2'
       }`}
     >
@@ -467,9 +465,9 @@ export function TodoRow({
       data-selected={selection?.selected ? '' : undefined}
       onPointerEnter={makeActions}
       onFocus={makeActions}
-      className={`group relative flex items-center gap-3 rounded-lg border px-3 transition-[opacity,transform] duration-150 ${
+      className={`group relative flex min-h-12 shrink-0 items-center gap-3 rounded-lg border px-3 py-2 transition-[opacity,transform] duration-150 ${
         selected ? 'bg-clay-soft border-clay' : 'bg-card border-line'
-      } ${narrow ? 'min-h-12 py-2' : 'h-12'} ${
+      } ${
         reorder ? 'cursor-grab active:cursor-grabbing' : ''
       } ${done && !reorder?.dragging ? 'opacity-70' : ''} ${reorder?.dragging ? 'scale-[0.98] opacity-50' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
     >
@@ -483,26 +481,21 @@ export function TodoRow({
       )}
       <Checkbox label={todo.title} checked={done} onChange={onToggle} />
       {selection?.selected && <span className="sr-only">{t('todos.select.selected')}</span>}
-      {narrow ? (
-        // Little room: the due label goes under the title instead of squeezing it.
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-          {titleButton}
-          <div className="flex flex-wrap items-center gap-2">
+      {/*
+       * The title keeps at least its basis (180px): when the labels leave less than that, they go on
+       * a second line, at any panel width, instead of squeezing the title away (D-147).
+       */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        {titleButton}
+        {(duePill || stepsChip || repeatChip || reminderChip) && (
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             {duePill}
             {stepsChip}
             {repeatChip}
             {reminderChip}
           </div>
-        </div>
-      ) : (
-        <>
-          {titleButton}
-          {duePill}
-          {stepsChip}
-          {repeatChip}
-          {reminderChip}
-        </>
-      )}
+        )}
+      </div>
       {onFlag && !done && todo.upNext && (
         <IconButton
           icon="sun"

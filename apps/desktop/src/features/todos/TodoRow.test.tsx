@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Reminder, Todo } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
-import { PanelSizeContext } from '@/features/panel/panelSize';
 import { reminder } from '@/features/reminders/testing';
 import { FocusTodoContext } from '@/features/timer/focusContext';
 import { TodoRow } from './TodoRow';
@@ -88,44 +87,37 @@ describe('TodoRow editing', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
   });
 
-  describe('in a narrow panel', () => {
-    function narrow() {
+  // jsdom has no layout, so these hold the rules that keep a title readable when room is short (D-147).
+  describe('when room is short', () => {
+    function row() {
       void i18n.changeLanguage('en');
       render(
-        <PanelSizeContext.Provider value="narrow">
-          <ul>
-            <TodoRow
-              todo={todo}
-              now={now}
-              onToggle={() => {}}
-              onDelete={() => {}}
-              onSave={() => Promise.resolve(true)}
-            />
-          </ul>
-        </PanelSizeContext.Provider>,
+        <ul>
+          <TodoRow
+            todo={todo}
+            now={now}
+            onToggle={() => {}}
+            onDelete={() => {}}
+            onSave={() => Promise.resolve(true)}
+          />
+        </ul>,
       );
+      return screen.getByRole('listitem');
     }
 
-    it('puts the due label under the title, in the same column', () => {
-      narrow();
+    it('moves the labels to a second line instead of squeezing the title', () => {
+      const pill = row().querySelector('span.rounded-full') as HTMLElement;
       const title = screen.getByRole('button', { name: 'Edit Call vendor' });
-      const column = title.parentElement as HTMLElement;
-      expect(column.className).toContain('flex-col');
-      expect(column.querySelector('span.rounded-full')).not.toBeNull();
-      expect(title.className).toContain('w-full');
+      expect(title.parentElement).toHaveClass('flex-wrap');
+      expect(title).toHaveClass('flex-[1_1_180px]');
+      expect(title.parentElement).toContainElement(pill);
+      expect(pill).toHaveClass('whitespace-nowrap');
     });
 
-    it('lets the row grow in height instead of squeezing the title', () => {
-      narrow();
-      const row = screen.getByRole('listitem');
-      expect(row.className).toContain('min-h-12');
-      expect(row.className).not.toMatch(/(^|\s)h-12(\s|$)/);
-    });
-
-    it('still opens the editor from the title', async () => {
-      narrow();
-      await userEvent.click(screen.getByRole('button', { name: 'Edit Call vendor' }));
-      expect(screen.getByRole('textbox', { name: 'Title' })).toBeInTheDocument();
+    it('keeps its height in a list that is full, and grows for a second line', () => {
+      const item = row();
+      expect(item).toHaveClass('min-h-12', 'shrink-0');
+      expect(item).not.toHaveClass('h-12');
     });
   });
 });

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
-import { fakeReminders } from '@/features/reminders/testing';
+import { fakeReminders, reminder } from '@/features/reminders/testing';
 import type { CaptureController } from '@/features/capture/useCapture';
 import type { DataApi } from '@/lib/ipc/data';
 import { PanelContent } from './PanelContent';
@@ -88,6 +88,24 @@ describe('PanelContent', () => {
     );
     expect(screen.queryByText('timings')).toBeNull();
     expect(screen.getByRole('search')).toBeInTheDocument();
+  });
+
+  it('leaves the next reminder out over the music only', async () => {
+    await i18n.changeLanguage('en');
+    const withNext = session({ reminders: fakeReminders([reminder()]) });
+    const view = (homeKey: 'home' | 'music') => (
+      <PanelContent
+        session={withNext}
+        capture={idle}
+        api={api}
+        home={<p>own tab</p>}
+        homeKey={homeKey}
+      />
+    );
+    const { rerender } = render(view('home'));
+    expect(screen.getByText(/Call vendor/)).toBeInTheDocument();
+    rerender(view('music'));
+    expect(screen.queryByText(/Call vendor/)).toBeNull();
   });
 
   it('puts a capture result before search and tabs', async () => {

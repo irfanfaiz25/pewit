@@ -118,3 +118,23 @@ move again; the music looks were also seen with it in WebKit.
 | U-014 | Agent usage | S1       | Off left Pewit's line in Claude Code's settings and the limits files, with the switch hidden | fixed (D-144)                  |
 | U-015 | All         | S2       | No module of Phase 18 was checked with VoiceOver by a person yet                             | done by the author, 2026-12-23 |
 | U-016 | Music       | S3       | Nothing tells a new user that the notch can show music                                       | release notes                  |
+
+## Round 4 (2026-12-24, every screen of beta.16 in WebKit with made-up data)
+
+The real UI in WebKit with a stand-in for the Rust side: all tabs of the notch, the sticky panel, Settings, docs and onboarding,
+in both themes and languages. Not covered: a real notch, a real pointer, VoiceOver, the floating pill.
+
+### Findings
+
+| ID    | Part         | Severity | Finding                                                                                           | Goes to            |
+| ----- | ------------ | -------- | ------------------------------------------------------------------------------------------------- | ------------------ |
+| U-017 | Sticky todos | S1       | At the default width a title could have 0 px, and rows shrank from 48 to 24 px in a full list     | fixed (D-147)      |
+| U-018 | Menus        | S1       | An opened menu did not get the focus in WebKit: arrows did nothing and Esc closed the whole panel | fixed              |
+| U-019 | Music        | S2       | The next reminder was written over the song's title                                               | fixed (D-147)      |
+| U-020 | Sticky, ID   | S2       | The filter "Selesai" stuck out of its box                                                         | fixed (D-147)      |
+| U-021 | Shared docs  | S2       | The link's status pushed the title out of a narrow row and a small doc window                     | fixed (D-147)      |
+| U-022 | About        | S2       | The privacy text named the update check as the only network use, without share links              | fixed              |
+| U-023 | Notch todos  | S1       | With every banner on show the list has 84 of 440 px                                               | the notch's layout |
+| U-024 | Dock         | S2       | Icons without names that move with the active tab; "+" always adds a todo                         | the notch's layout |
+| U-025 | Settings     | S3       | A large repeated header, a very long General, near-empty small sections                           | open               |
+| U-026 | Onboarding   | S3       | A large focus box around each heading; the header says "Settings"                                 | open               |

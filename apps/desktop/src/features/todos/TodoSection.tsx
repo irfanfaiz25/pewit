@@ -222,10 +222,10 @@ export function TodoSection({
     <div className="contents">
       {reveal(
         1,
-        <div className="flex items-end justify-between">
-          <h2 className="font-serif text-[28px] leading-8 italic">{t('todos.title')}</h2>
-          <div className="flex items-center gap-1 pb-0.5">
-            <span className="text-ink-2 font-mono text-[11px]">
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="shrink-0 font-serif text-[28px] leading-8 italic">{t('todos.title')}</h2>
+          <div className="flex min-w-0 items-center gap-1 pb-0.5">
+            <span className="text-ink-2 shrink-0 font-mono text-[11px]">
               {t('todos.openCount', { count: counts?.open ?? 0 })}
             </span>
             <SortMenu

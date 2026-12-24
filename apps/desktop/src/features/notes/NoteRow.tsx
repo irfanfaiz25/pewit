@@ -322,33 +322,31 @@ export function NoteRow({
       style={{ background: noteBackground(note.color) }}
       data-color={note.color}
     >
-      <button
-        type="button"
-        onClick={open}
-        onKeyDown={(event) => {
-          if (onPopOut && isPopKey(event)) {
-            event.preventDefault();
-            onPopOut();
-          }
-        }}
-        aria-label={t(note.popped ? 'notes.showPopped' : 'notes.edit', { title: heading })}
-        aria-keyshortcuts={onPopOut ? 'Meta+Shift+P' : undefined}
-        className="min-w-0 flex-1 text-left"
-      >
-        <span className="block truncate text-[14px] font-semibold">
-          <LinkedText text={heading} />
-        </span>
-        {preview && (
-          <span className="text-ink-2 block truncate text-[12px]">
-            <LinkedText text={preview} />
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={open}
+          onKeyDown={(event) => {
+            if (onPopOut && isPopKey(event)) {
+              event.preventDefault();
+              onPopOut();
+            }
+          }}
+          aria-label={t(note.popped ? 'notes.showPopped' : 'notes.edit', { title: heading })}
+          aria-keyshortcuts={onPopOut ? 'Meta+Shift+P' : undefined}
+          className="block w-full text-left"
+        >
+          <span className="block truncate text-[14px] font-semibold">
+            <LinkedText text={heading} />
           </span>
-        )}
-        {sharing?.share && (
-          <span className="block">
-            <ShareMark share={sharing.share} onUpdate={sharing.onUpdate} />
-          </span>
-        )}
-      </button>
+          {preview && (
+            <span className="text-ink-2 block truncate text-[12px]">
+              <LinkedText text={preview} />
+            </span>
+          )}
+        </button>
+        {sharing?.share && <ShareMark share={sharing.share} onUpdate={sharing.onUpdate} />}
+      </div>
       {note.popped && (
         <Icon name="popOut" size="sm" className="text-ink-3 mt-1 h-3.5 w-3.5 shrink-0" />
       )}

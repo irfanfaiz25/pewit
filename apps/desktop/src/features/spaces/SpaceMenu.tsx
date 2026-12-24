@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { errorMessageKey, type DataApi, type Space, type SpaceColor } from '@/lib/ipc/data';
-import { useEscape } from '@/lib/useEscape';
+import { useEscapeLayer } from '@/lib/escapeLayers';
 import type { Workspace } from '@/features/todos/useWorkspace';
 import { SpacePill } from './SpacePill';
 import { useSpaceActions } from './useSpaceActions';
@@ -73,7 +73,12 @@ export function SpaceMenu({ workspace, api, focusable = true, align = 'end' }: S
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open]);
 
-  useEscape(root, close, open);
+  // A layer, because a click on the button does not focus it in WebKit: the key then starts at the
+  // page and must still close this menu, not the panel behind it.
+  useEscapeLayer(() => {
+    close();
+    root.current?.querySelector('button')?.focus();
+  }, open);
 
   // In a narrow sticky panel the button is not far enough from the left edge for the menu: move it back inside.
   useLayoutEffect(() => {

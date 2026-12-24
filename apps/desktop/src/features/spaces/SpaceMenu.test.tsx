@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
@@ -137,10 +137,22 @@ describe('SpaceMenu', () => {
     expect(api.spacesSetArchived).toHaveBeenCalledWith('c', false);
   });
 
-  it('closes with Escape', async () => {
+  it('closes with Escape and gives the focus back', async () => {
     const { user } = await open(makeApi());
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('group', { name: 'Spaces' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Space: Personal/ })).toHaveFocus();
+  });
+
+  it('takes Escape from the panel behind it when nothing has the focus, as after a click in WebKit', async () => {
+    const panel = vi.fn();
+    window.addEventListener('keydown', panel);
+    await open(makeApi());
+    (document.activeElement as HTMLElement).blur();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    window.removeEventListener('keydown', panel);
+    expect(screen.queryByRole('group', { name: 'Spaces' })).toBeNull();
+    expect(panel).not.toHaveBeenCalled();
   });
 });
 

@@ -4,7 +4,7 @@
 
 The long form, with where each thing is stored and how to check it, is [PRIVACY.md](PRIVACY.md).
 
-1. Your data stays on your Mac. The only network request is the update check (D-061): a GET of a small JSON file, only when you ask or switch the daily check on, made from Rust (the web views cannot reach the network), and the update is verified against Pewit's own key before it is installed.
+1. Your data stays on your Mac. The network is used for two things only, both from Rust (the web views cannot reach it): the update check (D-061), a GET of a small JSON file, only when you ask or switch the daily check on, with the update verified against Pewit's own key before it is installed; and share links (D-078), only for what you share, encrypted on your Mac first.
 2. No telemetry, analytics or crash upload. If Pewit crashes it writes a report to a folder on your Mac (shown in About); it is never sent, and you decide whether to share it.
 3. Screen captures for OCR/QR are processed on-device and deleted immediately.
 4. Docs are plain files you own; export everything at any time.

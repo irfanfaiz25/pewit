@@ -111,7 +111,12 @@ export function PanelContent({
   }
   return (
     <>
-      <RemindersBar reminders={reminders} now={now} />
+      {/* The music looks fill the whole panel, up to the header: no plain line of text over them. */}
+      <RemindersBar
+        reminders={reminders}
+        now={now}
+        overArt={home !== undefined && homeKey === 'music'}
+      />
       {tab !== 'checkin' && home === undefined && (
         <CheckinBanner checkins={checkins} onOpen={() => setTab('checkin')} />
       )}

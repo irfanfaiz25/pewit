@@ -70,6 +70,18 @@ describe('RemindersBar', () => {
     expect(state.remove).toHaveBeenCalledWith(second);
   });
 
+  it('can leave out the next reminder and still show the ones that fired', () => {
+    const fired = reminder({ id: 'a', title: 'Call vendor', state: 'notified' });
+    const later = reminder({ id: 'b', title: 'Pay rent' });
+    const { rerender } = render(
+      <RemindersBar reminders={fakeReminders([fired, later])} now={now} overArt />,
+    );
+    expect(screen.getByRole('button', { name: /^Mark .* done$/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Pay rent/)).toBeNull();
+    rerender(<RemindersBar reminders={fakeReminders([later])} now={now} overArt />);
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+
   it('offers to undo a delete', async () => {
     const gone = reminder({ title: 'Pay rent' });
     const state = fakeReminders([], { lastDeleted: gone });

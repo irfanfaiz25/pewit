@@ -178,7 +178,8 @@ describe('changed since shared', () => {
   it('says so, and updates the link in one click', async () => {
     const onUpdate = vi.fn();
     render(<ShareMark share={share({ changed: true })} onUpdate={onUpdate} />);
-    expect(screen.getByText(/Changed since shared/)).toBeInTheDocument();
+    // The change first: where there is little room the end of the line is cut.
+    expect(screen.getByText('Changed since shared · ends in 6 days')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Update link' }));
     expect(onUpdate).toHaveBeenCalled();
   });
