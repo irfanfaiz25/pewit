@@ -1534,9 +1534,21 @@ And safer (while in these files):
 
 Left to see after the merge, because GitHub runs these files only from `main`:
 
-- [ ] `Retry without a runner` starts a run again after a job got no machine (its decision is tested, also on real runs).
-- [ ] `Clean caches` brings the cache under 10 GB, and the times below are filled in from the next runs on `main` and the
-      next release: Native on `main` (was 9 minutes), Release (was 15 to 19).
+- [x] `Retry without a runner` starts a run again after a job got no machine: it did so twice on 2026-12-24 for Native on
+      `main` (for #121 and for the beta.16 commit), and both second attempts passed.
+- [x] `Clean caches` brings the cache under 10 GB: 6.2 GB on the day of beta.16 (was about 11).
+
+Measured again on 2026-12-24 (one release, so an indication and not an average):
+
+| What                           | Before                         | After                                     |
+| ------------------------------ | ------------------------------ | ----------------------------------------- |
+| Release, tag to draft          | 19 minutes (beta.15)           | 14 minutes (beta.16), 5 of them the queue |
+| Release, time on a Mac         | 14 minutes                     | 7 minutes                                 |
+| Update feed, wait for a runner | often 5 to 10 minutes          | 7 seconds                                 |
+| Native on `main`               | 9 minutes                      | 9 to 11 minutes (15 with an empty cache)  |
+| A job without a machine        | red until a person restarts it | started again by itself                   |
+
+Not solved: GitHub's macOS queue. Native for the beta.16 commit waited 15 minutes, was cancelled and was started again.
 
 Exit: every check that runs today still runs before a release; the feed and a page-only change need no Mac; the times above
 are measured again and written beside the old ones. All in one pull request, as the author asked.
