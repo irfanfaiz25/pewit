@@ -247,7 +247,7 @@ pub fn summarize(
         from,
         to,
         budget_tokens: total.budget_tokens(),
-        cache_hit_ratio: (prompt > 0).then(|| total.cache_read_tokens as f64 / prompt as f64),
+        cache_hit_ratio: (prompt > 0).then_some(total.cache_read_tokens as f64 / prompt as f64),
         total,
         by_provider: groups(providers),
         by_model: groups(models),
