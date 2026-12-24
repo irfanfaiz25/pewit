@@ -9,8 +9,7 @@
 //! it is never lost: if the service cannot be reached, it is retried (`shares_flush`) at startup and after
 //! the next change, until the service confirms.
 
-use aes_gcm::aead::OsRng;
-use aes_gcm::aead::rand_core::RngCore;
+use aes_gcm::aead::Generate;
 use std::sync::PoisonError;
 
 use rusqlite::Connection;
@@ -92,9 +91,7 @@ impl ShareTransport for Unreachable {
 }
 
 fn random<const N: usize>() -> [u8; N] {
-    let mut bytes = [0_u8; N];
-    OsRng.fill_bytes(&mut bytes);
-    bytes
+    <[u8; N]>::generate()
 }
 
 pub(super) fn crypto_error(error: ShareCryptoError) -> AppError {

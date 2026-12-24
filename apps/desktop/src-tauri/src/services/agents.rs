@@ -3,8 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use aes_gcm::aead::OsRng;
-use aes_gcm::aead::rand_core::RngCore;
+use aes_gcm::aead::Generate;
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -122,8 +121,7 @@ impl Services {
                 },
             )
         })?;
-        let mut bytes = [0u8; agent::TOKEN_BYTES];
-        OsRng.fill_bytes(&mut bytes);
+        let bytes = <[u8; agent::TOKEN_BYTES]>::generate();
         let token = agent::token_from_bytes(&bytes);
         let spaces = self.known_spaces(space_ids)?;
         let created = self.write(|tx, moment, ids| {
@@ -145,8 +143,7 @@ impl Services {
     /// Replaces an agent's token (one that was lost or leaked): the old one is refused from its next call, and a new
     /// agent with the same name, Spaces and write tools is made, all in one step. Its token is shown once.
     pub fn agent_rotate(&self, id: &str) -> Result<NewAgentToken, AppError> {
-        let mut bytes = [0u8; agent::TOKEN_BYTES];
-        OsRng.fill_bytes(&mut bytes);
+        let bytes = <[u8; agent::TOKEN_BYTES]>::generate();
         let token = agent::token_from_bytes(&bytes);
         let created = self.write(|tx, moment, ids| {
             let old = store::get(tx, id)?.ok_or(AppError::not_found(Entity::Agent))?;
