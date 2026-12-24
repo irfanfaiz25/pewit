@@ -16,6 +16,7 @@ import type { Todo } from '@/lib/ipc/data';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import { MoreRows } from './MoreRows';
 import { usePagedList } from './pagedList';
+import { isTextField } from '@/lib/textField';
 import { moveAfter } from './reorder';
 import { SelectionBar } from './SelectionBar';
 import { SortMenu } from './SortMenu';
@@ -125,14 +126,14 @@ export function TodoSection({
     },
   });
 
-  // ⌘A selects every todo on screen, from any row (the quick add line keeps its own ⌘A). A
-  // listener, because the list itself is not interactive; the keys come from its rows.
+  // ⌘A selects every todo on screen, from any row. In a field (a todo being edited, its notes and
+  // steps, the quick add line) it selects the text there, as everywhere on the Mac (U-027). A listener, because the list itself is not interactive; the keys come from its rows.
   const allIds = todos.map((todo) => todo.id).join(' ');
   useEffect(() => {
     const element = list.current;
     if (!element || allIds === '') return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (!event.metaKey || event.key.toLowerCase() !== 'a') return;
+      if (!event.metaKey || event.key.toLowerCase() !== 'a' || isTextField(event.target)) return;
       event.preventDefault();
       setSelectedIds(new Set(allIds.split(' ')));
     };

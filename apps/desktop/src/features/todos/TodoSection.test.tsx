@@ -341,6 +341,19 @@ describe('TodoSection managing todos', () => {
     expect(screen.queryByText('3 selected')).toBeNull();
   });
 
+  it('leaves ⌘A to the text while a todo is being edited (U-027)', async () => {
+    setup();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Edit b' }));
+    const fields = screen.getAllByRole('textbox');
+    expect(fields.length).toBeGreaterThan(1);
+    for (const field of fields) {
+      // `false` when something took the key, so the field would not select its text.
+      expect(fireEvent.keyDown(field, { key: 'a', metaKey: true })).toBe(true);
+    }
+    expect(screen.queryByText('3 selected')).toBeNull();
+  });
+
   it('shows one undo for the last change, however many todos it touched', async () => {
     const undo = vi.fn();
     setup('open', undefined, 0, {

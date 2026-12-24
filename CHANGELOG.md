@@ -23,6 +23,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- ⌘A while you write in a todo selects the text you are writing, not every todo in the list.
 - The lapwing no longer stays in its old pose now and then when an agent starts or needs you.
 - Sticky panel: a todo's title no longer disappears next to its due time and reminder; they move to a second line. Rows keep their height in a long list.
 - Menus: the arrow keys work again after opening one, and Esc closes the menu (also the Space menu) instead of the whole panel.

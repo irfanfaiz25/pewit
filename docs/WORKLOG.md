@@ -17,7 +17,8 @@ Entry format:
 
 ## 2026-12-25: Three more findings from the author (U-027 to U-029)
 
-- ⌘A in a todo's fields, dragging todos, and search in a doc are in `UX_REVIEW.md` and the plan. Read in the code only; nothing is fixed yet.
+- ⌘A in a todo's fields, dragging todos, and search in a doc are in `UX_REVIEW.md` and the plan. ⌘A is fixed: a text
+  field keeps the key (`lib/textField.ts`). The other two are only read in the code so far.
 
 ## 2026-12-25: The strip as two wings around a real notch (D-149)
 
