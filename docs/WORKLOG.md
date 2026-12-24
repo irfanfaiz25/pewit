@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-24: Beta.15 published, and a plan for faster CI (R-031)
+
+- `v1.0.0-beta.15` is published and the Homebrew cask points at it. The update feed waited for a macOS machine.
+- The next task is written in the plan: what to change in the workflows, from their measured times. No workflow changed.
+
 ## 2026-12-23: Release 1.0.0-beta.15
 
 - Version 1.0.0-beta.15: the timer, music, livelier island messages and updates in the notch (Phase 18), and the fixes since
