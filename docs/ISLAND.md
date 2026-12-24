@@ -27,7 +27,7 @@ Two facts shape the plan:
 
 - **Now Playing is closed to ordinary apps** since macOS 15.4 (the system returns nothing unless the caller is signed
   by Apple). Vorssaint and Atoll work around it through a platform binary (`/usr/bin/perl`). That is a fragile use of a
-  private API and conflicts with D-011. Music is therefore a spike with a go or no-go (Phase 18).
+  private API. The spike said go, with the risk accepted (D-142).
 - **Plan limits come from the vendor's server.** Reading them means a network call, either by Pewit (forbidden by rule 1)
   or by starting the agent's own CLI. We show **consumption** from local logs against a limit the person sets.
 
@@ -88,6 +88,34 @@ is testable: waiting agent requests first, then reminders due within the hour (o
 (timed first); errors and finished things join later (D-103). A reminder in minutes outranks an old overdue todo, which
 the first plan had the other way round, because a cut list must never hide it. While the person is in a focus (macOS Focus or a running timer), non-urgent items wait
 and arrive as one summary.
+
+## The notch on a Mac without one (D-112, D-137)
+
+A Mac without a hardware notch shows the closed notch as a floating pill, or, if the person chose it in Settings → General,
+as a virtual notch attached to the top edge (200 pt wide, as tall as the menu bar, with the ears of a notch). Both show the
+colour field and the status line in the middle, since no camera housing hides it. A hardware notch shows neither.
+
+## Timer (D-138)
+
+The first module of Phase 18. The closed notch says the time in whole minutes (seconds only in the last minute); a count of
+things waiting, and an agent just started or done, win over it. Home shows one line while a timer is on. Nothing ticks
+while nothing shows it.
+
+## Messages (D-140)
+
+One design for every message: art per kind, title and detail, up to two buttons, a countdown line. The art moves once.
+
+## Updates (D-141)
+
+The island tells of a version once; after that Home holds one line and the Settings button a dot. The card takes
+Home's place, choosing any tab leaves it, and only its list scrolls. A download shows in the card and in the pill.
+
+## Music (D-142, D-143)
+
+Off until turned on in Settings → Music. It shows the system's current player, a browser included, in one of three looks
+(Aura, Sticker, Tape) in the same four places: the pill, the message about a new track, the Music tab and a row on Home.
+In the pill, what needs the person, a download and the timer come first. Nothing moves or ticks while the music is
+paused or nobody sees it. If macOS closes the way in, only this module says so.
 
 ## Not planned
 

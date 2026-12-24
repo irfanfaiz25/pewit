@@ -34,7 +34,9 @@
       "label": "Sections",
       "checkin": "Check-in",
       "home": "Home",
-      "code": "Code"
+      "code": "Code",
+      "timer": "Timer",
+      "music": "Music"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -47,7 +49,8 @@
       "add": "Add a todo"
     },
     "pill_one": "Open Pewit: {{count}} need you",
-    "pill_other": "Open Pewit: {{count}} need you"
+    "pill_other": "Open Pewit: {{count}} need you",
+    "pillMusic": "Open the panel: {{title}} is playing"
   },
   "capture": {
     "scan": "Read text or QR from the screen",
@@ -133,8 +136,9 @@
     "remindToggleOn": "Reminder on. Press to add the todo without a reminder.",
     "remindToggleOff": "Reminder off. Press to remind me at the time.",
     "postpone": {
+      "today": "Move “{{title}}” to today",
       "tomorrow": "Move “{{title}}” to tomorrow",
-      "tip": "Move to tomorrow (Alt+→). Next Monday: Alt+Shift+→"
+      "tip": "Move to tomorrow (Alt+→). Today: Alt+←. Next Monday: Alt+Shift+→"
     },
     "overdue": {
       "offer_one": "{{count}} todo is overdue",
@@ -159,6 +163,7 @@
       "unstar": "Unstar",
       "upNext": "Up next",
       "blocked": "Blocked",
+      "today": "Move to today",
       "tomorrow": "Move to tomorrow",
       "move": "Move to…",
       "duplicate": "Duplicate",
@@ -166,7 +171,8 @@
       "openLink": "Open link",
       "openLinks": "Open link…",
       "skip": "Skip this one",
-      "deleteSeries": "Delete the repeat"
+      "deleteSeries": "Delete the repeat",
+      "focus": "Focus on this (25 min)"
     },
     "sort": {
       "label": "Sort and filter",
@@ -362,6 +368,10 @@
         "empty": "There is nothing on the list to share.",
         "too_many": "A list can hold up to 500 todos.",
         "invalid": "That cannot be shared this way."
+      },
+      "timer": {
+        "too_long": "Choose between 1 minute and 24 hours.",
+        "invalid": "The timer cannot do that now."
       }
     },
     "conflict": {
@@ -477,6 +487,12 @@
       "sticky": "Sticky",
       "both": "Both"
     },
+    "notchStyle": {
+      "label": "The notch on this Mac",
+      "hint": "This Mac has no notch. Floating is a capsule just under the top edge that you can slide sideways. Attached is a black tab glued to the top edge in the middle, like the notch of other Macs, over the menu bar. It applies to the notch panel (see Panels).",
+      "floating": "Floating",
+      "attached": "Attached"
+    },
     "capture": {
       "label": "Read the screen shortcut",
       "hint": "Select an area; its text or QR code is read on this Mac."
@@ -558,7 +574,8 @@
       "ai": "AI access",
       "appearance": "Appearance",
       "usage": "Agent usage",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "music": "Music"
     },
     "language": {
       "label": "Language",
@@ -700,12 +717,9 @@
       "checking": "Checking…",
       "upToDate": "Pewit is up to date.",
       "lastChecked": "Last checked {{when}}.",
-      "available": "Pewit {{version}} is available",
-      "install": "Install and restart",
-      "installing": "Installing…",
       "auto": {
         "label": "Check once a day",
-        "hint": "Tells you with a notification when a new version exists. It never installs by itself."
+        "hint": "Tells you in the notch when a new version exists. It never installs by itself."
       },
       "channel": {
         "label": "Channel",
@@ -718,8 +732,14 @@
         "signature": "The download did not match Pewit's key, so it was not installed.",
         "nothing_to_install": "Check for updates first.",
         "failed": "The update did not work. Your current version is untouched.",
-        "storage": "Pewit could not save this setting."
-      }
+        "storage": "Pewit could not save this setting.",
+        "busy": "The update is already downloading."
+      },
+      "running": "Pewit {{version}}",
+      "neverChecked": "Not checked yet.",
+      "skipped": "Skipped: the notch stays quiet about it.",
+      "installedHere": "Updated from inside Pewit.",
+      "verified": "The file’s signature is checked before it is installed."
     },
     "trash": {
       "label": "Recently deleted",
@@ -783,7 +803,7 @@
       "changes": "Changes",
       "changesLabel": "Choose what {{name}} may change",
       "toolsLegend": "What it may change",
-      "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete or rewrite your text.",
+      "toolsHint": "Each is off until you turn it on. Every change is listed under Agent activity, where you can undo it. Agents never delete your text. An edit changes one field or replaces one exact snippet, is refused when the text is not as the agent read it, and can be undone while nothing else changed.",
       "setupTitle": "Setup for {{name}}",
       "turnOn": "Turn on",
       "showSetup": "Show setup",
@@ -834,10 +854,14 @@
       "tools": {
         "todo_add": "Add todos",
         "todo_complete": "Complete todos",
+        "todo_update": "Change todos (title, date, time, star)",
         "note_add": "Add notes",
+        "note_append": "Add to the end of notes",
+        "note_edit": "Edit notes (one exact place)",
         "reminder_add": "Add reminders",
         "doc_create": "Create docs",
         "doc_append": "Add to the end of docs",
+        "doc_edit": "Edit docs (one exact place)",
         "share_create": "Ask to share (you approve each link)"
       },
       "activity": "Agent activity",
@@ -845,10 +869,14 @@
       "actions": {
         "todo_add": "added a todo",
         "todo_complete": "completed a todo",
+        "todo_update": "changed a todo",
         "note_add": "added a note",
+        "note_append": "added to a note",
+        "note_edit": "edited a note",
         "reminder_add": "added a reminder",
         "doc_create": "created a doc",
         "doc_append": "added to a doc",
+        "doc_edit": "edited a doc",
         "share_create": "shared"
       },
       "did": "{{name}} {{action}}",
@@ -902,7 +930,8 @@
       "ai": "agent mcp token claude apx cursor codex access",
       "about": "version update logs crash release",
       "usage": "claude codex agent usage tokens budget limit cost session",
-      "calendar": "calendar meeting event join zoom meet teams next up"
+      "calendar": "calendar meeting event join zoom meet teams next up",
+      "music": "music song now playing spotify youtube album aura sticker tape cassette"
     },
     "status": {
       "aiOn_other": "Allow AI agents: on · {{count}} agents",
@@ -934,7 +963,8 @@
       "always": "Always shown",
       "earlier": "Move {{name}} earlier",
       "later": "Move {{name}} later",
-      "show": "Show {{name}}"
+      "show": "Show {{name}}",
+      "musicOff": "Turn on in Music"
     },
     "usage": {
       "label": "Agent usage",
@@ -965,6 +995,7 @@
         "safe": "It keeps only the percentages and reset times, nothing else, and sends nothing anywhere. A copy of the file is saved first as {{backup}}. Turning this off removes the line again. A status line of your own is never touched.",
         "add": "Add the line",
         "on": "On. Limits update as you use Claude Code (for Pro and Max plans, after the first answer of a session).",
+        "leftover": "Agent usage is off, but Pewit's line is still in {{path}}. Turn this off to remove it.",
         "other": "You already have a status line in Claude Code, so Pewit leaves it alone. The rings keep using your budget.",
         "unreadable": "Pewit can't read {{path}} as JSON, so it leaves it alone.",
         "unavailable": "Not available in this build.",
@@ -1003,6 +1034,34 @@
       "calm": "Calm",
       "lively": "Lively",
       "preview": "Show me"
+    },
+    "music": {
+      "label": "Music in the notch",
+      "hint": "Shows what plays on this Mac, also in a browser such as YouTube, with the album and play buttons. Off by default.",
+      "switch": "Show music in the notch",
+      "privacy": "Pewit reads what macOS itself knows about the current player: title, artist, album, artwork and position. It is kept in memory only, never saved, never sent anywhere. It does not listen to the sound and needs no permission.",
+      "starting": "Connecting to macOS…",
+      "unavailable": "macOS did not let Pewit read what plays. This can happen after a macOS update. Everything else in Pewit works as before.",
+      "retry": "Try again",
+      "failed": "Could not save this. Try again.",
+      "style": {
+        "label": "Look",
+        "hint": "The same music in three looks.",
+        "aura": "Aura",
+        "auraHint": "The edge of the notch glows with the song.",
+        "sticker": "Sticker",
+        "stickerHint": "A poster in the album’s colour.",
+        "tape": "Tape",
+        "tapeHint": "Two reels show how much is left."
+      },
+      "sample": {
+        "title": "Evening Porch",
+        "artist": "Dry Season Sky"
+      },
+      "announce": {
+        "label": "Say when a new track starts",
+        "hint": "A short message in the notch. Follows “Show alerts in the notch”."
+      }
     }
   },
   "docs": {
@@ -1288,7 +1347,17 @@
       "update": "Open Settings to install the update",
       "agent": "Open Settings to see what the agent added",
       "agent_started": "Open the panel: {{title}}",
-      "agent_finished": "Open the panel: {{title}}"
+      "agent_finished": "Open the panel: {{title}}",
+      "timer": "Open the timer: {{title}}",
+      "update_ask": "{{title}}",
+      "track": "Open the Music tab: {{title}}"
+    },
+    "action": {
+      "checkin": "Open",
+      "update": "View",
+      "agent": "Review",
+      "no": "No",
+      "turnOn": "Turn on"
     }
   },
   "share": {
@@ -1565,5 +1634,82 @@
       "done_one": "Done · your turn",
       "done_other": "{{count}} agents done · your turn"
     }
+  },
+  "timer": {
+    "kind": {
+      "label": "Kind of timer",
+      "countdown": "Timer",
+      "stopwatch": "Stopwatch",
+      "pomodoro": "Pomodoro"
+    },
+    "about": {
+      "stopwatch": "Counts up until you stop it.",
+      "pomodoro": "25 minutes of focus, then a 5 minute break."
+    },
+    "phase": {
+      "focus": "Focus {{round}}",
+      "break": "Break {{round}}"
+    },
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "custom": "Minutes",
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "close": "Close",
+    "more_one": "+{{count}} min",
+    "more_other": "+{{count}} min",
+    "startBreak": "Start break",
+    "startFocus": "Start focus",
+    "skipToBreak": "Skip to break",
+    "skipBreak": "Skip break",
+    "todoDone": "Mark todo done",
+    "paused": "Paused",
+    "ended": "Time is up",
+    "pill": "Open the panel: a timer is on"
+  },
+  "update": {
+    "title": "What's new in {{version}}",
+    "ready": "Pewit {{version}} is ready",
+    "changes": "See changes",
+    "installShort": "Install",
+    "install": "Install and restart",
+    "retry": "Try again",
+    "later": "Later",
+    "skip": "Skip this version",
+    "hide": "Hide",
+    "downloading": "Downloading…",
+    "installing": "Installing…",
+    "verified": "The file’s signature is checked before it is installed. You can close the panel.",
+    "failed": "The update did not work",
+    "noNotes": "No notes for this version.",
+    "settingsDot": "Open Settings, an update is available",
+    "done": {
+      "title": "Pewit is now {{version}}",
+      "ok": "Start using it"
+    },
+    "kind": {
+      "added": "New",
+      "changed": "Changed",
+      "fixed": "Fixed"
+    },
+    "available": "an update is available"
+  },
+  "music": {
+    "nowPlaying": "Now playing",
+    "controls": "Player buttons",
+    "previous": "Previous",
+    "next": "Next",
+    "play": "Play",
+    "pause": "Pause",
+    "seek": "Place in the track",
+    "at": "{{position}} of {{duration}}",
+    "open": "Open the Music tab: {{title}}",
+    "onAir": "NOW PLAYING ✦ PEWIT FM ✦ ",
+    "nothing": "Nothing is playing",
+    "nothingHint": "Play something in Music, Spotify or your browser and it shows up here.",
+    "unavailable": "Music is not available on this Mac",
+    "unavailableHint": "macOS did not let Pewit read what plays. Everything else in Pewit works as before."
   }
 }

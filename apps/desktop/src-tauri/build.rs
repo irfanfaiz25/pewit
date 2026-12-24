@@ -4,10 +4,18 @@
 
 /// Every command of Pewit that the page may call.
 const COMMANDS: &[&str] = &[
+    "timer_get",
+    "timer_act",
+    "music_get",
+    "music_set",
+    "music_art",
+    "music_act",
     "notch_layout",
     "notch_set_state",
     "notch_set_dock",
     "notch_float_to",
+    "notch_style_get",
+    "notch_style_set",
     "notch_hover_get",
     "notch_hover_set",
     "notch_swipe_get",
@@ -74,6 +82,8 @@ const COMMANDS: &[&str] = &[
     "updater_set",
     "updater_check",
     "updater_install",
+    "updater_skip",
+    "updater_seen",
     "todo_time_reminder_get",
     "todo_time_reminder_set",
     "todos_list",
@@ -252,8 +262,170 @@ fn ensure_helper() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// The vendored `mediaremote-adapter` (D-142, D-143): what the music module reads the system's Now Playing with.
+const ADAPTER: &str = "vendor/mediaremote-adapter";
+/// Same as `minimumSystemVersion` in `tauri.conf.json`.
+const MIN_MACOS: &str = "-mmacosx-version-min=14.0";
+
+/// Runs a build tool and turns a failure into an error that shows what it said.
+fn tool(command: &mut std::process::Command) -> Result<(), Box<dyn std::error::Error>> {
+    let output = command.output()?;
+    if output.status.success() {
+        return Ok(());
+    }
+    Err(format!(
+        "{command:?} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    )
+    .into())
+}
+
+/// The Objective-C files directly in `folder`, in a stable order.
+fn sources(folder: &str) -> Result<Vec<std::path::PathBuf>, std::io::Error> {
+    let mut files = Vec::new();
+    for entry in std::fs::read_dir(std::path::Path::new(ADAPTER).join("src").join(folder))? {
+        let path = entry?.path();
+        if path.extension().is_some_and(|ext| ext == "m") {
+            files.push(path);
+        }
+    }
+    files.sort();
+    Ok(files)
+}
+
+/// When the newest file under `path` changed.
+fn newest(path: &std::path::Path) -> std::io::Result<std::time::SystemTime> {
+    let info = std::fs::metadata(path)?;
+    let mut latest = info.modified()?;
+    if info.is_dir() {
+        for entry in std::fs::read_dir(path)? {
+            latest = latest.max(newest(&entry?.path())?);
+        }
+    }
+    Ok(latest)
+}
+
+/// Whether both built files exist and are newer than the source and this script.
+fn is_built(library: &std::path::Path, client: &std::path::Path) -> std::io::Result<bool> {
+    let source = newest(ADAPTER.as_ref())?.max(newest("build.rs".as_ref())?);
+    let built = |path: &std::path::Path| {
+        std::fs::metadata(path)
+            .and_then(|info| info.modified())
+            .is_ok_and(|at| at > source)
+    };
+    Ok(built(library) && built(client))
+}
+
+/// Builds the adapter from its vendored source: `binaries/MediaRemoteAdapter.framework` (with the Perl script that
+/// loads it in its Resources) and the test client. Tauri copies and signs both (`tauri.conf.json`: `frameworks` and
+/// `externalBin`). A build that is up to date is left alone. It needs only `clang`, which linking Rust on a Mac needs too, and it takes about a second.
+fn build_adapter() -> Result<(), Box<dyn std::error::Error>> {
+    use std::os::unix::fs::symlink;
+    println!("cargo:rerun-if-changed={ADAPTER}");
+    println!("cargo:rerun-if-changed=build.rs");
+    if std::env::var("PROFILE").as_deref() != Ok("release") {
+        // A debug build runs without a bundle, so it is told where the built files are.
+        println!(
+            "cargo:rustc-env=PEWIT_ADAPTER_DIR={}/binaries",
+            std::env::var("CARGO_MANIFEST_DIR")?
+        );
+    }
+    let target = std::env::var("TARGET")?;
+    let framework = std::path::Path::new("binaries").join("MediaRemoteAdapter.framework");
+    let client = std::path::Path::new("binaries").join(format!("pewit-nowplaying-test-{target}"));
+    let version = framework.join("Versions/A");
+    let library = version.join("MediaRemoteAdapter");
+    if is_built(&library, &client)? {
+        return Ok(());
+    }
+    if framework.exists() {
+        std::fs::remove_dir_all(&framework)?;
+    }
+    let resources = version.join("Resources");
+    std::fs::create_dir_all(&resources)?;
+
+    let include = format!("-I{ADAPTER}/include");
+    let src = format!("-I{ADAPTER}/src");
+    let common = [
+        "-arch",
+        "arm64",
+        "-arch",
+        "x86_64",
+        "-fobjc-arc",
+        "-O2",
+        "-w",
+        MIN_MACOS,
+    ];
+    tool(
+        std::process::Command::new("clang")
+            .args(common)
+            .args(["-dynamiclib", "-fvisibility=default"])
+            .args([&include, &src])
+            .args(sources("adapter")?)
+            .args(sources("private")?)
+            .args(sources("utility")?)
+            .args(["-framework", "Foundation", "-framework", "AppKit"])
+            .args(["-framework", "UniformTypeIdentifiers"])
+            .args([
+                "-install_name",
+                "@rpath/MediaRemoteAdapter.framework/Versions/A/MediaRemoteAdapter",
+            ])
+            .arg("-o")
+            .arg(&library),
+    )?;
+    std::fs::copy(
+        std::path::Path::new(ADAPTER).join("bin/mediaremote-adapter.pl"),
+        resources.join("mediaremote-adapter.pl"),
+    )?;
+    std::fs::copy(
+        std::path::Path::new(ADAPTER).join("LICENSE"),
+        resources.join("LICENSE"),
+    )?;
+    std::fs::write(
+        resources.join("Info.plist"),
+        concat!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
+            "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" ",
+            "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n",
+            "<plist version=\"1.0\"><dict>\n",
+            "<key>CFBundleIdentifier</key><string>app.pewit.mediaremote-adapter</string>\n",
+            "<key>CFBundleName</key><string>MediaRemoteAdapter</string>\n",
+            "<key>CFBundleExecutable</key><string>MediaRemoteAdapter</string>\n",
+            "<key>CFBundlePackageType</key><string>FMWK</string>\n",
+            "<key>CFBundleShortVersionString</key><string>1.0</string>\n",
+            "<key>CFBundleVersion</key><string>1</string>\n",
+            "</dict></plist>\n",
+        ),
+    )?;
+    symlink("A", framework.join("Versions/Current"))?;
+    symlink(
+        "Versions/Current/MediaRemoteAdapter",
+        framework.join("MediaRemoteAdapter"),
+    )?;
+    symlink("Versions/Current/Resources", framework.join("Resources"))?;
+    // An ad-hoc signature, for debug builds. A release is signed again with the app's identity by Tauri.
+    tool(
+        std::process::Command::new("codesign")
+            .args(["--force", "--sign", "-"])
+            .arg(&framework),
+    )?;
+
+    // Only `test` starts it: a silent player that proves the adapter can read what plays when nothing else does.
+    tool(
+        std::process::Command::new("clang")
+            .args(common)
+            .args([&include, &src])
+            .args(sources("test")?)
+            .args(["-framework", "Foundation", "-framework", "MediaPlayer"])
+            .args(["-framework", "AppKit"])
+            .arg("-o")
+            .arg(&client),
+    )
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     ensure_helper()?;
+    build_adapter()?;
     tauri_build::try_build(
         tauri_build::Attributes::new()
             .app_manifest(tauri_build::AppManifest::new().commands(COMMANDS)),

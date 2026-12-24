@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AGENT_TOOLS, type AgentTool } from '@/lib/ipc/agents';
 import { ADD_TOOLS, levelOf, missingAddTools, toolsOf } from './agentAccess';
 import { TOKEN_PLACEHOLDER, clientSetup, shellQuote } from './connectClients';
 
@@ -34,5 +35,26 @@ describe('client setup', () => {
     expect(clientSetup('claudeCode', '/a b/pewit-mcp', TOKEN_PLACEHOLDER)).toContain(
       TOKEN_PLACEHOLDER,
     );
+  });
+
+  it('keeps every tool that changes what exists out of "Read and add", and lists them for Custom', () => {
+    const edits: AgentTool[] = [
+      'todo_complete',
+      'todo_update',
+      'note_append',
+      'note_edit',
+      'doc_append',
+      'doc_edit',
+    ];
+    for (const tool of edits) {
+      expect(ADD_TOOLS).not.toContain(tool);
+      expect(AGENT_TOOLS).toContain(tool);
+    }
+    // An agent that has an edit tool on is Custom, and the edit tools are the ones the person ticks one by one.
+    expect(levelOf([...ADD_TOOLS, 'doc_edit'])).toBe('custom');
+    expect(toolsOf('custom', new Set<AgentTool>(['doc_edit', 'todo_update']))).toEqual([
+      'todo_update',
+      'doc_edit',
+    ]);
   });
 });

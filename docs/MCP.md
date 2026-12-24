@@ -112,8 +112,8 @@ every call.
 - **Idempotency.** `idempotency_key` (1 to 100 characters, made by the agent, a UUID is fine) makes a retry safe:
   the same key again returns the first answer and changes nothing. A key used for one tool cannot be reused for
   another (`invalid`).
-- **Nothing deletes or rewrites your text.** `todo_complete` on a todo that is already done answers with the todo and
-  logs nothing. A todo can have one open reminder; a second answers `invalid`.
+- **Nothing deletes your text.** `todo_complete` on a todo that is already done answers with the todo and
+  logs nothing. The tools that change what exists are in "Changing what is already there" below. A todo can have one open reminder; a second answers `invalid`.
 - **One transaction.** The switch check, the key check, the scope check, the change and its log entry are one SQLite
   transaction: if Pewit stops in the middle, none of it is saved, and the agent's retry with the same key does it once.
 - **Slow calls.** A write that passes the 2 s limit answers `timeout` but still finishes and is logged; a retry with
@@ -146,6 +146,38 @@ notification waits). Windows refresh at once after every change.
   after the person edits it, Undo says so and changes nothing.
 - A doc's file is written before its row in the database; if the rest of the write fails (for example the log entry),
   the file is put back as it was, so no stray file and no half change is left.
+
+## Changing what is already there (D-136)
+
+Four more tools, each **off until you turn it on** for that agent (Settings → AI access → Custom). A beta.13 agent keeps
+exactly the tools it had; none of these is on after an update, and **Read and add** never includes them. None deletes
+your text. Every one is checked in the same transaction as its log entry, so a refusal changes nothing.
+
+| Tool          | Input                                                                                                    | Output                                                 | Undo                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- |
+| `todo_update` | `id`, `if_updated_at`, at least one of `title`, `due`, `time`, `clear_due`, `starred`, `idempotency_key` | the todo, with `updated_at` and `before`               | title, date, time and star come back, only while unchanged  |
+| `note_append` | `id`, `text`, `idempotency_key`                                                                          | `{id, space_id, title, updated_at, hash, added_bytes}` | the added text comes off, only while the note is unchanged  |
+| `note_edit`   | `id`, then either `old_text` and `new_text` or `insert_after` and `text`, `idempotency_key`              | `{id, …, hash, edit}`                                  | the edit is reversed, only while the note is as it was left |
+| `doc_edit`    | the same as `note_edit`                                                                                  | `{id, …, hash, edit}`                                  | the edit is reversed, only while the doc is as it was left  |
+
+- **`todo_update`** changes a title, a due date and time, or the star. It never touches the todo's notes or steps and
+  cannot move it to another Space. `if_updated_at` is the `updated_at` that `todos_list` gave: if the todo changed since
+  (you edited it, or another agent did) the answer is `conflict` and nothing changes. Asking for what is already so
+  changes nothing and logs nothing.
+- **Replace** (`old_text`, `new_text`) swaps one exact snippet. The snippet must be in the text **exactly once**:
+  not there (it changed since the agent read it) is `conflict`; more than once is `invalid` ("quote more of it").
+  `new_text` may not be empty, so an edit can replace words but cannot delete them, and it may not equal `old_text`.
+- **Insert** (`insert_after`, `text`) adds new line(s) after the line that holds the end of `insert_after`, which must
+  also be in the text exactly once. This is how a new item goes into a list ("- MOB-009 …" after the "- MOB-008" line) or a
+  first line under a heading. Giving both forms, or half of one, is `invalid`.
+- **Why the text is the guard.** The edit is found by its text, not by a position or a version of the whole item, so
+  something you typed elsewhere in the doc does not stop it, and nothing lands in the wrong place. A note's `notes_list`
+  text and a doc's `docs_read` text are what the agent quotes (read in chunks of 64k characters for a doc).
+- **Undo** reverses exactly that edit (what was put in comes out, what was taken out goes back), and only while the
+  note or doc has the same hash as the edit left it; otherwise Undo says so and changes nothing, like `doc_append`.
+- Size limits are those of the panel (a note 200,000 characters, a doc 5 MB): an edit that would pass them is refused.
+- `idempotency_key`, scope (`not_found` outside the agent's Spaces), the write limit per minute and the daily notice in
+  the island work as for every write.
 
 ## Links, with your approval every time (14E)
 

@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { tauriNotchHoverApi, type NotchHover } from './notchHover';
+import { tauriNotchStyleApi, type NotchStyle } from './notchStyle';
 import { tauriIslandModulesApi, type IslandModules } from './islandModules';
 import { tauriNotchSwipeApi } from './notchSwipe';
 import { tauriMascotApi, type MascotMode } from './mascot';
@@ -73,6 +74,9 @@ export interface SettingsApi {
   /** Plays every motion of the bird once in the notch ("Show me"). */
   islandMascotPreview(): Promise<void>;
   /** How long the notch waits before the peek opens and closes (D-109). */
+  /** How the notch looks on a Mac without a hardware notch (D-137). */
+  notchStyleGet(): Promise<NotchStyle>;
+  notchStyleSet(style: NotchStyle): Promise<void>;
   notchHoverGet(): Promise<NotchHover>;
   notchHoverSet(hover: NotchHover): Promise<NotchHover>;
   /** "Swipe to open and close" (D-111). */
@@ -104,6 +108,8 @@ export const tauriSettingsApi: SettingsApi = {
   islandMascotGet: () => tauriMascotApi.get(),
   islandMascotSet: (mode) => tauriMascotApi.set(mode),
   islandMascotPreview: () => tauriMascotApi.preview(),
+  notchStyleGet: () => tauriNotchStyleApi.get(),
+  notchStyleSet: (style) => tauriNotchStyleApi.set(style),
   notchHoverGet: () => tauriNotchHoverApi.get(),
   notchHoverSet: (hover) => tauriNotchHoverApi.set(hover),
   notchSwipeGet: () => tauriNotchSwipeApi.get(),
