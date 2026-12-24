@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 // change that goes over one says so here and the decision is made in the open (like the app's budget, D-062).
 // `highlighter` is fetched only by a doc that has code with a language, after the page is shown (D-084).
 const BUDGET_GZIP = { js: 75 * 1024, highlighter: 60 * 1024, css: 8 * 1024, html: 1024 };
+/** A PNG is compressed already. The tab's icon is fetched on each first visit, the other only by iOS. */
+const BUDGET_ICON = { icon: 4 * 1024, 'touch-icon': 40 * 1024 };
 
 const dir = resolve(__dirname, '../../public');
 const files = () => readdirSync(dir).sort();
@@ -45,11 +47,20 @@ describe('the size of the viewer', () => {
     expect(text('viewer.html')).not.toContain(highlighter);
   });
 
-  it('has two scripts, one stylesheet and the page, all fingerprinted', () => {
+  it('keeps the icons small', () => {
+    for (const [icon, budget] of Object.entries(BUDGET_ICON)) {
+      const name = files().find((file) => new RegExp(`^${icon}\\.[0-9a-f]{12}\\.png$`).test(file));
+      expect(text('viewer.html')).toContain(`"/${name}"`);
+      expect(readFileSync(resolve(dir, name ?? '')).length).toBeLessThanOrEqual(budget);
+    }
+  });
+
+  it('has two scripts, one stylesheet, two icons and the page, all fingerprinted', () => {
     const names = files();
     expect(names.filter((file) => /^viewer\.[0-9a-f]{12}\.js$/.test(file))).toHaveLength(2);
     expect(names.filter((file) => /^viewer\.[0-9a-f]{12}\.css$/.test(file))).toHaveLength(1);
     expect(names).toContain('viewer.html');
-    expect(names).toHaveLength(4);
+    expect(names.filter((file) => /^(touch-)?icon\.[0-9a-f]{12}\.png$/.test(file))).toHaveLength(2);
+    expect(names).toHaveLength(6);
   });
 });

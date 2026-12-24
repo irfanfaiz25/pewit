@@ -9,6 +9,7 @@ All notable changes to Pewit are documented here. The format follows
 ### Added
 
 - Shared page: an **Export** menu saves the doc as a PDF or as Markdown. The PDF is tidier: page numbers, whole tables, ticks that show. Links you already shared have it too.
+- Shared page: Pewit's lapwing in the browser tab, and on the home screen of an iPhone or iPad.
 
 ### Fixed
 
