@@ -19,6 +19,9 @@ Entry format:
 
 - Version 1.0.0-beta.16: the Space menu is no longer cut off, and `sha2`, `aes-gcm`, `uuid` and `notify` are up to date.
 - The first release through the new workflow (D-145). Native on `main` took 9 minutes with a filled cache.
+- Published on 2026-12-24; the beta update feed and the Homebrew cask point to it.
+- Tag to draft took 14 minutes (beta.15: 19) and the feed got its runner in 7 seconds. The retry restarted two runs that had
+  no machine. All times are in `IMPLEMENTATION_PLAN.md`, "Faster and more reliable CI".
 
 ## 2026-12-24: Export on the shared page (D-146)
 
