@@ -12,7 +12,7 @@ import type {
 } from '@/lib/ipc/data';
 import { toUiError } from '@/lib/ipc/data';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
-import { filterTodos, sortKey, sortTodos } from './sort';
+import { defaultSort, filterTodos, sortKey, sortTodos } from './sort';
 import { canHideDone, listOptions, shownTodos, type TodoListView } from './todoListing';
 import { useTodoActions, type TodoActions } from './useTodoActions';
 
@@ -116,7 +116,7 @@ export function useWorkspace(api: DataApi): Workspace {
         if (live) setSorts(remembered ?? {});
       })
       .catch(() => {
-        // Not knowing the sorts only means the manual order is shown.
+        // Not knowing the sorts only means the default order is shown.
       });
     api
       .todosDoneHiddenGet()
@@ -170,7 +170,7 @@ export function useWorkspace(api: DataApi): Workspace {
   const dismissError = useCallback(() => setError(null), []);
 
   const currentKey = activeId === null ? null : sortKey(activeId, view);
-  const sort: TodoSort = (currentKey !== null ? sorts[currentKey] : undefined) ?? 'manual';
+  const sort: TodoSort = (currentKey !== null ? sorts[currentKey] : undefined) ?? defaultSort(view);
   const setSort = useCallback(
     (next: TodoSort) => {
       if (currentKey === null) return;

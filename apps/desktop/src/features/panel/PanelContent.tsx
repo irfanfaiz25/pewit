@@ -33,6 +33,8 @@ interface PanelContentProps {
   home?: ReactNode;
   /** Which of the notch's own tabs `home` is (for the tab panel's id): Home by default, Code, Timer or Music. */
   homeKey?: 'home' | 'code' | 'timer' | 'music';
+  /** The lapwing marks now in the list of todos (the notch, unless it is Off in Settings). */
+  bird?: boolean;
 }
 
 /**
@@ -47,6 +49,7 @@ export function PanelContent({
   footer,
   home,
   homeKey = 'home',
+  bird,
 }: PanelContentProps) {
   const {
     workspace,
@@ -163,6 +166,7 @@ export function PanelContent({
               incoming={incomingTasks}
               onIncomingTaken={takeIncomingTasks}
               shares={shares}
+              bird={bird}
             />
           )}
         </div>

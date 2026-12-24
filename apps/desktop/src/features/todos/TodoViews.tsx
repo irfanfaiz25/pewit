@@ -11,30 +11,29 @@ interface TodoViewsProps {
   onChange: (view: TodoListView) => void;
 }
 
-/** How many todos each view holds (open is shown in the heading, so it has no number here). */
+/** How many todos each view holds. */
 function countFor(view: TodoListView, counts: TodoCounts | null): number | null {
-  if (!counts || view === 'open') return null;
-  return counts[view];
+  return counts ? counts[view] : null;
 }
 
 /**
- * The switch between Open, Today, Upcoming and Done: four buttons side by side, or, in a narrow
- * panel where they would not fit, one button with the current view that opens a menu of them.
+ * The switch between All, Today, Upcoming and Done: four words with their counts, or, in a narrow panel where they
+ * would not fit, one button with the current view that opens a menu of them. A medium panel has room for one count.
  */
 export function TodoViews({ view, counts, onChange }: TodoViewsProps) {
   const { t } = useTranslation();
-  const narrow = usePanelSize() === 'narrow';
+  const size = usePanelSize();
   const name = (option: TodoListView) => {
     const count = countFor(option, counts);
     return count ? `${t(`todos.views.${option}`)} (${count})` : t(`todos.views.${option}`);
   };
 
-  if (narrow) {
+  if (size === 'narrow') {
     return (
       <DropdownMenu
         label={t('todos.views.label')}
         align="start"
-        className="bg-sunken border-line flex h-8 w-full items-center justify-between rounded-md border px-3 text-[12px] font-medium"
+        className="bg-card flex h-8 min-w-0 flex-1 items-center justify-between rounded-lg px-3 text-[12px] font-medium"
         items={TODO_VIEWS.map((option) => ({
           key: option,
           label: name(option),
@@ -52,19 +51,19 @@ export function TodoViews({ view, counts, onChange }: TodoViewsProps) {
 
   return (
     <SegmentedControl
-      fill
+      look="text"
       label={t('todos.views.label')}
       options={TODO_VIEWS}
       value={view}
       onChange={onChange}
       optionLabel={name}
       renderOption={(option) => {
-        const count = countFor(option, counts);
+        const count = size === 'wide' || option === view ? countFor(option, counts) : null;
         return (
-          <span className="flex items-baseline justify-center gap-1">
-            <span className="truncate">{t(`todos.views.${option}`)}</span>
+          <span className="flex items-baseline gap-[5px]">
+            {t(`todos.views.${option}`)}
             {count ? (
-              <span aria-hidden="true" className="text-ink-3 font-mono text-[10px]">
+              <span aria-hidden="true" className="text-ink-2 text-[12px] font-normal tabular-nums">
                 {count}
               </span>
             ) : null}

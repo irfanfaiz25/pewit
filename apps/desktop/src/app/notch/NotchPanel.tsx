@@ -853,6 +853,7 @@ export function NotchPanel() {
                 session={session}
                 capture={capture}
                 homeKey={own ?? 'home'}
+                bird={mascot.on}
                 home={
                   own === 'timer' ? (
                     <TimerTab

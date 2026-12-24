@@ -5,7 +5,12 @@ import type { RemindersState } from '@/features/reminders/useReminders';
 import { ShareMenu } from '@/features/share/ShareMenu';
 import type { SharesControl } from '@/features/share/useShares';
 import type { DataApi } from '@/lib/ipc/data';
+import { ActionLine } from '@/components/ui/ActionLine';
+import { usePanelSize } from '@/features/panel/panelSize';
+import { layoutOf, nowIndex } from './agenda';
 import type { LocalNow } from './due';
+import { NowLine } from './NowLine';
+import { defaultSort } from './sort';
 import { QuickAdd } from './QuickAdd';
 import type { Todo } from '@/lib/ipc/data';
 import { useEscapeLayer } from '@/lib/escapeLayers';
@@ -35,6 +40,8 @@ interface TodoSectionProps {
   onIncomingTaken?: () => void;
   /** The links to shared items; "Share list…" for the Space's todos shows only when this is given (13E). */
   shares?: SharesControl;
+  /** The lapwing marks now in the list (the notch, unless it is Off). */
+  bird?: boolean;
 }
 
 /** How long a moved todo plays its settle animation. */
@@ -59,6 +66,7 @@ export function TodoSection({
   incoming,
   onIncomingTaken,
   shares,
+  bird = false,
 }: TodoSectionProps) {
   const { t } = useTranslation();
   const { todos, counts, lastUndo } = workspace;
@@ -218,18 +226,35 @@ export function TodoSection({
     };
   };
 
+  const layout = layoutOf(usePanelSize(), workspace.sort, view);
+  const shownCount = Math.min(paged.shown, todos.length);
+  const nowAt = layout === 'agenda' ? nowIndex(todos, view, now) : null;
+  const lineShown = nowAt !== null && nowAt <= shownCount;
+  // What is late can go to today at once: said on the now line, or on a line of its own where there is none.
+  const overdue = view === 'open' || view === 'today' ? (counts?.overdue ?? 0) : 0;
+  const offer =
+    overdue > 0
+      ? {
+          label: t('todos.overdue.action'),
+          onSelect: () =>
+            void workspace
+              .carryOver()
+              .then((count) => setMoved(t('todos.overdue.done', { count }))),
+        }
+      : undefined;
+  const nowLine = <NowLine now={now} bird={bird} offer={offer} />;
+
   return (
     <div className="contents">
       {reveal(
         1,
-        <div className="flex items-end justify-between gap-3">
-          <h2 className="shrink-0 font-serif text-[28px] leading-8 italic">{t('todos.title')}</h2>
-          <div className="flex min-w-0 items-center gap-1 pb-0.5">
-            <span className="text-ink-2 shrink-0 font-mono text-[11px]">
-              {t('todos.openCount', { count: counts?.open ?? 0 })}
-            </span>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="sr-only">{t('todos.title')}</h2>
+          <TodoViews view={workspace.view} counts={counts} onChange={workspace.selectView} />
+          <div className="flex min-w-0 shrink-0 items-center gap-0.5">
             <SortMenu
               sort={workspace.sort}
+              usual={defaultSort(workspace.view)}
               starredOnly={workspace.starredOnly}
               onSort={workspace.setSort}
               onStarredOnly={workspace.setStarredOnly}
@@ -243,40 +268,26 @@ export function TodoSection({
                 title={workspace.activeSpace.name}
                 shares={shares}
                 createLabel={t('share.list.create')}
+                compact
               />
             )}
           </div>
         </div>,
       )}
 
-      <div className="mt-2">
-        <TodoViews view={workspace.view} counts={counts} onChange={workspace.selectView} />
-      </div>
-
-      {(workspace.view === 'open' || workspace.view === 'today') && (counts?.overdue ?? 0) > 0 && (
-        <div className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]">
-          <span>{t('todos.overdue.offer', { count: counts?.overdue ?? 0 })}</span>
-          <button
-            type="button"
-            onClick={() =>
-              void workspace
-                .carryOver()
-                .then((count) => setMoved(t('todos.overdue.done', { count })))
-            }
-            className="text-clay-text ml-3 shrink-0 font-semibold"
-          >
-            {t('todos.overdue.action')}
-          </button>
-        </div>
+      {offer && !lineShown && (
+        <ActionLine actions={[offer]} announce={false}>
+          {t('todos.overdue.offer', { count: overdue })}
+        </ActionLine>
       )}
 
       <ul
         ref={list}
         aria-label={t('todos.title')}
-        className="-mx-1 mt-3 flex min-h-0 flex-col gap-2 overflow-y-auto px-1"
+        className="-mx-2 mt-2 flex min-h-0 flex-col overflow-y-auto"
       >
         {todos.length === 0 && !workspace.loading ? (
-          <li className="text-ink-2 px-1 py-3 text-[14px]">
+          <li className="text-ink-2 px-2 py-3 text-[14px]">
             {workspace.starredOnly
               ? t('todos.empty.starred')
               : workspace.doneHidden && workspace.completedCount > 0
@@ -286,10 +297,12 @@ export function TodoSection({
         ) : (
           todos.slice(0, paged.shown).map((todo, index) => (
             <Fragment key={todo.id}>
+              {lineShown && nowAt === index && nowLine}
               {reveal(
                 2 + Math.min(index, 4),
                 <TodoRow
                   todo={todo}
+                  layout={layout}
                   reminder={reminders.forTarget('todo', todo.id)}
                   now={now}
                   onToggle={(done) => workspace.setDone(todo, done)}
@@ -320,6 +333,7 @@ export function TodoSection({
             </Fragment>
           ))
         )}
+        {lineShown && nowAt === shownCount && nowLine}
         {paged.remaining > 0 && (
           <li>
             <MoreRows
@@ -336,7 +350,7 @@ export function TodoSection({
           type="button"
           onClick={() => workspace.setDoneHidden(false)}
           aria-keyshortcuts="Meta+Shift+H"
-          className="text-ink-2 hover:text-ink mt-2 self-start px-1 font-mono text-[11px]"
+          className="text-ink-2 hover:text-ink mt-2 self-start text-[12px]"
         >
           {t('todos.hiddenDone', { count: workspace.completedCount })}
         </button>
@@ -347,41 +361,28 @@ export function TodoSection({
       </div>
 
       {completeOffer && (
-        <div
-          role="status"
-          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
+        <ActionLine
+          actions={[
+            {
+              label: t('steps.completeTask'),
+              onSelect: () => {
+                workspace.setDone(completeOffer, true);
+                setCompleteOffer(null);
+              },
+            },
+          ]}
         >
-          <span className="truncate">{t('steps.allDone', { title: completeOffer.title })}</span>
-          <button
-            type="button"
-            onClick={() => {
-              workspace.setDone(completeOffer, true);
-              setCompleteOffer(null);
-            }}
-            className="text-clay-text ml-3 shrink-0 font-semibold"
-          >
-            {t('steps.completeTask')}
-          </button>
-        </div>
+          {t('steps.allDone', { title: completeOffer.title })}
+        </ActionLine>
       )}
 
       {lastUndo && (
-        <div
-          role="status"
-          className="bg-sunken text-ink-2 mt-2 flex items-center justify-between rounded-lg px-3 py-1.5 text-[12px]"
-        >
-          <span className="truncate">{undoText(lastUndo)}</span>
-          <button
-            type="button"
-            onClick={workspace.undo}
-            className="text-clay-text ml-3 shrink-0 font-semibold"
-          >
-            {t('todos.undo')}
-          </button>
-        </div>
+        <ActionLine actions={[{ label: t('todos.undo'), onSelect: workspace.undo }]}>
+          {undoText(lastUndo)}
+        </ActionLine>
       )}
 
-      <div className="shrink-0 pt-2">
+      <div className="mt-auto shrink-0 pt-3">
         {selected.length > 0 ? (
           <SelectionBar
             selected={selected}

@@ -43,6 +43,35 @@
   opacity: 0.7;
 }
 
+/*
+ * The rail beside a list sorted by time: small ticks, and a longer one at each row. One background per row, so a long
+ * list costs no extra elements.
+ */
+.tick-rail {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 14px;
+  background: repeating-linear-gradient(var(--tick-rest) 0 1.5px, transparent 1.5px 8px) 0 3px / 6px
+    100% no-repeat;
+}
+.tick-rail::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 1px);
+  left: 0;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink-1);
+}
+.tick-rail:is([data-state='free'], [data-state='done'])::after {
+  background: var(--tick-rest);
+}
+.tick-rail[data-state='late']::after {
+  background: var(--accent-fill);
+}
+
 /* Numbers of the notch: the system font, wide, each digit as wide as the next. */
 .figures {
   font-stretch: 130%;

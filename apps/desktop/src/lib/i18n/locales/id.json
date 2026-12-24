@@ -109,7 +109,7 @@
     "undo": "Urungkan",
     "views": {
       "label": "Tampilkan",
-      "open": "Semua Tugas",
+      "open": "Semua",
       "today": "Hari ini",
       "upcoming": "Mendatang",
       "done": "Selesai"
@@ -176,7 +176,7 @@
       "manual": "Urutan saya",
       "starred": "Berbintang dulu",
       "alphabetical": "A sampai Z",
-      "due": "Tenggat",
+      "due": "Menurut waktu",
       "created": "Terbaru dulu",
       "starredOnly": "Hanya berbintang",
       "showDone": "Tampilkan yang selesai"
@@ -277,7 +277,9 @@
     },
     "more_one": "Tampilkan {{count}} todo lagi",
     "more_other": "Tampilkan {{count}} todo lagi",
-    "added": "Ditambahkan: {{title}}"
+    "added": "Ditambahkan: {{title}}",
+    "anytime": "Kapan saja",
+    "completedAt": "Selesai {{when}}"
   },
   "spaces": {
     "title": "Space",

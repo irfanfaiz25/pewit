@@ -109,7 +109,7 @@
     "undo": "Undo",
     "views": {
       "label": "Show",
-      "open": "All Tasks",
+      "open": "All",
       "today": "Today",
       "upcoming": "Upcoming",
       "done": "Done"
@@ -176,7 +176,7 @@
       "manual": "My order",
       "starred": "Starred first",
       "alphabetical": "A to Z",
-      "due": "Due date",
+      "due": "By time",
       "created": "Newest first",
       "starredOnly": "Starred only",
       "showDone": "Show completed"
@@ -277,7 +277,9 @@
     },
     "more_one": "Show {{count}} more todo",
     "more_other": "Show {{count}} more todos",
-    "added": "Added: {{title}}"
+    "added": "Added: {{title}}",
+    "anytime": "Anytime",
+    "completedAt": "Completed {{when}}"
   },
   "spaces": {
     "title": "Spaces",

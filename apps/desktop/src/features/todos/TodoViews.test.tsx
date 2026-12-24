@@ -11,7 +11,7 @@ describe('TodoViews', () => {
   it('marks the current view and shows the counts that are not zero', () => {
     render(<TodoViews view="today" counts={counts} onChange={() => {}} />);
     expect(screen.getByRole('button', { name: /^Today/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: /^All Tasks$/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'All (5)' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
@@ -25,6 +25,16 @@ describe('TodoViews', () => {
     render(<TodoViews view="open" counts={counts} onChange={onChange} />);
     await userEvent.click(screen.getByRole('button', { name: 'Done (3)' }));
     expect(onChange).toHaveBeenCalledWith('done');
+  });
+
+  it('shows only the count of the current view in a medium panel, and still says the others', () => {
+    render(
+      <PanelSizeContext.Provider value="medium">
+        <TodoViews view="open" counts={counts} onChange={() => {}} />
+      </PanelSizeContext.Provider>,
+    );
+    expect(screen.getByRole('button', { name: 'All (5)' })).toHaveTextContent('All5');
+    expect(screen.getByRole('button', { name: 'Done (3)' }).textContent).toBe('Done');
   });
 
   describe('in a narrow panel', () => {
@@ -56,7 +66,7 @@ describe('TodoViews', () => {
         'false',
       ]);
       expect(items.map((item) => item.textContent?.replace('✓', ''))).toEqual([
-        'All Tasks',
+        'All (5)',
         'Today (2)',
         'Upcoming',
         'Done (3)',

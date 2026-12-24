@@ -102,7 +102,7 @@ export function RemindersBar({ reminders, now, firedOnly = false }: RemindersBar
             aria-expanded={open}
             aria-label={t(open ? 'reminders.hideAll' : 'reminders.showAll')}
             onClick={() => setOpen((current) => !current)}
-            className="text-ink-2 hover:text-ink flex min-w-0 items-center gap-1.5 px-1 text-left text-[12px] tabular-nums"
+            className="text-ink-2 hover:text-ink flex min-w-0 items-center gap-1.5 text-left text-[12px] tabular-nums"
           >
             <Icon name="bell" size="sm" />
             <span className="min-w-0 flex-1 truncate">

@@ -31,6 +31,7 @@ import type {
 } from '@/lib/ipc/data';
 import { linkLabel, linksIn } from '@/lib/linkify';
 import { openWebLink } from '@/lib/openLink';
+import { whenOf, type TodoLayout } from './agenda';
 import { formatDue, type LocalNow } from './due';
 import { TodoEditor, type TodoFields } from './TodoEditor';
 import type { TodoFlag } from './useTodoActions';
@@ -58,6 +59,8 @@ export interface RowReorder {
 
 interface TodoRowProps {
   todo: Todo;
+  /** How the row stands in its list; `lines` unless given. */
+  layout?: TodoLayout;
   /** The reminder of this todo, if it has one. */
   reminder?: Reminder;
   now: LocalNow;
@@ -102,6 +105,7 @@ interface TodoRowProps {
  */
 export function TodoRow({
   todo,
+  layout = 'lines',
   reminder,
   now,
   onToggle,
@@ -135,7 +139,9 @@ export function TodoRow({
   const focus = useContext(FocusTodoContext);
   const menuRef = useRef<DropdownMenuHandle>(null);
   const done = todo.doneAt !== null;
-  const due = done ? null : formatDue(todo.dueDate, todo.dueTime, now, i18n.language);
+  const inColumns = layout !== 'lines';
+  const due = done || inColumns ? null : formatDue(todo.dueDate, todo.dueTime, now, i18n.language);
+  const when = inColumns ? whenOf(todo, now, i18n.language) : null;
   /** "Move to today" is offered while the todo is open and not already due today. */
   const canToday = onPostpone !== undefined && !done && todo.dueDate !== now.date;
   const targets = spaces.filter((space) => space.id !== todo.spaceId);
@@ -245,10 +251,11 @@ export function TodoRow({
     reminder !== undefined && reminder.date === todo.dueDate && reminder.time === todo.dueTime;
   const stepsChip = steps && steps.total > 0 && (
     <span
-      className={`flex shrink-0 items-center font-mono text-[11px] ${
+      className={`flex shrink-0 items-center gap-1 text-[12px] tabular-nums ${
         steps.done === steps.total ? 'text-clay-text' : 'text-ink-2'
       }`}
     >
+      <Icon name="listChecks" size="sm" />
       <span aria-hidden="true">
         {steps.done}/{steps.total}
       </span>
@@ -263,7 +270,7 @@ export function TodoRow({
   const repeatChip = repeat && (
     <span
       title={repeatText || undefined}
-      className="text-ink-2 flex shrink-0 items-center gap-1 font-mono text-[11px]"
+      className="text-ink-2 flex shrink-0 items-center gap-1 text-[12px] tabular-nums"
     >
       <Icon name="repeat" size="sm" />
       {repeat.index !== null && repeat.total !== null && (
@@ -277,7 +284,7 @@ export function TodoRow({
   const reminderChip = reminderLabel && (
     <span
       title={t('reminders.on', { when: reminderLabel })}
-      className="text-ink-2 flex shrink-0 items-center gap-1 font-mono text-[11px]"
+      className="text-ink-2 flex shrink-0 items-center gap-1 text-[12px] tabular-nums"
     >
       <Icon name="bell" size="sm" />
       <span className="sr-only">{t('reminders.on', { when: reminderLabel })}</span>
@@ -285,10 +292,10 @@ export function TodoRow({
       {sameMoment ? null : <span aria-hidden="true">{reminderLabel}</span>}
     </span>
   );
-  const duePill = due && (
+  const dueText = due && (
     <span
-      className={`shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] whitespace-nowrap ${
-        due.overdue ? 'bg-clay-soft text-clay-text' : 'bg-sunken text-ink-2'
+      className={`shrink-0 text-[12px] whitespace-nowrap tabular-nums ${
+        due.overdue ? 'text-clay-text font-semibold' : 'text-ink-2'
       }`}
     >
       {due.text}
@@ -465,8 +472,8 @@ export function TodoRow({
       data-selected={selection?.selected ? '' : undefined}
       onPointerEnter={makeActions}
       onFocus={makeActions}
-      className={`group relative flex min-h-12 shrink-0 items-center gap-3 rounded-lg border px-3 py-2 transition-[opacity,transform] duration-150 ${
-        selected ? 'bg-clay-soft border-clay' : 'bg-card border-line'
+      className={`group relative flex min-h-10 shrink-0 items-center gap-3.5 rounded-lg px-2 transition-[opacity,transform] duration-150 ${
+        selected ? 'bg-clay-soft' : 'focus-within:bg-card hover:bg-card'
       } ${
         reorder ? 'cursor-grab active:cursor-grabbing' : ''
       } ${done && !reorder?.dragging ? 'opacity-70' : ''} ${reorder?.dragging ? 'scale-[0.98] opacity-50' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
@@ -475,9 +482,26 @@ export function TodoRow({
         <span
           aria-hidden="true"
           className={`bg-clay pointer-events-none absolute right-2 left-2 h-0.5 rounded-full ${
-            reorder.dropEdge === 'before' ? '-top-[5px]' : '-bottom-[5px]'
+            reorder.dropEdge === 'before' ? '-top-px' : '-bottom-px'
           }`}
         />
+      )}
+      {when && (
+        <span
+          title={
+            when.text && when.state === 'done'
+              ? t('todos.completedAt', { when: when.text })
+              : undefined
+          }
+          className={`w-[116px] shrink-0 text-right whitespace-nowrap text-[12px] tabular-nums ${
+            when.state === 'late' ? 'text-clay-text font-semibold' : 'text-ink-2'
+          }`}
+        >
+          {when.text ?? t('todos.anytime')}
+        </span>
+      )}
+      {when && layout === 'agenda' && (
+        <span aria-hidden="true" className="tick-rail" data-state={when.state} />
       )}
       <Checkbox label={todo.title} checked={done} onChange={onToggle} />
       {selection?.selected && <span className="sr-only">{t('todos.select.selected')}</span>}
@@ -485,11 +509,11 @@ export function TodoRow({
        * The title keeps at least its basis (180px): when the labels leave less than that, they go on
        * a second line, at any panel width, instead of squeezing the title away (D-147).
        */}
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 py-1.5">
         {titleButton}
-        {(duePill || stepsChip || repeatChip || reminderChip) && (
+        {(dueText || stepsChip || repeatChip || reminderChip) && (
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-            {duePill}
+            {dueText}
             {stepsChip}
             {repeatChip}
             {reminderChip}
@@ -521,7 +545,7 @@ export function TodoRow({
        */}
       {actionsMade && (
         <div
-          className={`pointer-events-none absolute inset-y-px right-px flex items-stretch rounded-r-lg opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100`}
+          className={`pointer-events-none absolute inset-y-0 right-0 flex items-stretch rounded-r-lg opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100`}
         >
           <span
             aria-hidden="true"

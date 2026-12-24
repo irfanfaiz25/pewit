@@ -143,7 +143,7 @@ describe('StickyPanel', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 10));
     });
-    expect(screen.getByText('1 open')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'All (1)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Space: Work/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: 'Review intern PR: checkout form' }));

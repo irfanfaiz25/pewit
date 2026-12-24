@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
+import { Icon } from '@/components/ui/Icon';
 import type { ShareKind } from '@/lib/ipc/share';
 import { ShareDialog } from './ShareDialog';
 import { ShareMark } from './ShareMark';
@@ -16,6 +17,8 @@ interface ShareMenuProps {
   disabled?: boolean;
   /** What the item that makes a link says; "Create link…" unless given (a todo list says "Share list…"). */
   createLabel?: string;
+  /** Only an icon, for a row of icons above a list. */
+  compact?: boolean;
 }
 
 /**
@@ -29,6 +32,7 @@ export function ShareMenu({
   shares,
   disabled = false,
   createLabel,
+  compact = false,
 }: ShareMenuProps) {
   const { t, i18n } = useTranslation();
   const [dialog, setDialog] = useState(false);
@@ -82,8 +86,15 @@ export function ShareMenu({
         label={t('share.menu')}
         disabled={disabled || shares.busyId !== null}
         items={items}
+        {...(compact
+          ? {
+              title: t('share.menu'),
+              className:
+                'text-ink-2 hover:text-ink grid h-7 w-7 shrink-0 place-items-center rounded-md disabled:opacity-40',
+            }
+          : {})}
       >
-        {t('share.menu')}
+        {compact ? <Icon name="link" /> : t('share.menu')}
       </DropdownMenu>
       {extending && link && (
         <ShareDialog

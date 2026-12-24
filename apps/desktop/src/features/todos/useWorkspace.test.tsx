@@ -342,6 +342,20 @@ describe('useWorkspace', () => {
     expect(result.current.todos.map((item) => item.id)).toEqual(['a']);
   });
 
+  it('lists by time until another order is chosen, and Done as it was completed', async () => {
+    const list = [
+      { ...todo('later', 'a'), dueDate: '2026-12-20' },
+      { ...todo('sooner', 'a'), dueDate: '2026-12-18' },
+    ];
+    const { api } = fakeApi({ todosList: vi.fn(() => Promise.resolve(list)) });
+    const { result } = renderHook(() => useWorkspace(api));
+    await waitFor(() => expect(result.current.todos).toHaveLength(2));
+    expect(result.current.sort).toBe('due');
+    expect(result.current.todos.map((item) => item.id)).toEqual(['sooner', 'later']);
+    act(() => result.current.selectView('done'));
+    await waitFor(() => expect(result.current.sort).toBe('manual'));
+  });
+
   it('saves an edit, clearing the due when no date is given', async () => {
     const { api } = fakeApi({ todosUpdate: vi.fn(() => Promise.resolve(todo('x', 'a'))) });
     const { result } = renderHook(() => useWorkspace(api));
