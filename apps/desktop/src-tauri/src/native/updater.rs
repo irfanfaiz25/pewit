@@ -16,11 +16,12 @@ use std::time::Duration;
 
 use crate::domain::island::IslandKind;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::commands::DataServices;
+use crate::domain::update::{Release, UpdateRecord};
 
 /// The public key of the updater, as written by `tauri signer generate`.
 const PUBKEY: &str = include_str!("../../updater.pub");
@@ -31,6 +32,8 @@ const DAY_MS: i64 = 24 * 60 * 60 * 1000;
 const FIRST_CHECK_DELAY: Duration = Duration::from_secs(90);
 const LOOP_EVERY: Duration = Duration::from_secs(60 * 60);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(20);
+/// Tells every window to read the updater's state again.
+const CHANGED_EVENT: &str = "updater://changed";
 
 /// The updater plugin, with the compiled-in key. `UpdaterExt::updater_builder` panics ("state()
 /// called before manage()") when it is not registered. `tauri.conf.json` must carry a
@@ -64,6 +67,9 @@ struct Stored {
     /// The version the user was told about, so a notification comes once per version.
     #[serde(default)]
     notified_version: Option<String>,
+    /// What was found, skipped and installed (D-141).
+    #[serde(default)]
+    record: UpdateRecord,
 }
 
 /// A beta follows the beta feed until the user says otherwise; a release follows releases.
@@ -105,6 +111,8 @@ pub enum UpdaterError {
     Signature,
     /// There is nothing to install (check first).
     NothingToInstall,
+    /// A download is already running.
+    Busy,
     /// Anything else: an unreadable feed, no space, no right to write to the app.
     Failed,
     Storage,
@@ -136,6 +144,13 @@ pub struct UpdaterState {
     pub channel: Channel,
     pub current_version: &'static str,
     pub last_checked_at: Option<i64>,
+    /// The newer version the last check found, if any.
+    pub available: Option<Release>,
+    /// The person skipped `available`: Settings still offers it, the notch keeps quiet.
+    pub skipped: bool,
+    pub phase: Phase,
+    /// What is new in the version now running, until the person has seen it.
+    pub whats_new: Option<Release>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -149,9 +164,86 @@ pub enum CheckResult {
     },
 }
 
-/// The update found by the last check, waiting for the user's "Install".
+/// Where an install stands. It lives here, not in a page, so a closed panel loses nothing.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Phase {
+    #[default]
+    Idle,
+    Downloading {
+        /// 0 to 100; absent when the server did not say how big the download is.
+        percent: Option<u8>,
+    },
+    Installing,
+    Failed {
+        error: UpdaterError,
+    },
+}
+
+/// How far a download is, as a whole number of percent.
+fn percent(done: u64, total: Option<u64>) -> Option<u8> {
+    let total = total.filter(|total| *total > 0)?;
+    u8::try_from(done.saturating_mul(100) / total)
+        .ok()
+        .map(|value| value.min(100))
+        .or(Some(100))
+}
+
+/// The update found by the last check, waiting for the user's "Install", and where that stands.
 #[derive(Default)]
-pub struct Pending(Mutex<Option<Update>>);
+pub struct Pending {
+    update: Mutex<Option<Update>>,
+    phase: Mutex<Phase>,
+}
+
+impl Pending {
+    fn update(&self) -> std::sync::MutexGuard<'_, Option<Update>> {
+        self.update
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn phase(&self) -> Phase {
+        *self
+            .phase
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Claims the download: false when one is already running.
+    fn begin(&self) -> bool {
+        let mut phase = self
+            .phase
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if matches!(*phase, Phase::Downloading { .. } | Phase::Installing) {
+            return false;
+        }
+        *phase = Phase::Downloading { percent: None };
+        true
+    }
+
+    /// True when the phase is a new one, so windows are told only of changes.
+    fn set_phase(&self, next: Phase) -> bool {
+        let mut phase = self
+            .phase
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let changed = *phase != next;
+        *phase = next;
+        changed
+    }
+}
+
+fn changed(app: &AppHandle) {
+    let _ = app.emit(CHANGED_EVENT, ());
+}
+
+fn set_phase(app: &AppHandle, phase: Phase) {
+    if app.state::<Pending>().set_phase(phase) {
+        changed(app);
+    }
+}
 
 fn load(services: &DataServices) -> Stored {
     services
@@ -209,10 +301,21 @@ async fn check(
     stored.last_checked_at = Some(now_ms());
     let _ = save(services, &stored);
     let found = found?;
-    *pending
-        .0
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = found.clone();
+    pending.update().clone_from(&found);
+    // Read again: the person may have changed a setting while the request was out.
+    let mut stored = load(services);
+    match &found {
+        Some(update) => stored.record.found(
+            Release {
+                version: update.version.clone(),
+                notes: update.body.clone(),
+            },
+            env!("CARGO_PKG_VERSION"),
+        ),
+        None => stored.record.clear_found(),
+    }
+    save(services, &stored)?;
+    changed(app);
     Ok(match found {
         Some(update) => CheckResult::Available {
             version: update.version.clone(),
@@ -228,21 +331,38 @@ fn now_ms() -> i64 {
         .map_or(0, |elapsed| i64::try_from(elapsed.as_millis()).unwrap_or(0))
 }
 
-#[tauri::command]
-pub fn updater_state(services: State<'_, DataServices>) -> UpdaterState {
-    let stored = load(&services);
+fn view(services: &DataServices, pending: &Pending) -> UpdaterState {
+    let stored = load(services);
+    let current = env!("CARGO_PKG_VERSION");
+    let available = stored.record.available(current).cloned();
     UpdaterState {
         configured: pubkey_configured(PUBKEY),
         auto: stored.auto,
         channel: channel_of(&stored),
-        current_version: env!("CARGO_PKG_VERSION"),
+        current_version: current,
         last_checked_at: stored.last_checked_at,
+        skipped: available
+            .as_ref()
+            .is_some_and(|release| stored.record.is_skipped(&release.version)),
+        available,
+        phase: pending.phase(),
+        whats_new: stored.record.whats_new(current).cloned(),
     }
 }
 
 #[tauri::command]
-pub fn updater_set(
+pub fn updater_state(
     services: State<'_, DataServices>,
+    pending: State<'_, Pending>,
+) -> UpdaterState {
+    view(&services, &pending)
+}
+
+#[tauri::command]
+pub fn updater_set(
+    app: AppHandle,
+    services: State<'_, DataServices>,
+    pending: State<'_, Pending>,
     auto: Option<bool>,
     channel: Option<Channel>,
 ) -> Result<UpdaterState, UpdaterError> {
@@ -252,9 +372,43 @@ pub fn updater_set(
         // Another channel is another feed: forget what was found on the old one.
         stored.channel = Some(channel);
         stored.notified_version = None;
+        stored.record.clear_found();
+        *pending.update() = None;
     }
     save(&services, &stored)?;
-    Ok(updater_state(services))
+    changed(&app);
+    Ok(view(&services, &pending))
+}
+
+/// "Skip this version": the notch stops showing it; a newer one is told again.
+#[tauri::command]
+pub fn updater_skip(
+    app: AppHandle,
+    services: State<'_, DataServices>,
+    version: String,
+) -> Result<(), UpdaterError> {
+    let mut stored = load(&services);
+    // Only what was really found can be skipped, so a page cannot silence a future version.
+    let known = stored
+        .record
+        .available(env!("CARGO_PKG_VERSION"))
+        .is_some_and(|release| release.version == version);
+    if known {
+        stored.record.skip(&version);
+        save(&services, &stored)?;
+        changed(&app);
+    }
+    Ok(())
+}
+
+/// The person has seen what is new in the version now running.
+#[tauri::command]
+pub fn updater_seen(app: AppHandle, services: State<'_, DataServices>) -> Result<(), UpdaterError> {
+    let mut stored = load(&services);
+    stored.record.whats_new_seen();
+    save(&services, &stored)?;
+    changed(&app);
+    Ok(())
 }
 
 /// "Check for updates": one request, started by the user.
@@ -267,17 +421,71 @@ pub async fn updater_check(
     check(&app, &services, &pending).await
 }
 
-/// Downloads the update found by the last check, verifies its signature and installs it. The
-/// caller restarts Pewit afterwards (`app_restart`).
+/// Downloads the update, verifies its signature and installs it, telling the windows how far it
+/// is. The caller restarts Pewit afterwards (`app_restart`).
 #[tauri::command]
-pub async fn updater_install(pending: State<'_, Pending>) -> Result<(), UpdaterError> {
-    let update = pending
-        .0
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .take()
-        .ok_or(UpdaterError::NothingToInstall)?;
-    update.download_and_install(|_, _| {}, || {}).await?;
+pub async fn updater_install(
+    app: AppHandle,
+    services: State<'_, DataServices>,
+    pending: State<'_, Pending>,
+) -> Result<(), UpdaterError> {
+    if !pending.begin() {
+        // A second click while the first download runs: that one carries on.
+        return Err(UpdaterError::Busy);
+    }
+    changed(&app);
+    let result = install(&app, &services, &pending).await;
+    set_phase(
+        &app,
+        match result {
+            // It stays "installing" until the restart, so it cannot be started twice.
+            Ok(()) => Phase::Installing,
+            Err(error) => Phase::Failed { error },
+        },
+    );
+    result
+}
+
+async fn install(
+    app: &AppHandle,
+    services: &DataServices,
+    pending: &Pending,
+) -> Result<(), UpdaterError> {
+    let found = pending.update().take();
+    let update = match found {
+        Some(update) => update,
+        // Found before a restart, or a retry after a failure: ask the feed again.
+        None => {
+            check(app, services, pending).await?;
+            pending
+                .update()
+                .take()
+                .ok_or(UpdaterError::NothingToInstall)?
+        }
+    };
+    let release = Release {
+        version: update.version.clone(),
+        notes: update.body.clone(),
+    };
+    let mut done: u64 = 0;
+    update
+        .download_and_install(
+            |chunk, total| {
+                done = done.saturating_add(u64::try_from(chunk).unwrap_or(u64::MAX));
+                set_phase(
+                    app,
+                    Phase::Downloading {
+                        percent: percent(done, total),
+                    },
+                );
+            },
+            || set_phase(app, Phase::Installing),
+        )
+        .await?;
+    let mut stored = load(services);
+    stored.record.installed(release);
+    // The update is in place; failing to remember what was new must not call it a failure.
+    let _ = save(services, &stored);
     Ok(())
 }
 
@@ -285,13 +493,43 @@ fn announcement(language: &str, version: &str) -> (&'static str, String) {
     if language.starts_with("id") {
         (
             "Pembaruan Pewit tersedia",
-            format!("Versi {version} siap dipasang. Buka Pengaturan, Tentang."),
+            format!("Versi {version} siap. Lihat apa yang baru."),
         )
     } else {
         (
             "A Pewit update is available",
-            format!("Version {version} is ready to install. Open Settings, About."),
+            format!("Version {version} is ready. See what is new."),
         )
+    }
+}
+
+fn daily_question(language: &str) -> (&'static str, &'static str) {
+    if language.starts_with("id") {
+        (
+            "Kabari kalau ada versi baru?",
+            "Cek sehari sekali ke GitHub.",
+        )
+    } else {
+        ("Hear about new versions?", "One check a day with GitHub.")
+    }
+}
+
+/// Once, when the daily check is off: asks in the island whether to turn it on. No request is made
+/// unless the answer is yes. Without the island (or before the first-run setup is done) it waits
+/// for another start; Settings has the switch either way.
+fn ask_about_daily_check(app: &AppHandle) {
+    let services = app.state::<DataServices>();
+    let mut stored = load(&services);
+    let onboarded = app
+        .try_state::<crate::app_state::AppState>()
+        .is_some_and(|state| state.prefs().onboarded);
+    if !onboarded || !pubkey_configured(PUBKEY) || !stored.record.should_ask_daily(stored.auto) {
+        return;
+    }
+    let (title, body) = daily_question(&super::locale::preferred_language());
+    if super::island::post(app, IslandKind::UpdateAsk, title, body, None) {
+        stored.record.asked_daily();
+        let _ = save(&services, &stored);
     }
 }
 
@@ -300,6 +538,7 @@ pub fn start_daily_check(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio_sleep(FIRST_CHECK_DELAY).await;
+        ask_about_daily_check(&app);
         loop {
             daily_check(&app).await;
             tokio_sleep(LOOP_EVERY).await;
@@ -322,7 +561,9 @@ async fn daily_check(app: &AppHandle) {
         return;
     };
     let mut stored = load(&services);
-    if stored.notified_version.as_deref() == Some(version.as_str()) {
+    if stored.notified_version.as_deref() == Some(version.as_str())
+        || stored.record.is_skipped(&version)
+    {
         return;
     }
     let (title, body) = announcement(&super::locale::preferred_language(), &version);
@@ -441,11 +682,34 @@ mod tests {
             channel: Some(Channel::Beta),
             last_checked_at: Some(5),
             notified_version: Some("1.0.0-beta.5".into()),
+            record: UpdateRecord::default(),
         };
         let text = serde_json::to_string(&stored).unwrap();
         assert_eq!(serde_json::from_str::<Stored>(&text).unwrap(), stored);
         let old: Stored = serde_json::from_str(r#"{"auto":true,"future":1}"#).unwrap();
         assert!(old.auto && old.channel.is_none());
+    }
+
+    #[test]
+    fn progress_is_a_percent_only_when_the_size_is_known() {
+        assert_eq!(percent(0, Some(200)), Some(0));
+        assert_eq!(percent(50, Some(200)), Some(25));
+        assert_eq!(percent(300, Some(200)), Some(100), "never past the end");
+        assert_eq!(percent(10, None), None);
+        assert_eq!(percent(10, Some(0)), None);
+    }
+
+    #[test]
+    fn a_second_install_is_refused_while_one_runs_and_allowed_after_a_failure() {
+        let pending = Pending::default();
+        assert!(pending.begin());
+        assert!(!pending.begin());
+        pending.set_phase(Phase::Installing);
+        assert!(!pending.begin());
+        pending.set_phase(Phase::Failed {
+            error: UpdaterError::Network,
+        });
+        assert!(pending.begin());
     }
 
     #[test]

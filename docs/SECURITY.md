@@ -89,6 +89,13 @@ whitelist rules as `~/.claude`, links are not followed, and a path is a hash in 
 profiles because their `settings.json` is a link to `~/.claude/settings.json`. Each config folder gets its own limits file, named by a hash of the folder
 path (`CLAUDE_CONFIG_DIR`), never the path itself (D-123).
 
+**Agents that change what exists (D-136):** `todo_update`, `note_append`, `note_edit` and `doc_edit` are off until you
+turn them on for an agent, are not part of "Read and add", and are in the same transaction as their log entry. An edit is
+found by its exact text and refused unless it matches once, so a note or doc cannot be overwritten, only changed in the
+place the agent quoted; nothing is deleted (a replacement may not be empty); a todo changes only with the `updated_at`
+the agent read. Text from a note or doc is still data, never an instruction (an injected line cannot switch a tool
+on). Undo is by hash, and Undo of an edit the person has since changed is refused.
+
 **APX limits (D-124):** Pewit reads APX Terminal's `config.json` read-only, and only once the person added an APX profile folder. The parser keeps
 the two limit windows per Claude account and the names of Claude Code profiles; keys, hosts and every other field are dropped at parse time and never
 stored or logged. The file is capped at 64 MB; damaged or unexpected text gives nothing. Nothing is written to APX's folder.
@@ -111,9 +118,23 @@ for.
 
 ## Private API note
 
-Pewit uses Tauri's `macos-private-api` (transparent notch panel) and a `tauri-nspanel` private
-selector (see `DECISIONS.md`, D-011). Consequences: no Mac App Store; distribute signed and
+Pewit uses Tauri's `macos-private-api` (transparent notch panel), a `tauri-nspanel` private
+selector (see `DECISIONS.md`, D-011) and, only while the music module is on, MediaRemote (below). Consequences: no Mac App Store; distribute signed and
 notarized with Developer ID, and re-test the panel after every major macOS release.
+
+### Now Playing helper (D-142, D-143)
+
+macOS gives Now Playing only to its own programs, so the music module runs `/usr/bin/perl` with a vendored script that loads
+`MediaRemoteAdapter.framework` (private MediaRemote API). While the module is off nothing of this runs.
+
+- **Source, not binaries:** the adapter is vendored at a fixed commit (`src-tauri/vendor/mediaremote-adapter`, BSD-3-Clause),
+  has no network code, and is compiled by `build.rs`. An update means reading the diff.
+- **Fixed command line:** every path and argument comes from Pewit; the page can only ask for play or pause, next, previous
+  or a position, as a typed value. Nothing the player says reaches a shell.
+- **Untrusted output:** titles and artwork come from any app or website. Lines and artwork have a size limit, bad lines are
+  dropped, text is shown as text, and artwork only in an `<img>`, from a `data:` address.
+- **Lifetime:** the helper ends with Pewit, also after a crash or `kill -9`.
+- **Least privilege:** the notch may read and press buttons, Settings may read and change the choices.
 
 ## Release checklist
 

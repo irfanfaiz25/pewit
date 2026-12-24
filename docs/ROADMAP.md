@@ -34,11 +34,12 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 
 ## Next: up to 1.0
 
-| ID    | Problem                                                                | Proposal                                                          | Size | I×C÷E | Status  | Links      |
-| ----- | ---------------------------------------------------------------------- | ----------------------------------------------------------------- | ---- | ----- | ------- | ---------- |
-| R-008 | macOS warns on first open; Screen Recording may be asked after updates | Developer ID signing and notarization (Apple account)             | M    | 3×3÷2 | Planned | D-056, 9E  |
-| R-009 | The README does not show what Pewit looks like                         | Screenshots and a short GIF of the notch, the scan and a check-in | S    | 2×3÷1 | Planned | 9D         |
-| R-010 | The name and domain are not secured                                    | Trademark search, buy the domain                                  | S    | 2×3÷1 | Planned | KI-017, 9D |
+| ID    | Problem                                                                | Proposal                                                               | Size | I×C÷E | Status  | Links      |
+| ----- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---- | ----- | ------- | ---------- |
+| R-008 | macOS warns on first open; Screen Recording may be asked after updates | Developer ID signing and notarization (Apple account)                  | M    | 3×3÷2 | Planned | D-056, 9E  |
+| R-009 | The README does not show what Pewit looks like                         | Screenshots and a short GIF of the notch, the scan and a check-in      | S    | 2×3÷1 | Planned | 9D         |
+| R-010 | The name and domain are not secured                                    | Trademark search, buy the domain                                       | S    | 2×3÷1 | Planned | KI-017, 9D |
+| R-031 | Checks, releases and the update feed wait for GitHub's macOS machines  | Fewer and shorter macOS jobs, with the same checks (tasks in the plan) | M    | 3×3÷2 | Next    | KI-020     |
 
 ## Later: after 1.0
 
@@ -60,7 +61,7 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 | R-025 | A newly added agent can read but not write until Changes is found                  | Access level at creation, Connect screen, connected status, setup again, new token               | M    | 3×3÷2 | Done (beta.12)   | Phase 16, D-101     |
 | R-026 | ChatGPT and other remote clients cannot connect (no server URL)                    | Local HTTP endpoint with OAuth or a tunnel; conflicts with D-094                                 | L    | 2×2÷3 | Idea             | spike, new decision |
 | R-027 | Agent commands need approval at the terminal                                       | Approve or deny from the island; needs a security design first                                   | L    | 2×2÷3 | Idea             | after Phase 17      |
-| R-028 | Music controls                                                                     | Spike: Automation scripting versus the private Now Playing path; go or no-go                     | M    | 2×1÷2 | Idea             | Phase 18E           |
+| R-028 | Music controls                                                                     | Done, not released: three looks (D-143), through `mediaremote-adapter`                           | M    | 2×1÷2 | Planned          | Phase 18E           |
 | R-029 | Pewit is macOS only                                                                | Windows version (about 3 to 5 weeks for an MVP, 8 to 12 for parity)                              | XL   | 2×2÷3 | Idea             | later               |
 | R-030 | Eight settings tabs are crowded and more are coming                                | Settings sidebar with search, groups and status lines, in the current window size                | M    | 3×3÷2 | Done (beta.12)   | Phase 16A, D-102    |
 

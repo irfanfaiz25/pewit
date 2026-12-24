@@ -1,0 +1,161 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TimerState } from '@/features/timer/useTimer';
+import i18n from '@/lib/i18n';
+import type { IslandKind, IslandMessage } from '@/lib/ipc/island';
+import type { Timer } from '@/lib/ipc/timer';
+import { expectAccessible } from '@/test/a11y';
+import { IslandView } from './IslandView';
+
+const css = readFileSync(resolve(process.cwd(), 'src/styles/index.css'), 'utf8');
+
+const message = (patch: Partial<IslandMessage>): IslandMessage => ({
+  id: 1,
+  kind: 'agent_started',
+  title: 'Claude started',
+  detail: 'Unnamed Apps',
+  reminderId: null,
+  agent: null,
+  stayMs: 2_800,
+  ...patch,
+});
+
+function setup(
+  patch: Partial<IslandMessage>,
+  over: { shown?: boolean; still?: boolean; timer?: TimerState } = {},
+) {
+  const onOpen = vi.fn();
+  const onDone = vi.fn();
+  const api = {
+    remindersDone: vi.fn(() => Promise.resolve()),
+    remindersSnooze: vi.fn(() => Promise.resolve()),
+  };
+  const view = render(
+    <IslandView
+      message={message(patch)}
+      shown={over.shown ?? true}
+      reducedMotion={over.still ?? false}
+      onOpen={onOpen}
+      onDone={onDone}
+      api={api as never}
+      timer={over.timer}
+    />,
+  );
+  return { ...view, onOpen, onDone, api };
+}
+
+const ended = (over: Partial<Timer>): Timer => ({
+  kind: 'countdown',
+  phase: 'focus',
+  durationMs: 120_000,
+  bankedMs: 120_000,
+  runningSince: null,
+  ended: true,
+  round: 1,
+  todo: null,
+  ...over,
+});
+
+describe('IslandView', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it("shows the started agent's own mark, Claude's or Codex's", () => {
+    const claude = setup({ agent: 'claude' });
+    expect(claude.container.querySelector('svg[data-agent="claude"]')).not.toBeNull();
+    expect(claude.container.querySelector('.lapwing')).toBeNull();
+    claude.unmount();
+    const codex = setup({ agent: 'codex', title: 'Codex started' });
+    expect(codex.container.querySelector('svg[data-agent="codex"]')).not.toBeNull();
+  });
+
+  it('brings the bird and a burst only when the agents finish or a timer runs out', () => {
+    for (const kind of ['agent_finished', 'timer'] as const) {
+      const view = setup({ kind });
+      expect(view.container.querySelector('.lapwing')).toHaveAttribute('data-moment', 'hop');
+      expect(view.container.querySelectorAll('.toast-bit').length).toBeGreaterThan(0);
+      view.unmount();
+    }
+    const others: IslandKind[] = ['copied', 'reminder', 'checkin', 'update', 'agent'];
+    for (const kind of others) {
+      const view = setup({ kind });
+      expect(view.container.querySelector('.lapwing')).toBeNull();
+      expect(view.container.querySelector('.toast-glyph')).not.toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('shrinks a line over the time it stays, and holds it while the pointer is on it', () => {
+    const { container } = setup({});
+    const line = container.querySelector<HTMLElement>('.island-count i');
+    expect(line?.style.getPropertyValue('--stay')).toBe(`${2_800}ms`);
+    fireEvent.pointerEnter(container.firstElementChild as HTMLElement);
+    expect(line?.style.animationPlayState).toBe('paused');
+    fireEvent.pointerLeave(container.firstElementChild as HTMLElement);
+    expect(line?.style.animationPlayState).toBe('running');
+  });
+
+  it('holds still before the island has opened, and under Reduce Motion', () => {
+    for (const over of [{ shown: false }, { still: true }]) {
+      const view = setup({ kind: 'reminder' }, over);
+      expect(view.container.querySelector('.toast-orb')).toHaveAttribute('data-still', 'true');
+      expect(view.container.querySelector('.island-count')).toBeNull();
+      view.unmount();
+    }
+  });
+
+  it('snoozes or finishes a reminder, then lets the message go', async () => {
+    const user = userEvent.setup();
+    const { api, onDone } = setup({ kind: 'reminder', reminderId: 'r1' });
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(api.remindersDone).toHaveBeenCalledWith('r1');
+    expect(onDone).toHaveBeenCalled();
+  });
+
+  it('offers more time or closing for a countdown, and the break after a focus', async () => {
+    const user = userEvent.setup();
+    const act = vi.fn();
+    const countdown = setup({ kind: 'timer' }, { timer: { timer: ended({}), act } });
+    await user.click(screen.getByRole('button', { name: '+5 min' }));
+    expect(act).toHaveBeenLastCalledWith({ do: 'extend', minutes: 5 });
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(act).toHaveBeenLastCalledWith({ do: 'stop' });
+    expect(countdown.onDone).toHaveBeenCalledTimes(2);
+    countdown.unmount();
+    setup({ kind: 'timer' }, { timer: { timer: ended({ kind: 'pomodoro' }), act } });
+    await user.click(screen.getByRole('button', { name: 'Start break' }));
+    expect(act).toHaveBeenLastCalledWith({ do: 'next' });
+  });
+
+  it('offers no timer button once the timer has moved on', () => {
+    setup({ kind: 'timer' }, { timer: { timer: null, act: vi.fn() } });
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('opens what it is about, from the words or from its button', async () => {
+    const user = userEvent.setup();
+    const { onOpen } = setup({ kind: 'update', title: 'Update available' });
+    await user.click(screen.getByRole('button', { name: 'View' }));
+    await user.click(screen.getByRole('button', { name: 'Open Settings to install the update' }));
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps names and roles, and hides the art from VoiceOver', async () => {
+    const { container } = setup({ kind: 'agent_finished' });
+    await expectAccessible(container);
+    expect(container.querySelector('.lapwing')?.closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('stops every motion under Reduce Motion in the CSS', () => {
+    const block = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(
+      css.slice(css.indexOf("/* Home's agent banner")),
+    )?.[1];
+    for (const part of ['.island-count i', '.toast-orb', '.toast-glyph', '.toast-ring']) {
+      expect(block).toContain(part);
+    }
+  });
+});

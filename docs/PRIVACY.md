@@ -59,7 +59,15 @@ meeting link). It keeps none of it: nothing is written to disk or logs, and Pewi
 button opens only an `https` link of a known video-call service. Turning it off stops all reading; you can also withdraw access in System
 Settings → Privacy & Security → Calendars.
 
-**Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder. Turning it off removes the entry again. Nothing is sent anywhere.
+**Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder (one more file per Claude config folder). Turning it off, or turning Agent usage off, removes the entry again and deletes those files. If you edited the entry yourself, Pewit does not touch it: the switch stays on show and tells you to delete it. The copy of the settings file (`settings.json.pewit-backup`) stays beside it. Nothing is sent anywhere.
+
+**The timer (D-138).** One timer at a time is kept in Pewit's settings: its kind, its times and, if you started it on a
+todo, that todo's id and title. Stopping or closing it removes them. Nothing is sent anywhere.
+
+**Music (off by default, D-143).** When you turn it on, Pewit reads what macOS knows about the current player: title,
+artist, album, artwork, position and which app plays, also when that is a browser. It is held in memory while it plays and
+never written to disk or sent anywhere; only your choices (on or off, the look, the message) are saved. Pewit does not
+capture sound and needs no permission. Turning it off stops the helper that reads it.
 
 ## What can leave your Mac
 
@@ -114,7 +122,9 @@ anywhere for this; what the agent then does with what it read (for example sendi
 the agent, and Settings says so next to the switch. An agent can add todos, notes and reminders or complete todos only
 when you turn that on for it; every change is kept in an activity log in Pewit's own database (on this Mac) with
 Undo, and removing the agent removes its log. An agent can also create docs or add to their end, and ask for a link
-to one doc or note; nothing is shared until you click Share in Pewit, and no answer in two minutes means no. Details:
+to one doc or note; nothing is shared until you click Share in Pewit, and no answer in two minutes means no. Only if you
+turn it on for an agent can it also change what is already there: a todo's title, date, time or star, or one exact place in
+a note or doc (never a deletion, and never a whole text at once); each of these is in the log with Undo too (D-136). Details:
 [`MCP.md`](MCP.md).
 
 ## Permissions
@@ -138,7 +148,7 @@ checked against its SHA-256 before it is installed.
 file from GitHub Releases that names the latest version, with no data about you or your Mac in it
 (GitHub sees your IP address and the app's user agent, like any download). It happens only when you
 press "Check for updates" in Settings, About, or after you switch on "Check once a day" (off by
-default). Nothing is installed without your click, and the download is checked against Pewit's own
+default; Pewit asks once in the notch whether to switch it on). Nothing is installed without your click, and the download is checked against Pewit's own
 signing key before it is used. A build without that key makes no request at all.
 
 ## Check it yourself

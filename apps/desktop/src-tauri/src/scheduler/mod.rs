@@ -20,6 +20,7 @@ use std::time::Duration;
 use crate::domain::checkin::Checkin;
 use crate::domain::clock::Clock;
 use crate::domain::model::FiredReminder;
+use crate::domain::timer::Timer;
 use crate::services::Services;
 
 /// How often to look while a reminder is waiting: bounds how late a reminder can be after the Mac
@@ -36,6 +37,9 @@ pub trait Notifier: Send + Sync {
 
     /// Check-in drafts that just became due. Nothing to do by default.
     fn checkins_ready(&self, _made: &[Checkin]) {}
+
+    /// The island's timer reached its end. Nothing to do by default.
+    fn timer_ended(&self, _timer: &Timer) {}
 }
 
 /// How long to sleep before looking again.
@@ -68,14 +72,23 @@ pub fn run_once(services: &Services, clock: &dyn Clock, notifier: &dyn Notifier)
             return ACTIVE_TICK;
         }
     }
+    match services.timer_fire_due() {
+        Ok(Some(timer)) => notifier.timer_ended(&timer),
+        Ok(None) => {}
+        Err(error) => {
+            eprintln!("could not end the timer: {error}");
+            return ACTIVE_TICK;
+        }
+    }
     let reminder = services.reminders_next_due();
     let checkin = services.checkins_next_due();
-    match (reminder, checkin) {
-        (Ok(reminder), Ok(checkin)) => {
-            let next = [reminder, checkin].into_iter().flatten().min();
+    let timer = services.timer_ends_at();
+    match (reminder, checkin, timer) {
+        (Ok(reminder), Ok(checkin), Ok(timer)) => {
+            let next = [reminder, checkin, timer].into_iter().flatten().min();
             wait_for(next, clock.now_ms())
         }
-        (Err(error), _) | (_, Err(error)) => {
+        (Err(error), _, _) | (_, Err(error), _) | (_, _, Err(error)) => {
             eprintln!("could not read what is due next: {error}");
             ACTIVE_TICK
         }
@@ -143,6 +156,11 @@ mod tests {
             let mut seen = self.0.lock().unwrap();
             seen.extend(made.iter().map(|c| format!("checkin:{}", c.template_name)));
         }
+
+        fn timer_ended(&self, timer: &Timer) {
+            let mut seen = self.0.lock().unwrap();
+            seen.push(format!("timer:{:?}", timer.phase));
+        }
     }
 
     impl Recorder {
@@ -179,6 +197,26 @@ mod tests {
             "overdue: do not spin"
         );
         assert_eq!(wait_for(Some(i64::MIN), i64::MAX), MIN_WAIT, "no overflow");
+    }
+
+    #[test]
+    fn a_countdown_is_announced_once_when_it_ends() {
+        use crate::domain::timer::{TimerAction, TimerKind};
+        let (services, clock) = fixture();
+        let recorder = Recorder::default();
+        services
+            .timer_act(TimerAction::Start {
+                kind: TimerKind::Countdown,
+                minutes: Some(1),
+                todo: None,
+            })
+            .unwrap();
+        assert_eq!(run_once(&services, clock.as_ref(), &recorder), ACTIVE_TICK);
+        assert!(recorder.titles().is_empty());
+        clock.advance(minutes(1));
+        run_once(&services, clock.as_ref(), &recorder);
+        run_once(&services, clock.as_ref(), &recorder);
+        assert_eq!(recorder.titles(), ["timer:Focus"]);
     }
 
     #[test]

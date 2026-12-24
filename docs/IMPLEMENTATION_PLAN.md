@@ -1443,9 +1443,14 @@ to them. Off by default.
 Exit: with the module on, the island shows live agent states and usage against your own budget; with it off, Pewit reads
 nothing of the agents.
 
-### Phase 18: Utilities on the island (R-024) (planned 2026-12-19, D-100; `1.0.0-beta.14`)
+### Phase 18: Utilities on the island (R-024) (planned 2026-12-19, D-100; from `1.0.0-beta.15`)
 
 Goal: the small things you reach for during the day, each an optional module that follows the rules in `ISLAND.md`.
+
+Order since D-138: **18D timers, 18A clipboard, 18C file shelf, 18B screenshot shelf, 18E music**.
+
+Changed 2026-12-23 (author): **18A, 18B and 18C are on hold**, 18E is next, and there is one release when the phase is
+done, not one per module.
 
 #### 18A: Clipboard history
 
@@ -1468,27 +1473,67 @@ Goal: the small things you reach for during the day, each an optional module tha
 
 #### 18D: Timers
 
-- [ ] Timer, stopwatch and Pomodoro on the island, tied to a todo ("work on this for 25 minutes"); the closed pill shows
-      the time left; reminders reuse the scheduler.
+- [x] Timer, stopwatch and Pomodoro on the island, tied to a todo ("work on this for 25 minutes"); the closed pill shows
+      the time left; reminders reuse the scheduler (D-138). The checks that need a person are in `TESTING.md`.
 
 #### 18E: Music, spike then go or no-go
 
-- [ ] Compare (a) scripting Music and Spotify through Automation (public, per-app permission, narrower) and (b) reading
-      the system Now Playing through a platform helper as the references do (private API, fragile since macOS 15.4,
-      conflicts with D-011). Write D-105 with the result. Build the tab only on a go; it is not a promise of this release.
-- [ ] If go: artwork, play and pause, next and previous, and in the closed pill a small bar animation driven by play
-      state (not by audio capture, which needs a permission).
+- [x] Spike: the system Now Playing through `mediaremote-adapter` works on macOS 26.2, YouTube in a browser included;
+      **go** (D-142, with what is still unchecked).
+- [x] Animated preview of the closed pill, the island message and the Music tab; the author chose three looks.
+- [x] Build: artwork, play and pause, next and previous, seek, in the looks Aura (default), Sticker and Tape, with motion
+      driven by play state (not by audio capture, which needs a permission) (D-143). The checks that need a person or
+      another player are in `TESTING.md`.
 
 #### 18F: Review, budget and release
 
-- [ ] UX review, VoiceOver, Reduce Motion; each module's `PRIVACY.md` entry and its delete button tested.
-- [ ] Budget: idle CPU with every module on, memory per module, nothing started for a module that is off.
-- [ ] `TESTING`, `CHANGELOG`, `WORKLOG`; release `1.0.0-beta.14` with the author's go-ahead.
+- [x] UX review (round 3), Reduce Motion; each module's `PRIVACY.md` entry, and off deletes what it stored (D-144).
+- [x] VoiceOver on the timer, music and island messages, by the author (2026-12-23).
+- [x] Budget: CPU and memory per module and together, nothing started for a module that is off (`PERFORMANCE.md`).
+- [ ] Next up in the budget: it needs the calendar permission, so it is measured by a person or on a release build.
+- [x] `TESTING`, `CHANGELOG`, `WORKLOG`.
+- [ ] A release per part with the author's go-ahead (from `1.0.0-beta.15`).
 
 Exit: each module can be turned on and off from Settings, reads only what it says, and costs nothing when off.
 
 Not in Phases 16 to 18: approve and deny agent commands from the island (R-027), a way to connect ChatGPT (R-026),
 a system monitor, a window manager, weather, lyrics, lock-screen widgets, Windows (R-029).
+
+### Next task: faster and more reliable CI (R-031, KI-020)
+
+Written on 2026-12-24 from the workflows and their real times; nothing here is changed yet. On 2026-12-23 the macOS queue
+cancelled jobs after 15 minutes again and again: one Native check took over an hour, and the update feed of beta.15 waited too.
+
+Measured: Native on a pull request about 3 to 4 minutes, on `main` 9 (the app bundle is 5 of them); Release 15 to 19 (tests
+6.4, DMG 7); CI on Linux 2 to 3. The Actions cache holds about 11 GB, six Rust caches of 1.8 GB among them, and GitHub's
+usual limit is 10 GB, so it removes caches by itself.
+
+Do first (less waiting):
+
+- [ ] **Update feed on Linux.** It checks a minisign signature and writes a JSON file; nothing in it needs macOS. The signature
+      check stays as strict as now; `scripts/make-update-feed.test.sh` runs on Linux, and a bad signature still stops the feed.
+- [ ] **Native on `main` builds the bundle only when it can break:** when Rust, `tauri.conf.json`, the vendored adapter or the
+      build scripts change, plus once a week and by hand. A change to the page alone is covered by CI on Linux.
+- [ ] **`cargo fmt` moves to Linux**, so a format mistake is known in a minute and does not wait for a Mac.
+- [ ] **A job that got no machine is run again by itself**, a limited number of times, and only for that reason; a real
+      failure is never retried. Try a fixed macOS label too and compare its queue with `macos-latest`.
+
+Then (shorter jobs):
+
+- [ ] **Release does not repeat finished work:** when Native is green for exactly the tagged commit, the Rust tests are
+      skipped; when it is not, they run as now. The page tests move to a Linux job that the draft waits for.
+- [ ] **Cache under the limit:** one current Rust cache per workflow, old ones removed, and measure whether a cache for the
+      release build is worth its size.
+- [ ] **Dependabot in groups** (small updates together, major ones apart): fewer pull requests, each of which can start a Mac.
+- [ ] **`cargo-deny` as a ready-made binary** with a checked version, instead of compiling it in every audit.
+
+And safer (while in these files):
+
+- [ ] Third-party actions pinned to a commit, kept current by Dependabot; `dtolnay/rust-toolchain@stable` is a moving branch today.
+- [ ] `docs/ENGINEERING.md` section 14 and `docs/RELEASING.md` say what is true: the repository is public, and what runs when.
+
+Exit: every check that runs today still runs before a release; the feed and a page-only change need no Mac; the times above
+are measured again and written beside the old ones. One pull request per group, so a mistake is easy to take back.
 
 ### Cross-cutting items (picked up where they fit)
 

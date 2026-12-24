@@ -9,11 +9,12 @@
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_notification::NotificationExt;
 
-use crate::commands::changed;
+use crate::commands::{TIMER_CHANGED, changed};
 use crate::domain::checkin::Checkin;
 use crate::domain::error::Entity;
 use crate::domain::island::IslandKind;
 use crate::domain::model::FiredReminder;
+use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
 
 use super::island;
@@ -127,7 +128,56 @@ fn checkin_message(language: &str, made: &[Checkin]) -> Message {
     }
 }
 
+/// What to say when the timer ends: the todo it was for, else what kind of time is over.
+fn timer_message(language: &str, timer: &Timer) -> Message {
+    let indonesian = language.starts_with("id");
+    let title = match (timer.kind, timer.phase, indonesian) {
+        (TimerKind::Pomodoro, TimerPhase::Focus, false) => "Focus done: take a break",
+        (TimerKind::Pomodoro, TimerPhase::Focus, true) => "Fokus selesai: istirahat dulu",
+        (TimerKind::Pomodoro, TimerPhase::Break, false) => "Break over",
+        (TimerKind::Pomodoro, TimerPhase::Break, true) => "Istirahat selesai",
+        (_, _, false) => "Time is up",
+        (_, _, true) => "Waktu habis",
+    };
+    let minutes = timer.duration_ms.unwrap_or_default() / MINUTE_MS;
+    let body = match &timer.todo {
+        Some(todo) if !todo.title.is_empty() => todo.title.clone(),
+        _ if indonesian => format!("{minutes} menit"),
+        _ => format!("{minutes} minutes"),
+    };
+    Message {
+        title,
+        body,
+        reminder_id: None,
+    }
+}
+
 impl Notifier for SystemNotifier {
+    fn timer_ended(&self, timer: &Timer) {
+        // Windows first, so the pill and the tab show the end even if the notification is blocked.
+        let _ = self.app.emit(TIMER_CHANGED, Some(timer));
+        let message = timer_message(&super::locale::preferred_language(), timer);
+        if island::post(
+            &self.app,
+            IslandKind::Timer,
+            message.title,
+            &message.body,
+            None,
+        ) {
+            return;
+        }
+        let shown = self
+            .app
+            .notification()
+            .builder()
+            .title(message.title)
+            .body(message.body)
+            .show();
+        if let Err(error) = shown {
+            eprintln!("could not show a timer notification: {error}");
+        }
+    }
+
     fn checkins_ready(&self, made: &[Checkin]) {
         changed(
             &self.app,
@@ -238,6 +288,35 @@ mod tests {
         assert_eq!(english[0].title, "Missed reminder");
         assert_eq!(english[0].body, "(untitled)");
         assert_eq!(messages("id", &items)[0].title, "Pengingat terlewat");
+    }
+
+    #[test]
+    fn the_end_of_a_timer_names_its_todo_or_its_length() {
+        use crate::domain::timer::{TimerAction, TimerTodo, apply};
+        let start = |kind, minutes, todo| {
+            apply(
+                None,
+                TimerAction::Start {
+                    kind,
+                    minutes,
+                    todo,
+                },
+                0,
+            )
+            .unwrap()
+            .unwrap()
+        };
+        let plain = start(TimerKind::Countdown, Some(10), None);
+        assert_eq!(timer_message("en", &plain).body, "10 minutes");
+        assert_eq!(timer_message("id", &plain).title, "Waktu habis");
+        let todo = TimerTodo {
+            id: "t".into(),
+            title: "write report".into(),
+        };
+        let focus = start(TimerKind::Pomodoro, None, Some(todo));
+        let message = timer_message("en", &focus);
+        assert_eq!(message.title, "Focus done: take a break");
+        assert_eq!(message.body, "write report");
     }
 
     #[test]

@@ -6,7 +6,8 @@
 # will have schema files for capabilities auto-completion
 /gen/schemas
 
-# The helper built by scripts/build-mcp.mjs (or the placeholder build.rs writes for debug builds)
+# The helper built by scripts/build-mcp.mjs (or the placeholder build.rs writes for debug builds), and the Now
+# Playing adapter that build.rs builds from vendor/
 /binaries
 
 # Written by tauri-build from the command list in build.rs

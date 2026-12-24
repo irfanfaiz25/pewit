@@ -16,7 +16,7 @@ use crate::commands::run;
 use crate::domain::error::AppError;
 use crate::domain::hover::NotchHover;
 use crate::domain::island_modules::IslandModules;
-use crate::domain::pill;
+use crate::domain::pill::{self, NotchStyle};
 use serde::{Deserialize, Serialize};
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, State, WebviewUrl,
@@ -53,6 +53,9 @@ const MIN_BODY: f64 = 120.0;
 const DOCK_SPACE: f64 = 90.0;
 /// The island (D-073): the visible body is this wide, and a row this high hangs under the notch.
 const ISLAND_WIDTH: f64 = 360.0;
+/// The message of a new track (D-143) is larger, as the album is its point.
+const TRACK_WIDTH: f64 = 470.0;
+const TRACK_ROW: f64 = 80.0;
 pub const ISLAND_ROW: f64 = super::island_panel::ROW;
 /// Size used on Macs without a notch (sticky mode will replace this later).
 const FALLBACK_NOTCH: (f64, f64) = (200.0, 32.0);
@@ -82,7 +85,11 @@ pub struct Rect {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NotchLayout {
+    /// A hardware notch: the camera housing hides the middle of the closed notch.
     pub has_notch: bool,
+    /// A virtual notch glued to the top edge of a Mac without a notch (D-137): it has the shape of a notch (no gap,
+    /// ears, not draggable), but nothing hides its middle.
+    pub attached: bool,
     /// Concave top-corner radius; the peek and expanded frames already include it on both sides.
     pub ear: f64,
     pub collapsed: Rect,
@@ -96,8 +103,10 @@ pub struct NotchLayout {
     pub dock: f64,
     /// A message growing out of the notch (D-073); its frame includes the ears like peek's.
     pub island: Rect,
+    /// The island for a new track (D-143): larger, for the album.
+    pub track: Rect,
     /// Space between the top of the screen and the shape: the floating pill (a Mac without a
-    /// notch, D-112) floats, a notch is glued to the edge.
+    /// notch, D-112) floats, a notch (or an attached one) is glued to the edge.
     pub gap: f64,
     /// Where the floating pill rests: points from the middle of the display (0 with a notch).
     pub float_offset: f64,
@@ -111,6 +120,7 @@ pub enum NotchState {
     Peek,
     Expanded,
     Island,
+    Track,
 }
 
 #[derive(Debug, Serialize)]
@@ -131,6 +141,7 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
     };
     NotchLayout {
         has_notch,
+        attached: false,
         ear: EAR,
         // The collapsed window must not exceed the notch, or it would block menu bar items.
         collapsed: centered(notch.width, notch.height),
@@ -146,6 +157,10 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
             ISLAND_WIDTH.max(notch.width + 2.0 * PEEK_SIDE) + 2.0 * EAR,
             notch.height + ISLAND_ROW,
         ),
+        track: centered(
+            TRACK_WIDTH.max(notch.width + 2.0 * PEEK_SIDE) + 2.0 * EAR,
+            notch.height + TRACK_ROW,
+        ),
         gap: if has_notch { 0.0 } else { pill::GAP },
         float_offset: 0.0,
     }
@@ -153,9 +168,13 @@ pub fn layout_from(has_notch: bool, notch: Rect) -> NotchLayout {
 
 /// The layout for what `detect` found.
 fn layout_of(found: Found) -> NotchLayout {
+    let base = layout_from(found.has_notch, found.notch);
     NotchLayout {
         float_offset: found.float_offset,
-        ..layout_from(found.has_notch, found.notch)
+        attached: found.attached,
+        // An attached notch is glued to the edge like a hardware one.
+        gap: if found.attached { 0.0 } else { base.gap },
+        ..base
     }
 }
 
@@ -164,8 +183,18 @@ fn layout_of(found: Found) -> NotchLayout {
 #[derive(Debug, Clone, Copy)]
 struct Found {
     has_notch: bool,
+    /// A virtual notch on a Mac without one (D-137).
+    attached: bool,
     notch: Rect,
     float_offset: f64,
+}
+
+/// How the notch looks on a Mac without a hardware notch (D-137). Read from the settings at start and set from
+/// Settings; a Mac with a hardware notch ignores it.
+static STYLE: Mutex<NotchStyle> = Mutex::new(NotchStyle::Floating);
+
+fn style() -> NotchStyle {
+    STYLE.lock().map_or(NotchStyle::Floating, |style| *style)
 }
 
 /// Where the floating pill rests, in points from the middle of the display (D-112). Set when the
@@ -179,6 +208,7 @@ fn detect(mtm: MainThreadMarker) -> Found {
     if count == 0 {
         return Found {
             has_notch: false,
+            attached: false,
             notch: fallback_rect(0.0, 0.0, 1440.0, 0.0),
             float_offset: 0.0,
         };
@@ -213,6 +243,7 @@ fn detect(mtm: MainThreadMarker) -> Found {
             }
             return Found {
                 has_notch: true,
+                attached: false,
                 notch: Rect {
                     x: notch_left,
                     // Convert from AppKit (bottom-left origin) to top-left of the primary display.
@@ -235,11 +266,31 @@ fn detect(mtm: MainThreadMarker) -> Found {
             height: first.size.height,
         });
     }
+    if style() == NotchStyle::Attached {
+        let screen = screens.objectAtIndex(0);
+        let visible = screen.visibleFrame();
+        let bar = pill::menu_bar_height(
+            first.origin.y + first.size.height,
+            visible.origin.y + visible.size.height,
+        );
+        return Found {
+            has_notch: false,
+            attached: true,
+            notch: Rect {
+                x: first.origin.x + (first.size.width - pill::ATTACHED_WIDTH) / 2.0,
+                y: 0.0,
+                width: pill::ATTACHED_WIDTH,
+                height: bar,
+            },
+            float_offset: 0.0,
+        };
+    }
     // The window of every state is as wide as the open panel; it must stay on the display.
     let wanted = FLOAT_OFFSET.lock().map_or(0.0, |offset| *offset);
     let float_offset = pill::clamp_offset(wanted, first.size.width, EXPANDED_WIDTH + 2.0 * EAR);
     Found {
         has_notch: false,
+        attached: false,
         notch: fallback_rect(first.origin.x, 0.0, first.size.width, float_offset),
         float_offset,
     }
@@ -349,6 +400,7 @@ pub fn zone(layout: &NotchLayout, state: NotchState) -> Rect {
         NotchState::Peek => layout.peek,
         NotchState::Expanded => layout.expanded,
         NotchState::Island => layout.island,
+        NotchState::Track => layout.track,
     }
 }
 
@@ -848,7 +900,8 @@ fn dragging_pill() -> bool {
 fn move_pill(app: &AppHandle, wanted: f64) -> Option<(f64, NotchLayout)> {
     let mtm = MainThreadMarker::new()?;
     let state = app.try_state::<NotchLayoutState>()?;
-    if state.has_notch() {
+    // A hardware notch and an attached one (D-137) do not float, so nothing slides them.
+    if state.has_notch() || state.current().is_some_and(|layout| layout.attached) {
         return None;
     }
     if let Ok(mut offset) = FLOAT_OFFSET.lock() {
@@ -873,6 +926,30 @@ fn move_pill(app: &AppHandle, wanted: f64) -> Option<(f64, NotchLayout)> {
         .unwrap_or(NotchState::Collapsed);
     apply_state(app, &layout, shown);
     Some((found.float_offset, layout))
+}
+
+/// Sets how the notch looks on a Mac without a hardware notch (D-137); call before the panel is made.
+pub fn set_style(style: NotchStyle) {
+    if let Ok(mut current) = STYLE.lock() {
+        *current = style;
+    }
+}
+
+/// How the notch looks on a Mac without a hardware notch (D-137).
+#[tauri::command]
+pub async fn notch_style_get(app: AppHandle) -> Result<NotchStyle, AppError> {
+    run(&app, |s| s.notch_style_get()).await
+}
+
+/// Saves it and applies it at once: the layout is read again, and the page moves the panel and redraws the
+/// shape (a Mac with a hardware notch keeps its layout).
+#[tauri::command]
+pub async fn notch_style_set(app: AppHandle, style: NotchStyle) -> Result<(), AppError> {
+    run(&app, move |s| s.notch_style_set(style)).await?;
+    set_style(style);
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || refresh_layout(&handle));
+    Ok(())
 }
 
 /// Slides the floating pill (D-112). `done` ends a drag: the place is saved and the page told.
@@ -1257,12 +1334,47 @@ mod tests {
     }
 
     #[test]
+    fn an_attached_notch_is_glued_like_a_hardware_one_and_does_not_float_or_slide() {
+        let found = Found {
+            has_notch: false,
+            attached: true,
+            notch: Rect {
+                x: 620.0,
+                y: 0.0,
+                width: pill::ATTACHED_WIDTH,
+                height: 24.0,
+            },
+            float_offset: 0.0,
+        };
+        let attached = layout_of(found);
+        assert!(attached.attached && !attached.has_notch);
+        assert!(attached.gap.abs() < f64::EPSILON, "glued to the top edge");
+        assert!(attached.float_offset.abs() < f64::EPSILON);
+        // The closed shape is the virtual notch itself, and the other states grow from it like a notch's.
+        assert_eq!(attached.collapsed, found.notch);
+        let floating = layout_of(Found {
+            attached: false,
+            ..found
+        });
+        assert!(!floating.attached);
+        assert!(
+            (floating.gap - pill::GAP).abs() < f64::EPSILON,
+            "a pill floats"
+        );
+        assert_eq!(attached.expanded, floating.expanded);
+        assert_eq!(attached.island, floating.island);
+        // A hardware notch is never "attached".
+        assert!(!layout_from(true, notch()).attached);
+    }
+
+    #[test]
     fn the_pill_slides_with_every_state_of_the_window() {
         let middle = fallback_rect(0.0, 0.0, 1440.0, 0.0);
         let moved = fallback_rect(0.0, 0.0, 1440.0, -120.0);
         assert!((moved.x - (middle.x - 120.0)).abs() < f64::EPSILON);
         let layout = layout_of(Found {
             has_notch: false,
+            attached: false,
             notch: moved,
             float_offset: -120.0,
         });
@@ -1275,6 +1387,7 @@ mod tests {
             layout.peek,
             layout.expanded,
             layout.island,
+            layout.track,
         ] {
             assert!((frame.x + frame.width / 2.0 - centre).abs() < f64::EPSILON);
         }
@@ -1291,6 +1404,7 @@ mod tests {
                 NotchState::Peek,
                 NotchState::Expanded,
                 NotchState::Island,
+                NotchState::Track,
             ] {
                 let part = zone(&layout, state);
                 assert!(part.x >= window.x && part.y >= window.y, "{state:?}");
@@ -1319,6 +1433,7 @@ mod tests {
             layout.peek,
             layout.expanded,
             layout.island,
+            layout.track,
         ] {
             assert!((frame.x + frame.width / 2.0 - center).abs() < f64::EPSILON);
             assert!(frame.y.abs() < f64::EPSILON);

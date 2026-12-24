@@ -4,4 +4,6 @@ target
 pnpm-lock.yaml
 apps/desktop/src-tauri/gen
 apps/desktop/src-tauri/icons
+apps/desktop/src-tauri/vendor
+apps/desktop/src-tauri/binaries
 apps/desktop/src/lib/ipc/generated

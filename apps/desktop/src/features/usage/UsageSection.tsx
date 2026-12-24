@@ -38,6 +38,8 @@ export function UsageSection({ usage, link, sources }: UsageSectionProps) {
   const parsedSeven = parseTokens(seven);
   const valid = parsedFive !== null && parsedSeven !== null;
   const changed = draft !== null;
+  // Pewit's line is still in Claude Code's settings while usage is off (it was edited, or left by an earlier version).
+  const leftover = enabled === false && (link.view?.state === 'on' || link.view?.state === 'stale');
 
   const save = async () => {
     if (parsedFive === null || parsedSeven === null) return;
@@ -61,6 +63,8 @@ export function UsageSection({ usage, link, sources }: UsageSectionProps) {
         />
       </div>
       <p className="text-ink-2 text-[12px]">{t('settings.usage.privacy')}</p>
+
+      {leftover && <ExactLimits link={link} adding={false} setAdding={setAdding} leftover />}
 
       {enabled === true && (
         <>
@@ -190,10 +194,13 @@ function ExactLimits({
   link,
   adding,
   setAdding,
+  leftover = false,
 }: {
   link: ClaudeLink;
   adding: boolean;
   setAdding: (adding: boolean) => void;
+  /** Agent usage is off, so the line has no use any more. */
+  leftover?: boolean;
 }) {
   const { t } = useTranslation();
   const { view } = link;
@@ -261,7 +268,9 @@ function ExactLimits({
       )}
       {on && !link.stuck && (
         <p role="status" className="text-ink-2 text-[12px]">
-          {t('settings.usage.exact.on')}
+          {leftover && view
+            ? t('settings.usage.exact.leftover', { path: view.settingsPath })
+            : t('settings.usage.exact.on')}
         </p>
       )}
       {link.stuck && view && (

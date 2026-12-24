@@ -265,6 +265,10 @@ D-128 adds `features/mascot/ambience.ts` (pure: the colour field of a mood, the 
 `layout.hasNotch` is false.
 D-129: Home's banner is `features/island/HomeHero.tsx` with the pure rules in `homeLead.ts` (which row leads, which pose);
 the island message for `agent_started` and `agent_finished` is `app/notch/ActivityToast.tsx` (`IslandView` routes to it).
+D-138: `domain/timer.rs` (pure: a timer is banked time plus when it was resumed), `services/timer.rs` (one JSON value in the settings), `commands/timer.rs` (`timer_get`, `timer_act`, event `timer:changed`), the reminder scheduler notices the end, `features/timer/` draws it (tab, pill, Home line).
+D-143: `domain/music.rs` (pure: merges the helper's changes, position, clean titles, when a track is said, retries), `native/music_helper.rs` (runs and ends the adapter), `native/music.rs` (state, commands `music_get`, `music_set`, `music_art`, `music_act`, event `music://changed`), `features/music/` (`useMusic`, `usePlayhead`, `palette`, shared `parts`, one file per look in `looks.ts`), the `track` state of the notch in `native/notch.rs`.
+D-137: `domain/pill.rs` (`NotchStyle`, `menu_bar_height`), `native/notch.rs` (`attached` in the layout, `detect` builds the virtual notch from the display, `notch_style_get`/`set`), the setting row in `GeneralSection`.
+D-136: `domain/textedit.rs` (pure: replace one exact snippet, insert after a line, and reverse it), the four edit tools in `services/agent_writes.rs` with their Undo, migration 0017.
 D-133: `usage/homeUsage.ts` (`fiveHourAccounts`, `highestFiveHour`) picks the limit, `island/workRuns.ts` and `useWorkRuns.ts` keep the work clock in memory.
 D-132: the notch reads up to 50 Now rows (`NOW_LIMIT`) so the bird and `noticeOf` (row by row, in `mood.ts`) see every agent; `homeLead.ts` (`shownRows`) cuts what Home lists.
 D-131: Home's cards read `features/usage/useHomeUsage.ts` (pure numbers in `homeUsage.ts`), only while Home is open and the reader is on.
@@ -297,7 +301,7 @@ Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open l
   alias (`tsconfig.json`, `vite.config.ts`); `features/share/previewPage.ts` scopes the stylesheet to a shadow root.
   The page's `main.ts` uses the same `docView` and `listView`.
 - AI agents (D-094, `docs/MCP.md`): `native/mcp.rs` is only the Unix socket (`<data>/mcp/pewit.sock`, a bounded line in,
-  a line out, 4 connections, a time limit per call); `services/agents.rs` keeps tokens (SHA-256 only), Spaces and the
+  a line out, 4 connections (a fifth waits up to 0.5 s for a slot), a time limit per call); `services/agents.rs` keeps tokens (SHA-256 only), Spaces and the
   switch, and checks a token; `services/agent_tools.rs` runs the read-only tools through the same service methods as
   the commands and filters by scope; `domain/agent.rs` is the pure wire format, limits, rate limiter and paging.
   `services/agent_writes.rs` runs the write tools (14D, D-096): one transaction per write for the switch, the

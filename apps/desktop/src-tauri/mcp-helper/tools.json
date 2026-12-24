@@ -230,6 +230,60 @@
     }
   },
   {
+    "name": "todo_update",
+    "title": "Change a todo",
+    "description": "Changes a todo's title, due date, due time or star (one this agent can see in todos_list). Pass the `updated_at` you read: if the todo changed since, you get a `conflict` and nothing changes. Change only what was asked. It never changes the todo's notes or steps and never deletes. Off until the person turns it on for this agent; undoable from the activity log while the todo is as this change left it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The todo's id (from todos_list)."
+        },
+        "if_updated_at": {
+          "type": "integer",
+          "description": "The todo's `updated_at` from todos_list. Required, so a change the person made meanwhile is never overwritten."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "The new title."
+        },
+        "due": {
+          "type": "string",
+          "description": "The new due date, YYYY-MM-DD."
+        },
+        "time": {
+          "type": "string",
+          "description": "The new due time, HH:MM (24 hours). With `due`, or for a todo that already has a date."
+        },
+        "clear_due": {
+          "type": "boolean",
+          "description": "Remove the due date and time. Not with `due` or `time`."
+        },
+        "starred": {
+          "type": "boolean",
+          "description": "Star or unstar the todo."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["id", "if_updated_at", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
     "name": "note_add",
     "title": "Add a note",
     "description": "Adds a new note to a Space this agent may read. It never changes an existing note. Off until the person turns it on; undoable from the activity log.",
@@ -256,6 +310,87 @@
         }
       },
       "required": ["space_id", "text", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "note_append",
+    "title": "Append to a note",
+    "description": "Adds text at the end of a note this agent can see, after a blank line. It never changes what is already there. Off until the person turns it on; Undo takes the text off again while the note is unchanged.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The note's id (from notes_list)."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The markdown to add."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["id", "text", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "note_edit",
+    "title": "Edit a note",
+    "description": "Changes a note this agent can see in one exact place. Either replace one snippet (`old_text` and `new_text`) or add new lines after a line (`insert_after` and `text`), never both. The snippet must be in the note exactly once, else you get an error (`conflict` when it is not there any more, `invalid` when it is there more than once) and nothing changes. Nothing is deleted. Off until the person turns it on; undoable from the activity log while the note is as this edit left it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The note's id (from notes_list)."
+        },
+        "old_text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Replace form: one exact snippet that is in the text exactly once (quote enough of it to be unique). Letters, spaces and line breaks must match."
+        },
+        "new_text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Replace form: what the snippet becomes. Not empty: an edit replaces or adds text, it never deletes."
+        },
+        "insert_after": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Insert form: an exact snippet of ONE line that is in the text exactly once (for example a list item or a heading). The new lines go on the line after it."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Insert form: the new line(s) to add after the line of `insert_after`, for example a new list item."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["id", "idempotency_key"],
       "additionalProperties": false
     },
     "annotations": {
@@ -367,6 +502,54 @@
         }
       },
       "required": ["id", "text", "idempotency_key"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "doc_edit",
+    "title": "Edit a doc",
+    "description": "Changes a doc this agent can see in one exact place, for example to add a new item to a list or fix a sentence. Either replace one snippet (`old_text` and `new_text`) or add new lines after a line (`insert_after` and `text`), never both. Read the doc first (docs_read) and quote the text exactly. The snippet must be in the doc exactly once, else you get an error (`conflict` when it is not there any more, `invalid` when it is there more than once) and nothing changes. Nothing is deleted. Off until the person turns it on; undoable from the activity log while the doc is as this edit left it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The doc's id (from docs_search)."
+        },
+        "old_text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Replace form: one exact snippet that is in the text exactly once (quote enough of it to be unique). Letters, spaces and line breaks must match."
+        },
+        "new_text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Replace form: what the snippet becomes. Not empty: an edit replaces or adds text, it never deletes."
+        },
+        "insert_after": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Insert form: an exact snippet of ONE line that is in the text exactly once (for example a list item or a heading). The new lines go on the line after it."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Insert form: the new line(s) to add after the line of `insert_after`, for example a new list item."
+        },
+        "idempotency_key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "A unique id you make for this change (for example a UUID). Sending the same key again returns the first answer instead of making a second change."
+        }
+      },
+      "required": ["id", "idempotency_key"],
       "additionalProperties": false
     },
     "annotations": {

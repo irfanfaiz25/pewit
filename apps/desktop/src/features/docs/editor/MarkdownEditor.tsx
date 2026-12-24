@@ -1,3 +1,4 @@
+import { breakMarksKeymap } from './breakMarks';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { Compartment, EditorState } from '@codemirror/state';
 import {
@@ -183,6 +184,8 @@ export function MarkdownEditor({
             ...historyKeymap,
           ]),
           markdownSupport(),
+          // Enter steps out of bold and friends first, so the break never splits their marks.
+          breakMarksKeymap,
           EditorView.lineWrapping,
           marksSlot.current.of(marksMode.of(marksAtStart.current)),
           liveMarkdown({ taskLabel, linkHint }),

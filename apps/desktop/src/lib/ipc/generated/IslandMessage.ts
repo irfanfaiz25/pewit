@@ -12,4 +12,8 @@ id: number, kind: IslandKind, title: string, detail: string,
 /**
  * The reminder a reminder message is about, for Done and Snooze.
  */
-reminderId: string | null, stayMs: number, };
+reminderId: string | null, 
+/**
+ * The agent an "agent started" message is about (`claude`, `codex` or a profile's name), for its mark.
+ */
+agent: string | null, stayMs: number, };

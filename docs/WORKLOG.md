@@ -15,6 +15,93 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-24: Beta.15 published, and a plan for faster CI (R-031)
+
+- `v1.0.0-beta.15` is published and the Homebrew cask points at it. The update feed waited for a macOS machine.
+- The next task is written in the plan: what to change in the workflows, from their measured times. No workflow changed.
+
+## 2026-12-23: Release 1.0.0-beta.15
+
+- Version 1.0.0-beta.15: the timer, music, livelier island messages and updates in the notch (Phase 18), and the fixes since
+  beta.14. The author checked VoiceOver, sleep and wake, and music in Apple Music, Safari and Chrome on a local build.
+- Open: a signed build, an Intel Mac, what Next up costs, and the update from beta.14 to this version.
+
+## 2026-12-23: Three tests no longer depend on the machine's speed
+
+- `scheduler::debounce` failed once on a busy CI machine: a 10 ms pause took longer than its 60 ms quiet period. Pewit itself was
+  right. Its loop is now a function the tests drive step by step; the real thread keeps one test with no upper time.
+- The same weakness is gone from the burst tests of `docs_watch` and `usage_watch`.
+
+## 2026-12-23: Agent connections are counted right (KI-057)
+
+- A CI failure on `main` led to a real fault: a connection that had closed still held its slot for a moment, so an agent
+  under the limit of 4 could be refused. A new connection now waits up to 0.5 s for a slot.
+- Checked: the failing test repeated under the same load, 512 failures in 6,349 runs before and 0 in 6,223 after; three new
+  tests (waiting for a slot, a slot back after a panic, the fifth connection still refused).
+
+## 2026-12-23: Phase 18 review (18F, D-144)
+
+- Turning Agent usage off now removes Pewit's line from Claude Code's settings and deletes the limits files; a line that is
+  still there keeps its switch on show. A development build no longer repairs the installed app's line.
+- Measured every module: 79 to 95 MB at rest, short peaks to 149 MB, CPU 0.2 to 1.7% (`PERFORMANCE.md`). A first round
+  was thrown away: its preferences had no version, so the setup window was open.
+- UX review round 3. Checked: `pnpm check` and all tests. Not tried by hand: the new off switch in the real app.
+- Open: VoiceOver, sleep and wake, other players, Next up's cost, a signed build.
+
+## 2026-12-23: Less memory for music in the closed notch (18F, KI-056)
+
+- The closed notch redraws the place in the track every 5 s instead of every second (a jump or a new track still shows at
+  once). WebKit now gives its 66 MB buffer back in between: Aura averages about 32 MB instead of 85 MB.
+- Checked: page tests, and the graphics process measured for Aura and Sticker, before and after opening the panel.
+
+## 2026-12-23: Music in the notch, three looks (18E, D-143)
+
+- Aura (default), Sticker and Tape: closed notch, new-track message, Music tab, Home row, Settings → Music. The adapter is
+  vendored and built with Pewit; its helper ends with Pewit.
+- Checked: `pnpm check`, all page and Rust tests, every look in WebKit (long, Japanese and missing texts, live stream, floating
+  notch, Reduce Motion, keyboard, click and drag), the real app with a silent test player (helper gone after quit and
+  `kill -9`, CPU), and the adapter's buttons against that player.
+- After a look at the real notch: Aura's line now runs at one distance inside the edge and starts under the ears.
+- Open: real players other than Dia, sleep and wake, Intel, a signed build (`TESTING.md`), Aura's memory (KI-056).
+
+## 2026-12-23: Music spike (18E, D-142)
+
+- `mediaremote-adapter` reads and controls Now Playing on macOS 26.2; tried with a YouTube video in Dia. Go; next is the
+  animated preview. Apple Music, Spotify and Safari still to check.
+
+## 2026-12-23: Updates in the notch (D-141)
+
+- Ask-once question, island message, Home line and dot, "what is new" card with install, later and skip, download
+  progress (card, Settings, pill), and a one-time note after the restart. New commands `updater_skip`, `updater_seen`.
+- Checked: `pnpm check`, `pnpm test`, the card and Home line in a browser with made-up data. Not yet with a real signed
+  update (`TESTING.md`).
+- Settings → About redesigned to match: one status card, preferences, About; a dot in the sidebar. Seen in a browser
+  in both themes with made-up data.
+- Phase 18: clipboard history, screenshot shelf and file shelf are on hold; music is next; no release until the phase is done.
+
+## 2026-12-23: Timer on the island (Phase 18D, D-138)
+
+- Countdown, stopwatch and Pomodoro in a new Timer tab; time left in the closed pill; one line on Home; "Focus on this" in a
+  todo's menu in the notch panel. One timer, kept as a setting (no migration), its end found by the reminder scheduler.
+- Phase 18's order is now timers, clipboard, file shelf, screenshot shelf, music spike, one beta each.
+- Checked: `pnpm check`, `pnpm test`, and the page in a browser with a faked IPC (tab states, pill, Home line). Not yet on
+  the real app: the island message, sleep and wake, CPU with a timer running (`TESTING.md`).
+- Left for later: rows that are not urgent wait while a focus runs (16D); changing the Pomodoro lengths.
+
+## 2026-12-21: Release 1.0.0-beta.14
+
+- Version 1.0.0-beta.14 (agent edit tools D-136, attached notch D-137, Move to today). Checks: `pnpm check`, `pnpm test` and CI green on PR #128.
+
+## 2026-12-21: Agents can edit one exact place, and the notch can attach to the top edge (D-136, D-137)
+
+- An agent asked to add "MOB-009" to a list in a doc could only append at the end. Four new tools (off by default, not in
+  "Read and add"): `todo_update`, `note_append`, `note_edit`, `doc_edit`; edits are found by exact text, never delete, refuse
+  when the text is not there once, and Undo reverses exactly the edit while the text is as it was left. New `domain/textedit.rs`
+  (pure, tested), migration 0017 (tool names), error code `conflict`, `updated_at` on todos.
+- A Mac without a notch can attach the notch to the top edge (a virtual notch, 200 pt, as tall as the menu bar) or keep
+  the floating pill; Settings → General, applied at once (`notch_style`, `attached` in the layout).
+- Checks: `pnpm check`; see the release entry for the final numbers.
+
 ## 2026-12-20: Release 1.0.0-beta.13
 
 - The stacked PRs #113 to #117 were merged into their bases from the top down (so no commit on `main` is red), then #112, which

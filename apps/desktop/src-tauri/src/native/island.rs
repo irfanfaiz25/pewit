@@ -73,6 +73,17 @@ pub fn post(
     detail: &str,
     reminder_id: Option<String>,
 ) -> bool {
+    queue_message(app, kind, title, detail, reminder_id, None)
+}
+
+fn queue_message(
+    app: &AppHandle,
+    kind: IslandKind,
+    title: &str,
+    detail: &str,
+    reminder_id: Option<String>,
+    agent: Option<String>,
+) -> bool {
     let title = one_line(title, TITLE_MAX);
     if title.is_empty() || !shows_in_island(kind, alerts_on(app), screen_watch::screen()) {
         return false;
@@ -86,6 +97,7 @@ pub fn post(
         title,
         detail: one_line(detail, DETAIL_MAX),
         reminder_id,
+        agent: agent.map(|name| one_line(&name, TITLE_MAX)),
         stay_ms: kind.stay_ms(),
     };
     let now = island
@@ -107,8 +119,11 @@ fn present(app: &AppHandle, message: IslandMessage) {
         if ready {
             let _ = app.emit_to(NOTCH, SHOW_EVENT, &message);
             // The panel never takes the focus, so VoiceOver hears the message from here.
-            let spoken = spoken(&message);
-            let _ = app.run_on_main_thread(move || island_panel::announce(&spoken));
+            // Not a new track: it would talk over the music it is about.
+            if message.kind != IslandKind::Track {
+                let spoken = spoken(&message);
+                let _ = app.run_on_main_thread(move || island_panel::announce(&spoken));
+            }
         }
         finish_after(
             app,
@@ -217,11 +232,15 @@ fn showing(app: &AppHandle) -> Option<IslandMessage> {
 fn open_for(app: &AppHandle, kind: IslandKind) {
     match kind {
         IslandKind::Copied => {}
-        IslandKind::Update | IslandKind::Agent => main_window::open(app),
+        IslandKind::Update | IslandKind::UpdateAsk | IslandKind::Agent => {
+            main_window::open(app);
+        }
         IslandKind::Reminder
         | IslandKind::Checkin
         | IslandKind::AgentStarted
-        | IslandKind::AgentFinished => {
+        | IslandKind::AgentFinished
+        | IslandKind::Timer
+        | IslandKind::Track => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);
             } else {
@@ -327,13 +346,19 @@ pub fn island_mascot_quiet() -> bool {
 /// An agent started, or every agent finished (D-125, D-129): a short message in the island, already translated. It follows
 /// "Show alerts in the notch" like any other alert.
 #[tauri::command]
-pub async fn island_activity(app: AppHandle, finished: bool, title: String, detail: String) {
+pub async fn island_activity(
+    app: AppHandle,
+    finished: bool,
+    title: String,
+    detail: String,
+    agent: Option<String>,
+) {
     let kind = if finished {
         IslandKind::AgentFinished
     } else {
         IslandKind::AgentStarted
     };
-    post(&app, kind, &title, &detail, None);
+    queue_message(&app, kind, &title, &detail, None, agent);
 }
 
 #[tauri::command]
