@@ -127,7 +127,7 @@ describe('NotchPanel (the open panel)', () => {
     // The panel opens on Home, the Now list.
     expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add a todo' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Add a todo' })).toBeInTheDocument();
     expect(screen.getAllByRole('tablist')).toHaveLength(1);
   });
 

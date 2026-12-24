@@ -152,7 +152,7 @@ describe('IslandView', () => {
 
   it('stops every motion under Reduce Motion in the CSS', () => {
     const block = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(
-      css.slice(css.indexOf("/* Home's agent banner")),
+      css.slice(css.indexOf('.toast-orb')),
     )?.[1];
     for (const part of ['.island-count i', '.toast-orb', '.toast-glyph', '.toast-ring']) {
       expect(block).toContain(part);

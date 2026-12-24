@@ -1,75 +1,93 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import { PillButton } from '@/components/ui/PillButton';
 import { AgentLogo } from '@/features/mascot/AgentLogo';
 import { agentName } from '@/features/mascot/ambience';
-import { formatTime } from '@/features/todos/due';
-import { formatElapsed } from '@/features/usage/format';
-import { useReducedMotion } from '@/lib/motion';
+import { formatDue, formatTime, type LocalNow } from '@/features/todos/due';
+import { formatDuration, formatElapsed } from '@/features/usage/format';
+import type { HomeUsage } from '@/features/usage/homeUsage';
 import type { DataApi } from '@/lib/ipc/data';
-import type { NowKind, NowRow } from '@/lib/ipc/now';
-import { HomeHero } from './HomeHero';
-import { isAgentState, shownRows, splitLead } from './homeLead';
+import type { NowRow } from '@/lib/ipc/now';
+import { useReducedMotion } from '@/lib/motion';
+import { DayLine } from './DayLine';
+import { meetingNow, minutesOf, nextMoment, type Moment } from './moments';
+import { HomeDial } from './HomeDial';
+import { HomeRows } from './HomeRows';
+import { NEEDS_YOU, poseOf, shownRows, splitLead } from './homeLead';
+import type { NotchTab } from './NotchTabs';
 import type { Now } from './useNow';
-
-const ICONS: Record<NowKind, IconName> = {
-  approval: 'link',
-  agent_waiting: 'bot',
-  agent_done: 'bot',
-  agent_working: 'bot',
-  reminder: 'bell',
-  overdue: 'listChecks',
-  due_today: 'listChecks',
-};
 
 interface HomeViewProps {
   now: Now;
+  /** The person's local date and time, which the day line stands on. */
+  clock: LocalNow;
+  /** What has a time today (`momentsOf`). */
+  moments: readonly Moment[];
+  /** Until when a countdown runs, in minutes from midnight. */
+  runsUntil?: number | null;
   api: Pick<DataApi, 'todosSetDone' | 'todosPostpone' | 'remindersDone'>;
-  /** Opens the Todos tab (a todo row's "Open"). */
-  onOpenTodos: () => void;
+  onOpenTab: (tab: NotchTab) => void;
   /** Opens Settings → AI access (a request's "Review"). */
   onOpenAgents: () => void;
+  onJoin: (eventId: string) => void;
   /** Keeps the buttons out of the tab order while the panel is closed. */
   focusable: boolean;
-  /** A notice above the list (a newer version of Pewit, D-141). */
+  /** Agent usage; null while the reader is off. */
+  usage?: HomeUsage | null;
+  /** A notice above the line (a newer version of Pewit, D-141). */
   banner?: ReactNode;
-  /** "Next up" (the calendar), under the list; nothing while it is off. */
-  nextUp?: ReactNode;
-  /** Small cards under the list (`HomeCards`); kept at the foot of the tab. */
-  cards?: ReactNode;
-  /** The lapwing is on (Settings): it acts out the lead agent in the banner. */
+  /** What is running: the music and the timer; nothing when neither is. */
+  running?: ReactNode;
+  /** The line to add a todo, at the foot of the tab. */
+  add?: ReactNode;
+  /** The lapwing is on (Settings): it stands at now and acts out what leads. */
   bird?: boolean;
   /** How long a working agent has worked, in ms; null when not known (D-133). */
   elapsedMs?: (row: NowRow) => number | null;
 }
 
-const quiet =
-  'h-6 shrink-0 cursor-default rounded-full bg-white/10 px-2.5 text-[11px] font-medium text-white/85 hover:bg-white/15 disabled:opacity-50';
-const loud =
-  'bg-clay hover:bg-clay-hover h-6 shrink-0 cursor-default rounded-full px-2.5 text-[11px] font-semibold text-white disabled:opacity-50';
+/** What the headline says: one thing, one line about it, and what can be done. */
+interface Headline {
+  title: string;
+  detail: string;
+  agent?: string | null;
+  actions: ReactNode;
+}
 
 /**
- * Home (D-100): the few things that need the person right now, each with one clear action, and
- * "N more" when there are more. Nothing needs them: one calm line, no counters, no nagging.
+ * Home (D-100, D-148): today as a line of ticks with the lapwing at now, one headline with the thing that needs the
+ * person most (or the moment they chose on the line), the few other rows, and how much of the agents' limit is used.
+ * Nothing needs them: one calm line that says what comes next.
  */
 export function HomeView({
   now,
+  clock,
+  moments,
+  runsUntil,
   api,
-  onOpenTodos,
+  onOpenTab,
   onOpenAgents,
+  onJoin,
   focusable,
+  usage = null,
   banner,
-  nextUp,
-  cards,
+  running,
+  add,
   bird = false,
   elapsedMs,
 }: HomeViewProps) {
   const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const [busy, setBusy] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const tab = focusable ? 0 : -1;
-  // Nothing moves while the panel is closed or under Reduce Motion (the banner, its line, the dots).
+  // Nothing moves while the panel is closed or under Reduce Motion.
   const reducedMotion = useReducedMotion();
   const still = reducedMotion || !focusable;
+  // Each opening starts at now, and a chosen moment that is gone gives way to it.
+  if (chosen !== null && (!focusable || !moments.some((moment) => moment.key === chosen))) {
+    setChosen(null);
+  }
 
   const act = (id: string, work: Promise<unknown>) => {
     setBusy(id);
@@ -82,186 +100,266 @@ export function HomeView({
       });
   };
 
-  const detail = (row: NowRow): string => {
-    if (row.kind.startsWith('agent_')) {
-      // An agent row carries `claude`, `codex` or the name of the log folder it came from (an APX profile).
-      const name = agentName(row.agent);
-      if (row.kind === 'agent_waiting') return t('home.now.agentWaiting', { name });
-      if (row.kind === 'agent_done') return t('home.now.agentDone', { name });
-      return t('home.now.agentWorking', { name });
-    }
-    if (row.kind === 'approval') return t('home.now.askedBy', { name: row.agent ?? '' });
-    if (row.kind === 'reminder') {
-      return row.time ? t('home.now.at', { time: formatTime(row.time, i18n.language) }) : '';
-    }
-    if (row.kind === 'due_today') {
-      return row.time
-        ? t('home.now.at', { time: formatTime(row.time, i18n.language) })
-        : t('home.now.today');
-    }
-    return t('home.now.overdue');
-  };
-
   if (now.loading) {
     return <div aria-busy="true" className="min-h-24 flex-1" />;
   }
 
-  const clockOf = (row: NowRow): string | null => {
-    const ms = elapsedMs?.(row) ?? null;
-    return ms === null ? null : formatElapsed(ms);
+  const minute = minutesOf(clock.time) ?? 0;
+  const clockText = (minutes: number) =>
+    formatTime(
+      `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`,
+      language,
+    );
+  /** "2 h 50 min lagi", counted from now. */
+  const away = (minutes: number) => {
+    const between = minutes - minute;
+    const duration = formatDuration(Math.abs(between) * 60_000, language);
+    return between === 0
+      ? t('home.day.happening')
+      : t(between > 0 ? 'home.day.in' : 'home.day.ago', { duration });
   };
 
-  // The lead agent gets the banner; the other rows keep their place in the list (D-129).
+  const detailOf = (row: NowRow): string => {
+    switch (row.kind) {
+      // An agent row carries `claude`, `codex` or the name of the log folder it came from (an APX profile).
+      case 'agent_waiting':
+        return t('home.now.agentWaiting', { name: agentName(row.agent) });
+      case 'agent_done':
+        return t('home.now.agentDone', { name: agentName(row.agent) });
+      case 'agent_working':
+        return t('home.now.agentWorking', { name: agentName(row.agent) });
+      case 'approval':
+        return t('home.now.askedBy', { name: row.agent ?? '' });
+      case 'reminder':
+        return row.time ? t('home.now.at', { time: formatTime(row.time, language) }) : '';
+      case 'due_today':
+        return row.time ? formatTime(row.time, language) : t('home.now.today');
+      default:
+        return formatDue(row.date, row.time, clock, language)?.text ?? t('home.now.overdue');
+    }
+  };
+
+  const nameOf = (moment: Moment): string => {
+    switch (moment.kind) {
+      case 'usage':
+        return t('home.day.usage', { name: moment.title });
+      case 'checkin':
+        return t('home.day.checkin', { name: moment.title });
+      case 'meeting':
+        return moment.title || t('home.day.untitledEvent');
+      case 'reminder':
+        return moment.title || t('home.day.untitledReminder');
+      default:
+        return moment.title;
+    }
+  };
+
+  const open = (target: NotchTab, label: string) => (
+    <PillButton tabIndex={tab} onClick={() => onOpenTab(target)}>
+      {label}
+    </PillButton>
+  );
+
+  const ofMoment = (moment: Moment): Headline => {
+    const title = nameOf(moment);
+    const on = moment.ends !== undefined && moment.at <= minute && minute < moment.ends;
+    const when = [clockText(moment.at), on ? t('home.day.happening') : away(moment.at)];
+    if (moment.kind === 'usage') when.push(t('home.day.used', { percent: moment.percent ?? 0 }));
+    const actions = {
+      todo: () => open('todos', t('home.day.open')),
+      usage: () => open('code', t('home.day.view')),
+      checkin: () => open('checkin', t('home.day.fill')),
+      reminder: () => (
+        <PillButton
+          tabIndex={tab}
+          disabled={busy === moment.id}
+          aria-label={t('home.now.doneLabel', { title })}
+          onClick={() => act(moment.id, api.remindersDone(moment.id))}
+        >
+          {t('home.day.done')}
+        </PillButton>
+      ),
+      meeting: () =>
+        moment.canJoin ? (
+          <PillButton
+            tone="ember"
+            tabIndex={tab}
+            aria-label={t('home.day.joinLabel', { title })}
+            onClick={() => onJoin(moment.id)}
+          >
+            {t('home.day.join')}
+          </PillButton>
+        ) : null,
+    }[moment.kind]();
+    return { title, detail: when.join(', '), actions };
+  };
+
+  const ofRow = (row: NowRow): Headline => {
+    // An agent's own mark names the tool; a request from another agent shows none.
+    const agent =
+      row.kind.startsWith('agent_') || row.agent === 'claude' || row.agent === 'codex'
+        ? row.agent
+        : undefined;
+    const worked = elapsedMs?.(row) ?? null;
+    const detail = [detailOf(row), worked === null ? '' : formatElapsed(worked, language)]
+      .filter(Boolean)
+      .join(', ');
+    const done = (work: () => Promise<unknown>, tone: 'ember' | 'soft' = 'ember') => (
+      <PillButton
+        tone={tone}
+        tabIndex={tab}
+        disabled={busy === row.id}
+        aria-label={t('home.now.doneLabel', { title: row.title })}
+        onClick={() => act(row.id, work())}
+      >
+        {t('home.now.done')}
+      </PillButton>
+    );
+    let actions: ReactNode;
+    if (row.kind === 'approval') {
+      actions = (
+        <PillButton tone="ember" tabIndex={tab} onClick={onOpenAgents}>
+          {t('home.now.review')}
+        </PillButton>
+      );
+    } else if (row.kind === 'reminder') {
+      actions = done(() => api.remindersDone(row.id), 'soft');
+    } else if (row.kind === 'overdue' || row.kind === 'due_today') {
+      actions = (
+        <>
+          <PillButton
+            tabIndex={tab}
+            disabled={busy === row.id}
+            aria-label={t('home.now.tomorrowLabel', { title: row.title })}
+            onClick={() => act(row.id, api.todosPostpone(row.id, 'tomorrow'))}
+          >
+            {t('home.now.tomorrow')}
+          </PillButton>
+          {done(() => api.todosSetDone(row.id, true))}
+        </>
+      );
+    } else {
+      actions = open('code', t('home.day.view'));
+    }
+    return {
+      title: row.title || t('home.day.untitledReminder'),
+      detail: row.kind === 'overdue' ? `${t('home.now.overdue')}, ${detail}` : detail,
+      agent,
+      actions,
+    };
+  };
+
+  const calm = (): Headline => {
+    const next = nextMoment(moments, minute);
+    return {
+      title: t('home.now.empty'),
+      detail: next ? t('home.day.next', { title: nameOf(next), time: clockText(next.at) }) : '',
+      actions: null,
+    };
+  };
+
+  // What leads: the chosen moment, else what needs the person, else a meeting that is on or about to start.
   const { lead, rest } = splitLead(now.list.rows);
-  const shown = shownRows(rest);
+  const picked = moments.find((moment) => moment.key === chosen);
+  const meeting = lead && NEEDS_YOU.includes(lead.kind) ? null : meetingNow(moments, minute);
+  const headline = picked
+    ? ofMoment(picked)
+    : meeting
+      ? ofMoment(meeting)
+      : lead
+        ? ofRow(lead)
+        : calm();
+  // The row that gave way to a meeting keeps its place in the list.
+  const shown = shownRows(meeting && lead ? [lead, ...rest] : rest);
   const hiddenOthers = shown.hiddenOthers + now.list.more;
+  const knownAgent = headline.agent !== undefined && headline.agent !== null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 text-white">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <h2 className="sr-only">{t('home.now.title')}</h2>
       {banner}
-      <h2 className="text-[12px] font-medium text-white/60">{t('home.now.title')}</h2>
-      {/* Only this part scrolls, if it ever outgrows the panel: the cards below always stay in view. */}
-      <div className="home-scroll flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-        {lead && (
-          <HomeHero
-            row={lead}
-            detail={detail(lead)}
-            bird={bird}
-            still={still}
-            elapsed={clockOf(lead)}
-            action={
-              lead.kind === 'approval' ? (
-                <button
-                  type="button"
-                  tabIndex={tab}
-                  className={`${loud} relative`}
-                  onClick={onOpenAgents}
-                >
-                  {t('home.now.review')}
-                </button>
-              ) : undefined
-            }
-          />
-        )}
-        {now.list.rows.length === 0 ? (
-          <p className="text-[13px] text-white/70">{t('home.now.empty')}</p>
-        ) : shown.rows.length > 0 ? (
-          <ul aria-label={t('home.now.title')} className="flex flex-col gap-1">
-            {shown.rows.map((row) =>
-              isAgentState(row) ? (
-                <li
-                  key={`${row.kind}-${row.id}`}
-                  className="relative flex items-center gap-2.5 overflow-hidden rounded-xl bg-white/[0.05] px-3 py-1.5 text-[12px]"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="home-dot"
-                    data-kind={row.kind}
-                    data-still={still ? 'true' : undefined}
-                  />
-                  <span className="min-w-0 flex-1 truncate font-semibold text-white/95">
-                    {row.title}
-                  </span>
-                  <span className="flex max-w-[55%] shrink-0 items-center gap-1.5 text-white/60">
-                    <AgentLogo agent={row.agent} size={12} className="shrink-0 text-white/75" />
-                    <span className="truncate">{detail(row)}</span>
-                  </span>
-                  {row.kind === 'agent_working' && !still && (
-                    <i aria-hidden="true" className="home-line home-line-thin" data-tone="work" />
-                  )}
-                </li>
-              ) : (
-                <li
-                  key={`${row.kind}-${row.id}`}
-                  className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-3 py-2"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                      row.kind === 'overdue' ||
-                      row.kind === 'approval' ||
-                      row.kind === 'agent_waiting'
-                        ? 'bg-clay text-white'
-                        : 'bg-white/10 text-white'
-                    }`}
-                  >
-                    <Icon name={ICONS[row.kind]} size="sm" className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="flex min-w-0 flex-1 flex-col text-[12px]">
-                    <span className="truncate font-semibold text-white/95">{row.title}</span>
-                    <span className="truncate text-white/60">{detail(row)}</span>
-                  </span>
-                  {row.kind === 'approval' && (
-                    <button type="button" tabIndex={tab} className={loud} onClick={onOpenAgents}>
-                      {t('home.now.review')}
-                    </button>
-                  )}
-                  {row.kind === 'reminder' && (
-                    <button
-                      type="button"
-                      tabIndex={tab}
-                      disabled={busy === row.id}
-                      aria-label={t('home.now.doneLabel', { title: row.title })}
-                      className={loud}
-                      onClick={() => act(row.id, api.remindersDone(row.id))}
-                    >
-                      {t('home.now.done')}
-                    </button>
-                  )}
-                  {(row.kind === 'overdue' || row.kind === 'due_today') && (
-                    <>
-                      <button
-                        type="button"
-                        tabIndex={tab}
-                        disabled={busy === row.id}
-                        aria-label={t('home.now.tomorrowLabel', { title: row.title })}
-                        className={quiet}
-                        onClick={() => act(row.id, api.todosPostpone(row.id, 'tomorrow'))}
-                      >
-                        {t('home.now.tomorrow')}
-                      </button>
-                      <button
-                        type="button"
-                        tabIndex={tab}
-                        disabled={busy === row.id}
-                        aria-label={t('home.now.doneLabel', { title: row.title })}
-                        className={loud}
-                        onClick={() => act(row.id, api.todosSetDone(row.id, true))}
-                      >
-                        {t('home.now.done')}
-                      </button>
-                    </>
-                  )}
-                </li>
-              ),
-            )}
-          </ul>
-        ) : null}
-        {(shown.hiddenAgents > 0 || hiddenOthers > 0) && (
-          <p className="flex items-center gap-3 text-[12px] text-white/60">
-            {shown.hiddenAgents > 0 && (
-              <span>{t('home.now.moreAgents', { count: shown.hiddenAgents })}</span>
-            )}
-            {hiddenOthers > 0 && (
-              <button
-                type="button"
-                tabIndex={tab}
-                onClick={onOpenTodos}
-                className="cursor-default hover:text-white/90"
-              >
-                {t('home.now.more', { count: hiddenOthers })}
-              </button>
-            )}
+      <DayLine
+        moments={moments}
+        now={minute}
+        nowText={clockText(minute)}
+        runsUntil={runsUntil}
+        chosen={chosen}
+        onChoose={setChosen}
+        nameOf={nameOf}
+        bird={bird ? poseOf(lead?.kind ?? null) : null}
+        still={still}
+        focusable={focusable}
+      />
+      <div className="home-lead my-4 flex min-h-[50px] shrink-0 items-center gap-2">
+        <div className="mr-2 min-w-0 flex-1">
+          <p className="truncate text-[21px] leading-[27px] font-semibold" title={headline.title}>
+            {headline.title}
           </p>
-        )}
-        {now.failed && (
-          <p role="status" className="text-[11px] text-white/50">
-            {t('home.now.failed')}
-          </p>
-        )}
-        {nextUp}
+          {headline.detail && (
+            <p className="text-ink-2 flex items-center gap-1.5 text-[13px]">
+              {knownAgent && (
+                <AgentLogo agent={headline.agent ?? null} size={13} className="shrink-0" />
+              )}
+              <span className="truncate tabular-nums">{headline.detail}</span>
+            </p>
+          )}
+        </div>
+        {headline.actions}
       </div>
-      {cards && <div className="mt-auto pt-1">{cards}</div>}
+      {(shown.rows.length > 0 || usage) && (
+        <div className="home-scroll flex min-h-0 items-center gap-[30px] overflow-y-auto">
+          <div className="min-w-0 flex-1 self-start">
+            {shown.rows.length > 0 ? (
+              <HomeRows
+                rows={shown.rows}
+                detailOf={detailOf}
+                busy={busy}
+                still={still}
+                focusable={focusable}
+                onDone={(row) =>
+                  act(
+                    row.id,
+                    row.kind === 'reminder'
+                      ? api.remindersDone(row.id)
+                      : api.todosSetDone(row.id, true),
+                  )
+                }
+                onTomorrow={(row) => act(row.id, api.todosPostpone(row.id, 'tomorrow'))}
+                onReview={onOpenAgents}
+              />
+            ) : (
+              <p className="text-ink-2 py-2 text-[13px]">{t('home.now.nothingElse')}</p>
+            )}
+            {(shown.hiddenAgents > 0 || hiddenOthers > 0) && (
+              <p className="text-ink-2 flex items-center gap-3 pl-[30px] text-[12px]">
+                {shown.hiddenAgents > 0 && (
+                  <span>{t('home.now.moreAgents', { count: shown.hiddenAgents })}</span>
+                )}
+                {hiddenOthers > 0 && (
+                  <button
+                    type="button"
+                    tabIndex={tab}
+                    onClick={() => onOpenTab('todos')}
+                    className="hover:text-ink cursor-default"
+                  >
+                    {t('home.now.more', { count: hiddenOthers })}
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
+          {usage && (
+            <HomeDial usage={usage} focusable={focusable} onOpen={() => onOpenTab('code')} />
+          )}
+        </div>
+      )}
+      {now.failed && (
+        <p role="status" className="text-ink-2 mt-1 text-[12px]">
+          {t('home.now.failed')}
+        </p>
+      )}
+      {running}
+      {add && <div className="mt-4 shrink-0">{add}</div>}
     </div>
   );
 }

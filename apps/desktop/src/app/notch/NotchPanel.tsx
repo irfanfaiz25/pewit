@@ -15,18 +15,19 @@ import { FocusTodoContext, type FocusTodo } from '@/features/timer/focusContext'
 import { PillTimer } from '@/features/timer/PillTimer';
 import { TimerStrip } from '@/features/timer/TimerStrip';
 import { TimerTab } from '@/features/timer/TimerTab';
+import { endsAt } from '@/features/timer/time';
 import { useTimer } from '@/features/timer/useTimer';
+import { QuickAdd } from '@/features/todos/QuickAdd';
 import { tauriTimerApi } from '@/lib/ipc/timer';
 import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
-import { NotchTabs, isOwn, type OwnTab } from '@/features/island/NotchTabs';
+import { NotchTabs, isOwn, type NotchTab, type OwnTab } from '@/features/island/NotchTabs';
 import { visibleModules } from '@/features/island/modules';
-import { HomeCards } from '@/features/island/HomeCards';
+import { minutesOnDay, momentsOf } from '@/features/island/moments';
 import { HomeView } from '@/features/island/HomeView';
 import { useWorkRuns } from '@/features/island/useWorkRuns';
 import { highestFiveHour } from '@/features/usage/homeUsage';
 import { useHomeUsage } from '@/features/usage/useHomeUsage';
-import { NextUpCard } from '@/features/calendar/NextUpCard';
 import { MusicMessage, MusicPill, MusicStrip, MusicTab } from '@/features/music/MusicViews';
 import { useLinger } from '@/features/music/useLinger';
 import { useMusic } from '@/features/music/useMusic';
@@ -473,6 +474,38 @@ export function NotchPanel() {
     transition: `left ${motion}, opacity var(--motion-content-out), transform ${motion}`,
   });
 
+  /** Choosing a tab, Home included, leaves the update card, the search and a scan's result. */
+  const openTab = (next: NotchTab) => {
+    setUpdateCard(false);
+    setSearching(false);
+    capture.dismiss();
+    if (isOwn(next)) {
+      setOwn(next);
+      return;
+    }
+    setHome(false);
+    setTab(next);
+  };
+
+  // Home's day line. The minute the page shows is its "now", so the line and the words never disagree.
+  const nowMs = new Date(`${now.date}T${now.time}`).getTime();
+  const fired = new Set(session.reminders.waiting.map((reminder) => reminder.id));
+  // A reminder that fired is in the bar above Home, with its snooze: it is not said twice.
+  const homeNow = {
+    ...nowList,
+    list: { ...nowList.list, rows: nowList.list.rows.filter((row) => !fired.has(row.id)) },
+  };
+  const moments = momentsOf({
+    today: now.date,
+    nowMs,
+    rows: nowList.list.rows,
+    reminders: session.reminders.reminders,
+    calendar,
+    checkins: session.checkins.pending,
+    usage: homeUsage,
+  });
+  const countdownEnd = timer ? endsAt(timer) : null;
+
   const focusTodo = (todo: FocusTodo) => {
     timerState.act({ do: 'start', kind: 'pomodoro', minutes: null, todo });
     setOwn('timer');
@@ -810,18 +843,7 @@ export function NotchPanel() {
               <NotchTabs
                 tabs={tabs}
                 active={own ?? tab}
-                onChange={(next) => {
-                  // Choosing a tab, Home included, leaves the update card, the search and a scan's result.
-                  setUpdateCard(false);
-                  setSearching(false);
-                  capture.dismiss();
-                  if (isOwn(next)) {
-                    setOwn(next);
-                    return;
-                  }
-                  setHome(false);
-                  setTab(next);
-                }}
+                onChange={openTab}
                 focusable={expanded}
                 attention={{ todos: overdue > 0 }}
               />
@@ -862,64 +884,63 @@ export function NotchPanel() {
                     />
                   ) : home ? (
                     <HomeView
-                      now={nowList}
+                      now={homeNow}
+                      clock={now}
+                      moments={moments}
+                      runsUntil={countdownEnd === null ? null : minutesOnDay(countdownEnd, nowMs)}
                       api={tauriDataApi}
                       focusable={expanded}
-                      onOpenTodos={() => {
-                        setHome(false);
-                        setTab('todos');
-                      }}
+                      onOpenTab={openTab}
                       onOpenAgents={() => void tauriSettingsWindowApi.open()}
+                      onJoin={(id) => void calendar.join(id)}
                       bird={mascot.on}
                       elapsedMs={elapsedMs}
+                      usage={homeUsage}
                       banner={
-                        <UpdateBanner
-                          updater={updater}
-                          focusable={expanded}
-                          onOpen={openUpdateCard}
-                        />
-                      }
-                      nextUp={
-                        <>
-                          {musicOnHome && music.track && (
-                            <MusicStrip
-                              music={music}
-                              track={music.track}
-                              style={musicStyle}
-                              frame={{
-                                width: bodyWidth(layout, 'expanded') - PANEL_PADDING,
-                                height: 0,
-                                radius: 18,
-                                topRadius: 18,
-                                ear: 0,
-                              }}
-                              shown={expanded}
-                              reducedMotion={reducedMotion}
-                            />
-                          )}
-                          <TimerStrip
-                            state={timerState}
+                        // One notice at a time: a reminder that fired comes first (Settings has a dot meanwhile).
+                        fired.size === 0 && (
+                          <UpdateBanner
+                            updater={updater}
                             focusable={expanded}
-                            onOpen={() => setOwn('timer')}
+                            onOpen={openUpdateCard}
                           />
-                          <NextUpCard calendar={calendar} focusable={expanded} />
-                        </>
+                        )
                       }
-                      cards={
-                        <HomeCards
-                          summary={{
-                            nextReminder: session.reminders.next,
-                            today: workspace.counts?.today ?? 0,
-                            notes: session.notes.notes.length,
-                            docs: session.docs.docs.length,
-                          }}
+                      running={
+                        (timer || (musicOnHome && music.track)) && (
+                          <div className="mt-3.5 flex shrink-0 items-center gap-[30px]">
+                            {musicOnHome && music.track && (
+                              <MusicStrip
+                                music={music}
+                                track={music.track}
+                                style={musicStyle}
+                                frame={{
+                                  width: bodyWidth(layout, 'expanded') - PANEL_PADDING,
+                                  height: 0,
+                                  radius: 18,
+                                  topRadius: 18,
+                                  ear: 0,
+                                }}
+                                shown={expanded}
+                                reducedMotion={reducedMotion}
+                              />
+                            )}
+                            <TimerStrip
+                              state={timerState}
+                              focusable={expanded}
+                              onOpen={() => setOwn('timer')}
+                            />
+                          </div>
+                        )
+                      }
+                      add={
+                        <QuickAdd
+                          api={tauriDataApi}
                           now={now}
-                          usage={homeUsage}
-                          focusable={expanded}
-                          onOpenTab={(next) => {
-                            setHome(false);
-                            setTab(next);
-                          }}
+                          error={workspace.error ?? session.reminders.error}
+                          onSubmit={workspace.quickAdd}
+                          onReminder={session.reminders.quickAdd}
+                          onAddMany={workspace.addMany}
                         />
                       }
                     />

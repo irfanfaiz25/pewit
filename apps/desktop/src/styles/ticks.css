@@ -64,7 +64,7 @@
   }
 }
 [data-panel-open] .tick-sweep-along {
-  clip-path: inset(-4px calc(100% - var(--tick-reach)) -4px -4px);
+  clip-path: inset(-4px calc(100% - var(--tick-reach) - 4px) -4px -4px);
   animation: tick-reach var(--motion-sweep) 1;
 }
 [data-panel-open] .tick-sweep-round {

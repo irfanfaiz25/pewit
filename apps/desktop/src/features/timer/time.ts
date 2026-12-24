@@ -13,6 +13,12 @@ export function shownMs(timer: Timer, now: number): number {
   return timer.durationMs === null ? elapsed : timer.durationMs - elapsed;
 }
 
+/** When a running countdown reaches its end (ms); null for a stopwatch, a paused or an ended timer. */
+export function endsAt(timer: Timer): number | null {
+  if (timer.runningSince === null || timer.durationMs === null || timer.ended) return null;
+  return timer.runningSince + Math.max(0, timer.durationMs - timer.bankedMs);
+}
+
 /** `4:05`, or `1:02:09` from an hour on. A time left counts a started second as a whole one. */
 export function clockText(timer: Timer, now: number): string {
   const ms = shownMs(timer, now);

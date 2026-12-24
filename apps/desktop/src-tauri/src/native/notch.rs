@@ -46,7 +46,7 @@ const EAR: f64 = 14.0;
 const EXPANDED_WIDTH: f64 = 640.0;
 /// The tallest the open panel's black body gets (D-148). The window always has this height; the page
 /// draws a shorter body when the tab has less to show (D-115) and says so with `notch_set_body`.
-const EXPANDED_HEIGHT: f64 = 530.0;
+const EXPANDED_HEIGHT: f64 = 580.0;
 /// The least height the open panel's body is drawn at when its height follows the tab (D-115).
 const MIN_BODY: f64 = 120.0;
 /// The island (D-073): the visible body is this wide, and a row this high hangs under the notch.

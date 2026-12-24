@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { UsageApi } from '@/lib/ipc/usage';
-import { homeUsageOf, localDayKey, SPARK_DAYS, type HomeUsage } from './homeUsage';
+import { homeUsageOf, type HomeUsage } from './homeUsage';
 
 /** How often Home reads again while it is open (ms). */
 export const HOME_USAGE_POLL_MS = 30_000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Agent usage for Home's cards (D-130): null while the reader is off (the cards fall back to reminders, todos, notes
- * and docs), unread, or when a read failed. It reads when `active` turns on and then every `pollMs`; a read that a
+ * Agent usage for Home's dial (D-130, D-148): null while the reader is off (Home then has no dial), unread, or when a read failed. It reads when `active` turns on and then every `pollMs`; a read that a
  * newer one overtook is dropped. Nothing is read while the reader is off or Home is not open.
  */
 export function useHomeUsage(
@@ -28,8 +26,8 @@ export function useHomeUsage(
           return;
         }
         const now = Date.now();
-        const summary = await api.summary(now - (SPARK_DAYS - 1) * DAY_MS, now + 60_000);
-        if (mine === ticket.current) setUsage(homeUsageOf(summary, localDayKey(now)));
+        const summary = await api.summary(now, now);
+        if (mine === ticket.current) setUsage(homeUsageOf(summary, now));
       } catch {
         // The last good numbers stay on show; a failed read says nothing.
       }

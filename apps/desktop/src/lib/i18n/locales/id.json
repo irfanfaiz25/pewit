@@ -276,7 +276,8 @@
       "preview": "berulang tiap {{days}}"
     },
     "more_one": "Tampilkan {{count}} todo lagi",
-    "more_other": "Tampilkan {{count}} todo lagi"
+    "more_other": "Tampilkan {{count}} todo lagi",
+    "added": "Ditambahkan: {{title}}"
   },
   "spaces": {
     "title": "Space",
@@ -1517,37 +1518,37 @@
       "failed": "Tidak bisa memperbarui. Menampilkan daftar terakhir.",
       "moreAgents_one": "+{{count}} agen",
       "moreAgents_other": "+{{count}} agen",
-      "more_one": "{{count}} lagi"
+      "more_one": "{{count}} lagi",
+      "nothingElse": "Tidak ada lagi untuk hari ini."
     },
-    "hero": {
-      "running": "berjalan"
-    },
-    "cards": {
-      "title": "Sekilas",
-      "reminder": "Pengingat berikutnya",
-      "none": "Belum ada",
-      "today": "Hari ini",
-      "todos_one": "{{count}} tugas",
-      "todos_other": "{{count}} tugas",
-      "notes": "Catatan",
-      "docs": "Doc",
-      "limit": "Limit 5 jam",
-      "limitPercent": "Limit 5 jam: {{percent}}% terpakai",
-      "limitAccount": "Limit 5 jam {{account}}: {{percent}}% terpakai",
-      "limitUsed": "{{tokens}} token dalam 5 jam terakhir",
-      "tokens": "Token hari ini",
-      "notesDocs": "Catatan · Doc",
-      "open": "Buka {{name}}: {{value}}"
-    },
-    "nextUp": {
-      "title": "Berikutnya",
-      "now": "Sekarang",
-      "untitled": "Acara tanpa judul",
+    "day": {
+      "label": "Hari ini",
+      "now": "Sekarang, {{time}}",
+      "in": "{{duration}} lagi",
+      "ago": "{{duration}} lalu",
+      "several": "{{title}} dan {{count}} lainnya",
+      "next": "Berikutnya: {{title}}, {{time}}",
+      "usage": "Batas 5 jam {{name}} dimulai lagi",
+      "used": "terpakai {{percent}}%",
+      "checkin": "{{name}} siap diisi",
+      "untitledEvent": "Acara tanpa judul",
+      "untitledReminder": "Pengingat",
+      "happening": "Sedang berlangsung",
+      "open": "Buka",
+      "view": "Lihat",
+      "fill": "Isi",
+      "done": "Selesai",
       "join": "Gabung",
-      "joinLabel": "Gabung {{title}}",
-      "inMinutes_one": "dalam {{count}} mnt",
-      "inMinutes_other": "dalam {{count}} mnt",
-      "happening": "Sedang berlangsung"
+      "joinLabel": "Gabung {{title}}"
+    },
+    "usage": {
+      "title": "Usage",
+      "open": "Buka usage agent",
+      "window": "5 jam dan 7 hari",
+      "percent": "Batas 5 jam: terpakai {{percent}}%",
+      "account": "Batas 5 jam {{account}}: terpakai {{percent}}%",
+      "used": "{{tokens}} token dalam 5 jam terakhir",
+      "resets": "Reset {{in}} lagi"
     }
   },
   "code": {

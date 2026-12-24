@@ -75,26 +75,6 @@ html[data-window='sticky'] body {
   -webkit-user-select: none;
 }
 
-/* A todo that was just moved settles with a short pop (transform only). */
-/*
- * Island status glow (D-100): one soft light along the bottom edge while something waits. Put it
- * on a single element, and only while the island is open and there is a reason; it is the only
- * looping animation the island may have. Reduce Motion: a still glow.
- */
-@keyframes island-glow {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.85;
-  }
-}
-
-.island-glow {
-  animation: island-glow var(--motion-status) infinite;
-}
-
 /* A row or card that comes in: a small rise and a fade. */
 @keyframes island-rise {
   from {
@@ -112,16 +92,12 @@ html[data-window='sticky'] body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .island-glow {
-    animation: none;
-    opacity: 0.6;
-  }
-
   .island-rise {
     animation: none;
   }
 }
 
+/* A todo that was just moved settles with a short pop (transform only). */
 @keyframes row-landed {
   0% {
     transform: scale(1.025);
@@ -958,147 +934,60 @@ html[data-meta] .inline-link:hover {
   }
 }
 
-/* Home's agent banner and the island toast (D-129). A thin line runs along the bottom of a working card (slower
-   and amber while it waits), a status dot breathes, the banner's ring pulses only while something needs the person,
-   and the toast's line shrinks over the time the message stays. Only transform and opacity animate. */
-.home-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  overflow: hidden;
-  pointer-events: none;
+/* The state of an agent in a list: working bars rise and fall (whole HTML layers, so the compositor does it, D-135),
+   the rest is a dot. */
+.work-bars {
+  display: inline-flex;
+  width: 16px;
+  align-items: flex-end;
+  gap: 3px;
 }
-.home-line-thin {
-  height: 1.5px;
-}
-.home-line::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 35%;
-  background: linear-gradient(90deg, transparent, var(--accent-fill), transparent);
-  animation: home-line var(--mascot-line) linear infinite;
-}
-.home-line[data-tone='attention']::after {
-  background: linear-gradient(90deg, transparent, var(--mascot-cloud-attention-1), transparent);
-  animation-duration: var(--mascot-line-slow);
-}
-@keyframes home-line {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(286%);
-  }
-}
-.home-orb .home-ring {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
+.work-bars i {
+  flex: 1;
   height: 100%;
-  border-radius: 50%;
-  border: 1.5px solid var(--mascot-cloud-attention-1);
-  opacity: 0;
-  animation: home-ring var(--mascot-ring) ease-out infinite;
+  border-radius: 3px;
+  background: var(--bars, var(--accent-fill));
+  transform-origin: bottom;
+  animation: work-bars 1000ms ease-in-out infinite alternate;
 }
-/* The ring grows by at most 6 px, so it fits inside the banner's padding and is never cut. */
-@keyframes home-ring {
-  0% {
-    opacity: 0.9;
-    transform: scale(1);
+.work-bars i:nth-child(2) {
+  animation-delay: -400ms;
+}
+.work-bars i:nth-child(3) {
+  animation-delay: -750ms;
+}
+.work-bars[data-still] i {
+  animation: none;
+}
+.work-bars[data-still] i:nth-child(1) {
+  transform: scaleY(0.55);
+}
+.work-bars[data-still] i:nth-child(3) {
+  transform: scaleY(0.75);
+}
+@keyframes work-bars {
+  from {
+    transform: scaleY(0.3);
   }
-  100% {
-    opacity: 0;
-    transform: scale(1.22);
-  }
 }
-.home-orb[data-tone='attention'] {
-  border-color: color-mix(in srgb, var(--mascot-cloud-attention-1) 55%, transparent);
-}
-.home-orb[data-tone='done'] {
-  border-color: color-mix(in srgb, var(--mascot-done) 55%, transparent);
-}
-.home-dot {
+.state-dot {
   width: 8px;
   height: 8px;
   flex: none;
   border-radius: 50%;
-  background: color-mix(in srgb, white 35%, transparent);
+  background: var(--tick-rest);
 }
-.home-dot[data-kind='agent_working'] {
+.state-dot:is([data-kind='agent_waiting'], [data-kind='approval']) {
   background: var(--accent-fill);
-  animation: home-breathe 1600ms ease-in-out infinite;
 }
-.home-dot[data-kind='agent_waiting'] {
-  background: var(--mascot-cloud-attention-1);
-}
-.home-dot[data-kind='agent_done'] {
-  background: var(--mascot-done);
-}
-.home-dot[data-still] {
-  animation: none;
-}
-@keyframes home-breathe {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.8);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
+.state-dot[data-kind='agent_done'] {
+  background: var(--gauge-ok);
 }
 .home-scroll {
   scrollbar-width: none;
 }
 .home-scroll::-webkit-scrollbar {
   display: none;
-}
-.home-gauge {
-  --p: 0;
-  --tone: var(--success);
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: none;
-  place-items: center;
-  border-radius: 50%;
-  background: conic-gradient(
-    var(--tone) calc(var(--p) * 1%),
-    color-mix(in srgb, white 10%, transparent) 0
-  );
-}
-.home-gauge::after {
-  content: '';
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--bg-notch);
-}
-.home-segment {
-  display: block;
-  height: 4px;
-  flex: 1;
-  border-radius: 2px;
-  background: color-mix(in srgb, white 12%, transparent);
-}
-.home-segment[data-filled] {
-  background: var(--accent-fill);
-}
-.home-bar {
-  display: block;
-  flex: 1;
-  border-radius: 1px;
-  background: color-mix(in srgb, var(--accent-fill) 55%, transparent);
-}
-.home-bar[data-today] {
-  background: var(--accent-fill);
 }
 .island-count {
   position: absolute;
@@ -1302,9 +1191,7 @@ html[data-meta] .inline-link:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-line::after,
-  .home-orb .home-ring,
-  .home-dot,
+  .work-bars i,
   .island-count i,
   .toast-orb,
   .toast-glyph,
@@ -1392,10 +1279,6 @@ html[data-meta] .inline-link:hover {
   background: var(--mascot-drop);
   transform-origin: left;
   transition: transform var(--motion-content-out) linear;
-}
-.update-banner {
-  border: 1px solid color-mix(in srgb, var(--mascot-drop) 40%, transparent);
-  background: color-mix(in srgb, var(--mascot-drop) 14%, transparent);
 }
 .update-dot {
   position: absolute;

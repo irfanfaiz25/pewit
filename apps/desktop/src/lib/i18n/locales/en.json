@@ -276,7 +276,8 @@
       "preview": "repeats every {{days}}"
     },
     "more_one": "Show {{count}} more todo",
-    "more_other": "Show {{count}} more todos"
+    "more_other": "Show {{count}} more todos",
+    "added": "Added: {{title}}"
   },
   "spaces": {
     "title": "Spaces",
@@ -1517,37 +1518,37 @@
       "moreAgents_other": "+{{count}} agents",
       "more_one": "{{count}} more",
       "more_other": "{{count}} more",
-      "failed": "Could not refresh. Showing the last list."
+      "failed": "Could not refresh. Showing the last list.",
+      "nothingElse": "Nothing else for today."
     },
-    "hero": {
-      "running": "running"
-    },
-    "cards": {
-      "title": "At a glance",
-      "reminder": "Next reminder",
-      "none": "None coming",
-      "today": "Today",
-      "todos_one": "{{count}} todo",
-      "todos_other": "{{count}} todos",
-      "notes": "Notes",
-      "docs": "Docs",
-      "limit": "5 h limit",
-      "limitPercent": "5 hour limit: {{percent}}% used",
-      "limitAccount": "5 hour limit of {{account}}: {{percent}}% used",
-      "limitUsed": "{{tokens}} tokens in the last 5 hours",
-      "tokens": "Tokens today",
-      "notesDocs": "Notes · Docs",
-      "open": "Open {{name}}: {{value}}"
-    },
-    "nextUp": {
-      "title": "Next up",
-      "now": "Now",
-      "inMinutes_one": "in {{count}} min",
-      "inMinutes_other": "in {{count}} min",
-      "untitled": "Untitled event",
+    "day": {
+      "label": "Today",
+      "now": "Now, {{time}}",
+      "in": "in {{duration}}",
+      "ago": "{{duration}} ago",
+      "several": "{{title}} and {{count}} more",
+      "next": "Next: {{title}}, {{time}}",
+      "usage": "{{name}}'s 5 hour limit starts again",
+      "used": "{{percent}}% used",
+      "checkin": "{{name}} is ready to fill in",
+      "untitledEvent": "Untitled event",
+      "untitledReminder": "Reminder",
+      "happening": "Happening now",
+      "open": "Open",
+      "view": "View",
+      "fill": "Fill in",
+      "done": "Done",
       "join": "Join",
-      "joinLabel": "Join {{title}}",
-      "happening": "Happening now"
+      "joinLabel": "Join {{title}}"
+    },
+    "usage": {
+      "title": "Usage",
+      "open": "Open agent usage",
+      "window": "5 hours and 7 days",
+      "percent": "5 hour limit: {{percent}}% used",
+      "account": "5 hour limit of {{account}}: {{percent}}% used",
+      "used": "{{tokens}} tokens in the last 5 hours",
+      "resets": "Resets in {{in}}"
     }
   },
   "code": {

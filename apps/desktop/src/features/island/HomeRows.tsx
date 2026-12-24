@@ -1,0 +1,94 @@
+import { useTranslation } from 'react-i18next';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { Icon } from '@/components/ui/Icon';
+import { PillButton } from '@/components/ui/PillButton';
+import { WorkBars } from '@/components/ui/WorkBars';
+import { AgentLogo } from '@/features/mascot/AgentLogo';
+import type { NowRow } from '@/lib/ipc/now';
+
+interface HomeRowsProps {
+  rows: readonly NowRow[];
+  /** The row's second half: when it is due, or what the agent does. */
+  detailOf: (row: NowRow) => string;
+  /** The row whose change is on its way. */
+  busy: string | null;
+  still: boolean;
+  focusable: boolean;
+  onDone: (row: NowRow) => void;
+  onTomorrow: (row: NowRow) => void;
+  onReview: () => void;
+}
+
+/** The rows under Home's headline (D-148): one line each. A todo is ticked off here, or moved to tomorrow. */
+export function HomeRows({
+  rows,
+  detailOf,
+  busy,
+  still,
+  focusable,
+  onDone,
+  onTomorrow,
+  onReview,
+}: HomeRowsProps) {
+  const { t } = useTranslation();
+  const tab = focusable ? 0 : -1;
+  return (
+    <ul aria-label={t('home.now.title')} className="flex min-w-0 flex-col">
+      {rows.map((row) => {
+        const todo = row.kind === 'overdue' || row.kind === 'due_today';
+        const late = row.kind === 'overdue';
+        return (
+          <li
+            key={`${row.kind}-${row.id}`}
+            className="group relative flex h-[38px] shrink-0 items-center gap-3 text-[14px]"
+          >
+            <span className="grid w-[18px] shrink-0 place-items-center">
+              {todo || row.kind === 'reminder' ? (
+                <Checkbox
+                  label={t('home.now.doneLabel', { title: row.title })}
+                  checked={busy === row.id}
+                  disabled={busy === row.id}
+                  tabIndex={tab}
+                  onChange={() => onDone(row)}
+                />
+              ) : row.kind === 'agent_working' ? (
+                <WorkBars still={still} />
+              ) : (
+                <span aria-hidden="true" className="state-dot" data-kind={row.kind} />
+              )}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{row.title}</span>
+            <span
+              className={`flex max-w-[60%] shrink-0 items-center gap-1.5 text-[12px] ${
+                late ? 'text-clay-text font-semibold' : 'text-ink-2'
+              }`}
+            >
+              {row.kind.startsWith('agent_') && (
+                <AgentLogo agent={row.agent} size={13} className="shrink-0" />
+              )}
+              {row.kind === 'reminder' && <Icon name="bell" size="sm" />}
+              <span className="truncate tabular-nums">{detailOf(row)}</span>
+            </span>
+            {row.kind === 'approval' && (
+              <PillButton size="sm" tone="ember" tabIndex={tab} onClick={onReview}>
+                {t('home.now.review')}
+              </PillButton>
+            )}
+            {todo && (
+              <PillButton
+                size="sm"
+                tabIndex={tab}
+                disabled={busy === row.id}
+                aria-label={t('home.now.tomorrowLabel', { title: row.title })}
+                className="absolute right-0 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                onClick={() => onTomorrow(row)}
+              >
+                {t('home.now.tomorrow')}
+              </PillButton>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

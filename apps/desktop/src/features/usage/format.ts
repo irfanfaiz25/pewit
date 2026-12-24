@@ -1,8 +1,17 @@
 /** Small, pure helpers for the Usage views (Phase 17D): numbers, budgets and times as people read them. */
 
-/** "950", "12.4k", "3.2M", "1.1B": tokens are big numbers, three digits are enough. */
-export function formatTokens(value: number): string {
+/** Whether the short English forms ("12.4k", "3 h 5 min") are what this language's readers use. */
+const isEnglish = (language: string) => language.toLowerCase().startsWith('en');
+
+/** "950", "12.4k", "3.2M", "1.1B" ("12,4 rb" in Indonesian): tokens are big numbers, three digits are enough. */
+export function formatTokens(value: number, language = 'en'): string {
   const n = Math.max(0, Math.round(value));
+  if (!isEnglish(language)) {
+    return new Intl.NumberFormat(language, {
+      notation: 'compact',
+      maximumSignificantDigits: 3,
+    }).format(n);
+  }
   if (n < 1000) return String(n);
   const units: [number, string][] = [
     [1e9, 'B'],
@@ -79,30 +88,44 @@ export function startOfDay(now: number): number {
   return date.getTime();
 }
 
-/** "1 h 5 min", "42 s": a duration the log reported. */
-export function formatDuration(ms: number): string {
+type DurationUnit = 'second' | 'minute' | 'hour' | 'day';
+const SHORT: Record<DurationUnit, string> = { second: 's', minute: 'min', hour: 'h', day: 'd' };
+
+/** "5 min", or "5 menit" in a language whose short unit names are not clear ("hr" is a day in Indonesian). */
+function unit(value: number, name: DurationUnit, language: string): string {
+  if (isEnglish(language)) return `${value} ${SHORT[name]}`;
+  return new Intl.NumberFormat(language, {
+    style: 'unit',
+    unit: name,
+    unitDisplay: 'long',
+  }).format(value);
+}
+
+/** A duration: "42 s", "1 h 5 min", "6 d 4 h", or "1 jam 5 menit". */
+export function formatDuration(ms: number, language = 'en'): string {
   const total = Math.max(0, Math.round(ms / 1000));
-  if (total < 60) return `${total} s`;
+  if (total < 60) return unit(total, 'second', language);
   const minutes = Math.floor(total / 60);
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return unit(minutes, 'minute', language);
   const hours = Math.floor(minutes / 60);
+  const pair = (value: number, name: DurationUnit, rest: number, restName: DurationUnit) =>
+    rest === 0
+      ? unit(value, name, language)
+      : `${unit(value, name, language)} ${unit(rest, restName, language)}`;
   // From a day on, days and hours: a 7 day limit resets in "6 d 4 h", not in "148 h 12 min".
-  if (hours >= 24) {
-    const days = Math.floor(hours / 24);
-    return hours % 24 === 0 ? `${days} d` : `${days} d ${hours % 24} h`;
-  }
-  const rest = minutes % 60;
-  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+  return hours >= 24
+    ? pair(Math.floor(hours / 24), 'day', hours % 24, 'hour')
+    : pair(hours, 'hour', minutes % 60, 'minute');
 }
 
 /** A running clock: "42 s", "2 min 14 s", "1 h 5 min" (seconds only while they matter). */
-export function formatElapsed(ms: number): string {
+export function formatElapsed(ms: number, language = 'en'): string {
   const total = Math.max(0, Math.floor(ms / 1000));
-  if (total < 60) return `${total} s`;
   const minutes = Math.floor(total / 60);
-  if (minutes < 60) return `${minutes} min ${String(total % 60).padStart(2, '0')} s`;
-  const rest = minutes % 60;
-  return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
+  if (minutes < 1 || minutes >= 60) return formatDuration(total * 1000, language);
+  // Two digits, so the words after it do not move every ten seconds.
+  const rest = unit(total % 60, 'second', language).replace(/^\d\b/, '0$&');
+  return `${unit(minutes, 'minute', language)} ${rest}`;
 }
 
 export type GaugeTone = 'none' | 'ok' | 'watch' | 'high' | 'max';
