@@ -128,8 +128,8 @@ importers:
         specifier: ^1.12.0
         version: 1.12.0(@types/node@22.20.8)(vitest@4.1.12(@types/node@22.20.8)(jsdom@31.3.0)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)))
       '@cloudflare/workers-types':
-        specifier: ^5.20261214.1
-        version: 5.20261214.1
+        specifier: ^5.20261217.1
+        version: 5.20261217.1
       '@playwright/test':
         specifier: ^1.66.0
         version: 1.66.0
@@ -300,8 +300,8 @@ packages:
   '@cloudflare/workers-types@5.20261210.1':
     resolution: {integrity: sha512-Vd0mQBI15mjxeXNt8Md6pALkdVQmVoMzN96TEFQscaku8O//kbYFBQI9KDLMPFNZs2sEFutGhwWgYiS0sfgsGg==}
 
-  '@cloudflare/workers-types@5.20261214.1':
-    resolution: {integrity: sha512-31ZwUWHenjsDI5VVOqv3BGbgHbxw6GKOLrE9udoIhUAIOFbC9dbnt+zFc+nqtDGWd7hDV8xGu0ZJTCc05GEpSA==}
+  '@cloudflare/workers-types@5.20261217.1':
+    resolution: {integrity: sha512-0Mav2trcrOoKasQhMZ23WjvmwMMRGfM2obbKsn24dWEq6i/75pZHy/4qNLkqrPQZjNG1N02o3zZokwbw74Zdqg==}
 
   '@cloudflare/workers-utils@0.65.0':
     resolution: {integrity: sha512-40zHUW3M2Ep/4o8RABeXnYro+q7AH0O4pEPWTm/CjZmykcgILg88m9/WqbavKsypAeE72OB57is5htlYw7ku9w==}
@@ -3012,7 +3012,7 @@ snapshots:
 
   '@cloudflare/workers-types@5.20261210.1': {}
 
-  '@cloudflare/workers-types@5.20261214.1': {}
+  '@cloudflare/workers-types@5.20261217.1': {}
 
   '@cloudflare/workers-utils@0.65.0(vitest@4.1.12(@types/node@22.20.8)(jsdom@31.3.0)(vite@8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)))':
     dependencies:
