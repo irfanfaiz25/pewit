@@ -24,6 +24,9 @@ const COPIED_MS = 2000;
 const ID_PREFIX = 'h-';
 /** A table with more rows than this scrolls inside its own box, with the header kept in view. */
 export const TALL_TABLE_ROWS = 15;
+/** From this many columns a table is set smaller on paper, and smaller again. */
+const WIDE_COLUMNS = 6;
+const VERY_WIDE_COLUMNS = 9;
 /** A cell this short (an id, a status, a number) is never wrapped. */
 const SHORT_CELL = 16;
 
@@ -83,6 +86,14 @@ function wireAnchors(
   }
 }
 
+/** Where each link inside the page goes. Kept here and not on the link, so a doc can never set it. */
+const jumps = new WeakMap<HTMLAnchorElement, HTMLElement>();
+
+/** The heading a link made by `bindJump` goes to. */
+export function jumpTarget(link: HTMLAnchorElement): HTMLElement | undefined {
+  return jumps.get(link);
+}
+
 /**
  * Makes `link` scroll to `target` and move focus there. The address is that of this very page (key included), so
  * "copy link address" still gives a working link, and the click never changes it.
@@ -91,6 +102,7 @@ export function bindJump(link: HTMLAnchorElement, target: HTMLElement): void {
   link.href = location.href.split('#')[0] + location.hash;
   // A link inside the page: print shows addresses of other links, never this one (it holds the key).
   link.classList.add('jump');
+  jumps.set(link, target);
   link.addEventListener('click', (event) => {
     event.preventDefault();
     const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -130,6 +142,10 @@ function wrapTables(root: ParentNode, strings: EnhanceStrings): void {
     wrap.setAttribute('role', 'region');
     wrap.setAttribute('aria-label', strings.table);
     if (table.querySelectorAll('tbody tr').length > TALL_TABLE_ROWS) wrap.classList.add('tall');
+    // Paper has one width: a table of many columns is set smaller there (viewer.css, print).
+    const columns = table.rows[0]?.cells.length ?? 0;
+    if (columns >= VERY_WIDE_COLUMNS) wrap.classList.add('very-wide');
+    else if (columns >= WIDE_COLUMNS) wrap.classList.add('wide');
     table.replaceWith(wrap);
     wrap.append(table);
   }

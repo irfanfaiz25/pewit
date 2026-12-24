@@ -1,12 +1,11 @@
-// The row of page options under the title (Phase 12D): download, theme and text size.
+// The row of page options under the title (Phase 12D): export, theme and text size.
 
-import { downloadMarkdown } from './download';
+import { buildExport, type ExportStrings } from './export';
 import { applyPrefs, savePrefs, SIZES, THEMES, type Prefs, type Size, type Theme } from './prefs';
 
 /** What the row says, in the page's language. */
-export interface ToolStrings {
+export interface ToolStrings extends ExportStrings {
   tools: string;
-  download: string;
   theme: string;
   themes: Record<Theme, string>;
   textSize: string;
@@ -69,14 +68,8 @@ export function buildTools(options: ToolOptions): HTMLElement {
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', strings.tools);
 
-  const download = document.createElement('button');
-  download.type = 'button';
-  download.className = 'download';
-  download.textContent = strings.download;
-  download.addEventListener('click', () => downloadMarkdown(options.markdown, options.title));
-
   bar.append(
-    download,
+    buildExport({ strings, markdown: options.markdown, title: options.title }),
     group(strings.theme, THEMES, strings.themes, state.theme, 'theme', (value) => {
       state.theme = value;
       change();

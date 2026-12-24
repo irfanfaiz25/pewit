@@ -20,6 +20,15 @@ Entry format:
 - Version 1.0.0-beta.16: the Space menu is no longer cut off, and `sha2`, `aes-gcm`, `uuid` and `notify` are up to date.
 - The first release through the new workflow (D-145). Native on `main` took 9 minutes with a filled cache.
 
+## 2026-12-24: Export on the shared page (D-146)
+
+- The shared page has an Export menu with PDF and Markdown, in English and Indonesian. The printed page was redone: ticks were
+  lost, wide tables were cramped, a table left an empty box, and a last sheet held only the report link.
+- Fixed: the link's key was printed at the foot of every sheet; the open doc's name was unreadable in a link with several docs;
+  the second line of a long task started under its box.
+- The rate limit tests no longer fail when they cross into the next minute (it turned `main` red once).
+- Checked with real PDFs (a long doc, a 9-column table, a list of 40 todos) and Chrome's print window. Safari's own is open.
+
 ## 2026-12-24: The hash and cipher crates are up to date (#120, #121)
 
 - `sha2` 0.11 needed no change. `aes-gcm` 0.11 dropped `OsRng` and `from_slice`: random bytes now come from its `Generate`

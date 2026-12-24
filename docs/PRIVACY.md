@@ -106,7 +106,8 @@ When you press **Create link** on a doc or note, and only then:
 - **Theme and text size:** a reader can choose the theme (auto, light, dark) and the text size on the page. The choice
   stays in that reader's browser only (one entry, `pewit.share.prefs`), is never sent, and applies to every shared
   page they open. Choosing the defaults again removes it.
-- **Download:** "Download .md" makes the file in the reader's browser from the text just decrypted; nothing is sent.
+- **Export:** the PDF and the Markdown file are made in the reader's browser from the text just decrypted; nothing is sent. While
+  the page prints, the key is taken out of its address and links, so it is on no sheet and in no PDF (D-146).
 - **Health check:** `/healthz` answers `ok` or `unavailable` and nothing else. It does not mention any link or reader.
   Cloudflare keeps its usual aggregate request counts for the service; the service itself stores no log of readers.
 - **Not shared:** images in a doc, and anything else in Pewit.

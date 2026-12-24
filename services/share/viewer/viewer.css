@@ -327,8 +327,29 @@ footer a {
 /* Task lists ("- [ ] item"): a box instead of a bullet. Read-only: the page cannot change the doc. A plain item in
    the same list keeps its bullet. */
 article li.task {
+  /* The box and its gap: the lines after the first start under the words, not under the box. */
+  --box: calc(1.05em + 0.6rem);
   list-style: none;
   margin-left: -1.25rem;
+  padding-left: var(--box);
+  text-indent: calc(-1 * var(--box));
+}
+
+/* A second paragraph of a task starts on its own line. */
+article li.task > p ~ p {
+  display: block;
+  margin-top: 0.35em;
+  text-indent: 0;
+}
+
+/* What is nested in a task stays where it was. */
+article li.task > :not(.box, p, span) {
+  margin-left: calc(-1 * var(--box));
+  text-indent: 0;
+}
+
+article li.task > p > * {
+  text-indent: 0;
 }
 
 article li.task > p {
@@ -412,7 +433,7 @@ article.list ul.tasks {
 }
 
 article.list li.task {
-  padding: 0.3rem 0;
+  padding-block: 0.3rem;
   border-bottom: 1px solid var(--line);
 }
 
@@ -805,12 +826,100 @@ article .callout-title {
   font-size: 1.1875rem;
 }
 
-/* Print and PDF (12D): plain and light (the colours are set above), without what only works on a screen, with
-   tables and code that break across pages, and with the address of each outside link written after it. */
+/* The Export menu (D-146). */
+.export {
+  position: relative;
+}
+
+.export-button::after {
+  content: '';
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-left: 0.5em;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-0.15em) rotate(45deg);
+}
+
+.export-panel {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 2;
+  display: grid;
+  gap: 0.25rem;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 2.5rem));
+  padding: 0.35rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.16);
+}
+
+.export-panel[hidden] {
+  display: none;
+}
+
+.tools .export-panel button {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0.7rem;
+  border-color: transparent;
+  text-align: left;
+}
+
+.tools .export-panel button:hover {
+  background: var(--sunken);
+}
+
+.export-panel .name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.export-panel .hint {
+  line-height: 1.35;
+}
+
+.export-status {
+  max-width: 24rem;
+  margin: 0.5rem 0 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.export-status:empty {
+  display: none;
+}
+
+/* Print and PDF (12D, D-146): plain and light (the colours are set above), without what only works on a screen, with
+   tables and code that break across pages, and with the address of each outside link written after it. The page's
+   own sizes are in rem, so one size here sets them all, whatever text size the reader chose for the screen. */
 @media print {
   body {
     background: #fff;
-    font-size: 11pt;
+    line-height: 1.5;
+    orphans: 3;
+    widows: 3;
+  }
+
+  :root,
+  :root[data-size] {
+    font-size: 10.5pt;
+  }
+
+  @page {
+    margin: 18mm 16mm;
+
+    @bottom-right {
+      content: counter(page) ' / ' counter(pages);
+      color: #6a655b;
+      font:
+        8pt system-ui,
+        sans-serif;
+    }
   }
 
   #app,
@@ -819,11 +928,13 @@ article .callout-title {
     padding: 0;
   }
 
+  /* The end date and the report link are about the link, not the doc. */
   .tools,
   .toc,
   .copy,
   .progress,
-  .sr {
+  .sr,
+  footer {
     display: none;
   }
 
@@ -835,15 +946,20 @@ article .callout-title {
     font-size: 20pt;
   }
 
-  article h1,
-  article h2,
-  article h3,
-  article h4,
-  article h5,
-  article h6 {
+  h1.title,
+  .meta,
+  article :is(h1, h2, h3, h4, h5, h6),
+  article .callout-title {
     break-after: avoid;
+    break-inside: avoid;
   }
 
+  article > :first-child {
+    margin-top: 0;
+  }
+
+  /* The box around a table is only there to scroll. On paper it would run on, empty, to the end of the sheet, so the
+     cells carry the lines. */
   article .table-wrap,
   article .table-wrap.tall,
   .with-toc .table-wrap {
@@ -852,11 +968,52 @@ article .callout-title {
     margin-left: 0;
     overflow: visible;
     transform: none;
+    border: 0;
     border-radius: 0;
+  }
+
+  article table {
+    border-collapse: collapse;
+    font-size: 0.92em;
+  }
+
+  article .wide table {
+    font-size: 0.8em;
+  }
+
+  article .very-wide table {
+    font-size: 0.68em;
+  }
+
+  article th,
+  article td,
+  article th:last-child,
+  article td:last-child,
+  article tbody tr:last-child td {
+    min-width: 0;
+    padding: 0.4em 0.6em;
+    border: 0.5pt solid #cfcabf;
   }
 
   article th {
     position: static;
+  }
+
+  /* Browsers leave backgrounds out unless told otherwise. */
+  article th,
+  article tbody tr:nth-child(even) td,
+  article code {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* A long path or address may break anywhere; words never do. */
+  article td :is(code, a) {
+    overflow-wrap: anywhere;
+  }
+
+  article td:has(code, a) {
+    min-width: 7em;
   }
 
   article thead {
@@ -865,22 +1022,20 @@ article .callout-title {
 
   article tr,
   article blockquote,
-  article .callout {
+  article .callout,
+  article li.task {
     break-inside: avoid;
-  }
-
-  article th.short,
-  article td.short {
-    white-space: normal;
   }
 
   article pre {
     overflow: visible;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    border: 1px solid var(--line);
+    border: 0.5pt solid #cfcabf;
     background: #fff;
-    padding-right: 1rem;
+    font-size: 0.9em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   .code > pre {
@@ -893,7 +1048,7 @@ article .callout-title {
 
   /* Links to other sites: their address after the words. A link inside the page holds this page's key in its
      address, so it never gets one. */
-  article a[href^='http']:not(.jump)::after,
+  article a[href^='http']:not(.jump, .bundle-link)::after,
   article a[href^='mailto:']::after {
     content: ' (' attr(href) ')';
     font-size: 0.85em;
@@ -901,12 +1056,24 @@ article .callout-title {
     overflow-wrap: anywhere;
   }
 
-  article .box {
-    border-color: #000;
+  article .unlinked {
+    border-bottom: 0;
+    color: inherit;
   }
 
-  footer a {
-    color: inherit;
+  /* A tick is drawn, not filled: a filled box prints empty where backgrounds are left out. */
+  article .box,
+  article .box.done {
+    border-color: var(--ink);
+    background: none;
+  }
+
+  article .box.done::after {
+    border-color: var(--ink);
+  }
+
+  article.list section.group h2 {
+    break-after: avoid;
   }
 }
 
@@ -934,10 +1101,13 @@ nav.bundle [aria-current='page'] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+nav.bundle a {
+  color: var(--ink-2);
+}
 nav.bundle [aria-current='page'] {
-  background: var(--ink-1);
+  background: var(--ink);
   color: var(--paper);
-  border-color: var(--ink-1);
+  border-color: var(--ink);
 }
 @media print {
   nav.bundle {

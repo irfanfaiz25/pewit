@@ -292,7 +292,7 @@ describe('a list link in the viewer', () => {
     ]);
     expect(document.querySelector('.progress')?.textContent).toBe('1 of 2 done');
     expect(document.querySelector('.tools .hide-done')?.textContent).toBe('Hide done');
-    expect(document.querySelector('.tools .download')).not.toBeNull();
+    expect(document.querySelector('.tools .export-markdown')).not.toBeNull();
     // A list has no contents column and no row of docs.
     expect(document.querySelector('nav.bundle')).toBeNull();
     expect(document.querySelector('.with-toc')).toBeNull();

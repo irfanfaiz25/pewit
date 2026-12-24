@@ -56,6 +56,16 @@ async function created(days = 7) {
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
+/**
+ * Calls until one is refused, and returns every status. The limiter counts per minute of the clock and starts again at
+ * the next one, so a run that crosses into it needs up to twice the limit before a refusal.
+ */
+async function untilRefused(limit: number, send: () => Promise<number>): Promise<number[]> {
+  const answers: number[] = [];
+  while (answers.length <= 2 * limit && answers.at(-1) !== 429) answers.push(await send());
+  return answers;
+}
+
 describe('create', () => {
   it('stores the blob and returns an id, a delete token and the expiry', async () => {
     const before = Date.now();
@@ -145,10 +155,9 @@ describe('create', () => {
   });
 
   it('is limited per address: ten a minute', async () => {
-    const answers: number[] = [];
-    for (let i = 0; i < 12; i += 1) answers.push((await create()).response.status);
+    const answers = await untilRefused(10, async () => (await create()).response.status);
     expect(answers.slice(0, 10).every((status) => status === 201)).toBe(true);
-    expect(answers.slice(10)).toEqual([429, 429]);
+    expect(answers.at(-1)).toBe(429);
     const limited = await create();
     expect(limited.response.headers.get('retry-after')).toBe('60');
     // Another address is not affected.
@@ -401,20 +410,11 @@ describe('extending a link', () => {
 
   it('is limited like other changes to an existing link', async () => {
     const { id, deleteToken } = await created(7);
-    // The limiter counts per 60-second window, so a loop that crosses into the next window starts counting again:
-    // check that the limit was hit at some point, not that the very last call was refused.
-    const statuses = new Set<number>();
-    for (let i = 0; i < 130; i += 1)
-      statuses.add(
-        (
-          await call(
-            `/api/v1/shares/${id}?expiresInDays=7`,
-            { method: 'PATCH', headers: bearer(deleteToken) },
-            '203.0.113.99',
-          )
-        ).status,
-      );
-    expect(statuses).toContain(429);
+    const answers = await untilRefused(120, async () => {
+      const init = { method: 'PATCH', headers: bearer(deleteToken) };
+      return (await call(`/api/v1/shares/${id}?expiresInDays=7`, init, '203.0.113.99')).status;
+    });
+    expect(answers.at(-1)).toBe(429);
   });
 
   describe('together with an update (PUT with expiresInDays)', () => {
@@ -737,11 +737,11 @@ describe('health check', () => {
   });
 
   it('is limited like other reads, so it cannot be used to run up storage reads', async () => {
-    // Any refusal counts: the limiter's 60-second window may roll over during the loop.
-    const statuses = new Set<number>();
-    for (let i = 0; i < 130; i += 1)
-      statuses.add((await call('/healthz', {}, '203.0.113.77')).status);
-    expect(statuses).toContain(429);
+    const answers = await untilRefused(
+      120,
+      async () => (await call('/healthz', {}, '203.0.113.77')).status,
+    );
+    expect(answers.at(-1)).toBe(429);
   });
 
   it('is not mistaken for a viewer page or an asset', async () => {

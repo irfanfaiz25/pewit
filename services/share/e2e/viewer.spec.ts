@@ -161,7 +161,8 @@ test.describe('a shared doc', () => {
   }) => {
     await open(page, baseURL ?? '');
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Download .md' }).click();
+    await page.getByRole('button', { name: 'Export' }).click();
+    await page.getByRole('button', { name: /^Markdown/ }).click();
     const file = await download;
     expect(file.suggestedFilename()).toBe('Plan.md');
     const path = await file.path();
@@ -221,6 +222,66 @@ test.describe('a shared doc', () => {
     expect(['none', 'normal']).toContain(inside);
   });
 
+  test('exports a PDF without the key, and gives the address back', async ({ page, baseURL }) => {
+    const link = await makeLink(baseURL ?? '', `${SAMPLE}\n[Other](?doc=1)\n`, 'Plan', [
+      { title: 'Other', markdown: 'Second' },
+    ]);
+    await page.goto(link.path);
+    // What the browser does around its print window, with a note of what it would put on paper.
+    await page.evaluate(() => {
+      window.print = () => {
+        window.dispatchEvent(new Event('beforeprint'));
+        const links = [...document.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? '');
+        Object.assign(window, { onPaper: [location.href, ...links].join(' ') });
+        window.dispatchEvent(new Event('afterprint'));
+      };
+    });
+    const button = page.getByRole('button', { name: 'Export' });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByRole('button', { name: /^PDF/ })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    const paper = await page.evaluate(() => (window as unknown as { onPaper: string }).onPaper);
+    expect(paper).toContain('#h-details');
+    expect(paper).not.toContain(link.key);
+    expect(new URL(page.url()).hash).toBe(`#${link.key}`);
+    await page.reload();
+    await expect(page.locator('h1.title')).toHaveText('Plan');
+  });
+
+  test('keeps a table of many columns on the paper', async ({ page, baseURL }) => {
+    const row = (cells: string[]) => `| ${cells.join(' | ')} |`;
+    const cells = ['MOB-001', 'Integration', 'A long description of what it does', 'Mobile team'];
+    const more = [
+      'In progress',
+      '2026-12-01',
+      '2026-12-11',
+      '`/api/v1/integrations/{id}/callback`',
+    ];
+    const all = [...cells, ...more, 'Check it again'];
+    const table = [row(all.map((_, i) => `Column ${i}`)), row(all.map(() => '---')), row(all)];
+    await open(page, baseURL ?? '', table.join('\n'));
+    // The width of A4 between the margins of the page, in CSS pixels.
+    await page.setViewportSize({ width: 672, height: 900 });
+    await page.emulateMedia({ media: 'print' });
+    const over = await page
+      .locator('.table-wrap')
+      .evaluate((wrap) => wrap.scrollWidth - wrap.clientWidth);
+    expect(over).toBeLessThanOrEqual(1);
+  });
+
+  test('keeps the Export menu inside a narrow screen', async ({ page, baseURL }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await open(page, baseURL ?? '');
+    await page.getByRole('button', { name: 'Export' }).click();
+    const box = await page.locator('.export-panel').boundingBox();
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(320);
+  });
+
   test('speaks Indonesian to an Indonesian browser, and says so in the page’s language', async ({
     browser,
     baseURL,
@@ -232,7 +293,7 @@ test.describe('a shared doc', () => {
     const page = await context.newPage();
     await open(page, baseURL ?? '');
     await expect(page.locator('html')).toHaveAttribute('lang', 'id');
-    await expect(page.getByRole('button', { name: 'Unduh .md' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Ekspor' })).toBeVisible();
     await expect(page.locator('.callout-warning .callout-title')).toHaveText('Peringatan');
     await context.close();
   });
@@ -260,8 +321,8 @@ test.describe('a shared doc', () => {
       );
     }
     const first = (needle: string) => stops.findIndex((stop) => stop.includes(needle));
-    expect(first('Download .md')).toBeGreaterThanOrEqual(0);
-    expect(first('Download .md')).toBeLessThan(first('Copy code'));
+    expect(first('Export')).toBeGreaterThanOrEqual(0);
+    expect(first('Export')).toBeLessThan(first('Copy code'));
     expect(first('Overview')).toBeGreaterThanOrEqual(0);
     expect(first('write')).toBeGreaterThan(first('Copy code'));
   });

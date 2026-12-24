@@ -103,8 +103,33 @@ describe('the print stylesheet', () => {
   });
 
   it('writes the address after outside links, never after links inside the page (they hold the key)', () => {
-    expect(print).toMatch(/a\[href\^='http'\]:not\(\.jump\)::after/);
+    expect(print).toMatch(/a\[href\^='http'\]:not\(\.jump, \.bundle-link\)::after/);
     expect(print).not.toMatch(/a\.jump::after|a\[href\^='#'\]::after/);
+  });
+});
+
+describe('the PDF', () => {
+  const print = block('@media print {\n  body');
+
+  it('has one text size, whatever the reader chose for the screen', () => {
+    expect(print).toMatch(/:root,\s*:root\[data-size\]\s*\{\s*font-size:/);
+  });
+
+  it('numbers its pages, and leaves out what is about the link', () => {
+    expect(print).toContain('counter(page)');
+    expect(print).toMatch(/footer\s*\{\s*display:\s*none/);
+  });
+
+  it('draws a tick instead of filling the box, because browsers leave backgrounds out', () => {
+    expect(print).toMatch(/\.box\.done\s*\{[^}]*background:\s*none/);
+  });
+});
+
+describe('the colours the page names', () => {
+  it('are all defined', () => {
+    const used = new Set([...css.matchAll(/var\((--[a-z0-9-]+)/g)].map((match) => match[1]));
+    const missing = [...used].filter((name) => !css.includes(`${name}:`));
+    expect(missing).toEqual([]);
   });
 });
 
