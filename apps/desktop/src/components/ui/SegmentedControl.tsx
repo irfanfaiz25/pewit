@@ -13,6 +13,8 @@ interface SegmentedControlProps<T extends string> {
   fill?: boolean;
   /** `text` is words only, for a filter above a list; `box` is a control of its own. */
   look?: 'box' | 'text';
+  /** False keeps the options out of the tab order (a closed panel). */
+  focusable?: boolean;
 }
 
 const GROUP = {
@@ -30,6 +32,7 @@ export function SegmentedControl<T extends string>({
   optionLabel,
   fill = false,
   look = 'box',
+  focusable = true,
 }: SegmentedControlProps<T>) {
   return (
     <div role="group" aria-label={label} className={`flex ${GROUP[look]} ${fill ? '' : 'w-fit'}`}>
@@ -37,6 +40,7 @@ export function SegmentedControl<T extends string>({
         <button
           key={option}
           type="button"
+          tabIndex={focusable ? undefined : -1}
           aria-pressed={option === value}
           aria-label={optionLabel?.(option)}
           onClick={() => onChange(option)}
