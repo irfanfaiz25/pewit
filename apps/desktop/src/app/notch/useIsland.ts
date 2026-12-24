@@ -5,8 +5,8 @@ import type { NotchApi } from '@/lib/ipc/notch';
 /** After the pointer leaves the island, it stays this much longer. */
 export const HOVER_GRACE_MS = 1500;
 
-/** Kinds the open panel shows by itself (the reminders bar, the check-in banner). */
-const SHOWN_BY_PANEL: ReadonlySet<IslandKind> = new Set(['reminder', 'checkin']);
+/** Kinds the open panel shows by itself (the reminders bar, the check-in and update banners, the Music tab). */
+const SHOWN_BY_PANEL: ReadonlySet<IslandKind> = new Set(['reminder', 'checkin', 'update', 'track']);
 
 interface IslandOptions {
   api: IslandApi;
@@ -14,7 +14,7 @@ interface IslandOptions {
   /** The panel is open: the island waits (or is not needed). */
   panelOpen: boolean;
   /** Grow the island out of the notch, and take it back in. */
-  show: () => void;
+  show: (kind: IslandKind) => void;
   hide: () => void;
 }
 
@@ -89,7 +89,7 @@ export function useIsland({ api, onPointer, panelOpen, show, hide }: IslandOptio
       }
       current.current = next;
       setMessage(next);
-      showRef.current();
+      showRef.current(next.kind);
       startTimer(next.stayMs);
     },
     [api, startTimer],

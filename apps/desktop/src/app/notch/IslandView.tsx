@@ -1,66 +1,126 @@
+import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Icon, type IconName } from '@/components/ui/Icon';
+import type { TimerState } from '@/features/timer/useTimer';
 import { revealDelayMs, revealStyle } from '@/lib/motion';
 import type { DataApi } from '@/lib/ipc/data';
-import type { IslandKind, IslandMessage } from '@/lib/ipc/island';
-import { ActivityToast } from './ActivityToast';
-
-const ICONS: Record<IslandKind, IconName> = {
-  copied: 'check',
-  reminder: 'bell',
-  checkin: 'message',
-  update: 'download',
-  agent: 'edit',
-  agent_started: 'bot',
-  agent_finished: 'check',
-};
+import type { IslandMessage } from '@/lib/ipc/island';
+import { IslandArt, LOOK } from './IslandArt';
 
 interface IslandViewProps {
   message: IslandMessage | null;
-  /** The shape has grown; the words come in after it. */
+  /** The shape has grown; the words come in after it, and the art starts to move. */
   shown: boolean;
   reducedMotion: boolean;
   /** A click on the message: open what it is about. */
   onOpen: () => void;
-  /** The message is dealt with (Done or Snooze on a reminder). */
+  /** The message is dealt with (a button on it was used). */
   onDone: () => void;
   api: Pick<DataApi, 'remindersDone' | 'remindersSnooze'>;
+  /** "Yes" to the one-time question about the daily update check (D-141). */
+  onDailyCheck?: () => void;
+  /** The timer, for the buttons of its "time is up" message. */
+  timer?: TimerState;
+}
+
+interface Action {
+  label: string;
+  run: () => void;
+  primary?: boolean;
 }
 
 /**
- * The words of the island (D-073), in the row under the notch: an icon, a title and a line of
- * detail, and Done and Snooze for a reminder. A click anywhere else opens what it is about.
- * VoiceOver hears each message from Rust (the panel never takes the focus); the keyboard way to a
- * reminder is the panel's reminders bar.
+ * The island's message (D-073, D-140), in the row under the notch: the art of its kind, a title
+ * and a line of detail, up to two buttons, and a thin line that shrinks over the time it stays
+ * (held while the pointer is on it, like the message itself). A click on the words opens what it
+ * is about. VoiceOver hears each message from Rust (the panel never takes the focus); the keyboard
+ * way to the same actions is in the panel.
  */
-export function IslandView({
+export function IslandView(props: IslandViewProps) {
+  // A new message is a new toast, so its art and line start over.
+  return props.message ? <Toast key={props.message.id} {...props} message={props.message} /> : null;
+}
+
+function Toast({
   message,
   shown,
   reducedMotion,
   onOpen,
   onDone,
   api,
-}: IslandViewProps) {
+  timer,
+  onDailyCheck,
+}: IslandViewProps & { message: IslandMessage }) {
   const { t } = useTranslation();
-  if (!message) return null;
-  if (message.kind === 'agent_started' || message.kind === 'agent_finished') {
-    return (
-      <ActivityToast
-        message={message}
-        shown={shown}
-        reducedMotion={reducedMotion}
-        onOpen={onOpen}
-      />
-    );
+  const [held, setHeld] = useState(false);
+  const actions = actionsOf();
+  // The art waits until the island is open, so its motion is seen.
+  const still = reducedMotion || !shown;
+
+  /** Whatever the answer, the message is dealt with; a failure still shows in the panel. */
+  const settle = (work: Promise<unknown>) => void work.catch(() => {}).finally(onDone);
+
+  function actionsOf(): Action[] {
+    const reminderId = message.reminderId;
+    switch (message.kind) {
+      case 'reminder':
+        if (!reminderId) return [];
+        return [
+          {
+            label: t('island.snooze'),
+            run: () => settle(api.remindersSnooze(reminderId, 'ten_minutes')),
+          },
+          {
+            label: t('island.done'),
+            run: () => settle(api.remindersDone(reminderId)),
+            primary: true,
+          },
+        ];
+      case 'timer': {
+        const ended = timer?.timer?.ended ? timer.timer : null;
+        if (!timer || !ended) return [];
+        const then = (action: Parameters<TimerState['act']>[0]) => () => {
+          timer.act(action);
+          onDone();
+        };
+        return [
+          { label: t('timer.more', { count: 5 }), run: then({ do: 'extend', minutes: 5 }) },
+          ended.kind === 'pomodoro'
+            ? {
+                label: t(ended.phase === 'focus' ? 'timer.startBreak' : 'timer.startFocus'),
+                run: then({ do: 'next' }),
+                primary: true,
+              }
+            : { label: t('timer.close'), run: then({ do: 'stop' }), primary: true },
+        ];
+      }
+      case 'checkin':
+        return [{ label: t('island.action.checkin'), run: onOpen, primary: true }];
+      case 'update':
+        return [{ label: t('island.action.update'), run: onOpen, primary: true }];
+      case 'update_ask':
+        return [
+          { label: t('island.action.no'), run: onDone },
+          {
+            label: t('island.action.turnOn'),
+            run: () => {
+              onDailyCheck?.();
+              onDone();
+            },
+            primary: true,
+          },
+        ];
+      case 'agent':
+        return [{ label: t('island.action.agent'), run: onOpen, primary: true }];
+      default:
+        return [];
+    }
   }
-  const reminderId = message.kind === 'reminder' ? message.reminderId : null;
-  const act = (work: Promise<unknown>) => {
-    // Whatever the answer, the message is dealt with; a failure still shows in the panel's bar.
-    void work.catch(() => {}).finally(onDone);
-  };
+
   return (
     <div
-      className="motion-fade flex h-full items-center gap-2.5 px-4 text-[12px]"
+      className="motion-fade relative flex h-full items-center gap-3 px-5 pb-3 text-[12px]"
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
       style={revealStyle(
         shown,
         {
@@ -70,44 +130,47 @@ export function IslandView({
         revealDelayMs(),
       )}
     >
+      {/* Keyed on `still`, so the one motion starts when the island has opened. */}
+      <IslandArt key={String(still)} message={message} still={still} />
       <button
         type="button"
         tabIndex={-1}
         onClick={onOpen}
         aria-label={t(`island.open.${message.kind}`, { title: message.title })}
-        className="flex min-w-0 flex-1 cursor-default items-center gap-2.5 text-left"
+        className="relative flex min-w-0 flex-1 cursor-default flex-col gap-0.5 text-left leading-tight"
       >
-        <span
-          aria-hidden="true"
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-            message.kind === 'copied' ? 'bg-white/10 text-white' : 'bg-clay text-white'
-          }`}
-        >
-          <Icon name={ICONS[message.kind]} size="sm" className="h-3.5 w-3.5" />
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-semibold text-white/95">{message.title}</span>
-          {message.detail && <span className="truncate text-white/60">{message.detail}</span>}
-        </span>
+        <span className="truncate text-[13px] font-semibold text-white/95">{message.title}</span>
+        {message.detail && <span className="truncate text-white/60">{message.detail}</span>}
       </button>
-      {reminderId && (
+      {actions.length > 0 && (
         <span className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            tabIndex={-1}
-            onClick={() => act(api.remindersSnooze(reminderId, 'ten_minutes'))}
-            className="h-6 cursor-default rounded-full bg-white/10 px-2.5 font-medium text-white/85 hover:bg-white/15"
-          >
-            {t('island.snooze')}
-          </button>
-          <button
-            type="button"
-            tabIndex={-1}
-            onClick={() => act(api.remindersDone(reminderId))}
-            className="bg-clay hover:bg-clay-hover h-6 cursor-default rounded-full px-2.5 font-semibold text-white"
-          >
-            {t('island.done')}
-          </button>
+          {actions.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              tabIndex={-1}
+              onClick={action.run}
+              className={`h-6 cursor-default rounded-full px-2.5 ${
+                action.primary
+                  ? 'bg-clay hover:bg-clay-hover text-on-clay font-semibold'
+                  : 'bg-white/10 font-medium text-white/85 hover:bg-white/15'
+              }`}
+            >
+              {action.label}
+            </button>
+          ))}
+        </span>
+      )}
+      {shown && !reducedMotion && (
+        <span aria-hidden="true" className="island-count" data-tone={LOOK[message.kind].tone}>
+          <i
+            style={
+              {
+                '--stay': `${message.stayMs}ms`,
+                animationPlayState: held ? 'paused' : 'running',
+              } as CSSProperties
+            }
+          />
         </span>
       )}
     </div>

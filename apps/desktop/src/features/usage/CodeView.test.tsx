@@ -329,7 +329,7 @@ describe('CodeView', () => {
     // The 5 hour share is also the number in the middle of the rings.
     expect(screen.getAllByText('17%')).toHaveLength(2);
     // 95% is the heads-up, with its reset time.
-    expect(screen.getByText(/Nearly used · resets in 48 h/)).toBeInTheDocument();
+    expect(screen.getByText(/Nearly used · resets in 2 d/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Set a budget' })).toBeNull();
   });
 

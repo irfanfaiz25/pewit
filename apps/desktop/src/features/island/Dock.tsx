@@ -7,8 +7,10 @@ import { MODULES, type ModuleId } from './modules';
 /** A tab of the dock: one of the island's modules (D-116). Home is the one the sticky panel does not have. */
 export type DockTab = ModuleId;
 
-/** Home and Code are the notch's own tabs; the others are the shared panel's. */
-const isOwn = (tab: DockTab): tab is 'home' | 'code' => tab === 'home' || tab === 'code';
+/** Home, Code, Timer and Music are the notch's own tabs; the others are the shared panel's. */
+export type OwnTab = 'home' | 'code' | 'timer' | 'music';
+export const isOwn = (tab: string): tab is OwnTab =>
+  tab === 'home' || tab === 'code' || tab === 'timer' || tab === 'music';
 
 const ALL_TABS: readonly DockTab[] = MODULES.map((module) => module.id);
 const ICONS = Object.fromEntries(MODULES.map((module) => [module.id, module.icon])) as Record<

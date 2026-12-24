@@ -25,7 +25,7 @@ D-048 (license, name, two tracks) and D-049 (versioning).
 - A release is a tag `vX.Y.Z` (or `vX.Y.Z-beta.N`) on a commit of `main`. Never tag a branch.
 - A beta or release candidate is published as a **pre-release** on GitHub, so it does not become
   "latest". The stable release is marked latest.
-- Every GitHub Release has: the notes (the matching `CHANGELOG.md` section, copied), the signed and
+- Every GitHub Release has: the notes (the matching `CHANGELOG.md` section, copied; Pewit shows its `###` groups and `- ` lines in the update card, D-141, so keep each change one line that reads well by itself), the signed and
   notarized `Pewit_X.Y.Z_aarch64.dmg` (and the Intel one when there is one) and its SHA-256, and,
   for the updater, the signed update bundle with `latest.json`.
 - The updater feed reads only the stable releases. Beta testers install the beta DMG by hand.

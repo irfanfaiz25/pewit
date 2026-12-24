@@ -10,7 +10,7 @@ use crate::domain::share::ShareKind;
 use crate::domain::validation;
 use crate::store::{notes as store, spaces};
 
-fn existing(conn: &rusqlite::Connection, id: &str) -> Result<Note, AppError> {
+pub(super) fn existing(conn: &rusqlite::Connection, id: &str) -> Result<Note, AppError> {
     store::get(conn, id)?.ok_or_else(|| AppError::not_found(Entity::Note))
 }
 
@@ -18,6 +18,21 @@ fn require_space(conn: &rusqlite::Connection, id: &str) -> Result<(), AppError> 
     spaces::get(conn, id)?
         .map(|_| ())
         .ok_or_else(|| AppError::not_found(Entity::Space))
+}
+
+/// Puts a new body in a note inside a transaction the caller holds (an agent's `note_append` and `note_edit`, D-136).
+pub(super) fn set_body_tx(
+    tx: &Transaction<'_>,
+    moment: &Moment,
+    id: &str,
+    body: &str,
+) -> Result<Note, AppError> {
+    let body = validation::note_body(body)?;
+    let mut note = existing(tx, id)?;
+    note.body = body;
+    note.updated_at = moment.now_ms;
+    store::update_fields(tx, &note)?;
+    Ok(note)
 }
 
 impl Services {

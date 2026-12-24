@@ -5,6 +5,7 @@ import { Switch } from '@/components/ui/Switch';
 import { HOVER_DEFAULT, HOVER_STEPS_MS, type NotchHover } from '@/lib/ipc/notchHover';
 import { PANEL_MODES, type PanelMode } from '@/lib/ipc/settings';
 import type { MascotMode } from '@/lib/ipc/mascot';
+import { NOTCH_STYLES, type NotchStyle } from '@/lib/ipc/notchStyle';
 import { DockTabsSetting } from './DockTabsSetting';
 import type { Settings } from './useSettings';
 
@@ -20,13 +21,15 @@ function nearestStep(ms: number): string {
 
 interface GeneralSectionProps {
   settings: Settings;
+  /** The music module is off, so its tab is not in the dock whatever is chosen here. */
+  musicOff?: boolean;
 }
 
 /** The lapwing's choices, quietest first (D-125). */
 const MASCOT_MODES: readonly MascotMode[] = ['off', 'calm', 'lively'];
 
 /** Which panels to show, alerts, how the notch answers hover, and opening at login. */
-export function GeneralSection({ settings }: GeneralSectionProps) {
+export function GeneralSection({ settings, musicOff = false }: GeneralSectionProps) {
   const { t, i18n } = useTranslation();
   const { login, panelMode, error } = settings;
   const hover = settings.notchHover ?? HOVER_DEFAULT;
@@ -71,6 +74,20 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
           />
         )}
       </ChoiceRow>
+
+      {/* Only a Mac without a hardware notch has a choice: the notch of the others is the real one (D-137). */}
+      {panelMode && !panelMode.hasNotch && settings.notchStyle && (
+        <ChoiceRow label={t('settings.notchStyle.label')} hint={t('settings.notchStyle.hint')}>
+          <SegmentedControl<NotchStyle>
+            fill
+            label={t('settings.notchStyle.label')}
+            options={NOTCH_STYLES}
+            value={settings.notchStyle}
+            onChange={(style) => void settings.setNotchStyle(style)}
+            renderOption={(style) => t(`settings.notchStyle.${style}`)}
+          />
+        </ChoiceRow>
+      )}
 
       <div className="flex items-center justify-between gap-3">
         <div>
@@ -152,6 +169,7 @@ export function GeneralSection({ settings }: GeneralSectionProps) {
       <DockTabsSetting
         modules={settings.islandModules}
         onChange={(next) => void settings.setIslandModules(next)}
+        off={musicOff ? { music: t('settings.dock.musicOff') } : undefined}
       />
 
       <div className="flex items-center justify-between gap-3">

@@ -6,6 +6,35 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.15] - 2026-12-23
+
+### Added
+
+- Music in the notch (off until you turn it on, Settings → Music): what plays on this Mac, also YouTube in a browser, with the album, play and pause, next, previous and the place in the track. Three looks to choose from: **Aura** (the edge of the notch glows with the song), **Sticker** and **Tape**. It shows in the closed notch, in a **Music** tab, on Home and, if you like, in a short message when a new track starts. What plays is never saved or sent, and no permission is needed. It uses a private part of macOS, so an update of macOS can end it; the rest of Pewit is not affected.
+- Timer on the island: a **Timer** tab with a countdown (presets or your own minutes), a stopwatch and a Pomodoro (25 minutes of focus, 5 of break, 15 after every fourth). The closed notch shows the time left, Home shows the running timer, and the island or a notification says when time is up, also after the Mac slept or Pewit was restarted. In the notch panel a todo's menu has "Focus on this (25 min)". The tab can be hidden like any other (Settings → General).
+
+### Changed
+
+- Updates are shown in the notch: a newer version is a line on Home and a dot on the Settings button, with a card that lists what is new, installs it with a progress bar, or skips that version. After the restart the notch says once that Pewit was updated. Pewit asks once whether to check every day; the check stays off unless you say yes.
+- Settings → About: updates are one card at the top that says where Pewit stands (the running version, a newer one with its changes, downloading, failed or just updated), with Skip and Install; a dot marks About while a newer version waits.
+- Messages from the notch look livelier: each kind has its own colour and one short motion, an agent that starts shows Claude's or Codex's mark, the lapwing brings a small burst when the agents finish or a timer runs out, and a thin line shows how long the message stays. New buttons in the message: +5 min, Start break or Close for a timer, Open, View or Review for a check-in, an update or an agent's change. Reduce Motion keeps them still.
+
+### Fixed
+
+- Notes and docs: pressing Enter right after bold, italic, strikethrough or code now starts a new line outside it, instead of splitting the marks and showing `**` in the text.
+- The notes list shows its previews as plain words, without Markdown marks.
+- Turning Agent usage off now also takes Pewit's line out of Claude Code's settings and deletes the limits it had reported. Before, both stayed behind while their switch was hidden. If you turned Agent usage off in an earlier version, open Settings → Agent usage once: a line that is still there is shown with its switch.
+- AI access: an agent that opened several short connections in a row could be told "Too many connections" on a busy Mac although it was under the limit. A new connection now waits up to half a second for one that is just closing.
+- A plan limit that resets after more than a day is said in days and hours ("6 d 4 h", not "148 h").
+
+## [1.0.0-beta.14] - 2026-12-21
+
+### Added
+
+- AI access: an agent can now change what is already there, if you turn it on for that agent (Settings → AI access → Custom; off by default and not part of "Read and add"). `todo_update` changes a todo's title, date, time or star (only if the todo is as the agent read it); `note_append` adds to the end of a note; `note_edit` and `doc_edit` replace one exact snippet or add new lines after a line (for example a new item in a list). The text must be found exactly once, nothing is ever deleted, and every change is in Agent activity with Undo (Undo refuses once you changed that part yourself).
+- Todos: the row menu has "Move to today" (Alt+←) for a todo that is not due today yet (an undated one, a later one or an overdue one), next to "Move to tomorrow".
+- Settings → General: on a Mac without a notch, "The notch on this Mac" chooses between the floating pill (the default) and a notch attached to the top edge in the middle of the menu bar, like the notch of other Macs.
+
 ## [1.0.0-beta.13] - 2026-12-20
 
 ### Added

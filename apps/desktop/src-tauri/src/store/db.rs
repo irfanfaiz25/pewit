@@ -107,6 +107,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "usage_source",
         sql: include_str!("migrations/0016_usage_source.sql"),
     },
+    Migration {
+        version: 17,
+        name: "agent_edit_tools",
+        sql: include_str!("migrations/0017_agent_edit_tools.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -372,7 +377,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 16);
+        assert_eq!(schema_version(&conn).unwrap(), 17);
         for table in [
             "spaces",
             "todos",
@@ -691,7 +696,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 16);
+        assert_eq!(schema_version(&conn).unwrap(), 17);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -749,7 +754,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 16);
+        assert_eq!(schema_version(&conn).unwrap(), 17);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -862,6 +867,54 @@ mod tests {
     }
 
     #[test]
+    fn what_an_agent_may_do_stays_as_it_was_and_the_edit_tools_can_be_turned_on() {
+        // A beta.13 database: an agent with three tools on.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrate(&conn, &MIGRATIONS[..16], 0, None).unwrap();
+        conn.execute_batch(
+            "INSERT INTO agents (id, name, token_hash, created_at) VALUES ('a1', 'APX', 'h', 1);
+             INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'todo_add'), ('a1', 'doc_append'),
+                                                             ('a1', 'share_create');",
+        )
+        .unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'doc_edit')",
+                []
+            )
+            .is_err()
+        );
+
+        migrate(&conn, MIGRATIONS, 30, None).unwrap();
+        // Nothing is switched on by the update: the same three tools, and the edit tools are off.
+        assert_eq!(count(&conn, "agent_tools"), 3);
+        let on: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM agent_tools WHERE tool IN ('todo_update', 'note_append', 'note_edit', 'doc_edit')",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(on, 0);
+        conn.execute_batch(
+            "INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'todo_update'), ('a1', 'note_append'),
+                                                            ('a1', 'note_edit'), ('a1', 'doc_edit');",
+        )
+        .unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO agent_tools (agent_id, tool) VALUES ('a1', 'todo_delete')",
+                []
+            )
+            .is_err()
+        );
+        conn.execute("DELETE FROM agents WHERE id = 'a1'", [])
+            .unwrap();
+        assert_eq!(count(&conn, "agent_tools"), 0);
+    }
+
+    #[test]
     fn a_beta10_database_keeps_its_links_and_their_docs_when_shares_is_rebuilt() {
         // A database as beta.10 left it: migrations 1 to 10, with a bundle link (one doc travelling with it).
         let conn = Connection::open_in_memory().unwrap();
@@ -881,7 +934,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 16);
+        assert_eq!(schema_version(&conn).unwrap(), 17);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",

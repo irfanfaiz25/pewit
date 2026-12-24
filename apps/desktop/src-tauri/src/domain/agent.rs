@@ -50,30 +50,40 @@ pub const ACTIVITY_SHOWN: usize = 200;
 
 const MINUTE_MS: i64 = 60_000;
 
-/// A tool that changes something (14D, 14E). Each is off for an agent until the person turns it on in Settings → AI
-/// access. None of them deletes or rewrites a person's text. `share_create` also needs the person's approval every
-/// time, and turning it on also allows `share_revoke` of the links the agent made.
+/// A tool that changes something (14D, 14E, D-136). Each is off for an agent until the person turns it on in Settings →
+/// AI access. None of them deletes a person's text. The edit tools (`todo_update`, `note_edit`, `doc_edit`) change one
+/// field or replace one exact snippet, refuse when what they expected is not there, and can be undone; the append tools
+/// only add. `share_create` also needs the person's approval every time, and turning it on also allows `share_revoke` of
+/// the links the agent made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum AgentTool {
     TodoAdd,
     TodoComplete,
+    TodoUpdate,
     NoteAdd,
+    NoteAppend,
+    NoteEdit,
     ReminderAdd,
     DocCreate,
     DocAppend,
+    DocEdit,
     ShareCreate,
 }
 
 impl AgentTool {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 11] = [
         Self::TodoAdd,
         Self::TodoComplete,
+        Self::TodoUpdate,
         Self::NoteAdd,
+        Self::NoteAppend,
+        Self::NoteEdit,
         Self::ReminderAdd,
         Self::DocCreate,
         Self::DocAppend,
+        Self::DocEdit,
         Self::ShareCreate,
     ];
 
@@ -82,10 +92,14 @@ impl AgentTool {
         match self {
             Self::TodoAdd => "todo_add",
             Self::TodoComplete => "todo_complete",
+            Self::TodoUpdate => "todo_update",
             Self::NoteAdd => "note_add",
+            Self::NoteAppend => "note_append",
+            Self::NoteEdit => "note_edit",
             Self::ReminderAdd => "reminder_add",
             Self::DocCreate => "doc_create",
             Self::DocAppend => "doc_append",
+            Self::DocEdit => "doc_edit",
             Self::ShareCreate => "share_create",
         }
     }
@@ -96,7 +110,7 @@ impl AgentTool {
 }
 
 /// Every tool name the app serves, for the log: anything else is written as `unknown`.
-pub const TOOL_NAMES: [&str; 16] = [
+pub const TOOL_NAMES: [&str; 20] = [
     "spaces_list",
     "todos_list",
     "notes_list",
@@ -106,10 +120,14 @@ pub const TOOL_NAMES: [&str; 16] = [
     "shares_list",
     "todo_add",
     "todo_complete",
+    "todo_update",
     "note_add",
+    "note_append",
+    "note_edit",
     "reminder_add",
     "doc_create",
     "doc_append",
+    "doc_edit",
     "share_create",
     "share_status",
     "share_revoke",
@@ -180,6 +198,8 @@ pub enum ErrorCode {
     Forbidden,
     NotFound,
     Invalid,
+    /// What an edit expected is not as it was: the item changed since the agent read it.
+    Conflict,
     RateLimited,
     TooLarge,
     Timeout,
@@ -206,6 +226,11 @@ impl ToolError {
 
     pub fn invalid(message: impl Into<String>) -> Self {
         Self::new(ErrorCode::Invalid, message)
+    }
+
+    /// The item is not as the agent expected (it changed since it was read): nothing was changed.
+    pub fn conflict(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::Conflict, message)
     }
 
     pub fn not_found() -> Self {
