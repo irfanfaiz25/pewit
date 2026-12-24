@@ -8,12 +8,12 @@ export function PillTimer({ timer, shown }: { timer: Timer; shown: boolean }) {
   const tone = timer.ended
     ? 'bg-clay text-on-clay'
     : timer.runningSince === null
-      ? 'bg-white/10 text-white/55'
-      : 'bg-white/10 text-white';
+      ? 'bg-raised text-ink-2'
+      : 'bg-raised text-ink';
   return (
     <span
       data-testid="pill-timer"
-      className={`block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold tabular-nums ${tone}`}
+      className={`block min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tabular-nums ${tone}`}
     >
       {pillText(timer, now)}
     </span>

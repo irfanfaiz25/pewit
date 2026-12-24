@@ -1,12 +1,9 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lapwing } from '@/features/mascot/Lapwing';
-import { wavePath } from './progress';
-import { Album, Controls, Seek, STAR, Times, Words } from './parts';
+import { Album, Controls, STAR, Times, titleFit, Words } from './parts';
 import type { Look, Scene } from './scene';
-
-/** The length of one wave, in px. The wave moves by exactly this (`music-wave` in music.css). */
-const PERIOD = 48;
+import { TrackTicks } from './TrackTicks';
 
 /** The album as a sticker with a peeling corner. */
 function Sticker({ art, className }: { art: string | null; className: string }) {
@@ -17,7 +14,7 @@ function Sticker({ art, className }: { art: string | null; className: string }) 
   );
 }
 
-function Star({ className }: { className: string }) {
+function Star({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
       <path d={STAR} />
@@ -25,31 +22,17 @@ function Star({ className }: { className: string }) {
   );
 }
 
-/** The place in the track: what has played is a moving wave, the rest is a flat line, a star is in between. */
-function Wave({ scene, width, height }: { scene: Scene; width: number; height: number }) {
-  const share = (scene.playhead.progress ?? 0) * 100;
-  const box = height * 2 + 6;
+/** The wave of ticks with a star at the place in the track. */
+function Wave({ scene }: { scene: Scene }) {
+  const { progress } = scene.playhead;
   return (
-    <div
-      className="music-wave"
-      style={{ width, height: box }}
-      data-testid="music-wave"
-      data-progress={scene.playhead.progress ?? undefined}
-    >
-      <i className="music-wave-rest" style={{ left: `${share}%` }} />
-      <span className="music-wave-done" style={{ width: `${share}%` }}>
-        <span className="music-wave-run">
-          <svg width={width + PERIOD} height={box} aria-hidden="true">
-            <path d={wavePath(width + PERIOD, PERIOD, box / 2, height)} />
-          </svg>
-        </span>
-      </span>
-      {scene.playhead.progress !== null && (
-        <span className="music-wave-head" style={{ left: `${share}%` }}>
-          <Star className="h-6 w-6" />
+    <div className="relative">
+      <TrackTicks scene={scene} height={26} wave />
+      {progress !== null && (
+        <span className="music-wave-head" style={{ left: `${progress * 100}%` }}>
+          <Star />
         </span>
       )}
-      <Seek scene={scene} style={{ inset: '-6px -8px' }} />
     </div>
   );
 }
@@ -71,16 +54,14 @@ function OnAir({ playing, still }: { playing: boolean; still: boolean }) {
           </textPath>
         </text>
       </svg>
-      <span className="music-badge-bird">
-        <Lapwing
-          mood={playing ? 'idle' : 'sleep'}
-          moment={null}
-          loop={moving ? 'nod' : null}
-          sweat={false}
-          still={!moving}
-          size={46}
-        />
-      </span>
+      <Lapwing
+        mood={playing ? 'idle' : 'sleep'}
+        moment={null}
+        loop={moving ? 'nod' : null}
+        sweat={false}
+        still={!moving}
+        size={44}
+      />
     </span>
   );
 }
@@ -96,68 +77,63 @@ export const stickerLook: Look = {
         <span className="music-slot music-slot-right music-star">
           <Star className="music-star-rest" />
           <span className="music-star-fill" style={{ clipPath: `inset(${empty}% 0 0 0)` }}>
-            <Star className="" />
+            <Star />
           </span>
         </span>
       </>
     );
   },
   Message: (scene) => (
-    <>
+    <div className="music-on-slab">
       <span className="music-slab" style={{ left: 9, right: 9, bottom: 9, top: scene.top + 4 }} />
       <Sticker
         art={scene.art}
-        className="music-slap absolute bottom-[14px] left-[22px] h-[66px] w-[66px]"
+        className="music-slap absolute bottom-3.5 left-[22px] h-[58px] w-[58px]"
       />
-      <div
-        className="music-on-slab absolute right-[68px] left-[106px]"
-        style={{ top: scene.top + 13 }}
-      >
-        <Words scene={scene} size={21} />
+      <div className="absolute right-[68px] left-24" style={{ top: scene.top + 14 }}>
+        <Words scene={scene} size={20} />
       </div>
-      <span className="music-spin absolute right-6 bottom-6 h-9 w-9">
+      <span className="music-spin absolute right-6 bottom-[26px] h-8 w-8">
         <Star className="music-ink-star" />
       </span>
-    </>
+    </div>
   ),
   Tab: (scene) => (
-    <div className="music-on-slab relative h-[200px]">
-      <span className="music-slab" style={{ inset: '-8px -10px -6px' }} />
+    <div className="music-on-slab relative h-[226px]">
+      <span className="music-slab" style={{ inset: '-4px -6px -2px' }} />
       <Sticker
         key={scene.track.id}
         art={scene.art}
-        className="music-slap music-jig absolute top-3 left-2.5 h-[142px] w-[142px]"
+        className="music-slap music-jig absolute top-4 left-3 h-[150px] w-[150px]"
       />
-      <div className="absolute top-2.5 left-[176px] w-[282px]">
-        <Words scene={scene} size={29} lines={2} withSource />
+      <div className="absolute top-3 right-[118px] left-[186px]">
+        <Words scene={scene} {...titleFit(scene.track.title, 36, 26, 16)} withSource />
       </div>
-      <span className="absolute top-0.5 right-0">
+      <span className="absolute top-2.5 right-2">
         <OnAir playing={scene.track.playing} still={scene.still} />
       </span>
-      <div className="absolute bottom-[34px] left-[168px]">
+      <div className="absolute bottom-[58px] left-[178px]">
         <Controls scene={scene} badge={<Star className="music-star-button" />} />
       </div>
-      <span className="absolute right-2 bottom-[42px]">
+      <div className="absolute right-3.5 bottom-3.5 left-[186px] flex items-center gap-[18px]">
+        <div className="min-w-0 flex-1">
+          <Wave scene={scene} />
+        </div>
         <Times scene={scene} />
-      </span>
-      <div className="absolute bottom-1.5 left-[176px]">
-        <Wave scene={scene} width={408} height={6} />
       </div>
     </div>
   ),
   Strip: (scene) => (
-    <div className="music-row music-on-slab h-[76px]">
+    <div className="music-row music-on-slab gap-3 px-2.5">
       <span className="music-slab" style={{ inset: 0 }} />
-      <Sticker art={scene.art} className="music-jig absolute top-2.5 left-3 h-14 w-14" />
-      <div className="absolute top-2 right-[136px] left-[84px]">
-        <Words scene={scene} size={19} />
+      <Sticker art={scene.art} className="music-jig h-[42px] w-[42px] shrink-0" />
+      <div className="relative min-w-0 flex-1 pb-2">
+        <Words scene={scene} size={16} />
+        <div className="absolute inset-x-0 -bottom-1">
+          <TrackTicks scene={scene} height={8} wave />
+        </div>
       </div>
-      <div className="absolute top-3 right-3">
-        <Controls scene={scene} kind="small" />
-      </div>
-      <div className="absolute bottom-1 left-[86px]">
-        <Wave scene={scene} width={scene.frame.width - 86 - 24} height={3} />
-      </div>
+      <Controls scene={scene} kind="small" />
     </div>
   ),
 };

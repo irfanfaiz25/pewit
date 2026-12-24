@@ -13,6 +13,10 @@
   stroke-width: 2px;
   vector-effect: non-scaling-stroke;
 }
+/* The closed notch is small: thinner ticks. */
+.ticks-fine path {
+  stroke-width: 1.6px;
+}
 .tick-rest {
   stroke: var(--tick-rest);
 }

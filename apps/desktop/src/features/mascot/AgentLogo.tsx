@@ -1,4 +1,4 @@
-import { agentKind, type AgentKind } from './ambience';
+import { agentKind, type AgentKind } from './pillWords';
 
 /**
  * The marks of the two agents Pewit reads (D-130), so the person sees the tool they run, not an invented symbol.

@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { TickRow } from '@/components/ui/ticks/TickRow';
 import type { TimerState } from '@/features/timer/useTimer';
 import { revealDelayMs, revealStyle } from '@/lib/motion';
 import type { DataApi } from '@/lib/ipc/data';
@@ -22,6 +23,10 @@ interface IslandViewProps {
   timer?: TimerState;
 }
 
+/** The line under a message: five ticks a second, and no more than fit side by side. */
+const TICK_MS = 200;
+const MOST_TICKS = 60;
+
 interface Action {
   label: string;
   run: () => void;
@@ -30,7 +35,7 @@ interface Action {
 
 /**
  * The island's message (D-073, D-140), in the row under the notch: the art of its kind, a title
- * and a line of detail, up to two buttons, and a thin line that shrinks over the time it stays
+ * and a line of detail, up to two buttons, and a line of ticks that go out one by one over the time it stays
  * (held while the pointer is on it, like the message itself). A click on the words opens what it
  * is about. VoiceOver hears each message from Rust (the panel never takes the focus); the keyboard
  * way to the same actions is in the panel.
@@ -53,6 +58,8 @@ function Toast({
   const { t } = useTranslation();
   const [held, setHeld] = useState(false);
   const actions = actionsOf();
+  const { tone } = LOOK[message.kind];
+  const ticks = Math.min(MOST_TICKS, Math.max(1, Math.round(message.stayMs / TICK_MS)));
   // The art waits until the island is open, so its motion is seen.
   const still = reducedMotion || !shown;
 
@@ -118,7 +125,7 @@ function Toast({
 
   return (
     <div
-      className="motion-fade relative flex h-full items-center gap-3 px-5 pb-3 text-[12px]"
+      className="motion-fade relative flex h-full items-center gap-3 px-5 pb-4 text-[12px]"
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       style={revealStyle(
@@ -139,8 +146,8 @@ function Toast({
         aria-label={t(`island.open.${message.kind}`, { title: message.title })}
         className="relative flex min-w-0 flex-1 cursor-default flex-col gap-0.5 text-left leading-tight"
       >
-        <span className="truncate text-[13px] font-semibold text-white/95">{message.title}</span>
-        {message.detail && <span className="truncate text-white/60">{message.detail}</span>}
+        <span className="truncate text-[13px] font-semibold ">{message.title}</span>
+        {message.detail && <span className="text-ink-2 truncate">{message.detail}</span>}
       </button>
       {actions.length > 0 && (
         <span className="flex shrink-0 items-center gap-1.5">
@@ -151,9 +158,11 @@ function Toast({
               tabIndex={-1}
               onClick={action.run}
               className={`h-6 cursor-default rounded-full px-2.5 ${
-                action.primary
-                  ? 'bg-clay hover:bg-clay-hover text-on-clay font-semibold'
-                  : 'bg-white/10 font-medium text-white/85 hover:bg-white/15'
+                !action.primary
+                  ? 'bg-raised text-ink font-medium hover:opacity-85'
+                  : tone === 'ember'
+                    ? 'bg-clay hover:bg-clay-hover text-on-clay font-semibold'
+                    : 'bg-ink text-notch font-semibold hover:opacity-85'
               }`}
             >
               {action.label}
@@ -162,15 +171,18 @@ function Toast({
         </span>
       )}
       {shown && !reducedMotion && (
-        <span aria-hidden="true" className="island-count" data-tone={LOOK[message.kind].tone}>
-          <i
-            style={
-              {
-                '--stay': `${message.stayMs}ms`,
-                animationPlayState: held ? 'paused' : 'running',
-              } as CSSProperties
-            }
-          />
+        <span
+          aria-hidden="true"
+          className="island-count"
+          style={{ '--stay': `${message.stayMs}ms`, '--ticks': ticks } as CSSProperties}
+        >
+          <TickRow count={ticks} share={0} height={7} />
+          <span
+            className="island-count-lit"
+            style={{ animationPlayState: held ? 'paused' : 'running' }}
+          >
+            <TickRow count={ticks} share={1} tone={tone} height={7} />
+          </span>
         </span>
       )}
     </div>

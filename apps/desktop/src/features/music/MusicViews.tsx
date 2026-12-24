@@ -1,9 +1,13 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
+import { TickRow } from '@/components/ui/ticks/TickRow';
+import { WorkBars } from '@/components/ui/WorkBars';
+import { PillButton } from '@/components/ui/PillButton';
 import type { MusicStyle, Track } from '@/lib/ipc/music';
 import { LOOKS } from './looks';
-import { usePalette } from './palette';
+import { useAlbumColour } from './palette';
+import { positionAt, progressOf, trackTicks } from './progress';
 import type { Frame, Scene } from './scene';
 import type { Music } from './useMusic';
 import { usePlayhead } from './usePlayhead';
@@ -13,38 +17,40 @@ const SMOOTH_MS = 250;
 /** The message about a new track is there for a few seconds only. */
 const MESSAGE_MS = 1000;
 /**
- * The closed notch moves on every 5 seconds (about 6 px of line in a song). Each redraw makes WebKit's graphics process
+ * The closed notch moves on every 5 seconds (two or three ticks). Each redraw makes WebKit's graphics process
  * take a buffer of 66 MB, which it gives back about two seconds later; redrawn every second it never does (KI-056).
  */
 export const PILL_MS = 5000;
+
+/** The most ticks that fit in the strip under the pointer. */
+const PEEK_TICKS = 80;
 
 interface ViewProps {
   music: Pick<Music, 'art' | 'act'>;
   track: Track;
   style: MusicStyle;
-  frame: Frame;
   /** The view can be seen; nothing ticks or moves otherwise (D-135). */
   shown: boolean;
   reducedMotion: boolean;
 }
 
-function useScene(
-  { music, track, frame, shown, reducedMotion }: ViewProps,
-  everyMs: number,
-): Scene {
+interface FramedProps extends ViewProps {
+  frame: Frame;
+}
+
+function useScene({ music, track, shown, reducedMotion }: ViewProps, everyMs: number): Scene {
   const playhead = usePlayhead(track, music.act, { active: shown, everyMs });
   return {
     track,
     art: music.art,
     playhead,
-    frame,
     still: reducedMotion || !shown,
     shown,
     act: music.act,
   };
 }
 
-/** Sets the album's colours for what is inside, and stops every motion while paused, hidden or under Reduce Motion. */
+/** Sets the album's colour for what is inside, and stops every motion while paused, hidden or under Reduce Motion. */
 function Stage({
   scene,
   className,
@@ -58,7 +64,7 @@ function Stage({
   'data-testid': string;
 }) {
   const { track, art, still, shown } = scene;
-  const palette = usePalette(art, track.artist + track.title);
+  const colour = useAlbumColour(art, track.artist + track.title);
   return (
     <div
       {...rest}
@@ -66,13 +72,7 @@ function Stage({
       data-paused={track.playing && !still ? undefined : 'true'}
       data-hidden={shown ? undefined : 'true'}
       data-still={still ? 'true' : undefined}
-      style={
-        {
-          '--music-a': palette.a,
-          '--music-b': palette.b,
-          '--music-c': palette.c,
-        } as CSSProperties
-      }
+      style={{ '--music-c': colour } as CSSProperties}
     >
       {children}
     </div>
@@ -80,12 +80,12 @@ function Stage({
 }
 
 /** The closed notch while music plays. Decorative: the notch's button names what plays. */
-export function MusicPill({ middleSeen, ...props }: ViewProps & { middleSeen: boolean }) {
+export function MusicPill({ middleSeen, ...props }: FramedProps & { middleSeen: boolean }) {
   const scene = useScene(props, PILL_MS);
   const { Pill } = LOOKS[props.style];
   return (
     <Stage scene={scene} className="absolute inset-0" aria-hidden data-testid="music-pill">
-      <Pill {...scene} middleSeen={middleSeen} />
+      <Pill {...scene} frame={props.frame} middleSeen={middleSeen} />
       {middleSeen && (
         <span className="music-pill-title">
           <span className="truncate">{props.track.title}</span>
@@ -100,7 +100,7 @@ export function MusicMessage({
   top,
   onOpen,
   ...props
-}: ViewProps & { top: number; onOpen: () => void }) {
+}: FramedProps & { top: number; onOpen: () => void }) {
   const { t } = useTranslation();
   const scene = useScene(props, MESSAGE_MS);
   const { Message } = LOOKS[props.style];
@@ -112,7 +112,7 @@ export function MusicMessage({
       className="absolute inset-0"
       data-testid="music-message"
     >
-      <Message {...scene} top={top} />
+      <Message {...scene} frame={props.frame} top={top} />
       <button
         type="button"
         tabIndex={-1}
@@ -124,13 +124,54 @@ export function MusicMessage({
   );
 }
 
+/** The strip while the pointer is on the notch (D-148): the title, bars that move, and the song as a line of ticks. */
+export function MusicPeek({
+  track,
+  gap,
+  shown,
+  reducedMotion,
+}: Pick<ViewProps, 'track' | 'shown' | 'reducedMotion'> & { gap: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  const moving = shown && track.playing;
+  useEffect(() => {
+    if (!shown) return;
+    const first = setTimeout(() => setNow(Date.now()), 0);
+    const timer = moving ? setInterval(() => setNow(Date.now()), MESSAGE_MS) : undefined;
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [shown, moving, track]);
+  return (
+    <>
+      <div
+        className="grid h-8 items-center px-3.5"
+        style={{ gridTemplateColumns: `minmax(0,1fr) ${gap}px minmax(0,1fr)` }}
+      >
+        <span className="truncate font-semibold">{track.title}</span>
+        <span />
+        <span className="justify-self-end">
+          <WorkBars still={reducedMotion || !moving} height={12} />
+        </span>
+      </div>
+      <div className="absolute inset-x-4 bottom-1" data-testid="peek-ticks" data-about="music">
+        <TickRow
+          count={trackTicks(track.durationMs, PEEK_TICKS)}
+          share={progressOf(track, positionAt(track, now)) ?? 0}
+          height={6}
+        />
+      </div>
+    </>
+  );
+}
+
 /** Home's row about what plays. */
 export function MusicStrip(props: ViewProps) {
   const { t } = useTranslation();
   const scene = useScene(props, SMOOTH_MS);
   const { Strip } = LOOKS[props.style];
   return (
-    <section aria-label={t('music.nowPlaying')} className="shrink-0">
+    <section aria-label={t('music.nowPlaying')} className="min-w-0 flex-1">
       <Stage scene={scene} className="relative" data-testid="music-strip">
         <Strip {...scene} />
       </Stage>
@@ -138,14 +179,14 @@ export function MusicStrip(props: ViewProps) {
   );
 }
 
-function PlayingTab(props: ViewProps) {
+function PlayingTab(props: FramedProps) {
   const { t } = useTranslation();
   const scene = useScene(props, SMOOTH_MS);
   const { Tab } = LOOKS[props.style];
   return (
     <section aria-label={t('music.nowPlaying')}>
       <Stage scene={scene} className="relative" data-testid="music-tab">
-        <Tab {...scene} />
+        <Tab {...scene} frame={props.frame} />
       </Stage>
     </section>
   );
@@ -156,7 +197,7 @@ export function MusicTab({
   music,
   onOpenSettings,
   ...props
-}: Omit<ViewProps, 'music' | 'track' | 'style'> & { music: Music; onOpenSettings: () => void }) {
+}: Omit<FramedProps, 'music' | 'track' | 'style'> & { music: Music; onOpenSettings: () => void }) {
   const { t } = useTranslation();
   const { state, track } = music;
   if (state && track) {
@@ -164,23 +205,18 @@ export function MusicTab({
   }
   const unavailable = state?.status === 'unavailable';
   return (
-    <div className="flex min-h-[150px] flex-col items-center justify-center gap-1.5 text-center text-white">
-      <Icon name="music" className="h-6 w-6 text-white/45" />
+    <div className="flex min-h-[150px] flex-col items-center justify-center gap-1.5 text-center">
+      <Icon name="music" className="h-6 w-6 text-ink-2" />
       <p role="status" className="text-[13px] font-medium">
         {t(unavailable ? 'music.unavailable' : 'music.nothing')}
       </p>
-      <p className="max-w-[360px] text-[12px] text-white/60">
+      <p className="max-w-[360px] text-[12px] text-ink-2">
         {t(unavailable ? 'music.unavailableHint' : 'music.nothingHint')}
       </p>
       {unavailable && (
-        <button
-          type="button"
-          tabIndex={props.shown ? 0 : -1}
-          onClick={onOpenSettings}
-          className="mt-1 h-7 cursor-default rounded-full bg-white/10 px-3 text-[12px] font-medium text-white/85 hover:bg-white/15"
-        >
+        <PillButton size="sm" tabIndex={props.shown ? 0 : -1} onClick={onOpenSettings}>
           {t('settings.open')}
-        </button>
+        </PillButton>
       )}
     </div>
   );

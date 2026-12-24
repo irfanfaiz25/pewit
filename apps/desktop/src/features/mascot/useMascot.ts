@@ -30,7 +30,7 @@ import {
   type Trip,
 } from './mood';
 import { tripEnd, tripMs, tripSteps, type Gait, type Side, type TripName } from './stroll';
-import { agentKind, agentName } from './ambience';
+import { agentKind, agentName } from './pillWords';
 
 /** How often the bird asks whether it should hold still (locked, asleep, Low Power Mode). */
 export const QUIET_POLL_MS = 30_000;
@@ -126,8 +126,8 @@ export interface Mascot {
   away: boolean;
   /** How long the shown agent has worked (0 while nothing works). */
   workingMs: number;
-  /** The local hour, for the night colours. */
-  hour: number;
+  /** The 5 hour share as last read, in percent; null when nobody reported one. */
+  fiveHour: number | null;
 }
 
 type Travel = { name: TripName; from: Side; index: number };
@@ -401,6 +401,6 @@ export function useMascot({
     look: step ? step.look : null,
     away: away || travel !== null,
     workingMs: mood === 'working' ? workingFor : 0,
-    hour,
+    fiveHour,
   };
 }

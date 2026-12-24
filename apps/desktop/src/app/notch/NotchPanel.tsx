@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconButton } from '@/components/ui/IconButton';
 import { copyNotice } from '@/features/capture/notice';
@@ -23,7 +16,7 @@ import { PanelSizeContext } from '@/features/panel/panelSize';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { NotchTabs, isOwn, type NotchTab, type OwnTab } from '@/features/island/NotchTabs';
 import { visibleModules } from '@/features/island/modules';
-import { minutesOnDay, momentsOf } from '@/features/island/moments';
+import { dayRange, minutesOf, minutesOnDay, momentsOf } from '@/features/island/moments';
 import { HomeView } from '@/features/island/HomeView';
 import { useWorkRuns } from '@/features/island/useWorkRuns';
 import { highestFiveHour } from '@/features/usage/homeUsage';
@@ -42,15 +35,18 @@ import { UpdateCard } from '@/features/update/UpdateCard';
 import { useUpdater } from '@/features/update/useUpdater';
 import { Lapwing } from '@/features/mascot/Lapwing';
 import { PillBadge } from '@/features/mascot/PillBadge';
-import { PillAmbience } from '@/features/mascot/PillAmbience';
+import { statusTicksOf } from '@/features/mascot/statusTicks';
+import { TickRow } from '@/components/ui/ticks/TickRow';
+import { PeekStrip } from './PeekStrip';
+import { Reveal, revealWhen } from './Reveal';
 import { PillLine } from '@/features/mascot/PillLine';
-import { ambienceOf, nightField, pillLineOf } from '@/features/mascot/ambience';
+import { agentName, pillLineOf } from '@/features/mascot/pillWords';
 import { useMascot, useMascotMode } from '@/features/mascot/useMascot';
 import { tauriMascotApi } from '@/lib/ipc/mascot';
 import { CodeTab } from '@/features/usage/CodeTab';
 import { NOW_LIMIT, useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
-import { formatTime, nextDueToday } from '@/features/todos/due';
+import { nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriIslandApi } from '@/lib/ipc/island';
@@ -61,7 +57,7 @@ import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriIslandModulesApi } from '@/lib/ipc/islandModules';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
-import { revealDelayMs, revealStyle, useReducedMotion } from '@/lib/motion';
+import { useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { isIsland, useNotch } from './useNotch';
@@ -80,49 +76,8 @@ const RESULT_KEPT_MS = 30_000;
 const MUSIC_PILL_MS = 4000;
 /** Paused music keeps its row on Home this long, to go on with it. */
 const MUSIC_STRIP_MS = 5 * 60_000;
-/** The panel's padding at both sides (`px-5`), which a row on Home does not have. */
-const PANEL_PADDING = 40;
 /** The bottom corners of the open panel. */
 const PANEL_RADIUS = 34;
-
-interface RevealProps {
-  show: boolean;
-  /** Position in the stagger; later items appear a little after earlier ones. */
-  index?: number;
-  from?: 'below' | 'left' | 'right';
-  children: ReactNode;
-  className?: string;
-}
-
-/**
- * Content that comes into focus: it fades in, loses a little blur and slides into place, with a
- * small stagger. Items on the left flank slide out from the center (the notch), items on the right
- * flank do the same from the other side, so everything seems to grow out of the notch. Leaving is
- * quick so old content never lingers over the new shape. Transform, opacity and a small blur only.
- */
-function Reveal({ show, index = 0, from = 'below', children, className }: RevealProps) {
-  const hidden: CSSProperties['transform'] =
-    from === 'below'
-      ? 'translateY(8px)'
-      : from === 'left'
-        ? 'translateX(14px)'
-        : 'translateX(-14px)';
-  return (
-    <div
-      className={className}
-      style={revealStyle(show, { transform: hidden }, revealDelayMs(index))}
-    >
-      {children}
-    </div>
-  );
-}
-
-/** Animates a part of the sheet in while the sheet is open (see `Reveal`). */
-const revealWhen = (show: boolean) => (index: number, node: ReactNode) => (
-  <Reveal show={show} index={index}>
-    {node}
-  </Reveal>
-);
 
 /** How far an ear reaches under the body (px), to hide the seam between them. */
 const EAR_OVERLAP = 1;
@@ -143,7 +98,7 @@ function bodyWidth(layout: NotchLayout, state: NotchState): number {
  * happens per frame, which keeps hover and open smooth.
  */
 export function NotchPanel() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   // What needs the person (Home) also decides whether the closed notch rests as the pill (D-107).
   const nowList = useNow(tauriNowApi, tauriDataApi, true, NOW_LIMIT, NOW_POLL_MS);
   const calendar = useCalendar(tauriCalendarApi, { active: true, withEvents: true });
@@ -538,9 +493,11 @@ export function NotchPanel() {
   // From the centre of the pill's left slot to the centre of its right one: how far the lapwing walks (D-127). The
   // row has 12 px of padding (px-3) on each side and the notch's width in the middle.
   const pillSpan = (bodyWidth(layout, 'pill') - 24 + layout.collapsed.width) / 2;
-  // A floating pill, whose middle is seen, gets the moving background and one line of status (D-128). Under a notch
-  // only the two wings show, where the clouds read as two stray patches, so the pill stays plain black there. The line
-  // steps aside while the bird walks through the middle.
+  // A floating pill, whose middle is seen, gets a line of ticks and one line of status (D-128, D-148). Under a notch only
+  // the two wings show, so the pill stays plain black there. The words step aside while the bird walks through the middle.
+  const clockNow = minutesOf(now.time) ?? 0;
+  const ticks = statusTicksOf(mascot.mood, mascot.fiveHour, dayRange(clockNow, moments), clockNow);
+  const worker = nowList.list.rows.find((row) => row.kind === 'agent_working');
   const floatingPill = visual === 'pill' && mascot.on && middleSeen;
   const pillLine =
     floatingPill && !mascot.away
@@ -616,11 +573,13 @@ export function NotchPanel() {
           data-paused={visual === 'pill' && !musicInPill ? undefined : 'true'}
         >
           {floatingPill && (
-            <PillAmbience
-              ambience={ambienceOf(mascot.mood)}
-              night={nightField(mascot.hour)}
-              still={mascot.still}
-            />
+            <span
+              className="ticks-fine absolute inset-x-12 bottom-[3px]"
+              data-testid="pill-ticks"
+              data-about={ticks.about}
+            >
+              <TickRow count={ticks.count} share={ticks.share} tone={ticks.tone} height={4} />
+            </span>
           )}
           <Reveal
             show={visual === 'pill'}
@@ -656,7 +615,7 @@ export function NotchPanel() {
             className="relative justify-self-center"
           >
             {downloadInPill ? (
-              <span className="block font-mono text-[11px] font-semibold text-white/90">
+              <span className="block text-[11px] font-semibold tabular-nums">
                 {percentOf(updatePhase) === null ? '…' : `${percentOf(updatePhase)}%`}
               </span>
             ) : timerInPill ? (
@@ -664,7 +623,7 @@ export function NotchPanel() {
             ) : mascot.on ? (
               <PillBadge badge={mascot.badge} />
             ) : urgent > 0 ? (
-              <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center font-mono text-[11px] leading-5 font-semibold">
+              <span className="bg-clay text-on-clay block min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tabular-nums">
                 {urgent > 9 ? '9+' : urgent}
               </span>
             ) : null}
@@ -694,33 +653,28 @@ export function NotchPanel() {
           </div>
         )}
 
-        {/* Peek strip */}
         <div
           aria-hidden={!peek}
-          className="pointer-events-none absolute top-0 left-1/2 grid items-center px-3 text-[12px]"
+          className="pointer-events-none absolute top-0 left-1/2 text-[12px]"
           style={{
             width: bodyWidth(layout, 'peek'),
             height: layout.peek.height,
             transform: 'translateX(-50%)',
-            gridTemplateColumns: `1fr ${layout.collapsed.width}px 1fr`,
             visibility: peek ? 'visible' : 'hidden',
           }}
           data-paused={peek ? undefined : 'true'}
         >
-          <Reveal show={peek} from="left" className="min-w-0">
-            <span className="font-medium text-white/90">
-              {t('notch.peekCount', { count: dueToday })}
-            </span>
-          </Reveal>
-          <span />
-          <Reveal show={peek} from="right" index={1} className="min-w-0 justify-self-end">
-            {nextDue?.dueTime ? (
-              <span className="text-clay-text flex items-center gap-1.5 font-mono">
-                <span className="bg-clay soft-pulse h-1.5 w-1.5 rounded-full" />
-                {formatTime(nextDue.dueTime, i18n.language)}
-              </span>
-            ) : null}
-          </Reveal>
+          <PeekStrip
+            shown={peek}
+            reducedMotion={reducedMotion}
+            gap={layout.collapsed.width}
+            ticks={ticks}
+            fiveHour={mascot.fiveHour}
+            worker={worker ? agentName(worker.agent) : null}
+            dueToday={dueToday}
+            nextTime={nextDue?.dueTime ?? null}
+            track={musicInPill ? music.track : null}
+          />
         </div>
 
         {/* The island: a message growing out of the notch (D-073) */}
@@ -910,24 +864,18 @@ export function NotchPanel() {
                       }
                       running={
                         (timer || (musicOnHome && music.track)) && (
-                          <div className="mt-3.5 flex shrink-0 items-center gap-[30px]">
+                          <div className="mt-3.5 flex shrink-0 items-center gap-6">
                             {musicOnHome && music.track && (
                               <MusicStrip
                                 music={music}
                                 track={music.track}
                                 style={musicStyle}
-                                frame={{
-                                  width: bodyWidth(layout, 'expanded') - PANEL_PADDING,
-                                  height: 0,
-                                  radius: 18,
-                                  topRadius: 18,
-                                  ear: 0,
-                                }}
                                 shown={expanded}
                                 reducedMotion={reducedMotion}
                               />
                             )}
                             <TimerStrip
+                              beside={musicOnHome && music.track !== null}
                               state={timerState}
                               focusable={expanded}
                               onOpen={() => setOwn('timer')}

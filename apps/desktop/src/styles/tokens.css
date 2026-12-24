@@ -50,20 +50,7 @@
   --mascot-ping: 900ms;
   --mascot-dots: 1100ms;
   --mascot-burst: 800ms;
-  /* The pill's moving background (D-128): clouds while an agent works, a sheen when it is done */
-  --mascot-cloud-work-1: #d97757;
-  --mascot-cloud-work-2: #5d7262;
-  --mascot-cloud-work-3: #e6a77a;
-  --mascot-cloud-attention-1: #f0a35e;
-  --mascot-cloud-attention-2: #d97757;
-  --mascot-cloud-attention-3: #f0a35e;
-  --mascot-cloud-night-1: #3b5bdb;
-  --mascot-cloud-night-2: #5d7262;
-  --mascot-cloud-night-3: #8ec5ff;
   --mascot-done: #6fcf97;
-  --mascot-cloud-strength: 0.55;
-  --mascot-cloud: 9000ms;
-  --mascot-sheen-sweep: 1400ms;
   /* Home's banner and the island toast (D-129) */
   --mascot-line: 1800ms;
   --mascot-line-slow: 3600ms;
@@ -73,32 +60,24 @@
   --toast-art-pop: 440ms;
   --toast-art: 900ms;
 
-  /* The music module on the always-black notch (D-143): the same in Paper and Ink. The album's own colours are set by
-     the page (--music-a, -b, -c). An entrance plays once, so it may last longer than interface motion. */
-  --music-text: #ffffff;
-  --music-text-2: rgb(255 255 255 / 0.72);
-  --music-ghost: rgb(255 255 255 / 0.18);
-  --music-line: rgb(255 255 255 / 0.19);
-  --music-row: rgb(255 255 255 / 0.06);
-  --music-glass: rgb(255 255 255 / 0.16);
-  --music-glass-line: rgb(255 255 255 / 0.28);
-  --music-star-rest: rgb(255 255 255 / 0.22);
-  --music-shade: rgb(0 0 0 / 0.75);
+  /* The music module on the always-black notch (D-143, D-148): the same in Paper and Ink. The album's own colour is set
+     by the page (--music-c). An entrance plays once, so it may last longer than interface motion; a step is the time
+     between two readings of the playhead. */
+  --music-text: #f4f1ea;
+  --music-text-2: #aeaaa3;
+  --music-ghost: #38353c;
+  --music-star-rest: #454348;
   --music-shadow: rgb(0 0 0 / 0.6);
   --music-shadow-soft: rgb(0 0 0 / 0.2);
   --music-ink: #14110d;
   --music-ink-2: #3a342b;
-  --music-paper: #ffffff;
-  --music-peel: #d8d2c7;
-  --music-tape: #4a3226;
-  --music-tape-edge: #6b4a38;
-  --music-tape-line: #8a5f48;
-  --music-metal: #cfc6b8;
-  --music-deck: #2b2622;
-  --music-foil-1: #ff5fd2;
-  --music-foil-2: #ffe66b;
-  --music-foil-3: #5bffd0;
-  --music-foil-4: #62a8ff;
+  --music-ink-rest: rgb(20 17 13 / 0.42);
+  --music-paper: #fffaf0;
+  --music-peel: #cfc6b4;
+  --music-reel: #2b2a2e;
+  --music-reel-edge: #55525a;
+  --music-reel-groove: #1a191c;
+  --music-step: 250ms;
   --music-enter: 600ms;
 
   /* Surfaces */

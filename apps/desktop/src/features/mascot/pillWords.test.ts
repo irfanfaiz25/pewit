@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NowRow } from '@/lib/ipc/now';
-import { agentName, ambienceOf, nightField, pillLineOf } from './ambience';
+import { agentName, pillLineOf } from './pillWords';
 
 const row = (patch: Partial<NowRow>): NowRow => ({
   kind: 'agent_working',
@@ -13,16 +13,7 @@ const row = (patch: Partial<NowRow>): NowRow => ({
   ...patch,
 });
 
-describe('the pill background and line', () => {
-  it('moves only while there is work, a request or a finished turn', () => {
-    expect(ambienceOf('working')).toBe('work');
-    expect(ambienceOf('needsYou')).toBe('attention');
-    expect(ambienceOf('approval')).toBe('attention');
-    expect(ambienceOf('done')).toBe('done');
-    for (const mood of ['idle', 'sleep', 'tired'] as const) expect(ambienceOf(mood)).toBeNull();
-    expect([22, 23, 3, 6].map(nightField)).toEqual([false, true, true, false]);
-  });
-
+describe('the line of the pill', () => {
   it('names agents as Home does', () => {
     expect(agentName(null)).toBe('Claude');
     expect(agentName('claude')).toBe('Claude');

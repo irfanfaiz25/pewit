@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { agentKind } from './ambience';
+import { agentKind } from './pillWords';
 import { AgentLogo } from './AgentLogo';
 
 describe('AgentLogo', () => {

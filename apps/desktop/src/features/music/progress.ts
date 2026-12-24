@@ -29,43 +29,21 @@ export function reelRadius(hub: number, full: number, share: number): number {
   return Math.sqrt(hub * hub + Math.min(1, Math.max(0, share)) * (full * full - hub * hub));
 }
 
-/** A sine wave along `y`, drawn with one curve per half period. */
-export function wavePath(width: number, period: number, y: number, height: number): string {
-  const half = period / 2;
-  let path = `M0 ${y}`;
-  for (let i = 0; i * half < width; i += 1) {
-    const x = i * half;
-    // A quadratic curve reaches half of its control point.
-    path += `Q${x + half / 2} ${y + (i % 2 ? height : -height) * 2} ${x + half} ${y}`;
+/** One tick stands for this much of the track in every look (D-148). */
+export const TICK_MS = 2000;
+
+/** How many ticks a track has: one for every two seconds, but never more than there is room for. */
+export function trackTicks(durationMs: number | null, most: number): number {
+  const room = Math.max(1, Math.floor(most));
+  return durationMs ? Math.min(room, Math.max(1, Math.round(durationMs / TICK_MS))) : room;
+}
+
+/** The ticks of a sound wave from index `from` up to (not including) `to`, 1 unit apart around `y` = 0. */
+export function waveTicks(from: number, to: number, height: number, phase: number): string {
+  let path = '';
+  for (let index = from; index < to; index += 1) {
+    const half = height * (0.35 + 0.65 * Math.abs(Math.sin(index * 0.42 + phase)));
+    path += `M${index + 0.5} ${(-half).toFixed(2)}V${half.toFixed(2)}`;
   }
   return path;
-}
-
-/** The black shape a line follows: its size and its round corners, in px. */
-export interface Shape {
-  width: number;
-  height: number;
-  /** The round corners at the bottom, and at the top (a floating island has those; a notch does not). */
-  radius: number;
-  topRadius: number;
-  /** How far from the top the sides start: above that a notch curves outwards into the menu bar. */
-  ear: number;
-}
-
-/**
- * The line of light inside the island's edge, `inset` px from it everywhere: down the left side, along the bottom, up
- * the right side. The corners are arcs around the same centres as the shape's own, so the gap never changes.
- */
-export function edgePath({ width, height, radius, topRadius, ear }: Shape, inset: number): string {
-  const right = width - inset;
-  const bottom = height - inset;
-  const arc = (r: number, x: number, y: number) => `A${r - inset} ${r - inset} 0 0 0 ${x} ${y}`;
-  const start = topRadius
-    ? `M${topRadius} ${inset}${arc(topRadius, inset, topRadius)}`
-    : `M${inset} ${ear}`;
-  const end = topRadius ? `V${topRadius}${arc(topRadius, width - topRadius, inset)}` : `V${ear}`;
-  return (
-    `${start}V${height - radius}${arc(radius, radius, bottom)}` +
-    `H${width - radius}${arc(radius, right, height - radius)}${end}`
-  );
 }

@@ -50,6 +50,10 @@ export function Album({ art }: { art: string | null }) {
   );
 }
 
+/** The size of a title: one large line, or two smaller ones when it is long. */
+export const titleFit = (title: string, large: number, small: number, longest: number) =>
+  title.length > longest ? { size: small, lines: 2 as const } : { size: large, lines: 1 as const };
+
 /** Title and artist. The title is the poster lettering all looks share. */
 export function Words({
   scene,
@@ -64,7 +68,7 @@ export function Words({
   withSource?: boolean;
 }) {
   const { artist, source, title } = scene.track;
-  const under = (withSource ? [artist, source] : [artist || source]).filter(Boolean).join(' · ');
+  const under = (withSource ? [artist, source] : [artist || source]).filter(Boolean).join(', ');
   return (
     <div className="min-w-0">
       <p
@@ -85,7 +89,7 @@ export function Words({
 export function Times({ scene }: { scene: Scene }) {
   const { playhead, track } = scene;
   return (
-    <span className="music-times" data-testid="music-times">
+    <span className="music-times figures" data-testid="music-times">
       {clock(playhead.positionMs)}
       {track.durationMs !== null && ` / ${clock(track.durationMs)}`}
     </span>

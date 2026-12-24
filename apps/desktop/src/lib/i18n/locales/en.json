@@ -1633,8 +1633,8 @@
       "minutes_one": "{{count}} min",
       "minutes_other": "{{count}} min",
       "workingMany": "{{count}} agents working",
-      "done_one": "Done · your turn",
-      "done_other": "{{count}} agents done · your turn"
+      "done_one": "Done, your turn",
+      "done_other": "{{count}} agents done, your turn"
     }
   },
   "timer": {
@@ -1708,7 +1708,7 @@
     "seek": "Place in the track",
     "at": "{{position}} of {{duration}}",
     "open": "Open the Music tab: {{title}}",
-    "onAir": "NOW PLAYING ✦ PEWIT FM ✦ ",
+    "onAir": "Now playing ✦ Pewit FM ✦ ",
     "nothing": "Nothing is playing",
     "nothingHint": "Play something in Music, Spotify or your browser and it shows up here.",
     "unavailable": "Music is not available on this Mac",

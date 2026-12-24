@@ -1,99 +1,99 @@
 import { useRef, type PointerEvent } from 'react';
-import { edgePath } from './progress';
+import { litCount } from '@/components/ui/ticks/geometry';
+import { WorkBars } from '@/components/ui/WorkBars';
+import { edgeTicks, edgeWalk, nearestShare, type TickSize } from './edge';
 import { Album, Controls, Seek, Times, Words } from './parts';
-import type { Frame, Look, Scene } from './scene';
+import { trackTicks } from './progress';
+import type { Frame, FramedScene, Look, Scene } from './scene';
+import { TrackTicks } from './TrackTicks';
+import { useScrub } from './useScrub';
 
-/** The path's own unit: every length on it is a share of this. */
-const UNIT = 1000;
-/** From the shape's edge to the middle of the line: the dot on it (6 px) is never cut off. */
-const INSET = 3;
-/** How many points of the edge a click is compared with. */
-const SAMPLES = 240;
+/** The ticks of each place: their size, their thickness and the least distance between two of them, in px. */
+interface EdgeSize extends TickSize {
+  weight: number;
+  apart: number;
+}
+const PILL: EdgeSize = { inset: 2.5, length: 3, weight: 1.6, apart: 3 };
+const MESSAGE: EdgeSize = { inset: 4, length: 6, weight: 2.2, apart: 4.6 };
+const TAB: EdgeSize = { inset: 4, length: 9, weight: 2.6, apart: 7 };
 
-/** The line of light around the shape: how far the track is. A click on it goes there. */
-function Edge({ scene, frame, seekable }: { scene: Scene; frame: Frame; seekable?: boolean }) {
-  const { playhead, track } = scene;
-  const line = useRef<SVGPathElement>(null);
-  const path = edgePath(frame, INSET);
-  const at = (playhead.progress ?? 0) * UNIT;
-  const known = playhead.progress !== null;
-  const goTo = (event: PointerEvent) => {
-    const node = line.current;
-    const matrix = node?.getScreenCTM?.();
-    if (!node || !matrix || track.durationMs === null) return;
-    const length = node.getTotalLength();
-    let best = Infinity;
-    let share = 0;
-    for (let i = 0; i <= SAMPLES; i += 1) {
-      const point = node.getPointAtLength((length * i) / SAMPLES);
-      const dx = point.x * matrix.a + matrix.e - event.clientX;
-      const dy = point.y * matrix.d + matrix.f - event.clientY;
-      const distance = dx * dx + dy * dy;
-      if (distance < best) {
-        best = distance;
-        share = i / SAMPLES;
-      }
-    }
-    playhead.seek(share * track.durationMs);
+/** The track as ticks along the shape's own edge: the lit ones have played. */
+function Edge({
+  scene,
+  frame,
+  size,
+  glow = false,
+}: {
+  scene: Scene;
+  frame: Frame;
+  size: EdgeSize;
+  /** A soft light behind the lit ticks. */
+  glow?: boolean;
+}) {
+  const { progress } = scene.playhead;
+  const walk = edgeWalk(frame);
+  const count = trackTicks(scene.track.durationMs, walk.length / size.apart);
+  const lit = litCount(count, progress ?? 0);
+  const done = edgeTicks(walk, count, 0, lit, size);
+  const box = {
+    width: frame.width,
+    height: frame.height,
+    viewBox: `0 0 ${frame.width} ${frame.height}`,
+    strokeWidth: size.weight,
   };
   return (
-    <svg
-      aria-hidden="true"
-      className="music-edge"
-      width={frame.width}
-      height={frame.height}
-      viewBox={`0 0 ${frame.width} ${frame.height}`}
-      data-testid="music-edge"
-      data-progress={playhead.progress ?? undefined}
-    >
-      <path d={path} className="music-edge-rest" />
-      {known && (
-        <>
-          <path
-            d={path}
-            pathLength={UNIT}
-            strokeDasharray={`${at} ${2 * UNIT}`}
-            className="music-edge-glow"
-          />
-          <path
-            d={path}
-            pathLength={UNIT}
-            strokeDasharray={`${at} ${2 * UNIT}`}
-            className="music-edge-lit"
-          />
-          {/* A dash of no length with round ends is a dot that sits on the line. */}
-          <path
-            d={path}
-            pathLength={UNIT}
-            strokeDasharray={`0.01 ${2 * UNIT}`}
-            strokeDashoffset={-at}
-            className="music-edge-head"
-          />
-        </>
-      )}
-      {seekable && track.canSeek && (
-        <path ref={line} d={path} className="music-edge-hit" onPointerDown={goTo} />
-      )}
-    </svg>
-  );
-}
-
-/** Soft clouds in the album's colours. */
-function Blobs() {
-  return (
     <>
-      <i className="music-blob" data-n="1" />
-      <i className="music-blob" data-n="2" />
-      <i className="music-blob" data-n="3" />
+      {glow && (
+        <svg {...box} aria-hidden="true" className="ticks tick-glow music-edge">
+          <path className="tick-lit" d={done} />
+        </svg>
+      )}
+      <svg
+        {...box}
+        aria-hidden="true"
+        className="ticks music-edge"
+        data-testid="music-edge"
+        data-progress={progress ?? undefined}
+      >
+        <path className="tick-rest" d={edgeTicks(walk, count, lit, count, size)} />
+        <path className="tick-lit" d={done} />
+      </svg>
     </>
   );
 }
 
-function Card({ art, foil }: { art: string | null; foil?: boolean }) {
+/** The ring around the panel that takes the pointer: press or drag along the edge to move through the track. */
+function EdgeGrip({ scene, frame }: { scene: Scene; frame: Frame }) {
+  const box = useRef<SVGSVGElement>(null);
+  const walk = edgeWalk(frame);
+  const { handlers } = useScrub(scene, (event) => {
+    const rect = box.current?.getBoundingClientRect();
+    if (!rect) return scene.playhead.positionMs;
+    const share = nearestShare(walk, event.clientX - rect.left, event.clientY - rect.top);
+    return share * (scene.track.durationMs ?? 0);
+  });
+  if (!scene.track.canSeek || scene.track.durationMs === null) return null;
+  const path = Array.from({ length: 121 }, (_, index) => {
+    const { x, y, inX, inY } = walk.at((index / 120) * walk.length);
+    return `${index ? 'L' : 'M'}${(x + inX * 8).toFixed(1)} ${(y + inY * 8).toFixed(1)}`;
+  }).join('');
+  return (
+    <svg
+      ref={box}
+      aria-hidden="true"
+      className="music-edge music-edge-grip"
+      width={frame.width}
+      height={frame.height}
+    >
+      <path d={path} data-testid="music-edge-grip" {...handlers} />
+    </svg>
+  );
+}
+
+function Card({ art }: { art: string | null }) {
   return (
     <span className="music-card">
       <Album art={art} />
-      {foil && <i className="music-foil" />}
     </span>
   );
 }
@@ -105,55 +105,48 @@ const running = (text: string, times: number) =>
 /** Enough copies to be wider than the panel twice, so the loop has no seam. An even number: it moves by half. */
 const copies = (text: string) => Math.max(2, Math.ceil(48 / Math.max(4, text.length))) * 2;
 
-/** Aura (the default): the island's own edge glows with the place in the track. */
+/** Aura (the default): the track runs along the island's own edge, two seconds a tick. */
 export const auraLook: Look = {
   Pill: (scene) => (
     <>
-      <Edge scene={scene} frame={scene.frame} />
-      <span className="music-slot music-slot-left h-[21px] w-[21px]">
+      <Edge scene={scene} frame={scene.frame} size={PILL} />
+      <span className="music-slot music-slot-left -mt-[2px] h-[18px] w-[18px]">
         <Card art={scene.art} />
       </span>
-      <span className="music-slot music-slot-right music-gum">
-        <i />
+      <span className="music-slot music-slot-right music-bars">
+        <WorkBars still={scene.still} />
       </span>
     </>
   ),
   Message: (scene) => (
     <>
-      <span className="music-clip">
-        <Blobs />
-      </span>
-      <Edge scene={scene} frame={scene.frame} />
-      <span className="music-flip absolute left-6 h-[58px] w-[58px]" style={{ top: scene.top + 4 }}>
+      <Edge scene={scene} frame={scene.frame} size={MESSAGE} glow />
+      <span className="music-flip absolute left-6 h-[52px] w-[52px]" style={{ top: scene.top + 6 }}>
         <Card art={scene.art} />
       </span>
-      <div className="absolute right-6 left-[106px]" style={{ top: scene.top + 12 }}>
-        <Words scene={scene} size={20} />
+      <div className="absolute right-6 left-24" style={{ top: scene.top + 12 }}>
+        <Words scene={scene} size={19} />
       </div>
     </>
   ),
   Tab: AuraTab,
   Strip: (scene) => (
-    <div className="music-row h-[70px]">
-      <span className="music-clip music-dim">
-        <Blobs />
-      </span>
-      <Edge scene={scene} frame={{ ...scene.frame, height: 70 }} seekable />
-      <span className="absolute top-[11px] left-3.5 h-12 w-12">
+    <div className="music-row gap-3">
+      <span className="h-10 w-10 shrink-0">
         <Card art={scene.art} />
       </span>
-      <div className="absolute top-4 right-[150px] left-20">
-        <Words scene={scene} size={18} />
+      <div className="min-w-0 flex-1">
+        <Words scene={scene} size={16} />
       </div>
-      <div className="music-glass absolute top-[15px] right-3">
-        <Controls scene={scene} kind="small" />
+      <Controls scene={scene} kind="small" />
+      <div className="absolute inset-x-0 bottom-0">
+        <TrackTicks scene={scene} height={5} />
       </div>
-      <Seek scene={scene} style={{ inset: '54px 80px 4px' }} />
     </div>
   ),
 };
 
-function AuraTab(scene: Scene) {
+function AuraTab(scene: FramedScene) {
   const { track, art, frame, still } = scene;
   const card = useRef<HTMLDivElement>(null);
   const tilt = (event: PointerEvent) => {
@@ -168,34 +161,31 @@ function AuraTab(scene: Scene) {
   };
   const artist = track.artist || track.source || track.title;
   return (
-    <div className="relative h-48" onPointerMove={tilt}>
-      <div className="music-bleed" style={{ width: frame.width, height: frame.height }}>
-        <span className="music-clip" aria-hidden="true">
-          <Blobs />
-          <span className="music-run" style={{ top: 50 }}>
-            {running(track.title, copies(track.title))}
-          </span>
-          <span className="music-run" data-back="true" style={{ top: 120 }}>
-            {running(artist, copies(artist))}
-          </span>
-          <i className="music-shade" />
+    <div className="relative h-[222px]" onPointerMove={tilt}>
+      <span className="music-clip" aria-hidden="true">
+        <span className="music-run" style={{ top: 8 }}>
+          {running(track.title, copies(track.title))}
         </span>
-        <Edge scene={scene} frame={frame} seekable />
+        <span className="music-run" data-back="true" style={{ top: 84 }}>
+          {running(artist, copies(artist))}
+        </span>
+      </span>
+      <div className="music-bleed" style={{ width: frame.width, height: frame.height }}>
+        <Edge scene={scene} frame={frame} size={TAB} glow />
+        <EdgeGrip scene={scene} frame={frame} />
       </div>
       <div ref={card} key={track.id} className="music-tilt music-flip">
-        <Card art={art} foil />
+        <Card art={art} />
       </div>
-      <div className="absolute bottom-1 left-1 w-[250px]">
-        <Words scene={scene} size={19} withSource />
+      <div className="absolute bottom-2.5 left-2.5 w-[230px]">
+        <Words scene={scene} size={20} withSource />
       </div>
-      <div className="absolute right-1 bottom-0 flex items-center gap-3">
+      <div className="absolute right-2 bottom-1.5 flex items-center gap-3.5">
         <Times scene={scene} />
-        <div className="music-glass">
-          <Controls scene={scene} />
-        </div>
+        <Controls scene={scene} />
       </div>
       {/* The edge takes the pointer; this is the same slider for the keyboard and VoiceOver. */}
-      <Seek scene={scene} style={{ inset: 'auto 0 -12px 0', pointerEvents: 'none' }} />
+      <Seek scene={scene} style={{ inset: 'auto 0 -4px 0', pointerEvents: 'none' }} />
     </div>
   );
 }

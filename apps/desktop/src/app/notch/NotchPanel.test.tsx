@@ -340,8 +340,8 @@ describe('NotchPanel (the open panel)', () => {
     await act(async () => {});
     expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' });
     expect(container.querySelector('.lapwing')).not.toBeNull();
-    // Under a notch the pill stays plain black: no colour field and no middle line (D-128).
-    expect(container.querySelector('.pill-ambience')).toBeNull();
+    // Under a notch the pill stays plain black: no ticks and no middle line (D-128).
+    expect(screen.queryByTestId('pill-ticks')).toBeNull();
     expect(container.querySelector('.pill-line')).toBeNull();
     // Nothing needs the person: the label does not count zero things.
     expect(screen.getByRole('button', { name: 'Open Pewit' })).toBeInTheDocument();
@@ -455,7 +455,7 @@ describe('NotchPanel (the open panel)', () => {
       expect(cover?.className).not.toMatch(/cursor-grab/);
       // Nothing hides its middle, so it says what is going on there, as a floating pill does.
       await waitFor(
-        () => expect(container.querySelector('.pill-line')).toHaveTextContent('Claude · pewit'),
+        () => expect(container.querySelector('.pill-line')).toHaveTextContent('Claude, pewit'),
         { timeout: 5_000 },
       );
     } finally {
@@ -463,7 +463,7 @@ describe('NotchPanel (the open panel)', () => {
     }
   }, 10_000);
 
-  it('lets a floating pill say who works and colours it while an agent works (D-128)', async () => {
+  it('lets a floating pill say who works over a line of ticks (D-128, D-148)', async () => {
     mascot = 'calm';
     const floating = { ...layout, hasNotch: false, gap: 6, floatOffset: -40 };
     const working = {
@@ -485,12 +485,13 @@ describe('NotchPanel (the open panel)', () => {
     );
     try {
       const { container } = render(<NotchPanel />);
-      // The bird follows a new state after its 3 s hold; the line and the clouds follow the bird.
+      // The bird follows a new state after its 3 s hold; the line and the ticks follow the bird.
       await waitFor(
-        () => expect(container.querySelector('.pill-line')).toHaveTextContent('Claude · pewit'),
+        () => expect(container.querySelector('.pill-line')).toHaveTextContent('Claude, pewit'),
         { timeout: 5_000 },
       );
-      expect(container.querySelector('.pill-ambience')).toHaveAttribute('data-tone', 'work');
+      // Nobody reported a limit here, so the ticks are the day.
+      expect(screen.getByTestId('pill-ticks')).toHaveAttribute('data-about', 'day');
     } finally {
       invoke.mockImplementation(first as never);
     }

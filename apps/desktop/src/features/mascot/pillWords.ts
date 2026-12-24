@@ -1,27 +1,10 @@
 import type { NowRow } from '@/lib/ipc/now';
-import { isNight, type Mood } from './mood';
+import type { Mood } from './mood';
 
 /**
- * The pill's background and middle line (D-128), as pure rules. The background is a soft moving colour field that
- * says how the work goes without words; it fills the whole pill, so on a notched Mac it shows on both wings. The line
- * is for a Mac without a notch, whose pill has a visible middle: who works, on what, for how long, or what is next.
+ * The middle line of the pill (D-128), as pure rules. It is for a Mac without a notch, whose pill has a visible middle:
+ * who works, on what, for how long, or what is next.
  */
-
-/** The colour field: clouds while an agent works, warmer and slower while it needs you, one sheen when done. */
-export type Ambience = 'work' | 'attention' | 'done';
-
-/** Idle, asleep or tired: no field, so a resting pill runs no animation at all. */
-export function ambienceOf(mood: Mood): Ambience | null {
-  if (mood === 'working') return 'work';
-  if (mood === 'needsYou' || mood === 'approval') return 'attention';
-  if (mood === 'done') return 'done';
-  return null;
-}
-
-/** The work's clouds turn a dim blue at night (23:00 to 05:59). */
-export function nightField(hour: number): boolean {
-  return isNight(hour);
-}
 
 /** Which of the two agents a row belongs to: Codex, or Claude (also an APX profile, which runs Claude Code). */
 export type AgentKind = 'claude' | 'codex';

@@ -8,10 +8,13 @@ export function TimerStrip({
   state,
   focusable,
   onOpen,
+  beside = false,
 }: {
   state: TimerState;
   focusable: boolean;
   onOpen: () => void;
+  /** Something else is in the row: take a fixed width, so that keeps the rest. */
+  beside?: boolean;
 }) {
   const { t } = useTranslation();
   const { timer } = state;
@@ -27,7 +30,7 @@ export function TimerStrip({
       type="button"
       tabIndex={focusable ? 0 : -1}
       onClick={onOpen}
-      className="flex h-10 min-w-0 flex-1 cursor-default items-center gap-3 rounded-lg text-left"
+      className={`flex h-10 min-w-0 cursor-default items-center gap-3 rounded-lg text-left ${beside ? 'w-[196px] shrink-0' : 'flex-1'}`}
     >
       <Icon name="timer" className="text-clay-text h-4 w-4 shrink-0" />
       <span className="figures shrink-0 text-[17px] font-semibold">{clockText(timer, now)}</span>

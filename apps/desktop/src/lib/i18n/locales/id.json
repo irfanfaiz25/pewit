@@ -1633,8 +1633,8 @@
       "minutes_one": "{{count}} mnt",
       "minutes_other": "{{count}} mnt",
       "workingMany": "{{count}} agent bekerja",
-      "done_one": "Selesai · giliran Anda",
-      "done_other": "{{count}} agent selesai · giliran Anda"
+      "done_one": "Selesai, giliran Anda",
+      "done_other": "{{count}} agent selesai, giliran Anda"
     }
   },
   "timer": {
@@ -1708,7 +1708,7 @@
     "seek": "Posisi lagu",
     "at": "{{position}} dari {{duration}}",
     "open": "Buka tab Musik: {{title}}",
-    "onAir": "SEDANG DIPUTAR ✦ PEWIT FM ✦ ",
+    "onAir": "Sedang diputar ✦ Pewit FM ✦ ",
     "nothing": "Tidak ada yang diputar",
     "nothingHint": "Putar sesuatu di Music, Spotify, atau browser, lalu akan muncul di sini.",
     "unavailable": "Musik tidak tersedia di Mac ini",

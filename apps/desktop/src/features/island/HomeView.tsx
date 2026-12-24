@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PillButton } from '@/components/ui/PillButton';
 import { AgentLogo } from '@/features/mascot/AgentLogo';
-import { agentName } from '@/features/mascot/ambience';
+import { agentName } from '@/features/mascot/pillWords';
 import { formatDue, formatTime, type LocalNow } from '@/features/todos/due';
 import { formatDuration, formatElapsed } from '@/features/usage/format';
 import type { HomeUsage } from '@/features/usage/homeUsage';
