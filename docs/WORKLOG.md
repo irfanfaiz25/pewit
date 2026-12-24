@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-24: Faster CI with the same checks (R-031, D-145)
+
+- The update feed, `cargo fmt`, the page build and the release's first checks run on Linux; Native runs only when Rust or what
+  it reads changes, weekly and by hand; a run that got no machine starts again by itself; actions are pinned; one Rust cache.
+- Tried on Linux with the real beta.15 update: the signature is accepted, a changed archive is refused (13 s for the job).
+- The retry's decision was checked on real runs: one without a machine is started again, a failed test is not.
+- Open until it is on `main`: the retry and the cache cleaning in real use, and the new times of Native and Release.
+
 ## 2026-12-24: Space menu cut off (found by the author on beta.15, there since beta.14 or earlier)
 
 - The menu always lined up with the right of its button. In the notch the button is at the left, so the menu left the panel;

@@ -1,0 +1,40 @@
+# Keeps the Actions cache under GitHub's 10 GB limit (D-145). Past it GitHub removes caches by itself, the current
+# Rust cache among them, and the next Mac job compiles everything again.
+name: Clean caches
+
+on:
+  schedule:
+    - cron: '7 3 * * *' # every day, 03:07 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: caches
+  cancel-in-progress: false
+
+jobs:
+  clean:
+    name: Remove old caches
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write # delete caches
+      pull-requests: read # which pull requests are still open
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Remove old caches
+        run: |
+          gh cache list --repo "$GITHUB_REPOSITORY" --limit 1000 --json id,key,ref,createdAt,sizeInBytes > caches.json
+          gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number > open.json
+          bash scripts/ci/old-caches.sh caches.json open.json > old.tsv
+          while IFS=$'\t' read -r id mb key; do
+            echo "removing $key ($mb MB)"
+            gh cache delete "$id" --repo "$GITHUB_REPOSITORY" || echo "::warning::could not remove $key"
+          done < old.tsv
+          echo "$(wc -l < old.tsv) removed"

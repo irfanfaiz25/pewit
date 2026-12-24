@@ -1,0 +1,40 @@
+# Starts a run again when GitHub had no machine for it (KI-020, D-145).
+#
+# GitHub cancels a macOS job that waited about 15 minutes for a machine, and the check turns red although nothing
+# ran. This starts such a run again, at most 3 times. A job that did run is never retried: a real failure stays red.
+# It runs the script of main, never the code of the pull request it looks at.
+name: Retry without a runner
+
+on:
+  workflow_run:
+    workflows: [Native, Release, Update feed]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'The id of the run to look at'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  retry:
+    name: Start it again if it never got a machine
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt <= 3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write # start the run again
+      checks: read # read why the job stopped
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Look at the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id || github.event.inputs.run }}
+        run: bash scripts/ci/retry-no-runner.sh "$RUN"
