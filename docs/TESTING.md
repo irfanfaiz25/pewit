@@ -1144,3 +1144,18 @@ every look with a poor track (no artwork, artist, length or buttons), priority i
 - [ ] Click the Space button, then Esc: only the menu closes. The same for the sort and "⋯" menus; the arrow keys move in them.
 - [ ] Music tab with a reminder set for later: nothing is written over the title. A reminder that fires still shows with its buttons.
 - [ ] A shared doc in the smallest doc window: its title and "Update link" can both be read.
+
+## The notch in ticks (D-148)
+
+Automated: `geometry`, `ticks`, `moments`, `homeLead`, `HomeView`, `agenda`, `codeWindows`, `CodeView`, `edge`, `progress`,
+`MusicViews`, `statusTicks`, `IslandView`, `NotchPanel` and the contrast test of the note sheets. By hand, on a notch Mac:
+
+- [ ] Every tab: the panel grows and shrinks without a flicker, and a click under a short panel reaches the app below.
+- [ ] Home: choose a pin with the mouse and with the keyboard; the headline follows, and the bird brings it back to now.
+- [ ] Todos after an update: the list is by time. Choose "My order", quit and open again: it is still "My order".
+- [ ] A long list of todos, notes and docs scrolls, and its last row can be reached.
+- [ ] Space and sort menus in a short panel are not cut off.
+- [ ] Music, each look: press and drag the ticks; arrow keys on the slider; a very long track and a live stream.
+- [ ] A reminder, a finished agent and a new version: ember only for the reminder; the ticks hold while the pointer is on them.
+- [ ] The strip under the pointer: the day, an agent at work, music. The floating pill on a display without a notch.
+- [ ] Reduce Motion, Increase Contrast, and VoiceOver on Home's day line and the Code dial.

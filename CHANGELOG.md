@@ -11,6 +11,16 @@ All notable changes to Pewit are documented here. The format follows
 - Shared page: an **Export** menu saves the doc as a PDF or as Markdown. The PDF is tidier: page numbers, whole tables, ticks that show. Links you already shared have it too.
 - Shared page: Pewit's lapwing in the browser tab, and on the home screen of an iPhone or iPad.
 
+### Changed
+
+- A new look for the notch panel, built from the ticks of a clock. The tabs are at the top with their names, and the panel is taller, so lists have more room.
+- Home shows your day as a line with the lapwing at now: choose a pin to see what it is. One thing leads, with its button; the other things and your agents' limits are below.
+- Todos are listed by time, with a line where now is. **Your list may look different after this update:** "My order" is in the sort menu, and Pewit remembers what you choose.
+- Code: the 5 hour and the 7 day limit in one dial, with a mark that shows if you use it faster than the time goes by.
+- Notes are sheets of paper side by side. Docs, check-ins and the timer have a new look too.
+- Music: Aura, Sticker and Tape show the song as ticks of two seconds. Press or drag them to move through the song.
+- Messages under the notch count down with ticks, in orange only when they need you. The small notch shows your day, the 5 hour limit while an agent works, or the song.
+
 ### Fixed
 
 - Sticky panel: a todo's title no longer disappears next to its due time and reminder; they move to a second line. Rows keep their height in a long list.

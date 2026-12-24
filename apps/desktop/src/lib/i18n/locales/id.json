@@ -384,8 +384,6 @@
   },
   "notes": {
     "title": "Catatan",
-    "count_one": "{{count}} catatan",
-    "count_other": "{{count}} catatan",
     "empty": "Belum ada catatan. Tambahkan di bawah.",
     "untitled": "Catatan tanpa judul",
     "add": "Tambah catatan",
@@ -1066,8 +1064,6 @@
   },
   "docs": {
     "title": "Dokumen",
-    "count_one": "{{count}} dokumen",
-    "count_other": "{{count}} dokumen",
     "empty": "Belum ada dokumen. Beri nama di bawah untuk mulai menulis.",
     "add": "Dokumen baru",
     "addPlaceholder": "Beri nama dokumen baru",

@@ -5,6 +5,23 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## The notch in ticks, 2026-12-24 (D-148)
+
+**At rest**, a debug bundle, as installed, an empty home folder, `scripts/measure-cpu.sh` over 11 to 21 s: **0.1 to 0.3% CPU and 85
+to 87 MB** in three runs (18F: 0.4% and 84 MB). A first run right after the build measured 10.9% and 207 MB. It did not come
+back; the likely cause is the first launch of a new bundle, which was not proven.
+
+**The page alone** in Playwright's WebKit with made-up data, over 5 s. The numbers are for comparing with each other: they include the
+browser's own processes and are not the budget's.
+
+| Case            | CPU  |     | Case                | CPU         |
+| --------------- | ---- | --- | ------------------- | ----------- |
+| Home, open      | 4.0% |     | Aura: tab / pill    | 6.6% / 1.2% |
+| Code, open      | 1.4% |     | Sticker: tab / pill | 3.4% / 0.4% |
+| A running timer | 1.2% |     | Tape: tab / pill    | 4.6% / 0.4% |
+
+Not measured: music and a working agent in the real app, a release build, battery.
+
 ## Every module of Phase 18, 2026-12-23 (18F)
 
 A debug bundle, Apple M1, the notch window only, first-run setup done, an empty home folder (no agent logs), a silent test

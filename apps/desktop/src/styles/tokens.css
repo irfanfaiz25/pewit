@@ -51,10 +51,6 @@
   --mascot-dots: 1100ms;
   --mascot-burst: 800ms;
   --mascot-done: #6fcf97;
-  /* Home's banner and the island toast (D-129) */
-  --mascot-line: 1800ms;
-  --mascot-line-slow: 3600ms;
-  --mascot-ring: 2400ms;
   /* The island message's art (D-140): its entrance and its one motion. Like the lapwing's moments these play once
      and may last longer than 450 ms, so they are not interface motion tokens. */
   --toast-art-pop: 440ms;

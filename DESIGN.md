@@ -24,6 +24,8 @@ Principles:
   or tap, mono for small facts (times, counts, shortcuts).
 - **Fast and light.** System fonts, no images, no blur-heavy effects, short motion.
 
+The notch panel follows one more idea, the ticks of a clock ("Detak", D-148): see section 6.
+
 Anti-patterns: gradients on UI chrome, heavy shadows, emoji as UI, skeleton shimmer, modal
 dialogs for simple actions, more than one accent per view, serif for dense list text.
 
@@ -147,14 +149,38 @@ ring has no colour (white) because there is nothing to measure against.
 ## 6. Notch panel anatomy
 
 ```
-        tabs (left flank)  [ hardware notch ]  space pill + scan (right flank)   <- black strip, 40px
+  Space chip             [ hardware notch ]        search, scan, Settings     <- header, as tall as the notch
   ┌───────────────────────────────────────────────────────────────┐
-  │ Today (serif italic)                         Mon 14 Dec | 3 left│            <- paper body
-  │ [ ] Review intern PR: checkout form          [4:00 PM]          │
-  │ ...                                                             │
-  │ [ + Add a todo ...                                          ↵ ] │
+  │ (Home) Todos  Notes  Docs                     o  o  o  o        │  <- tabs
+  │                          bird                                   │
+  │ |||||||||||||||||||||||||||||||:::::::::::::::::::::::::::::::: │  <- the day
+  │ Stand up and stretch                                   [Done]   │  <- one headline
+  │ the other rows                                    ( dial 62% )  │
+  │ + Add a todo                                                    │
   └───────────────────────────────────────────────────────────────┘
 ```
+
+**Ticks ("Detak", D-148).** A quantity is a run of equal ticks and the lit ones say how much. The parts are `TickRow` and
+`TickDial`; feature code never draws its own bar, ring or gauge.
+
+| Place                 | One tick is                                   | Colour of the lit ones                     |
+| --------------------- | --------------------------------------------- | ------------------------------------------ |
+| Day line, strip, pill | 10 minutes (15 or 20 when the day is longer)  | paper; ember where a countdown runs        |
+| 5 hour ring           | 5 minutes of the limit                        | the gauge colour                           |
+| 7 day ring            | 4 hours, in seven groups                      | the gauge colour                           |
+| Project bars          | a round number of tokens, said beside them    | paper                                      |
+| Timer                 | a hundredth of its length; a stopwatch second | ember; paper while paused                  |
+| Music                 | 2 seconds (more in a very long track)         | the album's colour; ink on a slab of it    |
+| A message's line      | a fifth of a second                           | ember when it needs the person, else paper |
+
+- A resting tick is `tick-rest`. A white mark across a ring is the clock: use past it is faster than the time.
+- Any use lights one tick; all are lit only when it is really full. Beside every run the same thing is said in words.
+- The lapwing stands at now, on the day line and in the todo list. Off in Settings: a plain dot.
+- Colour is for state: ember needs you or runs, the gauge colours are a level. No decorative gradients, no cards in a list, no
+  mono or capital labels. Exceptions: note sheets, the Space chip, album art.
+- Large numbers use `.figures` (the system font, wide, equal digits); small times are `tabular-nums`.
+- Buttons in the notch are `PillButton` (ember for the one main action), a choice is a `SegmentedControl look="text"`, a notice
+  is an `ActionLine`, and adding is an `AddLine`.
 
 - **Concave top corners ("ears")**: where the body meets the top edge of the screen it flares
   outward with a 14 pt inverse radius, so the black flows into the menu bar instead of ending in
@@ -162,13 +188,11 @@ ring has no colour (white) because there is nothing to measure against.
   collapsed frame has none, so it never covers menu bar items. Bottom corners are convex (14, 16,
   22 pt for collapsed, peek, expanded).
 - The Space pill lives on the left flank of the black strip, search, scan and Settings on the right flank. The
-  200px middle stays empty (hardware notch). The tabs moved out of the strip into the floating dock under the
-  panel (Phase 16C, D-100; before that they were on the left flank, D-077). The notch panel is always Ink, in both
+  200px middle stays empty (hardware notch). The tabs are the first row of the body
+  (D-148): Home, Todos, Notes and Docs with their names on the left; Check-in, Code, Timer and Music as icons on the right,
+  where the chosen one has its name beside it. The notch panel is always Ink, in both
   themes: its page forces the Ink theme, and the body is `bg.notch` (black) with `raised` fields on it.
-- The window is 90 pt taller than the black body: the dock (a capsule of tabs, 48 pt, and a round clay "+" for a new
-  todo, 30 pt above the window's bottom, so its shadow fades out inside the window) hangs in that transparent space, outside the shape, and rises in with the
-  content (`revealDelayMs(2)`). While a todo is overdue a soft clay glow (`.island-glow`) sits between the body and the
-  dock; it never shows when the panel is closed.
+- The body is as high as its content, up to 580 pt; the list tabs are at least 360 pt.
 - **Closed pill (D-107):** while something urgent waits (an agent request, a reminder within the hour, an overdue
   todo) and "Show status in the closed notch" is on, the closed notch rests 44 pt wider on each side (plus the ears),
   as tall as the notch: a clay dot on the left, a count on the right (9+ above nine). It is the plain notch when
@@ -177,9 +201,8 @@ ring has no colour (white) because there is nothing to measure against.
 - **Hover (D-109):** the peek opens after the pointer rests on the notch for "Open the peek after" (0.1 s by default)
   and closes "Close the peek after" (0.25 s) after it leaves; Settings offers 0.1, 0.25, 0.5 and 1 s as a segmented
   row. While a full-screen app is in front the closed notch does not answer hover, and the app's menu bar shows instead.
-- Collapsed = hardware notch size. Peek (hover) = 400 wide, 40 tall: count on the left,
-  next reminder on the right. Reminder due = clay dot and "Due now", soft clay glow.
-- Expanded height up to 440. Quick-input bar always focused on open.
+- Collapsed = hardware notch size. Peek (hover) = 40 tall, a few words on both sides and a line of ticks under them: today's
+  count and the next time (the day), who works and the percentage (the 5 hour limit), or the title (the song).
 - Docs open in their own window (editor needs room).
 - Without a notch: the same sheet appears as the sticky panel.
 
@@ -237,8 +260,8 @@ open upwards when there is no room below. **Quick add** follows the last row and
 only once the list scrolls. **Sticky header:** the Space and close always show; search, pin, scan,
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
-**Note colours (D-069):** a coloured note's card is its Space tint (`pill.<name>.bg`) over `bg.card`,
-with the usual border and `ink` text. The note row's hover actions are the link button, the pin and a
+**Notes (D-069, D-148):** a note is a sheet of paper, 128 px high, three, two or one beside each other by the width of the
+panel: `sheet-<colour>` with `sheet-ink-1` and `sheet-ink-2` in both themes (AA, in a test). An open note takes the whole width. The note row's hover actions are the link button, the pin and a
 "⋯" menu (Colour with swatches, Turn into a doc, Delete).
 
 **Editor toolbar (D-070):** six quiet icon buttons (bold, italic, link, bulleted, numbered, task
@@ -286,9 +309,8 @@ toast's look.
 
 **Island (D-073):** the notch grows into a black pill (always black, like the notch, in both themes):
 at least as wide as the peek strip, with one 52 pt row under the notch and a 20 px bottom radius. The row
-has a 28 px round icon (clay with white for alerts, `white/10` for a copy), the title in semibold
-`white/95`, a line of detail in `white/60`, and for a reminder two small pills: "10 min" (`white/10`) and
-"Done" (clay). It grows with `motion.island`; the words fade in 80 ms after it. Reduce Motion: no growth,
+has a 28 px round icon for its kind, the title in semibold, a line of detail in `ink-2`, and for a reminder two small pills: "10 min" and "Done". The orb, the main button and
+the ticks are ember when the message needs the person and paper white when it only tells something (D-148). It grows with `motion.island`; the words fade in 80 ms after it. Reduce Motion: no growth,
 a 100 ms crossfade. Without the notch panel, the same shape is drawn natively (system font, SF Symbols).
 
 **Island shell (Phases 16 to 18, D-100).** Sizes are starting points, set against the mockups and tuned by eye.
@@ -296,24 +318,16 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
 
 - **Closed pill:** the notch's own height. With nothing to say it is just the notch. When something needs the
   person it widens (content-aware, never wider than 320 pt, never past the menu bar's free space) to hold one line of
-  12 px status in `white/90`, a 16 pt round count badge (clay, white digits) and a 6 pt state dot. States:
+  12 px status in `ink`, a 16 pt round count badge (clay, white digits) and a 6 pt state dot. States:
   _waiting_ (clay dot, count), _working_ (a three-bar mark, 2 pt bars, only while an agent works), _error_ (`danger`
   dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. The pill is a button;
   its name is the status line.
 - **Open island:** the panel's width; its height follows the tab (at least 120 pt, at most the screen minus the menu bar
-  and 24 pt), 22 pt bottom radius, shape by `clip-path` as today. Header: the Space chip (a `white/10` capsule, 12 px)
+  and 24 pt), 22 pt bottom radius, shape by `clip-path` as today. Header: the Space chip (a capsule in its colour, 12 px)
   and the search, scan and Settings buttons.
-- **Dock capsule:** at the foot of the island, 36 pt high, a `white/8` capsule 8 pt from the edges. Icons are 28 pt
-  targets; the active tab is a `white/14` capsule that grows to show its label (13 px semibold) with `motion.micro`.
-  Arrow keys move, Enter opens; the focus ring is `clay`.
-- **Glow:** a 24 pt soft gradient of `clay` along the bottom edge inside the clip, 35% to 85% opacity, `.island-glow`.
-  Only while something waits and the island is open.
-- **Now list (Home):** rows 44 pt high: a 28 pt round icon (clay for something that waits, `white/10` for the
-  rest), the title (13 px semibold `white/95`), a line of detail (12 px `white/60`), and one action as a 24 pt pill on the
-  right. At most four rows, then "N more". Rows come in with `.island-rise`, 35 ms apart.
-- **Cards:** `white/6`, 14 pt radius, 12 pt padding; a mono 11 px `white/50` heading in capitals, one number or line of
-  content, one action. One row of four under the Now list (next reminder, today, notes, docs) at the foot of Home (D-114).
-- **Empty and quiet:** "Nothing needs you" in `white/60` with one small action ("Add a todo"); no illustration.
+- **Home (D-148):** the day line (104 pt), one headline (21 px semibold, its detail in `ink-2`, its action on the right), up to three
+  rows, the limits' dial (130 pt), the music and the timer side by side, and the line to add a todo.
+- **Empty and quiet:** "Nothing needs you" in `ink-2` with one small action ("Add a todo"); no illustration.
 
 **Repeat (D-072):** a "Repeat" row in the todo editor above the reminder: a select (Does not repeat,
 Every week, Every month, On chosen dates), then the weekday buttons (the reminder's), a days field, or
@@ -341,11 +355,11 @@ links are under "Open link" in its row menu.
 Loading: content comes from local data and shows instantly; if something takes more than 300ms
 show a small inline spinner. No skeleton shimmer.
 
-**Music (D-143):** three looks (Aura, Sticker, Tape) share the title lettering: `font-serif` italic 600 with a hard offset
-shadow in the album's light colour. `--music-a`, `-b`, `-c` come from the artwork (or the name); `c` always carries
-`--music-ink` at a contrast of 7. Everything else is a `--music-*` token, the same in both themes, as the notch is always
-black. Its loops are slow, move whole layers, and stop when the music does. `--music-enter` (600ms) is for the album's one
-entrance only.
+**Music (D-143, D-148):** three looks (Aura, Sticker, Tape) share the title lettering, `font-serif` italic 700. The album gives one
+colour, `--music-c`, taken from the artwork (or the name) and light enough to carry `--music-ink` at a contrast of 7. The place in
+the track is a run of ticks to press or drag: along the panel's edge (Aura), as a wave (Sticker), on a tape under a fixed needle
+(Tape). A real slider lies over it for the keyboard and VoiceOver. Everything else is a `--music-*` token, the same in both
+themes. Its loops are slow, move whole layers, and stop when the music does.
 
 ## 9. Motion
 
@@ -363,48 +377,41 @@ entrance only.
 The island and its shell (Phases 16 to 18, D-100) use three motions only, from `docs/ISLAND.md`. They live in
 `tokens.css`, are used through `lib/motion.ts`, and a test fails on a raw duration or easing in `app/notch`.
 
-| Token                  | Value                                   | Use                                                          |
-| ---------------------- | --------------------------------------- | ------------------------------------------------------------ |
-| `motion.shape.grow`    | 340ms `cubic-bezier(0.34,1.22,0.64,1)`  | The island gets bigger (overshoot at most 12 pt)             |
-| `motion.shape.shrink`  | 240ms `cubic-bezier(0.32,0.72,0,1)`     | The island gets smaller, no bounce                           |
-| `motion.content.in`    | 360ms `cubic-bezier(0.22,1,0.36,1)`     | A row or card comes in (`.island-rise`)                      |
-| `motion.content.out`   | 140ms ease-out                          | Content leaves before the swap, ears fade                    |
-| `motion.reveal.*`      | fade 180, move 260, blur 200; leave 110 | Content of the open panel: `revealTransition()`              |
-| `motion.content.delay` | 110ms, then 30ms per item (`stagger`)   | Content starts after the shape has begun                     |
-| `motion.micro`         | 180ms `cubic-bezier(0.4,0,0.2,1)`       | Colour, background, a small nudge                            |
-| `motion.status`        | 2400ms ease-in-out, looping             | The bottom glow, only while something waits (`.island-glow`) |
+| Token                  | Value                                   | Use                                              |
+| ---------------------- | --------------------------------------- | ------------------------------------------------ |
+| `motion.shape.grow`    | 340ms `cubic-bezier(0.34,1.22,0.64,1)`  | The island gets bigger (overshoot at most 12 pt) |
+| `motion.shape.shrink`  | 240ms `cubic-bezier(0.32,0.72,0,1)`     | The island gets smaller, no bounce               |
+| `motion.content.in`    | 360ms `cubic-bezier(0.22,1,0.36,1)`     | A row or card comes in (`.island-rise`)          |
+| `motion.content.out`   | 140ms ease-out                          | Content leaves before the swap, ears fade        |
+| `motion.reveal.*`      | fade 180, move 260, blur 200; leave 110 | Content of the open panel: `revealTransition()`  |
+| `motion.content.delay` | 110ms, then 30ms per item (`stagger`)   | Content starts after the shape has begun         |
+| `motion.micro`         | 180ms `cubic-bezier(0.4,0,0.2,1)`       | Colour, background, a small nudge                |
+| `motion.status`        | 2400ms ease-in-out, looping             | The ping beside a waiting count                  |
 
 Limits: nothing moves while idle; only `transform`, `opacity` and `clip-path` (and a short blur on reveal)
-animate; no single motion is longer than 450 ms, and a second one starts after the first is at 80%; the glow is
-the only loop the island may have, on one element, only while the island is open and something waits.
-Reduce Motion: the shape does not grow, content cross-fades in 100 ms, the glow is still.
+animate; no single motion is longer than 450 ms, and a second one starts after the first is at 80%; a loop
+exists only for something that runs or waits (an agent, music, the bird) and stops when nobody sees it.
+Reduce Motion: the shape does not grow, content cross-fades in 100 ms.
 
 The lapwing (D-125, D-126, D-127) is the one exception to "nothing moves while idle" and to the 450 ms limit: a
 22 pt SVG facing the person in the pill's left slot (`features/mascot/Lapwing.tsx`), drawn with its own colour tokens
 so it reads on the black notch in both themes, and moved only by CSS keyframes and transitions on `transform` and
 `opacity`. A test keeps `MOMENT_MS` in `mood.ts` equal to these tokens.
 
-| Token                                          | Value                                 | Use                                                          |
-| ---------------------------------------------- | ------------------------------------- | ------------------------------------------------------------ |
-| `mascot-back` / `mascot-sheen`                 | `#565d6e` / `#5d7262`                 | Back and the green sheen on the wings                        |
-| `mascot-belly` / `mascot-eye` / `mascot-light` | `#f5efe3` / `#0b0b0b` / `#ffffff`     | Cream face and belly, the eyes and their light               |
-| `mascot-drop`                                  | `#8ec5ff`                             | The sweat drop near the 5 h limit                            |
-| beak, feet, agent mark, dots                   | `accent-fill` (clay)                  |                                                              |
-| `mascot-blink` / `-glance` / `-crest`          | 400 / 1800 / 700 ms                   | Small idle moments (every 30 to 90 s on Calm)                |
-| `mascot-preen` / `-fluff`                      | 1400 / 1200 ms                        | Big idle moments                                             |
-| `mascot-peck` / `-shake`                       | 520 / 420 ms                          | On a trip: one peck, settling the feathers                   |
-| `mascot-hop` / `-perk` / `-stretch` / `-look`  | 700 / 900 / 1600 / 1200 ms            | Done, an agent starts, waking, something needs you           |
-| `mascot-loop-peck` / `-peck-slow` / `-nod`     | 900 / 4000 / 2400 ms, looping         | An agent works (slower after 10 min); something waits        |
-| `mascot-step`                                  | 240 ms, looping while it runs         | The waddle and the steps on a trip                           |
-| `mascot-ease-dash` / `-dive` / `-stand`        | eased run / run that speeds up / none | How the bird moves along the pill                            |
-| `mascot-ping` / `-dots` / `-burst`             | 900 / 1100 / 800 ms                   | The agent mark's ping, the working dots, the check           |
-| `mascot-cloud-work-1..3`                       | `#d97757` / `#5d7262` / `#e6a77a`     | The pill's clouds while an agent works (D-128)               |
-| `mascot-cloud-attention-1..3`                  | `#f0a35e` / `#d97757` / `#f0a35e`     | The clouds while something needs you, half the speed         |
-| `mascot-cloud-night-1..3`                      | `#3b5bdb` / `#5d7262` / `#8ec5ff`     | The work's clouds at night                                   |
-| `mascot-done` / `mascot-cloud-strength`        | `#6fcf97` / 0.55                      | The sheen when done; how strong the field is                 |
-| `mascot-line` / `-line-slow` / `-ring`         | 1800 / 3600 / 2400 ms, looping        | Home's running line (slow and amber while waiting), its ring |
-| Home cards: ring, segments, bars               | `success`/amber/clay by level; clay   | 5 h limit ring, todos of the day, a week of tokens (D-131)   |
-| `mascot-cloud` / `mascot-sheen-sweep`          | 9000 ms (x1, 1.3, 1.6) / 1400 ms once | Cloud drift; the sheen                                       |
+| Token                                          | Value                                 | Use                                                   |
+| ---------------------------------------------- | ------------------------------------- | ----------------------------------------------------- |
+| `mascot-back` / `mascot-sheen`                 | `#565d6e` / `#5d7262`                 | Back and the green sheen on the wings                 |
+| `mascot-belly` / `mascot-eye` / `mascot-light` | `#f5efe3` / `#0b0b0b` / `#ffffff`     | Cream face and belly, the eyes and their light        |
+| `mascot-drop`                                  | `#8ec5ff`                             | The sweat drop near the 5 h limit                     |
+| beak, feet, agent mark, dots                   | `accent-fill` (clay)                  |                                                       |
+| `mascot-blink` / `-glance` / `-crest`          | 400 / 1800 / 700 ms                   | Small idle moments (every 30 to 90 s on Calm)         |
+| `mascot-preen` / `-fluff`                      | 1400 / 1200 ms                        | Big idle moments                                      |
+| `mascot-peck` / `-shake`                       | 520 / 420 ms                          | On a trip: one peck, settling the feathers            |
+| `mascot-hop` / `-perk` / `-stretch` / `-look`  | 700 / 900 / 1600 / 1200 ms            | Done, an agent starts, waking, something needs you    |
+| `mascot-loop-peck` / `-peck-slow` / `-nod`     | 900 / 4000 / 2400 ms, looping         | An agent works (slower after 10 min); something waits |
+| `mascot-step`                                  | 240 ms, looping while it runs         | The waddle and the steps on a trip                    |
+| `mascot-ease-dash` / `-dive` / `-stand`        | eased run / run that speeds up / none | How the bird moves along the pill                     |
+| `mascot-ping` / `-dots` / `-burst`             | 900 / 1100 / 800 ms                   | The agent mark's ping, the working dots, the check    |
 
 Reduce Motion: no animation and no walk; the bird changes pose (sleeping, head down, looking up) without moving and
 stays in its slot.

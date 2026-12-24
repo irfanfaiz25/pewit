@@ -384,8 +384,6 @@
   },
   "notes": {
     "title": "Notes",
-    "count_one": "{{count}} note",
-    "count_other": "{{count}} notes",
     "empty": "No notes yet. Add one below.",
     "untitled": "Untitled note",
     "add": "Add a note",
@@ -1066,8 +1064,6 @@
   },
   "docs": {
     "title": "Docs",
-    "count_one": "{{count}} doc",
-    "count_other": "{{count}} docs",
     "empty": "No docs yet. Name one below to start writing.",
     "add": "New doc",
     "addPlaceholder": "Name a new doc",

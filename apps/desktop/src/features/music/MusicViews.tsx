@@ -205,7 +205,7 @@ export function MusicTab({
   }
   const unavailable = state?.status === 'unavailable';
   return (
-    <div className="flex min-h-[150px] flex-col items-center justify-center gap-1.5 text-center">
+    <div className="flex min-h-[200px] flex-col items-center justify-center gap-1.5 text-center">
       <Icon name="music" className="h-6 w-6 text-ink-2" />
       <p role="status" className="text-[13px] font-medium">
         {t(unavailable ? 'music.unavailable' : 'music.nothing')}

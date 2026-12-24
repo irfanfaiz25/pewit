@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-24: The notch in ticks, "Detak" (D-148)
+
+- The author turned down a gradient look and chose "Detak" from previews, with music looks and messages to match. Built in the
+  whole notch: tabs on top, Home with the day line, todos by time, Code, notes, docs, check-in, timer, music, messages, strip and pill.
+- Removed: the dock and its glow, Home's cards and banner, the clouds behind the pill, the three album colours.
+- In Rust: the panel may be 580 pt high, the page reports only the body's height, and choosing "My order" is stored too.
+- Seen in WebKit with made-up data in English and Indonesian. Open: the checks on a real notch in `TESTING.md`.
+
 ## 2026-12-24: UI review of beta.16 and its quick fixes (D-147)
 
 - Every screen was seen in WebKit with made-up data; findings U-017 to U-026 are in `UX_REVIEW.md`, round 4.
