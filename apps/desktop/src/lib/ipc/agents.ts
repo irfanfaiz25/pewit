@@ -14,10 +14,14 @@ export type { Agent, AgentActivity, AgentTool, Approval, NewAgentToken };
 export const AGENT_TOOLS: readonly AgentTool[] = [
   'todo_add',
   'todo_complete',
+  'todo_update',
   'note_add',
+  'note_append',
+  'note_edit',
   'reminder_add',
   'doc_create',
   'doc_append',
+  'doc_edit',
   'share_create',
 ];
 

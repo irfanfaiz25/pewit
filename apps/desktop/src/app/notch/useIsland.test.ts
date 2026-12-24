@@ -8,6 +8,7 @@ const message = (id: number, kind: IslandKind = 'copied', stayMs = 2000): Island
   kind,
   title: `m${id}`,
   detail: '',
+  agent: null,
   reminderId: kind === 'reminder' ? 'r1' : null,
   stayMs,
 });
@@ -108,7 +109,7 @@ describe('useIsland', () => {
     await settle();
     send(message(1, 'reminder'));
     expect(api.finished).toHaveBeenCalledWith(1);
-    send(message(2, 'update'));
+    send(message(2, 'agent'));
     expect(result.current.message).toBeNull();
     expect(show).not.toHaveBeenCalled();
 

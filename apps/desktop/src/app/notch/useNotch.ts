@@ -39,6 +39,11 @@ export interface NotchOptions {
   closeDelayMs?: number;
 }
 
+/** The two sizes of the island. */
+export type IslandShape = 'island' | 'track';
+export const isIsland = (state: NotchState): state is IslandShape =>
+  state === 'island' || state === 'track';
+
 export interface NotchController {
   layout: NotchLayout | null;
   /** What the user sees: the size the shape animates towards. */
@@ -56,8 +61,8 @@ export interface NotchController {
   onPointerLeave: () => void;
   expand: () => void;
   collapse: () => void;
-  /** Grows the island out of the notch (D-073), unless the panel is open. */
-  showIsland: () => void;
+  /** Grows the island out of the notch (D-073), unless the panel is open. A new track has a larger one (D-143). */
+  showIsland: (shape?: IslandShape) => void;
   /** Takes the island back into the notch, if it is showing. */
   hideIsland: () => void;
 }
@@ -223,15 +228,18 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
     if (visualRef.current !== restRef.current) void transitionTo(restRef.current);
   }, [transitionTo]);
 
-  const showIsland = useCallback(() => {
-    clearLeaveTimer();
-    if (visualRef.current !== 'expanded' && visualRef.current !== 'island') {
-      void transitionTo('island');
-    }
-  }, [transitionTo]);
+  const showIsland = useCallback(
+    (shape: IslandShape = 'island') => {
+      clearLeaveTimer();
+      if (visualRef.current !== 'expanded' && visualRef.current !== shape) {
+        void transitionTo(shape);
+      }
+    },
+    [transitionTo],
+  );
 
   const hideIsland = useCallback(() => {
-    if (visualRef.current === 'island') void transitionTo(restRef.current);
+    if (isIsland(visualRef.current)) void transitionTo(restRef.current);
   }, [transitionTo]);
 
   // The pill comes and goes with what needs the person, while the notch is at rest; anything open keeps its

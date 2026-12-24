@@ -5,6 +5,7 @@ import { COLLAPSE_MS, PEEK_LEAVE_MS, SHRINK_ECHO_MS, useNotch } from './useNotch
 
 const layout: NotchLayout = {
   hasNotch: true,
+  attached: false,
   ear: 14,
   collapsed: { x: 791, y: 0, width: 221, height: 38 },
   pill: { x: 727, y: 0, width: 336, height: 38 },
@@ -12,6 +13,7 @@ const layout: NotchLayout = {
   expanded: { x: 607, y: 0, width: 588, height: 530 },
   dock: 90,
   island: { x: 677, y: 0, width: 448, height: 90 },
+  track: { x: 658, y: 0, width: 486, height: 112 },
   gap: 0,
   floatOffset: 0,
 };

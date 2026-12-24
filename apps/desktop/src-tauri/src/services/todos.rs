@@ -286,6 +286,20 @@ impl Services {
     }
 
     pub fn todos_update(&self, id: &str, patch: TodoPatch) -> Result<Todo, AppError> {
+        self.write(|tx, moment, ids| self.update_todo_tx(tx, moment, ids, id, &patch, None))
+    }
+
+    /// `todos_update` inside a transaction the caller holds, with the star as well (an agent's `todo_update`, D-136).
+    /// The values are checked before the first change.
+    pub(super) fn update_todo_tx(
+        &self,
+        tx: &Transaction<'_>,
+        moment: &Moment,
+        ids: &dyn IdGen,
+        id: &str,
+        patch: &TodoPatch,
+        starred: Option<bool>,
+    ) -> Result<Todo, AppError> {
         let title = patch
             .title
             .as_deref()
@@ -296,35 +310,37 @@ impl Services {
             .as_deref()
             .map(validation::todo_notes)
             .transpose()?;
-        self.write(|tx, moment, ids| {
-            let mut todo = existing(tx, id)?;
-            let before = todo_reminders::due_pair(&todo);
-            if let Some(title) = title {
-                todo.title = title;
-            }
-            if let Some(notes) = notes {
-                todo.notes = notes;
-            }
-            if patch.clear_due {
-                todo.due_date = None;
-                todo.due_time = None;
-            } else if patch.due_date.is_some() {
-                let (date, time) = due_from(patch.due_date.as_deref(), patch.due_time.as_deref())?;
-                todo.due_date = date;
-                todo.due_time = time;
-            } else if patch.due_time.is_some() {
-                // A new time for the date the todo already has.
-                let (date, time) = due_from(todo.due_date.as_deref(), patch.due_time.as_deref())?;
-                todo.due_date = date;
-                todo.due_time = time;
-            }
-            todo.updated_at = moment.now_ms;
-            store::update_fields(tx, &todo)?;
-            // A new time makes a reminder when the setting is on; an existing one follows the todo.
-            let create = todo_reminders::due_pair(&todo) != before && todo_reminders::enabled(tx)?;
-            todo_reminders::sync(tx, moment, ids, self.clock.zone(), &todo, before, create)?;
-            Ok(todo)
-        })
+        let mut todo = existing(tx, id)?;
+        let before = todo_reminders::due_pair(&todo);
+        if let Some(title) = title {
+            todo.title = title;
+        }
+        if let Some(notes) = notes {
+            todo.notes = notes;
+        }
+        if patch.clear_due {
+            todo.due_date = None;
+            todo.due_time = None;
+        } else if patch.due_date.is_some() {
+            let (date, time) = due_from(patch.due_date.as_deref(), patch.due_time.as_deref())?;
+            todo.due_date = date;
+            todo.due_time = time;
+        } else if patch.due_time.is_some() {
+            // A new time for the date the todo already has.
+            let (date, time) = due_from(todo.due_date.as_deref(), patch.due_time.as_deref())?;
+            todo.due_date = date;
+            todo.due_time = time;
+        }
+        todo.updated_at = moment.now_ms;
+        store::update_fields(tx, &todo)?;
+        if let Some(starred) = starred.filter(|starred| *starred != todo.starred) {
+            todo.starred = starred;
+            store::set_flags(tx, &todo)?;
+        }
+        // A new time makes a reminder when the setting is on; an existing one follows the todo.
+        let create = todo_reminders::due_pair(&todo) != before && todo_reminders::enabled(tx)?;
+        todo_reminders::sync(tx, moment, ids, self.clock.zone(), &todo, before, create)?;
+        Ok(todo)
     }
 
     /// Moves a todo's due date to `date`, keeping its time; an existing time reminder follows it.
@@ -345,7 +361,7 @@ impl Services {
         Ok(todo)
     }
 
-    /// "Tomorrow" or "next week" for one todo, counted from today (not from its old date).
+    /// "Today", "tomorrow" or "next week" for one todo, counted from today (not from its old date).
     pub fn todos_postpone(&self, id: &str, preset: Postpone) -> Result<Todo, AppError> {
         self.write(|tx, moment, ids| {
             let today = parse_date(&moment.today())

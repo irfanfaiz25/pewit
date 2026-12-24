@@ -123,3 +123,12 @@ describe('formatElapsed', () => {
     expect(formatElapsed(-5)).toBe('0 s');
   });
 });
+
+describe('formatDuration from a day on (D-139)', () => {
+  const hour = 3_600_000;
+  it('says days and hours', () => {
+    expect(formatDuration(23 * hour + 59 * 60_000)).toBe('23 h 59 min');
+    expect(formatDuration(24 * hour)).toBe('1 d');
+    expect(formatDuration(148 * hour + 12 * 60_000)).toBe('6 d 4 h');
+  });
+});

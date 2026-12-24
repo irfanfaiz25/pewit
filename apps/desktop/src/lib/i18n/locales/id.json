@@ -34,7 +34,9 @@
       "label": "Bagian",
       "checkin": "Check-in",
       "home": "Beranda",
-      "code": "Kode"
+      "code": "Kode",
+      "timer": "Timer",
+      "music": "Musik"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -47,7 +49,8 @@
       "add": "Tambah todo"
     },
     "pill_one": "Buka Pewit: {{count}} perlu Anda",
-    "pill_other": "Buka Pewit: {{count}} perlu Anda"
+    "pill_other": "Buka Pewit: {{count}} perlu Anda",
+    "pillMusic": "Buka panel: {{title}} sedang diputar"
   },
   "capture": {
     "scan": "Baca teks atau QR dari layar",
@@ -133,8 +136,9 @@
     "remindToggleOn": "Pengingat aktif. Tekan untuk menambah todo tanpa pengingat.",
     "remindToggleOff": "Pengingat mati. Tekan untuk mengingatkan pada jamnya.",
     "postpone": {
+      "today": "Pindahkan “{{title}}” ke hari ini",
       "tomorrow": "Pindahkan “{{title}}” ke besok",
-      "tip": "Pindah ke besok (Alt+→). Senin depan: Alt+Shift+→"
+      "tip": "Pindah ke besok (Alt+→). Hari ini: Alt+←. Senin depan: Alt+Shift+→"
     },
     "overdue": {
       "offer_one": "{{count}} todo terlambat",
@@ -159,6 +163,7 @@
       "unstar": "Hapus bintang",
       "upNext": "Berikutnya",
       "blocked": "Terhambat",
+      "today": "Pindahkan ke hari ini",
       "tomorrow": "Pindahkan ke besok",
       "move": "Pindahkan ke…",
       "duplicate": "Duplikat",
@@ -166,7 +171,8 @@
       "openLink": "Buka tautan",
       "openLinks": "Buka tautan…",
       "skip": "Lewati yang ini",
-      "deleteSeries": "Hapus pengulangan"
+      "deleteSeries": "Hapus pengulangan",
+      "focus": "Fokus ke ini (25 mnt)"
     },
     "sort": {
       "label": "Urutkan dan saring",
@@ -362,6 +368,10 @@
         "empty": "Tidak ada isi daftar untuk dibagikan.",
         "too_many": "Satu daftar memuat paling banyak 500 todo.",
         "invalid": "Itu tidak bisa dibagikan dengan cara ini."
+      },
+      "timer": {
+        "too_long": "Pilih antara 1 menit dan 24 jam.",
+        "invalid": "Timer tidak bisa melakukan itu sekarang."
       }
     },
     "conflict": {
@@ -477,6 +487,12 @@
       "sticky": "Sticky",
       "both": "Keduanya"
     },
+    "notchStyle": {
+      "label": "Notch di Mac ini",
+      "hint": "Mac ini tidak punya notch. Mengambang adalah kapsul tepat di bawah tepi atas yang bisa digeser ke samping. Menempel adalah tab hitam yang menempel di tepi atas bagian tengah, seperti notch di Mac lain, di atas bilah menu. Berlaku untuk panel notch (lihat Panel).",
+      "floating": "Mengambang",
+      "attached": "Menempel"
+    },
     "capture": {
       "label": "Pintasan baca layar",
       "hint": "Pilih area; teks atau kode QR-nya dibaca di Mac ini."
@@ -558,7 +574,8 @@
       "ai": "Akses AI",
       "appearance": "Tampilan",
       "usage": "Penggunaan agent",
-      "calendar": "Kalender"
+      "calendar": "Kalender",
+      "music": "Musik"
     },
     "language": {
       "label": "Bahasa",
@@ -700,12 +717,9 @@
       "checking": "Memeriksa…",
       "upToDate": "Pewit sudah yang terbaru.",
       "lastChecked": "Terakhir diperiksa {{when}}.",
-      "available": "Pewit {{version}} tersedia",
-      "install": "Pasang dan mulai ulang",
-      "installing": "Memasang…",
       "auto": {
         "label": "Periksa sekali sehari",
-        "hint": "Memberi tahu lewat notifikasi saat ada versi baru. Tidak pernah memasang sendiri."
+        "hint": "Memberi tahu di notch saat ada versi baru. Tidak pernah memasang sendiri."
       },
       "channel": {
         "label": "Kanal",
@@ -718,8 +732,14 @@
         "signature": "Unduhan tidak cocok dengan kunci Pewit, jadi tidak dipasang.",
         "nothing_to_install": "Periksa pembaruan dulu.",
         "failed": "Pembaruan gagal. Versi Anda saat ini tidak berubah.",
-        "storage": "Pewit tidak bisa menyimpan pengaturan ini."
-      }
+        "storage": "Pewit tidak bisa menyimpan pengaturan ini.",
+        "busy": "Pembaruan sedang diunduh."
+      },
+      "running": "Pewit {{version}}",
+      "neverChecked": "Belum pernah dicek.",
+      "skipped": "Dilewati: notch tidak mengingatkan lagi.",
+      "installedHere": "Diperbarui dari dalam Pewit.",
+      "verified": "Tanda tangan file diperiksa sebelum dipasang."
     },
     "trash": {
       "label": "Baru dihapus",
@@ -783,7 +803,7 @@
       "changes": "Perubahan",
       "changesLabel": "Pilih yang boleh diubah {{name}}",
       "toolsLegend": "Yang boleh diubah",
-      "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus atau menulis ulang teks Anda.",
+      "toolsHint": "Masing-masing mati sampai Anda menyalakannya. Setiap perubahan tercatat di Aktivitas agen dan bisa Anda batalkan. Agen tidak pernah menghapus teks Anda. Sebuah suntingan hanya mengubah satu isian atau mengganti satu potongan teks yang persis, ditolak bila teksnya tidak seperti yang agen baca, dan bisa dibatalkan selama belum ada perubahan lain.",
       "setupTitle": "Pengaturan untuk {{name}}",
       "turnOn": "Nyalakan",
       "showSetup": "Lihat pengaturan",
@@ -834,10 +854,14 @@
       "tools": {
         "todo_add": "Tambah todo",
         "todo_complete": "Selesaikan todo",
+        "todo_update": "Ubah todo (judul, tanggal, jam, bintang)",
         "note_add": "Tambah catatan",
+        "note_append": "Tambah di akhir catatan",
+        "note_edit": "Sunting catatan (satu tempat yang persis)",
         "reminder_add": "Tambah pengingat",
         "doc_create": "Buat dokumen",
         "doc_append": "Tambah di akhir dokumen",
+        "doc_edit": "Sunting dokumen (satu tempat yang persis)",
         "share_create": "Minta membagikan (Anda menyetujui tiap tautan)"
       },
       "activity": "Aktivitas agen",
@@ -845,10 +869,14 @@
       "actions": {
         "todo_add": "menambahkan todo",
         "todo_complete": "menyelesaikan todo",
+        "todo_update": "mengubah todo",
         "note_add": "menambahkan catatan",
+        "note_append": "menambahkan ke catatan",
+        "note_edit": "menyunting catatan",
         "reminder_add": "menambahkan pengingat",
         "doc_create": "membuat dokumen",
         "doc_append": "menambahkan ke dokumen",
+        "doc_edit": "menyunting dokumen",
         "share_create": "membagikan"
       },
       "did": "{{name}} {{action}}",
@@ -902,7 +930,8 @@
       "ai": "agen mcp token claude apx cursor codex akses",
       "about": "versi pembaruan log crash rilis",
       "usage": "claude codex agent penggunaan token anggaran batas biaya sesi",
-      "calendar": "kalender rapat acara gabung zoom meet teams berikutnya"
+      "calendar": "kalender rapat acara gabung zoom meet teams berikutnya",
+      "music": "musik lagu diputar spotify youtube album aura stiker pita kaset"
     },
     "status": {
       "aiOn_other": "Izinkan agen AI: nyala · {{count}} agen",
@@ -934,7 +963,8 @@
       "always": "Selalu tampil",
       "earlier": "Geser {{name}} lebih awal",
       "later": "Geser {{name}} lebih akhir",
-      "show": "Tampilkan {{name}}"
+      "show": "Tampilkan {{name}}",
+      "musicOff": "Nyalakan di Musik"
     },
     "usage": {
       "label": "Penggunaan agent",
@@ -965,6 +995,7 @@
         "safe": "Yang disimpan hanya persentase dan waktu reset, tidak ada yang lain, dan tidak ada yang dikirim ke mana pun. Salinan file disimpan dulu sebagai {{backup}}. Mematikannya menghapus baris itu lagi. Status line milik Anda sendiri tidak pernah disentuh.",
         "add": "Tambahkan baris",
         "on": "Aktif. Limit diperbarui saat Anda memakai Claude Code (untuk paket Pro dan Max, setelah jawaban pertama sesi).",
+        "leftover": "Agent usage mati, tetapi baris Pewit masih ada di {{path}}. Matikan ini untuk menghapusnya.",
         "other": "Anda sudah punya status line di Claude Code, jadi Pewit tidak menyentuhnya. Ring tetap memakai anggaran Anda.",
         "unreadable": "Pewit tidak bisa membaca {{path}} sebagai JSON, jadi dibiarkan.",
         "unavailable": "Tidak tersedia di build ini.",
@@ -1003,6 +1034,34 @@
       "calm": "Tenang",
       "lively": "Aktif",
       "preview": "Coba gerakan"
+    },
+    "music": {
+      "label": "Musik di notch",
+      "hint": "Menampilkan yang diputar di Mac ini, juga dari browser seperti YouTube, lengkap dengan album dan tombol putar. Mati secara bawaan.",
+      "switch": "Tampilkan musik di notch",
+      "privacy": "Pewit membaca yang sudah diketahui macOS tentang pemutar saat ini: judul, artis, album, gambar, dan posisi. Semuanya hanya di memori, tidak disimpan dan tidak dikirim ke mana pun. Pewit tidak mendengarkan suaranya dan tidak butuh izin.",
+      "starting": "Menyambung ke macOS…",
+      "unavailable": "macOS tidak mengizinkan Pewit membaca yang diputar. Ini bisa terjadi setelah macOS diperbarui. Bagian lain di Pewit tetap berjalan seperti biasa.",
+      "retry": "Coba lagi",
+      "failed": "Tidak bisa disimpan. Coba lagi.",
+      "style": {
+        "label": "Gaya",
+        "hint": "Musik yang sama dalam tiga gaya.",
+        "aura": "Aura",
+        "auraHint": "Tepi notch menyala mengikuti lagu.",
+        "sticker": "Stiker",
+        "stickerHint": "Poster berwarna album.",
+        "tape": "Pita kaset",
+        "tapeHint": "Dua gulungan menunjukkan sisa lagu."
+      },
+      "sample": {
+        "title": "Senja di Beranda",
+        "artist": "Langit Kemarau"
+      },
+      "announce": {
+        "label": "Beri tahu saat lagu berganti",
+        "hint": "Pesan singkat di notch. Mengikuti “Tampilkan pemberitahuan di notch”."
+      }
     }
   },
   "docs": {
@@ -1288,7 +1347,17 @@
       "update": "Buka Pengaturan untuk memasang pembaruan",
       "agent": "Buka Pengaturan untuk melihat yang ditambahkan agen",
       "agent_started": "Buka panel: {{title}}",
-      "agent_finished": "Buka panel: {{title}}"
+      "agent_finished": "Buka panel: {{title}}",
+      "timer": "Buka timer: {{title}}",
+      "update_ask": "{{title}}",
+      "track": "Buka tab Musik: {{title}}"
+    },
+    "action": {
+      "checkin": "Buka",
+      "update": "Lihat",
+      "agent": "Tinjau",
+      "no": "Tidak",
+      "turnOn": "Nyalakan"
     }
   },
   "share": {
@@ -1565,5 +1634,82 @@
       "done_one": "Selesai · giliran Anda",
       "done_other": "{{count}} agent selesai · giliran Anda"
     }
+  },
+  "timer": {
+    "kind": {
+      "label": "Jenis timer",
+      "countdown": "Timer",
+      "stopwatch": "Stopwatch",
+      "pomodoro": "Pomodoro"
+    },
+    "about": {
+      "stopwatch": "Menghitung naik sampai kamu hentikan.",
+      "pomodoro": "25 menit fokus, lalu istirahat 5 menit."
+    },
+    "phase": {
+      "focus": "Fokus {{round}}",
+      "break": "Istirahat {{round}}"
+    },
+    "minutes_one": "{{count}} mnt",
+    "minutes_other": "{{count}} mnt",
+    "custom": "Menit",
+    "start": "Mulai",
+    "pause": "Jeda",
+    "resume": "Lanjutkan",
+    "stop": "Hentikan",
+    "close": "Tutup",
+    "more_one": "+{{count}} mnt",
+    "more_other": "+{{count}} mnt",
+    "startBreak": "Mulai istirahat",
+    "startFocus": "Mulai fokus",
+    "skipToBreak": "Lompat ke istirahat",
+    "skipBreak": "Lewati istirahat",
+    "todoDone": "Tandai todo selesai",
+    "paused": "Dijeda",
+    "ended": "Waktu habis",
+    "pill": "Buka panel: ada timer berjalan"
+  },
+  "update": {
+    "title": "Yang baru di {{version}}",
+    "ready": "Pewit {{version}} siap dipasang",
+    "changes": "Lihat perubahan",
+    "installShort": "Pasang",
+    "install": "Pasang & mulai ulang",
+    "retry": "Coba lagi",
+    "later": "Nanti",
+    "skip": "Lewati versi ini",
+    "hide": "Tutup",
+    "downloading": "Mengunduh…",
+    "installing": "Memasang…",
+    "verified": "Tanda tangan file diperiksa sebelum dipasang. Panel boleh ditutup.",
+    "failed": "Pembaruan gagal",
+    "noNotes": "Tidak ada catatan untuk versi ini.",
+    "settingsDot": "Buka Pengaturan, ada pembaruan",
+    "done": {
+      "title": "Pewit sudah {{version}}",
+      "ok": "Mulai pakai"
+    },
+    "kind": {
+      "added": "Baru",
+      "changed": "Diubah",
+      "fixed": "Fix"
+    },
+    "available": "ada pembaruan"
+  },
+  "music": {
+    "nowPlaying": "Sedang diputar",
+    "controls": "Tombol pemutar",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "play": "Putar",
+    "pause": "Jeda",
+    "seek": "Posisi lagu",
+    "at": "{{position}} dari {{duration}}",
+    "open": "Buka tab Musik: {{title}}",
+    "onAir": "SEDANG DIPUTAR ✦ PEWIT FM ✦ ",
+    "nothing": "Tidak ada yang diputar",
+    "nothingHint": "Putar sesuatu di Music, Spotify, atau browser, lalu akan muncul di sini.",
+    "unavailable": "Musik tidak tersedia di Mac ini",
+    "unavailableHint": "macOS tidak mengizinkan Pewit membaca yang diputar. Bagian lain di Pewit tetap berjalan seperti biasa."
   }
 }

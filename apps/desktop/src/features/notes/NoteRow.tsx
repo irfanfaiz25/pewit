@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from 'react';
+import { plainLine } from '@/lib/plainText';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
@@ -63,14 +64,13 @@ function isPopKey(event: KeyboardEvent): boolean {
   return (event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'p';
 }
 
-/** The first non-empty line of a text, for notes that have no title. */
+/** The first line with words in it, as plain text: for previews and notes that have no title. */
 export function firstLine(text: string): string {
-  return (
-    text
-      .split('\n')
-      .find((line) => line.trim() !== '')
-      ?.trim() ?? ''
-  );
+  for (const line of text.split('\n')) {
+    const words = plainLine(line);
+    if (words) return words;
+  }
+  return '';
 }
 
 /**

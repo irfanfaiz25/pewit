@@ -61,6 +61,7 @@ Automated: `cargo test claude_link`, `cargo test -p pewit-mcp-helper`, and the S
       entry (`cat ~/.claude/settings.json` shows it, everything else unchanged, `settings.json.pewit-backup` beside it).
 - [ ] Send a prompt in Claude Code in a terminal: the Code tab rings show the same percent and reset time as APX (Pro or Max plan).
 - [ ] Turning the switch off removes the entry and leaves the file as it was before.
+- [ ] Turning **Agent usage** off with the switch on removes the entry too, and no `usage/claude-limits*.json` is left. If the entry was edited by hand, the switch stays on show and says to delete it.
 - [ ] With a status line of your own in `settings.json`, the switch is unavailable and the file is untouched.
 - [ ] Move the app (or install an update) and start it: the entry points at the new place. Quit Pewit for good: Claude Code keeps working.
 
@@ -151,6 +152,30 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
 - [ ] Start an agent after a quiet minute: the island opens, the bird perks up and pecks beside its words ("Claude
       started" and the project), a line under it shrinks; resting the pointer on it holds the line and the message.
       When the last agent finishes: the bird hops, a green check, "An agent finished · Your turn".
+
+## Move a todo to today
+
+- [ ] A todo with no date, a later date or an overdue date: its row menu shows "Move to today" (⌥←) above "Move to tomorrow"; Alt+Left on the row does the same, the date becomes today and a time is kept. A todo already due today, or a done one, does not offer it.
+
+## Attached notch on a Mac without a notch (D-137)
+
+- [ ] On a Mac without a notch with Panels set to Notch (or `PEWIT_FORCE_NO_NOTCH=1` on a debug build): Settings → General shows
+      "The notch on this Mac". Floating: the capsule under the edge, draggable. Attached: a black tab at the top centre of the
+      menu bar, square on top, with ears when it opens; it cannot be dragged. The change shows at once, no restart.
+- [ ] Attached: hover opens the peek, a click opens the panel, the island message grows from it, the lapwing and the status
+      line are in it, and a full-screen app's menu bar slides down over it without trouble.
+- [ ] Back to Floating: the pill is where it was slid before. On a Mac with a notch the row is not shown.
+- [ ] A second display: the virtual notch is on the primary display only.
+
+## Agents that change what exists (D-136)
+
+- [ ] Settings → AI access → an agent → Custom lists "Change todos", "Add to the end of notes", "Edit notes" and "Edit docs";
+      none is on for an agent that had tools before the update, and "Read and add" does not turn them on.
+- [ ] Ask an agent to add a "MOB-009" item to a list in a doc: it appears under the right line, nothing else moved, and
+      Agent activity shows "edited a doc" with Undo; Undo takes exactly that line out.
+- [ ] Type something in the doc after the edit, then press Undo: it says it cannot, and nothing changes.
+- [ ] Ask an agent to rename a todo and move its date: the star, notes and steps stay; Undo brings the old title and date back.
+- [ ] Ask it to edit text that appears twice, or that you changed a moment ago: the agent is told, nothing changes.
 
 ## 17F: what is left for a person (D-135)
 
@@ -567,6 +592,21 @@ Manual (start with `PEWIT_DATA_DIR=/tmp/pewit-try pnpm dev` to keep real data ou
 - [ ] VoiceOver reads each tab by name ("Check-in, tab"), also the icon-only ones.
 - [ ] The list has the height it had in beta.6.
 
+## Updates in the notch (D-141)
+
+Needs a signed update to install (a beta newer than the running one), or `PEWIT_UPDATE_FEED` in a development build.
+
+- [ ] Daily check off, setup done: about 90 s after start the island asks once. "Turn on" switches the setting on; "No" or
+      no answer leaves it off; the question does not come back.
+- [ ] A found update: one island message ("View" opens the card), then a line on Home and a dot on the gear.
+- [ ] The card lists the changes as plain text. "Later" keeps the line; "Skip this version" removes line and dot, and
+      Settings still offers it.
+- [ ] Settings → About in Paper and Ink: the card matches the state (version, newer with changes, downloading, failed,
+      updated); About has a dot in the sidebar until the version is installed or skipped.
+- [ ] "Install and restart": progress in the card and, with the panel closed, in the pill; Pewit restarts on the new
+      version; the first opening says so once.
+- [ ] Offline during the download: a calm message, "Try again" works once online, the old version still runs.
+
 ## Check for updates checklist (D-076)
 
 - [ ] Settings, About, "Check for updates": no crash. While no feed is published it ends with a "could not check" message; with a feed it says "up to date" or offers the update.
@@ -622,7 +662,7 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 
 - [ ] Notch Mac, Notch mode: scan text with the shortcut. The notch grows into the island with a soft spring: a check, "Text copied", the first words. It shrinks back after about 2 s. Activity Monitor, Pewit: CPU is back near 0 % a second later, and the island runs smoothly (Quartz Debug or by eye at 60 fps).
 - [ ] A reminder fires (set one a minute ahead): the island shows "Reminder" and its title with "10 min" and "Done". Hovering keeps it past 8 s, and leaving ends it 1.5 s later. Done completes it, 10 min snoozes it, and a click elsewhere on it opens the panel with the reminder in its bar. No macOS notification appears.
-- [ ] Three reminders at once: they show one after the other, and the island does not shrink between them. A check-in at its time: "Check-in ready", and a click opens the panel. Update found (daily check on, a newer beta): a click opens Settings.
+- [ ] Three reminders at once: they show one after the other, and the island does not shrink between them. A check-in at its time: "Check-in ready", and a click opens the panel. Update found (daily check on, a newer beta): a click opens the update card.
 - [ ] Panel open when a reminder fires: nothing grows over it, and the reminder is in the bar. A copy notice while the panel is open waits, and shows when it closes.
 - [ ] Lock the screen (Ctrl+Cmd+Q) and wait for a reminder: it arrives as a macOS notification, not in the island. The same with Pewit hidden (Cmd+H). Settings, General, "Show alerts in the notch" off: reminders notify again, and copies still show in the island.
 - [ ] Mac without a notch, or `PEWIT_FORCE_NO_NOTCH=1` in a debug build, Notch mode: the island grows from the 200 × 32 pill at the top center.
@@ -830,7 +870,7 @@ the log-name test and the doc title traversal test. By hand:
 ## Phase 14C checklist: the helper and APX (D-095)
 
 - [ ] A release build has `Pewit.app/Contents/MacOS/pewit-mcp`; `codesign -dv` on it shows the same signature as the app; `scripts/check-signing.sh` passes.
-- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists the Pewit tools (seven at 14C, eleven from 14D, sixteen from 14E).
+- [ ] Copy settings from Settings → AI access, paste into APX (Integrate & Skills, MCP server): APX lists the Pewit tools (seven at 14C, eleven from 14D, sixteen from 14E, twenty from D-136).
 - [ ] Ask APX "what are my open todos in Work?": the answer matches the panel. Ask about a Space not chosen for the token: APX cannot see it.
 - [ ] Quit Pewit and ask again: APX says Pewit is not running, at once. Turn AI access off: the same. Revoke the token: `unauthorized`.
 - [ ] Ask APX to read a doc: it reads it by id; a long doc comes in parts.
@@ -1056,3 +1096,41 @@ Automated: `useDockZone.test.tsx`, the `PointerZone` and `dock_in_screen` tests 
 - [ ] Open and close the panel quickly several times: the space beside the dock is never stuck taking clicks, and the
       dock never stops taking them.
 - [ ] Indonesian, where the tab names are longer: the dock and the "+" take clicks over their whole width.
+
+## Timer on the island (Phase 18D, D-138)
+
+- [ ] Timer tab: a preset starts at once; typed minutes start with Enter; 0 and more than 1440 cannot be started. Pause, resume, +5 and stop work by mouse and keyboard.
+- [ ] The closed notch shows the minutes left, then seconds in the last minute; paused it is dimmed. A todo that needs you shows its count instead. With the lapwing off it still shows the time.
+- [ ] At the end the island says it (or a notification, with island alerts off or in full screen); a click opens the Timer tab. It is said once.
+- [ ] Start a 2 minute timer, put the Mac to sleep past its end, wake it: it is announced on wake. Quit and reopen Pewit during a timer: it is still right.
+- [ ] A todo's menu in the notch panel has "Focus on this (25 min)"; the sticky panel does not. The focus shows the todo's title; "Mark todo done" ticks it and closes the timer.
+- [ ] Pomodoro: after the focus, "Start break" (5 minutes, 15 after the fourth focus); after the break, "Start focus".
+- [x] VoiceOver on the Timer tab, and a timer across sleep and wake (checked by the author on a local build, 2026-12-23).
+- [ ] Reduce Motion, and hiding the Timer tab in Settings.
+- [ ] Idle CPU with a timer running and the panel closed stays about 0% (`scripts/measure-cpu.sh`).
+
+## Island messages (D-140)
+
+- [ ] Each kind (reminder, timer, check-in, update, agent change, copied, Claude and Codex started, agents finished) has its colour and motion once, then is still; the line empties and pauses under the pointer.
+- [ ] Timer buttons: +5 min restarts it, Start break starts the break, Close removes it. Open, View and Review go where the click on the words goes.
+- [ ] Reduce Motion: no motion, no burst, no line. Idle CPU after a message is gone stays about 0%.
+- [x] VoiceOver on the island messages (checked by the author on a local build, 2026-12-23).
+
+## Music on the island (Phase 18E, D-143)
+
+Automated: merging the helper's lines, position, titles, retries, the message rules, the helper's end, colours and contrast,
+every look with a poor track (no artwork, artist, length or buttons), priority in the pill. With a real player:
+`cargo test --lib follows_the_real_player -- --ignored` (reads only, music must be playing).
+
+- [x] Spotify works (checked by the author, 2026-12-23).
+- [x] Apple Music, Safari and Chrome work (checked by the author on a local build, 2026-12-23).
+- [ ] A button the player lacks is dimmed.
+- [ ] Next and previous change the track; the message comes once, with the new album, and a click opens the Music tab.
+- [ ] Two players at once: Pewit follows the one macOS calls current. Closing the player ends the pill within a few seconds.
+- [ ] A live stream has no length and no slider. A podcast at 1.5x keeps the right time.
+- [x] Sleep and wake (checked by the author on a local build, 2026-12-23).
+- [ ] A change of display: the position is right and the pill comes back.
+- [ ] Aura: a click on the edge goes there. Sticker and Tape: dragging the line does. Arrow keys on the slider.
+- [x] VoiceOver on the Music tab (checked by the author on a local build, 2026-12-23).
+- [ ] Turning the module off while its tab is open goes Home, and no `perl` of Pewit is left (`pgrep -fl mediaremote`).
+- [ ] An Intel Mac, a fresh Mac (no permission is asked), and a signed and notarized build.
