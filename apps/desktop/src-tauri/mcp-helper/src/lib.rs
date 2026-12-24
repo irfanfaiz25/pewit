@@ -322,16 +322,20 @@ mod tests {
             .handle(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}))
             .unwrap();
         let tools = listed["result"]["tools"].as_array().unwrap();
-        assert_eq!(tools.len(), 16);
+        assert_eq!(tools.len(), 20);
         for tool in tools {
             let name = tool["name"].as_str().unwrap();
             let writes = [
                 "todo_add",
                 "todo_complete",
+                "todo_update",
                 "note_add",
+                "note_append",
+                "note_edit",
                 "reminder_add",
                 "doc_create",
                 "doc_append",
+                "doc_edit",
                 "share_create",
                 "share_revoke",
             ]

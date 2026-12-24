@@ -5,6 +5,56 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Every module of Phase 18, 2026-12-23 (18F)
+
+A debug bundle, Apple M1, the notch window only, first-run setup done, an empty home folder (no agent logs), a silent test
+player for music, `scripts/measure-cpu.sh` with a window of 11 to 16 s after 25 s of start-up. One run per case, so read the
+CPU as "about". Budget: idle CPU about 0%, footprint <= 100 MB.
+
+| Case                                     | CPU  | Footprint at rest | Peak seen |
+| ---------------------------------------- | ---- | ----------------- | --------- |
+| Every module off, bird Off               | 0.2% | 79 MB             | -         |
+| As installed (bird Calm)                 | 0.4% | 84 MB             | 141 MB    |
+| Timer running                            | 0.3% | 83 to 88 MB       | 92 MB     |
+| Music, Aura                              | 1.7% | 95 MB             | 149 MB    |
+| Music, Tape                              | 1.3% | 85 to 88 MB       | -         |
+| Aura, timer, Agent usage and bird Lively | 1.7% | 91 to 92 MB       | -         |
+
+- **At rest every case is within 100 MB.** The peaks are WebKit's 66 MB buffer (KI-056), taken for about two seconds when the
+  bird moves or Aura redraws. In another 30 s as installed, read once a second, the graphics process stayed at 11 to 13 MB.
+- Music's helper (`sh` and `perl`) is not in these footprints: 7 MB more, so everything on is about 99 MB. It is gone after
+  Pewit quits. With every module off Pewit starts no process of its own.
+- Not measured: Next up (it needs the calendar permission), a real history of agent logs with everything on, a release build.
+- A measurement needs preferences with a version, `{"version":1,"onboarded":true}`. Without it they are not read, the setup
+  window opens and adds about 40 MB.
+
+## Music in the closed notch, 2026-12-23 (Phase 18E, D-143)
+
+A debug bundle, Apple M1, `scripts/measure-cpu.sh` over 15 s, a silent test player with artwork playing. The first-run window
+was open too, so the footprints compare the looks and are not the budget's number.
+
+| Case             | CPU         | Footprint | WebKit's graphics process |
+| ---------------- | ----------- | --------- | ------------------------- |
+| Music off        | 0.2%        | 142 MB    | -                         |
+| Aura, playing    | 1.1 to 1.2% | 203 MB    | 85 MB (KI-056)            |
+| Sticker, playing | 2.1%        | 150 MB    | 18 MB                     |
+| Tape, playing    | 1.3%        | 144 MB    | 17 MB                     |
+
+Aura first measured 7.0%: its drop changed its scale all the time. It now only turns. Not measured: battery, a release build.
+
+**Graphics memory (18F, KI-056).** The footprint of WebKit's graphics process with a made-up track, a debug build, read once a
+second for 10 s:
+
+| Case                            | Redraw every 1 s | Every 5 s                  |
+| ------------------------------- | ---------------- | -------------------------- |
+| Aura, closed notch              | 85 MB            | 34 MB (18 MB, peaks of 73) |
+| Aura, after the panel closed    | 84 to 86 MB      | 30 MB                      |
+| Sticker, closed notch           | 17 MB            | 15 MB                      |
+| Sticker, after the panel closed | 88 to 89 MB      | 15 MB                      |
+| Paused                          | 17 to 18 MB      | -                          |
+
+It is a buffer of WebKit's, not a leak. A layer of its own for the line, and a line without dashes, changed nothing.
+
 ## Agents on the island, 2026-12-20 (Phase 17F, D-125, D-135)
 
 A debug bundle with the production page (`pnpm --filter desktop tauri build --debug --bundles app`), a temporary

@@ -14,7 +14,8 @@ pub async fn usage_enabled_get(app: AppHandle) -> Result<bool, AppError> {
     run(&app, |s| s.usage_enabled_get()).await
 }
 
-/// Turns the reader on (reading starts in the background) or off (everything it stored is deleted).
+/// Turns the reader on (reading starts in the background) or off: everything it stored is deleted, the exact limits and
+/// their line in Claude Code's settings too, as their switch is not shown while the reader is off.
 #[tauri::command]
 pub async fn usage_enabled_set(app: AppHandle, enabled: bool) -> Result<(), AppError> {
     if !enabled {
@@ -23,6 +24,11 @@ pub async fn usage_enabled_set(app: AppHandle, enabled: bool) -> Result<(), AppE
     run(&app, move |s| s.usage_enabled_set(enabled)).await?;
     if enabled {
         usage_watch::enable(&app);
+    } else if let Some(paths) = link::paths(&app) {
+        tauri::async_runtime::spawn_blocking(move || link_store::forget(&paths))
+            .await
+            .map_err(AppError::storage)?
+            .map_err(AppError::storage)?;
     }
     Ok(())
 }
@@ -68,7 +74,8 @@ pub async fn usage_claude_link_get(app: AppHandle) -> Result<ClaudeLinkView, App
         .map_err(AppError::storage)
 }
 
-/// Turns it on (adds one `statusLine` entry to Claude Code's settings, after saving a copy) or off (removes it).
+/// Turns it on (adds one `statusLine` entry to Claude Code's settings, after saving a copy) or off (removes it and
+/// the limits it stored).
 /// A status line the person has of their own is never touched: the answer says so.
 #[tauri::command]
 pub async fn usage_claude_link_set(
@@ -78,6 +85,9 @@ pub async fn usage_claude_link_set(
     let paths = link::paths(&app).ok_or(AppError::Storage)?;
     tauri::async_runtime::spawn_blocking(move || {
         link_store::set(&paths, enabled)?;
+        if !enabled {
+            link_store::forget_limits(&paths.out)?;
+        }
         link::view(&paths)
     })
     .await

@@ -34,6 +34,20 @@ describe('useClaudeLink', () => {
     expect(result.current.stuck).toBe(false);
   });
 
+  it('reads it again when Agent usage is turned off', async () => {
+    const get = vi
+      .fn()
+      .mockResolvedValueOnce(linkView({ state: 'on' }))
+      .mockResolvedValue(linkView({ state: 'off' }));
+    const fake = api({ claudeLinkGet: get as never });
+    const { result, rerender } = renderHook(({ on }) => useClaudeLink(fake, true, on), {
+      initialProps: { on: true },
+    });
+    await waitFor(() => expect(result.current.view?.state).toBe('on'));
+    rerender({ on: false });
+    await waitFor(() => expect(result.current.view?.state).toBe('off'));
+  });
+
   it('says it is stuck when turning off left the line (the file was edited)', async () => {
     const fake = api({
       claudeLinkSet: vi.fn(() => Promise.resolve(linkView({ state: 'on' }))) as never,

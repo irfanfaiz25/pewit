@@ -97,6 +97,20 @@ describe('UsageSection', () => {
     expect(set).toHaveBeenCalledWith(true);
   });
 
+  it('keeps the switch on show when usage is off but the line is still there', async () => {
+    const user = userEvent.setup();
+    const set = vi.fn(() => Promise.resolve());
+    setup({ enabled: false, status: null }, { set, view: linkView({ state: 'on' }) });
+    expect(screen.getByText(/line is still in/)).toBeInTheDocument();
+    await user.click(screen.getByRole('switch', { name: 'Use the limits Claude Code reports' }));
+    expect(set).toHaveBeenCalledWith(false);
+  });
+
+  it('shows nothing of the limits when usage is off and the line is gone', () => {
+    setup({ enabled: false, status: null }, { view: linkView({ state: 'off' }) });
+    expect(screen.queryByRole('switch', { name: 'Use the limits Claude Code reports' })).toBeNull();
+  });
+
   it('cancelling the confirmation writes nothing', async () => {
     const user = userEvent.setup();
     const set = vi.fn(() => Promise.resolve());

@@ -21,6 +21,8 @@ import { useArchive } from '@/features/settings/useArchive';
 import { useBackups } from '@/features/settings/useBackups';
 import { CalendarSection } from '@/features/calendar/CalendarSection';
 import { useCalendar } from '@/features/calendar/useCalendar';
+import { MusicSection } from '@/features/music/MusicSection';
+import { useMusic } from '@/features/music/useMusic';
 import { UsageSection } from '@/features/usage/UsageSection';
 import { useClaudeLink } from '@/features/usage/useClaudeLink';
 import { useSources } from '@/features/usage/useSources';
@@ -34,6 +36,7 @@ import { tauriAboutApi } from '@/lib/ipc/about';
 import { tauriAgentsApi } from '@/lib/ipc/agents';
 import { tauriUpdaterApi } from '@/lib/ipc/updater';
 import { UpdateSection } from '@/features/settings/UpdateSection';
+import { useUpdater } from '@/features/update/useUpdater';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import { tauriArchiveApi } from '@/lib/ipc/archive';
 import { tauriBackupsApi } from '@/lib/ipc/backups';
@@ -41,6 +44,7 @@ import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriDocsFolderApi } from '@/lib/ipc/docsFolder';
+import { tauriMusicApi } from '@/lib/ipc/music';
 import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
 import { tauriShareApi } from '@/lib/ipc/share';
@@ -54,6 +58,8 @@ export function App() {
   // Leaving the setup (finished or skipped) shows Settings, even before the saved state is read again.
   const [leftSetup, setLeftSetup] = useState(false);
   const settings = useSettings(tauriSettingsApi);
+  // Only for the dot on "About" while a newer version waits (D-141).
+  const updates = useUpdater(tauriUpdaterApi).state;
   const appearance = useAppearanceSettings(tauriAppearanceApi);
   const docsFolder = useDocsFolder(tauriDocsFolderApi);
   const checkinTemplates = useCheckinTemplates(tauriDataApi);
@@ -64,8 +70,13 @@ export function App() {
   const agents = useAgents(tauriAgentsApi);
   const usage = useUsage(tauriUsageApi, { active: tab === 'usage', range: 'today' });
   const sources = useSources(tauriUsageApi, tab === 'usage' && usage.enabled === true);
-  const claudeLink = useClaudeLink(tauriUsageApi, tab === 'usage' && usage.enabled === true);
+  const claudeLink = useClaudeLink(
+    tauriUsageApi,
+    tab === 'usage' && usage.enabled !== null,
+    usage.enabled,
+  );
   const calendar = useCalendar(tauriCalendarApi, { active: tab === 'calendar', withEvents: false });
+  const music = useMusic(tauriMusicApi, { withArt: false });
   // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).
   const [askedSeen, setAskedSeen] = useState(0);
   const asked = agents.approvals.length;
@@ -99,6 +110,9 @@ export function App() {
         <SettingsLayout
           active={tab}
           onChange={setTab}
+          attention={
+            updates?.available && !updates.skipped ? { about: t('update.available') } : undefined
+          }
           status={{
             ai:
               agents.enabled === null
@@ -124,9 +138,12 @@ export function App() {
               }),
           }}
         >
-          {tab === 'general' && <GeneralSection settings={settings} />}
+          {tab === 'general' && (
+            <GeneralSection settings={settings} musicOff={music.state?.prefs.enabled === false} />
+          )}
           {tab === 'appearance' && <AppearanceSection appearance={appearance} />}
           {tab === 'checkin' && <CheckinSettingsSection checkins={checkinTemplates} />}
+          {tab === 'music' && <MusicSection music={music} />}
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
           {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
           {tab === 'sharing' && <SharedLinksSection shares={shares} />}
@@ -142,8 +159,8 @@ export function App() {
           )}
           {tab === 'about' && (
             <>
-              <AboutSection api={tauriAboutApi} />
               <UpdateSection api={tauriUpdaterApi} />
+              <AboutSection api={tauriAboutApi} />
             </>
           )}
         </SettingsLayout>

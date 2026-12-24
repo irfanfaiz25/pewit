@@ -217,12 +217,17 @@ describe('useMascot', () => {
     await act(async () => {
       vi.advanceTimersByTime(NOTICE_DELAY_MS);
     });
-    expect(api.activity).toHaveBeenCalledWith('started', 'AIF (pro) started', 'site');
+    expect(api.activity).toHaveBeenCalledWith('started', 'AIF (pro) started', 'site', 'AIF (pro)');
     rerender({ ...props, rows: [row({ kind: 'agent_done' })] });
     await act(async () => {
       vi.advanceTimersByTime(NOTICE_DELAY_MS);
     });
-    expect(api.activity).toHaveBeenLastCalledWith('finished', 'An agent finished', 'Your turn');
+    expect(api.activity).toHaveBeenLastCalledWith(
+      'finished',
+      'An agent finished',
+      'Your turn',
+      null,
+    );
     expect(api.activity).toHaveBeenCalledTimes(2);
   });
 
@@ -235,25 +240,35 @@ describe('useMascot', () => {
     await act(async () => {
       vi.advanceTimersByTime(NOTICE_DELAY_MS);
     });
-    expect(api.activity).toHaveBeenLastCalledWith('started', 'Claude started', 'site');
+    expect(api.activity).toHaveBeenLastCalledWith('started', 'Claude started', 'site', 'claude');
     // A second agent starts while the first is still working: this one was swallowed before.
     rerender({ ...props, rows: [first, row({ id: 'b', title: 'api', agent: 'codex' })] });
     await act(async () => {
       vi.advanceTimersByTime(NOTICE_DELAY_MS);
     });
-    expect(api.activity).toHaveBeenLastCalledWith('started', 'Codex started', 'api');
+    expect(api.activity).toHaveBeenLastCalledWith('started', 'Codex started', 'api', 'codex');
     // Both finish; then a task appears as done without having been seen working (a short Codex task).
     const done = (id: string) => row({ id, kind: 'agent_done' });
     rerender({ ...props, rows: [done('a'), done('b')] });
     await act(async () => {
       vi.advanceTimersByTime(NOTICE_DELAY_MS);
     });
-    expect(api.activity).toHaveBeenLastCalledWith('finished', '2 agents finished', 'Your turn');
+    expect(api.activity).toHaveBeenLastCalledWith(
+      'finished',
+      '2 agents finished',
+      'Your turn',
+      null,
+    );
     rerender({ ...props, rows: [done('a'), done('b'), done('c')] });
     await act(async () => {
       vi.advanceTimersByTime(NOTICE_DELAY_MS);
     });
-    expect(api.activity).toHaveBeenLastCalledWith('finished', 'An agent finished', 'Your turn');
+    expect(api.activity).toHaveBeenLastCalledWith(
+      'finished',
+      'An agent finished',
+      'Your turn',
+      null,
+    );
     expect(api.activity).toHaveBeenCalledTimes(4);
   });
 

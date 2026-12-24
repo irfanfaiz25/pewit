@@ -13,6 +13,8 @@ interface SettingsLayoutProps {
   status?: Partial<Record<SettingsSection, string>>;
   /** Puts a section back to its defaults. A section without one shows no reset. */
   onReset?: Partial<Record<SettingsSection, () => void>>;
+  /** A dot on a section that has something to look at; the words say what, for VoiceOver. */
+  attention?: Partial<Record<SettingsSection, string>>;
   children: ReactNode;
 }
 
@@ -26,6 +28,7 @@ export function SettingsLayout({
   onChange,
   status,
   onReset,
+  attention,
   children,
 }: SettingsLayoutProps) {
   const { t } = useTranslation();
@@ -122,12 +125,16 @@ export function SettingsLayout({
                         id={itemId(section.id)}
                         type="button"
                         aria-current={section.id === active ? 'page' : undefined}
-                        aria-label={t(`settings.tabs.${section.id}`)}
+                        aria-label={
+                          attention?.[section.id]
+                            ? `${t(`settings.tabs.${section.id}`)}, ${attention[section.id]}`
+                            : t(`settings.tabs.${section.id}`)
+                        }
                         title={t(`settings.tabs.${section.id}`)}
                         tabIndex={section.id === active ? 0 : -1}
                         onKeyDown={onItemKeyDown}
                         onClick={() => go(section.id)}
-                        className={`flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] ${
+                        className={`relative flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] ${
                           section.id === active
                             ? 'bg-sunken text-ink font-semibold'
                             : 'text-ink-2 hover:text-ink hover:bg-sunken'
@@ -137,6 +144,12 @@ export function SettingsLayout({
                         <span className="truncate max-[700px]:sr-only">
                           {t(`settings.tabs.${section.id}`)}
                         </span>
+                        {attention?.[section.id] && (
+                          <span
+                            aria-hidden="true"
+                            className="bg-clay ml-auto h-1.5 w-1.5 shrink-0 rounded-full max-[700px]:absolute max-[700px]:top-1 max-[700px]:right-1"
+                          />
+                        )}
                       </button>
                     </li>
                   ))}

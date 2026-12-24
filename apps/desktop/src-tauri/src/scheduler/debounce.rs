@@ -32,21 +32,15 @@ impl Debouncer {
         let spawned = thread::Builder::new()
             .name("share-sync".into())
             .spawn(move || {
-                // Sleeps until the first poke; ends when the sender is dropped (the app is closing).
-                while inbox.recv().is_ok() {
-                    let mut wait = quiet;
-                    loop {
-                        match inbox.recv_timeout(wait) {
-                            // More activity: the quiet period starts over.
-                            Ok(()) => wait = quiet,
-                            Err(RecvTimeoutError::Disconnected) => return,
-                            Err(RecvTimeoutError::Timeout) => match job() {
-                                Next::Done => break,
-                                Next::Again => wait = pause,
-                            },
-                        }
-                    }
-                }
+                drive(
+                    |wait| match wait {
+                        Some(wait) => inbox.recv_timeout(wait),
+                        None => inbox.recv().map_err(|_| RecvTimeoutError::Disconnected),
+                    },
+                    quiet,
+                    pause,
+                    job,
+                );
             });
         if let Err(error) = spawned {
             eprintln!("could not start the share sync thread: {error}");
@@ -60,64 +54,142 @@ impl Debouncer {
     }
 }
 
+/// The loop of the thread. `next` waits for a poke, for as long as it takes (`None`) or up to a time; it is apart so the
+/// tests can say what happens without depending on how fast the machine is.
+fn drive(
+    mut next: impl FnMut(Option<Duration>) -> Result<(), RecvTimeoutError>,
+    quiet: Duration,
+    pause: Duration,
+    job: impl Fn() -> Next,
+) {
+    // Sleeps until the first poke; ends when the sender is dropped (the app is closing).
+    while next(None).is_ok() {
+        let mut wait = quiet;
+        loop {
+            match next(Some(wait)) {
+                // More activity: the quiet period starts over.
+                Ok(()) => wait = quiet,
+                Err(RecvTimeoutError::Disconnected) => return,
+                Err(RecvTimeoutError::Timeout) => match job() {
+                    Next::Done => break,
+                    Next::Again => wait = pause,
+                },
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
-    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::cell::{Cell, RefCell};
 
     use super::*;
 
     const QUIET: Duration = Duration::from_millis(60);
     const PAUSE: Duration = Duration::from_millis(40);
+    const POKE: Result<(), RecvTimeoutError> = Ok(());
+    const TIME_IS_UP: Result<(), RecvTimeoutError> = Err(RecvTimeoutError::Timeout);
 
-    fn wait_for(what: impl Fn() -> bool) -> bool {
-        for _ in 0..200 {
-            if what() {
-                return true;
-            }
-            thread::sleep(Duration::from_millis(10));
-        }
-        false
+    #[derive(Debug, PartialEq)]
+    enum Step {
+        Wait(Option<Duration>),
+        Job,
+    }
+    use Step::{Job, Wait};
+
+    /// Plays `events`, then closes. The job says `Again` for its first `again` runs.
+    fn play(events: &[Result<(), RecvTimeoutError>], again: usize) -> Vec<Step> {
+        let steps = RefCell::new(Vec::new());
+        let runs = Cell::new(0);
+        let mut events = events.iter().copied();
+        drive(
+            |wait| {
+                steps.borrow_mut().push(Wait(wait));
+                events.next().unwrap_or(Err(RecvTimeoutError::Disconnected))
+            },
+            QUIET,
+            PAUSE,
+            || {
+                steps.borrow_mut().push(Job);
+                runs.set(runs.get() + 1);
+                if runs.get() <= again {
+                    Next::Again
+                } else {
+                    Next::Done
+                }
+            },
+        );
+        steps.into_inner()
     }
 
     #[test]
     fn a_burst_of_pokes_runs_the_job_once_and_nothing_runs_without_a_poke() {
-        let runs = Arc::new(AtomicUsize::new(0));
-        let counted = Arc::clone(&runs);
-        let debouncer = Debouncer::start(QUIET, PAUSE, move || {
-            counted.fetch_add(1, Ordering::SeqCst);
-            Next::Done
-        });
-        thread::sleep(QUIET * 3);
-        assert_eq!(runs.load(Ordering::SeqCst), 0);
-        for _ in 0..10 {
-            debouncer.poke();
-            thread::sleep(Duration::from_millis(10));
-        }
-        // Still inside the quiet period of the last poke.
-        assert_eq!(runs.load(Ordering::SeqCst), 0);
-        assert!(wait_for(|| runs.load(Ordering::SeqCst) == 1));
-        thread::sleep(QUIET * 3);
-        assert_eq!(runs.load(Ordering::SeqCst), 1);
-        // A later poke runs it again.
-        debouncer.poke();
-        assert!(wait_for(|| runs.load(Ordering::SeqCst) == 2));
+        // Without a poke it only waits, with no time limit.
+        assert_eq!(play(&[], 0), [Wait(None)]);
+        // Each poke starts the quiet period over; after the job it waits for a poke again.
+        assert_eq!(
+            play(&[POKE, POKE, POKE, TIME_IS_UP, POKE, TIME_IS_UP], 0),
+            [
+                Wait(None),
+                Wait(Some(QUIET)),
+                Wait(Some(QUIET)),
+                Wait(Some(QUIET)),
+                Job,
+                Wait(None),
+                Wait(Some(QUIET)),
+                Job,
+                Wait(None),
+            ]
+        );
     }
 
     #[test]
     fn a_job_that_is_not_finished_runs_again_until_it_is() {
-        let runs = Arc::new(AtomicUsize::new(0));
-        let counted = Arc::clone(&runs);
+        assert_eq!(
+            play(&[POKE, TIME_IS_UP, TIME_IS_UP, TIME_IS_UP], 2),
+            [
+                Wait(None),
+                Wait(Some(QUIET)),
+                Job,
+                Wait(Some(PAUSE)),
+                Job,
+                Wait(Some(PAUSE)),
+                Job,
+                Wait(None),
+            ]
+        );
+        // A poke during the pause: the quiet period, not the pause.
+        assert_eq!(
+            play(&[POKE, TIME_IS_UP, POKE], 1),
+            [
+                Wait(None),
+                Wait(Some(QUIET)),
+                Job,
+                Wait(Some(PAUSE)),
+                Wait(Some(QUIET)),
+            ]
+        );
+    }
+
+    #[test]
+    fn closing_during_the_quiet_period_ends_without_the_job() {
+        assert_eq!(play(&[POKE], 0), [Wait(None), Wait(Some(QUIET))]);
+    }
+
+    #[test]
+    fn the_real_thread_runs_the_job_after_a_poke_and_ends_when_dropped() {
+        let (ran, runs) = mpsc::channel();
         let debouncer = Debouncer::start(QUIET, PAUSE, move || {
-            if counted.fetch_add(1, Ordering::SeqCst) < 2 {
-                Next::Again
-            } else {
-                Next::Done
-            }
+            let _ = ran.send(());
+            Next::Done
         });
+        let long = Duration::from_secs(30);
         debouncer.poke();
-        assert!(wait_for(|| runs.load(Ordering::SeqCst) == 3));
-        thread::sleep(QUIET * 3);
-        assert_eq!(runs.load(Ordering::SeqCst), 3);
+        assert_eq!(runs.recv_timeout(long), Ok(()));
+        debouncer.poke();
+        assert_eq!(runs.recv_timeout(long), Ok(()));
+        // The thread owns the job, so its end closes the channel.
+        drop(debouncer);
+        assert_eq!(runs.recv_timeout(long), Err(RecvTimeoutError::Disconnected));
     }
 }

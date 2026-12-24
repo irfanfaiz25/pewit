@@ -209,25 +209,26 @@ mod tests {
     #[test]
     fn a_log_written_without_a_pause_is_still_read_within_the_longest_wait() {
         let (tx, rx) = mpsc::channel();
+        let read = Arc::new(AtomicBool::new(false));
+        let stop = Arc::clone(&read);
+        // Writes until the first read (or gives up): a read that waits for a pause would never come.
         let sender = thread::spawn(move || {
-            for _ in 0..40 {
-                if tx.send(vec![PathBuf::from("/busy")]).is_err() {
-                    return;
+            let started = Instant::now();
+            while started.elapsed() < Duration::from_secs(30) {
+                if stop.load(Ordering::SeqCst) {
+                    return true;
                 }
+                let _ = tx.send(vec![PathBuf::from("/busy")]);
                 thread::sleep(Duration::from_millis(10));
             }
+            false
         });
-        let started = Instant::now();
-        let mut first_at = None;
         bursts(
             &rx,
-            Duration::from_millis(200),
+            Duration::from_secs(5),
             Duration::from_millis(100),
-            |_| {
-                first_at.get_or_insert(started.elapsed());
-            },
+            |_| read.store(true, Ordering::SeqCst),
         );
-        sender.join().unwrap();
-        assert!(first_at.unwrap() < Duration::from_millis(300));
+        assert!(sender.join().unwrap(), "no read while the log was written");
     }
 }

@@ -93,6 +93,7 @@ fn open_data(
     handle.manage(native::docs_folder::ActiveDocsRoot(docs_root.clone()));
     native::docs_watch::start(handle, docs_root);
     native::usage_watch::start(handle);
+    native::music::start(handle);
     native::updater::start_daily_check(handle);
     Ok(services)
 }
@@ -109,6 +110,7 @@ pub fn run() {
         .plugin(native::updater::plugin())
         .manage(native::perf::Latency::default())
         .manage(native::island::IslandState::default())
+        .manage(native::music::Music::default())
         .manage(native::updater::Pending::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
@@ -150,6 +152,8 @@ pub fn run() {
             };
             // Where the floating pill was left (a Mac without a notch), read before the services move.
             let pill_offset = services.notch_pill_offset_get().unwrap_or(0.0);
+            // How the notch looks on a Mac without one (D-137), set before the layout is placed.
+            native::notch::set_style(services.notch_style_get().unwrap_or_default());
             let state = app_state::AppState::new(services, &data_dir, |prefs| {
                 domain::placement::effective_panels(prefs.mode, layout.has_notch)
             });
@@ -183,6 +187,8 @@ pub fn run() {
             native::notch::notch_set_state,
             native::notch::notch_set_dock,
             native::notch::notch_float_to,
+            native::notch::notch_style_get,
+            native::notch::notch_style_set,
             native::notch::notch_hover_get,
             native::notch::notch_hover_set,
             native::notch::notch_swipe_get,
@@ -357,6 +363,12 @@ pub fn run() {
             commands::reminders_delete,
             commands::reminders_restore,
             commands::search,
+            commands::timer_get,
+            commands::timer_act,
+            native::music::music_get,
+            native::music::music_set,
+            native::music::music_art,
+            native::music::music_act,
             native::main_window::settings_open,
             native::onboarding::onboarding_done,
             native::onboarding::onboarding_finish,
@@ -366,6 +378,8 @@ pub fn run() {
             native::updater::updater_set,
             native::updater::updater_check,
             native::updater::updater_install,
+            native::updater::updater_skip,
+            native::updater::updater_seen,
             native::appearance::appearance_get,
             native::appearance::appearance_set,
             native::docs_folder::docs_folder_state,
@@ -395,6 +409,9 @@ pub fn run() {
             if let tauri::RunEvent::Reopen { .. } = event {
                 native::panels::reopen(handle);
                 return;
+            }
+            if matches!(event, tauri::RunEvent::Exit) {
+                native::music::stop(handle);
             }
             if matches!(event, tauri::RunEvent::Ready) {
                 // macOS ignores an activation made while the app is still finishing its launch, so

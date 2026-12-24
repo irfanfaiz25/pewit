@@ -1,4 +1,4 @@
-//! Where a postponed todo lands: tomorrow, or the Monday of next week. Pure date arithmetic.
+//! Where a moved todo lands: today, tomorrow, or the Monday of next week. Pure date arithmetic.
 
 use serde::Deserialize;
 use ts_rs::TS;
@@ -10,6 +10,8 @@ use super::civil::{Date, SignedDuration, days, days_from_monday};
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum Postpone {
+    /// Today, for a todo that was left for later or has slipped past.
+    Today,
     Tomorrow,
     /// The next Monday, after today (on a Monday that is seven days ahead).
     NextWeek,
@@ -18,6 +20,7 @@ pub enum Postpone {
 /// The date `preset` leads to, counted from `today`. `None` only when the calendar runs out.
 pub fn postponed_to(today: Date, preset: Postpone) -> Option<Date> {
     let ahead: SignedDuration = match preset {
+        Postpone::Today => days(0),
         Postpone::Tomorrow => days(1),
         Postpone::NextWeek => days(7 - days_from_monday(today.weekday())),
     };
@@ -31,6 +34,13 @@ mod tests {
 
     fn to(from: (i32, u32, u32), preset: Postpone) -> String {
         format_date(postponed_to(date(from.0, from.1, from.2).unwrap(), preset).unwrap())
+    }
+
+    #[test]
+    fn today_stays_on_today_even_at_the_ends_of_a_month_or_year() {
+        assert_eq!(to((2026, 12, 16), Postpone::Today), "2026-12-16");
+        assert_eq!(to((2026, 12, 31), Postpone::Today), "2026-12-31");
+        assert_eq!(to((2028, 2, 29), Postpone::Today), "2028-02-29");
     }
 
     #[test]
