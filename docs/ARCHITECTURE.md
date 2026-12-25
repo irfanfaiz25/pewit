@@ -89,8 +89,9 @@ window stays in sync without polling.
   sizes, normal, collapsed (title row) and expanded (screen height), kept for the run in `SizeState`
   (pure frames in `domain/placement.rs`). A Dock click (`RunEvent::Reopen`) goes through
   `native/panels.rs::reopen`: the sticky comes back unfolded, or the notch opens (`notch://open`).
-- **Global shortcut** (`native/shortcut.rs`): Control+Option+Space toggles the primary panel (the notch,
-  else the sticky panel). `native/perf.rs` measures shortcut to first painted frame.
+- **Global shortcuts** (`native/shortcut.rs`): Control+Option+Space toggles the primary panel (the notch,
+  else the sticky panel), Control+Option+C reads the screen, Control+Option+N opens a new note. One `Action` each, with one
+  `change` for all; a new one is registered before the old one is let go. Only the new note's may be empty, which is off (D-153). `native/perf.rs` measures shortcut to first painted frame.
 - **State and files**: `app_state.rs` holds the preferences and the active panels; `domain/placement.rs`
   is the pure logic (fit to screens, panel mode); `store/prefs.rs` is the versioned JSON file in the
   app data folder (atomic write, a broken file is kept as `.bak`).
@@ -99,7 +100,7 @@ window stays in sync without polling.
   title bar, its own always-on-top pin. Its frame and pin are kept in `notes.pop_frame` (pure rules in
   `domain/pop.rs`), saved after a move or resize; the popped notes reopen in `setup`. The page saves
   before it closes and then calls `notes_put_away` (an empty note is removed). `note_window_new` opens a new
-  note beside a window or in its place, and the menu bar menu calls `new_from_menu` (D-152).
+  note beside a window or in its place, and the menu bar menu and the global shortcut call `new_out` (D-152, D-153).
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.
@@ -128,7 +129,7 @@ more than the text in the ranking.
 
 - IDs: UUIDv7 (time-sortable). Times: UTC milliseconds; display in local time zone.
 - Soft delete (`deleted_at`) enables undo; purged after 30 days, at start and with the hourly check of the backup
-  thread. Settings → Data → Recently deleted lists deleted todos, notes and docs (`store/trash.rs`,
+  thread. Settings → Docs and data → Recently deleted lists deleted todos, notes and docs (`store/trash.rs`,
   `services/trash.rs`, commands `trash_*`) to restore them or remove one for good (D-065).
 - Changes to many todos go through one command, `todos_bulk` (complete, star, delete, restore, move, place), in one
   transaction; it returns the todos as they were, which the UI turns into one undo. Sorting happens in the UI

@@ -314,9 +314,9 @@ pub async fn note_window_new(app: AppHandle, id: String, replace: bool) -> Resul
     Ok(())
 }
 
-/// "New note" in the menu bar menu (D-152). With no room for one more window, a note that is out
+/// "New note" in the menu bar menu (D-152) and its global shortcut (D-153). With no room for one more window, a note that is out
 /// comes to the front and offers to make place.
-pub fn new_from_menu(app: &AppHandle) {
+pub fn new_out(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let space = app.state::<ShownSpace>().get();

@@ -37,6 +37,13 @@ fn default_capture_shortcut() -> String {
     DEFAULT_CAPTURE_SHORTCUT.to_owned()
 }
 
+/// The default global shortcut for a new note in its own window (D-153): Control+Option+N.
+pub const DEFAULT_NEW_NOTE_SHORTCUT: &str = "Control+Alt+N";
+
+fn default_new_note_shortcut() -> String {
+    DEFAULT_NEW_NOTE_SHORTCUT.to_owned()
+}
+
 /// The look of every window: follow the Mac, or force Paper (light) or Ink (dark).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -104,6 +111,9 @@ pub struct Prefs {
     /// The global shortcut that reads text or a QR code from a region of the screen.
     #[serde(default = "default_capture_shortcut")]
     pub capture_shortcut: String,
+    /// The global shortcut that opens a new note in its own window; empty when turned off (D-153).
+    #[serde(default = "default_new_note_shortcut")]
+    pub new_note_shortcut: String,
     /// Copy what a capture read to the clipboard right away (KI-028: it can be turned off).
     #[serde(default = "default_true")]
     pub capture_auto_copy: bool,
@@ -131,6 +141,7 @@ impl Default for Prefs {
             sticky: StickyPrefs::default(),
             shortcut: default_shortcut(),
             capture_shortcut: default_capture_shortcut(),
+            new_note_shortcut: default_new_note_shortcut(),
             capture_auto_copy: true,
             theme: Theme::default(),
             language: LanguagePref::default(),
@@ -218,6 +229,17 @@ mod tests {
         );
         let off = parse(r#"{"version": 1, "capture_auto_copy": false}"#).unwrap();
         assert!(!off.capture_auto_copy);
+    }
+
+    #[test]
+    fn the_new_note_shortcut_has_a_default_and_can_stay_off() {
+        assert_eq!(
+            parse(r#"{"version": 1}"#).unwrap().new_note_shortcut,
+            DEFAULT_NEW_NOTE_SHORTCUT
+        );
+        let off = parse(r#"{"version": 1, "new_note_shortcut": ""}"#).unwrap();
+        assert_eq!(off.new_note_shortcut, "");
+        assert_eq!(parse(&to_json(&off)), Some(off));
     }
 
     #[test]

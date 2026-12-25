@@ -26,6 +26,8 @@ function makeSettingsApi(hasNotch = true, overrides: Partial<SettingsApi> = {}):
     shortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     captureShortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+C', active: true })),
     captureShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
+    newNoteShortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+N', active: true })),
+    newNoteShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     autoCopyGet: vi.fn(() => Promise.resolve(true)),
     todoReminderGet: vi.fn(() => Promise.resolve(true)),
     todoReminderSet: vi.fn(() => Promise.resolve()),
@@ -177,9 +179,9 @@ describe('OnboardingFlow', () => {
     const settingsApi = makeSettingsApi();
     render(<Harness settingsApi={settingsApi} />);
     await next();
-    const field = await screen.findByRole('button', { name: 'Global shortcut' });
+    const field = await screen.findByRole('button', { name: 'Panel shortcut' });
     await waitFor(() => expect(field).toHaveTextContent('⌃⌥Space'));
-    expect(screen.getByText(/press ⌃⌥C/)).toBeInTheDocument();
+    expect(screen.getByText(/⌃⌥C reads text .* ⌃⌥N opens a new note/)).toBeInTheDocument();
     await userEvent.click(field);
     await userEvent.keyboard('{Control>}{Shift>}k{/Shift}{/Control}');
     expect(settingsApi.shortcutSet).toHaveBeenCalledWith('Control+Shift+K');

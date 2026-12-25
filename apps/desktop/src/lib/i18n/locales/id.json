@@ -465,11 +465,13 @@
     "badge": "Pengaturan",
     "title": "Preferensi",
     "shortcut": {
-      "label": "Pintasan global",
+      "label": "Pintasan panel",
       "hint": "Membuka dan menutup panel dari aplikasi mana pun.",
       "recording": "Tekan tombolnya…",
       "none": "Belum diatur",
-      "inactive": "Pintasan ini tidak berfungsi: kemungkinan dipakai aplikasi lain. Pilih yang lain."
+      "inactive": "Pintasan ini tidak berfungsi: kemungkinan dipakai aplikasi lain. Pilih yang lain.",
+      "turnOff": "Matikan",
+      "turnOffNamed": "Matikan: {{name}}"
     },
     "login": {
       "label": "Buka Pewit saat login",
@@ -572,14 +574,13 @@
     },
     "tabs": {
       "general": "Umum",
+      "notch": "Notch",
       "shortcuts": "Pintasan",
-      "docs": "Docs",
-      "data": "Data",
+      "data": "Dokumen dan data",
       "about": "Tentang",
       "checkin": "Check-in",
       "sharing": "Berbagi",
       "ai": "Akses AI",
-      "appearance": "Tampilan",
       "usage": "Penggunaan agent",
       "calendar": "Kalender",
       "music": "Musik"
@@ -650,7 +651,7 @@
     },
     "keys": {
       "title": "Keyboard",
-      "hint": "Semua di Pewit bisa dilakukan dengan keyboard. Dua pintasan global di atas adalah yang bisa Anda ubah.",
+      "hint": "Semua di Pewit bisa dilakukan dengan keyboard. Pintasan global di atas adalah yang bisa Anda ubah.",
       "groups": {
         "panel": "Panel",
         "todos": "Todo",
@@ -681,7 +682,8 @@
         "link": "Buka tautan di catatan",
         "format": "Tebal, miring, coret, kode, tautan",
         "blocks": "Teks, judul 1 sampai 3; daftar bernomor, berpoin dan tugas; kutipan, blok kode",
-        "popOut": "Keluarkan catatan ke jendelanya sendiri"
+        "popOut": "Keluarkan catatan ke jendelanya sendiri",
+        "new": "Di catatan yang dikeluarkan: catatan baru di sebelahnya"
       },
       "docs": {
         "task": "Centang atau lepas centang tugas di baris itu",
@@ -689,14 +691,16 @@
         "title": "Simpan judul",
         "titleCancel": "Batalkan judul",
         "format": "Tebal, miring, coret, kode, tautan",
-        "blocks": "Teks, judul 1 sampai 3; daftar bernomor, berpoin dan tugas; kutipan, blok kode"
+        "blocks": "Teks, judul 1 sampai 3; daftar bernomor, berpoin dan tugas; kutipan, blok kode",
+        "find": "Cari di dokumen; hasil berikutnya dan sebelumnya"
       },
       "menus": {
         "move": "Pindah antar item",
         "close": "Tutup menu"
       },
       "settings": {
-        "tabs": "Pindah antar tab"
+        "search": "Cari pengaturan",
+        "tabs": "Pindah antar bagian"
       }
     },
     "todoReminder": {
@@ -927,18 +931,17 @@
       "resetCancel": "Batal"
     },
     "keywords": {
-      "general": "panel notch sticky login mulai pengingat peringatan island",
-      "appearance": "tema bahasa paper ink gelap terang markdown tanda editor",
-      "shortcuts": "keyboard pintasan tangkap hotkey salin",
+      "general": "panel login mulai pengingat todo tema bahasa paper ink gelap terang markdown tanda editor",
+      "shortcuts": "keyboard pintasan tangkap hotkey salin catatan",
       "checkin": "standup templat harian check-in",
-      "docs": "folder berkas markdown lokasi",
-      "data": "cadangan ekspor impor arsip sampah terhapus pulihkan",
+      "data": "folder berkas markdown lokasi cadangan ekspor impor arsip sampah terhapus pulihkan",
       "sharing": "bagikan tautan dibagikan cabut",
       "ai": "agen mcp token claude apx cursor codex akses",
       "about": "versi pembaruan log crash rilis",
       "usage": "claude codex agent penggunaan token anggaran batas biaya sesi",
       "calendar": "kalender rapat acara gabung zoom meet teams berikutnya",
-      "music": "musik lagu diputar spotify youtube album aura stiker pita kaset"
+      "music": "musik lagu diputar spotify youtube album aura stiker pita kaset",
+      "notch": "island status peringatan burung lapwing intip geser usap tab dock"
     },
     "status": {
       "aiOn_other": "Izinkan agen AI: nyala · {{count}} agen",
@@ -1069,6 +1072,18 @@
         "label": "Beri tahu saat lagu berganti",
         "hint": "Pesan singkat di notch. Mengikuti “Tampilkan pemberitahuan di notch”."
       }
+    },
+    "groups": {
+      "look": "Bahasa dan tampilan",
+      "start": "Panel dan saat mulai",
+      "writing": "Menulis",
+      "notchShows": "Yang ditampilkan",
+      "notchOpens": "Cara membuka",
+      "notchPanel": "Panelnya"
+    },
+    "newNote": {
+      "label": "Pintasan catatan baru",
+      "hint": "Membuka catatan baru di jendelanya sendiri, dari aplikasi mana pun."
     }
   },
   "docs": {
@@ -1248,6 +1263,7 @@
     }
   },
   "onboarding": {
+    "welcome": "Selamat datang di Pewit",
     "step": "Langkah {{current}} dari {{total}}",
     "next": "Lanjut",
     "back": "Kembali",
@@ -1267,7 +1283,7 @@
     "shortcut": {
       "title": "Buka dari mana saja",
       "hint": "Satu pintasan membuka dan menutup Pewit, di aplikasi apa pun. Klik lalu tekan tombol yang Anda mau.",
-      "capture": "Untuk membaca teks atau kode QR dari layar, tekan {{shortcut}}. Bisa diubah di Pengaturan."
+      "more": "Dua lagi: {{capture}} membaca teks atau kode QR dari layar, dan {{note}} membuka catatan baru. Bisa diubah di Pengaturan."
     },
     "space": {
       "title": "Beri nama Space pertama Anda",

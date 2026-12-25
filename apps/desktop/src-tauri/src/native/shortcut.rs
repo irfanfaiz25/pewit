@@ -1,4 +1,4 @@
-//! The global shortcut that opens and closes the main panel from anywhere.
+//! The global shortcuts: the panel, reading the screen, and a new note, from anywhere.
 //!
 //! Default: Control+Option+Space (Option+Space is taken by several apps, for example the ChatGPT
 //! desktop app). The user can change it; the choice is kept in the preferences. A new shortcut is
@@ -6,7 +6,7 @@
 //! without one.
 
 use std::str::FromStr;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -15,8 +15,10 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use crate::app_state::AppState;
 use crate::domain::placement::{PrimaryPanel, primary_panel};
 use crate::native::perf::Latency;
-use crate::native::sticky;
-use crate::store::prefs::{DEFAULT_CAPTURE_SHORTCUT, DEFAULT_SHORTCUT};
+use crate::native::{note_window, sticky};
+use crate::store::prefs::{
+    DEFAULT_CAPTURE_SHORTCUT, DEFAULT_NEW_NOTE_SHORTCUT, DEFAULT_SHORTCUT, Prefs,
+};
 
 /// Event the notch UI listens to: open it if it is closed, close it if it is open.
 const TOGGLE_EVENT: &str = "panel://toggle";
@@ -28,31 +30,72 @@ enum Action {
     Panel,
     /// Read text or a QR code from a region of the screen.
     Capture,
+    /// Open a new note in a window of its own (D-153).
+    NewNote,
 }
 
-/// The shortcuts that are registered right now (each is `None` when it could not be registered).
-pub struct Current {
-    panel: Mutex<Option<Shortcut>>,
-    capture: Mutex<Option<Shortcut>>,
-}
+impl Action {
+    /// In the order they are registered: an earlier one keeps a combination that two of them want.
+    const ALL: [Self; 3] = [Self::Panel, Self::Capture, Self::NewNote];
 
-impl Current {
-    fn slot(&self, action: Action) -> &Mutex<Option<Shortcut>> {
-        match action {
-            Action::Panel => &self.panel,
-            Action::Capture => &self.capture,
+    fn default_shortcut(self) -> &'static str {
+        match self {
+            Self::Panel => DEFAULT_SHORTCUT,
+            Self::Capture => DEFAULT_CAPTURE_SHORTCUT,
+            Self::NewNote => DEFAULT_NEW_NOTE_SHORTCUT,
         }
     }
 
-    /// What the pressed shortcut is for, if it is one of ours.
-    fn action_of(&self, pressed: &Shortcut) -> Option<Action> {
-        [Action::Panel, Action::Capture].into_iter().find(|action| {
-            self.slot(*action)
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .as_ref()
-                == Some(pressed)
-        })
+    fn saved(self, prefs: &Prefs) -> &str {
+        match self {
+            Self::Panel => &prefs.shortcut,
+            Self::Capture => &prefs.capture_shortcut,
+            Self::NewNote => &prefs.new_note_shortcut,
+        }
+    }
+
+    fn saved_mut(self, prefs: &mut Prefs) -> &mut String {
+        match self {
+            Self::Panel => &mut prefs.shortcut,
+            Self::Capture => &mut prefs.capture_shortcut,
+            Self::NewNote => &mut prefs.new_note_shortcut,
+        }
+    }
+
+    /// Whether it may have no shortcut. The menu bar opens a new note too, so this one may.
+    fn can_be_off(self) -> bool {
+        self == Self::NewNote
+    }
+}
+
+/// The shortcuts that are registered right now, one place per action (`None` when it is off or could
+/// not be registered).
+#[derive(Debug, Default, Clone, Copy)]
+struct Registered([Option<Shortcut>; Action::ALL.len()]);
+
+impl Registered {
+    fn get(&self, action: Action) -> Option<Shortcut> {
+        self.0[action as usize]
+    }
+
+    fn set(&mut self, action: Action, shortcut: Option<Shortcut>) {
+        self.0[action as usize] = shortcut;
+    }
+
+    /// The action a shortcut belongs to, if it is one of ours.
+    fn owner(&self, shortcut: &Shortcut) -> Option<Action> {
+        Action::ALL
+            .into_iter()
+            .find(|action| self.get(*action).as_ref() == Some(shortcut))
+    }
+}
+
+#[derive(Default)]
+pub struct Current(Mutex<Registered>);
+
+impl Current {
+    fn lock(&self) -> MutexGuard<'_, Registered> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -90,59 +133,56 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
             }
             let action = app
                 .try_state::<Current>()
-                .and_then(|current| current.action_of(pressed));
+                .and_then(|current| current.lock().owner(pressed));
             match action {
                 Some(Action::Panel) => on_shortcut(app),
                 Some(Action::Capture) => on_capture_shortcut(app),
+                Some(Action::NewNote) => note_window::new_out(app),
                 None => {}
             }
         })
         .build()
 }
 
-/// Registers one saved shortcut (or the default when the saved text cannot be used). A failure, such
-/// as a combination that is taken, is reported and the app keeps working without it.
-fn register_one(
-    app: &AppHandle,
-    wanted: &str,
-    default: &str,
-    other: Option<Shortcut>,
-) -> Option<Shortcut> {
-    let shortcut = parse(wanted).or_else(|_| parse(default)).ok()?;
-    if other == Some(shortcut) {
-        eprintln!("the shortcut {wanted} is already used by another Pewit action");
+/// What to register for a saved text: nothing when it was turned off, the default when it cannot be read.
+fn wanted(action: Action, saved: &str) -> Option<Shortcut> {
+    if saved.is_empty() && action.can_be_off() {
         return None;
     }
-    match app.global_shortcut().register(shortcut) {
-        Ok(()) => Some(shortcut),
-        Err(error) => {
-            eprintln!("could not register the global shortcut: {error}");
-            None
-        }
-    }
+    parse(saved)
+        .or_else(|_| parse(action.default_shortcut()))
+        .ok()
 }
 
-/// Registers the saved shortcuts.
+/// Registers the saved shortcuts. A failure, such as a combination that is taken, is reported and the
+/// app keeps working without that one.
 pub fn register(app: &AppHandle) {
-    let (wanted, wanted_capture) = {
+    let mut registered = Registered::default();
+    for action in Action::ALL {
         let state = app.state::<AppState>();
-        let prefs = state.prefs();
-        (prefs.shortcut.clone(), prefs.capture_shortcut.clone())
-    };
-    let panel = register_one(app, &wanted, DEFAULT_SHORTCUT, None);
-    let capture = register_one(app, &wanted_capture, DEFAULT_CAPTURE_SHORTCUT, panel);
-    app.manage(Current {
-        panel: Mutex::new(panel),
-        capture: Mutex::new(capture),
-    });
+        let Some(shortcut) = wanted(action, action.saved(&state.prefs())) else {
+            continue;
+        };
+        if let Some(owner) = registered.owner(&shortcut) {
+            eprintln!("the shortcut of {action:?} is already used by {owner:?}");
+            continue;
+        }
+        match app.global_shortcut().register(shortcut) {
+            Ok(()) => registered.set(action, Some(shortcut)),
+            Err(error) => eprintln!("could not register the shortcut of {action:?}: {error}"),
+        }
+    }
+    app.manage(Current(Mutex::new(registered)));
 }
 
 /// The saved shortcut and whether it is working.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ShortcutStatus {
+    /// Empty when it was turned off.
     pub shortcut: String,
-    /// False when no shortcut is registered, most often because another app already uses the
-    /// combination. The user is told in Settings instead of finding out by pressing it.
+    /// False when the shortcut is not registered, most often because another app already uses the
+    /// combination. The user is told in Settings instead of finding out by pressing it. One that is
+    /// off does what it should.
     pub active: bool,
 }
 
@@ -150,24 +190,26 @@ pub struct ShortcutStatus {
 pub fn state_of(saved: &str, registered: Option<&Shortcut>) -> ShortcutStatus {
     ShortcutStatus {
         shortcut: saved.to_owned(),
-        active: registered.is_some(),
+        active: saved.is_empty() || registered.is_some(),
     }
 }
 
 fn status(action: Action, state: &AppState, current: &Current) -> ShortcutStatus {
-    let registered = current
-        .slot(action)
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    let prefs = state.prefs();
-    let saved = match action {
-        Action::Panel => &prefs.shortcut,
-        Action::Capture => &prefs.capture_shortcut,
-    };
-    state_of(saved, registered.as_ref())
+    let registered = current.lock().get(action);
+    state_of(action.saved(&state.prefs()), registered.as_ref())
 }
 
-/// Changes one shortcut. Resolves to the text that was saved.
+/// Saves the text of one shortcut; when that fails the old text is back.
+fn save_text(state: &AppState, action: Action, text: &str) -> Result<(), ShortcutError> {
+    let previous = std::mem::replace(action.saved_mut(&mut state.prefs()), text.to_owned());
+    if state.save().is_err() {
+        *action.saved_mut(&mut state.prefs()) = previous;
+        return Err(ShortcutError::SaveFailed);
+    }
+    Ok(())
+}
+
+/// Changes one shortcut, or turns it off with an empty text. Resolves to the text that was saved.
 fn change(
     app: &AppHandle,
     state: &AppState,
@@ -175,47 +217,38 @@ fn change(
     action: Action,
     shortcut: &str,
 ) -> Result<String, ShortcutError> {
-    let wanted = parse(shortcut)?;
     let text = shortcut.trim().to_owned();
-    let other = match action {
-        Action::Panel => Action::Capture,
-        Action::Capture => Action::Panel,
-    };
-    let other_now = *current
-        .slot(other)
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    if other_now == Some(wanted) {
-        return Err(ShortcutError::Taken);
-    }
-    let mut active = current
-        .slot(action)
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
-    if *active == Some(wanted) {
+    let manager = app.global_shortcut();
+    let mut registered = current.lock();
+    let old = registered.get(action);
+
+    if text.is_empty() && action.can_be_off() {
+        save_text(state, action, &text)?;
+        registered.set(action, None);
+        if let Some(old) = old {
+            let _ = manager.unregister(old);
+        }
         return Ok(text);
     }
 
-    let manager = app.global_shortcut();
+    let wanted = parse(&text)?;
+    match registered.owner(&wanted) {
+        Some(owner) if owner == action => {
+            // The same keys, but the saved text may be one that could not be read.
+            save_text(state, action, &text)?;
+            return Ok(text);
+        }
+        Some(_) => return Err(ShortcutError::Taken),
+        None => {}
+    }
     // The new one first: if it is refused, the old one is still in place.
     manager.register(wanted).map_err(|_| ShortcutError::Taken)?;
-    let mut prefs = state.prefs();
-    let slot = match action {
-        Action::Panel => &mut prefs.shortcut,
-        Action::Capture => &mut prefs.capture_shortcut,
-    };
-    let previous = std::mem::replace(slot, text.clone());
-    drop(prefs);
-    if state.save().is_err() {
-        let mut prefs = state.prefs();
-        match action {
-            Action::Panel => prefs.shortcut = previous,
-            Action::Capture => prefs.capture_shortcut = previous,
-        }
+    if let Err(error) = save_text(state, action, &text) {
         let _ = manager.unregister(wanted);
-        return Err(ShortcutError::SaveFailed);
+        return Err(error);
     }
-    if let Some(old) = active.replace(wanted) {
+    registered.set(action, Some(wanted));
+    if let Some(old) = old {
         let _ = manager.unregister(old);
     }
     Ok(text)
@@ -254,6 +287,25 @@ pub fn capture_shortcut_set(
     shortcut: String,
 ) -> Result<String, ShortcutError> {
     change(&app, &state, &current, Action::Capture, &shortcut)
+}
+
+#[tauri::command]
+pub fn new_note_shortcut_state(
+    state: State<'_, AppState>,
+    current: State<'_, Current>,
+) -> ShortcutStatus {
+    status(Action::NewNote, &state, &current)
+}
+
+/// Changes the shortcut of a new note; an empty text turns it off. Resolves to the text that was saved.
+#[tauri::command]
+pub fn new_note_shortcut_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    current: State<'_, Current>,
+    shortcut: String,
+) -> Result<String, ShortcutError> {
+    change(&app, &state, &current, Action::NewNote, &shortcut)
 }
 
 /// Opens the primary panel, or closes it when it is open (the shortcut and the menu bar do this).
@@ -316,10 +368,33 @@ mod tests {
     }
 
     #[test]
+    fn a_shortcut_that_is_off_is_not_reported_as_broken() {
+        assert!(state_of("", None).active);
+    }
+
+    #[test]
     fn the_default_shortcuts_are_valid_and_different() {
-        assert!(parse(DEFAULT_SHORTCUT).is_ok());
-        assert!(parse(DEFAULT_CAPTURE_SHORTCUT).is_ok());
-        assert_ne!(parse(DEFAULT_SHORTCUT), parse(DEFAULT_CAPTURE_SHORTCUT));
+        let mut registered = Registered::default();
+        for action in Action::ALL {
+            let shortcut = parse(action.default_shortcut()).unwrap();
+            assert_eq!(registered.owner(&shortcut), None, "{action:?}");
+            registered.set(action, Some(shortcut));
+            assert_eq!(registered.owner(&shortcut), Some(action));
+        }
+    }
+
+    #[test]
+    fn only_the_new_note_shortcut_can_be_off() {
+        assert_eq!(wanted(Action::NewNote, ""), None);
+        assert_eq!(
+            wanted(Action::Panel, ""),
+            parse(DEFAULT_SHORTCUT).ok(),
+            "the panel always has one"
+        );
+        assert_eq!(
+            wanted(Action::NewNote, "nonsense"),
+            parse(DEFAULT_NEW_NOTE_SHORTCUT).ok()
+        );
     }
 
     #[test]

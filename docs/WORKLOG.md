@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-25: Settings by topic, ⌃⌥N and a welcome (U-025, U-026, D-153)
+
+- A Notch page, a shorter General, the docs folder with the data, and no large header. The three global shortcuts share one code
+  path in Rust. Setup has a welcome and no box around its headings.
+- Seen in WebKit, 960 and 640 px wide, in both themes and languages; the author agreed on before and after pictures. ⌃⌥N itself is not
+  yet tried in a real build (`TESTING.md`).
+- Next: the checks in a real build, then beta.17.
+
 ## 2026-12-25: New notes from a popped-out note (U-030, D-152)
 
 - The author's fourth piece of feedback: a plus and ⌘N in a note's window, "New note" in the menu bar, an offer when three are out, and empty

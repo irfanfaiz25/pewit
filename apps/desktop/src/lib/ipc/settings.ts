@@ -56,6 +56,9 @@ export interface SettingsApi {
   /** The shortcut that reads text or a QR code from the screen. */
   captureShortcutState(): Promise<ShortcutStatus>;
   captureShortcutSet(shortcut: string): Promise<string>;
+  /** The shortcut of a new note in its own window; an empty text is off (D-153). */
+  newNoteShortcutState(): Promise<ShortcutStatus>;
+  newNoteShortcutSet(shortcut: string): Promise<string>;
   /** Whether a capture copies what it read to the clipboard by itself. */
   autoCopyGet(): Promise<boolean>;
   autoCopySet(enabled: boolean): Promise<boolean>;
@@ -96,6 +99,8 @@ export const tauriSettingsApi: SettingsApi = {
   shortcutSet: (shortcut) => invoke<string>('shortcut_set', { shortcut }),
   captureShortcutState: () => invoke<ShortcutStatus>('capture_shortcut_state'),
   captureShortcutSet: (shortcut) => invoke<string>('capture_shortcut_set', { shortcut }),
+  newNoteShortcutState: () => invoke<ShortcutStatus>('new_note_shortcut_state'),
+  newNoteShortcutSet: (shortcut) => invoke<string>('new_note_shortcut_set', { shortcut }),
   autoCopyGet: () => invoke<boolean>('capture_auto_copy_get'),
   autoCopySet: (enabled) => invoke<boolean>('capture_auto_copy_set', { enabled }),
   todoReminderGet: () => invoke<boolean>('todo_time_reminder_get'),

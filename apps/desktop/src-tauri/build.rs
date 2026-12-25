@@ -46,6 +46,8 @@ const COMMANDS: &[&str] = &[
     "shortcut_set",
     "capture_shortcut_state",
     "capture_shortcut_set",
+    "new_note_shortcut_state",
+    "new_note_shortcut_set",
     "login_state",
     "login_set",
     "panel_mode_get",

@@ -17,6 +17,9 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   if (command === 'capture_shortcut_state') {
     return Promise.resolve({ shortcut: 'Control+Alt+C', active: true });
   }
+  if (command === 'new_note_shortcut_state') {
+    return Promise.resolve({ shortcut: 'Control+Alt+N', active: true });
+  }
   if (command === 'capture_auto_copy_get') return Promise.resolve(true);
   if (command === 'todo_time_reminder_get') return Promise.resolve(true);
   if (command === 'checkin_templates_list') return Promise.resolve([]);
@@ -70,10 +73,10 @@ describe('App (settings window)', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('renders the name and tagline from translations', async () => {
+  it('starts with its sections, and keeps the welcome for the setup', async () => {
     await renderApp();
-    expect(screen.getByRole('heading', { level: 1, name: 'Pewit' })).toBeInTheDocument();
-    expect(screen.getByText('A quiet place for the small things of work.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toHaveClass('sr-only');
+    expect(screen.queryByText('A quiet place for the small things of work.')).toBeNull();
   });
 
   const item = (name: string) => screen.getByRole('button', { name });
@@ -87,21 +90,20 @@ describe('App (settings window)', () => {
 
     item('General').focus();
     await user.keyboard('{ArrowDown}');
-    expect(item('Appearance')).toHaveAttribute('aria-current', 'page');
-    expect(await screen.findByRole('button', { name: 'Ink' })).toBeInTheDocument();
+    expect(item('Notch')).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('switch', { name: 'Show alerts in the notch' })).toBeVisible();
     await user.keyboard('{ArrowDown}');
     expect(item('Shortcuts')).toHaveAttribute('aria-current', 'page');
-    expect(await screen.findByRole('button', { name: 'Global shortcut' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Panel shortcut' })).toBeInTheDocument();
     await user.keyboard('{ArrowUp}{ArrowUp}');
     expect(item('General')).toHaveAttribute('aria-current', 'page');
     await user.keyboard('{End}');
     expect(item('About')).toHaveAttribute('aria-current', 'page');
 
     expect(await screen.findByText(/Pewit 0\.1\.0/)).toBeInTheDocument();
-    await user.click(item('Data'));
+    await user.click(item('Docs and data'));
     expect(await screen.findByRole('button', { name: 'Back up now' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export everything…' })).toBeInTheDocument();
-    await user.click(item('Docs'));
     expect(await screen.findByText('/docs')).toBeInTheDocument();
   });
 
@@ -110,10 +112,10 @@ describe('App (settings window)', () => {
     await renderApp();
     const search = screen.getByRole('searchbox', { name: 'Search settings' });
     await user.type(search, 'backup');
-    expect(screen.getByRole('button', { name: 'Data' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Docs and data' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'General' })).toBeNull();
     await user.keyboard('{Enter}');
-    expect(item('Data')).toHaveAttribute('aria-current', 'page');
+    expect(item('Docs and data')).toHaveAttribute('aria-current', 'page');
 
     await user.clear(search);
     await user.type(search, 'zzzz');
@@ -138,10 +140,9 @@ describe('App (settings window)', () => {
     expect(await screen.findByText('Allow AI agents: off')).toBeInTheDocument();
   });
 
-  it('resets Appearance only after it is confirmed, and Cancel leaves it alone', async () => {
+  it('resets General only after it is confirmed, and Cancel leaves it alone', async () => {
     const user = userEvent.setup();
     await renderApp();
-    await user.click(item('Appearance'));
     expect(screen.queryByRole('button', { name: 'Reset this section' })).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Reset this section' }));
@@ -153,6 +154,26 @@ describe('App (settings window)', () => {
     expect(invoke).toHaveBeenCalledWith('appearance_set', {
       appearance: { theme: 'system', language: 'auto', markdownMarks: 'editing' },
     });
+  });
+
+  it('resets every setting of the notch, also its tabs', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+    await user.click(item('Notch'));
+    await user.click(screen.getByRole('button', { name: 'Reset this section' }));
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    const called = invoke.mock.calls.map(([command]) => command);
+    for (const command of [
+      'notch_style_set',
+      'island_alerts_set',
+      'island_status_set',
+      'island_mascot_set',
+      'notch_hover_set',
+      'notch_swipe_set',
+      'island_modules_set',
+    ]) {
+      expect(called).toContain(command);
+    }
   });
 
   it('offers no reset where a section has nothing to reset', async () => {
@@ -193,7 +214,6 @@ describe('App (settings window)', () => {
   it('saves the look through the native side and applies it here', async () => {
     const user = userEvent.setup();
     await renderApp();
-    await user.click(item('Appearance'));
     await user.click(await screen.findByRole('button', { name: 'Ink' }));
     expect(invoke).toHaveBeenCalledWith('appearance_set', {
       appearance: { theme: 'ink', language: 'auto', markdownMarks: 'editing' },
@@ -203,7 +223,6 @@ describe('App (settings window)', () => {
   it('shows the app in Indonesian when that is chosen', async () => {
     const user = userEvent.setup();
     await renderApp();
-    await user.click(item('Appearance'));
     await user.click(await screen.findByRole('button', { name: 'Indonesia' }));
     await i18n.changeLanguage('id');
     expect(screen.getByRole('button', { name: 'Pintasan' })).toBeInTheDocument();
@@ -214,6 +233,7 @@ describe('App (settings window)', () => {
     const user = userEvent.setup();
     await renderApp();
     expect(await screen.findByText('Step 1 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Welcome to Pewit' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Skip setup' }));
@@ -230,10 +250,9 @@ describe('App (settings window)', () => {
   describe('accessibility', () => {
     it.each([
       ['General', /Open Pewit at login/],
-      ['Appearance', /^Ink$/],
-      ['Shortcuts', /Global shortcut/],
-      ['Docs', /\/docs/],
-      ['Data', /Back up now/],
+      ['Notch', /Swipe to open/],
+      ['Shortcuts', /Panel shortcut/],
+      ['Docs and data', /Back up now/],
       ['About', /Pewit 0\.1\.0/],
     ])('keeps names, roles and ids in the %s section', async (tab, ready) => {
       const user = userEvent.setup();

@@ -1,66 +1,83 @@
 import { useTranslation } from 'react-i18next';
-import { Switch } from '@/components/ui/Switch';
-import type { Settings } from './useSettings';
 import { KeyboardMap } from './KeyboardMap';
+import { SettingsErrorLine } from './SettingsErrorLine';
 import { ShortcutField } from './ShortcutField';
+import { SwitchRow } from './SwitchRow';
+import type { Settings } from './useSettings';
 
-/** The two global shortcuts and whether a capture copies what it read. */
+interface ShortcutRowProps {
+  name: 'shortcut' | 'capture' | 'newNote';
+  shortcut: string | null;
+  active: boolean | null;
+  onChange: (shortcut: string) => Promise<boolean>;
+  canBeOff?: boolean;
+}
+
+/** One global shortcut: what it does, its keys, and a line when it does not work. */
+function ShortcutRow({ name, shortcut, active, onChange, canBeOff = false }: ShortcutRowProps) {
+  const { t } = useTranslation();
+  const label = t(`settings.${name}.label`);
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[14px] font-medium">{label}</p>
+          <p className="text-ink-2 text-[12px]">{t(`settings.${name}.hint`)}</p>
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          {canBeOff && shortcut && (
+            <button
+              type="button"
+              aria-label={t('settings.shortcut.turnOffNamed', { name: label })}
+              onClick={() => void onChange('')}
+              className="text-ink-2 hover:text-ink text-[12px]"
+            >
+              {t('settings.shortcut.turnOff')}
+            </button>
+          )}
+          <ShortcutField shortcut={shortcut} label={label} onChange={onChange} />
+        </div>
+      </div>
+      {active === false && (
+        <p role="alert" className="text-warning mt-2 text-[12px]">
+          {t('settings.shortcut.inactive')}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The global shortcuts, whether a capture copies what it read, and the list of every key. */
 export function ShortcutsSection({ settings }: { settings: Settings }) {
   const { t } = useTranslation();
-  const { error } = settings;
-
   return (
     <section aria-label={t('settings.tabs.shortcuts')} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[14px] font-medium">{t('settings.shortcut.label')}</p>
-          <p className="text-ink-2 text-[12px]">{t('settings.shortcut.hint')}</p>
-        </div>
-        <ShortcutField
-          shortcut={settings.shortcut}
-          label={t('settings.shortcut.label')}
-          onChange={settings.setShortcut}
-        />
-      </div>
-      {settings.shortcutActive === false && (
-        <p role="alert" className="text-warning -mt-2 text-[12px]">
-          {t('settings.shortcut.inactive')}
-        </p>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[14px] font-medium">{t('settings.capture.label')}</p>
-          <p className="text-ink-2 text-[12px]">{t('settings.capture.hint')}</p>
-        </div>
-        <ShortcutField
-          shortcut={settings.captureShortcut}
-          label={t('settings.capture.label')}
-          onChange={settings.setCaptureShortcut}
-        />
-      </div>
-      {settings.captureShortcutActive === false && (
-        <p role="alert" className="text-warning -mt-2 text-[12px]">
-          {t('settings.shortcut.inactive')}
-        </p>
-      )}
-
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[14px] font-medium">{t('settings.autoCopy.label')}</p>
-          <p className="text-ink-2 text-[12px]">{t('settings.autoCopy.hint')}</p>
-        </div>
-        <Switch
-          label={t('settings.autoCopy.label')}
-          checked={settings.autoCopy ?? true}
-          disabled={settings.autoCopy === null}
-          onChange={(enabled) => void settings.setAutoCopy(enabled)}
-        />
-      </div>
-
-      <p role={error ? 'alert' : 'status'} className="text-warning min-h-4 font-mono text-[11px]">
-        {error ? t(`settings.errors.${error}`) : ''}
-      </p>
+      <ShortcutRow
+        name="shortcut"
+        shortcut={settings.shortcut}
+        active={settings.shortcutActive}
+        onChange={settings.setShortcut}
+      />
+      <ShortcutRow
+        name="newNote"
+        shortcut={settings.newNoteShortcut}
+        active={settings.newNoteShortcutActive}
+        onChange={settings.setNewNoteShortcut}
+        canBeOff
+      />
+      <ShortcutRow
+        name="capture"
+        shortcut={settings.captureShortcut}
+        active={settings.captureShortcutActive}
+        onChange={settings.setCaptureShortcut}
+      />
+      <SwitchRow
+        label={t('settings.autoCopy.label')}
+        hint={t('settings.autoCopy.hint')}
+        checked={settings.autoCopy}
+        onChange={(enabled) => void settings.setAutoCopy(enabled)}
+      />
+      <SettingsErrorLine error={settings.error} />
       <KeyboardMap />
     </section>
   );

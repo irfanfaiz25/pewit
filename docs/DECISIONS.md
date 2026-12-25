@@ -2169,6 +2169,24 @@ Amends D-071. With a note out, a new one could only be made by opening the panel
 - **Alternatives:** a right click on the plus in the Notes tab (hard to find); a global shortcut (wait for Settings, U-025: it needs a
   field and can clash with other apps); a higher or free limit (each note is one more web view).
 
+## D-153: Settings by topic, a shortcut for a new note, and a welcome (2026-12-25, accepted)
+
+Closes U-025 and U-026. The author saw the result as before and after pictures and agreed.
+
+- **Sections follow what a person looks for.** General has the language, the look, the panels, opening at login and writing. **Notch** is new and
+  has everything about the notch in three groups: what it shows, how it opens, and its panel. The docs folder is in **Docs and data**,
+  beside the backups. Appearance and Docs are gone as sections of their own; no setting was removed and no saved choice changes.
+- **No large header.** The window's title says Pewit already. The heading stays for a screen reader.
+- **Reset** follows the sections: General puts back the look and language too, and Notch puts back every choice on its page.
+- **A global shortcut for a new note** (what D-152 left for Settings): Control+Option+N opens a new note in its own window, from any app, in the
+  same way as "New note" in the menu bar. It is on by default, since a shortcut that is off is not found, and beside the other
+  two (⌃⌥Space, ⌃⌥C). It can be changed or turned off, because it can clash with another app and the menu bar does the same; the
+  other two always have keys. When two actions want the same keys, the older one keeps them and Settings says the other is not working.
+- **Setup** says "Welcome to Pewit" with the lapwing instead of "Settings", names both other shortcuts, and has no box around its
+  headings: a heading gets the focus so that it is read out, but it is not a control.
+- **Alternatives:** only shorten General and keep the sections (two of them stay almost empty); one long page (hard to scan); the
+  shortcut off by default (hardly anyone would turn it on).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

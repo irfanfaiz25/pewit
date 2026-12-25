@@ -159,7 +159,7 @@ Automated: `cargo test usage` (the list rules, an added folder read with its nam
 
 ## Attached notch on a Mac without a notch (D-137)
 
-- [ ] On a Mac without a notch with Panels set to Notch (or `PEWIT_FORCE_NO_NOTCH=1` on a debug build): Settings → General shows
+- [ ] On a Mac without a notch with Panels set to Notch (or `PEWIT_FORCE_NO_NOTCH=1` on a debug build): Settings → Notch shows
       "The notch on this Mac". Floating: the capsule under the edge, draggable. Attached: a black tab at the top centre of the
       menu bar, square on top, with ears when it opens; it cannot be dragged. The change shows at once, no restart.
 - [ ] Attached: hover opens the peek, a click opens the panel, the island message grows from it, the lapwing and the status
@@ -370,7 +370,7 @@ By hand (try with `PEWIT_DATA_DIR` set to an empty folder for the "new Mac" case
 - [x] Export again the same day: a second folder `... 2`; the first is untouched.
 - [x] Start Pewit with a finished setup: no window opens by itself. Menu bar icon -> Open the Pewit window: Settings shows; close it with Cmd+W; open it again from the icon (it comes back, nothing else quits).
 - [x] Notch header: expand the notch; the Space pill, search, scan and Settings buttons are all clear of the notch and inside the panel, also with a long Space name (it is cut short).
-- [x] Settings > Shortcuts shows the keyboard list below the two shortcuts, in English and Indonesian.
+- [x] Settings > Shortcuts shows the keyboard list below the global shortcuts, in English and Indonesian.
 - [x] Open `Pewit.app` from Finder: the notch and/or the sticky panel are on screen at once, without a click (also while another app is in front).
 - [ ] Per-window permissions (KI-041): open each window and use it once. Settings (every tab, the first-run setup with an empty `PEWIT_DATA_DIR`); the notch (todos, notes, docs, search, scan, Settings button, add and tick a todo); the sticky panel (same, plus resize and pin); a doc in the editor (type, save, rename, export, "Reading view"); a doc in the reading view (print, "Edit"). Nothing may show a "not allowed" error or stay empty.
 - [ ] Dates after the `jiff` move (D-047): add a todo "call vendor tomorrow 9am" and a reminder "remind me friday 3pm": the dates are right; change the Mac's time zone in System Settings (for example to New York), a reminder set for 9:00 still fires at 9:00 local time.
@@ -666,7 +666,7 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] A reminder fires (set one a minute ahead): the island shows "Reminder" and its title with "10 min" and "Done". Hovering keeps it past 8 s, and leaving ends it 1.5 s later. Done completes it, 10 min snoozes it, and a click elsewhere on it opens the panel with the reminder in its bar. No macOS notification appears.
 - [ ] Three reminders at once: they show one after the other, and the island does not shrink between them. A check-in at its time: "Check-in ready", and a click opens the panel. Update found (daily check on, a newer beta): a click opens the update card.
 - [ ] Panel open when a reminder fires: nothing grows over it, and the reminder is in the bar. A copy notice while the panel is open waits, and shows when it closes.
-- [ ] Lock the screen (Ctrl+Cmd+Q) and wait for a reminder: it arrives as a macOS notification, not in the island. The same with Pewit hidden (Cmd+H). Settings, General, "Show alerts in the notch" off: reminders notify again, and copies still show in the island.
+- [ ] Lock the screen (Ctrl+Cmd+Q) and wait for a reminder: it arrives as a macOS notification, not in the island. The same with Pewit hidden (Cmd+H). Settings, Notch, "Show alerts in the notch" off: reminders notify again, and copies still show in the island.
 - [ ] Mac without a notch, or `PEWIT_FORCE_NO_NOTCH=1` in a debug build, Notch mode: the island grows from the 200 × 32 pill at the top center.
 - [ ] Sticky mode only: a copy, a reminder and an update show as the native island at the top center, growing out of the notch (or the pill). Hover keeps it, and a click opens the sticky (Settings for an update). Activity Monitor: no new WebContent process.
 - [ ] Reduce Motion on: the shape does not grow, and the words fade. VoiceOver: each message is spoken once ("Reminder. Call vendor"). Light and dark look the same (the island is always black, like the notch).
@@ -740,13 +740,13 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] Move a todo with a reminder and (later, 10E) steps to another Space: it disappears here, appears at the end there with its reminder; Undo puts it back in its old place.
 - [ ] Sort menu in the header: each sort orders the list as named (A to Z with "Task 2" before "Task 10", Due date with no date last); the button shows the sort. (Dragging while sorted: see D-150 below.) Switch Space and view: each keeps its own sort, also after a restart. "Starred only" filters every view and is off after a restart.
 - [ ] Select many: ⌘-click two rows, ⇧-click a third, ⌘A selects all, Esc clears. The bar replaces the quick add line: Complete, Star, Move to…, Delete each act on all and give one Undo that reverses all of them. In a narrow sticky the bar shows icons with names for VoiceOver.
-- [ ] Settings, Data, Recently deleted: deleted todos, notes and docs are listed newest first with the Space and the days left; Restore brings each back (a doc to its file); Delete now asks, then removes it for good. Deleting in the panel while Settings is open adds the item to the list.
+- [ ] Settings, Docs and data, Recently deleted: deleted todos, notes and docs are listed newest first with the Space and the days left; Restore brings each back (a doc to its file); Delete now asks, then removes it for good. Deleting in the panel while Settings is open adds the item to the list.
 - [ ] Light and dark, Increase Contrast: the selected rows, the star and the sun are readable.
 
 ## Phase 10B checklist (beta.6)
 
 - [ ] Quit the installed Pewit (beta.5) and start the beta.6 build on the same data: it opens with every Space, todo, note, doc, reminder and check-in as before, and a copy of the old database is in the data folder's `backups/` (taken before the migration).
-- [ ] Settings, Data: export; the folder's `pewit-export.json` says `"version": 2` and has `steps` and `series` lists. Import it into a fresh user account (or after a restore): the preview counts Steps and Repeating tasks; the import loses nothing.
+- [ ] Settings, Docs and data: export; the folder's `pewit-export.json` says `"version": 2` and has `steps` and `series` lists. Import it into a fresh user account (or after a restore): the preview counts Steps and Repeating tasks; the import loses nothing.
 - [ ] Import an export made by beta.5 (version 1): it works as before.
 
 ## Phase 10A checklist (beta.6)
@@ -922,11 +922,11 @@ Automated: `App.test.tsx` covers the sidebar, arrow keys, search and its empty s
 with Cancel and Confirm, and accessibility of each section. By hand:
 
 - [ ] Open Settings: General is chosen; every old setting is still reachable (Panels, reminders, alerts, login, language, theme, Markdown marks, shortcuts, check-in, docs folder, backups, trash, archive, shared links, AI access, About).
-- [ ] Type "backup" in the search: only Data is left; Enter opens it; Esc clears the search.
+- [ ] Type "backup" in the search: only Docs and data is left; Enter opens it; Esc clears the search.
 - [ ] Make the window narrow (about 640 pt): the sidebar shows icons only and each has a name for VoiceOver.
 - [ ] Use only the keyboard: Tab to the sidebar, Up and Down move, the section changes with it.
 - [ ] Paper and Ink, and Indonesian: nothing is cut off.
-- [ ] Appearance, "Reset this section": asks first; Reset puts back System, Auto and Editing.
+- [ ] General, "Reset this section": asks first; Reset puts back System, Auto and Editing, and the panels.
 
 ## Island shell checklist (Phase 16C)
 
@@ -973,7 +973,7 @@ Automated: `useNotch.test.ts` (pill), `NotchPanel.test.tsx`, `settings.test.tsx`
 - [ ] Make a todo due yesterday: the closed notch widens a little with a clay dot on the left and a "1" on the right; it stays the plain notch when nothing is urgent or only due today.
 - [ ] The pill does not cover more than a few menu bar items; the shape grows and shrinks smoothly, with no flicker.
 - [ ] Hover shows the peek, and moving away returns to the pill (not to the plain notch). Click opens the panel; Esc returns to the pill.
-- [ ] Settings → General, "Show status in the closed notch" off: the pill goes back to the plain notch at once; on: it returns.
+- [ ] Settings → Notch, "Show status in the closed notch" off: the pill goes back to the plain notch at once; on: it returns.
 - [ ] Reduce Motion: the dot does not pulse. VoiceOver reads "Open Pewit: N need you".
 - [ ] A reminder due in 30 minutes makes the pill appear without any other change (within a minute).
 
@@ -1024,7 +1024,7 @@ need a person (VoiceOver, a stranger for the timed test, the go-ahead to release
 
 ## Dock tabs checklist (16E, D-116)
 
-- [ ] Settings → General → Dock tabs lists Home (always shown), Todos, Notes, Docs, Check-in, each with earlier, later and a switch.
+- [ ] Settings → Notch → Panel tabs lists Home (always shown), Todos, Notes, Docs, Check-in, each with earlier, later and a switch.
 - [ ] Hide Docs: it leaves the dock at once (the notch page follows without a restart). Show it again: it comes back where it was.
 - [ ] Move Check-in earlier: the dock order changes at once; arrow keys in the dock follow the new order.
 - [ ] Open Notes, then hide Notes in Settings: the open panel shows Home.
@@ -1052,7 +1052,7 @@ need a person (VoiceOver, a stranger for the timed test, the go-ahead to release
 Automated: `useNotch.test.ts` (hover waits), `useNotchHover.test.ts`, `settings.test.tsx`, `domain/hover.rs`, the
 `follow` and `covers_display` tests in `native/notch.rs`. By hand, on a Mac with a notch:
 
-- [ ] Settings → General shows "Open the peek after" (0.1 s) and "Close the peek after" (0.25 s). Pick 1 s for opening:
+- [ ] Settings → Notch shows "Open the peek after" (0.1 s) and "Close the peek after" (0.25 s). Pick 1 s for opening:
       the peek opens a second after the pointer rests on the notch, at once in the notch page (no restart).
 - [ ] With 1 s to open, sweep the pointer across the notch to a menu bar item: the peek does not open on the way.
 - [ ] Pick 1 s for closing: the peek stays a second after the pointer leaves; coming back in time keeps it.
@@ -1084,7 +1084,7 @@ Automated: `swipe.test.ts`, `useSwipe.test.ts`, `useNotchSwipe.test.ts`, `NotchP
       header or an empty area: it closes. The other direction does nothing.
 - [ ] Todos with a long list: two fingers up scroll the list and do not close the panel; at the end of the list a second,
       separate swipe up closes it.
-- [ ] Settings → General, "Swipe to open and close" off: swipes do nothing at once; on: they work again.
+- [ ] Settings → Notch, "Swipe to open and close" off: swipes do nothing at once; on: they work again.
 - [ ] System Settings, Trackpad, Natural scrolling off: two fingers down still open the panel.
 - [ ] A sideways swipe, and a mouse wheel scroll with the switch off, do nothing.
 
@@ -1144,6 +1144,17 @@ every look with a poor track (no artwork, artist, length or buttons), priority i
 - [ ] Click the Space button, then Esc: only the menu closes. The same for the sort and "⋯" menus; the arrow keys move in them.
 - [ ] Music tab with a reminder set for later: nothing is written over the title. A reminder that fires still shows with its buttons.
 - [ ] A shared doc in the smallest doc window: its title and "Update link" can both be read.
+
+## Settings, setup and the shortcut for a new note (D-153)
+
+Automated: `shortcut`, `prefs`, `settings.test.tsx`, `App.test.tsx`, `onboarding.test.tsx`, the permissions test. By hand, in a real build:
+
+- [ ] After an update every choice is as it was: language, look, panels, the notch's choices and its tabs, both older shortcuts.
+- [ ] ⌃⌥N from another app, also with that app in full screen: a new note is out and typing goes into it. With three out: the offer.
+- [ ] Turn it off: ⌃⌥N does nothing, also after a restart. Record new keys: they work at once. ⌃⌥C for it is refused.
+- [ ] Notch, "Reset this section": asks first, then every row on the page shows its first value and the notch follows.
+- [ ] Setup on a fresh data folder: the welcome with the lapwing, no box around the headings, and VoiceOver reads each heading.
+- [ ] The smallest Settings window, in Indonesian, in both themes: nothing is cut off.
 
 ## New notes from a popped-out note (D-152)
 

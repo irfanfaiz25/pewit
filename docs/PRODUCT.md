@@ -84,39 +84,43 @@ part of life they belong to. Light enough to never think about, private enough t
 ### F9. Settings and onboarding
 
 - 3-step onboarding: choose mode (notch/sticky), set shortcut, create first Space.
-- Settings: general, shortcuts, appearance (system/light/dark for sticky), docs folder,
-  backups, language (EN/ID), about.
+- Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, music, docs and data
+  (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
 ## Keyboard map
 
 Also shown to the user in Settings > Shortcuts (`features/settings/keyList.ts` is the one list; this
-table copies it). The two global shortcuts are set in the same tab.
+table copies it). The three global shortcuts are set in the same tab.
 
-| Keys                     | Where               | Does                                         |
-| ------------------------ | ------------------- | -------------------------------------------- |
-| Control+Option+Space     | Anywhere (settable) | Open or close the panel                      |
-| Control+Option+C         | Anywhere (settable) | Read text or a QR code from the screen       |
-| Esc                      | Panel               | Close search or a menu first, then the panel |
-| Cmd+1 to Cmd+9           | Panel               | Switch to the Space in that place            |
-| Left, Right, Home, End   | Section tabs        | Switch between Todos, Notes and Docs         |
-| Tab, Shift+Tab           | Everywhere          | Move through controls in reading order       |
-| Enter                    | Quick add, a title  | Add the todo, or save the title              |
-| Cmd+Enter                | Todo or note editor | Save the edit                                |
-| Esc                      | Todo or note editor | Give up the edit                             |
-| Option+Up, Option+Down   | A todo              | Move the todo up or down (All Tasks only)    |
-| Cmd+Shift+H              | Todos               | Show or hide completed todos in this view    |
-| Enter, Esc               | A pasted list       | Add the tasks, or paste it as one line       |
-| Enter, Option+Up/Down    | A step              | Next step, or move the step                  |
-| Backspace                | An empty step       | Delete the step                              |
-| Cmd+click                | Todo or note text   | Open a link                                  |
-| Cmd+Enter                | Doc editor          | Tick or untick the task on the line          |
-| Cmd+click                | Doc editor          | Open a link                                  |
-| Cmd+Shift+P              | Note row or editor  | Pop the note out into its own window         |
-| Cmd+B / Cmd+I / Cmd+K    | Note or doc editor  | Bold, italic, link (also on the toolbar)     |
-| Cmd+Shift+7 / 8 / 9      | Note or doc editor  | Numbered, bulleted or task list              |
-| Enter, Esc               | Doc title           | Save the title, or give it up                |
-| Up, Down, Home, End, Esc | Menus               | Move through the items, close the menu       |
-| Left, Right, Home, End   | Settings tabs       | Switch between the tabs                      |
+| Keys                      | Where               | Does                                           |
+| ------------------------- | ------------------- | ---------------------------------------------- |
+| Control+Option+Space      | Anywhere (settable) | Open or close the panel                        |
+| Control+Option+C          | Anywhere (settable) | Read text or a QR code from the screen         |
+| Control+Option+N          | Anywhere (settable) | Open a new note in its own window (can be off) |
+| Esc                       | Panel               | Close search or a menu first, then the panel   |
+| Cmd+1 to Cmd+9            | Panel               | Switch to the Space in that place              |
+| Left, Right, Home, End    | Section tabs        | Switch between Todos, Notes and Docs           |
+| Tab, Shift+Tab            | Everywhere          | Move through controls in reading order         |
+| Enter                     | Quick add, a title  | Add the todo, or save the title                |
+| Cmd+Enter                 | Todo or note editor | Save the edit                                  |
+| Esc                       | Todo or note editor | Give up the edit                               |
+| Option+Up, Option+Down    | A todo              | Move the todo up or down (All Tasks only)      |
+| Cmd+Shift+H               | Todos               | Show or hide completed todos in this view      |
+| Enter, Esc                | A pasted list       | Add the tasks, or paste it as one line         |
+| Enter, Option+Up/Down     | A step              | Next step, or move the step                    |
+| Backspace                 | An empty step       | Delete the step                                |
+| Cmd+click                 | Todo or note text   | Open a link                                    |
+| Cmd+Enter                 | Doc editor          | Tick or untick the task on the line            |
+| Cmd+click                 | Doc editor          | Open a link                                    |
+| Cmd+Shift+P               | Note row or editor  | Pop the note out into its own window           |
+| Cmd+N                     | A popped-out note   | A new note beside it                           |
+| Cmd+F, Cmd+G, Shift+Cmd+G | Doc window          | Find in the doc, next and previous match       |
+| Cmd+B / Cmd+I / Cmd+K     | Note or doc editor  | Bold, italic, link (also on the toolbar)       |
+| Cmd+Shift+7 / 8 / 9       | Note or doc editor  | Numbered, bulleted or task list                |
+| Enter, Esc                | Doc title           | Save the title, or give it up                  |
+| Up, Down, Home, End, Esc  | Menus               | Move through the items, close the menu         |
+| Cmd+F                     | Settings            | Search the settings                            |
+| Up, Down, Home, End       | Settings sections   | Switch between the sections                    |
 
 Every pointer action has a keyboard path. Icon-only buttons have an accessible name and a tooltip;
 lists are named; a todo move is announced ("Moved X to 2 of 5").

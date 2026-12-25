@@ -50,6 +50,8 @@ permissions = [
   "allow-shortcut-set",
   "allow-capture-shortcut-state",
   "allow-capture-shortcut-set",
+  "allow-new-note-shortcut-state",
+  "allow-new-note-shortcut-set",
   "allow-login-state",
   "allow-login-set",
   "allow-panel-mode-get",

@@ -61,6 +61,7 @@ const PATHS = {
   alignCenter: 'M21 6H3M17 12H7M19 18H5',
   alignRight: 'M21 6H3M21 12H9M21 18H7',
   plus: 'M12 5v14M5 12h14',
+  notch: 'M3 5h4c2 0 1 5 3 5h4c2 0 1-5 3-5h4v14H3z',
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   keyboard:
     'M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z',
