@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-25: Release 1.0.0-beta.17
+
+- The new look of the notch (D-148, D-149), everything from the UI review and the author's feedback (U-017 to U-030, D-147 to D-153),
+  and the export and icon of the shared page.
+- The author tried a real build before the release and found nothing wrong. VoiceOver and a second display are still open in `TESTING.md`.
+
 ## 2026-12-25: Settings by topic, ⌃⌥N and a welcome (U-025, U-026, D-153)
 
 - A Notch page, a shorter General, the docs folder with the data, and no large header. The three global shortcuts share one code
