@@ -98,7 +98,7 @@ and arrive as one summary.
 
 ## The notch on a Mac without one (D-112, D-137)
 
-A Mac without a hardware notch shows the closed notch as a floating pill, or, if the person chose it in Settings → General,
+A Mac without a hardware notch shows the closed notch as a floating pill, or, if the person chose it in Settings → Notch,
 as a virtual notch attached to the top edge (200 pt wide, as tall as the menu bar, with the ears of a notch). Both show the
 line of ticks and the status line in the middle, since no camera housing hides it. A hardware notch shows neither.
 

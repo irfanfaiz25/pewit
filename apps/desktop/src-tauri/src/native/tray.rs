@@ -61,7 +61,7 @@ fn build(app: &AppHandle, language: &str) -> tauri::Result<()> {
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id().as_ref() {
             TOGGLE => shortcut::toggle_panel(app),
-            NEW_NOTE => note_window::new_from_menu(app),
+            NEW_NOTE => note_window::new_out(app),
             OPEN => main_window::open(app),
             _ => {}
         })

@@ -188,6 +188,8 @@ const SETTINGS = [
   'updater_state',
   'capture_shortcut_set',
   'capture_shortcut_state',
+  'new_note_shortcut_set',
+  'new_note_shortcut_state',
   'docs_folder_apply',
   'docs_folder_cancel',
   'docs_folder_preview',

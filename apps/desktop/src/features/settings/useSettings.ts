@@ -19,6 +19,9 @@ export interface Settings {
   /** The shortcut that reads the screen, and whether it is working. */
   captureShortcut: string | null;
   captureShortcutActive: boolean | null;
+  /** The shortcut of a new note; empty when it is off (D-153). */
+  newNoteShortcut: string | null;
+  newNoteShortcutActive: boolean | null;
   /** Whether a capture copies what it read by itself. Null until known. */
   autoCopy: boolean | null;
   /** Whether a todo's time makes a reminder by default. Null until known. */
@@ -42,6 +45,8 @@ export interface Settings {
   error: SettingsErrorCode | null;
   setShortcut: (shortcut: string) => Promise<boolean>;
   setCaptureShortcut: (shortcut: string) => Promise<boolean>;
+  /** An empty text turns it off. */
+  setNewNoteShortcut: (shortcut: string) => Promise<boolean>;
   setAutoCopy: (enabled: boolean) => Promise<void>;
   setTodoReminder: (enabled: boolean) => Promise<void>;
   setIslandAlerts: (enabled: boolean) => Promise<void>;
@@ -64,6 +69,8 @@ export function useSettings(api: SettingsApi): Settings {
   const [shortcutActive, setShortcutActive] = useState<boolean | null>(null);
   const [captureShortcut, setCaptureShortcutState] = useState<string | null>(null);
   const [captureShortcutActive, setCaptureShortcutActive] = useState<boolean | null>(null);
+  const [newNoteShortcut, setNewNoteShortcutState] = useState<string | null>(null);
+  const [newNoteShortcutActive, setNewNoteShortcutActive] = useState<boolean | null>(null);
   const [autoCopy, setAutoCopyState] = useState<boolean | null>(null);
   const [todoReminder, setTodoReminderState] = useState<boolean | null>(null);
   const [islandAlerts, setIslandAlertsState] = useState<boolean | null>(null);
@@ -82,6 +89,7 @@ export function useSettings(api: SettingsApi): Settings {
     Promise.all([
       api.shortcutState(),
       api.captureShortcutState(),
+      api.newNoteShortcutState(),
       api.autoCopyGet(),
       api.todoReminderGet(),
       api.islandAlertsGet(),
@@ -98,6 +106,7 @@ export function useSettings(api: SettingsApi): Settings {
         ([
           nextShortcut,
           nextCapture,
+          nextNewNote,
           nextAutoCopy,
           nextTodoReminder,
           nextIslandAlerts,
@@ -115,6 +124,8 @@ export function useSettings(api: SettingsApi): Settings {
           setShortcutActive(nextShortcut.active);
           setCaptureShortcutState(nextCapture.shortcut);
           setCaptureShortcutActive(nextCapture.active);
+          setNewNoteShortcutState(nextNewNote.shortcut);
+          setNewNoteShortcutActive(nextNewNote.active);
           setAutoCopyState(nextAutoCopy);
           setTodoReminderState(nextTodoReminder);
           setIslandAlertsState(nextIslandAlerts);
@@ -157,6 +168,21 @@ export function useSettings(api: SettingsApi): Settings {
       try {
         setCaptureShortcutState(await api.captureShortcutSet(next));
         setCaptureShortcutActive(true);
+        setError(null);
+        return true;
+      } catch (failure) {
+        setError(toSettingsError(failure));
+        return false;
+      }
+    },
+    [api],
+  );
+
+  const setNewNoteShortcut = useCallback(
+    async (next: string) => {
+      try {
+        setNewNoteShortcutState(await api.newNoteShortcutSet(next));
+        setNewNoteShortcutActive(true);
         setError(null);
         return true;
       } catch (failure) {
@@ -316,6 +342,8 @@ export function useSettings(api: SettingsApi): Settings {
     shortcutActive,
     captureShortcut,
     captureShortcutActive,
+    newNoteShortcut,
+    newNoteShortcutActive,
     autoCopy,
     todoReminder,
     islandAlerts,
@@ -331,6 +359,7 @@ export function useSettings(api: SettingsApi): Settings {
     error,
     setShortcut,
     setCaptureShortcut,
+    setNewNoteShortcut,
     setAutoCopy,
     setTodoReminder,
     setIslandAlerts,

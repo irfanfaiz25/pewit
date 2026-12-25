@@ -1571,8 +1571,10 @@ Exit: the lists have the room (U-023), every tab has a name (U-024), and the num
 - [x] **Search in a doc (U-029, D-151):** ⌘F with next, previous, a count and Esc, while editing and while reading; EN and ID. The editor part
       uses `@codemirror/search`.
 - [x] **New note from a popped-out note (U-030, D-152):** a button and ⌘N in its window, "New note" in the menu bar, and an offer when three are out.
-- [ ] A global shortcut for a new note: with Settings (U-025).
-- [ ] **Settings (U-025)** and **onboarding (U-026)**.
+- [x] **A global shortcut for a new note (D-153):** ⌃⌥N, which can be changed or turned off.
+- [x] **Settings (U-025, D-153):** sections by topic with a page for the notch, and no large header.
+- [x] **Onboarding (U-026, D-153):** a welcome with the lapwing, and no box around the headings.
+- [ ] The checks of D-147 to D-153 in a real build (`TESTING.md`).
 
 Exit: U-025 to U-030 are fixed or have a reason to wait, and the next beta has them.
 

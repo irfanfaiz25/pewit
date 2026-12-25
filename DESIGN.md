@@ -445,6 +445,10 @@ always have a tooltip and an accessible label.
 (`apps/desktop/branding/`, D-051). **Menu bar icon:** the same bird, bold and without legs, as a black silhouette with transparency (a template
 image), 44 px, so macOS colors it for light and dark bars and it stays readable at 18 pt.
 
+**Settings and setup (D-153).** Settings starts with its sections, without a large header. Settings that belong together stand
+under a small heading (`SettingsGroup`), each a row with a switch (`SwitchRow`) or a choice (`ChoiceRow`). Setup opens with the
+lapwing on its black tile and "Welcome to Pewit". A heading that takes the focus only to be read out shows no ring.
+
 ## 11. Copy and voice
 
 - Short, plain, friendly. Verb first: "Add todo", "Copy text", "Remind me".

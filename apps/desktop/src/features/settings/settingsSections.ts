@@ -3,15 +3,14 @@ import type { IconName } from '@/components/ui/Icon';
 /** The sections of Settings, in the order of the sidebar. Add a section here and nowhere else. */
 export const SETTINGS_SECTIONS = [
   { id: 'general', group: 'app', icon: 'settings' },
-  { id: 'appearance', group: 'app', icon: 'sun' },
+  { id: 'notch', group: 'app', icon: 'notch' },
   { id: 'shortcuts', group: 'app', icon: 'keyboard' },
   { id: 'checkin', group: 'app', icon: 'listChecks' },
   { id: 'music', group: 'app', icon: 'music' },
-  { id: 'docs', group: 'data', icon: 'folder' },
   { id: 'data', group: 'data', icon: 'database' },
   { id: 'sharing', group: 'data', icon: 'link' },
   { id: 'ai', group: 'data', icon: 'bot' },
-  { id: 'usage', group: 'data', icon: 'bot' },
+  { id: 'usage', group: 'data', icon: 'chart' },
   { id: 'calendar', group: 'data', icon: 'calendar' },
   { id: 'about', group: 'about', icon: 'info' },
 ] as const satisfies readonly { id: string; group: string; icon: IconName }[];

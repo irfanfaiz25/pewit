@@ -9,6 +9,7 @@ All notable changes to Pewit are documented here. The format follows
 ### Added
 
 - Notes: a popped-out note has a plus (⌘N) that opens a new note beside it. The menu bar icon has "New note" too. With three notes out, Pewit offers to put one back and use its place.
+- A shortcut for a new note from any app: Control+Option+N opens it in its own window. Change it or turn it off in Settings → Shortcuts.
 - Docs: find with ⌘F, while you write and in the reading view, with the number of matches; Enter goes to the next one.
 - Shared page: an **Export** menu saves the doc as a PDF or as Markdown. The PDF is tidier: page numbers, whole tables, ticks that show. Links you already shared have it too.
 - Shared page: Pewit's lapwing in the browser tab, and on the home screen of an iPhone or iPad.
@@ -22,6 +23,8 @@ All notable changes to Pewit are documented here. The format follows
 - Notes are sheets of paper side by side. Docs, check-ins and the timer have a new look too.
 - Music: Aura, Sticker and Tape show the song as ticks of two seconds. Press or drag them to move through the song.
 - Drag a todo to put it where you want, whatever the list is sorted by. The list then is in "My order", with an undo; dates and times stay as they are.
+- Settings are sorted by topic: everything about the notch has its own page, General has the language and the look, and the docs folder is in Docs and data. Your choices stay as they are.
+- Setup welcomes you with the lapwing.
 - A popped-out note that you close without a title or text is not kept.
 - Messages under the notch count down with ticks, in orange only when they need you. The small notch shows your day, the 5 hour limit while an agent works, or the song. On a MacBook with a notch it stands on both sides of the camera, so nothing is hidden behind it.
 

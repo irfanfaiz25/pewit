@@ -465,11 +465,13 @@
     "badge": "Settings",
     "title": "Preferences",
     "shortcut": {
-      "label": "Global shortcut",
+      "label": "Panel shortcut",
       "hint": "Opens and closes the panel from any app.",
       "recording": "Press the keys…",
       "none": "Not set",
-      "inactive": "This shortcut is not working: another app is probably using it. Choose another one."
+      "inactive": "This shortcut is not working: another app is probably using it. Choose another one.",
+      "turnOff": "Turn off",
+      "turnOffNamed": "Turn off: {{name}}"
     },
     "login": {
       "label": "Open Pewit at login",
@@ -572,14 +574,13 @@
     },
     "tabs": {
       "general": "General",
+      "notch": "Notch",
       "shortcuts": "Shortcuts",
-      "docs": "Docs",
-      "data": "Data",
+      "data": "Docs and data",
       "about": "About",
       "checkin": "Check-in",
       "sharing": "Sharing",
       "ai": "AI access",
-      "appearance": "Appearance",
       "usage": "Agent usage",
       "calendar": "Calendar",
       "music": "Music"
@@ -650,7 +651,7 @@
     },
     "keys": {
       "title": "Keyboard",
-      "hint": "Everything in Pewit can be done with the keyboard. The two global shortcuts above are the ones you can change.",
+      "hint": "Everything in Pewit can be done with the keyboard. The global shortcuts above are the ones you can change.",
       "groups": {
         "panel": "The panel",
         "todos": "Todos",
@@ -681,7 +682,8 @@
         "link": "Open a link in a note",
         "format": "Bold, italic, strikethrough, code, link",
         "blocks": "Text, headings 1 to 3; numbered, bulleted and task list; quote, code block",
-        "popOut": "Pop the note out into its own window"
+        "popOut": "Pop the note out into its own window",
+        "new": "In a popped-out note: a new note beside it"
       },
       "docs": {
         "task": "Tick or untick the task on the line",
@@ -689,14 +691,16 @@
         "title": "Save the title",
         "titleCancel": "Give up the title",
         "format": "Bold, italic, strikethrough, code, link",
-        "blocks": "Text, headings 1 to 3; numbered, bulleted and task list; quote, code block"
+        "blocks": "Text, headings 1 to 3; numbered, bulleted and task list; quote, code block",
+        "find": "Find in the doc; next and previous match"
       },
       "menus": {
         "move": "Move through the items",
         "close": "Close the menu"
       },
       "settings": {
-        "tabs": "Switch between the tabs"
+        "search": "Search settings",
+        "tabs": "Switch between the sections"
       }
     },
     "todoReminder": {
@@ -927,18 +931,17 @@
       "resetCancel": "Cancel"
     },
     "keywords": {
-      "general": "panels notch sticky login startup reminder alerts island",
-      "appearance": "theme language paper ink dark light markdown marks editor",
-      "shortcuts": "keyboard shortcut capture hotkey copy",
+      "general": "panels login startup reminder todo theme language paper ink dark light markdown marks editor",
+      "shortcuts": "keyboard shortcut capture hotkey copy note",
       "checkin": "standup template daily check-in",
-      "docs": "folder markdown files location",
-      "data": "backup export import archive trash deleted restore",
+      "data": "folder markdown files location backup export import archive trash deleted restore",
       "sharing": "share link shared links revoke",
       "ai": "agent mcp token claude apx cursor codex access",
       "about": "version update logs crash release",
       "usage": "claude codex agent usage tokens budget limit cost session",
       "calendar": "calendar meeting event join zoom meet teams next up",
-      "music": "music song now playing spotify youtube album aura sticker tape cassette"
+      "music": "music song now playing spotify youtube album aura sticker tape cassette",
+      "notch": "island sticky status alerts lapwing bird peek hover swipe tabs dock"
     },
     "status": {
       "aiOn_other": "Allow AI agents: on · {{count}} agents",
@@ -1069,6 +1072,18 @@
         "label": "Say when a new track starts",
         "hint": "A short message in the notch. Follows “Show alerts in the notch”."
       }
+    },
+    "groups": {
+      "look": "Language and look",
+      "start": "Panels and start",
+      "writing": "Writing",
+      "notchShows": "What it shows",
+      "notchOpens": "How it opens",
+      "notchPanel": "Its panel"
+    },
+    "newNote": {
+      "label": "New note shortcut",
+      "hint": "Opens a new note in its own window, from any app."
     }
   },
   "docs": {
@@ -1248,6 +1263,7 @@
     }
   },
   "onboarding": {
+    "welcome": "Welcome to Pewit",
     "step": "Step {{current}} of {{total}}",
     "next": "Next",
     "back": "Back",
@@ -1267,7 +1283,7 @@
     "shortcut": {
       "title": "Open it from anywhere",
       "hint": "One shortcut opens and closes Pewit, whatever app you are in. Click it and press the keys you want.",
-      "capture": "To read text or a QR code from the screen, press {{shortcut}}. You can change that in Settings."
+      "more": "Two more: {{capture}} reads text or a QR code from the screen, and {{note}} opens a new note. You can change them in Settings."
     },
     "space": {
       "title": "Name your first Space",

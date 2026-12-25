@@ -219,6 +219,8 @@ pub fn run() {
             native::shortcut::shortcut_set,
             native::shortcut::capture_shortcut_state,
             native::shortcut::capture_shortcut_set,
+            native::shortcut::new_note_shortcut_state,
+            native::shortcut::new_note_shortcut_set,
             native::login::login_state,
             native::login::login_set,
             native::panel_mode::panel_mode_get,

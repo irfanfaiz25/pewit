@@ -10,7 +10,7 @@ import { CheckinSettingsSection } from '@/features/settings/CheckinSettingsSecti
 import { DocsFolderSection } from '@/features/settings/DocsFolderSection';
 import { GeneralSection } from '@/features/settings/GeneralSection';
 import { RecentlyDeletedSection } from '@/features/settings/RecentlyDeletedSection';
-import { AppearanceSection } from '@/features/settings/AppearanceSection';
+import { NotchSection } from '@/features/settings/NotchSection';
 import { SettingsLayout } from '@/features/settings/SettingsLayout';
 import type { SettingsSection } from '@/features/settings/settingsSections';
 import { SharedLinksSection } from '@/features/settings/SharedLinksSection';
@@ -44,6 +44,8 @@ import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
 import { tauriDataApi } from '@/lib/ipc/data';
 import { tauriDocsFolderApi } from '@/lib/ipc/docsFolder';
+import { DEFAULT_MODULES } from '@/lib/ipc/islandModules';
+import { HOVER_DEFAULT } from '@/lib/ipc/notchHover';
 import { tauriMusicApi } from '@/lib/ipc/music';
 import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
@@ -88,16 +90,11 @@ export function App() {
   const settingUp = onboarding.done === false && !leftSetup;
 
   return (
-    <main className="mx-auto flex h-full max-w-[880px] flex-col gap-6 px-8 py-10">
-      <header>
-        <p className="text-ink-2 font-mono text-[11px] tracking-widest uppercase">
-          {t('settings.badge')}
-        </p>
-        <h1 className="mt-2 font-serif text-[40px] leading-[44px] font-semibold tracking-tight">
-          {t('app.name')}
-        </h1>
-        <p className="text-ink-2 mt-1 text-[14px]">{t('app.tagline')}</p>
-      </header>
+    <main
+      className={`mx-auto flex h-full flex-col px-8 ${settingUp ? 'max-w-[624px] overflow-y-auto py-12' : 'max-w-[880px] py-6'}`}
+    >
+      {/* The window's own title says "Pewit" already, so Settings starts with its sections (U-025). */}
+      {!settingUp && <h1 className="sr-only">{t('settings.badge')}</h1>}
 
       {onboarding.done === null ? null : settingUp ? (
         <OnboardingFlow
@@ -127,31 +124,38 @@ export function App() {
             general: () => {
               void settings.setPanelMode('auto');
               void settings.setTodoReminder(true);
-              void settings.setIslandAlerts(true);
               if (settings.login?.available) void settings.setLaunchAtLogin(false);
-            },
-            appearance: () =>
               void appearance.change({
                 theme: 'system',
                 language: 'auto',
                 markdownMarks: 'editing',
-              }),
+              });
+            },
+            notch: () => {
+              void settings.setNotchStyle('floating');
+              void settings.setIslandAlerts(true);
+              void settings.setIslandStatus(true);
+              void settings.setIslandMascot('calm');
+              void settings.setNotchHover(HOVER_DEFAULT);
+              void settings.setNotchSwipe(true);
+              void settings.setIslandModules(DEFAULT_MODULES);
+            },
           }}
         >
-          {tab === 'general' && (
-            <GeneralSection settings={settings} musicOff={music.state?.prefs.enabled === false} />
+          {tab === 'general' && <GeneralSection settings={settings} appearance={appearance} />}
+          {tab === 'notch' && (
+            <NotchSection settings={settings} musicOff={music.state?.prefs.enabled === false} />
           )}
-          {tab === 'appearance' && <AppearanceSection appearance={appearance} />}
           {tab === 'checkin' && <CheckinSettingsSection checkins={checkinTemplates} />}
           {tab === 'music' && <MusicSection music={music} />}
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
-          {tab === 'docs' && <DocsFolderSection folder={docsFolder} />}
           {tab === 'sharing' && <SharedLinksSection shares={shares} />}
           {tab === 'ai' && <AiAccessSection agents={agents} />}
           {tab === 'usage' && <UsageSection usage={usage} link={claudeLink} sources={sources} />}
           {tab === 'calendar' && <CalendarSection calendar={calendar} />}
           {tab === 'data' && (
             <>
+              <DocsFolderSection folder={docsFolder} />
               <BackupsSection backups={backups} />
               <RecentlyDeletedSection trash={trash} />
               <ArchiveSection archive={archive} />

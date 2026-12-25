@@ -56,6 +56,7 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
     rows: [
       { id: 'save', keys: ['⌘↵'] },
       { id: 'popOut', keys: ['⌘⇧P'] },
+      { id: 'new', keys: ['⌘N'] },
       { id: 'cancel', keys: ['Esc'] },
       { id: 'format', keys: writtenKeys(INLINE) },
       { id: 'blocks', keys: writtenKeys(BLOCKS) },
@@ -66,6 +67,7 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
     group: 'docs',
     rows: [
       { id: 'task', keys: ['⌘↵'] },
+      { id: 'find', keys: ['⌘F', '⌘G', '⇧⌘G'] },
       { id: 'format', keys: writtenKeys(INLINE) },
       { id: 'blocks', keys: writtenKeys(BLOCKS) },
       { id: 'link', keys: ['⌘ click'] },
@@ -82,6 +84,9 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
   },
   {
     group: 'settings',
-    rows: [{ id: 'tabs', keys: ['←', '→', 'Home', 'End'] }],
+    rows: [
+      { id: 'search', keys: ['⌘F'] },
+      { id: 'tabs', keys: ['↑', '↓', 'Home', 'End'] },
+    ],
   },
 ];

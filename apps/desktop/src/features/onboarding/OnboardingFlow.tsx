@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Lapwing } from '@/features/mascot/Lapwing';
 import { ShortcutField } from '@/features/settings/ShortcutField';
 import { displayShortcut } from '@/features/settings/shortcut';
 import type { Settings } from '@/features/settings/useSettings';
@@ -95,9 +96,28 @@ export function OnboardingFlow({ settings, onboarding, api, onLeave }: Onboardin
     else setError('settings.errors.save_failed');
   };
 
+  const welcome = (
+    <header className="flex items-center gap-4">
+      {/* The lapwing on the black of the notch, where it will live. */}
+      <span
+        aria-hidden="true"
+        className="bg-notch grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl"
+      >
+        <Lapwing mood="idle" moment={null} loop={null} sweat={false} still size={44} />
+      </span>
+      <div>
+        <h1 className="font-serif text-[24px] leading-7 font-semibold tracking-tight">
+          {t('onboarding.welcome')}
+        </h1>
+        <p className="text-ink-2 text-[13px]">{t('app.tagline')}</p>
+      </div>
+    </header>
+  );
+
   if (step === 'ready') {
     return (
       <section aria-labelledby="onboarding-title" className="flex flex-col gap-4">
+        {welcome}
         <h2
           id="onboarding-title"
           ref={heading}
@@ -140,7 +160,8 @@ export function OnboardingFlow({ settings, onboarding, api, onLeave }: Onboardin
 
   return (
     <section aria-labelledby="onboarding-title" className="flex flex-col gap-5">
-      <div>
+      {welcome}
+      <div className="mt-3">
         <p className="text-ink-2 font-mono text-[11px]" aria-live="polite">
           {t('onboarding.step', { current: index + 1, total: STEPS.length })}
         </p>
@@ -199,8 +220,9 @@ export function OnboardingFlow({ settings, onboarding, api, onLeave }: Onboardin
             </p>
           )}
           <p className="text-ink-2 text-[12px]">
-            {t('onboarding.shortcut.capture', {
-              shortcut: settings.captureShortcut ? displayShortcut(settings.captureShortcut) : '',
+            {t('onboarding.shortcut.more', {
+              capture: settings.captureShortcut ? displayShortcut(settings.captureShortcut) : '',
+              note: settings.newNoteShortcut ? displayShortcut(settings.newNoteShortcut) : '',
             })}
           </p>
         </div>

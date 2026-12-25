@@ -5,7 +5,7 @@ import i18n from '@/lib/i18n';
 import { SETTINGS_SECTIONS } from './settingsSections';
 import type { PanelMode, SettingsApi } from '@/lib/ipc/settings';
 import type { Appearance, AppearanceApi } from '@/lib/ipc/appearance';
-import { AppearanceSection } from './AppearanceSection';
+import { NotchSection } from './NotchSection';
 import { GeneralSection } from './GeneralSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { useAppearanceSettings } from './useAppearance';
@@ -52,6 +52,8 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     shortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     captureShortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+C', active: true })),
     captureShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
+    newNoteShortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+N', active: true })),
+    newNoteShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     autoCopyGet: vi.fn(() => Promise.resolve(true)),
     todoReminderGet: vi.fn(() => Promise.resolve(true)),
     todoReminderSet: vi.fn(() => Promise.resolve()),
@@ -95,7 +97,7 @@ function makeAppearanceApi(
   } satisfies AppearanceApi;
 }
 
-/** The two settings tabs; `only` shows one of them (they share one error line each). */
+/** The settings tabs of `useSettings`; `only` shows one of them (they share one error line each). */
 function Harness({
   api,
   appearanceApi = makeAppearanceApi(),
@@ -103,15 +105,17 @@ function Harness({
 }: {
   api: SettingsApi;
   appearanceApi?: AppearanceApi;
-  only?: 'shortcuts' | 'general';
+  only?: 'shortcuts' | 'general' | 'notch';
 }) {
   const settings = useSettings(api);
   const appearance = useAppearanceSettings(appearanceApi);
   return (
     <>
-      {only !== 'general' && <ShortcutsSection settings={settings} />}
-      {only !== 'shortcuts' && <GeneralSection settings={settings} />}
-      {only !== 'shortcuts' && <AppearanceSection appearance={appearance} />}
+      {(only ?? 'shortcuts') === 'shortcuts' && <ShortcutsSection settings={settings} />}
+      {(only ?? 'general') === 'general' && (
+        <GeneralSection settings={settings} appearance={appearance} />
+      )}
+      {(only ?? 'notch') === 'notch' && <NotchSection settings={settings} />}
     </>
   );
 }
@@ -133,7 +137,7 @@ describe('settings sections', () => {
     const api = makeApi();
     const user = userEvent.setup();
     render(<Harness api={api} />);
-    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    const button = await screen.findByRole('button', { name: 'Panel shortcut' });
     await waitFor(() => expect(button).toHaveTextContent('⌃⌥Space'));
 
     await user.click(button);
@@ -147,7 +151,7 @@ describe('settings sections', () => {
     const api = makeApi();
     const user = userEvent.setup();
     render(<Harness api={api} />);
-    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    const button = await screen.findByRole('button', { name: 'Panel shortcut' });
     await user.click(button);
     await user.keyboard('{Escape}');
     expect(api.shortcutSet).not.toHaveBeenCalled();
@@ -158,7 +162,7 @@ describe('settings sections', () => {
     const api = makeApi({ shortcutSet: vi.fn(() => Promise.reject('taken')) });
     const user = userEvent.setup();
     render(<Harness api={api} only="shortcuts" />);
-    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    const button = await screen.findByRole('button', { name: 'Panel shortcut' });
     await user.click(button);
     await user.keyboard('{Control>}j{/Control}');
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -170,7 +174,7 @@ describe('settings sections', () => {
   it('turns the alerts in the notch off and on', async () => {
     const api = makeApi();
     const user = userEvent.setup();
-    render(<Harness api={api} only="general" />);
+    render(<Harness api={api} only="notch" />);
     const alerts = await screen.findByRole('switch', { name: 'Show alerts in the notch' });
     await waitFor(() => expect(alerts).toBeEnabled());
     expect(alerts).toBeChecked();
@@ -182,7 +186,7 @@ describe('settings sections', () => {
   it('turns the status in the closed notch off and on, apart from the alerts', async () => {
     const api = makeApi();
     const user = userEvent.setup();
-    render(<Harness api={api} only="general" />);
+    render(<Harness api={api} only="notch" />);
     const status = await screen.findByRole('switch', { name: 'Show status in the closed notch' });
     await waitFor(() => expect(status).toBeEnabled());
     expect(status).toBeChecked();
@@ -195,7 +199,7 @@ describe('settings sections', () => {
   it('chooses how lively the lapwing in the notch is', async () => {
     const api = makeApi();
     const user = userEvent.setup();
-    render(<Harness api={api} only="general" />);
+    render(<Harness api={api} only="notch" />);
     const group = await screen.findByRole('group', { name: 'The lapwing in the notch' });
     expect(within(group).getByRole('button', { name: 'Calm' })).toHaveAttribute(
       'aria-pressed',
@@ -218,7 +222,7 @@ describe('settings sections', () => {
   it('sets how long the notch waits before the peek opens and closes', async () => {
     const api = makeApi();
     const user = userEvent.setup();
-    render(<Harness api={api} only="general" />);
+    render(<Harness api={api} only="notch" />);
     const open = await screen.findByRole('group', { name: 'Open the peek after' });
     const close = screen.getByRole('group', { name: 'Close the peek after' });
     expect(within(open).getByRole('button', { name: '0.1 s' })).toHaveAttribute(
@@ -245,7 +249,7 @@ describe('settings sections', () => {
   it('turns swipe to open and close off and on', async () => {
     const api = makeApi();
     const user = userEvent.setup();
-    render(<Harness api={api} only="general" />);
+    render(<Harness api={api} only="notch" />);
     const swipe = await screen.findByRole('switch', { name: 'Swipe to open and close' });
     await waitFor(() => expect(swipe).toBeEnabled());
     expect(swipe).toBeChecked();
@@ -257,7 +261,7 @@ describe('settings sections', () => {
   it('hides a dock tab and moves another, and Home cannot be touched', async () => {
     const api = makeApi();
     const user = userEvent.setup();
-    render(<Harness api={api} only="general" />);
+    render(<Harness api={api} only="notch" />);
     const notes = await screen.findByRole('switch', { name: 'Show Notes' });
     await waitFor(() => expect(notes).toBeEnabled());
     expect(notes).toBeChecked();
@@ -347,7 +351,7 @@ describe('panel mode setting', () => {
       ),
     });
     const user = userEvent.setup();
-    const first = render(<Harness api={without} only="general" />);
+    const first = render(<Harness api={without} only="notch" />);
     const group = await screen.findByRole('group', { name: 'The notch on this Mac' });
     expect(within(group).getByRole('button', { name: 'Floating' })).toHaveAttribute(
       'aria-pressed',
@@ -363,8 +367,8 @@ describe('panel mode setting', () => {
     );
     first.unmount();
     // A Mac with a hardware notch has nothing to choose.
-    render(<Harness api={makeApi()} only="general" />);
-    await screen.findByRole('group', { name: 'Panels' });
+    render(<Harness api={makeApi()} only="notch" />);
+    await screen.findByRole('group', { name: 'Open the peek after' });
     expect(screen.queryByRole('group', { name: 'The notch on this Mac' })).toBeNull();
   });
 
@@ -398,7 +402,7 @@ describe('a shortcut that is not working', () => {
 
   it('says nothing when it works', async () => {
     render(<Harness api={makeApi()} />);
-    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    const button = await screen.findByRole('button', { name: 'Panel shortcut' });
     await waitFor(() => expect(button).toHaveTextContent('⌃⌥Space'));
     expect(screen.queryByText(/This shortcut is not working/)).toBeNull();
   });
@@ -406,7 +410,7 @@ describe('a shortcut that is not working', () => {
   it('goes away once another shortcut is accepted', async () => {
     const user = userEvent.setup();
     render(<Harness api={inactive()} />);
-    const button = await screen.findByRole('button', { name: 'Global shortcut' });
+    const button = await screen.findByRole('button', { name: 'Panel shortcut' });
     await screen.findByText(/This shortcut is not working/);
     await user.click(button);
     await user.keyboard('{Control>}{Alt>}k{/Alt}{/Control}');
@@ -455,6 +459,25 @@ describe('capture settings', () => {
     await userEvent.keyboard('{Control>}{Alt>}k{/Alt}{/Control}');
     await waitFor(() => expect(api.captureShortcutSet).toHaveBeenCalledWith('Control+Alt+K'));
     expect(api.shortcutSet).not.toHaveBeenCalled();
+  });
+
+  it('changes the shortcut of a new note, turns it off, and then has nothing to turn off', async () => {
+    const api = makeApi();
+    render(<Harness api={api} only="shortcuts" />);
+    const field = await screen.findByRole('button', { name: 'New note shortcut' });
+    await waitFor(() => expect(field).toHaveTextContent('⌃⌥N'));
+    const off = screen.getByRole('button', { name: 'Turn off: New note shortcut' });
+    await userEvent.click(off);
+    expect(api.newNoteShortcutSet).toHaveBeenCalledWith('');
+    expect(field).toHaveTextContent('Not set');
+    expect(off).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await userEvent.click(field);
+    await userEvent.keyboard('{Control>}{Shift>}[KeyJ]{/Shift}{/Control}');
+    expect(api.newNoteShortcutSet).toHaveBeenLastCalledWith('Control+Shift+J');
+    // The panel and the capture always have one.
+    expect(screen.getAllByRole('button', { name: /^Turn off/ })).toHaveLength(1);
   });
 
   it('warns when the capture shortcut is not working', async () => {

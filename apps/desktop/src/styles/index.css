@@ -39,6 +39,11 @@ body {
   outline-offset: -1px;
 }
 
+/* A heading that takes the focus only so that it is read out (a step of the setup, U-026): it cannot be used, so no ring. */
+:is(h1, h2, h3)[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
 /* The same inset ring for a full-width row button in a scrolling list (a search result). */
 .ring-inset:focus-visible {
   outline-offset: -2px;
