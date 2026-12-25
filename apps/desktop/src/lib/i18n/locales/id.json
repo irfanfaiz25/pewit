@@ -1340,6 +1340,11 @@
     "completeTask": "Selesaikan"
   },
   "noteWindow": {
+    "new": "Catatan baru",
+    "full": "Sudah ada 3 catatan yang terbuka.",
+    "replace": "Simpan ini ke daftar, mulai baru di sini",
+    "failed": "Catatan baru tidak bisa dibuka. Coba lagi.",
+    "dismiss": "Tutup pesan ini",
     "pin": "Selalu di atas jendela lain",
     "unpin": "Biarkan jendela lain menutupinya",
     "putBack": "Kembalikan ke daftar",

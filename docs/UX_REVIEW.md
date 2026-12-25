@@ -141,3 +141,4 @@ in both themes and languages. Not covered: a real notch, a real pointer, VoiceOv
 | U-027 | Todos        | S1       | From the author: ⌘A while editing a todo selects every todo instead of the text; the list takes the key from its own fields                                 | fixed         |
 | U-028 | Todos        | S2       | From the author: todos cannot be dragged. It works only in the Open view under "My order", and D-148 made time the default, so nothing shows that it exists | fixed (D-150) |
 | U-029 | Docs         | S2       | From the author: the doc editor has no search                                                                                                               | fixed (D-151) |
+| U-030 | Notes        | S2       | From the author: with a note popped out, a new one can only be made by opening the notch first                                                              | fixed (D-152) |

@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-25: New notes from a popped-out note (U-030, D-152)
+
+- The author's fourth piece of feedback: a plus and ⌘N in a note's window, "New note" in the menu bar, an offer when three are out, and empty
+  notes that go away. The windows themselves are not yet tried in a real build (`TESTING.md`).
+- Rust 1.101 on the CI runner refused an old line in `usage/summary.rs`; fixed in #151.
+
 ## 2026-12-25: Find in a doc (U-029, D-151)
 
 - `FindBar` in the editor (`@codemirror/search`) and in the reading view (`domFind`, CSS highlights). Tried with real keys in WebKit,

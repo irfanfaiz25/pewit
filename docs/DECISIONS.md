@@ -2152,6 +2152,23 @@ The author asked for it (U-029) and approved the new dependency.
 - **Alternatives:** our own search in the editor (more code for what the package does); the web view's find (`window.find`: no count,
   and it cannot see text the editor has not drawn); replace (not asked for; the package can do it later).
 
+## D-152: A new note from a popped-out note and from the menu bar (2026-12-25, accepted)
+
+Amends D-071. With a note out, a new one could only be made by opening the panel first (U-030).
+
+- **From a note's window:** a plus button beside the pin, and ⌘N. The new note is out at once, ready to type in, a step beside the
+  first one, with its size, pin, colour and Space (`pop::beside`: on the screen, never right on top of another note).
+- **From the menu bar:** "New note", in the Space the panel shows. The panel tells the native side which one (`spaces_set_shown`,
+  in memory only); without it the first Space is used.
+- **Still three at most, and no setting for it.** A window costs about 46 MB, and a setting would ask the person to weigh memory. In place of
+  a refusal, the window offers "Save this one to the list and start a new one here": the note is saved, goes back, and the new one
+  takes its place. The menu bar shows the same offer in the newest note.
+- **An empty note is not kept:** when its window closes, a note with no title and no text goes away for good, not to the trash. It stays when it
+  is pinned, has a reminder or a shared link. Only the window does this, after it saved; "Put back" in the panel never does.
+- **Least privilege:** a note window gets `note_window_new`, and `notes_put_away` in place of `notes_pop_in`.
+- **Alternatives:** a right click on the plus in the Notes tab (hard to find); a global shortcut (wait for Settings, U-025: it needs a
+  field and can clash with other apps); a higher or free limit (each note is one more web view).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

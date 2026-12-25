@@ -100,6 +100,31 @@ pub fn default_frame(screen: ScreenRect, index: usize) -> PopFrame {
     )
 }
 
+/// Where a new note opens from another one (D-152): the same size and pin, a step away, on the
+/// screen and not right on top of a window that is out (`taken`).
+pub fn beside(from: PopFrame, taken: &[PopFrame], screens: &[ScreenRect]) -> PopFrame {
+    let at = |a: PopFrame, b: PopFrame| {
+        (a.x - b.x).abs() < CASCADE / 2.0 && (a.y - b.y).abs() < CASCADE / 2.0
+    };
+    let steps = (1..=MAX_POPPED).flat_map(|n| {
+        let step = CASCADE * n as f64;
+        [(step, step), (-step, step), (step, -step), (-step, -step)]
+    });
+    for (dx, dy) in steps {
+        let wanted = PopFrame {
+            x: from.x + dx,
+            y: from.y + dy,
+            ..from
+        };
+        let fitted = fit(wanted, screens);
+        // Moved back by an edge of the screen: try another side.
+        if at(fitted, wanted) && !taken.iter().any(|other| at(fitted, *other)) {
+            return fitted;
+        }
+    }
+    fit(from, screens)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -151,6 +176,30 @@ mod tests {
         // Off every screen (a display was unplugged): back on the first one, size kept.
         let lost = fit(frame(5000.0, 3000.0, 300.0, 320.0), &[SCREEN]);
         assert_eq!(lost, frame(1140.0, 580.0, 300.0, 320.0));
+    }
+
+    #[test]
+    fn a_new_note_opens_a_step_away_and_never_on_another_window() {
+        let from = PopFrame {
+            on_top: true,
+            ..frame(100.0, 100.0, 360.0, 400.0)
+        };
+        let first = beside(from, &[from], &[SCREEN]);
+        assert_eq!(
+            first,
+            PopFrame {
+                x: 128.0,
+                y: 128.0,
+                ..from
+            }
+        );
+        let second = beside(from, &[from, first], &[SCREEN]);
+        assert_eq!((second.x, second.y), (72.0, 128.0));
+
+        // In the bottom right corner there is only room up and to the left.
+        let corner = fit(frame(5000.0, 5000.0, 300.0, 320.0), &[SCREEN]);
+        let new = beside(corner, &[corner], &[SCREEN]);
+        assert_eq!((new.x, new.y), (corner.x - 28.0, corner.y - 28.0));
     }
 
     #[test]

@@ -1340,6 +1340,11 @@
     "completeTask": "Complete"
   },
   "noteWindow": {
+    "new": "New note",
+    "full": "3 notes are out already.",
+    "replace": "Save this one to the list and start a new one here",
+    "failed": "The new note could not be opened. Try again.",
+    "dismiss": "Close this message",
     "pin": "Keep on top of other windows",
     "unpin": "Let other windows cover it",
     "putBack": "Put back in the list",

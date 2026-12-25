@@ -98,7 +98,8 @@ window stays in sync without polling.
 - **note** (`native/note_window.rs`, D-071): a small window per popped-out note (at most three), overlay
   title bar, its own always-on-top pin. Its frame and pin are kept in `notes.pop_frame` (pure rules in
   `domain/pop.rs`), saved after a move or resize; the popped notes reopen in `setup`. The page saves
-  before it closes and then calls `notes_pop_in`.
+  before it closes and then calls `notes_put_away` (an empty note is removed). `note_window_new` opens a new
+  note beside a window or in its place, and the menu bar menu calls `new_from_menu` (D-152).
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.

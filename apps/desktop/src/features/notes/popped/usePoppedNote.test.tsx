@@ -18,6 +18,7 @@ const note = (patch: Partial<Note> = {}): Note => ({
 
 function makeApi() {
   let changed: () => void = () => {};
+  let full: () => void = () => {};
   let current = note();
   const api = {
     notesGet: vi.fn(() => Promise.resolve(current)),
@@ -26,7 +27,12 @@ function makeApi() {
       return Promise.resolve(current);
     }),
     notesSetColor: vi.fn(() => Promise.resolve(current)),
-    notesPopIn: vi.fn(() => Promise.resolve({ ...current, popped: false })),
+    notesPutAway: vi.fn(() => Promise.resolve()),
+    noteWindowNew: vi.fn<DataApi['noteWindowNew']>(() => Promise.resolve()),
+    onNotesFull: vi.fn((listener: () => void) => {
+      full = listener;
+      return Promise.resolve(() => {});
+    }),
     noteWindowSetOnTop: vi.fn(() => Promise.resolve()),
     onChanged: vi.fn((listener: () => void) => {
       changed = listener;
@@ -36,6 +42,8 @@ function makeApi() {
   return {
     api: api as unknown as DataApi,
     calls: api,
+    /** "New note" in the menu bar found no room. */
+    sayFull: () => full(),
     /** A change made elsewhere (the panel). */
     changeElsewhere: (patch: Partial<Note>) => {
       current = { ...current, ...patch };
@@ -111,13 +119,13 @@ describe('usePoppedNote', () => {
       await result.current.putBack();
     });
     expect(result.current.status).toBe('error');
-    expect(calls.notesPopIn).not.toHaveBeenCalled();
+    expect(calls.notesPutAway).not.toHaveBeenCalled();
 
     await act(async () => {
       await result.current.putBack();
     });
     expect(calls.notesUpdate).toHaveBeenLastCalledWith('n1', { title: 'Plan B' });
-    expect(calls.notesPopIn).toHaveBeenCalledWith('n1');
+    expect(calls.notesPutAway).toHaveBeenCalledWith('n1');
   });
 
   it('sets the pin of the window, and takes it back when that fails', async () => {
@@ -130,6 +138,46 @@ describe('usePoppedNote', () => {
     calls.noteWindowSetOnTop.mockRejectedValueOnce({ code: 'storage' });
     act(() => result.current.setOnTop(true));
     await waitFor(() => expect(result.current.onTop).toBe(false));
+  });
+
+  it('makes one new note at a time and says when there is no room', async () => {
+    const { api, calls, sayFull } = makeApi();
+    const { result } = renderHook(() => usePoppedNote(api, 'n1', false));
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    await act(async () => {
+      await Promise.all([result.current.startNew(), result.current.startNew()]);
+    });
+    expect(calls.noteWindowNew.mock.calls).toEqual([['n1', false]]);
+    expect(result.current.newProblem).toBeNull();
+
+    calls.noteWindowNew.mockRejectedValueOnce({
+      code: 'invalid',
+      field: 'popped',
+      reason: 'too_many',
+    });
+    await act(() => result.current.startNew());
+    expect(result.current.newProblem).toBe('full');
+    calls.noteWindowNew.mockRejectedValueOnce({ code: 'storage' });
+    await act(() => result.current.startNew());
+    expect(result.current.newProblem).toBe('failed');
+    act(() => result.current.dismissNewProblem());
+    expect(result.current.newProblem).toBeNull();
+    act(sayFull);
+    expect(result.current.newProblem).toBe('full');
+  });
+
+  it('saves this note before a new one takes its place, and stays when that fails', async () => {
+    const { api, calls } = makeApi();
+    calls.notesUpdate.mockRejectedValueOnce({ code: 'storage' });
+    const { result } = renderHook(() => usePoppedNote(api, 'n1', false));
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    act(() => result.current.edit({ body: 'two' }));
+    await act(() => result.current.startNew(true));
+    expect(calls.noteWindowNew).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('error');
+    await act(() => result.current.startNew(true));
+    expect(calls.notesUpdate).toHaveBeenLastCalledWith('n1', { body: 'two' });
+    expect(calls.noteWindowNew).toHaveBeenCalledWith('n1', true);
   });
 
   it('says when the note is gone', async () => {

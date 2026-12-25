@@ -6,6 +6,8 @@ import { toUiError, type DataApi, type Note, type NoteColor, type UiError } from
 export const SAVE_DELAY_MS = 600;
 
 export type PoppedPhase = 'loading' | 'ready' | 'gone' | 'failed';
+/** Why there is no new note: three are out already, or it did not work. */
+export type NewNoteProblem = 'full' | 'failed';
 export type PoppedStatus = 'saved' | 'dirty' | 'saving' | 'error';
 
 export interface PoppedNote {
@@ -24,11 +26,15 @@ export interface PoppedNote {
   setOnTop: (onTop: boolean) => void;
   /** Saves, then puts the note back in the list (the window closes). */
   putBack: () => Promise<void>;
+  /** A new note in a window of its own (D-152); with `replace` in the place of this one, which is saved first. */
+  startNew: (replace?: boolean) => Promise<void>;
+  newProblem: NewNoteProblem | null;
+  dismissNewProblem: () => void;
 }
 
 /**
  * The note of a popped-out window (D-071): loads it, saves typing after a pause, follows changes
- * made in the panel while nothing is unsaved here, and handles its colour, pin and putting back.
+ * made in the panel while nothing is unsaved here, and handles its colour, pin, putting back and new notes.
  */
 export function usePoppedNote(api: DataApi, noteId: string, startOnTop: boolean): PoppedNote {
   const [note, setNote] = useState<Note | null>(null);
@@ -140,11 +146,41 @@ export function usePoppedNote(api: DataApi, noteId: string, startOnTop: boolean)
   const putBack = useCallback(async () => {
     if (!(await save())) return;
     try {
-      await api.notesPopIn(noteId);
+      await api.notesPutAway(noteId);
     } catch (failure) {
       setError(toUiError(failure));
     }
   }, [api, noteId, save]);
+
+  const [newProblem, setNewProblem] = useState<NewNoteProblem | null>(null);
+  const starting = useRef(false);
+  const startNew = useCallback(
+    async (replace = false) => {
+      // One at a time: a held key or a double click makes one note.
+      if (starting.current) return;
+      starting.current = true;
+      try {
+        // An unsaved note keeps its window, which says so already.
+        if (replace && !(await save())) return;
+        setNewProblem(null);
+        await api.noteWindowNew(noteId, replace);
+      } catch (failure) {
+        const problem = toUiError(failure);
+        const full = problem.code === 'invalid' && problem.reason === 'too_many';
+        setNewProblem(full ? 'full' : 'failed');
+      } finally {
+        starting.current = false;
+      }
+    },
+    [api, noteId, save],
+  );
+  const dismissNewProblem = useCallback(() => setNewProblem(null), []);
+  useEffect(() => {
+    const unlisten = api.onNotesFull(() => setNewProblem('full'));
+    return () => {
+      void unlisten.then((stop) => stop());
+    };
+  }, [api]);
 
   return {
     note,
@@ -158,5 +194,8 @@ export function usePoppedNote(api: DataApi, noteId: string, startOnTop: boolean)
     setColor,
     setOnTop,
     putBack,
+    startNew,
+    newProblem,
+    dismissNewProblem,
   };
 }

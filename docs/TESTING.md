@@ -1145,6 +1145,16 @@ every look with a poor track (no artwork, artist, length or buttons), priority i
 - [ ] Music tab with a reminder set for later: nothing is written over the title. A reminder that fires still shows with its buttons.
 - [ ] A shared doc in the smallest doc window: its title and "Update link" can both be read.
 
+## New notes from a popped-out note (D-152)
+
+Automated: `pop::beside`, `services::notes`, `usePoppedNote`, `PoppedNoteView`, `usePanelSession`, the permissions test. By hand, in a real build:
+
+- [ ] ⌘N and the plus: the new note opens a step beside, with the same size, pin and colour, and typing goes into it at once.
+- [ ] With the note in a corner of the screen, and on a second display: the new one is fully on that display.
+- [ ] With three out: the offer shows; choose it: the first note is in the list with its last words, the new one is in its place.
+- [ ] Close an empty note: it is not in the list and not in the trash. Quit with an empty note out: it opens again.
+- [ ] Menu bar, "New note": in the Space the panel shows, also while another app is in front. With three out, a note comes forward with the offer.
+
 ## Find in a doc (D-151)
 
 Automated: `FindBar`, `EditorFind`, `domFind`, `ReaderView`. By hand, in a real build:

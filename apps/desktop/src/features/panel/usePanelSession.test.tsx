@@ -16,6 +16,7 @@ const space = (id: string) => ({
 function fakeApi() {
   return {
     spacesList: vi.fn(() => Promise.resolve([space('a'), space('b')])),
+    spacesSetShown: vi.fn(() => Promise.resolve()),
     todosList: vi.fn(() => Promise.resolve([])),
     todosCounts: vi.fn(() => Promise.resolve({ today: 0, upcoming: 0, open: 0, done: 0 })),
     todosSortsGet: vi.fn(() => Promise.resolve({})),
@@ -39,6 +40,14 @@ const hit = (kind: SearchHit['kind'], spaceId: string): SearchHit => ({
 });
 
 describe('usePanelSession', () => {
+  it('tells which Space it shows, for a new note from the menu bar', async () => {
+    const api = fakeApi();
+    const { result } = renderHook(() => usePanelSession(api));
+    await waitFor(() => expect(api.spacesSetShown).toHaveBeenLastCalledWith('a'));
+    act(() => result.current.workspace.selectSpace('b'));
+    await waitFor(() => expect(api.spacesSetShown).toHaveBeenLastCalledWith('b'));
+  });
+
   it('starts on the todos tab with search closed', async () => {
     const { result } = renderHook(() => usePanelSession(fakeApi()));
     await waitFor(() => expect(result.current.workspace.loading).toBe(false));

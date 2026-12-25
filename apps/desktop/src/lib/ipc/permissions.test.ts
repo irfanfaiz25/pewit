@@ -135,6 +135,7 @@ const DATA = [
     (c) => `reminders_${c}`,
   ),
   'search',
+  'spaces_set_shown',
   'checkin_templates_list',
   ...['discard', 'overview', 'render', 'save', 'start', 'update_draft'].map((c) => `checkins_${c}`),
 ];
@@ -358,9 +359,10 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
     commands: [
       'appearance_get',
       'copy_text',
+      'note_window_new',
       'note_window_set_on_top',
       'notes_get',
-      'notes_pop_in',
+      'notes_put_away',
       'notes_set_color',
       'notes_update',
       'open_link',

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCheckins, type CheckinsState } from '@/features/checkin/useCheckins';
 import { useDocs, type DocsState } from '@/features/docs/useDocs';
@@ -45,6 +45,11 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
   const workspace = useWorkspace(api);
   const reminders = useReminders(api);
   const now = useLocalNow();
+  const shownSpace = workspace.activeSpace?.id;
+  useEffect(() => {
+    // Only for "New note" in the menu bar, which uses the first Space when it does not know.
+    if (shownSpace) api.spacesSetShown(shownSpace).catch(() => undefined);
+  }, [api, shownSpace]);
   const notes = useNotes(api, workspace.activeSpace?.id ?? null);
   const docs = useDocs(api, workspace.activeSpace?.id ?? null);
   const checkins = useCheckins(api, useTranslation().i18n.language);
