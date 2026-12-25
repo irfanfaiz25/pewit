@@ -1574,7 +1574,8 @@ Exit: the lists have the room (U-023), every tab has a name (U-024), and the num
 - [x] **A global shortcut for a new note (D-153):** ⌃⌥N, which can be changed or turned off.
 - [x] **Settings (U-025, D-153):** sections by topic with a page for the notch, and no large header.
 - [x] **Onboarding (U-026, D-153):** a welcome with the lapwing, and no box around the headings.
-- [ ] The checks of D-147 to D-153 in a real build (`TESTING.md`).
+- [x] A real build tried by the author before beta.17 (2026-12-25).
+- [ ] What is left of the checks of D-147 to D-153: VoiceOver, a second display (`TESTING.md`).
 
 Exit: U-025 to U-030 are fixed or have a reason to wait, and the next beta has them.
 

@@ -6,10 +6,12 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.17] - 2026-12-25
+
 ### Added
 
-- Notes: a popped-out note has a plus (⌘N) that opens a new note beside it. The menu bar icon has "New note" too. With three notes out, Pewit offers to put one back and use its place.
 - A shortcut for a new note from any app: Control+Option+N opens it in its own window. Change it or turn it off in Settings → Shortcuts.
+- Notes: a popped-out note has a plus (⌘N) that opens a new note beside it, and the menu bar icon has "New note" too. With three notes out, Pewit offers to put one back and use its place.
 - Docs: find with ⌘F, while you write and in the reading view, with the number of matches; Enter goes to the next one.
 - Shared page: an **Export** menu saves the doc as a PDF or as Markdown. The PDF is tidier: page numbers, whole tables, ticks that show. Links you already shared have it too.
 - Shared page: Pewit's lapwing in the browser tab, and on the home screen of an iPhone or iPad.
@@ -17,16 +19,17 @@ All notable changes to Pewit are documented here. The format follows
 ### Changed
 
 - A new look for the notch panel, built from the ticks of a clock. The tabs are at the top with their names, and the panel is taller, so lists have more room.
-- Home shows your day as a line with the lapwing at now: choose a pin to see what it is. One thing leads, with its button; the other things and your agents' limits are below.
 - Todos are listed by time, with a line where now is. **Your list may look different after this update:** "My order" is in the sort menu, and Pewit remembers what you choose.
-- Code: the 5 hour and the 7 day limit in one dial, with a mark that shows if you use it faster than the time goes by.
-- Notes are sheets of paper side by side. Docs, check-ins and the timer have a new look too.
-- Music: Aura, Sticker and Tape show the song as ticks of two seconds. Press or drag them to move through the song.
 - Drag a todo to put it where you want, whatever the list is sorted by. The list then is in "My order", with an undo; dates and times stay as they are.
+- Home shows your day as a line with the lapwing at now: choose a pin to see what it is. One thing leads, with its button; the other things and your agents' limits are below.
+- The small notch shows your day, the 5 hour limit while an agent works, or the song. On a MacBook with a notch it stands on both sides of the camera, so nothing is hidden behind it.
+- Messages under the notch count down with ticks, in orange only when they need you.
+- Code: the 5 hour and the 7 day limit in one dial, with a mark that shows if you use it faster than the time goes by.
+- Music: Aura, Sticker and Tape show the song as ticks of two seconds. Press or drag them to move through the song.
+- Notes are sheets of paper side by side. Docs, check-ins and the timer have a new look too.
 - Settings are sorted by topic: everything about the notch has its own page, General has the language and the look, and the docs folder is in Docs and data. Your choices stay as they are.
-- Setup welcomes you with the lapwing.
+- The first setup has a welcome with the lapwing.
 - A popped-out note that you close without a title or text is not kept.
-- Messages under the notch count down with ticks, in orange only when they need you. The small notch shows your day, the 5 hour limit while an agent works, or the song. On a MacBook with a notch it stands on both sides of the camera, so nothing is hidden behind it.
 
 ### Fixed
 
