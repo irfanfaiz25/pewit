@@ -1,11 +1,4 @@
-import {
-  useContext,
-  useRef,
-  useState,
-  type DragEvent,
-  type KeyboardEvent,
-  type MouseEvent,
-} from 'react';
+import { useContext, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FocusTodoContext } from '@/features/timer/focusContext';
 import { Checkbox } from '@/components/ui/Checkbox';
@@ -43,18 +36,11 @@ export interface RowSelection {
   onToggle: (range: boolean) => void;
 }
 
-/** What a row needs to be moved: by keyboard (Alt+Up, Alt+Down) or by dragging. */
+/** What a row needs to be moved by keyboard (Alt+Up, Alt+Down). With it the list can drag it too (`useDragOrder`). */
 export interface RowReorder {
-  dragging: boolean;
-  /** Where the dragged todo would land relative to this row, while the pointer is over it. */
-  dropEdge: 'before' | 'after' | null;
   /** Just moved: plays a short settle animation. */
   landed: boolean;
   onKeyMove: (direction: -1 | 1) => void;
-  onDragStart: () => void;
-  onDragOver: (event: DragEvent) => void;
-  onDrop: () => void;
-  onDragEnd: () => void;
 }
 
 interface TodoRowProps {
@@ -462,29 +448,24 @@ export function TodoRow({
 
   return (
     <li
-      draggable={reorder !== undefined}
-      onDragStart={reorder?.onDragStart}
-      onDragOver={reorder?.onDragOver}
-      onDrop={reorder?.onDrop}
-      onDragEnd={reorder?.onDragEnd}
-      data-drop-edge={reorder?.dropEdge ?? undefined}
+      data-todo-id={todo.id}
+      data-movable={reorder ? '' : undefined}
       data-landed={reorder?.landed ? '' : undefined}
       data-selected={selection?.selected ? '' : undefined}
       onPointerEnter={makeActions}
       onFocus={makeActions}
-      className={`group relative flex min-h-10 shrink-0 items-center gap-3.5 rounded-lg px-2 transition-[opacity,transform] duration-150 ${
+      className={`group relative flex min-h-10 shrink-0 items-center gap-3.5 rounded-lg px-2 ${
         selected ? 'bg-clay-soft' : 'focus-within:bg-card hover:bg-card'
-      } ${
-        reorder ? 'cursor-grab active:cursor-grabbing' : ''
-      } ${done && !reorder?.dragging ? 'opacity-70' : ''} ${reorder?.dragging ? 'scale-[0.98] opacity-50' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
+      } ${done ? 'opacity-70' : ''} ${reorder?.landed ? 'row-landed' : ''}`}
     >
-      {reorder?.dropEdge && (
+      {reorder && (
         <span
           aria-hidden="true"
-          className={`bg-clay pointer-events-none absolute right-2 left-2 h-0.5 rounded-full ${
-            reorder.dropEdge === 'before' ? '-top-px' : '-bottom-px'
-          }`}
-        />
+          title={t('todos.dragTip')}
+          className="row-grip text-ink-2 absolute inset-y-0 left-0 grid w-2.5 cursor-grab place-items-center opacity-0 group-hover:opacity-100"
+        >
+          <Icon name="grip" size="sm" className="h-3 w-3" />
+        </span>
       )}
       {when && (
         <span
@@ -545,7 +526,7 @@ export function TodoRow({
        */}
       {actionsMade && (
         <div
-          className={`pointer-events-none absolute inset-y-0 right-0 flex items-stretch rounded-r-lg opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100`}
+          className={`row-actions pointer-events-none absolute inset-y-0 right-0 flex items-stretch rounded-r-lg opacity-0 transition-opacity group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100`}
         >
           <span
             aria-hidden="true"

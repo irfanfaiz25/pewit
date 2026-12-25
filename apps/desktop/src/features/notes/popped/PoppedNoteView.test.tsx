@@ -37,6 +37,9 @@ function popped(patch: Partial<PoppedNote> = {}): PoppedNote {
     setColor: vi.fn(),
     setOnTop: vi.fn(),
     putBack: vi.fn(() => Promise.resolve()),
+    startNew: vi.fn(() => Promise.resolve()),
+    newProblem: null,
+    dismissNewProblem: vi.fn(),
     ...patch,
   };
 }
@@ -70,6 +73,32 @@ describe('PoppedNoteView', () => {
     await user.click(screen.getByRole('button', { name: 'More for this note' }));
     await user.click(screen.getByRole('menuitem', { name: 'Put back in the list' }));
     expect(state.putBack).toHaveBeenCalled();
+  });
+
+  it('starts a new note with the button and with ⌘N, once for a held key', async () => {
+    const state = popped();
+    const user = userEvent.setup();
+    render(<PoppedNoteView popped={state} onOpenLink={() => {}} onStartDrag={() => {}} />);
+    await user.click(screen.getByRole('button', { name: 'New note' }));
+    expect(state.startNew).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Note' }), { key: 'n', metaKey: true });
+    fireEvent.keyDown(window, { key: 'n', metaKey: true, repeat: true });
+    fireEvent.keyDown(window, { key: 'N', metaKey: true, shiftKey: true });
+    expect(state.startNew).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers this place when three notes are out', async () => {
+    const state = popped({ newProblem: 'full' });
+    const user = userEvent.setup();
+    render(<PoppedNoteView popped={state} onOpenLink={() => {}} onStartDrag={() => {}} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('3 notes are out already.');
+    await user.click(
+      screen.getByRole('button', { name: 'Save this one to the list and start a new one here' }),
+    );
+    expect(state.startNew).toHaveBeenCalledWith(true);
+    await user.click(screen.getByRole('button', { name: 'Close this message' }));
+    expect(state.dismissNewProblem).toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus();
   });
 
   it('says when the note is gone or a save failed', () => {

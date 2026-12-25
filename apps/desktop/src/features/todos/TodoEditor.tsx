@@ -157,7 +157,10 @@ export function TodoEditor({
   };
 
   return (
-    <li className="field bg-card border-line flex flex-col gap-2 rounded-lg border p-3">
+    <li
+      data-todo-id={todo.id}
+      className="field bg-card border-line flex flex-col gap-2 rounded-lg border p-3"
+    >
       <input
         ref={titleInput}
         value={fields.title}

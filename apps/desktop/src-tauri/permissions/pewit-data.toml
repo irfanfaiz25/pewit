@@ -61,6 +61,7 @@ permissions = [
   "allow-notes-restore",
   "allow-notes-pop-out",
   "allow-notes-pop-in",
+  "allow-spaces-set-shown",
   "allow-reminders-list",
   "allow-reminders-parse",
   "allow-reminders-quick-add",

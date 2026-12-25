@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import type { AppError } from './generated/AppError';
 import type { ItemsChanged } from './generated/ItemsChanged';
 import type { PromotedNote } from './generated/PromotedNote';
@@ -207,6 +208,14 @@ export interface DataApi {
   notesPopOut(id: string): Promise<Note>;
   /** Puts a popped note back in the list and closes its window. */
   notesPopIn(id: string): Promise<Note>;
+  /** Closes a popped note's window: the note goes back in the list, or away for good when it is empty. */
+  notesPutAway(id: string): Promise<void>;
+  /** A new note in a window beside note `id`'s, or in its place when `replace` puts that one away (D-152). */
+  noteWindowNew(id: string, replace: boolean): Promise<void>;
+  /** This note window was asked to say that there is no room for one more ("New note" in the menu bar). */
+  onNotesFull(callback: () => void): Promise<() => void>;
+  /** The Space the panel shows: a new note from the menu bar goes there. */
+  spacesSetShown(id: string): Promise<void>;
   /** A popped note's own pin: keep its window above other windows. */
   noteWindowSetOnTop(id: string, onTop: boolean): Promise<void>;
 
@@ -321,6 +330,11 @@ export const tauriDataApi: DataApi = {
   notesGet: (id) => invoke('notes_get', { id }),
   notesPopOut: (id) => invoke('notes_pop_out', { id }),
   notesPopIn: (id) => invoke('notes_pop_in', { id }),
+  notesPutAway: (id) => invoke('notes_put_away', { id }),
+  noteWindowNew: (id, replace) => invoke('note_window_new', { id, replace }),
+  // On this window only: `listen` would also hear what is sent to the other notes.
+  onNotesFull: (callback) => getCurrentWebviewWindow().listen('note://full', () => callback()),
+  spacesSetShown: (id) => invoke('spaces_set_shown', { id }),
   noteWindowSetOnTop: (id, onTop) => invoke('note_window_set_on_top', { id, onTop }),
 
   docsList: (spaceId) => invoke('docs_list', { spaceId: spaceId ?? null }),

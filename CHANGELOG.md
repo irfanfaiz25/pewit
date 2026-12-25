@@ -8,6 +8,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Added
 
+- Notes: a popped-out note has a plus (⌘N) that opens a new note beside it. The menu bar icon has "New note" too. With three notes out, Pewit offers to put one back and use its place.
+- Docs: find with ⌘F, while you write and in the reading view, with the number of matches; Enter goes to the next one.
 - Shared page: an **Export** menu saves the doc as a PDF or as Markdown. The PDF is tidier: page numbers, whole tables, ticks that show. Links you already shared have it too.
 - Shared page: Pewit's lapwing in the browser tab, and on the home screen of an iPhone or iPad.
 
@@ -19,14 +21,18 @@ All notable changes to Pewit are documented here. The format follows
 - Code: the 5 hour and the 7 day limit in one dial, with a mark that shows if you use it faster than the time goes by.
 - Notes are sheets of paper side by side. Docs, check-ins and the timer have a new look too.
 - Music: Aura, Sticker and Tape show the song as ticks of two seconds. Press or drag them to move through the song.
+- Drag a todo to put it where you want, whatever the list is sorted by. The list then is in "My order", with an undo; dates and times stay as they are.
+- A popped-out note that you close without a title or text is not kept.
 - Messages under the notch count down with ticks, in orange only when they need you. The small notch shows your day, the 5 hour limit while an agent works, or the song. On a MacBook with a notch it stands on both sides of the camera, so nothing is hidden behind it.
 
 ### Fixed
 
+- ⌘A while you write in a todo selects the text you are writing, not every todo in the list.
 - The lapwing no longer stays in its old pose now and then when an agent starts or needs you.
 - Sticky panel: a todo's title no longer disappears next to its due time and reminder; they move to a second line. Rows keep their height in a long list.
 - Menus: the arrow keys work again after opening one, and Esc closes the menu (also the Space menu) instead of the whole panel.
 - Music tab: the next reminder is no longer written over the song's title.
+- Reading view: in a small window the buttons go below the title instead of over it.
 - Sticky panel in Indonesian: the filters stay inside their box.
 - Shared docs: the link's status no longer pushes the doc's title out of a small window or a narrow panel.
 - About and the privacy page say that shared links use the network too, not only the update check.

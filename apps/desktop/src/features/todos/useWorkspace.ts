@@ -12,6 +12,7 @@ import type {
 } from '@/lib/ipc/data';
 import { toUiError } from '@/lib/ipc/data';
 import { useReloadOnChange } from '@/features/data/useReloadOnChange';
+import { reordered } from './reorder';
 import { defaultSort, filterTodos, sortKey, sortTodos } from './sort';
 import { canHideDone, listOptions, shownTodos, type TodoListView } from './todoListing';
 import { useTodoActions, type TodoActions } from './useTodoActions';
@@ -205,12 +206,25 @@ export function useWorkspace(api: DataApi): Workspace {
     view === 'done' ? 0 : visible.filter((todo) => todo.doneAt !== null).length;
   const listed = doneHidden ? visible.filter((todo) => todo.doneAt === null) : visible;
 
+  const shown = sortTodos(listed, sort, i18n.language);
+  // Moving a todo in a list sorted another way makes that list, as it is shown, the person's own order (D-150).
+  const move = (todo: Todo, after: string | null) => {
+    if (sort === 'manual') {
+      actions.move(todo, after);
+      return;
+    }
+    const usual = sort;
+    setSort('manual');
+    actions.arrange(reordered(shown, todo.id, after), todo, () => setSort(usual));
+  };
+
   return {
     ...actions,
+    move,
     spaces,
     archivedSpaces,
     activeSpace,
-    todos: sortTodos(listed, sort, i18n.language),
+    todos: shown,
     counts,
     stepCounts,
     repeatBadges,

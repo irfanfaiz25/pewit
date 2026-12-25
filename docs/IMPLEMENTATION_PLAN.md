@@ -1564,6 +1564,18 @@ are measured again and written beside the old ones. All in one pull request, as 
 
 Exit: the lists have the room (U-023), every tab has a name (U-024), and the numbers stay inside the budget.
 
+### After the evaluation: feedback and what is left (U-025 to U-030)
+
+- [x] **⌘A (U-027):** in a text field (title, notes, steps) it selects that text; on a row it still selects every todo. With a test.
+- [x] **Drag to order (U-028):** in every sort of the Open view, in both panels, with a grip, edge scrolling, Esc and one undo (D-150).
+- [x] **Search in a doc (U-029, D-151):** ⌘F with next, previous, a count and Esc, while editing and while reading; EN and ID. The editor part
+      uses `@codemirror/search`.
+- [x] **New note from a popped-out note (U-030, D-152):** a button and ⌘N in its window, "New note" in the menu bar, and an offer when three are out.
+- [ ] A global shortcut for a new note: with Settings (U-025).
+- [ ] **Settings (U-025)** and **onboarding (U-026)**.
+
+Exit: U-025 to U-030 are fixed or have a reason to wait, and the next beta has them.
+
 ### Cross-cutting items (picked up where they fit)
 
 - [ ] **Developer seed:** a `pnpm dev:seed` that fills the debug data folder (D-080) with sample Spaces, todos, notes and

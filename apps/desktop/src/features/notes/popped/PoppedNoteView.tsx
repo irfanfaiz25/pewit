@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
@@ -20,7 +20,7 @@ interface PoppedNoteViewProps {
 /**
  * A popped-out note (D-071): a title row the window is dragged by (the traffic lights sit at its
  * start; the title is text sized to its content, so the whole row moves the window, 15E), with the
- * save state, the window's own pin and a menu (colour, put back); then the note's
+ * save state, the window's own pin and a menu (colour, put back), and a button for a new note (D-152); then the note's
  * text in the live Markdown editor, and the formatting toolbar.
  */
 export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteViewProps) {
@@ -28,6 +28,20 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
   const { note, phase, status, error, onTop } = popped;
   const [title, setTitle] = useState<string | null>(null);
   const control = useRef<EditorControl>(null);
+
+  const ready = phase === 'ready' && note !== null;
+  const { startNew } = popped;
+  useEffect(() => {
+    if (!ready) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.metaKey || event.shiftKey || event.altKey || event.ctrlKey) return;
+      if (event.key.toLowerCase() !== 'n') return;
+      event.preventDefault();
+      if (!event.repeat) void startNew();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [ready, startNew]);
 
   if (phase !== 'ready' || !note) {
     return (
@@ -59,7 +73,7 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
       {/* The traffic lights take the first 76 points of this row. */}
       <header
         data-tauri-drag-region
-        className="flex h-9 shrink-0 items-center gap-1 pr-2 pl-[76px]"
+        className="flex h-9 shrink-0 items-center gap-0.5 pr-2 pl-[76px]"
       >
         <DragTitle
           value={shownTitle}
@@ -90,6 +104,14 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
               ? t('noteWindow.unsaved')
               : ''}
         </p>
+        <IconButton
+          icon="plus"
+          size="sm"
+          label={t('noteWindow.new')}
+          tip={`${t('noteWindow.new')} (⌘N)`}
+          aria-keyshortcuts="Meta+N"
+          onClick={() => void startNew()}
+        />
         <IconButton
           icon="pin"
           size="sm"
@@ -129,6 +151,35 @@ export function PoppedNoteView({ popped, onOpenLink, onStartDrag }: PoppedNoteVi
         <p role="alert" className="text-warning px-4 pb-1 text-[12px]">
           {t(errorMessageKey(error), { defaultValue: t('errors.unknown') })}
         </p>
+      )}
+
+      {popped.newProblem && (
+        <div
+          role="alert"
+          className="border-line text-ink mx-3 mb-1 flex shrink-0 items-start gap-1 rounded-md border py-1 pr-1 pl-2.5 text-[12px]"
+        >
+          <div className="min-w-0 flex-1 py-0.5">
+            <p>{t(`noteWindow.${popped.newProblem}`)}</p>
+            {popped.newProblem === 'full' && (
+              <button
+                type="button"
+                onClick={() => void startNew(true)}
+                className="text-clay-text text-left font-semibold hover:underline"
+              >
+                {t('noteWindow.replace')}
+              </button>
+            )}
+          </div>
+          <IconButton
+            icon="close"
+            size="sm"
+            label={t('noteWindow.dismiss')}
+            onClick={() => {
+              popped.dismissNewProblem();
+              control.current?.focus();
+            }}
+          />
+        </div>
       )}
 
       <div className="min-h-0 flex-1 px-4">

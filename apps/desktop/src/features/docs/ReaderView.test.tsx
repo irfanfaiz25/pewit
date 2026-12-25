@@ -38,6 +38,24 @@ describe('ReaderView', () => {
     await i18n.changeLanguage('en');
   });
 
+  it('finds in the page with ⌘F, and goes on with ⌘G', async () => {
+    // jsdom has no layout, so a range has no box there and nothing scrolls.
+    Range.prototype.getBoundingClientRect ??= () => new DOMRect();
+    Element.prototype.scrollBy ??= () => {};
+    setup('# Plan\n\nA **plan** and one more plan.');
+    await userEvent.keyboard('{Meta>}f{/Meta}');
+    const field = screen.getByRole('textbox', { name: 'Find in this doc' });
+    expect(field).toHaveFocus();
+    await userEvent.type(field, 'plan');
+    expect(screen.getByRole('search')).toHaveTextContent('1 of 3');
+    await userEvent.keyboard('{Meta>}g{/Meta}');
+    expect(screen.getByRole('search')).toHaveTextContent('2 of 3');
+    await userEvent.keyboard('{Meta>}{Shift>}g{/Shift}{/Meta}{Shift>}{Enter}{/Shift}');
+    expect(screen.getByRole('search')).toHaveTextContent('3 of 3');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('search')).toBeNull();
+  });
+
   it('shows the document rendered, never as markup from the file', () => {
     const { container } = setup(
       '# Weekly plan\n\n- [x] done\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n<script>alert(1)</script>\n\n[x](javascript:alert(1))',

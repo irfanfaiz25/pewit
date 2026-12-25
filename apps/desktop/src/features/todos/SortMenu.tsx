@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
+import { usePanelSize } from '@/features/panel/panelSize';
 import { Icon } from '@/components/ui/Icon';
 import { TODO_SORTS, type TodoSort } from './sort';
 
@@ -29,6 +30,7 @@ export function SortMenu({
   onShowDone,
 }: SortMenuProps) {
   const { t } = useTranslation();
+  const roomy = usePanelSize() === 'wide';
   const active = sort !== usual || starredOnly || showDone === false;
   return (
     <DropdownMenu
@@ -72,7 +74,8 @@ export function SortMenu({
         size="sm"
         fill={starredOnly ? 'currentColor' : 'none'}
       />
-      {sort !== usual && <span>{t(`todos.sort.${sort}`)}</span>}
+      {/* A narrow panel has no room for the name beside the filters; the colour and the menu say it there. */}
+      {sort !== usual && roomy && <span>{t(`todos.sort.${sort}`)}</span>}
     </DropdownMenu>
   );
 }

@@ -7,17 +7,19 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use tauri::{
-    AppHandle, LogicalPosition, LogicalSize, Manager, TitleBarStyle, WebviewUrl, WebviewWindow,
-    WebviewWindowBuilder, WindowEvent,
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, TitleBarStyle, WebviewUrl,
+    WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
 
 use crate::commands::{DataServices, changed, run};
-use crate::domain::error::{AppError, Entity};
+use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::model::Note;
 use crate::domain::placement::ScreenRect;
 use crate::domain::pop::{self, PopFrame};
 
 const PREFIX: &str = "note-";
+/// Tells a note window that a new note was asked for and there is no room.
+const FULL_EVENT: &str = "note://full";
 /// A move or resize is saved once the window has been still this long.
 const SAVE_DEBOUNCE: Duration = Duration::from_millis(400);
 
@@ -156,6 +158,15 @@ fn current_frame(app: &AppHandle, id: &str) -> Option<PopFrame> {
     })
 }
 
+/// The frames of every note window that is open.
+fn open_frames(app: &AppHandle) -> Vec<PopFrame> {
+    app.webview_windows()
+        .keys()
+        .filter_map(|label| label.strip_prefix(PREFIX))
+        .filter_map(|id| current_frame(app, id))
+        .collect()
+}
+
 fn services(app: &AppHandle) -> Arc<crate::services::Services> {
     Arc::clone(&app.state::<DataServices>().0)
 }
@@ -207,6 +218,7 @@ pub fn close(app: &AppHandle, id: &str) {
 /// Opens the windows of the notes that were out when Pewit quit. Call from `setup`.
 pub fn restore(app: &AppHandle) {
     app.manage(NoteWindows::default());
+    app.manage(ShownSpace::default());
     let popped = match services(app).notes_popped() {
         Ok(popped) => popped,
         Err(error) => {
@@ -250,6 +262,105 @@ pub async fn notes_pop_in(app: AppHandle, id: String) -> Result<Note, AppError> 
     close(&app, &note.id);
     changed(&app, Entity::Note, vec![note.id.clone()]);
     Ok(note)
+}
+
+/// The page of a note window closes it: its text is saved by then. The note goes back in the list,
+/// or away for good when nothing is in it (D-152).
+#[tauri::command]
+pub async fn notes_put_away(app: AppHandle, id: String) -> Result<(), AppError> {
+    persist(&app, &id);
+    {
+        let id = id.clone();
+        run(&app, move |s| s.notes_put_away(&id)).await?;
+    }
+    close(&app, &id);
+    changed(&app, Entity::Note, vec![id]);
+    Ok(())
+}
+
+/// Shows the window of a note that was made for it. Without a window there is no reason for the note.
+async fn show_new(app: &AppHandle, note: &Note, frame: Option<PopFrame>) -> Result<(), AppError> {
+    if let Err(error) = show(app, note, frame) {
+        let id = note.id.clone();
+        let _ = run(app, move |s| s.notes_put_away(&id)).await;
+        return Err(error);
+    }
+    // Kept now, not only after a move: the pin came from the other note.
+    persist(app, &note.id);
+    changed(app, Entity::Note, vec![note.id.clone()]);
+    Ok(())
+}
+
+/// A new note in a window of its own, from the window of note `id` (D-152): a step beside it, or in
+/// its place when `replace` puts that one away.
+#[tauri::command]
+pub async fn note_window_new(app: AppHandle, id: String, replace: bool) -> Result<(), AppError> {
+    let from = current_frame(&app, &id);
+    let note = {
+        let id = id.clone();
+        run(&app, move |s| s.notes_new_beside(&id, replace)).await?
+    };
+    let frame = from.map(|from| {
+        if replace {
+            from
+        } else {
+            pop::beside(from, &open_frames(&app), &screen_rects(&app))
+        }
+    });
+    show_new(&app, &note, frame).await?;
+    if replace {
+        notes_put_away(app, id).await?;
+    }
+    Ok(())
+}
+
+/// "New note" in the menu bar menu (D-152). With no room for one more window, a note that is out
+/// comes to the front and offers to make place.
+pub fn new_from_menu(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let space = app.state::<ShownSpace>().get();
+        let made = run(&app, move |s| s.notes_new_out(space.as_deref())).await;
+        let result = match made {
+            Ok(note) => show_new(&app, &note, None).await,
+            Err(error) if error == AppError::invalid(Field::Popped, Reason::TooMany) => {
+                offer_place(&app).await
+            }
+            Err(error) => Err(error),
+        };
+        if let Err(error) = result {
+            eprintln!("could not open a new note: {error:?}");
+        }
+    });
+}
+
+/// Asks the window of the newest note that is out to say that there is no room.
+async fn offer_place(app: &AppHandle) -> Result<(), AppError> {
+    let popped = run(app, |s| s.notes_popped()).await?;
+    if let Some((note, frame)) = popped.last() {
+        show(app, note, *frame)?;
+        app.emit_to(label_for(&note.id), FULL_EVENT, ())
+            .map_err(AppError::storage)?;
+    }
+    Ok(())
+}
+
+/// The Space the panel shows now, for a new note from the menu bar. Not kept: at start the panel
+/// says it again.
+#[derive(Default)]
+pub struct ShownSpace(Mutex<Option<String>>);
+
+impl ShownSpace {
+    fn get(&self) -> Option<String> {
+        self.0.lock().ok().and_then(|space| space.clone())
+    }
+}
+
+#[tauri::command]
+pub fn spaces_set_shown(shown: State<'_, ShownSpace>, id: String) {
+    if let Ok(mut space) = shown.0.lock() {
+        *space = Some(id);
+    }
 }
 
 /// The popped note's own pin: keep its window above other windows, or not.

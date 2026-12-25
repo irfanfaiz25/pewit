@@ -42,7 +42,10 @@ file system directly; it calls commands.
 - **Lazy chunks (D-070):** `main.tsx` loads the doc editor and reading windows with `React.lazy`, and a
   note loads `NoteBodyEditor` on first edit, so CodeMirror and `markdown-it` are not in the panels'
   start-up bundle. `MarkdownEditor` (one editor for docs and notes, `page` or `compact`) exposes an
-  `EditorControl` ref (`run`, `selectedText`, `focus`) that `EditorToolbar` and the note use.
+  `EditorControl` ref (`run`, `selectedText`, `focus`, `find`) that `EditorToolbar` and the note use.
+- **Find in a doc (D-151):** `components/ui/FindBar` is the bar of both views. In the editor `find.ts` sets up
+  `@codemirror/search` and `EditorFind` draws the bar into the panel CodeMirror gives it; in the reading view
+  `useReaderFind` paints the ranges that `render/domFind.ts` finds in the rendered page.
 - **Editor commands (D-099):** `features/docs/editor/commands.ts` lists every formatting command (icon,
   `run`, `isActive`), with the shortcuts in `commandKeys.ts` (plain data, so Settings lists them without
   loading CodeMirror). Toolbars and the keymap read that list. `liveMarkdown.ts` shows a span's marks only
@@ -95,7 +98,8 @@ window stays in sync without polling.
 - **note** (`native/note_window.rs`, D-071): a small window per popped-out note (at most three), overlay
   title bar, its own always-on-top pin. Its frame and pin are kept in `notes.pop_frame` (pure rules in
   `domain/pop.rs`), saved after a move or resize; the popped notes reopen in `setup`. The page saves
-  before it closes and then calls `notes_pop_in`.
+  before it closes and then calls `notes_put_away` (an empty note is removed). `note_window_new` opens a new
+  note beside a window or in its place, and the menu bar menu calls `new_from_menu` (D-152).
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.

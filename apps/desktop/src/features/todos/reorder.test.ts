@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Todo } from '@/lib/ipc/data';
-import { moveAfter, reordered } from './reorder';
+import { indexAfter, moveAfter, placesInOrder, reordered } from './reorder';
 
 const item = (id: string): Todo => ({
   id,
@@ -58,5 +58,41 @@ describe('reordered', () => {
 
   it('leaves the list alone for an unknown todo', () => {
     expect(reordered(list, 'x', 'a')).toBe(list);
+  });
+});
+
+describe('indexAfter', () => {
+  it('is the way back from moveAfter', () => {
+    for (const { id } of list) {
+      list.forEach((_, index) => {
+        const after = moveAfter(list, id, index);
+        if (after !== undefined) expect(indexAfter(list, id, after)).toBe(index);
+      });
+    }
+  });
+});
+
+describe('placesInOrder', () => {
+  const at = (id: string, position: number, doneAt: number | null = null): Todo => ({
+    ...item(id),
+    position,
+    doneAt,
+  });
+  const pairs = (todos: Todo[]) => placesInOrder(todos).map((place) => [place.id, place.position]);
+
+  it('shares out the positions they have, and names only what changes', () => {
+    expect(pairs([at('c', 30), at('a', 10), at('b', 20)])).toEqual([
+      ['c', 10],
+      ['a', 20],
+      ['b', 30],
+    ]);
+    expect(pairs([at('a', 10), at('b', 20)])).toEqual([]);
+  });
+
+  it('never gives two todos the same position, and leaves completed ones alone', () => {
+    expect(pairs([at('a', 5), at('b', 5), at('c', 5), at('done', 1, 100)])).toEqual([
+      ['b', 6],
+      ['c', 7],
+    ]);
   });
 });

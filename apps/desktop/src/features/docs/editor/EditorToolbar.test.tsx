@@ -16,6 +16,7 @@ function control(state: EditorState | null = null) {
     run: vi.fn(() => true),
     selectedText: () => '',
     focus: vi.fn(),
+    find: vi.fn(),
     state: () => state,
     subscribe: () => () => {},
   };

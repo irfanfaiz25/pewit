@@ -12,7 +12,10 @@ import {
 } from '@codemirror/view';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useMarkdownMarks } from '@/lib/editorPrefs';
+import { useTranslation } from 'react-i18next';
 import { caretFocus } from './caretFocus';
+import { EditorFind } from './EditorFind';
+import { findSupport, openSearchPanel } from './find';
 import { compactEditorTheme, editorTheme, paneEditorTheme } from './editorTheme';
 import { FloatingToolbar } from './FloatingToolbar';
 import { SlashMenu } from './SlashMenu';
@@ -40,6 +43,8 @@ export interface EditorControl {
   /** The text of the main selection; empty when nothing is selected. */
   selectedText: () => string;
   focus: () => void;
+  /** Opens the find bar, where the editor has one (`page`), and gives its field the focus. */
+  find: () => void;
   /** The editor's state now (for pressed buttons); null before it exists. */
   state: () => EditorState | null;
   /** Calls back after every change of text, selection or focus; returns the unsubscribe. */
@@ -97,7 +102,11 @@ export function MarkdownEditor({
   tableBar = true,
   ref,
 }: MarkdownEditorProps) {
+  const { t } = useTranslation();
   const host = useRef<HTMLDivElement>(null);
+  // A note is short; find is for a doc in a window of its own (D-151).
+  const hasFind = variant === 'page';
+  const [findHost, setFindHost] = useState<HTMLElement | null>(null);
   const editor = useRef<EditorView | null>(null);
   // The view, for the floating toolbar, which is drawn once the editor exists.
   const [shownView, setShownView] = useState<EditorView | null>(null);
@@ -141,10 +150,13 @@ export function MarkdownEditor({
         return state.sliceDoc(from, to);
       },
       focus: () => editor.current?.focus(),
+      find: () => {
+        if (editor.current && hasFind) openSearchPanel(editor.current);
+      },
       state: () => editor.current?.state ?? null,
       subscribe: (listener) => subscribe(() => listener()),
     }),
-    [subscribe],
+    [subscribe, hasFind],
   );
 
   useEffect(() => {
@@ -174,6 +186,15 @@ export function MarkdownEditor({
           caretFocus(),
           // Table keys (Tab, Enter, Esc) come before the editor's own (15D).
           tableEditing(),
+          // Before the default keymap, where Esc would only drop the selection.
+          ...(hasFind
+            ? [
+                findSupport(setFindHost, {
+                  'current match': t('find.current'),
+                  'on line': t('find.onLine'),
+                }),
+              ]
+            : []),
           // Formatting first (the default keymap takes Mod-i). Cmd+Enter submits when the owner
           // asks for it, else ticks a task; on any other line it falls through to the default.
           keymap.of([
@@ -242,6 +263,9 @@ export function MarkdownEditor({
       <div ref={host} className={variant === 'compact' ? 'min-h-0' : 'h-full min-h-0'} />
       {floatingToolbar && shownView && <FloatingToolbar view={shownView} subscribe={subscribe} />}
       {slashMenu && shownView && <SlashMenu view={shownView} subscribe={subscribe} />}
+      {findHost && shownView && (
+        <EditorFind view={shownView} host={findHost} subscribe={subscribe} />
+      )}
       {tableBar && shownView && <TableBar view={shownView} subscribe={subscribe} />}
     </>
   );

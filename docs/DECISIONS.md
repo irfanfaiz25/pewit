@@ -2118,6 +2118,57 @@ one of three previews.
   the title of the song are in the open panel.
 - **Alternatives:** ticks around the outline of the notch (10 pt taller); everything in a row under the notch (36 pt taller, over the page).
 
+## D-150: Dragging a todo works in every order, and makes the list the person's own (2026-12-25, accepted)
+
+Amends D-148, which made time the usual order and so hid the dragging that only worked under "My order" (U-028).
+
+- **What a drop means:** in the Open view a todo can be dragged in any sort. Outside "My order" the drop makes the list, as it is
+  shown with the todo at its new place, the person's own order, and switches to "My order". Dates and times do not change.
+- **One undo** puts back every position and the sort. The bar says that the list is now in "My order". It replaces an older own
+  order; for the few seconds of the undo that order can still come back.
+- **How it feels:** the row lifts and follows the pointer, the others step aside, the list scrolls at its edges, and Esc puts
+  everything back. A grip shows on hover, but the whole row can be pressed; a click still opens the todo. Alt+arrows do the same.
+- **How it is built:** pointer events and `transform` (`useDragOrder`, `dragOrder`), not HTML drag and drop, whose picture and
+  drop line cannot be shaped and which a web view may keep for files. No new dependency.
+- **Not in Today, Upcoming, Done or a starred list:** those show a part of the todos, or an order that is not the person's.
+- **Alternatives:** keep the older own order and put only this todo into it (the list would jump to another order under the
+  pointer); let a drop change the due time (a drag would change more than the person sees).
+
+## D-151: Find in a doc, with ⌘F, while editing and while reading (2026-12-25, accepted)
+
+The author asked for it (U-029) and approved the new dependency.
+
+- **One bar, two views:** `FindBar` (field, "3 of 12", previous, next, close) is the same in the editor and in the reading view. ⌘F
+  opens it with the selected text, Enter or ⌘G goes on, ⇧ goes back, Esc closes it and gives the text the focus. It goes to
+  the first match while typing, and past the last one it starts again. Text is taken as it is, and capitals do not matter.
+- **Editor:** `@codemirror/search`, the part of CodeMirror made for this, for the matches, the keys and what a screen reader hears.
+  It only needs packages Pewit has. Its own bar is not used: it cannot follow our tokens and languages. Only a doc's
+  window has find (`variant="page"`), not a note.
+- **Reading view:** the page is searched as it is rendered (`domFind`), so a match may run through bold text or a link but never
+  from one paragraph into the next. Matches are painted with CSS highlights, so the page is not changed and a print does not have
+  them. Safari before 17.2 cannot paint them: there the page only goes to the match.
+- **While find is open** the toolbar over a selection stays away: the selection is a match, not something the person picked.
+- **Limit:** up to 999 matches are counted.
+- **Alternatives:** our own search in the editor (more code for what the package does); the web view's find (`window.find`: no count,
+  and it cannot see text the editor has not drawn); replace (not asked for; the package can do it later).
+
+## D-152: A new note from a popped-out note and from the menu bar (2026-12-25, accepted)
+
+Amends D-071. With a note out, a new one could only be made by opening the panel first (U-030).
+
+- **From a note's window:** a plus button beside the pin, and ⌘N. The new note is out at once, ready to type in, a step beside the
+  first one, with its size, pin, colour and Space (`pop::beside`: on the screen, never right on top of another note).
+- **From the menu bar:** "New note", in the Space the panel shows. The panel tells the native side which one (`spaces_set_shown`,
+  in memory only); without it the first Space is used.
+- **Still three at most, and no setting for it.** A window costs about 46 MB, and a setting would ask the person to weigh memory. In place of
+  a refusal, the window offers "Save this one to the list and start a new one here": the note is saved, goes back, and the new one
+  takes its place. The menu bar shows the same offer in the newest note.
+- **An empty note is not kept:** when its window closes, a note with no title and no text goes away for good, not to the trash. It stays when it
+  is pinned, has a reminder or a shared link. Only the window does this, after it saved; "Put back" in the panel never does.
+- **Least privilege:** a note window gets `note_window_new`, and `notes_put_away` in place of `notes_pop_in`.
+- **Alternatives:** a right click on the plus in the Notes tab (hard to find); a global shortcut (wait for Settings, U-025: it needs a
+  field and can clash with other apps); a higher or free limit (each note is one more web view).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

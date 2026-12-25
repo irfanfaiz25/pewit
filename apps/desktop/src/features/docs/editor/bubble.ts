@@ -1,3 +1,4 @@
+import { searchPanelOpen } from '@codemirror/search';
 import type { EditorState } from '@codemirror/state';
 import { insideNode } from './formatting';
 
@@ -12,12 +13,14 @@ export interface BubbleContext {
 
 /**
  * Whether the floating toolbar should show (15B): one real selection, the editor focused, no IME
- * composition, the mouse not still dragging, and not inside code or a table.
+ * composition, the mouse not still dragging, find closed, and not inside code or a table.
  */
 export function bubbleWanted(state: EditorState, context: BubbleContext): boolean {
   const { main } = state.selection;
   if (main.empty || state.selection.ranges.length > 1) return false;
   if (!context.focused || context.composing || context.pointerDown) return false;
+  // While find is open the selection is a match, not something the person picked (D-151).
+  if (searchPanelOpen(state)) return false;
   if (state.sliceDoc(main.from, main.to).trim() === '') return false;
   return !NO_STYLING.some((name) => insideNode(state, name));
 }

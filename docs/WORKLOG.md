@@ -15,6 +15,29 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-25: New notes from a popped-out note (U-030, D-152)
+
+- The author's fourth piece of feedback: a plus and ⌘N in a note's window, "New note" in the menu bar, an offer when three are out, and empty
+  notes that go away. The windows themselves are not yet tried in a real build (`TESTING.md`).
+- Rust 1.101 on the CI runner refused an old line in `usage/summary.rs`; fixed in #151.
+
+## 2026-12-25: Find in a doc (U-029, D-151)
+
+- `FindBar` in the editor (`@codemirror/search`) and in the reading view (`domFind`, CSS highlights). Tried with real keys in WebKit,
+  860 and 420 px wide, in both themes and languages: ⇧⌘G did nothing from the field at first; the bar now takes that key itself.
+- The header of the reading view was drawn over itself in a small window; it now goes on two lines, as in the editor.
+
+## 2026-12-25: Dragging todos in every order (U-028, D-150)
+
+- `useDragOrder` replaces HTML drag and drop. Tried with a real pointer in WebKit, in both panels: the first version did nothing in
+  the notch, which wraps each row to animate it in; the unit tests now have such a list too.
+- The name of the sort no longer pushes the filters to a second line in a narrow panel.
+
+## 2026-12-25: Three more findings from the author (U-027 to U-029)
+
+- ⌘A in a todo's fields, dragging todos, and search in a doc are in `UX_REVIEW.md` and the plan. ⌘A is fixed: a text
+  field keeps the key (`lib/textField.ts`). The other two are only read in the code so far.
+
 ## 2026-12-25: The strip as two wings around a real notch (D-149)
 
 - The ticks under the pointer were mostly behind the camera housing. They are now in two halves under the words of each wing.

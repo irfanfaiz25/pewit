@@ -126,15 +126,19 @@ in both themes and languages. Not covered: a real notch, a real pointer, VoiceOv
 
 ### Findings
 
-| ID    | Part         | Severity | Finding                                                                                           | Goes to       |
-| ----- | ------------ | -------- | ------------------------------------------------------------------------------------------------- | ------------- |
-| U-017 | Sticky todos | S1       | At the default width a title could have 0 px, and rows shrank from 48 to 24 px in a full list     | fixed (D-147) |
-| U-018 | Menus        | S1       | An opened menu did not get the focus in WebKit: arrows did nothing and Esc closed the whole panel | fixed         |
-| U-019 | Music        | S2       | The next reminder was written over the song's title                                               | fixed (D-147) |
-| U-020 | Sticky, ID   | S2       | The filter "Selesai" stuck out of its box                                                         | fixed (D-147) |
-| U-021 | Shared docs  | S2       | The link's status pushed the title out of a narrow row and a small doc window                     | fixed (D-147) |
-| U-022 | About        | S2       | The privacy text named the update check as the only network use, without share links              | fixed         |
-| U-023 | Notch todos  | S1       | With every banner on show the list has 84 of 440 px                                               | fixed (D-148) |
-| U-024 | Dock         | S2       | Icons without names that move with the active tab; "+" always adds a todo                         | fixed (D-148) |
-| U-025 | Settings     | S3       | A large repeated header, a very long General, near-empty small sections                           | open          |
-| U-026 | Onboarding   | S3       | A large focus box around each heading; the header says "Settings"                                 | open          |
+| ID    | Part         | Severity | Finding                                                                                                                                                     | Goes to       |
+| ----- | ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| U-017 | Sticky todos | S1       | At the default width a title could have 0 px, and rows shrank from 48 to 24 px in a full list                                                               | fixed (D-147) |
+| U-018 | Menus        | S1       | An opened menu did not get the focus in WebKit: arrows did nothing and Esc closed the whole panel                                                           | fixed         |
+| U-019 | Music        | S2       | The next reminder was written over the song's title                                                                                                         | fixed (D-147) |
+| U-020 | Sticky, ID   | S2       | The filter "Selesai" stuck out of its box                                                                                                                   | fixed (D-147) |
+| U-021 | Shared docs  | S2       | The link's status pushed the title out of a narrow row and a small doc window                                                                               | fixed (D-147) |
+| U-022 | About        | S2       | The privacy text named the update check as the only network use, without share links                                                                        | fixed         |
+| U-023 | Notch todos  | S1       | With every banner on show the list has 84 of 440 px                                                                                                         | fixed (D-148) |
+| U-024 | Dock         | S2       | Icons without names that move with the active tab; "+" always adds a todo                                                                                   | fixed (D-148) |
+| U-025 | Settings     | S3       | A large repeated header, a very long General, near-empty small sections                                                                                     | open          |
+| U-026 | Onboarding   | S3       | A large focus box around each heading; the header says "Settings"                                                                                           | open          |
+| U-027 | Todos        | S1       | From the author: ⌘A while editing a todo selects every todo instead of the text; the list takes the key from its own fields                                 | fixed         |
+| U-028 | Todos        | S2       | From the author: todos cannot be dragged. It works only in the Open view under "My order", and D-148 made time the default, so nothing shows that it exists | fixed (D-150) |
+| U-029 | Docs         | S2       | From the author: the doc editor has no search                                                                                                               | fixed (D-151) |
+| U-030 | Notes        | S2       | From the author: with a note popped out, a new one can only be made by opening the notch first                                                              | fixed (D-152) |

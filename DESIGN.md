@@ -146,6 +146,9 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 `gauge-watch` `#F2CC60` (to 75%), `gauge-high` `#F2994A` (to 90%) and `gauge-max` `#FF6B60` (above). Same in Paper and Ink. With no budget set a
 ring has no colour (white) because there is nothing to measure against.
 
+**Find in a doc (D-151).** `find-match` (the watch yellow at 38%) is under every match and `find-current` (the same yellow, solid, with
+`find-ink` text in both themes) under the one that is shown. The bar is one row under the toolbar: field, count, previous, next, close.
+
 ## 6. Notch panel anatomy
 
 ```

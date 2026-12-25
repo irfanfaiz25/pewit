@@ -4,11 +4,13 @@ use rusqlite::Transaction;
 
 use super::{IdGen, Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
-use crate::domain::model::{NewNote, Note, NoteColor, NotePatch};
+use crate::domain::model::{
+    NewNote, Note, NoteColor, NotePatch, ReminderTarget, TargetKind, TrashKind,
+};
 use crate::domain::pop::{self, PopFrame};
 use crate::domain::share::ShareKind;
 use crate::domain::validation;
-use crate::store::{notes as store, spaces};
+use crate::store::{notes as store, reminders, shares, spaces, trash};
 
 pub(super) fn existing(conn: &rusqlite::Connection, id: &str) -> Result<Note, AppError> {
     store::get(conn, id)?.ok_or_else(|| AppError::not_found(Entity::Note))
@@ -150,6 +152,46 @@ impl Services {
         })
     }
 
+    /// A new empty note, out at once, from the window of another one (D-152): in its Space and with
+    /// its colour. With `replace` it takes the place of that note, which the caller puts away next.
+    pub fn notes_new_beside(&self, id: &str, replace: bool) -> Result<Note, AppError> {
+        self.write(|tx, moment, ids| {
+            let from = existing(tx, id)?;
+            let leaving = usize::from(replace && from.popped);
+            new_out_tx(tx, moment, ids, &from.space_id, from.color, leaving)
+        })
+    }
+
+    /// A new empty note, out at once, from the menu bar (D-152): in the Space the panel shows, or in
+    /// the first one when the panel has not said or that Space is gone.
+    pub fn notes_new_out(&self, space_id: Option<&str>) -> Result<Note, AppError> {
+        self.write(|tx, moment, ids| {
+            let live = spaces::list(tx, false)?;
+            let space = live
+                .iter()
+                .find(|space| Some(space.id.as_str()) == space_id)
+                .or_else(|| live.first())
+                .ok_or_else(|| AppError::not_found(Entity::Space))?;
+            new_out_tx(tx, moment, ids, &space.id, NoteColor::None, 0)
+        })
+    }
+
+    /// Puts a note whose window closes back in the list. One without any text goes away for good
+    /// (D-152), and then this is `None`; it stays when something still points to it.
+    pub fn notes_put_away(&self, id: &str) -> Result<Option<Note>, AppError> {
+        self.write(|tx, moment, _| {
+            let mut note = existing(tx, id)?;
+            if is_blank(tx, &note)? {
+                store::set_deleted(tx, id, Some(moment.now_ms), moment.now_ms)?;
+                trash::remove(tx, TrashKind::Note, id)?;
+                return Ok(None);
+            }
+            store::set_popped(tx, id, false)?;
+            note.popped = false;
+            Ok(Some(note))
+        })
+    }
+
     /// The notes that are out, oldest first, with their window frames: reopened at start.
     pub fn notes_popped(&self) -> Result<Vec<(Note, Option<PopFrame>)>, AppError> {
         self.read(|conn, _| {
@@ -185,6 +227,45 @@ impl Services {
             existing(tx, id)
         })
     }
+}
+
+/// Whether a note has nothing to keep: no title, no text, not pinned, no reminder and no link.
+fn is_blank(conn: &rusqlite::Connection, note: &Note) -> Result<bool, AppError> {
+    if note.pinned || !note.title.trim().is_empty() || !note.body.trim().is_empty() {
+        return Ok(false);
+    }
+    let target = ReminderTarget {
+        kind: TargetKind::Note,
+        id: note.id.clone(),
+    };
+    Ok(reminders::open_for_target(conn, &target, None)?.is_none()
+        && shares::active_for_item(conn, ShareKind::Note, &note.id)?.is_none())
+}
+
+/// An empty note that is out from the start, when there is room for one more window. `leaving` is
+/// how many windows close for it.
+fn new_out_tx(
+    tx: &Transaction<'_>,
+    moment: &Moment,
+    ids: &dyn IdGen,
+    space_id: &str,
+    color: NoteColor,
+    leaving: usize,
+) -> Result<Note, AppError> {
+    if store::count_popped(tx)? >= pop::MAX_POPPED + leaving {
+        return Err(AppError::invalid(Field::Popped, Reason::TooMany));
+    }
+    let new = NewNote {
+        space_id: space_id.to_owned(),
+        title: None,
+        body: None,
+    };
+    let mut note = create_note_tx(tx, moment, ids, &new)?;
+    store::set_color(tx, &note.id, color)?;
+    store::set_popped(tx, &note.id, true)?;
+    note.color = color;
+    note.popped = true;
+    Ok(note)
 }
 
 /// `notes_create` inside a transaction the caller holds.
@@ -305,6 +386,84 @@ mod tests {
         assert!(!services.notes_restore(&ids[2]).unwrap().popped);
         assert!(services.notes_pop_out(&ids[3]).unwrap().popped);
         assert_eq!(services.notes_popped().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn a_new_note_from_a_window_has_its_space_and_colour_and_is_out() {
+        let (services, _, space) = setup();
+        let from = services.notes_create(note(&space, "A", "")).unwrap();
+        services.notes_set_color(&from.id, NoteColor::Sage).unwrap();
+        services.notes_pop_out(&from.id).unwrap();
+
+        let new = services.notes_new_beside(&from.id, false).unwrap();
+        assert_eq!(
+            (
+                new.space_id.as_str(),
+                new.color,
+                new.popped,
+                new.body.as_str()
+            ),
+            (space.as_str(), NoteColor::Sage, true, "")
+        );
+        assert_eq!(services.notes_get(&new.id).unwrap(), new);
+
+        // The third is the last; the next one only in the place of another.
+        services.notes_new_beside(&from.id, false).unwrap();
+        assert_eq!(
+            services.notes_new_beside(&from.id, false),
+            Err(AppError::invalid(Field::Popped, Reason::TooMany))
+        );
+        assert_eq!(
+            services.notes_new_out(None),
+            Err(AppError::invalid(Field::Popped, Reason::TooMany))
+        );
+        services.notes_new_beside(&from.id, true).unwrap();
+        let back = services.notes_put_away(&from.id).unwrap().unwrap();
+        assert!(!back.popped);
+        assert_eq!(services.notes_popped().unwrap().len(), 3);
+    }
+
+    #[test]
+    fn a_new_note_from_the_menu_bar_goes_to_the_space_shown_or_the_first() {
+        let (services, _, first) = setup();
+        let second = services
+            .spaces_create(NewSpace {
+                name: "Home".into(),
+                color: None,
+            })
+            .unwrap()
+            .id;
+        let shown = services.notes_new_out(Some(&second)).unwrap();
+        assert_eq!(shown.space_id, second);
+        let initial = services.spaces_list(false).unwrap()[0].id.clone();
+        assert_eq!(services.notes_new_out(None).unwrap().space_id, initial);
+        assert_eq!(
+            services.notes_new_out(Some("gone")).unwrap().space_id,
+            initial
+        );
+        assert!(!first.is_empty());
+    }
+
+    #[test]
+    fn a_note_without_text_goes_away_when_its_window_closes() {
+        let (services, _, space) = setup();
+        let empty = services.notes_new_out(Some(&space)).unwrap();
+        assert_eq!(services.notes_put_away(&empty.id).unwrap(), None);
+        assert!(services.notes_list(None).unwrap().is_empty());
+        assert!(services.trash_list().unwrap().is_empty());
+        assert_eq!(
+            services.notes_put_away(&empty.id),
+            Err(AppError::not_found(Entity::Note))
+        );
+
+        // A pin, a title or a text is something to keep.
+        let pinned = services.notes_new_out(Some(&space)).unwrap();
+        services.notes_set_pinned(&pinned.id, true).unwrap();
+        assert!(services.notes_put_away(&pinned.id).unwrap().is_some());
+        let written = services.notes_create(note(&space, "", "x")).unwrap();
+        services.notes_pop_out(&written.id).unwrap();
+        assert!(services.notes_put_away(&written.id).unwrap().is_some());
+        assert_eq!(services.notes_list(None).unwrap().len(), 2);
     }
 
     #[test]

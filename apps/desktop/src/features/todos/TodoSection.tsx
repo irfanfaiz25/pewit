@@ -16,7 +16,9 @@ import type { Todo } from '@/lib/ipc/data';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import { MoreRows } from './MoreRows';
 import { usePagedList } from './pagedList';
-import { moveAfter } from './reorder';
+import { isTextField } from '@/lib/textField';
+import { indexAfter, moveAfter } from './reorder';
+import { useDragOrder } from './useDragOrder';
 import { SelectionBar } from './SelectionBar';
 import { SortMenu } from './SortMenu';
 import { TodoRow, type RowReorder, type RowSelection } from './TodoRow';
@@ -79,8 +81,6 @@ export function TodoSection({
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(() => new Set());
   // Where a ⇧-click run starts: the row picked last.
   const anchor = useRef<string | null>(null);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [overId, setOverId] = useState<string | null>(null);
   const [landedId, setLandedId] = useState<string | null>(null);
   // Said to screen readers after a move, since the row itself keeps its label.
   const [moved, setMoved] = useState('');
@@ -92,9 +92,8 @@ export function TodoSection({
     return () => clearTimeout(timer);
   }, [completeOffer]);
 
-  // Only the Open list has the user's own order, and only while it is shown in that order.
-  const canReorder =
-    workspace.view === 'open' && workspace.sort === 'manual' && !workspace.starredOnly;
+  // Only the whole Open list has the person's own order. In another sort a move makes what is shown that order (D-150).
+  const canReorder = workspace.view === 'open' && !workspace.starredOnly;
 
   // A selection only holds todos that are on screen (a reload or a view change drops the rest).
   const selected = todos.filter((todo) => selectedIds.has(todo.id));
@@ -125,14 +124,14 @@ export function TodoSection({
     },
   });
 
-  // ⌘A selects every todo on screen, from any row (the quick add line keeps its own ⌘A). A
-  // listener, because the list itself is not interactive; the keys come from its rows.
+  // ⌘A selects every todo on screen, from any row. In a field (a todo being edited, its notes and
+  // steps, the quick add line) it selects the text there, as everywhere on the Mac (U-027). A listener, because the list itself is not interactive; the keys come from its rows.
   const allIds = todos.map((todo) => todo.id).join(' ');
   useEffect(() => {
     const element = list.current;
     if (!element || allIds === '') return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (!event.metaKey || event.key.toLowerCase() !== 'a') return;
+      if (!event.metaKey || event.key.toLowerCase() !== 'a' || isTextField(event.target)) return;
       event.preventDefault();
       setSelectedIds(new Set(allIds.split(' ')));
     };
@@ -174,6 +173,8 @@ export function TodoSection({
 
   const moveTo = useCallback(
     (todo: Todo, toIndex: number) => {
+      // The completed ones stay under the open ones.
+      if (todos[toIndex]?.doneAt !== null) return false;
       const after = moveAfter(todos, todo.id, toIndex);
       if (after === undefined) return false;
       workspace.move(todo, after);
@@ -191,18 +192,19 @@ export function TodoSection({
     return () => clearTimeout(timer);
   }, [landedId]);
 
-  const endDrag = () => {
-    setDraggingId(null);
-    setOverId(null);
-  };
+  useDragOrder({
+    list,
+    enabled: canReorder,
+    order: `${paged.shown}/${allIds}`,
+    onDrop: (id, after) => {
+      const dragged = todos.find((todo) => todo.id === id);
+      if (dragged) moveTo(dragged, indexAfter(todos, id, after));
+    },
+  });
 
   const reorderFor = (todo: Todo, index: number): RowReorder | undefined => {
     if (!canReorder || todo.doneAt !== null) return undefined;
-    const draggingIndex = todos.findIndex((item) => item.id === draggingId);
-    const isTarget = draggingId !== null && overId === todo.id && draggingId !== todo.id;
     return {
-      dragging: draggingId === todo.id,
-      dropEdge: isTarget ? (draggingIndex < index ? 'after' : 'before') : null,
       landed: landedId === todo.id,
       onKeyMove: (direction) => {
         // Moving past the last mounted row mounts the next page, so the row stays in sight.
@@ -211,18 +213,6 @@ export function TodoSection({
         // The row is re-inserted by the move, which can drop its focus.
         focusTitle(list.current, todo.id);
       },
-      onDragStart: () => setDraggingId(todo.id),
-      onDragOver: (event) => {
-        if (draggingId === null) return;
-        event.preventDefault();
-        if (overId !== todo.id) setOverId(todo.id);
-      },
-      onDrop: () => {
-        const dragged = todos.find((item) => item.id === draggingId);
-        endDrag();
-        if (dragged && dragged.id !== todo.id) moveTo(dragged, index);
-      },
-      onDragEnd: endDrag,
     };
   };
 

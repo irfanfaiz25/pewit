@@ -10,7 +10,7 @@ import {
   type TodoStep,
   type UiError,
 } from '@/lib/ipc/data';
-import { reordered } from './reorder';
+import { placesInOrder, reordered } from './reorder';
 import type { TodoFields } from './TodoEditor';
 
 interface TodoActionsDeps {
@@ -41,6 +41,7 @@ export interface TodoUndo {
     | 'deletedSeries'
     | 'skipped'
     | 'moved'
+    | 'arranged'
     | 'done'
     | 'reopened'
     | 'starred'
@@ -78,6 +79,11 @@ export interface TodoActions {
   skip: (todo: Todo) => void;
   /** Puts a todo right after another one (`null` = first); only the Open view can be reordered. */
   move: (todo: Todo, after: string | null) => void;
+  /**
+   * Makes `shown` (the list with `moved` at its new place) the person's own order, with an undo. `back` runs when that
+   * is undone or refused, to show the list as it was (D-150).
+   */
+  arrange: (shown: readonly Todo[], moved: Todo, back: () => void) => void;
   remove: (todo: Todo) => void;
   /** A copy right under the todo; resolves to it (to focus it), or null when it failed. */
   duplicate: (todo: Todo) => Promise<Todo | null>;
@@ -306,6 +312,38 @@ export function useTodoActions({
     [api, setTodos, failed],
   );
 
+  const arrange = useCallback(
+    (shown: readonly Todo[], moved: Todo, back: () => void) => {
+      const places = placesInOrder(shown);
+      const positions = new Map(places.map((place) => [place.id, place.position]));
+      const placed = shown
+        .filter((todo) => todo.doneAt === null)
+        .map((todo) => ({ ...todo, position: positions.get(todo.id) ?? todo.position }));
+      const ids = new Set(placed.map((todo) => todo.id));
+      setTodos((current) => [...placed, ...current.filter((todo) => !ids.has(todo.id))]);
+      api
+        .todosBulk({ action: 'place', places })
+        .then((before) => {
+          setError(null);
+          const was = before.map(({ id, spaceId, position }) => ({ id, spaceId, position }));
+          undoOffer.offer({
+            kind: 'arranged',
+            count: 1,
+            title: moved.title,
+            revert: () => {
+              back();
+              return api.todosBulk({ action: 'place', places: was });
+            },
+          });
+        })
+        .catch((failure: unknown) => {
+          back();
+          failed(failure);
+        });
+    },
+    [api, setTodos, setError, failed, undoOffer],
+  );
+
   const skip = useCallback(
     (todo: Todo) => {
       setTodos((current) => current.filter((item) => item.id !== todo.id));
@@ -410,6 +448,7 @@ export function useTodoActions({
     carryOver,
     update,
     move,
+    arrange,
     remove,
     skip,
     duplicate,

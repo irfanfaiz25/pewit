@@ -1,4 +1,4 @@
-//! The menu bar icon and its menu: show or hide the panel, open the Pewit window, quit.
+//! The menu bar icon and its menu: show or hide the panel, a new note, open the Pewit window, quit.
 //!
 //! The icon is a template image (black with transparency), so macOS tints it for light and dark
 //! menu bars.
@@ -8,26 +8,29 @@ use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 
-use crate::native::{main_window, shortcut};
+use crate::native::{main_window, note_window, shortcut};
 
 const ICON: &[u8] = include_bytes!("../../icons/tray.png");
 const TOGGLE: &str = "toggle";
+const NEW_NOTE: &str = "new-note";
 const OPEN: &str = "open";
 
 /// The menu labels for a language code (`id` or anything else for English).
-fn labels(language: &str) -> (&'static str, &'static str, &'static str) {
+fn labels(language: &str) -> [&'static str; 4] {
     if language.starts_with("id") {
-        (
+        [
             "Tampilkan atau sembunyikan panel",
+            "Catatan baru",
             "Buka jendela Pewit",
             "Keluar dari Pewit",
-        )
+        ]
     } else {
-        (
+        [
             "Show or hide the panel",
+            "New note",
             "Open the Pewit window",
             "Quit Pewit",
-        )
+        ]
     }
 }
 
@@ -39,11 +42,12 @@ pub fn create(app: &AppHandle, language: &str) {
 }
 
 fn build(app: &AppHandle, language: &str) -> tauri::Result<()> {
-    let (toggle, open, quit) = labels(language);
+    let [toggle, new_note, open, quit] = labels(language);
     let menu = Menu::with_items(
         app,
         &[
             &MenuItem::with_id(app, TOGGLE, toggle, true, None::<&str>)?,
+            &MenuItem::with_id(app, NEW_NOTE, new_note, true, None::<&str>)?,
             &MenuItem::with_id(app, OPEN, open, true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::quit(app, Some(quit))?,
@@ -57,6 +61,7 @@ fn build(app: &AppHandle, language: &str) -> tauri::Result<()> {
         .show_menu_on_left_click(true)
         .on_menu_event(|app, event| match event.id().as_ref() {
             TOGGLE => shortcut::toggle_panel(app),
+            NEW_NOTE => note_window::new_from_menu(app),
             OPEN => main_window::open(app),
             _ => {}
         })
@@ -70,10 +75,10 @@ mod tests {
 
     #[test]
     fn labels_follow_the_language() {
-        assert_eq!(labels("id").2, "Keluar dari Pewit");
-        assert_eq!(labels("id-ID").0, "Tampilkan atau sembunyikan panel");
-        assert_eq!(labels("en").2, "Quit Pewit");
-        assert_eq!(labels("fr").2, "Quit Pewit");
+        assert_eq!(labels("id")[3], "Keluar dari Pewit");
+        assert_eq!(labels("id-ID")[0], "Tampilkan atau sembunyikan panel");
+        assert_eq!(labels("en")[3], "Quit Pewit");
+        assert_eq!(labels("fr")[1], "New note");
     }
 
     #[test]

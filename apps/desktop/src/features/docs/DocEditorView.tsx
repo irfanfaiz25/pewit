@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorMessageKey } from '@/lib/ipc/data';
+import { IconButton } from '@/components/ui/IconButton';
 import { EditorToolbar } from './editor/EditorToolbar';
 import { MarkdownEditor, type EditorControl } from './editor/MarkdownEditor';
 import { ShareMenu } from '@/features/share/ShareMenu';
@@ -36,6 +37,18 @@ export function DocEditorView({
   // Escape gives up the edit; the blur that follows must not save it.
   const cancelled = useRef(false);
   const control = useRef<EditorControl>(null);
+
+  // ⌘F works from anywhere in the window; in the text the editor has already taken it.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || !event.metaKey || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== 'f') return;
+      event.preventDefault();
+      control.current?.find();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const commitTitle = async () => {
     const next = title?.trim();
@@ -154,7 +167,16 @@ export function DocEditorView({
       )}
 
       {phase === 'ready' && (
-        <EditorToolbar editor={control} className="border-line shrink-0 border-b px-5 py-1" />
+        <div className="border-line flex shrink-0 items-center border-b px-5 py-1">
+          <EditorToolbar editor={control} className="flex-1" />
+          <IconButton
+            icon="search"
+            label={t('find.label')}
+            tip={`${t('find.label')} (⌘F)`}
+            aria-keyshortcuts="Meta+F"
+            onClick={() => control.current?.find()}
+          />
+        </div>
       )}
 
       <div className="min-h-0 flex-1">

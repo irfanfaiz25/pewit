@@ -13,6 +13,10 @@
   /* Usage gauges on the always-black notch: the same in Paper and Ink (green, yellow, orange, red by share used) */
   --gauge-ok: #6fcf97;
   --gauge-watch: #f2cc60;
+  /* Matches of a search in a doc (D-151); the one shown now is solid, with ink on it in both themes. */
+  --find-match: color-mix(in srgb, var(--gauge-watch) 38%, transparent);
+  --find-current: var(--gauge-watch);
+  --find-ink: #1c1b19;
   --gauge-high: #f2994a;
   --gauge-max: #ff6b60;
 
