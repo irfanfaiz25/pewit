@@ -2354,6 +2354,15 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **After a wake the service is asked 10 seconds later**, because Wi-Fi is often not up yet and a failed try puts the next one off for minutes.
 - **The page works in Safari before version 16** (no `AbortSignal.timeout`), and has 30 seconds for an answer and 3 minutes for a download.
 
+## D-166: Dialogs in the notch belong to the open panel (2026-12-26, accepted)
+
+- **The author could not press "Create link".** The notch takes clicks only as far down as its panel is high (D-110, D-115). A short list makes a panel of 360 points, and the dialog reaches 463: the click went to
+  the app behind, the panel folded, and the dialog stayed behind it, over the closed notch.
+- **While a dialog is open the panel has its full height**, and the dialog is drawn inside the panel (`ModalLayer`, `modalHost`). It folds away with the panel and is there again, as it was, when the panel opens.
+  Alternatives: measure each dialog (they change height by step), or close it when the panel folds (a choice half made is lost when another app is looked at).
+- **The dim layer is the notch's black** in every theme; the ink colour made it pale in the dark theme.
+- **A message under the notch takes a click on its whole shape**, the notch included. Before, only its words and buttons did, so the notch felt stuck until the message was gone.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

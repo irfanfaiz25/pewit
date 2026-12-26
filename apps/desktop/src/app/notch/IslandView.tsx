@@ -12,6 +12,8 @@ interface IslandViewProps {
   /** The shape has grown; the words come in after it, and the art starts to move. */
   shown: boolean;
   reducedMotion: boolean;
+  /** The height of the closed notch, which the words stay under. It belongs to the message too: a click there opens it. */
+  top?: number;
   /** A click on the message: open what it is about. */
   onOpen: () => void;
   /** The message is dealt with (a button on it was used). */
@@ -47,6 +49,7 @@ function Toast({
   message,
   shown,
   reducedMotion,
+  top = 0,
   onOpen,
   onDone,
   api,
@@ -133,32 +136,36 @@ function Toast({
       className="motion-fade relative flex h-full items-center gap-3 px-5 text-[12px]"
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
-      style={revealStyle(
-        shown,
-        {
-          transform: reducedMotion ? 'none' : 'translateY(-6px) scale(0.98)',
-          filter: reducedMotion ? 'none' : 'blur(4px)',
-        },
-        revealDelayMs(),
-      )}
+      style={{
+        paddingTop: top,
+        ...revealStyle(
+          shown,
+          {
+            transform: reducedMotion ? 'none' : 'translateY(-6px) scale(0.98)',
+            filter: reducedMotion ? 'none' : 'blur(4px)',
+          },
+          revealDelayMs(),
+        ),
+      }}
     >
       <span className="island-art">
         {/* Keyed on `still`, so the one motion starts when the island has opened. */}
         <IslandArt key={String(still)} message={message} still={still} />
         {!still && <CountdownRing stayMs={message.stayMs} tone={tone} held={held} />}
       </span>
+      {/* Its `after` lies over the whole island, so a click beside the words counts as well. */}
       <button
         type="button"
         tabIndex={-1}
         onClick={onOpen}
         aria-label={t(`island.open.${message.kind}`, { title: message.title })}
-        className="relative flex min-w-0 flex-1 cursor-default flex-col gap-0.5 text-left leading-tight"
+        className="flex min-w-0 flex-1 cursor-default flex-col gap-0.5 text-left leading-tight after:absolute after:inset-0"
       >
         <span className="truncate text-[13px] font-semibold ">{message.title}</span>
         {message.detail && <span className="text-ink-2 truncate">{message.detail}</span>}
       </button>
       {actions.length > 0 && (
-        <span className="flex shrink-0 items-center gap-1.5">
+        <span className="relative flex shrink-0 items-center gap-1.5">
           {actions.map((action) => (
             <button
               key={action.label}

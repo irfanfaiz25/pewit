@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { ModalLayer } from '@/components/ui/ModalLayer';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import type { Share } from '@/lib/ipc/share';
 import { ShareQrCode } from './ShareQrCode';
@@ -64,8 +64,8 @@ export function ShareFrame({ title, step, children, over, onClose }: ShareFrameP
     return () => node.removeEventListener('keydown', keepFocusInside);
   }, []);
 
-  return createPortal(
-    <div className="bg-ink/40 fixed inset-0 z-50 grid place-items-center p-4">
+  return (
+    <ModalLayer>
       <div
         ref={panel}
         role="dialog"
@@ -79,8 +79,7 @@ export function ShareFrame({ title, step, children, over, onClose }: ShareFrameP
         {children}
       </div>
       {over}
-    </div>,
-    document.body,
+    </ModalLayer>
   );
 }
 

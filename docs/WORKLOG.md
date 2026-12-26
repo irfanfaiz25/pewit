@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: "Create link" and messages under the notch take clicks (D-166)
+
+- The author tried the build: "Create link" did nothing, and the notch could not be clicked while a message was out.
+- Found with the notch page in a real browser: the dialog reached below the part of the window that takes clicks, and stayed over the closed notch afterwards. Only the words of a message were a button.
+- Checked there after the fix: the zone covers the dialog, folding hides it, and a click on the notch during a message opens the panel. Still to confirm by the author in the app.
+
 ## 2026-12-26: Hardening of findings (19I, D-165)
 
 - Two read-only reviews (service and page; app) found no way in, and about twenty weak spots. Fixed with tests: links after a restored backup, a `404` that made Pewit forget a live link, an extension lost to an

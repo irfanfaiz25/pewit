@@ -184,6 +184,16 @@ describe('IslandView', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
+  it('takes a click anywhere on the island, and its buttons stay on top of that', () => {
+    setup({ kind: 'finding', findingId: 'f1' }, { undoFinding: () => Promise.resolve() });
+    const words = screen.getByRole('button', { name: /^Open Findings/ });
+    // What it is stretched over is the island, so nothing between them may be positioned.
+    expect(words).toHaveClass('after:absolute', 'after:inset-0');
+    expect(words).not.toHaveClass('relative');
+    expect(words.parentElement).toHaveClass('relative');
+    expect(screen.getByRole('button', { name: 'Undo' }).parentElement).toHaveClass('relative');
+  });
+
   it('keeps names and roles, and hides the art from VoiceOver', async () => {
     const { container } = setup({ kind: 'agent_finished' });
     await expectAccessible(container);

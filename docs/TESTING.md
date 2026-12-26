@@ -1258,6 +1258,8 @@ Automated: a restored backup, a full and a too large list, several links with on
 
 - [x] The released Pewit 1.0.0-beta.17 creates, updates and removes a link on the new service (dev, 2026-12-26).
 - [ ] Back up, cover something in a shared picture and update the link, restore the backup: the page is unchanged, the tab offers "Update link", and after it the page shows what this Mac has.
+- [ ] With two findings in the list: Share, Create link. Switch to another app with the dialog open and back: it is still there.
+- [ ] Click a message under the notch on its words, its art and the notch itself.
 - [ ] A phone with a real link: pictures, marking, and Safari's own Print.
 - [ ] Two displays, a full-screen app, sleep and wake, VoiceOver, Increase Contrast in the card and the check.
 - [ ] One real round by a tester and a developer; what they stumble on goes to `UX_REVIEW.md`.
