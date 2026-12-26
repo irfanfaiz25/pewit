@@ -232,3 +232,24 @@ for (const width of [320, 390, 1280])
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
   });
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`has stronger words and lines with Increase Contrast, in ${colorScheme}`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ contrast: 'more', colorScheme });
+    const link = await makeFindingsLink(baseURL ?? '', 'Shop', [finding('a')]);
+    await page.goto(link.path);
+    const colours = () =>
+      card(page, 'a').evaluate((node) => {
+        const words = getComputedStyle(node.querySelector('h2') ?? node).color;
+        const small = getComputedStyle(node.querySelector('.meta, .top, p') ?? node).color;
+        return { small: small === words, line: getComputedStyle(node).borderTopColor === words };
+      });
+    await expect(card(page, 'a')).toBeVisible();
+    expect(await colours()).toEqual({ small: true, line: true });
+    // Also when the reader chose the theme on the page.
+    await page.getByRole('button', { name: 'Dark', exact: true }).click();
+    expect(await colours()).toEqual({ small: true, line: true });
+  });

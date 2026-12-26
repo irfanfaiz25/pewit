@@ -107,3 +107,8 @@ node services/share/scripts/smoke.mjs https://share-dev.pewit.my.id [--keep]
 
 A deploy is always `--env dev` or `--env production`. `.github/workflows/share-deploy.yml` deploys dev on a push to
 `main` and production only by hand; it stops with a notice when `CLOUDFLARE_API_TOKEN` is not set.
+
+Order of a release: dev, then production, then the app. Released versions of Pewit stay in use, so the API only grows.
+
+**Never roll the Worker back past the first one with `/files` and `/marks` (Phase 19).** An older one does not know pictures and answers, and drops the hash of the mark
+token when a list is updated, so developers can no longer answer. Fix forward (D-165).

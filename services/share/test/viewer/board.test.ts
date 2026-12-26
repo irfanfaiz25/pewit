@@ -274,6 +274,46 @@ describe('the page of a list of findings', () => {
     expect(state(B)).toBe('Done');
   });
 
+  it('keeps an answer that was stored while an older look was on its way', async () => {
+    const service = new Service(listOf([finding(A)]));
+    const board = await open(service);
+    clock += 20_000;
+    let arrive = () => {};
+    const old = new Map(service.answers);
+    service.marks.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => (arrive = resolve));
+      return old;
+    });
+    board.lookedAt();
+    act(A)?.click();
+    await settled(A);
+    expect(state(A)).toBe('Fixed by Budi');
+    arrive();
+    await vi.waitFor(() => expect(service.list).toHaveBeenCalledTimes(1));
+    await new Promise((done) => setTimeout(done));
+    expect(state(A)).toBe('Fixed by Budi');
+    // And the next look is not put off.
+    board.lookedAt();
+    await vi.waitFor(() => expect(service.marks).toHaveBeenCalledTimes(3));
+  });
+
+  it('leaves the focus on the page options when it reads again', async () => {
+    const service = new Service(listOf([finding(A)]));
+    const board = await open(service);
+    const tools = document.createElement('div');
+    tools.className = 'tools';
+    const button = document.createElement('button');
+    tools.append(button);
+    board.head.append(tools);
+    button.focus();
+    service.shown = listOf([finding(A)], { title: 'New name' });
+    clock += 20_000;
+    board.lookedAt();
+    await vi.waitFor(() => expect(board.head.querySelector('h1')?.textContent).toBe('New name'));
+    expect(document.activeElement).toBe(button);
+    expect(board.head.lastElementChild).toBe(tools);
+  });
+
   it('stops offering answers when they were turned off, or the link ended', async () => {
     const service = new Service(listOf([finding(A), finding(B)]));
     const board = await open(service);

@@ -56,6 +56,35 @@ describe('what the page asks of the service', () => {
     expect(fake.mock.calls[1]?.[1].headers).toEqual({ 'if-none-match': '"t1"' });
   });
 
+  it('asks for everything again after an answer: that one may be removed, and the tag was from before it', async () => {
+    const fake = respond(
+      marksOf(),
+      new Response(JSON.stringify({ rev: 'r' })),
+      new Response(JSON.stringify({ marks: [] }), { headers: { etag: '"t1"' } }),
+    );
+    const one = link();
+    await one.marks();
+    await one.answer(finding, { round: 1, state: 'fixed', by: 'Budi' }, null);
+    expect((await one.marks()).size).toBe(0);
+    expect(fake.mock.calls[2]?.[1].headers).toBeUndefined();
+  });
+
+  it('works where AbortSignal.timeout is missing (Safari 15), and gives up on a silent service', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('AbortSignal', class {});
+    vi.stubGlobal(
+      'fetch',
+      (_url: string, init: RequestInit) =>
+        new Promise((_done, fail) =>
+          init.signal?.addEventListener('abort', () => fail(new Error())),
+        ),
+    );
+    const asked = expect(link().marks()).rejects.toMatchObject({ trouble: 'offline' });
+    await vi.advanceTimersByTimeAsync(30_000);
+    await asked;
+    vi.useRealTimers();
+  });
+
   it('sends an answer encrypted, with the token and the answer it saw, and never the key', async () => {
     const fake = respond(
       new Response(JSON.stringify({ at: 1, rev: 'r1' })),

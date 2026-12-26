@@ -107,16 +107,20 @@ export async function readShare(
   now: number,
 ): Promise<Response> {
   if (!isValidId(id)) return failure('not_found');
-  const found = await find(env, ctx, id, now);
-  if (found === null) return failure('not_found');
-  const body = await env.SHARES.get(linkKey(id));
-  // Gone between the two calls (taken back or expired by R2): the same answer as never there.
-  if (body === null || body.etag !== found.head.etag) return failure('not_found');
-  return new Response(body.body, {
+  // One request for the content and its end, so an update in the same moment gives the old one or the new one, whole.
+  const object = await env.SHARES.get(linkKey(id));
+  if (object === null) return failure('not_found');
+  const meta = readMeta(object.customMetadata);
+  if (meta === null || isExpired(meta, now)) {
+    await object.body.cancel();
+    ctx.waitUntil(removeLink(env, id));
+    return failure('not_found');
+  }
+  return new Response(object.body, {
     headers: {
       'content-type': 'application/octet-stream',
       'cache-control': 'no-store',
-      'x-pewit-expires-at': found.meta.e,
+      'x-pewit-expires-at': meta.e,
     },
   });
 }
@@ -212,7 +216,11 @@ export async function extendShare(
 
   // R2 has no way to change only the metadata of an object, so the object is written again with the same bytes.
   const body = await env.SHARES.get(linkKey(id));
-  if (body === null || body.etag !== found.head.etag) return failure('not_found');
+  if (body === null) return failure('not_found');
+  if (body.etag !== found.head.etag) {
+    await body.body.cancel();
+    return failure('conflict');
+  }
   const stored = await env.SHARES.put(linkKey(id), await body.arrayBuffer(), {
     customMetadata: { ...found.meta, e: String(end) },
     onlyIf: { etagMatches: found.head.etag },

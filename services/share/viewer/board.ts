@@ -77,6 +77,8 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
 
   let list = first;
   let marks: ReadonlyMap<string, Mark> = new Map();
+  /** How many answers were stored from here, so that a list of answers asked for before one does not hide it. */
+  let answered = 0;
   /** When both the list and the answers were last read; 0: something may have changed since. */
   let freshAt = 0;
   let askedAt = now();
@@ -333,9 +335,9 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     if (newer === null || newer.preparing) return;
     list = newer;
     pictures.keep(new Set(list.items.flatMap((item) => item.picture?.file ?? [])));
-    // The row of page options that `main.ts` put in the header stays there.
-    const tools = head.querySelector('.tools');
-    head.replaceChildren(...findingsHead(list, language).childNodes, ...(tools ? [tools] : []));
+    // The row of page options that `main.ts` put in the header is not touched: the focus may be in it.
+    for (const part of [...head.children]) if (!part.classList.contains('tools')) part.remove();
+    head.prepend(...findingsHead(list, language).childNodes);
     options.changed?.(list, expiresAt);
   }
 
@@ -343,10 +345,13 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
   function refresh(): Promise<void> {
     refreshing ??= (async () => {
       askedAt = now();
+      const before = answered;
       try {
         const [read, answers] = await Promise.all([link.list(), link.marks()]);
         accept(read.text, read.expiresAt);
-        marks = answers;
+        // An answer that was stored meanwhile may not be among these; the next look has it.
+        if (before === answered) marks = answers;
+        else askedAt = 0;
         freshAt = now();
         trouble = null;
         // Turned on again, or a refusal that was about an older list.
@@ -402,6 +407,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
           { round, state: wanted, by: name },
           marks.get(key)?.rev ?? null,
         );
+        answered += 1;
         marks = new Map(marks).set(key, mark);
         say(wanted === 'fixed' ? t.marked(title) : t.unmarked(title));
       }
@@ -463,8 +469,10 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     },
     async start() {
       askedAt = now();
+      const before = answered;
       try {
-        marks = await link.marks();
+        const first = await link.marks();
+        if (before === answered) marks = first;
         freshAt = now();
       } catch (failure) {
         if (troubleOf(failure) === 'gone') closed = 'gone';
