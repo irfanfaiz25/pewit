@@ -48,14 +48,16 @@ where
 
 /// Tells every window that these items changed, so lists can reload.
 pub(crate) fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
-    // A shared doc, note or todo list may update itself (13C, 13E); a Space rename changes a list's title.
-    let sync = matches!(
-        entity,
-        Entity::Note | Entity::Doc | Entity::Todo | Entity::Space
-    );
+    // Shared findings are looked after when one changes (D-162).
+    let findings = matches!(entity, Entity::Finding | Entity::Project | Entity::Space);
+    // Any shared item may update itself (13C, 13E); a Space rename changes a list's title.
+    let sync = findings || matches!(entity, Entity::Note | Entity::Doc | Entity::Todo);
     let _ = app.emit(ITEMS_CHANGED, ItemsChanged { entity, ids });
     if sync {
         shares::sync_soon(app);
+    }
+    if findings {
+        shares::findings_soon(app);
     }
 }
 

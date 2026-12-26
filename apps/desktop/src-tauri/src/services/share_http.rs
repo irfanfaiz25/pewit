@@ -13,12 +13,14 @@ use reqwest::blocking::Client;
 use reqwest::redirect::Policy;
 use serde::Deserialize;
 
-use super::share::{Created, ShareTransport, TransportError};
+use super::share::{Created, ShareTransport, Terms, TransportError};
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const TIMEOUT: Duration = Duration::from_secs(30);
 /// The service's answers are tiny; anything bigger is not from it.
 const MAX_ANSWER: u64 = 4096;
+/// Turns the answers of readers on (the hash of the mark token) or off (`none`), see D-157.
+const MARK_HEADER: &str = "x-pewit-mark-hash";
 
 pub struct HttpTransport {
     base: String,
@@ -113,7 +115,8 @@ fn classify(status: u16) -> Result<(), TransportError> {
     match status {
         200..=299 => Ok(()),
         404 => Err(TransportError::Gone),
-        408 | 429 | 500..=599 => Err(TransportError::Busy),
+        // 409: something else changed the link in the same moment; the next try sees that.
+        408 | 409 | 429 | 500..=599 => Err(TransportError::Busy),
         _ => Err(TransportError::Refused),
     }
 }
@@ -122,14 +125,30 @@ fn bearer(token: &str) -> String {
     format!("Bearer {token}")
 }
 
+/// A request with an encrypted blob as its body.
+fn with_blob(
+    request: reqwest::blocking::RequestBuilder,
+    blob: &[u8],
+) -> reqwest::blocking::RequestBuilder {
+    request
+        .header("content-type", "application/octet-stream")
+        .body(blob.to_vec())
+}
+
 impl ShareTransport for HttpTransport {
-    fn create(&self, blob: &[u8], days: u32) -> Result<Created, TransportError> {
+    fn create(
+        &self,
+        blob: &[u8],
+        days: u32,
+        mark: Option<&str>,
+    ) -> Result<Created, TransportError> {
         let url = format!("{}/api/v1/shares?expiresInDays={days}", self.base);
         let (status, body) = self.send(|client| {
-            client
-                .post(&url)
-                .header("content-type", "application/octet-stream")
-                .body(blob.to_vec())
+            let request = with_blob(client.post(&url), blob);
+            match mark {
+                Some(hash) => request.header(MARK_HEADER, hash),
+                None => request,
+            }
         })?;
         classify(status)?;
         let parsed: CreatedBody =
@@ -141,16 +160,29 @@ impl ShareTransport for HttpTransport {
         })
     }
 
-    fn update(&self, id: &str, token: &str, blob: &[u8]) -> Result<(), TransportError> {
-        let url = format!("{}/api/v1/shares/{id}", self.base);
-        let (status, _) = self.send(|client| {
-            client
-                .put(&url)
-                .header("content-type", "application/octet-stream")
-                .header("authorization", bearer(token))
-                .body(blob.to_vec())
+    fn update(
+        &self,
+        id: &str,
+        token: &str,
+        blob: &[u8],
+        terms: Terms<'_>,
+    ) -> Result<Option<i64>, TransportError> {
+        let mut url = format!("{}/api/v1/shares/{id}", self.base);
+        if let Some(days) = terms.days {
+            url.push_str(&format!("?expiresInDays={days}"));
+        }
+        let (status, body) = self.send(|client| {
+            let request = with_blob(client.put(&url), blob).header("authorization", bearer(token));
+            match terms.mark {
+                Some(hash) => request.header(MARK_HEADER, hash),
+                None => request,
+            }
         })?;
-        classify(status)
+        classify(status)?;
+        // The text was replaced, whatever the answer says about the end.
+        Ok(serde_json::from_slice::<ExtendedBody>(&body)
+            .ok()
+            .map(|parsed| parsed.expires_at))
     }
 
     fn extend(&self, id: &str, token: &str, days: u32) -> Result<i64, TransportError> {
@@ -165,6 +197,27 @@ impl ShareTransport for HttpTransport {
 
     fn delete(&self, id: &str, token: &str) -> Result<(), TransportError> {
         let url = format!("{}/api/v1/shares/{id}", self.base);
+        let (status, _) =
+            self.send(|client| client.delete(&url).header("authorization", bearer(token)))?;
+        classify(status)
+    }
+
+    fn put_file(
+        &self,
+        id: &str,
+        token: &str,
+        file: &str,
+        blob: &[u8],
+    ) -> Result<(), TransportError> {
+        let url = format!("{}/api/v1/shares/{id}/files/{file}", self.base);
+        let (status, _) = self.send(|client| {
+            with_blob(client.put(&url), blob).header("authorization", bearer(token))
+        })?;
+        classify(status)
+    }
+
+    fn delete_file(&self, id: &str, token: &str, file: &str) -> Result<(), TransportError> {
+        let url = format!("{}/api/v1/shares/{id}/files/{file}", self.base);
         let (status, _) =
             self.send(|client| client.delete(&url).header("authorization", bearer(token)))?;
         classify(status)
@@ -250,7 +303,7 @@ mod tests {
     fn a_create_posts_the_blob_with_the_expiry_and_reads_the_answer() {
         let (base, seen) = serve(CREATED);
         let created = HttpTransport::plain_http_for_tests(&base)
-            .create(&[1, 2, 3, 4], 7)
+            .create(&[1, 2, 3, 4], 7, None)
             .unwrap();
         assert_eq!(created.id, "AAAAAAAAAAAAAAAAAAAAAA");
         assert_eq!(created.delete_token, "BBBB");
@@ -277,7 +330,7 @@ mod tests {
     fn an_update_puts_the_blob_with_the_token_and_a_delete_sends_only_the_token() {
         let (base, seen) = serve(status_only("200 OK"));
         HttpTransport::plain_http_for_tests(&base)
-            .update("ID", "TOKEN", &[9, 9])
+            .update("ID", "TOKEN", &[9, 9], Terms::default())
             .unwrap();
         let put = seen.recv().unwrap();
         assert_eq!(put.line, "PUT /api/v1/shares/ID HTTP/1.1");
@@ -329,10 +382,10 @@ mod tests {
         assert_eq!(classify(201), Ok(()));
         assert_eq!(classify(204), Ok(()));
         assert_eq!(classify(404), Err(TransportError::Gone));
-        for busy in [408, 429, 500, 502, 503, 599] {
+        for busy in [408, 409, 429, 500, 502, 503, 599] {
             assert_eq!(classify(busy), Err(TransportError::Busy), "{busy}");
         }
-        for refused in [301, 302, 400, 401, 403, 405, 409, 413, 415] {
+        for refused in [301, 302, 400, 401, 403, 405, 413, 415] {
             assert_eq!(classify(refused), Err(TransportError::Refused), "{refused}");
         }
     }
@@ -341,14 +394,62 @@ mod tests {
     fn the_answers_of_a_real_call_are_classified() {
         for (code, expected) in [
             ("404 Not Found", Err(TransportError::Gone)),
+            ("409 Conflict", Err(TransportError::Busy)),
             ("429 Too Many Requests", Err(TransportError::Busy)),
             ("503 Service Unavailable", Err(TransportError::Busy)),
             ("403 Forbidden", Err(TransportError::Refused)),
         ] {
             let (base, _seen) = serve(status_only(code));
-            let result = HttpTransport::plain_http_for_tests(&base).update("ID", "T", &[1]);
+            let result = HttpTransport::plain_http_for_tests(&base).update(
+                "ID",
+                "T",
+                &[1],
+                Terms::default(),
+            );
             assert_eq!(result, expected, "{code}");
         }
+    }
+
+    #[test]
+    fn a_link_of_findings_says_who_may_answer_and_how_long_it_stays() {
+        let (base, seen) = serve(CREATED);
+        HttpTransport::plain_http_for_tests(&base)
+            .create(&[1], 1, Some("HASH"))
+            .unwrap();
+        assert_eq!(seen.recv().unwrap().header(MARK_HEADER), Some("HASH"));
+
+        let (base, seen) = serve(
+            "HTTP/1.1 200 OK\r\ncontent-length: 27\r\nconnection: close\r\n\r\n{\"expiresAt\":1800000000000}",
+        );
+        let terms = Terms {
+            mark: Some("none"),
+            days: Some(30),
+        };
+        let ends = HttpTransport::plain_http_for_tests(&base).update("ID", "T", &[1], terms);
+        assert_eq!(ends, Ok(Some(1_800_000_000_000)));
+        let put = seen.recv().unwrap();
+        assert_eq!(put.line, "PUT /api/v1/shares/ID?expiresInDays=30 HTTP/1.1");
+        assert_eq!(put.header(MARK_HEADER), Some("none"));
+    }
+
+    #[test]
+    fn a_picture_is_put_and_removed_under_its_link() {
+        let (base, seen) = serve(status_only("204 No Content"));
+        HttpTransport::plain_http_for_tests(&base)
+            .put_file("ID", "TOKEN", "FILE", &[7, 7])
+            .unwrap();
+        let put = seen.recv().unwrap();
+        assert_eq!(put.line, "PUT /api/v1/shares/ID/files/FILE HTTP/1.1");
+        assert_eq!(put.header("authorization"), Some("Bearer TOKEN"));
+        assert_eq!(put.body, [7, 7]);
+
+        let (base, seen) = serve(status_only("204 No Content"));
+        HttpTransport::plain_http_for_tests(&base)
+            .delete_file("ID", "TOKEN", "FILE")
+            .unwrap();
+        let delete = seen.recv().unwrap();
+        assert_eq!(delete.line, "DELETE /api/v1/shares/ID/files/FILE HTTP/1.1");
+        assert_eq!(delete.header("authorization"), Some("Bearer TOKEN"));
     }
 
     #[test]
@@ -368,7 +469,7 @@ mod tests {
             "HTTP/1.1 201 Created\r\ncontent-length: 9\r\nconnection: close\r\n\r\nnot json!",
         );
         assert_eq!(
-            HttpTransport::plain_http_for_tests(&base).create(&[1], 7),
+            HttpTransport::plain_http_for_tests(&base).create(&[1], 7, None),
             Err(TransportError::Refused)
         );
     }
@@ -382,9 +483,12 @@ mod tests {
             .unwrap()
             .port();
         let transport = HttpTransport::plain_http_for_tests(&format!("http://127.0.0.1:{port}"));
-        assert_eq!(transport.create(&[1], 7), Err(TransportError::Offline));
         assert_eq!(
-            transport.update("ID", "T", &[1]),
+            transport.create(&[1], 7, None),
+            Err(TransportError::Offline)
+        );
+        assert_eq!(
+            transport.update("ID", "T", &[1], Terms::default()),
             Err(TransportError::Offline)
         );
         assert_eq!(transport.delete("ID", "T"), Err(TransportError::Offline));

@@ -285,7 +285,11 @@ impl Services {
             .into_iter()
             .filter(|share| {
                 let space = match share.kind {
-                    ShareKind::Todos => Some(share.item_id.clone()),
+                    ShareKind::Todos | ShareKind::Findings => Some(share.item_id.clone()),
+                    ShareKind::Project => self
+                        .projects_get(&share.item_id)
+                        .ok()
+                        .map(|project| project.space_id),
                     ShareKind::Doc => self.docs_get(&share.item_id).ok().map(|doc| doc.space_id),
                     ShareKind::Note => self
                         .notes_get(&share.item_id)

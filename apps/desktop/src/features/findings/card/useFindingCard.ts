@@ -50,6 +50,9 @@ export interface FindingCard {
   error: UiError | null;
   /** Saves and closes. Stays open and says why when it cannot. */
   save: () => Promise<void>;
+  /** Saved, but a link still shows what was covered just now: update it, or leave it for later. */
+  uncovered: boolean;
+  updateLinks: () => Promise<void>;
   /** Closes without saving: a draft with anything in it stays one, an empty one goes. */
   leave: () => Promise<void>;
 }
@@ -91,6 +94,8 @@ export function useFindingCard(
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [saving, setSaving] = useState(false);
+  /** What was saved while a link still showed what it covers; an edit after that has to be saved first. */
+  const [behind, setBehind] = useState<string | null>(null);
   const [error, setError] = useState<UiError | null>(null);
   /** Saves run one after the other, so an older draft never lands on top of what was saved. */
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -104,6 +109,7 @@ export function useFindingCard(
     () => ({ ...form, marks: history.now, draft: true }),
     [form, history.now],
   );
+  const uncovered = behind !== null && behind === JSON.stringify(input);
   const inputNow = useRef(input);
   useEffect(() => {
     inputNow.current = input;
@@ -181,6 +187,17 @@ export function useFindingCard(
     setSaving(true);
     try {
       const saved = await write(next);
+      // Not worth holding the card for when it cannot be told: the tab says it too.
+      if (
+        next.marks.some((mark) => mark.kind === 'cover') &&
+        (await api.uncovered(id).catch(() => false))
+      ) {
+        // It stays open as what it is now, no longer a draft that keeps itself.
+        closing.current = false;
+        setFinding(saved);
+        setBehind(JSON.stringify(inputNow.current));
+        return;
+      }
       const project = projects.find((one) => one.id === saved.projectId)?.name ?? null;
       await api.close(id, isDraft ? savedWords(saved.title, project) : undefined);
     } catch (failure) {
@@ -190,6 +207,21 @@ export function useFindingCard(
       setSaving(false);
     }
   }, [api, id, isDraft, phase, projects, savedWords, write]);
+
+  const updateLinks = useCallback(async () => {
+    if (closing.current) return;
+    closing.current = true;
+    setSaving(true);
+    try {
+      await api.updateLinks(id);
+      await api.close(id);
+    } catch (failure) {
+      closing.current = false;
+      setError(toUiError(failure));
+    } finally {
+      setSaving(false);
+    }
+  }, [api, id]);
 
   const leave = useCallback(async () => {
     if (closing.current) return;
@@ -265,6 +297,8 @@ export function useFindingCard(
     saving,
     error,
     save,
+    uncovered,
+    updateLinks,
     leave,
   };
 }

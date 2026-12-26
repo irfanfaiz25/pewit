@@ -115,7 +115,9 @@ impl Services {
                     stamp: format!("{}", note.updated_at),
                 })
             }
-            ShareKind::Todos => Err(AppError::not_found(Entity::Share)),
+            ShareKind::Todos | ShareKind::Findings | ShareKind::Project => {
+                Err(AppError::not_found(Entity::Share))
+            }
         }
     }
 

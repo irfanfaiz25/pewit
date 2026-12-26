@@ -95,7 +95,7 @@ marked copy on the clipboard; Pewit sends it nowhere. Settings → Docs and data
 
 > This applies only to a version that has a **Share** menu; no version before beta.10 sends anything for sharing.
 
-When you press **Create link** on a doc or note, and only then:
+When you press **Create link** on a doc, a note, a list of todos or findings, and only then:
 
 - **What is sent:** the item, encrypted on your Mac with a key made for that link (AES-256-GCM). The server stores
   the encrypted bytes, when they expire and a fingerprint of the token that lets Pewit remove them. It never has the
@@ -105,9 +105,12 @@ When you press **Create link** on a doc or note, and only then:
 - **To whom:** a small service run by the author on Cloudflare (a Worker and storage). Like any web request, it sees
   your IP address and when you connected. There are no cookies, no analytics and no view counts, on the service or on
   the page that opens the link.
-- **For how long:** 1, 7 (default) or 30 days, then it is deleted; storage also deletes everything after 31 days.
+- **For how long:** 1, 7 (default) or 30 days (findings can also last until done, see below), then it is deleted; storage also deletes everything after 31 days.
   You can remove a link at any time (Settings, Sharing), and deleting the doc or note removes its links too.
 - **Updating by itself:** only for a link whose "Update automatically when I save" you turned on (off by default). Then Pewit sends the new encrypted copy about a minute after you save, at most once a minute, and nothing while the text has not changed.
+- **Findings:** a link of findings sends the text, the project, where each was seen (app, page, address, system) and the picture with your marks, encrypted the same way; what you
+  covered is not in it, and the original never leaves. It works for 1, 7 or 30 days or until everything is done: then Pewit keeps it alive while something is not
+  done, and it ends 30 days after Pewit last ran. "Done", "returned" and deletions are sent by themselves; other changes when you press Update link.
 - **Off switch:** a setting turns sharing off; then Pewit never contacts the share service. Offline, the button
   says it needs internet and everything else works as usual.
 - **On the page that opens a link:** a reader can tick the boxes of a task list. The ticks stay in that reader's

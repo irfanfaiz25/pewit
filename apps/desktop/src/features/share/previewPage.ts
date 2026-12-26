@@ -1,4 +1,6 @@
 import viewerCss from '@viewer/viewer.css?raw';
+import findingsCss from '@viewer/findings.css?raw';
+import { findingsView, parseFindings } from '@viewer/findings';
 import { docView, docsOf, listView, previewOf, type PreviewMarks } from '@viewer/page';
 import { stringsFor } from '@viewer/strings';
 
@@ -27,11 +29,13 @@ export interface PreviewPage {
  * The preview of a payload (the exact text a link would carry, from `share_preview`), built by the shared page's
  * own code (`services/share/viewer/page.ts`), in the app's language. Null when the text is not a payload.
  */
-export function previewPage(text: string, language: string): PreviewPage | null {
+export function previewPage(
+  text: string,
+  language: string,
+  /** The picture of a finding, by the name it has in the payload (its id, before a link exists). */
+  picture: (name: string) => Promise<string>,
+): PreviewPage | null {
   const t = stringsFor(language);
-  const read = previewOf(text, t);
-  if (read === null) return null;
-  const { payload, marks } = read;
   const here = { pathname: '', hash: '' };
   const style = scopedViewerCss();
 
@@ -52,6 +56,21 @@ export function previewPage(text: string, language: string): PreviewPage | null 
     root.replaceChildren(sheet, page);
   };
 
+  const findings = parseFindings(text);
+  if (findings) {
+    return {
+      marks: { images: 0, diagrams: 0, unlinked: 0 },
+      docs: 1,
+      draw: (root) => {
+        const { head, article } = findingsView(findings, { language, load: picture });
+        mount(root, head, article);
+        root.querySelector('style')?.append(findingsCss);
+      },
+    };
+  }
+  const read = previewOf(text, t);
+  if (read === null) return null;
+  const { payload, marks } = read;
   if (payload.kind === 'todos') {
     return {
       marks,

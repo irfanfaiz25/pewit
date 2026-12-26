@@ -256,6 +256,22 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
           {words}
         </p>
       </div>
+      {card.uncovered && (
+        <div role="alert" className="bg-card flex shrink-0 items-center gap-2 rounded-lg px-3 py-2">
+          <p className="min-w-0 flex-1 text-[12px]">{t('findings.card.uncovered')}</p>
+          <PillButton size="sm" disabled={card.saving} onClick={() => void leave()}>
+            {t('findings.card.later')}
+          </PillButton>
+          <PillButton
+            size="sm"
+            tone="ember"
+            disabled={card.saving}
+            onClick={() => void card.updateLinks()}
+          >
+            {t('share.update')}
+          </PillButton>
+        </div>
+      )}
       <footer className="flex shrink-0 items-center gap-3">
         <ProjectChoice
           spaces={card.spaces}
@@ -265,15 +281,17 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
           onChoose={card.choose}
           onCreate={card.createProject}
         />
-        <PillButton
-          tone="ember"
-          disabled={card.saving}
-          onClick={() => void save()}
-          className="ml-auto"
-          title="↵"
-        >
-          {t('findings.card.save')}
-        </PillButton>
+        {!card.uncovered && (
+          <PillButton
+            tone="ember"
+            disabled={card.saving}
+            onClick={() => void save()}
+            className="ml-auto"
+            title="↵"
+          >
+            {t('findings.card.save')}
+          </PillButton>
+        )}
       </footer>
     </main>
   );

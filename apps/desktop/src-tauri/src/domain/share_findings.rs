@@ -4,15 +4,11 @@
 //!
 //! The list names each picture by the id of its own encrypted file, so one new finding does not send all pictures again.
 
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "sending a list of findings comes with 19F")
-)]
-
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::findings::FindingKind;
+use super::share::DAY_MS;
 use super::share_crypto::{KEY_LENGTH, MAX_PLAINTEXT, ShareCryptoError, to_base64url};
 use super::share_list::public_key;
 
@@ -25,8 +21,48 @@ pub const MAX_PICTURES: usize = 200;
 const FINDINGS_VERSION: u8 = 4;
 const KIND: &str = "findings";
 
+/// The service keeps a link for at most this long after it was last asked to.
+pub const MAX_DAYS: u32 = 30;
+/// A link that works until everything is done gets a new end when less than this is left.
+const MOVE_END_MS: i64 = 15 * DAY_MS;
+/// The bucket removes a picture 31 days after it was written, whatever the link says. So it is sent again after 20 days, and
+/// when that cannot be done, the list stops naming it before it is gone.
+const SEND_AGAIN_MS: i64 = 20 * DAY_MS;
+const LAST_DAY_MS: i64 = 29 * DAY_MS;
+
+/// What an uploaded picture needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PictureAge {
+    /// Nothing: it outlives the link, or is young.
+    Fine,
+    /// To be sent again.
+    Old,
+    /// To be sent again now, or to leave the list.
+    LastDay,
+}
+
+/// How a picture that arrived at `sent_at` stands; one that never surely arrived counts as old.
+pub fn picture_age(sent_at: Option<i64>, link_ends: i64, now_ms: i64) -> PictureAge {
+    let Some(sent_at) = sent_at else {
+        return PictureAge::Old;
+    };
+    let age = now_ms - sent_at;
+    if age <= SEND_AGAIN_MS || link_ends <= sent_at + i64::from(MAX_DAYS) * DAY_MS {
+        PictureAge::Fine
+    } else if age < LAST_DAY_MS {
+        PictureAge::Old
+    } else {
+        PictureAge::LastDay
+    }
+}
+
+/// Whether the end of a link that works until everything is done has to move now.
+pub fn end_must_move(expires_at: i64, now_ms: i64) -> bool {
+    expires_at - now_ms < MOVE_END_MS
+}
+
 /// What a developer sees of a state. A finding that was returned is `Open` with a round over 1; a draft is never sent.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SharedState {
     Open,
@@ -35,7 +71,7 @@ pub enum SharedState {
 }
 
 /// The picture of a finding: the copy with its marks and covers drawn in, never the original.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SharedPicture {
     /// The id of its encrypted file: 16 random bytes, base64url. New whenever the picture is.
     pub file: String,
@@ -43,38 +79,61 @@ pub struct SharedPicture {
     pub height: u32,
 }
 
-/// One finding as the page sees it. What is empty is left out.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// One finding as the page sees it. What is empty is left out. The app keeps the published one in the same form.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SharedFinding {
     /// See [`finding_key`].
     pub key: String,
     pub kind: FindingKind,
     pub title: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub expected: String,
     /// What the tester wrote when it was returned.
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub note: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub project: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub app: String,
     /// Where it was seen (D-160).
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub address: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub page: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub system: String,
     #[serde(rename = "foundAt")]
     pub found_at: i64,
     pub state: SharedState,
     pub round: u32,
     /// Who marked it as fixed.
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub by: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<SharedPicture>,
+}
+
+impl SharedFinding {
+    /// This finding with the state of `now`: its state, round, the note it was returned with and who marked it. The words
+    /// and the picture stay as they were published.
+    pub fn with_state_of(&self, now: &Self) -> Self {
+        Self {
+            state: now.state,
+            round: now.round,
+            note: now.note.clone(),
+            by: now.by.clone(),
+            ..self.clone()
+        }
+    }
+
+    /// Whether both say the same, whatever their picture. That is compared by the file it was made from.
+    pub fn says_the_same(&self, other: &Self) -> bool {
+        let words = |one: &Self| Self {
+            picture: None,
+            ..one.clone()
+        };
+        words(self) == words(other)
+    }
 }
 
 /// The name of a finding in a link, under which its answer is kept. The same finding keeps it across updates; its id
@@ -89,6 +148,10 @@ pub fn file_aad(file: &str) -> Vec<u8> {
 }
 
 /// Binds an answer to its link and its finding.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "reading answers comes with 19H")
+)]
 pub fn answer_aad(share: &str, finding: &str) -> Vec<u8> {
     format!("pewit-share-answer-v1:{share}:{finding}").into_bytes()
 }
@@ -113,8 +176,6 @@ pub fn mark_hash(token: &str) -> String {
 /// Why findings cannot become a link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FindingsError {
-    /// Nothing to show.
-    Empty,
     /// More than `MAX_ITEMS` findings.
     TooMany,
     /// More than `MAX_PICTURES` pictures.
@@ -146,16 +207,14 @@ fn encode(payload: &FindingsPayload<'_>) -> Result<Vec<u8>, FindingsError> {
     Ok(bytes)
 }
 
-/// The payload of a list of findings as JSON bytes.
+/// The payload of a list of findings as JSON bytes. A list may become empty after it was shared; a new link never is
+/// (checked where it is made).
 pub fn findings_payload(
     title: &str,
     items: &[SharedFinding],
     answers: bool,
     now_ms: i64,
 ) -> Result<Vec<u8>, FindingsError> {
-    if items.is_empty() {
-        return Err(FindingsError::Empty);
-    }
     if items.len() > MAX_ITEMS {
         return Err(FindingsError::TooMany);
     }
@@ -343,7 +402,7 @@ mod tests {
     #[test]
     fn a_list_over_a_limit_or_empty_is_refused() {
         let make = |items: &[SharedFinding]| findings_payload("x", items, true, 0).map(|_| ());
-        assert_eq!(make(&[]), Err(FindingsError::Empty));
+        assert!(make(&[]).is_ok());
         let mut items = vec![item("a"); MAX_ITEMS];
         assert_eq!(make(&items), Ok(()));
         for item in items.iter_mut().take(MAX_PICTURES) {
@@ -360,5 +419,51 @@ mod tests {
             make(&[item(&"a".repeat(MAX_PLAINTEXT))]),
             Err(FindingsError::Crypto(ShareCryptoError::TooLarge))
         );
+    }
+
+    #[test]
+    fn a_picture_is_sent_again_when_the_bucket_would_drop_it_before_the_link_ends() {
+        let day = |n: i64| n * DAY_MS;
+        for (now, ends, expected) in [
+            (day(20), day(60), PictureAge::Fine),
+            (day(20) + 1, day(60), PictureAge::Old),
+            (day(29) - 1, day(60), PictureAge::Old),
+            (day(29), day(60), PictureAge::LastDay),
+            // The link ends before the picture goes: nothing to do.
+            (day(29), day(30), PictureAge::Fine),
+        ] {
+            assert_eq!(picture_age(Some(0), ends, now), expected, "{now} {ends}");
+        }
+        assert_eq!(picture_age(None, day(1), 0), PictureAge::Old);
+    }
+
+    #[test]
+    fn the_end_moves_when_less_than_fifteen_days_are_left() {
+        assert!(!end_must_move(15 * DAY_MS, 0));
+        assert!(end_must_move(15 * DAY_MS - 1, 0));
+    }
+
+    #[test]
+    fn a_published_finding_takes_a_new_state_and_nothing_else() {
+        let mut shown = item("Before");
+        shown.picture = Some(picture());
+        let now = SharedFinding {
+            state: SharedState::Open,
+            round: 2,
+            note: "No".into(),
+            by: String::new(),
+            ..item("After")
+        };
+        let sent = shown.with_state_of(&now);
+        assert_eq!((sent.state, sent.round), (SharedState::Open, 2));
+        assert_eq!((sent.note.as_str(), sent.by.as_str()), ("No", ""));
+        assert_eq!(
+            (sent.title.as_str(), &sent.picture),
+            ("Before", &shown.picture)
+        );
+        assert!(!sent.says_the_same(&now));
+        // Read back from the database it is the same.
+        let text = serde_json::to_string(&sent).unwrap();
+        assert_eq!(serde_json::from_str::<SharedFinding>(&text).unwrap(), sent);
     }
 }

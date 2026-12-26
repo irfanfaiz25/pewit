@@ -2,7 +2,8 @@
 //! when it passes with no further poke the job runs once. A job that says it is not finished is run again
 //! after a pause, until it is (or a new poke starts the quiet period over).
 //!
-//! Used to keep shared links in sync: a burst of saves makes one update (D-089).
+//! Used to keep shared links in sync: a burst of saves makes one update (D-089), and links of findings are looked after
+//! (D-162).
 
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::thread;
@@ -15,6 +16,8 @@ pub enum Next {
     Done,
     /// Something is waiting (a minute not yet over, no connection): run again after the pause.
     Again,
+    /// Something may be due by then: run again after this long, without a poke.
+    After(Duration),
 }
 
 pub struct Debouncer {
@@ -24,26 +27,24 @@ pub struct Debouncer {
 impl Debouncer {
     /// Starts the thread. `quiet` is how long without a poke before the job runs; `pause` is the wait before
     /// running it again when it returned `Next::Again`.
-    pub fn start<F>(quiet: Duration, pause: Duration, job: F) -> Self
+    pub fn start<F>(name: &str, quiet: Duration, pause: Duration, job: F) -> Self
     where
         F: Fn() -> Next + Send + 'static,
     {
         let (pokes, inbox) = mpsc::channel::<()>();
-        let spawned = thread::Builder::new()
-            .name("share-sync".into())
-            .spawn(move || {
-                drive(
-                    |wait| match wait {
-                        Some(wait) => inbox.recv_timeout(wait),
-                        None => inbox.recv().map_err(|_| RecvTimeoutError::Disconnected),
-                    },
-                    quiet,
-                    pause,
-                    job,
-                );
-            });
+        let spawned = thread::Builder::new().name(name.into()).spawn(move || {
+            drive(
+                |wait| match wait {
+                    Some(wait) => inbox.recv_timeout(wait),
+                    None => inbox.recv().map_err(|_| RecvTimeoutError::Disconnected),
+                },
+                quiet,
+                pause,
+                job,
+            );
+        });
         if let Err(error) = spawned {
-            eprintln!("could not start the share sync thread: {error}");
+            eprintln!("could not start the {name} thread: {error}");
         }
         Self { pokes }
     }
@@ -73,6 +74,7 @@ fn drive(
                 Err(RecvTimeoutError::Timeout) => match job() {
                     Next::Done => break,
                     Next::Again => wait = pause,
+                    Next::After(time) => wait = time,
                 },
             }
         }
@@ -172,6 +174,26 @@ mod tests {
     }
 
     #[test]
+    fn a_job_can_ask_to_run_later_without_a_poke() {
+        let later = Duration::from_secs(6 * 60 * 60);
+        let waits = RefCell::new(Vec::new());
+        let mut events = [POKE, TIME_IS_UP, TIME_IS_UP].into_iter();
+        drive(
+            |wait| {
+                waits.borrow_mut().push(wait);
+                events.next().unwrap_or(Err(RecvTimeoutError::Disconnected))
+            },
+            QUIET,
+            PAUSE,
+            || Next::After(later),
+        );
+        assert_eq!(
+            waits.into_inner(),
+            [None, Some(QUIET), Some(later), Some(later)]
+        );
+    }
+
+    #[test]
     fn closing_during_the_quiet_period_ends_without_the_job() {
         assert_eq!(play(&[POKE], 0), [Wait(None), Wait(Some(QUIET))]);
     }
@@ -179,7 +201,7 @@ mod tests {
     #[test]
     fn the_real_thread_runs_the_job_after_a_poke_and_ends_when_dropped() {
         let (ran, runs) = mpsc::channel();
-        let debouncer = Debouncer::start(QUIET, PAUSE, move || {
+        let debouncer = Debouncer::start("test", QUIET, PAUSE, move || {
             let _ = ran.send(());
             Next::Done
         });

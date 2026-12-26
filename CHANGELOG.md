@@ -13,6 +13,8 @@ All notable changes to Pewit are documented here. The format follows
   not done, ready to check and done. Copy them for an AI agent, add pictures from files, or write one without a picture. Everything stays on this Mac.
 - A finding notes where you saw it: the address and title of the page, your macOS version and the size of the display. macOS asks once per browser (Chrome, Edge, Brave,
   Arc, Dia and Safari), only after you click "Fill in from …". The part of an address after `?` is left out, and you can change or remove everything on the card.
+- Share findings: one encrypted link for a project or for everything in a Space, with the pictures as you marked them. It works until everything is done, or for 1, 7 or 30 days.
+  See first what a developer will see. Done and returned reach the link by themselves; Pewit tells you when a link still shows something you covered later.
 
 ### Changed
 

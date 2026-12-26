@@ -6,6 +6,9 @@ import type { BundleCandidate } from './generated/BundleCandidate';
 import type { BundleOffer } from './generated/BundleOffer';
 import type { ListCandidate } from './generated/ListCandidate';
 import type { ListOffer } from './generated/ListOffer';
+import type { FindingsLink } from './generated/FindingsLink';
+import type { FindingsOffer } from './generated/FindingsOffer';
+import type { FindingsProblem } from './generated/FindingsProblem';
 import type { ShareQr } from './generated/ShareQr';
 import type { ShareKind } from './generated/ShareKind';
 import type { ShareState } from './generated/ShareState';
@@ -14,6 +17,9 @@ import type { SyncState } from './generated/SyncState';
 export type {
   BundleCandidate,
   BundleOffer,
+  FindingsLink,
+  FindingsOffer,
+  FindingsProblem,
   ListCandidate,
   ListOffer,
   Share,
@@ -28,7 +34,18 @@ export const SHARE_EXPIRIES = [1, 7, 30] as const;
 export type ShareExpiry = (typeof SHARE_EXPIRIES)[number];
 export const DEFAULT_SHARE_EXPIRY: ShareExpiry = 7;
 
-/** Links to shared docs, notes and todo lists (D-078). The key and the delete token never come to the page. */
+/** The links that show findings (D-157): of one project, or of a whole Space. */
+export type FindingsKind = Extract<ShareKind, 'findings' | 'project'>;
+export const showsFindings = (kind: ShareKind): kind is FindingsKind =>
+  kind === 'findings' || kind === 'project';
+
+/** How many pictures of a new link arrived. */
+export interface ShareProgress {
+  done: number;
+  total: number;
+}
+
+/** Links to shared docs, notes, todo lists and findings (D-078). The key and the delete token never come to the page. */
 export interface ShareApi {
   /** Every link, the newest first, whatever its state. */
   list(): Promise<Share[]>;
@@ -52,6 +69,17 @@ export interface ShareApi {
    * off. `includeDocIds` as for `create`.
    */
   preview(kind: ShareKind, itemId: string, includeDocIds?: string[]): Promise<string>;
+  /** What a link of findings would show, and why it cannot be made. Sends nothing. */
+  findingsOffer(kind: FindingsKind, itemId: string): Promise<FindingsOffer>;
+  /** Makes a link of findings. Its pictures are sent first; `onProgress` hears how far that is. */
+  createFindings(
+    kind: FindingsKind,
+    itemId: string,
+    link: FindingsLink,
+    onProgress: (progress: ShareProgress) => void,
+  ): Promise<Share>;
+  /** Lets developers mark findings as fixed on the page, or stops that. */
+  setAnswers(id: string, on: boolean): Promise<Share>;
   /** Puts the item as it is now behind the same link. */
   update(id: string): Promise<Share>;
   /** Keeps a link for 1, 7 or 30 more days from now (never shorter than it is); what it shows is unchanged. */
@@ -76,6 +104,8 @@ export interface ShareApi {
 /** How long edits must be quiet before the links are read again. */
 const EDIT_SETTLE_MS = 600;
 
+const ITEMS = new Set(['note', 'doc', 'todo', 'space', 'finding', 'project']);
+
 export const tauriShareApi: ShareApi = {
   list: () => invoke<Share[]>('shares_list'),
   create: (kind, itemId, expiresInDays, includeDocIds) =>
@@ -84,6 +114,18 @@ export const tauriShareApi: ShareApi = {
   listOffer: (spaceId) => invoke<ListOffer>('share_list_offer', { spaceId }),
   preview: (kind, itemId, includeDocIds) =>
     invoke<string>('share_preview', { kind, itemId, includeDocIds }),
+  findingsOffer: (kind, itemId) => invoke<FindingsOffer>('share_findings_offer', { kind, itemId }),
+  createFindings: async (kind, itemId, link, onProgress) => {
+    const stop = await listen<ShareProgress>('share://progress', (event) =>
+      onProgress(event.payload),
+    );
+    try {
+      return await invoke<Share>('share_findings_create', { kind, itemId, link });
+    } finally {
+      stop();
+    }
+  },
+  setAnswers: (id, on) => invoke<Share>('share_set_answers', { id, on }),
   update: (id) => invoke<Share>('share_update', { id }),
   extend: (id, expiresInDays) => invoke<Share>('share_extend', { id, expiresInDays }),
   setAutoSync: (id, on) => invoke<Share>('share_set_auto_sync', { id, on }),
@@ -97,14 +139,14 @@ export const tauriShareApi: ShareApi = {
   setEnabled: async (enabled) => {
     await invoke('shares_set_enabled', { enabled });
   },
-  // A change to a link, or to a doc, note, todo or Space (which can make a link "changed since shared"). Edits
+  // A change to a link, or to a shared item or its Space (which can make a link "changed since shared"). Edits
   // come in bursts while typing, so those are gathered into one call.
   onChanged: async (callback) => {
     let pending: ReturnType<typeof setTimeout> | undefined;
     const stop = await listen<ItemsChanged>('items:changed', (event) => {
       const { entity } = event.payload;
       if (entity === 'share') callback();
-      else if (entity === 'note' || entity === 'doc' || entity === 'todo' || entity === 'space') {
+      else if (ITEMS.has(entity)) {
         clearTimeout(pending);
         pending = setTimeout(callback, EDIT_SETTLE_MS);
       }

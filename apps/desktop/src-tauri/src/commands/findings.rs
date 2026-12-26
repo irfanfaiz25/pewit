@@ -117,11 +117,12 @@ pub async fn projects_rename(
     Ok(project)
 }
 
-/// Its findings stay, without a project.
+/// Its findings stay, without a project; its link is taken back.
 #[tauri::command]
 pub async fn projects_delete(app: AppHandle, id: String) -> Result<(), AppError> {
     let ids = vec![id.clone()];
     run(&app, move |s| s.projects_delete(&id)).await?;
+    super::flush_in_background(&app);
     changed(&app, Entity::Project, ids);
     Ok(())
 }

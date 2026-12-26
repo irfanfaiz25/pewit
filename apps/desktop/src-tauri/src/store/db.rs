@@ -122,6 +122,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "finding_page",
         sql: include_str!("migrations/0019_finding_page.sql"),
     },
+    Migration {
+        version: 20,
+        name: "share_findings",
+        sql: include_str!("migrations/0020_share_findings.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -392,7 +397,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 19);
+        assert_eq!(schema_version(&conn).unwrap(), 20);
         for table in [
             "spaces",
             "todos",
@@ -711,7 +716,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 19);
+        assert_eq!(schema_version(&conn).unwrap(), 20);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -769,7 +774,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 19);
+        assert_eq!(schema_version(&conn).unwrap(), 20);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -949,7 +954,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 19);
+        assert_eq!(schema_version(&conn).unwrap(), 20);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",
@@ -986,6 +991,73 @@ mod tests {
             .unwrap();
         assert_eq!(count(&conn, "share_docs"), 0);
         assert_eq!(count(&conn, "share_todos"), 0);
+    }
+
+    #[test]
+    fn a_beta17_database_keeps_its_links_with_docs_and_with_todos() {
+        // A database as beta.17 left it: a link with a doc travelling along, a list of two todos, one being taken back.
+        let conn = Connection::open_in_memory().unwrap();
+        conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+        migrate(&conn, &MIGRATIONS[..17], 0, None).unwrap();
+        conn.execute_batch(
+            "INSERT INTO shares (id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at,
+                                 state, shared_hash, auto_sync, sync_issue)
+             VALUES ('s1', 'doc', 'd1', 'Plan', 'k1', 't1', 100, 1, 2, 'active', 'h', 1, 'offline'),
+                    ('s2', 'todos', 'w1', 'Work', 'k2', 't2', 200, 3, 4, 'active', NULL, 0, NULL),
+                    ('s3', 'note', 'n1', 'Note', 'k3', 't3', 300, 5, 6, 'removing', NULL, 0, NULL);
+             INSERT INTO share_docs (share_id, doc_id, position) VALUES ('s1', 'd2', 1);
+             INSERT INTO share_todos (share_id, todo_id, position) VALUES ('s2', 'b', 1), ('s2', 'a', 2);",
+        )
+        .unwrap();
+        let rows = |conn: &Connection, sql: &str| -> Vec<String> {
+            conn.prepare(sql)
+                .unwrap()
+                .query_map([], |row| row.get(0))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        let links = "SELECT concat_ws('|', id, item_kind, item_id, title, key, delete_token, expires_at, created_at,
+                            updated_at, state, coalesce(shared_hash, '-'), auto_sync, coalesce(sync_issue, '-'))
+                       FROM shares ORDER BY id";
+        let before = rows(&conn, links);
+
+        migrate(&conn, MIGRATIONS, 30, None).unwrap();
+        assert_eq!(rows(&conn, links), before);
+        assert_eq!(rows(&conn, "SELECT doc_id FROM share_docs"), ["d2"]);
+        assert_eq!(
+            rows(&conn, "SELECT todo_id FROM share_todos ORDER BY position"),
+            ["b", "a"]
+        );
+        // Old links take no answers, end when they end, and owe nothing.
+        assert_eq!(
+            rows(
+                &conn,
+                "SELECT DISTINCT mark_mode || until_done || pending FROM shares"
+            ),
+            ["off00"]
+        );
+
+        // One link per item, also while it is being prepared; and everything of a link goes with it.
+        conn.execute_batch(
+            "INSERT INTO shares (id, item_kind, item_id, key, delete_token, expires_at, created_at, updated_at, state)
+             VALUES ('s4', 'project', 'p1', 'k4', 't4', 1, 1, 1, 'preparing');
+             INSERT INTO share_findings (share_id, finding_id, item) VALUES ('s4', 'f1', '{}');
+             INSERT INTO share_files (share_id, file_id, finding_id, source) VALUES ('s4', 'x', 'f1', 'a.png');",
+        )
+        .unwrap();
+        assert!(
+            conn.execute(
+                "INSERT INTO shares (id, item_kind, item_id, key, delete_token, expires_at, created_at, updated_at)
+                 VALUES ('s5', 'project', 'p1', 'k', 't', 1, 1, 1)",
+                [],
+            )
+            .is_err()
+        );
+        conn.execute("DELETE FROM shares", []).unwrap();
+        for table in ["share_docs", "share_todos", "share_findings", "share_files"] {
+            assert_eq!(count(&conn, table), 0, "{table}");
+        }
     }
 
     #[test]

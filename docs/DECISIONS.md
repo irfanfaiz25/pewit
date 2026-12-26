@@ -2285,6 +2285,23 @@ Details settled while building 19E; they fill in D-157.
 - **Limits:** 200 pictures and 500 answers per link, 1 KiB per answer, and 1,200 picture requests a minute per address, apart from the 120 for links.
 - **The 31-day rule also removes answers.** So the list Pewit publishes when it moves a link's end must hold the answers it knows (19H).
 
+## D-162: How a link of findings is kept right (2026-12-26, accepted)
+
+Details settled while building 19F; they fill in D-157.
+
+- **The wanted list is stored before it is sent**, with a "pending" flag that goes when the service has it. Every stop and every lost answer then ends in the same
+  retry. Alternative: store what was confirmed and compare (cannot tell a lost answer from a failure).
+- **Every picture is noted before it is sent**, so none is forgotten at the service. Old ones are deleted only when no list is pending.
+- **States go out by themselves, words and pictures do not.** Done, returned, reopened, deleted and moved away are answers to the developer; an edit may be half
+  finished, so it waits for "Update link" (or D-089's switch).
+- **A cover put on later is offered, not sent silently.** The card stays open with "Update link" and "Later", and the tab keeps saying it. Alternative: send at once (surprising
+  for somebody who is still drawing, and it would publish the other marks too).
+- **What is done when the link is made stays out;** what becomes done later stays in, so the developer sees it was accepted.
+- **"Until everything is done" is 30 days, moved again** when less than 15 are left, something is not done and the Space is not archived. "Extend" is not offered on it.
+- **The address and page are part of what is shared**, named in the dialog and visible in the preview. No separate switch: they can be removed on the card.
+- **The preview is drawn with the page's code** (`services/share/viewer/findings.ts`), as in D-093. The live page takes it up in 19G, so 19F is not released alone.
+- **`409` from the service means "busy, try again"**, no longer "refused": two parts of Pewit can meet there.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -42,6 +42,10 @@ pub enum ShareKind {
     Note,
     /// A list of a Space's todos, as a checklist (13E); the item is the Space.
     Todos,
+    /// Every finding of a Space (D-157); the item is the Space.
+    Findings,
+    /// The findings of one project; the item is the project.
+    Project,
 }
 
 impl ShareKind {
@@ -51,7 +55,14 @@ impl ShareKind {
             Self::Doc => "doc",
             Self::Note => "note",
             Self::Todos => "todos",
+            Self::Findings => "findings",
+            Self::Project => "project",
         }
+    }
+
+    /// Whether the link shows findings, which are made and kept in their own way (`services/share_findings.rs`).
+    pub fn shows_findings(self) -> bool {
+        matches!(self, Self::Findings | Self::Project)
     }
 
     pub fn parse(text: &str) -> Option<Self> {
@@ -59,6 +70,8 @@ impl ShareKind {
             "doc" => Some(Self::Doc),
             "note" => Some(Self::Note),
             "todos" => Some(Self::Todos),
+            "findings" => Some(Self::Findings),
+            "project" => Some(Self::Project),
             _ => None,
         }
     }
@@ -91,10 +104,12 @@ impl Expiry {
     }
 }
 
-/// What the database stores of a share's life: it is live, or its removal is waiting for the service to be
-/// reached.
+/// What the database stores of a share's life: it is being made, it is live, or its removal is waiting for the service
+/// to be reached.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stored {
+    /// Its pictures are still being sent (D-157). Never shown; one found later was interrupted and is taken back.
+    Preparing,
     Active,
     Removing,
 }
@@ -102,6 +117,7 @@ pub enum Stored {
 impl Stored {
     pub fn as_str(self) -> &'static str {
         match self {
+            Self::Preparing => "preparing",
             Self::Active => "active",
             Self::Removing => "removing",
         }
@@ -109,6 +125,7 @@ impl Stored {
 
     pub fn parse(text: &str) -> Option<Self> {
         match text {
+            "preparing" => Some(Self::Preparing),
             "active" => Some(Self::Active),
             "removing" => Some(Self::Removing),
             _ => None,
@@ -195,7 +212,8 @@ pub fn sync_state(auto_sync: bool, issue: Option<SyncIssue>, changed: bool) -> S
 
 pub fn state_of(stored: Stored, expires_at: i64, now_ms: i64) -> ShareState {
     match stored {
-        Stored::Removing => ShareState::Removing,
+        // One that is being prepared is no link yet, and nobody can do anything with it.
+        Stored::Preparing | Stored::Removing => ShareState::Removing,
         Stored::Active if expires_at <= now_ms => ShareState::Expired,
         Stored::Active => ShareState::Active,
     }
@@ -223,11 +241,19 @@ pub struct Share {
     pub changed: bool,
     /// How many docs travel with this one (13D).
     pub docs: u32,
-    /// How many todos a list shows (13E); 0 for a doc or note.
+    /// How many todos or findings a list shows; 0 for a doc or note.
     pub items: u32,
     /// Whether the link is updated by itself when the item is saved.
     pub auto_sync: bool,
     pub sync: SyncState,
+    /// Whether readers can mark a finding as fixed (D-157).
+    pub answers: bool,
+    /// Whether Pewit keeps moving the end while a finding is not done.
+    pub until_done: bool,
+    /// The service does not have the newest states yet; they are sent again by themselves.
+    pub waiting: bool,
+    /// A picture in the link still shows what was covered later.
+    pub uncovered: bool,
 }
 
 /// What the service answers to a new share. Checked before it is trusted.

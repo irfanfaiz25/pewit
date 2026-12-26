@@ -40,6 +40,8 @@ function makeApi(finding: Finding) {
       Promise.resolve(aProject('p9', name, spaceId)),
     ),
     spaces: vi.fn(() => Promise.resolve([aSpace('work', 'Work'), aSpace('home', 'Home')])),
+    uncovered: vi.fn(() => Promise.resolve(false)),
+    updateLinks: vi.fn(() => Promise.resolve()),
     close: vi.fn(() => Promise.resolve()),
     onLeave: vi.fn(() => Promise.resolve(() => {})),
     openPermission: vi.fn(() => Promise.resolve()),
@@ -103,6 +105,56 @@ describe('the card of a finding', () => {
       }),
     );
     expect(last(api)).toMatchObject({ title: 'The total is wrong', draft: false });
+  });
+
+  it('says that a link still shows what was covered, and updates it before closing', async () => {
+    const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.4 };
+    const api = makeApi(
+      draft({ title: 'The total is wrong', picture: aPicture({ marks: [cover] }) }),
+    );
+    api.uncovered.mockResolvedValue(true);
+    render(<Harness api={api} />);
+    await userEvent.type(await titleField(), '{Enter}');
+    expect(
+      await screen.findByText('Saved. The link still shows the picture without this cover.'),
+    ).toBeInTheDocument();
+    expect(api.close).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Update link' }));
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(api.updateLinks).toHaveBeenCalledWith('f1');
+  });
+
+  it('takes an edit after that as something to save again, and never as a draft', async () => {
+    const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.4 };
+    const api = makeApi(
+      draft({ title: 'The total is wrong', picture: aPicture({ marks: [cover] }) }),
+    );
+    api.uncovered.mockResolvedValue(true);
+    render(<Harness api={api} />);
+    await userEvent.type(await titleField(), '{Enter}');
+    await screen.findByRole('button', { name: 'Later' });
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    await userEvent.type(await titleField(), ' now');
+    expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, KEEP_AFTER_MS + 100));
+    expect(last(api)).toMatchObject({ draft: false });
+  });
+
+  it('stays open and says why when the link could not be updated', async () => {
+    const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.4 };
+    const api = makeApi(
+      draft({ title: 'The total is wrong', picture: aPicture({ marks: [cover] }) }),
+    );
+    api.uncovered.mockResolvedValue(true);
+    api.updateLinks.mockRejectedValue({ code: 'offline' });
+    render(<Harness api={api} />);
+    await userEvent.type(await titleField(), '{Enter}');
+    await userEvent.click(await screen.findByRole('button', { name: 'Update link' }));
+    await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(1));
+    expect(api.close).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
   });
 
   it('says what is missing and stays open when there is no sentence', async () => {

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import type { UiError } from '@/lib/ipc/data';
+import { findingPicture } from '@/lib/ipc/findings';
 import { previewPage } from './previewPage';
 import { shareErrorKey } from './shareErrors';
 
@@ -12,7 +13,11 @@ interface SharePreviewProps {
   /** Why it could not be made (over the size limit, a missing item). */
   error: UiError | null;
   onClose: () => void;
+  /** The picture a link would show for a finding. */
+  picture?: (findingId: string) => Promise<string>;
 }
+
+const sharedPicture = (findingId: string) => findingPicture(findingId, 'shared');
 
 /**
  * Shows what a reader will see before any link exists (13G, D-093): the payload Pewit would send, drawn by the
@@ -21,15 +26,15 @@ interface SharePreviewProps {
  * what the reader will not get: pictures, diagrams, links to files that do not travel with it, or all of it when it is
  * over the size limit.
  */
-export function SharePreview({ text, error, onClose }: SharePreviewProps) {
+export function SharePreview({ text, error, onClose, picture = sharedPicture }: SharePreviewProps) {
   const { t, i18n } = useTranslation();
   const headingId = useId();
   const host = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
   const [position, setPosition] = useState(0);
   const page = useMemo(
-    () => (text === null ? null : previewPage(text, i18n.language)),
-    [text, i18n.language],
+    () => (text === null ? null : previewPage(text, i18n.language, picture)),
+    [text, i18n.language, picture],
   );
 
   useEscapeLayer(onClose, true);

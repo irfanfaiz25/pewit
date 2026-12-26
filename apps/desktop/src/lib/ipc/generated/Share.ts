@@ -21,10 +21,26 @@ changed: boolean,
  */
 docs: number, 
 /**
- * How many todos a list shows (13E); 0 for a doc or note.
+ * How many todos or findings a list shows; 0 for a doc or note.
  */
 items: number, 
 /**
  * Whether the link is updated by itself when the item is saved.
  */
-autoSync: boolean, sync: SyncState, };
+autoSync: boolean, sync: SyncState, 
+/**
+ * Whether readers can mark a finding as fixed (D-157).
+ */
+answers: boolean, 
+/**
+ * Whether Pewit keeps moving the end while a finding is not done.
+ */
+untilDone: boolean, 
+/**
+ * The service does not have the newest states yet; they are sent again by themselves.
+ */
+waiting: boolean, 
+/**
+ * A picture in the link still shows what was covered later.
+ */
+uncovered: boolean, };

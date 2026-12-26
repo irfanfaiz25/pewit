@@ -378,7 +378,7 @@
         "disabled": "Sharing is turned off in Settings.",
         "already_shared": "This already has a link.",
         "empty": "There is nothing on the list to share.",
-        "too_many": "A list can hold up to 500 todos.",
+        "too_many": "A list can hold up to 500 items.",
         "invalid": "That cannot be shared this way."
       },
       "timer": {
@@ -405,7 +405,8 @@
     "conflict": {
       "doc": "That doc was changed in another app. Reload it to see the new text.",
       "reminder": "That item already has a reminder.",
-      "share": "This request is no longer waiting: it timed out, or the item changed. The agent can ask again."
+      "share": "This request is no longer waiting: it timed out, or the item changed. The agent can ask again.",
+      "finding": "The picture was changed just now. Try again."
     },
     "offline": "Pewit could not reach the internet. Check your connection and try again.",
     "service": "The sharing service did not answer properly. Try again in a moment."
@@ -1503,7 +1504,7 @@
     },
     "settings": {
       "label": "Shared links",
-      "hint": "A doc or note you share becomes a link that works for 1, 7 or 30 days. It is encrypted on your Mac; the server only holds a scrambled copy.",
+      "hint": "What you share becomes a link that works for 1, 7 or 30 days, or for findings until everything is done. It is encrypted on your Mac; the server only holds a scrambled copy.",
       "enabled": "Allow sharing links",
       "enabledHint": "When off, Pewit never contacts the sharing service. Links you already made can still be removed.",
       "empty": "No shared links.",
@@ -1583,7 +1584,37 @@
       "diagrams_other": "{{count}} diagrams show as their source text.",
       "unlinked_one": "{{count}} link goes to a file that is not shared, so it will not open.",
       "unlinked_other": "{{count}} links go to files that are not shared, so they will not open."
-    }
+    },
+    "untilDone": "works until everything is done",
+    "waiting": "Newest states wait for internet",
+    "findings": {
+      "createProject": "Share this project…",
+      "createSpace": "Share all findings here…",
+      "menu": "Share findings of {{name}}",
+      "count_one": "{{count}} finding",
+      "count_other": "{{count}} findings",
+      "pictures_one": "{{count}} picture",
+      "pictures_other": "{{count}} pictures",
+      "lasts": "The link works",
+      "untilDone": "Until done",
+      "untilDoneHint": "Pewit keeps the link alive while a finding is not done. If Pewit does not run for 30 days, the link ends.",
+      "answers": "Developers can mark as fixed",
+      "visible": "They see the text, the project and the picture with your marks. Drafts, and what is done already, stay here.",
+      "visiblePlaces": "They see the text, the project, the picture with your marks, and where it was seen: app, page, address and system. Drafts, and what is done already, stay here.",
+      "covered": "What you covered is not in the picture they get.",
+      "who": "Anyone with the whole link can open it. You can take it back at any time.",
+      "sending": "Sending pictures: {{done}} of {{total}}",
+      "endsWhenDone": "Works until everything is done.",
+      "uncovered": "Covers not in the link yet: {{title}}",
+      "problem": {
+        "empty": "Everything here is done, so there is nothing to share.",
+        "too_many": "A link can hold up to 500 findings. Share one project instead.",
+        "too_many_pictures": "A link can hold up to 200 pictures. Share one project instead.",
+        "too_large": "This is too much text for one link (1 MB). Share one project instead."
+      },
+      "syncOff": "Off. States go out by themselves; other changes only when you press Update link."
+    },
+    "markShort": "Shared"
   },
   "home": {
     "now": {
@@ -1855,7 +1886,9 @@
       "addressDenied": "{{browser}} is not allowed; paste the address",
       "fillFrom": "Fill in from {{browser}}",
       "details": "Also kept",
-      "removeDetails": "Do not keep the title and the system"
+      "removeDetails": "Do not keep the title and the system",
+      "uncovered": "Saved. The link still shows the picture without this cover.",
+      "later": "Later"
     },
     "untitled": "Without a title yet",
     "drafts": "Drafts",

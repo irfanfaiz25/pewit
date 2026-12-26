@@ -1208,7 +1208,20 @@ Automated: `test/worker/findings.test.ts` (every route and refusal, two develope
 `domain::share_findings` (the same vectors). Against a running service:
 
 - [x] `scripts/smoke.mjs` on a local Worker (`wrangler dev`).
-- [ ] The same on dev after the merge, and on production before the app uses it.
+- [x] The same on dev (2026-12-26).
+- [ ] The same on production, before a release that shares findings.
+
+## Sharing findings (D-162, 19F)
+
+Automated: `services::share_findings` (each call to the service fails in turn), `domain::share_findings`, `store::share_findings`, `share_http`, `FindingsShareDialog`, `SharePreview`, `FindingsSection`, `FindingCard`, and
+`test/viewer/findings.test.ts`. Against dev, by hand: `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml dev_service -- --ignored`. In a real build:
+
+- [ ] A project with pictures: the link icon, "Share this project…", Preview shows the marks and no covered part; create it. The progress counts up and "Link copied" shows.
+- [ ] Mark one as done: within a few seconds the mark beside the project does not say "Changed since shared". Edit another: it does, and "Update link" clears it.
+- [ ] Open a finding of the link, draw a cover, Save: the card offers "Update link". Later: the tab still says it.
+- [ ] Wi-Fi off: mark one as done, the tab says the newest states wait; Wi-Fi on: that goes by itself.
+- [ ] Quit Pewit while pictures are being sent, start it: no link is listed, and the same project can be shared.
+- [ ] Settings → Sharing lists both kinds; answers off and on; Remove. Keyboard only, and with VoiceOver.
 
 ## Findings (D-155, D-156, D-160, Phase 19)
 

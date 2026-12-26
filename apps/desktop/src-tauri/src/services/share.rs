@@ -62,24 +62,61 @@ impl TransportError {
     }
 }
 
+/// What an update can change besides the text. The default changes nothing else.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Terms<'a> {
+    /// Whether readers may answer (D-157): the hash of the mark token, or [`NO_ANSWERS`].
+    pub mark: Option<&'a str>,
+    /// Keep the link for this many days from now, never shorter than it is.
+    pub days: Option<u32>,
+}
+
+/// The value of [`Terms::mark`] that turns answers off.
+pub const NO_ANSWERS: &str = "none";
+
 /// The calls Pewit makes to the share service. The real one is `share_http::HttpTransport`; tests use a fake.
 pub trait ShareTransport: Send + Sync {
-    fn create(&self, blob: &[u8], days: u32) -> Result<Created, TransportError>;
-    fn update(&self, id: &str, token: &str, blob: &[u8]) -> Result<(), TransportError>;
+    /// Stores a new blob for this many days. With the hash of a mark token, readers may answer (D-157).
+    fn create(&self, blob: &[u8], days: u32, mark: Option<&str>)
+    -> Result<Created, TransportError>;
+    /// Replaces what a link holds. Returns its end when the service says it.
+    fn update(
+        &self,
+        id: &str,
+        token: &str,
+        blob: &[u8],
+        terms: Terms<'_>,
+    ) -> Result<Option<i64>, TransportError>;
     /// Asks the service to keep a link for `days` more from now (never shorter than it already is), without
     /// touching what it holds. Returns the end the service now holds, in milliseconds.
     fn extend(&self, id: &str, token: &str, days: u32) -> Result<i64, TransportError>;
     fn delete(&self, id: &str, token: &str) -> Result<(), TransportError>;
+    /// Stores an encrypted picture of a link, or replaces it. `Gone` means the link is.
+    fn put_file(
+        &self,
+        id: &str,
+        token: &str,
+        file: &str,
+        blob: &[u8],
+    ) -> Result<(), TransportError>;
+    /// Removes one. A picture that is not there is no error.
+    fn delete_file(&self, id: &str, token: &str, file: &str) -> Result<(), TransportError>;
 }
 
 /// The transport of a `Services` that was given none: every call says there is no connection.
 pub struct Unreachable;
 
 impl ShareTransport for Unreachable {
-    fn create(&self, _: &[u8], _: u32) -> Result<Created, TransportError> {
+    fn create(&self, _: &[u8], _: u32, _: Option<&str>) -> Result<Created, TransportError> {
         Err(TransportError::Offline)
     }
-    fn update(&self, _: &str, _: &str, _: &[u8]) -> Result<(), TransportError> {
+    fn update(
+        &self,
+        _: &str,
+        _: &str,
+        _: &[u8],
+        _: Terms<'_>,
+    ) -> Result<Option<i64>, TransportError> {
         Err(TransportError::Offline)
     }
     fn extend(&self, _: &str, _: &str, _: u32) -> Result<i64, TransportError> {
@@ -88,9 +125,15 @@ impl ShareTransport for Unreachable {
     fn delete(&self, _: &str, _: &str) -> Result<(), TransportError> {
         Err(TransportError::Offline)
     }
+    fn put_file(&self, _: &str, _: &str, _: &str, _: &[u8]) -> Result<(), TransportError> {
+        Err(TransportError::Offline)
+    }
+    fn delete_file(&self, _: &str, _: &str, _: &str) -> Result<(), TransportError> {
+        Err(TransportError::Offline)
+    }
 }
 
-fn random<const N: usize>() -> [u8; N] {
+pub(super) fn random<const N: usize>() -> [u8; N] {
     <[u8; N]>::generate()
 }
 
@@ -121,7 +164,7 @@ fn member_counts(kind: ShareKind, members: &[String]) -> (u32, u32) {
     match kind {
         ShareKind::Doc => (count, 0),
         ShareKind::Todos => (0, count),
-        ShareKind::Note => (0, 0),
+        ShareKind::Note | ShareKind::Findings | ShareKind::Project => (0, 0),
     }
 }
 
@@ -136,16 +179,16 @@ pub struct SyncReport {
 
 /// Why an update did not go through.
 #[derive(Debug, PartialEq, Eq)]
-enum Failure {
+pub(super) enum Failure {
     TooLarge,
     Unreachable,
     Refused,
     Other,
 }
 
-struct UpdateFailed {
-    error: AppError,
-    why: Failure,
+pub(super) struct UpdateFailed {
+    pub error: AppError,
+    pub why: Failure,
 }
 
 impl From<AppError> for UpdateFailed {
@@ -157,7 +200,37 @@ impl From<AppError> for UpdateFailed {
     }
 }
 
+impl From<TransportError> for UpdateFailed {
+    fn from(error: TransportError) -> Self {
+        Self {
+            why: match error {
+                TransportError::Offline | TransportError::Busy => Failure::Unreachable,
+                TransportError::Refused => Failure::Refused,
+                TransportError::Gone => Failure::Other,
+            },
+            error: error.for_the_person(),
+        }
+    }
+}
+
+/// How an item differs from what its link shows.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Drift {
+    pub changed: bool,
+    /// A picture in the link still shows what is covered now.
+    pub uncovered: bool,
+}
+
 fn view(row: &ShareRow, now_ms: i64, changed: bool) -> Share {
+    let drift = Drift {
+        changed,
+        uncovered: false,
+    };
+    view_of(row, now_ms, drift)
+}
+
+pub(super) fn view_of(row: &ShareRow, now_ms: i64, drift: Drift) -> Share {
+    let Drift { changed, uncovered } = drift;
     Share {
         id: row.id.clone(),
         kind: row.kind,
@@ -176,10 +249,14 @@ fn view(row: &ShareRow, now_ms: i64, changed: bool) -> Share {
         } else {
             SyncState::Off
         },
+        answers: row.answers,
+        until_done: row.until_done,
+        waiting: row.pending,
+        uncovered,
     }
 }
 
-fn existing(conn: &Connection, id: &str) -> Result<ShareRow, AppError> {
+pub(super) fn existing(conn: &Connection, id: &str) -> Result<ShareRow, AppError> {
     store::get(conn, id)?.ok_or_else(|| AppError::not_found(Entity::Share))
 }
 
@@ -201,7 +278,7 @@ impl Services {
         self.settings_set(ENABLED, if enabled { "true" } else { "false" })
     }
 
-    fn require_sharing_on(&self) -> Result<(), AppError> {
+    pub(super) fn require_sharing_on(&self) -> Result<(), AppError> {
         if self.shares_enabled()? {
             Ok(())
         } else {
@@ -214,13 +291,28 @@ impl Services {
         let (rows, now_ms) = self.read(|conn, moment| Ok((store::list(conn)?, moment.now_ms)))?;
         Ok(rows
             .iter()
-            .map(|row| view(row, now_ms, self.changed_since_shared(row, now_ms)))
+            .filter(|row| row.stored != Stored::Preparing)
+            .map(|row| view_of(row, now_ms, self.drift(row, now_ms)))
             .collect())
+    }
+
+    fn drift(&self, row: &ShareRow, now_ms: i64) -> Drift {
+        if row.kind.shows_findings() {
+            // What cannot be read says nothing.
+            return self.findings_drift(row, now_ms).unwrap_or_default();
+        }
+        Drift {
+            changed: self.changed_since_shared(row, now_ms),
+            uncovered: false,
+        }
     }
 
     /// Whether the doc or note was edited after its link last showed it. A link made before the fingerprint
     /// existed, one that is not live, or an item that cannot be read says nothing (false).
     fn changed_since_shared(&self, row: &ShareRow, now_ms: i64) -> bool {
+        if row.kind.shows_findings() {
+            return self.drift(row, now_ms).changed;
+        }
         let (Some(shown), ShareState::Active) = (
             row.shared_hash.as_deref(),
             state_of(row.stored, row.expires_at, now_ms),
@@ -249,8 +341,10 @@ impl Services {
                 let note = self.notes_get(item_id)?;
                 Ok((share::note_title(&note.title, &note.body), note.body))
             }
-            // A list has no markdown; `share_shown` builds it from its todos.
-            ShareKind::Todos => Err(AppError::invalid(Field::Link, Reason::Invalid)),
+            // A list has no markdown; it is built from its todos or findings.
+            ShareKind::Todos | ShareKind::Findings | ShareKind::Project => {
+                Err(AppError::invalid(Field::Link, Reason::Invalid))
+            }
         }
     }
 
@@ -278,6 +372,10 @@ impl Services {
     ) -> Result<Share, AppError> {
         let expiry = Expiry::from_days(expires_in_days)
             .ok_or_else(|| AppError::invalid(Field::Expiry, Reason::Invalid))?;
+        if kind.shows_findings() {
+            // Those have pictures to send first: `share_findings_create`.
+            return Err(AppError::invalid(Field::Link, Reason::Invalid));
+        }
         self.require_sharing_on()?;
         let has_live_link = self.read(|conn, moment| {
             Ok(store::active_for_item(conn, kind, item_id)?
@@ -297,7 +395,7 @@ impl Services {
 
         let created = self
             .share
-            .create(&blob, expiry.days())
+            .create(&blob, expiry.days(), None)
             .map_err(TransportError::for_the_person)?;
         if !is_valid_id(&created.id) || !is_valid_token(&created.delete_token) {
             // An answer this app does not understand: nothing is trusted, and nothing is kept.
@@ -319,6 +417,9 @@ impl Services {
             sync_issue: None,
             docs,
             items,
+            answers: false,
+            until_done: false,
+            pending: false,
         };
         let saved = self.write(|tx, _, _| {
             // Checked again inside the transaction: another call may have made a link meanwhile. A link
@@ -352,6 +453,9 @@ impl Services {
         item_id: &str,
         include: &[String],
     ) -> Result<String, AppError> {
+        if kind.shows_findings() {
+            return self.share_findings_preview(kind, item_id);
+        }
         let members = self.share_members_for(kind, item_id, include)?;
         let shown = self.share_shown(kind, item_id, &members)?;
         let bytes = shown.payload(kind, self.moment().now_ms)?;
@@ -379,6 +483,9 @@ impl Services {
             }
             ShareState::Active => {}
         }
+        if row.kind.shows_findings() {
+            return self.findings_update(&row, now_ms);
+        }
         let members = self.read(|conn, _| Ok(store::members(conn, row.kind, &row.id)?))?;
         let shown = self.share_shown(row.kind, &row.item_id, &members)?;
         // A doc or todo that can no longer be read has left the link; the rest keep their order.
@@ -397,22 +504,17 @@ impl Services {
             })?;
         let blob = seal(&row.key, &payload)?;
 
-        match self.share.update(&row.id, &row.delete_token, &blob) {
-            Ok(()) => {}
+        match self
+            .share
+            .update(&row.id, &row.delete_token, &blob, Terms::default())
+        {
+            Ok(_) => {}
             Err(TransportError::Gone) => {
                 // It ended or was taken back elsewhere: forget it here too.
                 self.write(|tx, _, _| Ok(store::delete(tx, &row.id)?))?;
                 return Err(AppError::not_found(Entity::Share).into());
             }
-            Err(error) => {
-                return Err(UpdateFailed {
-                    why: match error {
-                        TransportError::Refused => Failure::Refused,
-                        _ => Failure::Unreachable,
-                    },
-                    error: error.for_the_person(),
-                });
-            }
+            Err(error) => return Err(error.into()),
         }
         Ok(self.write(|tx, _, _| {
             if !store::set_updated(tx, &row.id, &title, now_ms, &shared_hash)? {
@@ -445,19 +547,19 @@ impl Services {
             ShareState::Expired => return Err(AppError::invalid(Field::Expiry, Reason::Expired)),
             ShareState::Active => {}
         }
-        let changed = self.changed_since_shared(&row, now_ms);
+        let drift = self.drift(&row, now_ms);
         self.write(|tx, _, _| {
             if !store::set_auto_sync(tx, &row.id, on)? {
                 return Err(AppError::not_found(Entity::Share));
             }
-            Ok(view(
+            Ok(view_of(
                 &ShareRow {
                     auto_sync: on,
                     sync_issue: None,
                     ..row.clone()
                 },
                 now_ms,
-                changed,
+                drift,
             ))
         })
     }
@@ -529,7 +631,7 @@ impl Services {
             ShareState::Expired => return Err(AppError::invalid(Field::Expiry, Reason::Expired)),
             ShareState::Active => {}
         }
-        let changed = self.changed_since_shared(&row, now_ms);
+        let drift = self.drift(&row, now_ms);
         let held = match self.share.extend(&row.id, &row.delete_token, expiry.days()) {
             Ok(held) => held,
             Err(TransportError::Gone) => {
@@ -542,13 +644,13 @@ impl Services {
             if !store::set_expires_at(tx, &row.id, held)? {
                 return Err(AppError::not_found(Entity::Share));
             }
-            Ok(view(
+            Ok(view_of(
                 &ShareRow {
                     expires_at: held,
                     ..row.clone()
                 },
                 now_ms,
-                changed,
+                drift,
             ))
         })
     }
@@ -570,7 +672,7 @@ impl Services {
     }
 
     /// Tells the service to delete one link and, once it has, forgets the row. Returns whether the row is gone.
-    fn take_back(&self, row: &ShareRow) -> Result<bool, AppError> {
+    pub(super) fn take_back(&self, row: &ShareRow) -> Result<bool, AppError> {
         match self.share.delete(&row.id, &row.delete_token) {
             Ok(()) => {}
             // Nothing there to take back, or a token the service will never accept: nothing more can be done.
@@ -584,6 +686,10 @@ impl Services {
     /// Retries the take-backs the service has not confirmed, and drops links that ended long ago. Stops at the
     /// first sign the service is out of reach. Returns how many take-backs are still waiting.
     pub fn shares_flush(&self) -> Result<usize, AppError> {
+        // A link still being prepared was interrupted, unless one is being made right now: then the lock is held.
+        if let Ok(_none_is_made) = self.share_push.try_lock() {
+            self.write(|tx, moment, _| Ok(store::set_interrupted_removing(tx, moment.now_ms)?))?;
+        }
         self.write(|tx, moment, _| Ok(store::delete_forgotten(tx, moment.now_ms)?))?;
         let waiting = self.read(|conn, _| Ok(store::removing(conn)?))?;
         let total = waiting.len();
@@ -655,7 +761,14 @@ pub mod testing {
         next: u8,
         /// id -> (delete token, blob, expiry)
         stored: HashMap<String, (String, Vec<u8>, i64)>,
+        /// (link, file) -> blob
+        files: HashMap<(String, String), Vec<u8>>,
+        /// link -> the hash of its mark token, while it takes answers
+        marks: HashMap<String, String>,
         calls: Vec<String>,
+        /// Fails call number n from now (0 is the next one); with `true` the service does the work and its answer is lost.
+        fail_at: Option<(usize, bool)>,
+        lose_answer: bool,
         /// Answer the next call with this instead.
         fail_next: Option<TransportError>,
     }
@@ -686,6 +799,45 @@ pub mod testing {
             self.state().fail_next = Some(error);
         }
 
+        pub fn fail_at(&self, call: usize, answer_lost: bool) {
+            self.state().fail_at = Some((call, answer_lost));
+        }
+
+        /// Whether the call set to fail has not come yet; it is taken away.
+        pub fn never_failed(&self) -> bool {
+            self.state().fail_at.take().is_some()
+        }
+
+        pub fn forget_calls(&self) {
+            self.state().calls.clear();
+        }
+
+        /// The names of the pictures a link has, in order.
+        pub fn file_ids(&self, id: &str) -> Vec<String> {
+            let state = self.state();
+            let mut names: Vec<String> = state
+                .files
+                .keys()
+                .filter(|(link, _)| link == id)
+                .map(|(_, file)| file.clone())
+                .collect();
+            names.sort();
+            names
+        }
+
+        pub fn file(&self, id: &str, file: &str) -> Option<Vec<u8>> {
+            let key = (id.to_owned(), file.to_owned());
+            self.state().files.get(&key).cloned()
+        }
+
+        pub fn mark_hash(&self, id: &str) -> Option<String> {
+            self.state().marks.get(id).cloned()
+        }
+
+        pub fn ends(&self, id: &str) -> Option<i64> {
+            self.state().stored.get(id).map(|entry| entry.2)
+        }
+
         pub fn stored_ids(&self) -> Vec<String> {
             let mut ids: Vec<String> = self.state().stored.keys().cloned().collect();
             ids.sort();
@@ -711,6 +863,17 @@ pub mod testing {
             if let Some(error) = state.fail_next.take() {
                 return Err(error);
             }
+            if let Some((left, answer_lost)) = state.fail_at {
+                if left > 0 {
+                    state.fail_at = Some((left - 1, answer_lost));
+                } else {
+                    state.fail_at = None;
+                    if !answer_lost {
+                        return Err(TransportError::Offline);
+                    }
+                    state.lose_answer = true;
+                }
+            }
             if state.online {
                 Ok(state)
             } else {
@@ -719,8 +882,24 @@ pub mod testing {
         }
     }
 
+    /// The answer of a call that did its work, unless it is to be lost.
+    fn answer<T>(
+        state: &mut std::sync::MutexGuard<'_, State>,
+        value: T,
+    ) -> Result<T, TransportError> {
+        if std::mem::take(&mut state.lose_answer) {
+            return Err(TransportError::Offline);
+        }
+        Ok(value)
+    }
+
     impl ShareTransport for FakeService {
-        fn create(&self, blob: &[u8], days: u32) -> Result<Created, TransportError> {
+        fn create(
+            &self,
+            blob: &[u8],
+            days: u32,
+            mark: Option<&str>,
+        ) -> Result<Created, TransportError> {
             let mut state = self.enter("create")?;
             let n = state.next;
             state.next += 1;
@@ -731,48 +910,100 @@ pub mod testing {
                 id.clone(),
                 (delete_token.clone(), blob.to_vec(), expires_at),
             );
-            Ok(Created {
-                id,
-                delete_token,
-                expires_at,
-            })
+            if let Some(hash) = mark {
+                state.marks.insert(id.clone(), hash.to_owned());
+            }
+            answer(
+                &mut state,
+                Created {
+                    id,
+                    delete_token,
+                    expires_at,
+                },
+            )
         }
 
-        fn update(&self, id: &str, token: &str, blob: &[u8]) -> Result<(), TransportError> {
+        fn update(
+            &self,
+            id: &str,
+            token: &str,
+            blob: &[u8],
+            terms: Terms<'_>,
+        ) -> Result<Option<i64>, TransportError> {
             let mut state = self.enter("update")?;
-            match state.stored.get_mut(id) {
-                None => Err(TransportError::Gone),
-                Some(entry) if entry.0 != token => Err(TransportError::Refused),
-                Some(entry) => {
-                    entry.1 = blob.to_vec();
-                    Ok(())
+            let now = self.now_ms.load(Ordering::SeqCst);
+            let ends = {
+                let entry = state.stored.get_mut(id).ok_or(TransportError::Gone)?;
+                if entry.0 != token {
+                    return Err(TransportError::Refused);
+                }
+                entry.1 = blob.to_vec();
+                if let Some(days) = terms.days {
+                    entry.2 = entry.2.max(now + i64::from(days) * share::DAY_MS);
+                }
+                entry.2
+            };
+            match terms.mark {
+                None => {}
+                Some(NO_ANSWERS) => {
+                    state.marks.remove(id);
+                }
+                Some(hash) => {
+                    state.marks.insert(id.to_owned(), hash.to_owned());
                 }
             }
+            answer(&mut state, Some(ends))
         }
 
         fn extend(&self, id: &str, token: &str, days: u32) -> Result<i64, TransportError> {
             let mut state = self.enter("extend")?;
             let now = self.now_ms.load(Ordering::SeqCst);
-            match state.stored.get_mut(id) {
-                None => Err(TransportError::Gone),
-                Some(entry) if entry.0 != token => Err(TransportError::Refused),
-                Some(entry) => {
-                    entry.2 = entry.2.max(now + i64::from(days) * share::DAY_MS);
-                    Ok(entry.2)
-                }
+            let entry = state.stored.get_mut(id).ok_or(TransportError::Gone)?;
+            if entry.0 != token {
+                return Err(TransportError::Refused);
             }
+            entry.2 = entry.2.max(now + i64::from(days) * share::DAY_MS);
+            let ends = entry.2;
+            answer(&mut state, ends)
         }
 
         fn delete(&self, id: &str, token: &str) -> Result<(), TransportError> {
             let mut state = self.enter("delete")?;
-            match state.stored.get(id) {
-                None => Ok(()),
-                Some(entry) if entry.0 != token => Err(TransportError::Refused),
-                Some(_) => {
-                    state.stored.remove(id);
-                    Ok(())
-                }
+            if state.stored.get(id).is_some_and(|entry| entry.0 != token) {
+                return Err(TransportError::Refused);
             }
+            state.stored.remove(id);
+            state.files.retain(|(link, _), _| link != id);
+            state.marks.remove(id);
+            answer(&mut state, ())
+        }
+
+        fn put_file(
+            &self,
+            id: &str,
+            token: &str,
+            file: &str,
+            blob: &[u8],
+        ) -> Result<(), TransportError> {
+            let mut state = self.enter("put_file")?;
+            let entry = state.stored.get(id).ok_or(TransportError::Gone)?;
+            let key = (id.to_owned(), file.to_owned());
+            let full = state.files.keys().filter(|(link, _)| link == id).count()
+                >= crate::domain::share_findings::MAX_PICTURES;
+            if entry.0 != token || (full && !state.files.contains_key(&key)) {
+                return Err(TransportError::Refused);
+            }
+            state.files.insert(key, blob.to_vec());
+            answer(&mut state, ())
+        }
+
+        fn delete_file(&self, id: &str, token: &str, file: &str) -> Result<(), TransportError> {
+            let mut state = self.enter("delete_file")?;
+            if state.stored.get(id).is_some_and(|entry| entry.0 != token) {
+                return Err(TransportError::Refused);
+            }
+            state.files.remove(&(id.to_owned(), file.to_owned()));
+            answer(&mut state, ())
         }
     }
 }
@@ -1039,20 +1270,32 @@ mod tests {
     fn an_answer_the_app_does_not_understand_is_not_trusted() {
         struct Odd;
         impl ShareTransport for Odd {
-            fn create(&self, _: &[u8], _: u32) -> Result<Created, TransportError> {
+            fn create(&self, _: &[u8], _: u32, _: Option<&str>) -> Result<Created, TransportError> {
                 Ok(Created {
                     id: "../etc".into(),
                     delete_token: "x".into(),
                     expires_at: 1,
                 })
             }
-            fn update(&self, _: &str, _: &str, _: &[u8]) -> Result<(), TransportError> {
-                Ok(())
+            fn update(
+                &self,
+                _: &str,
+                _: &str,
+                _: &[u8],
+                _: Terms<'_>,
+            ) -> Result<Option<i64>, TransportError> {
+                Ok(None)
             }
             fn extend(&self, _: &str, _: &str, _: u32) -> Result<i64, TransportError> {
                 Ok(1)
             }
             fn delete(&self, _: &str, _: &str) -> Result<(), TransportError> {
+                Ok(())
+            }
+            fn put_file(&self, _: &str, _: &str, _: &str, _: &[u8]) -> Result<(), TransportError> {
+                Ok(())
+            }
+            fn delete_file(&self, _: &str, _: &str, _: &str) -> Result<(), TransportError> {
                 Ok(())
             }
         }
@@ -1094,6 +1337,9 @@ mod tests {
             sync_issue: None,
             docs: 0,
             items: 0,
+            answers: false,
+            until_done: false,
+            pending: false,
         };
         t.services
             .write(|tx, _, _| Ok(store::insert(tx, &taken)?))
