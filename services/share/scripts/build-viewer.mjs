@@ -33,15 +33,24 @@ async function bundle(entry, define = {}) {
   return built.outputFiles[0].contents;
 }
 
-// The highlighter (highlight.js and its languages) is a file of its own, fetched only for a doc that has code with a
-// language. The page's script is told its name, which is why it is built first.
-const highlighter = await bundle('highlight.ts');
-const highlighterName = `viewer.${fingerprint(highlighter)}.js`;
-writeFileSync(`${out}/${highlighterName}`, highlighter);
+// Two parts are files of their own, fetched only when they are needed: the highlighter (highlight.js and its languages) for
+// a doc that has code with a language, and the page of a list of findings. The page's script is told their names, which is
+// why they are built first.
+async function part(entry) {
+  const script = await bundle(entry);
+  const name = `viewer.${fingerprint(script)}.js`;
+  writeFileSync(`${out}/${name}`, script);
+  return name;
+}
+const highlighterName = await part('highlight.ts');
+const findingsName = await part('findings-page.ts');
 const script = await bundle('main.ts', {
   __HIGHLIGHT_URL__: JSON.stringify(`/${highlighterName}`),
+  __FINDINGS_URL__: JSON.stringify(`/${findingsName}`),
 });
-const styles = readFileSync(`${root}viewer/viewer.css`);
+const styles = Buffer.concat(
+  ['viewer.css', 'findings.css'].map((name) => readFileSync(`${root}viewer/${name}`)),
+);
 
 const scriptName = `viewer.${fingerprint(script)}.js`;
 const stylesName = `viewer.${fingerprint(styles)}.css`;
@@ -64,4 +73,6 @@ for (const [asked, name] of Object.entries(names)) {
   page = page.replace(`"${asked}"`, `"/${name}"`);
 }
 writeFileSync(`${out}/viewer.html`, page);
-console.log(`viewer built into public/ (${scriptName}, ${highlighterName}, ${stylesName})`);
+console.log(
+  `viewer built into public/ (${scriptName}, ${highlighterName}, ${findingsName}, ${stylesName})`,
+);

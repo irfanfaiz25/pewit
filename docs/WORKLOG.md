@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: The developer's page (19G, D-163)
+
+- Sharing findings from the app is merged (#158).
+- The shared page shows a list of findings: pictures near the screen, filters, progress, "Mark as fixed" with a name and Undo, PDF, Markdown and text for an AI agent. EN and ID.
+- It is a script of its own, so docs, notes and todos load as before. The CSP gained `blob:` for images and nothing else.
+- Browser tests in Chromium and WebKit run against the real Worker: two people at once, an ended link, answers off, a hostile list, keyboard only, print. Looked at wide, at a
+  phone's width, in both themes and as a PDF; the PDF cut off the cards' right edge, which is fixed.
+- Open: a real phone and VoiceOver; the page on production before the app is released. A tester who takes back a developer's "fixed" is settled in 19H.
+
 ## 2026-12-26: Sharing findings from the app (19F, D-162)
 
 - A project or a whole Space becomes one link: how long (until everything is done, 1, 7 or 30 days), answers on or off, what readers will see, and a preview. Migration 0020.

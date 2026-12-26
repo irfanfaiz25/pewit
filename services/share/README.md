@@ -39,7 +39,12 @@ page groups the items by due date in the reader's own calendar and builds them f
 `{ "v": 4, "kind": "findings", "title", "sharedAt", "answers", "preparing"?, "items": [{ "key", "kind": "issue" | "idea" | "question",
 "title", "expected"?, "note"?, "project"?, "app"?, "address"?, "page"?, "system"?, "foundAt", "state": "open" | "fixed" | "done", "round",
 "by"?, "picture"?: { "file", "width", "height" } }] }`. `key` is 16 lowercase hex digits; at most 500 items and 200 pictures. `answers` says whether
-the page offers "Mark as fixed". With `preparing` the list is empty and its pictures are still being sent. The page does not show version 4 yet (19G).
+the page offers "Mark as fixed". With `preparing` the list is empty and its pictures are still being sent. A version the page does not know says that the page is
+out of date.
+
+The page shows version 4 with a script of its own (`viewer/findings-page.ts`, built like the highlighter and loaded only for it, at most 16 KB gzip; D-163):
+`board.ts` runs the list, `findings.ts` draws a card (also in the app's preview), `link.ts` makes the requests, `answers.ts` has the rules for answers and names,
+`pictures.ts` loads pictures, and `findings-text.ts` writes Markdown and the text for an AI agent.
 
 Its other parts are blobs under the same key, each with an AAD of its own, so two that were swapped do not open:
 

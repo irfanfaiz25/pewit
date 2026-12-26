@@ -115,6 +115,9 @@ When you press **Create link** on a doc, a note, a list of todos or findings, an
   says it needs internet and everything else works as usual.
 - **On the page that opens a link:** a reader can tick the boxes of a task list. The ticks stay in that reader's
   browser only, are never sent, and do not change the doc. They are forgotten after about a month.
+- **Marking a finding as fixed:** the page asks the developer for a name, keeps it in that browser (`pewit.share.name`) and sends it with the
+  answer, encrypted with the link's key, only when they press the button. Everyone with the link can read it. The service sees when an answer
+  came and for which finding (a random code), not what it says. The answer goes with the link.
 - **Theme and text size:** a reader can choose the theme (auto, light, dark) and the text size on the page. The choice
   stays in that reader's browser only (one entry, `pewit.share.prefs`), is never sent, and applies to every shared
   page they open. Choosing the defaults again removes it.

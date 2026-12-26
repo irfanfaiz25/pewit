@@ -75,3 +75,235 @@
   border-radius: 8px;
   background: var(--sunken);
 }
+
+.finding .place a {
+  color: var(--ink-2);
+}
+
+.finding .shot {
+  margin-inline: 0;
+}
+
+.finding .shot .later {
+  display: none;
+}
+
+/* The state is also said in words and by the edge, never by colour alone. */
+.finding.is-fixed,
+.finding.is-done {
+  padding-left: calc(1.15rem - 3px);
+  border-left: 4px solid var(--tip);
+}
+
+/* The developer's page (19G): progress, filters, the name and what can be done with a card. */
+.board {
+  margin: 0 0 1.25rem;
+}
+
+.board .tally {
+  margin: 0 0 0.35rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.board .meter {
+  height: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--sunken);
+}
+
+.board .meter span {
+  display: block;
+  height: 100%;
+  background: var(--tip);
+}
+
+.board .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.board [hidden],
+.findings [hidden] {
+  display: none;
+}
+
+.board button,
+.finding button {
+  min-height: 2rem;
+  padding: 0.2rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--ink);
+  font: 0.8125rem/1.2 var(--font-sans);
+  cursor: pointer;
+}
+
+.board button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.finding button.mark,
+.board button.mark {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.finding button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.board :is(button, input):focus-visible,
+.finding :is(button, input, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.board .who,
+.board .trouble,
+.finding .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.board .who:not(:empty),
+.board .trouble:not(:empty) {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.board .trouble p {
+  margin: 0;
+  color: var(--warning);
+}
+
+.finding .actions {
+  margin-top: 0.9rem;
+}
+
+.finding .actions .note {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+form.name {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+form.name label {
+  display: grid;
+  flex: 1 1 12rem;
+  gap: 0.2rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* 16px or more: iOS zooms into anything smaller. */
+form.name input {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--ink-2);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font: max(1rem, 16px) / 1.3 var(--font-sans);
+}
+
+form.name button {
+  min-height: 2.25rem;
+}
+
+form.name .hint {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+.board .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tools button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.agent-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.agent-copy .copied {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+@media (forced-colors: active) {
+  .board .meter span {
+    background: CanvasText;
+  }
+}
+
+@media print {
+  .board .meter,
+  .board .filters,
+  .board .who,
+  .board .trouble,
+  .finding .actions,
+  .finding .again {
+    display: none;
+  }
+
+  /* Rounding on paper would cut the cards' right edge off. */
+  .findings ol {
+    padding-right: 1px;
+  }
+
+  .finding {
+    break-inside: avoid;
+  }
+
+  .finding .shot img {
+    max-height: 14cm;
+  }
+
+  .finding .shot:not(.ready) img {
+    display: none;
+  }
+
+  .finding .shot:not(.ready) .later {
+    display: block;
+  }
+
+  /* The address is the link's own text. */
+  .finding .place a[href^='http']:not(.jump, .bundle-link)::after {
+    content: none;
+  }
+}

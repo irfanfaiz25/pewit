@@ -15,6 +15,12 @@ export interface Strings {
   offlineBody: string;
   errorTitle: string;
   errorBody: string;
+  /** The link is of a newer kind than this page knows. */
+  newerTitle: string;
+  newerBody: string;
+  /** A list of findings whose pictures are still being sent. */
+  preparingTitle: string;
+  preparingBody: string;
   endsOn: (date: string) => string;
   sharedWith: string;
   report: string;
@@ -57,6 +63,10 @@ const en: Strings = {
   offlineBody: 'Check your internet connection and reload this page.',
   errorTitle: 'Something went wrong',
   errorBody: 'The link could not be loaded. Try again in a moment.',
+  newerTitle: 'This page is out of date',
+  newerBody: 'The link is newer than this page. Reload it to see what was shared.',
+  preparingTitle: 'Almost ready',
+  preparingBody: 'The pictures are still on their way. Reload this page in a moment.',
   endsOn: (date) => `This link ends on ${date}.`,
   sharedWith: 'Shared with Pewit. Only people with the link can read this.',
   report: 'Report this link',
@@ -116,6 +126,10 @@ const id: Strings = {
   offlineBody: 'Periksa koneksi internet Anda lalu muat ulang halaman ini.',
   errorTitle: 'Terjadi kesalahan',
   errorBody: 'Tautan tidak dapat dimuat. Coba lagi sebentar lagi.',
+  newerTitle: 'Halaman ini sudah usang',
+  newerBody: 'Tautannya lebih baru daripada halaman ini. Muat ulang untuk melihat isinya.',
+  preparingTitle: 'Hampir siap',
+  preparingBody: 'Gambarnya masih dikirim. Muat ulang halaman ini sebentar lagi.',
   endsOn: (date) => `Tautan ini berakhir pada ${date}.`,
   sharedWith: 'Dibagikan dengan Pewit. Hanya orang yang memiliki tautan yang dapat membacanya.',
   report: 'Laporkan tautan ini',

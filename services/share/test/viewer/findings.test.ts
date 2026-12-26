@@ -72,6 +72,30 @@ describe('a shared list of findings', () => {
     );
   });
 
+  it('links to a web address, and lets a picture be tried again', async () => {
+    const place = (address: string) => {
+      const one = changed((data) => (first(data)['address'] = address));
+      if (!one) throw new Error('it is a valid list');
+      return findingsView(one, { language: 'en', load: () => new Promise(() => {}) }).article;
+    };
+    const link = place('https://shop.test/cart#/orders/7').querySelector('a');
+    expect([link?.href, link?.rel, link?.target]).toEqual([
+      'https://shop.test/cart#/orders/7',
+      'noopener noreferrer',
+      '_blank',
+    ]);
+    for (const other of ['data:text/html,x', 'shop.test', 'https://', ' https://shop.test'])
+      expect(place(other).querySelector('a')).toBeNull();
+
+    const load = vi
+      .fn(() => Promise.resolve('data:image/png;base64,AA'))
+      .mockRejectedValueOnce(new Error('offline'));
+    const { article } = findingsView(list(), { language: 'en', load });
+    await vi.waitFor(() => expect(article.querySelector('.again')).not.toBeNull());
+    article.querySelector<HTMLButtonElement>('.again')?.click();
+    await vi.waitFor(() => expect(article.querySelector('figure.ready img')).not.toBeNull());
+  });
+
   it('names a state in words, also a returned one and who fixed it', () => {
     const t = findingStrings('en');
     const [returned, fixed] = list().items;

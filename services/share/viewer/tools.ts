@@ -1,6 +1,6 @@
 // The row of page options under the title (Phase 12D): export, theme and text size.
 
-import { buildExport, type ExportStrings } from './export';
+import { buildExport, type ExportSource, type ExportStrings } from './export';
 import { applyPrefs, savePrefs, SIZES, THEMES, type Prefs, type Size, type Theme } from './prefs';
 
 /** What the row says, in the page's language. */
@@ -12,10 +12,8 @@ export interface ToolStrings extends ExportStrings {
   sizes: Record<Size, string>;
 }
 
-export interface ToolOptions {
+export interface ToolOptions extends Pick<ExportSource, 'markdown' | 'title' | 'ready'> {
   strings: ToolStrings;
-  markdown: string;
-  title: string;
   prefs: Prefs;
   storage: Storage | null;
   /** The element that carries the choices (`<html>`). */
@@ -69,7 +67,12 @@ export function buildTools(options: ToolOptions): HTMLElement {
   bar.setAttribute('aria-label', strings.tools);
 
   bar.append(
-    buildExport({ strings, markdown: options.markdown, title: options.title }),
+    buildExport({
+      strings,
+      markdown: options.markdown,
+      title: options.title,
+      ...(options.ready && { ready: options.ready }),
+    }),
     group(strings.theme, THEMES, strings.themes, state.theme, 'theme', (value) => {
       state.theme = value;
       change();

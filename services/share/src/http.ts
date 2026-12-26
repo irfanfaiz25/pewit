@@ -6,9 +6,12 @@ const BASE_HEADERS: Record<string, string> = {
   'permissions-policy': 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
 };
 
-/** The viewer's policy (D-078): scripts, styles and requests only from this origin, no frames, no forms. */
+/**
+ * The viewer's policy (D-078): scripts, styles and requests only from this origin, no frames, no forms. Images may also be
+ * `blob:`, which is how the page shows the pictures of findings it decrypted itself (D-157).
+ */
 export const VIEWER_CSP =
-  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; " +
+  "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; " +
   "base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 export type ErrorCode =

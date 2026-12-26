@@ -1,4 +1,5 @@
-import { fromBase64Url, open } from '../format.mjs';
+import { fromBase64Url } from '../format.mjs';
+import { LinkError, loadShare, openShare, type LoadedShare } from './link';
 import { parseShared } from './render';
 import { languageTag, stringsFor, type Strings } from './strings';
 import { enhanceTasks } from './tasks';
@@ -12,12 +13,14 @@ import { guardPrint } from './print';
 import { docView, docsOf, listView, type PageDoc } from './page';
 
 // The viewer (D-078): reads the key from the #fragment, fetches the ciphertext from this origin, decrypts it with
-// WebCrypto and shows it. The fragment is never sent to a server, and nothing leaves this page but one request to
-// `/api/v1/shares/<id>`.
+// WebCrypto and shows it. The fragment is never sent to a server. A doc or a list of todos needs one request, to
+// `/api/v1/shares/<id>`; a list of findings also asks for its pictures and answers under the same address (`link.ts`).
 
 const REPORT_URL = 'https://github.com/irfanfaiz25/pewit/issues/new';
 
-type Failure = 'gone' | 'incomplete' | 'offline' | 'error';
+type Failure = 'gone' | 'incomplete' | 'offline' | 'error' | 'newer' | 'preparing';
+
+declare const __FINDINGS_URL__: string | undefined;
 
 const app = document.getElementById('app');
 
@@ -44,6 +47,8 @@ function showFailure(kind: Failure, t: Strings): void {
     incomplete: [t.incompleteTitle, t.incompleteBody],
     offline: [t.offlineTitle, t.offlineBody],
     error: [t.errorTitle, t.errorBody],
+    newer: [t.newerTitle, t.newerBody],
+    preparing: [t.preparingTitle, t.preparingBody],
   };
   const [title, body] = messages[kind];
   document.title = title;
@@ -60,25 +65,6 @@ function readLocation(): { id: string; key: Uint8Array } | null {
   } catch {
     return null;
   }
-}
-
-async function load(id: string): Promise<{ blob: Uint8Array; expiresAt: number } | Failure> {
-  let response: Response;
-  try {
-    response = await fetch(`/api/v1/shares/${id}`, {
-      cache: 'no-store',
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-    });
-  } catch {
-    return 'offline';
-  }
-  if (response.status === 404) return 'gone';
-  if (!response.ok) return 'error';
-  return {
-    blob: new Uint8Array(await response.arrayBuffer()),
-    expiresAt: Number(response.headers.get('x-pewit-expires-at')),
-  };
 }
 
 function footer(t: Strings, id: string, expiresAt: number, language: string): HTMLElement {
@@ -112,19 +98,29 @@ async function main(): Promise<void> {
   const found = readLocation();
   if (found === null) return showFailure('incomplete', t);
 
-  const loaded = await load(found.id);
-  if (typeof loaded === 'string') return showFailure(loaded, t);
-
-  let payload;
+  let loaded: LoadedShare;
   try {
-    payload = parseShared(
-      new TextDecoder('utf-8', { fatal: true }).decode(await open(found.key, loaded.blob)),
-    );
+    loaded = await loadShare(found.id);
+  } catch (failure) {
+    const why = failure instanceof LinkError ? failure.trouble : 'error';
+    return showFailure(why === 'gone' || why === 'offline' ? why : 'error', t);
+  }
+
+  let text: string;
+  try {
+    text = await openShare(found.key, loaded.blob);
   } catch {
     // A wrong key and a changed blob look the same, on purpose.
     return showFailure('incomplete', t);
   }
-  if (payload === null) return showFailure('incomplete', t);
+  const version = versionOf(text);
+  if (version === 4)
+    return showFindings(text, {
+      ...{ id: found.id, key: found.key, expiresAt: loaded.expiresAt },
+      ...{ prefs, storage, language, t },
+    });
+  const payload = parseShared(text);
+  if (payload === null) return showFailure(version > 4 ? 'newer' : 'incomplete', t);
   if (payload.kind === 'todos') {
     showList(payload, { id: found.id, expiresAt: loaded.expiresAt, prefs, storage, language, t });
     return;
@@ -151,6 +147,16 @@ async function main(): Promise<void> {
   };
   window.addEventListener('popstate', () => draw(docFromSearch(location.search, docs.length)));
   draw(docFromSearch(location.search, docs.length));
+}
+
+/** The version of a payload; one after 4 is newer than this page, which was open or kept since before a deploy. */
+function versionOf(text: string): number {
+  try {
+    const { v } = JSON.parse(text) as { v?: unknown };
+    return typeof v === 'number' ? v : 0;
+  } catch {
+    return 0;
+  }
 }
 
 interface View {
@@ -226,6 +232,35 @@ function showList(
 
   const layout = element('div', undefined, 'layout');
   layout.append(head, article, footer(t, view.id, view.expiresAt, language));
+  show([layout]);
+}
+
+/** Shows a shared list of findings (19G). Its script is a file of its own, fetched now; in tests it is imported directly. */
+async function showFindings(
+  text: string,
+  view: Pick<View, 'id' | 'expiresAt' | 'prefs' | 'storage' | 'language' | 't'> & {
+    key: Uint8Array;
+  },
+): Promise<void> {
+  const { t, prefs, storage, language, id } = view;
+  let page: typeof import('./findings-page');
+  try {
+    page =
+      typeof __FINDINGS_URL__ === 'string'
+        ? ((await import(/* @vite-ignore */ __FINDINGS_URL__)) as typeof page)
+        : await import('./findings-page');
+  } catch {
+    return showFailure('error', t);
+  }
+  const parts = await page.openFindings(text, {
+    ...{ id, key: view.key, expiresAt: view.expiresAt, storage, language },
+    tools: (source) =>
+      buildTools({ strings: t, prefs, storage, root: document.documentElement, ...source }),
+    footer: (expiresAt) => footer(t, id, expiresAt, language),
+  });
+  if (typeof parts === 'string') return showFailure(parts, t);
+  const layout = element('div', undefined, 'layout');
+  layout.append(...parts);
   show([layout]);
 }
 

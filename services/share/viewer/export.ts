@@ -13,6 +13,16 @@ export interface ExportStrings {
   exportNoPrint: string;
 }
 
+/** What the menu exports. */
+export interface ExportSource {
+  strings: ExportStrings;
+  /** The text, or what makes it when it is asked for. */
+  markdown: string | (() => string);
+  title: string;
+  /** What has to be there before printing (pictures), and what is said meanwhile. */
+  ready?: { wait: () => Promise<void>; saying: string };
+}
+
 const PANEL_ID = 'export-panel';
 
 function choice(name: string, hint: string, className: string, run: () => void) {
@@ -31,12 +41,8 @@ function choice(name: string, hint: string, className: string, run: () => void) 
 }
 
 /** A button that shows the choices, and the choices. Esc, a click elsewhere or moving on closes it. */
-export function buildExport(options: {
-  strings: ExportStrings;
-  markdown: string;
-  title: string;
-}): HTMLElement {
-  const { strings, markdown, title } = options;
+export function buildExport(options: ExportSource): HTMLElement {
+  const { strings, markdown, title, ready } = options;
   const box = document.createElement('div');
   box.className = 'export';
 
@@ -96,17 +102,24 @@ export function buildExport(options: {
       strings.exportPdf,
       strings.exportPdfHint,
       'export-pdf',
-      choose(() =>
-        printPage(() => {
-          status.textContent = strings.exportNoPrint;
-        }),
-      ),
+      choose(() => {
+        const print = () =>
+          printPage(() => {
+            status.textContent = strings.exportNoPrint;
+          });
+        if (!ready) return print();
+        status.textContent = ready.saying;
+        void ready.wait().then(() => {
+          status.textContent = '';
+          print();
+        });
+      }),
     ),
     choice(
       strings.exportMarkdown,
       strings.exportMarkdownHint,
       'export-markdown',
-      choose(() => downloadMarkdown(markdown, title)),
+      choose(() => downloadMarkdown(typeof markdown === 'string' ? markdown : markdown(), title)),
     ),
   );
   show(false);

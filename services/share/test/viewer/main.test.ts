@@ -123,6 +123,54 @@ describe('a link of several docs', () => {
   });
 });
 
+describe('a link of findings', () => {
+  const read = (file: string) =>
+    JSON.parse(readFileSync(resolve(process.cwd(), `vectors/${file}`), 'utf8')) as {
+      key: string;
+      blob: string;
+      plaintext: string;
+    };
+  const v4 = read('v4.json');
+
+  async function openList(body: Uint8Array<ArrayBuffer>, key = v4.key) {
+    arrange(`/d/${ID}`, `#${key}`);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.endsWith('/marks')
+          ? new Response('{"marks":[]}', { headers: { etag: '"x"' } })
+          : new Response(body, { headers: { 'x-pewit-expires-at': '1799000000000' } }),
+      ),
+    );
+    await run();
+  }
+  const sealed = async (patch: object) =>
+    seal(
+      fromBase64Url(v4.key),
+      new TextEncoder().encode(JSON.stringify({ ...JSON.parse(v4.plaintext), ...patch })),
+    );
+
+  it('shows the cards of the vector with marking, page options and the end date', async () => {
+    await openList(fromBase64Url(v4.blob) as Uint8Array<ArrayBuffer>);
+    expect(document.title).toBe('Office / New checkout');
+    expect(document.querySelectorAll('li.finding')).toHaveLength(2);
+    expect(document.querySelectorAll('.actions button')).toHaveLength(2);
+    expect(document.querySelector('header .tools .agent-copy button')).not.toBeNull();
+    expect(document.querySelector('footer')).not.toBeNull();
+    for (const [url] of vi.mocked(fetch).mock.calls) {
+      expect(String(url)).toMatch(new RegExp(`^/api/v1/shares/${ID}(/marks|/files/[\\w-]+)?$`));
+      expect(String(url)).not.toContain(v4.key);
+    }
+  });
+
+  it('says that the pictures are on their way, and that a newer link needs a newer page', async () => {
+    await openList(await sealed({ preparing: true, items: [] }));
+    expect(document.querySelector('.notice h1')?.textContent).toBe('Almost ready');
+    await openList(await sealed({ v: 5 }));
+    expect(document.querySelector('.notice h1')?.textContent).toBe('This page is out of date');
+  });
+});
+
 describe('viewer', () => {
   it('opens a link made by the vector: title, content and the end date', async () => {
     arrange(`/d/${ID}`, `#${vector.key}`);

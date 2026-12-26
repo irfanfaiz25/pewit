@@ -15,6 +15,8 @@ All notable changes to Pewit are documented here. The format follows
   Arc, Dia and Safari), only after you click "Fill in from …". The part of an address after `?` is left out, and you can change or remove everything on the card.
 - Share findings: one encrypted link for a project or for everything in a Space, with the pictures as you marked them. It works until everything is done, or for 1, 7 or 30 days.
   See first what a developer will see. Done and returned reach the link by themselves; Pewit tells you when a link still shows something you covered later.
+- Shared page for findings: a developer opens the link without an account, sees each picture, and marks what is fixed with their name. Filters, progress, Undo, PDF, Markdown,
+  and "Copy for an AI agent".
 
 ### Changed
 

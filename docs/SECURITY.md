@@ -51,7 +51,7 @@ base-uri 'none'; frame-src 'none'; form-action 'none'
 The page that opens a share link runs under its own policy, set by the Worker:
 
 ```
-default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self';
+default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:;
 base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 ```
 
@@ -85,6 +85,12 @@ answers of that link: an accepted risk, ended by turning answers off or removing
 **Sharing findings (D-162):** only the drawn copy of a picture can reach the service; a test looks for the original's bytes in everything sent. A cover that was put on after
 sharing is not in the link until it is updated: Pewit says so on the card and in the tab, and the update deletes the old picture. An interrupted link is
 taken back, and every picture is noted before it is sent, so none stays behind unknown. The preview reads only, and names pictures by finding.
+
+**The developer's page (D-163):** `blob:` in `img-src` is the only thing its CSP gained, for pictures decrypted in the page; scripts, styles and connections stay
+`'self'`. The bytes must start like a PNG or JPEG, so an SVG or HTML is never shown, and the type is set by the page, not by the sender. Every
+text (title, note, name, address) becomes a text node. Only `http` and `https` addresses become links, with `noopener noreferrer`. Names lose control and direction characters and end
+at 60 characters, when written and when read. An answer that does not open, or is not about this finding and round, is ignored. The mark token is worked out in the page and sent
+only in the `Authorization` header to its own origin. "Copy for an AI agent" and Markdown hold neither the link nor its key.
 
 ## macOS permissions
 

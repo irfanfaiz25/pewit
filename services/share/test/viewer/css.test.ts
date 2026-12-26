@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(resolve(__dirname, '../../viewer/viewer.css'), 'utf8');
+// The page gets both as one file (`scripts/build-viewer.mjs`).
+const css = ['viewer.css', 'findings.css']
+  .map((name) => readFileSync(resolve(__dirname, `../../viewer/${name}`), 'utf8'))
+  .join('\n');
 
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5]

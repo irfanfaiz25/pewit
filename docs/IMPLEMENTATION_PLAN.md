@@ -1603,11 +1603,11 @@ One commit per part and one pull request per release, since each part needs the 
       request may make on the current Cloudflare plan. If it does not fit: one small object per answer, read in pages.
       It fits: R2 allows 8 KiB of metadata per object and an answer takes at most 1.4 KiB; `list` may give less than a page, so it is read until it says it
       ends. A request makes fewer than ten storage calls. 110 answers were 30 KB and took 6 ms on a local Worker.
-- [ ] **Safari and Chrome:** `blob:` pictures under the page's CSP, on a phone too.
+- [x] **Safari and Chrome:** `blob:` pictures under the page's CSP. Done in 19G in Chromium and WebKit, also at a phone's width; a real phone is in `TESTING.md`.
 
 Measured (debug builds, 2026-12-26). Drawing: 1200×800 in 42 ms (copy 413 KB, small one 17 KB); 5120×2880 in 167 ms (255 KB, 3 KB); nothing is left under
 a cover and no metadata. Card: made on demand it was ready to type in after 420 to 470 ms; made hidden while the area is chosen, 50 to 56 ms after the
-picture was taken (120 ms when that took only 0.6 s). The full-screen app and the second display are in the list by hand in `TESTING.md`. Browsers: before 19G.
+picture was taken (120 ms when that took only 0.6 s). The full-screen app and the second display are in the list by hand in `TESTING.md`. Browsers: with 19G.
 
 Exit: what was measured is written here, and D-156 to D-159 are changed where it says something else.
 
@@ -1671,22 +1671,26 @@ Exit: with a transport that fails at each call in turn, no link is left half mad
 rest. Only `shared` pictures can reach the transport (a test looks for the original's bytes).
 
 Done 2026-12-26 (D-162): each call fails in turn, with and without the answer lost, for making and for updating. The same flow ran against the dev service.
-**Do not release before 19G:** the live page does not know payload version 4 yet, so such a link opens with "unknown version".
+**Deploy the page (19G) to production before the app is released:** the page there now does not know payload version 4.
 
 #### 19G: The developer's page
 
-- [ ] The page as in `FINDINGS.md`, EN and ID, phone and desktop, both themes, print and PDF with the pictures (D-146).
-- [ ] Marking, undo, name, conflicts, no connection, ended link, answers turned off.
-- [ ] Pictures loaded near the screen; CSP with `blob:` for images only.
+- [x] The page as in `FINDINGS.md`, EN and ID, phone and desktop, both themes, print and PDF with the pictures (D-146).
+- [x] Marking, undo, name, conflicts, no connection, ended link, answers turned off.
+- [x] Pictures loaded near the screen; CSP with `blob:` for images only.
 
 Exit: browser tests in Chromium and WebKit, keyboard only, with a hostile name, note and picture; the script stays in its size budget; no
 request to another address.
+
+Done 2026-12-26 (D-163): unit tests for every answer and refusal, and browser tests in Chromium and WebKit with the real Worker. Still by hand: a real phone, and
+VoiceOver (`TESTING.md`). Production gets the page by hand, before the app is released.
 
 #### 19H: Ready to check
 
 - [ ] The answer of a finding that left the list is removed at the service (left out of 19F).
 - [ ] The check for answers with its rules (when, how often, back-off, never without a live link that needs it).
 - [ ] The list published when a link's end is moved holds the answers Pewit knows, because the bucket removes answers after 31 days (D-161).
+- [ ] The tester takes back a developer's "fixed" (state open, same round): the page still shows that answer as fixed. Settle it together with the rule in `state.rs`.
 - [ ] The message (D-140, D-154), the count in the notch, one message per round.
 - [ ] The check: first picture beside "Take again", Done, Still wrong with a note, Skip; the summary; "Return all".
 

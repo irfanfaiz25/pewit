@@ -2,10 +2,10 @@
 
 How "Findings" (Indonesian: "Temuan") works: see something wrong on the screen, write one sentence, send the list to a developer,
 check what they fixed. The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 19; the choices and their reasons are D-155
-to D-162 in [`DECISIONS.md`](DECISIONS.md).
+to D-163 in [`DECISIONS.md`](DECISIONS.md).
 
-> Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Findings on this Mac, the service (19E) and sharing from the app (19F) are
-> built. The developer's page (19G) and the check for answers (19H) are not: until 19G the live page cannot show such a link, so 19F is not released alone.
+> Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Findings on this Mac, the service (19E), sharing from the app (19F) and the
+> developer's page (19G) are built. The check for answers in the app (19H) is not. The page must be on production before a release of the app that shares findings.
 
 ## Who it is for
 
@@ -203,7 +203,15 @@ Answers that came in together make one message: "2 findings ready to check". Eac
 
 ## The developer's page
 
-- One card per finding; green when marked; "Marked by <name>" with Undo; filters Not done, Fixed, Done, All; progress in words and a bar.
+Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings.ts` draws a card (the app's preview uses the same one),
+`link.ts` talks to the service, `answers.ts` has the rules, and `pictures.ts` loads pictures; all in `services/share/viewer/`.
+
+- One card per finding; green when marked; "Fixed by <name>" with Undo; filters All (first), Not done, Fixed, Done; progress in words and a bar.
+- The name is asked at the first mark and kept in the browser; "Change name" is above the list.
+- Before an answer is sent, a list read more than a minute ago is read again. The page also asks again when it comes to the front or is online
+  again, at most every 15 seconds. There is no timer.
+- A card is changed in place, so its picture, the scroll position and the keyboard focus stay.
+- An address is a link only for `http` and `https`; it opens in a new tab without a referrer.
 - The state is the list's state with the answers on top, by the same round rule. Colour is never the only sign.
 - Pictures are decrypted when they come near the screen and shown through `blob:` addresses. The CSP gains only `blob:` for images. The bytes must
   start like a PNG or JPEG; anything else is "The picture could not be opened".
@@ -266,6 +274,12 @@ The text asks to discuss each finding before changing code.
 | Someone with the link marks everything              | "Return all" on the ready view; the switch turns answers off; removing the link ends it            |
 | Broken or oversized answer                          | The service refuses the size; Pewit skips what it cannot open and handles the rest                 |
 | Page open for days                                  | It asks again when it becomes visible, and before it sends                                         |
+| Returned or accepted while the page was open        | Nothing is sent; the card shows the new state and says to read it again                            |
+| The service has the answer, but its reply was lost  | The next try finds the same answer there and shows it as marked                                    |
+| Link ends while the page is open                    | The list stays readable; marking stops and the page says why                                       |
+| Answers cannot be read                              | The list is shown after 1.5 s at most without them, with "Try again"                               |
+| A picture does not load                             | "Try again" in its place; the rest is not held up                                                  |
+| Printed before every picture was there              | "Export as PDF" waits for them; the browser's Print says which are missing                         |
 | No storage in the browser                           | The name is asked again on the next visit; everything else works                                   |
 | **Check**                                           |                                                                                                    |
 | Quit halfway                                        | Each answer is saved at once; the rest is still "Ready to check"                                   |

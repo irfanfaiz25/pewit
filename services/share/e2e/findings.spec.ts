@@ -1,0 +1,214 @@
+import type { Page } from '@playwright/test';
+import { expect, makeFindingsLink, pngOf, test } from './link';
+
+// The developer's page of a list of findings (19G) in two real browsers, against the real Worker: what jsdom cannot show is
+// whether the policy lets the pictures in, the keyboard, printing, layout, and two people on one link.
+
+const SHOT = 'EBESExQVFhcYGRobHB0eHw';
+const FAKE = 'AAAAAAAAAAAAAAAAAAAAAA';
+const HOSTILE = '<img src=x onerror=alert(1)><script>alert(2)</script>';
+const finding = (letter: string, over: object = {}) => ({
+  ...{ key: letter.repeat(16), kind: 'issue', title: `Finding ${letter}`, project: 'Shop' },
+  ...{ foundAt: 1797400000000, state: 'open', round: 1 },
+  ...over,
+});
+const picture = (file: string) => ({ picture: { file, width: 400, height: 200 } });
+
+function watch(page: Page) {
+  const seen = { requests: [] as string[], problems: [] as string[] };
+  page.on('request', (request) => seen.requests.push(request.url()));
+  page.on('dialog', (dialog) => {
+    seen.problems.push(`dialog: ${dialog.message()}`);
+    void dialog.dismiss();
+  });
+  page.on('pageerror', (error) => seen.problems.push(`error: ${error.message}`));
+  page.on('console', (message) => {
+    if (message.type() === 'error') seen.problems.push(`console: ${message.text()}`);
+  });
+  return seen;
+}
+const card = (page: Page, letter: string) => page.locator(`[data-key="${letter.repeat(16)}"]`);
+
+test('shows a decrypted picture and hostile words as words, and asks nobody else', async ({
+  page,
+  baseURL,
+}) => {
+  const seen = watch(page);
+  const link = await makeFindingsLink(
+    baseURL ?? '',
+    'Shop',
+    [
+      finding('a', picture(SHOT)),
+      finding('b', {
+        ...picture(FAKE),
+        ...{ title: HOSTILE, note: HOSTILE, project: HOSTILE, address: 'javascript:alert(3)' },
+        round: 2,
+      }),
+    ],
+    {
+      [SHOT]: await pngOf(page, 400, 200),
+      [FAKE]: new TextEncoder().encode(
+        '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(4)"/>',
+      ),
+    },
+  );
+  await page.goto(link.path);
+  const image = card(page, 'a').getByRole('img', { name: 'Picture of “Finding a”' });
+  await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBe(400);
+  expect(await image.getAttribute('src')).toMatch(/^blob:/);
+  await expect(card(page, 'b').locator('h2')).toHaveText(HOSTILE);
+  await expect(card(page, 'b')).toContainText('The picture could not be opened.');
+  await expect(card(page, 'b').locator('a, script, img')).toHaveCount(0);
+
+  const origin = new URL(baseURL ?? '').origin;
+  expect(
+    seen.requests.filter((url) => !url.startsWith(origin) && !url.startsWith(`blob:${origin}`)),
+  ).toEqual([]);
+  const key = link.path.split('#')[1] ?? '-';
+  expect(seen.requests.filter((url) => url.split('#')[0]?.includes(key))).toEqual([]);
+  expect(seen.problems).toEqual([]);
+});
+
+test('marks with the keyboard only, keeps the name, and another developer sees it', async ({
+  page,
+  baseURL,
+  browser,
+}) => {
+  const seen = watch(page);
+  const link = await makeFindingsLink(baseURL ?? '', 'Shop', [finding('a'), finding('b')]);
+  await page.goto(link.path);
+  await page.getByRole('button', { name: 'Mark as fixed: Finding a' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Your name')).toBeFocused();
+  await page.keyboard.type('Dina 🛠');
+  await page.keyboard.press('Enter');
+  await expect(card(page, 'a').locator('.state')).toHaveText('Fixed by Dina 🛠');
+  await expect(page.getByRole('button', { name: 'Undo, not fixed: Finding a' })).toBeFocused();
+  await expect(page.locator('.tally')).toHaveText('1 of 2 fixed or done');
+
+  const other = await browser.newPage();
+  await other.goto(`${baseURL}${link.path}`);
+  await expect(card(other, 'a').locator('.state')).toHaveText('Fixed by Dina 🛠');
+  await other.getByRole('button', { name: 'Undo, not fixed: Finding a' }).click();
+  await other.getByLabel('Your name').fill('Budi');
+  await other.keyboard.press('Enter');
+  await expect(card(other, 'a').locator('.state')).toHaveText('Not done');
+  await other.close();
+
+  // This page still shows the older answer; taking it back meets the other one, and says so.
+  await page.keyboard.press('Enter');
+  await expect(card(page, 'a').locator('.note')).toHaveText('This was already taken back.');
+  await expect(card(page, 'a').locator('.state')).toHaveText('Not done');
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Mark as fixed: Finding b' }).click();
+  await expect(card(page, 'b').locator('.state')).toHaveText('Fixed by Dina 🛠');
+  // A conflict is a normal answer here, though browsers write each 409 to the console.
+  expect(seen.problems.filter((text) => !text.includes('409'))).toEqual([]);
+});
+
+test('says so without a connection, and saves on the next try', async ({
+  page,
+  baseURL,
+  context,
+}) => {
+  const link = await makeFindingsLink(baseURL ?? '', 'Shop', [finding('a')]);
+  await page.addInitScript(() => localStorage.setItem('pewit.share.name', 'Dina'));
+  await page.goto(link.path);
+  await expect(card(page, 'a')).toBeVisible();
+  await context.setOffline(true);
+  await page.getByRole('button', { name: /^Mark as fixed/ }).click();
+  await expect(card(page, 'a').locator('.note')).toContainText('No connection');
+  await expect(card(page, 'a').locator('.state')).toHaveText('Not done');
+  await context.setOffline(false);
+  await page.getByRole('button', { name: /^Mark as fixed/ }).click();
+  await expect(card(page, 'a').locator('.state')).toHaveText('Fixed by Dina');
+});
+
+test('stops when answers are turned off and when the link ends', async ({ page, baseURL }) => {
+  const link = await makeFindingsLink(baseURL ?? '', 'Shop', [finding('a'), finding('b')]);
+  await page.addInitScript(() => localStorage.setItem('pewit.share.name', 'Dina'));
+  await page.goto(link.path);
+  await expect(card(page, 'a')).toBeVisible();
+  await link.update([finding('a'), finding('b')], false);
+  await page.getByRole('button', { name: 'Mark as fixed: Finding a' }).click();
+  await expect(page.locator('.trouble')).toContainText('does not take answers');
+  await expect(page.locator('.actions button')).toHaveCount(0);
+
+  await link.update([finding('a')]);
+  await page.reload();
+  await expect(card(page, 'a')).toBeVisible();
+  await link.remove();
+  await page.getByRole('button', { name: 'Mark as fixed: Finding a' }).click();
+  await expect(page.locator('.trouble')).toContainText('no longer active');
+  await page.reload();
+  await expect(page.locator('.notice h1')).toHaveText('This link is no longer active');
+});
+
+test('has every picture ready before it prints, also the ones far down', async ({
+  page,
+  baseURL,
+}) => {
+  await page.addInitScript(() => {
+    window.print = () => {
+      window.dispatchEvent(new Event('beforeprint'));
+      const images = [...document.querySelectorAll('img')];
+      document.body.dataset['printed'] = String(
+        images.filter((one) => one.naturalWidth > 0).length,
+      );
+      document.body.dataset['address'] = location.href;
+      window.dispatchEvent(new Event('afterprint'));
+    };
+  });
+  const shot = await pngOf(page, 400, 200);
+  const files = Array.from(
+    { length: 12 },
+    (_, index) => `${'ABCDEFGHIJKL'[index]}${'A'.repeat(21)}`,
+  );
+  const link = await makeFindingsLink(
+    baseURL ?? '',
+    'Shop',
+    files.map((file, index) => ({
+      ...finding('a', picture(file)),
+      key: index.toString(16).padStart(16, '0'),
+    })),
+    Object.fromEntries(files.map((file) => [file, shot])),
+  );
+  await page.goto(link.path);
+  await expect(page.locator('li.finding')).toHaveCount(12);
+  // Not all were fetched for the screen.
+  await page.waitForTimeout(300);
+  expect(await page.locator('figure.ready').count()).toBeLessThan(12);
+  await page.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('button', { name: /^PDF/ }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-printed', '12');
+  expect(await page.locator('body').getAttribute('data-address')).not.toContain('#');
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.filters')).toBeHidden();
+  await expect(page.locator('.actions').first()).toBeHidden();
+  await expect(page.locator('figure img').first()).toBeVisible();
+});
+
+for (const width of [320, 390, 1280])
+  test(`fits a window of ${width} points, also with long words and a name form`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const link = await makeFindingsLink(baseURL ?? '', 'Checkout '.repeat(8), [
+      finding('a', {
+        title: 'x'.repeat(200),
+        address: `https://shop.test/${'path/'.repeat(40)}`,
+        project: 'A project with a name that goes on',
+        ...{ state: 'fixed', by: 'Somebody with quite a long name indeed' },
+      }),
+      finding('b'),
+    ]);
+    await page.goto(link.path);
+    await page.getByRole('button', { name: 'Mark as fixed: Finding b' }).click();
+    await expect(page.getByLabel('Your name')).toBeFocused();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  });

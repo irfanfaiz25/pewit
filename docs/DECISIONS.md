@@ -2302,6 +2302,23 @@ Details settled while building 19F; they fill in D-157.
 - **The preview is drawn with the page's code** (`services/share/viewer/findings.ts`), as in D-093. The live page takes it up in 19G, so 19F is not released alone.
 - **`409` from the service means "busy, try again"**, no longer "refused": two parts of Pewit can meet there.
 
+## D-163: How the developer's page works (2026-12-26, accepted)
+
+Details settled while building 19G; they fill in D-157.
+
+- **A script of its own**, loaded only for a list of findings, as the highlighter is for code. Readers of docs, notes and todos download nothing for it. It has
+  its own budget (16 KB gzip). Alternative: one script for everything (it would have used up the 75 KB of the first load).
+- **An answer is sent only about what the reader saw.** When the list was read more than a minute ago, or the last try failed, it is read again first; if the finding was
+  returned or accepted meanwhile, nothing is sent and the page says so. A `409` reads the answers again and shows what the other person did.
+- **No timer.** The page asks again when it comes to the front or is online again, at most every 15 seconds. Alternative: asking every minute (requests from every tab left open).
+- **The name is asked at the first mark, not on arrival**, and kept in this browser (`pewit.share.name`). It is a label, not proof. Control and direction characters are removed.
+- **All is the first filter**, so the reader sees that nothing is missing. A card that was just marked stays where it is until another filter is chosen, so Undo
+  stays under the pointer.
+- **Pictures load near the screen, four at a time**, are checked for the first bytes of a PNG or JPEG, and are shown through `blob:`. That is the only thing the CSP gains.
+  "Export as PDF" loads the missing ones first; the browser's own Print says which are missing.
+- **What was read stays readable** when the link ends or the connection goes: only marking stops.
+- **A newer payload version says "This page is out of date"** and offers to load again, instead of "incomplete".
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

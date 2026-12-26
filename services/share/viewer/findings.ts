@@ -1,5 +1,5 @@
-// A shared list of findings (Phase 19, D-157): payload version 4. Pewit's preview shows it with this code now (19F); the
-// developer's page (19G) builds on the same, with marking and the pictures from the service. Built from DOM nodes and
+// A shared list of findings (Phase 19, D-157): payload version 4. Pewit's preview (19F) and the developer's page
+// (`board.ts`, 19G) draw the cards with this same code; the page adds marking. Built from DOM nodes and
 // `textContent` only, never from HTML, so what a tester typed can hold nothing but text.
 
 import { metaLine, type MetaStrings } from './meta';
@@ -57,6 +57,9 @@ export interface FindingStrings extends MetaStrings {
   found: (date: string) => string;
   picture: (title: string) => string;
   pictureGone: string;
+  pictureAgain: string;
+  /** On paper, for a picture that had not been fetched. */
+  pictureLater: string;
 }
 
 const en: FindingStrings = {
@@ -74,6 +77,8 @@ const en: FindingStrings = {
   found: (date) => `Found ${date}`,
   picture: (title) => `Picture of “${title}”`,
   pictureGone: 'The picture could not be opened.',
+  pictureAgain: 'Try again',
+  pictureLater: 'The picture was not loaded yet. Use Export, PDF on the page.',
 };
 
 const id: FindingStrings = {
@@ -90,6 +95,8 @@ const id: FindingStrings = {
   found: (date) => `Ditemukan ${date}`,
   picture: (title) => `Gambar “${title}”`,
   pictureGone: 'Gambar tidak dapat dibuka.',
+  pictureAgain: 'Coba lagi',
+  pictureLater: 'Gambar belum dimuat. Pakai Ekspor, PDF di halaman ini.',
 };
 
 export const findingStrings = (language: string | undefined): FindingStrings =>
@@ -160,7 +167,7 @@ export function parseFindings(text: string): SharedFindings | null {
   return { v, kind, title, sharedAt, answers, preparing: preparing === true, items: found };
 }
 
-function node<K extends keyof HTMLElementTagNameMap>(
+export function node<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
   text?: string,
@@ -201,36 +208,94 @@ function labelled(label: string, text: string): HTMLElement {
   return line;
 }
 
-function pictureNode(
+/** The picture of a card. `show` fetches it now, and settles when it is there or could not be opened. */
+export interface Shot {
+  figure: HTMLElement;
+  show: () => Promise<void>;
+}
+
+export function pictureShot(
   item: SharedFinding,
   picture: SharedPicture,
   t: FindingStrings,
   load: (file: string) => Promise<string>,
-): HTMLElement {
+): Shot {
   const figure = node('figure', 'shot');
   const image = node('img');
   image.alt = t.picture(item.title);
   // Its room is kept before it is there, so nothing jumps.
   image.width = picture.width;
   image.height = picture.height;
-  const gone = () => figure.replaceChildren(node('p', 'gone', t.pictureGone));
-  image.addEventListener('error', gone);
-  figure.append(image);
-  whenNear(figure, () => {
-    load(picture.file).then((address) => {
-      image.src = address;
-    }, gone);
-  });
-  return figure;
+  const later = node('p', 'later', t.pictureLater);
+  let shown: Promise<void> | null = null;
+
+  const fail = () => {
+    shown = null;
+    figure.classList.remove('ready');
+    const again = node('button', 'again', t.pictureAgain);
+    again.type = 'button';
+    again.addEventListener('click', () => void show());
+    figure.replaceChildren(node('p', 'gone', t.pictureGone), again);
+  };
+  const show = (): Promise<void> => {
+    shown ??= (async () => {
+      figure.replaceChildren(image, later);
+      try {
+        image.src = await load(picture.file);
+        figure.classList.add('ready');
+        // So that it is on the paper too; a browser that cannot say so has the `error` event.
+        await image.decode?.();
+      } catch {
+        fail();
+      }
+    })();
+    return shown;
+  };
+  image.addEventListener('error', fail);
+  figure.append(image, later);
+  whenNear(figure, () => void show());
+  return { figure, show };
 }
 
-function findingNode(
+function isWebAddress(text: string): boolean {
+  try {
+    return /^https?:\/\//i.test(text) && ['http:', 'https:'].includes(new URL(text).protocol);
+  } catch {
+    return false;
+  }
+}
+
+/** Where it was seen. A web address opens the page; anything else is only text. */
+function placeNode(item: SharedFinding, t: FindingStrings, language: string): HTMLElement | null {
+  const date = new Date(item.foundAt);
+  const when = Number.isNaN(date.getTime())
+    ? ''
+    : t.found(new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(date));
+  const parts = [item.app, item.page, item.address, item.system, when].filter(Boolean);
+  if (parts.length === 0) return null;
+  const place = node('p', 'place');
+  parts.forEach((part, index) => {
+    if (index > 0) place.append(' · ');
+    if (part !== item.address || !isWebAddress(part)) {
+      place.append(part);
+      return;
+    }
+    const link = node('a', undefined, part);
+    link.href = part;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    place.append(link);
+  });
+  return place;
+}
+
+/** One card. `actions` is what a reader can do with it, on the page only. */
+export function findingNode(
   item: SharedFinding,
   number: number,
-  t: FindingStrings,
-  language: string,
-  load: (file: string) => Promise<string>,
+  options: { t: FindingStrings; language: string; shot: Shot | null; actions?: HTMLElement },
 ): HTMLElement {
+  const { t, shot, actions } = options;
   const card = node('li', `finding is-${item.state}`);
   const top = node('p', 'top');
   top.append(node('span', 'number', String(number)));
@@ -239,17 +304,24 @@ function findingNode(
   card.append(top, node('h2', undefined, item.title));
   if (item.note) card.append(labelled(t.note, item.note));
   if (item.expected) card.append(labelled(t.expected, item.expected));
-  if (item.picture) card.append(pictureNode(item, item.picture, t, load));
-  const place = node('p', 'place');
-  const date = new Date(item.foundAt);
-  const when = Number.isNaN(date.getTime())
-    ? ''
-    : t.found(new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(date));
-  place.textContent = [item.app, item.page, item.address, item.system, when]
-    .filter(Boolean)
-    .join(' · ');
-  if (place.textContent) card.append(place);
+  if (shot) card.append(shot.figure);
+  const place = placeNode(item, t, options.language);
+  if (place) card.append(place);
+  if (actions) card.append(actions);
   return card;
+}
+
+/** The title and the line under it. */
+export function findingsHead(list: SharedFindings, language: string): HTMLElement {
+  const t = findingStrings(language);
+  const head = node('header');
+  head.append(node('h1', 'title', list.title));
+  const meta = metaLine(list.sharedAt, '', t, language) ?? node('p', 'meta');
+  if (meta.childNodes.length > 0) meta.append(' · ');
+  const done = list.items.filter((item) => item.state === 'done').length;
+  meta.append(t.count(list.items.length, done));
+  head.append(meta);
+  return head;
 }
 
 /** The header and the cards of a list of findings. `load` gives the address of a picture, by the name in the list. */
@@ -257,20 +329,15 @@ export function findingsView(
   list: SharedFindings,
   options: { language: string; load: (file: string) => Promise<string> },
 ): { head: HTMLElement; article: HTMLElement } {
-  const t = findingStrings(options.language);
-  const head = node('header');
-  head.append(node('h1', 'title', list.title));
-  const meta = metaLine(list.sharedAt, '', t, options.language) ?? node('p', 'meta');
-  if (meta.childNodes.length > 0) meta.append(' · ');
-  const done = list.items.filter((item) => item.state === 'done').length;
-  meta.append(t.count(list.items.length, done));
-  head.append(meta);
+  const { language, load } = options;
+  const t = findingStrings(language);
   const article = node('article', 'findings');
   if (list.items.length === 0) article.append(node('p', undefined, t.empty));
   const cards = node('ol');
-  list.items.forEach((item, index) =>
-    cards.append(findingNode(item, index + 1, t, options.language, options.load)),
-  );
+  list.items.forEach((item, index) => {
+    const shot = item.picture && pictureShot(item, item.picture, t, load);
+    cards.append(findingNode(item, index + 1, { t, language, shot }));
+  });
   article.append(cards);
-  return { head, article };
+  return { head: findingsHead(list, language), article };
 }
