@@ -11,7 +11,19 @@ title: string, expected: string,
 /**
  * The app that was in front, by name; may be empty.
  */
-app: string, state: FindingState, round: number, markedBy: string | null, markedAt: number | null, 
+app: string, 
+/**
+ * The address of the page, or what the person typed; may be empty (D-160).
+ */
+address: string, 
+/**
+ * The title of the page or window; may be empty.
+ */
+pageTitle: string, 
+/**
+ * The macOS version and the size of the display; may be empty.
+ */
+system: string, state: FindingState, round: number, markedBy: string | null, markedAt: number | null, 
 /**
  * Why it was returned the last time; may be empty.
  */

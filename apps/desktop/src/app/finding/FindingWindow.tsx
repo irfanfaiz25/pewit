@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FindingCardView } from '@/features/findings/card/FindingCardView';
 import { useFindingCard } from '@/features/findings/card/useFindingCard';
+import type { PageOffer } from '@/features/findings/page';
 import { tauriFindingCardApi, waitingFindingCardApi } from '@/lib/ipc/findings';
 
 interface FindingWindowProps {
@@ -9,10 +10,17 @@ interface FindingWindowProps {
   problem: 'permission' | 'picture' | null;
   /** The picture is still being taken; the finding comes in a moment. */
   waiting?: boolean;
+  /** The browser that may be asked for its page. */
+  offer?: PageOffer | null;
 }
 
-/** The window of one finding (`?w=finding&finding=<id>[&waiting=1][&problem=permission|picture]`, D-155). */
-export function FindingWindow({ findingId, problem, waiting = false }: FindingWindowProps) {
+/** The window of one finding (`?w=finding&finding=<id>[&waiting=1][&problem=permission|picture][&browser=dia&access=ask|denied]`, D-155). */
+export function FindingWindow({
+  findingId,
+  problem,
+  waiting = false,
+  offer = null,
+}: FindingWindowProps) {
   const { t } = useTranslation();
   const api = waiting ? waitingFindingCardApi : tauriFindingCardApi;
   const savedWords = useCallback(
@@ -43,11 +51,5 @@ export function FindingWindow({ findingId, problem, waiting = false }: FindingWi
     };
   }, [isDraft, leave]);
 
-  return (
-    <FindingCardView
-      card={card}
-      problem={problem}
-      onOpenPermission={() => void tauriFindingCardApi.openPermission().catch(() => undefined)}
-    />
-  );
+  return <FindingCardView card={card} problem={problem} offer={offer} api={api} />;
 }

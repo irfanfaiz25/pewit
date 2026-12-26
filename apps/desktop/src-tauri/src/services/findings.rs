@@ -8,6 +8,7 @@ use rusqlite::Connection;
 
 use super::{Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
+use crate::domain::findings::page::Seen;
 use crate::domain::findings::state::{FindingAction, FindingState, apply};
 use crate::domain::findings::{Finding, FindingInput, FindingKind, FindingPicture, Project, marks};
 use crate::domain::validation;
@@ -82,6 +83,9 @@ impl Services {
             title: row.title,
             expected: row.expected,
             app: row.app,
+            address: row.address,
+            page_title: row.page_title,
+            system: row.system,
             state: row.state,
             round: row.round,
             marked_by: row.marked_by,
@@ -132,10 +136,10 @@ impl Services {
     pub fn findings_draft(
         &self,
         space: Option<&str>,
-        app: &str,
+        seen: Seen,
         bytes: Option<Vec<u8>>,
     ) -> Result<Finding, AppError> {
-        self.findings_draft_as(self.findings_new_id(), space, app, bytes)
+        self.findings_draft_as(self.findings_new_id(), space, seen, bytes)
     }
 
     /// The id of a draft that comes later: its card is made ready while the picture is still being taken.
@@ -148,7 +152,7 @@ impl Services {
         &self,
         id: String,
         space: Option<&str>,
-        app: &str,
+        seen: Seen,
         bytes: Option<Vec<u8>>,
     ) -> Result<Finding, AppError> {
         let picture = match bytes {
@@ -178,7 +182,11 @@ impl Services {
                 })
             }
         };
-        let app = validation::finding_text(app).unwrap_or_default();
+        // Nothing here is worth losing a picture for: what is too long is left out.
+        let line = |text: &str| validation::finding_text(text).unwrap_or_default();
+        let (app, page_title, system) =
+            (line(&seen.app), line(&seen.page_title), line(&seen.system));
+        let address = validation::finding_address(&seen.address).unwrap_or_default();
         let made = self.write(|tx, moment, _| {
             let live = spaces::list(tx, false)?;
             let space_id = live
@@ -195,6 +203,9 @@ impl Services {
                 title: String::new(),
                 expected: String::new(),
                 app,
+                address,
+                page_title,
+                system,
                 state: FindingState::Draft,
                 round: 1,
                 marked_by: None,
@@ -222,6 +233,9 @@ impl Services {
             validation::finding_title(&input.title)?
         };
         let expected = validation::finding_text(&input.expected)?;
+        let address = validation::finding_address(&input.address)?;
+        let page_title = validation::finding_text(&input.page_title)?;
+        let system = validation::finding_text(&input.system)?;
         let list = marks::cleaned(input.marks)?;
         let marks_text = marks::to_text(&list);
 
@@ -264,6 +278,9 @@ impl Services {
             row.kind = input.kind;
             row.title = title;
             row.expected = expected;
+            row.address = address;
+            row.page_title = page_title;
+            row.system = system;
             row.updated_at = moment.now_ms;
             if row.state == FindingState::Draft && !input.draft {
                 row.state = FindingState::Open;
@@ -554,6 +571,15 @@ mod tests {
         sample(600, 400, Format::Png)
     }
 
+    fn seen() -> Seen {
+        Seen {
+            app: "Safari".into(),
+            address: "https://shop.test/cart".into(),
+            page_title: "Cart".into(),
+            system: "macOS 26.2".into(),
+        }
+    }
+
     fn cover() -> Mark {
         Mark {
             kind: MarkKind::Cover,
@@ -572,6 +598,9 @@ mod tests {
                 kind: FindingKind::Issue,
                 title: title.into(),
                 expected: String::new(),
+                address: String::new(),
+                page_title: String::new(),
+                system: String::new(),
                 marks: vec![],
                 draft: false,
             }
@@ -579,7 +608,7 @@ mod tests {
 
         fn draft(&self) -> Finding {
             self.services
-                .findings_draft(Some(&self.space), "Safari", Some(png()))
+                .findings_draft(Some(&self.space), seen(), Some(png()))
                 .unwrap()
         }
 
@@ -612,6 +641,42 @@ mod tests {
         assert_eq!(saved.state, FindingState::Open);
         assert_eq!(saved.title, "Total is wrong");
         assert_eq!(w.services.findings_list(Some(&w.space)).unwrap(), [saved]);
+    }
+
+    #[test]
+    fn where_it_was_seen_is_noted_and_can_be_changed_or_removed() {
+        let w = world();
+        let draft = w.draft();
+        assert_eq!(draft.address, "https://shop.test/cart");
+        assert_eq!(draft.page_title, "Cart");
+        assert_eq!(draft.system, "macOS 26.2");
+
+        // What a person types is kept as it is, with a query too.
+        let typed = FindingInput {
+            address: "  https://shop.test/cart?step=2 ".into(),
+            ..w.input("Wrong total")
+        };
+        let saved = w.services.findings_save(&draft.id, typed).unwrap();
+        assert_eq!(saved.address, "https://shop.test/cart?step=2");
+        assert_eq!((saved.page_title.as_str(), saved.system.as_str()), ("", ""));
+
+        let long = FindingInput {
+            address: "a".repeat(crate::domain::findings::page::MAX_ADDRESS + 1),
+            ..w.input("Wrong total")
+        };
+        assert_eq!(
+            w.services.findings_save(&draft.id, long),
+            Err(AppError::invalid(Field::Link, Reason::TooLong))
+        );
+        // Nothing noted by itself is worth losing the picture for.
+        let odd = Seen {
+            address: "a".repeat(9000),
+            page_title: "t".repeat(9000),
+            ..seen()
+        };
+        let kept = w.services.findings_draft(None, odd, Some(png())).unwrap();
+        assert_eq!((kept.address.as_str(), kept.page_title.as_str()), ("", ""));
+        assert!(kept.picture.is_some());
     }
 
     #[test]
@@ -654,9 +719,9 @@ mod tests {
     #[test]
     fn a_picture_that_cannot_be_read_leaves_nothing() {
         let w = world();
-        let result = w
-            .services
-            .findings_draft(Some(&w.space), "", Some(b"GIF89a".to_vec()));
+        let result =
+            w.services
+                .findings_draft(Some(&w.space), Seen::default(), Some(b"GIF89a".to_vec()));
         assert_eq!(
             result,
             Err(AppError::invalid(Field::Picture, Reason::Invalid))
@@ -750,10 +815,16 @@ mod tests {
         w.clock.advance(days(1));
         assert_eq!(w.draft().project_id, Some(project.id));
         let other = space(&w.services, "Personal");
-        let elsewhere = w.services.findings_draft(Some(&other), "", None).unwrap();
+        let elsewhere = w
+            .services
+            .findings_draft(Some(&other), Seen::default(), None)
+            .unwrap();
         assert_eq!(elsewhere.project_id, None);
         // A Space that is not there any more: the first one.
-        let lost = w.services.findings_draft(Some("gone"), "", None).unwrap();
+        let lost = w
+            .services
+            .findings_draft(Some("gone"), Seen::default(), None)
+            .unwrap();
         assert_eq!(lost.space_id, w.space);
     }
 

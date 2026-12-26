@@ -4,6 +4,7 @@ import { App } from '@/app/App';
 import { NotchPanel } from '@/app/notch/NotchPanel';
 import { StickyPanel } from '@/app/sticky/StickyPanel';
 import '@/lib/i18n';
+import { offerFrom } from '@/features/findings/page';
 import { useAppearanceSync } from '@/features/settings/useAppearance';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import '@/styles/index.css';
@@ -67,6 +68,7 @@ function Root() {
         <FindingWindow
           findingId={findingId}
           waiting={params.get('waiting') === '1'}
+          offer={offerFrom(params)}
           problem={problem === 'permission' || problem === 'picture' ? problem : null}
         />
       </Suspense>

@@ -32,6 +32,8 @@ export interface FindingsState {
   renameProject: (project: Project, name: string) => Promise<boolean>;
   removeProject: (project: Project) => void;
   copy: (text: string) => Promise<boolean>;
+  /** Opens the page a finding was seen on. */
+  openPage: (finding: Finding) => void;
 }
 
 /**
@@ -166,5 +168,11 @@ export function useFindings(
     ),
     removeProject: useCallback((project) => void run(api.removeProject(project.id)), [api, run]),
     copy: useCallback((text) => api.copy(text).catch(() => false), [api]),
+    openPage: useCallback(
+      (finding) => {
+        api.openPage(finding.address).catch((failure: unknown) => setError(toUiError(failure)));
+      },
+      [api],
+    ),
   };
 }

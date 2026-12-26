@@ -5,8 +5,10 @@ import { IconButton } from '@/components/ui/IconButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { errorMessageKey } from '@/lib/ipc/data';
-import type { FindingKind, MarkKind } from '@/lib/ipc/findings';
+import type { FindingCardApi, FindingKind, MarkKind } from '@/lib/ipc/findings';
 import { MarkCanvas } from './MarkCanvas';
+import type { PageOffer } from '../page';
+import { PlaceFields } from './PlaceFields';
 import { ProjectChoice } from './ProjectChoice';
 import { middleMark } from './marks';
 import type { FindingCard } from './useFindingCard';
@@ -24,14 +26,16 @@ interface FindingCardViewProps {
   card: FindingCard;
   /** Why there is no picture, when one was asked for. */
   problem: 'permission' | 'picture' | null;
-  onOpenPermission: () => void;
+  /** The browser that may be asked for its page. */
+  offer: PageOffer | null;
+  api: Pick<FindingCardApi, 'openPermission' | 'browserPage' | 'openAutomation'>;
 }
 
 /**
  * The card of a finding (D-155): the picture with its marks, one sentence, and where it goes. Enter saves; Esc closes
  * and keeps a draft of anything written.
  */
-export function FindingCardView({ card, problem, onOpenPermission }: FindingCardViewProps) {
+export function FindingCardView({ card, problem, offer, api }: FindingCardViewProps) {
   const { t } = useTranslation();
   const [tool, setTool] = useState<MarkKind>('box');
   const [selected, setSelected] = useState<number | null>(null);
@@ -183,7 +187,7 @@ export function FindingCardView({ card, problem, onOpenPermission }: FindingCard
         <div role="alert" className="bg-card flex shrink-0 items-center gap-3 rounded-lg px-3 py-2">
           <p className="min-w-0 flex-1 text-[12px]">{t(`findings.card.problem.${problem}`)}</p>
           {problem === 'permission' && (
-            <PillButton size="sm" onClick={onOpenPermission}>
+            <PillButton size="sm" onClick={() => void api.openPermission().catch(() => undefined)}>
               {t('findings.card.openPermission')}
             </PillButton>
           )}
@@ -233,6 +237,7 @@ export function FindingCardView({ card, problem, onOpenPermission }: FindingCard
         placeholder={t('findings.card.expectedHint')}
         className={`${FIELD} h-9 text-[13px]`}
       />
+      <PlaceFields card={card} offer={offer} api={api} field={FIELD} />
 
       <div className="flex h-7 shrink-0 items-center gap-4">
         <SegmentedControl

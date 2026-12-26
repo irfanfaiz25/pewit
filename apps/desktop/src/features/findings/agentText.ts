@@ -15,6 +15,9 @@ export function agentText(findings: readonly Finding[], place: string, t: TFunct
       finding.expected && `${t('findings.agent.expected')}: ${oneLine(finding.expected)}`,
       finding.returnNote && `${t('findings.agent.returned')}: ${oneLine(finding.returnNote)}`,
       finding.app && `${t('findings.agent.app')}: ${oneLine(finding.app)}`,
+      finding.address && `${t('findings.agent.address')}: ${oneLine(finding.address)}`,
+      finding.pageTitle && `${t('findings.agent.page')}: ${oneLine(finding.pageTitle)}`,
+      finding.system && `${t('findings.agent.system')}: ${oneLine(finding.system)}`,
       finding.picture && `${t('findings.agent.picture')}: ${finding.picture.path}`,
     ];
     return lines.filter(Boolean).join('\n   ');

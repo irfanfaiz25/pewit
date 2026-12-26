@@ -15,7 +15,8 @@ export function countsOf(findings: readonly Finding[]): Record<Filter, number> {
 
 /** Whether every word of the search is somewhere in the finding. */
 export function matches(finding: Finding, search: string): boolean {
-  const text = `${finding.title} ${finding.expected} ${finding.app}`.toLocaleLowerCase();
+  const text =
+    `${finding.title} ${finding.expected} ${finding.app} ${finding.address} ${finding.pageTitle}`.toLocaleLowerCase();
   return search
     .toLocaleLowerCase()
     .split(/\s+/)

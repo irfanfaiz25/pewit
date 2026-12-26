@@ -3,6 +3,7 @@
 
 pub mod card;
 pub mod marks;
+pub mod page;
 pub mod state;
 
 use serde::{Deserialize, Serialize};
@@ -70,6 +71,12 @@ pub struct Finding {
     pub expected: String,
     /// The app that was in front, by name; may be empty.
     pub app: String,
+    /// The address of the page, or what the person typed; may be empty (D-160).
+    pub address: String,
+    /// The title of the page or window; may be empty.
+    pub page_title: String,
+    /// The macOS version and the size of the display; may be empty.
+    pub system: String,
     pub state: FindingState,
     pub round: u32,
     pub marked_by: Option<String>,
@@ -96,6 +103,9 @@ pub struct FindingInput {
     pub kind: FindingKind,
     pub title: String,
     pub expected: String,
+    pub address: String,
+    pub page_title: String,
+    pub system: String,
     pub marks: Vec<Mark>,
     /// Keep it as a draft: a title is not needed yet. Only for a finding that is one.
     pub draft: bool,

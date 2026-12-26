@@ -1849,7 +1849,13 @@
         "picture": "The picture could not be taken. You can still write what you found."
       },
       "openPermission": "Open System Settings",
-      "gone": "That finding no longer exists."
+      "gone": "That finding no longer exists.",
+      "address": "Address of the page",
+      "addressHint": "Address of the page (optional)",
+      "addressDenied": "{{browser}} is not allowed; paste the address",
+      "fillFrom": "Fill in from {{browser}}",
+      "details": "Also kept",
+      "removeDetails": "Do not keep the title and the system"
     },
     "untitled": "Without a title yet",
     "drafts": "Drafts",
@@ -1866,7 +1872,8 @@
       "stillWrong": "Still wrong",
       "reopen": "Open again",
       "copy": "Copy for an AI agent",
-      "delete": "Delete"
+      "delete": "Delete",
+      "page": "Open the page"
     },
     "filter": {
       "label": "Which findings",
@@ -1903,7 +1910,10 @@
       "expected": "Expected",
       "returned": "Checked again, still wrong",
       "app": "Seen in",
-      "picture": "Picture"
+      "picture": "Picture",
+      "address": "Address",
+      "page": "Page title",
+      "system": "System"
     },
     "returned": "Returned"
   }

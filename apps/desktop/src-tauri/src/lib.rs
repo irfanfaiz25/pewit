@@ -230,6 +230,8 @@ pub fn run() {
             native::finding_card::finding_card_open,
             native::finding_card::finding_add_picture,
             native::finding_card::finding_card_close,
+            native::browser::finding_browser_page,
+            native::browser::open_automation_settings,
             commands::findings_list,
             commands::findings_any,
             commands::findings_get,

@@ -1,6 +1,9 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { Space } from './data';
+import type { Browser } from './generated/Browser';
+import type { BrowserAccess } from './generated/BrowserAccess';
+import type { BrowserPage } from './generated/BrowserPage';
 import type { Finding } from './generated/Finding';
 import type { FindingAction } from './generated/FindingAction';
 import type { FindingInput } from './generated/FindingInput';
@@ -14,6 +17,9 @@ import type { Project } from './generated/Project';
 export type { FindingPicture } from './generated/FindingPicture';
 
 export type {
+  Browser,
+  BrowserAccess,
+  BrowserPage,
   Finding,
   FindingAction,
   FindingInput,
@@ -43,6 +49,10 @@ export interface FindingCardApi {
   /** Another picture is about to be taken: keep what is here and close. */
   onLeave(callback: () => void): Promise<() => void>;
   openPermission(): Promise<void>;
+  /** The page a browser shows. macOS asks the person first when it never did (D-160). */
+  browserPage(browser: Browser): Promise<BrowserPage>;
+  /** System Settings, where the answer about a browser can be changed. */
+  openAutomation(): Promise<void>;
 }
 
 /** What the Findings tab needs. */
@@ -64,6 +74,8 @@ export interface FindingsApi {
   /** Makes a draft with a picture from a file, a drop or the clipboard. */
   addPicture(file: Blob): Promise<Finding>;
   copy(text: string): Promise<boolean>;
+  /** Opens a web address in the browser. */
+  openPage(address: string): Promise<void>;
   onChanged(callback: (change: ItemsChanged) => void): Promise<() => void>;
 }
 
@@ -104,6 +116,10 @@ export const tauriFindingCardApi: FindingCardApi = {
   onLeave: (callback) => listen('finding://leave', () => callback()),
   openPermission: async () => {
     await invoke('open_screen_recording_settings');
+  },
+  browserPage: (browser) => invoke<BrowserPage>('finding_browser_page', { browser }),
+  openAutomation: async () => {
+    await invoke('open_automation_settings');
   },
 };
 
@@ -153,6 +169,9 @@ export const tauriFindingsApi: FindingsApi = {
   addPicture: async (file) =>
     invoke<Finding>('finding_add_picture', new Uint8Array(await file.arrayBuffer())),
   copy: (value) => invoke<boolean>('copy_text', { value }),
+  openPage: async (link) => {
+    await invoke('open_link', { link });
+  },
   onChanged: (callback) =>
     listen<ItemsChanged>('items:changed', (event) => callback(event.payload)),
 };

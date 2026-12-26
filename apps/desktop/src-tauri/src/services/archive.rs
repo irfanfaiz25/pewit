@@ -62,6 +62,9 @@ fn finding_record(row: FindingRow) -> FindingRecord {
         title: row.title,
         expected: row.expected,
         app: row.app,
+        address: row.address,
+        page_title: row.page_title,
+        system: row.system,
         state: row.state,
         round: row.round,
         marked_by: row.marked_by,
@@ -422,6 +425,9 @@ impl Services {
                 title: finding.title.clone(),
                 expected: finding.expected.clone(),
                 app: finding.app.clone(),
+                address: finding.address.clone(),
+                page_title: finding.page_title.clone(),
+                system: finding.system.clone(),
                 state: finding.state,
                 round: finding.round,
                 marked_by: finding.marked_by.clone(),
@@ -558,6 +564,7 @@ mod tests {
     use super::*;
     use crate::domain::clock::testing::FixedClock;
     use crate::domain::findings::marks::{Mark, MarkKind};
+    use crate::domain::findings::page::Seen;
     use crate::domain::findings::{Finding, FindingInput, FindingKind};
     use crate::domain::model::{
         NewNote, NewReminder, NewSpace, NewTodo, ReminderTarget, RepeatKind, TargetKind,
@@ -855,7 +862,10 @@ mod tests {
         let draft = source
             .findings_draft(
                 Some(space),
-                "Safari",
+                Seen {
+                    app: "Safari".into(),
+                    ..Seen::default()
+                },
                 Some(sample(400, 300, picture::Format::Png)),
             )
             .unwrap();
@@ -865,6 +875,9 @@ mod tests {
             kind: FindingKind::Idea,
             title: "The total is wrong".into(),
             expected: "With tax".into(),
+            address: "https://shop.test/#/cart".into(),
+            page_title: "Cart".into(),
+            system: "macOS 26.2".into(),
             marks: vec![Mark {
                 kind: MarkKind::Cover,
                 x1: 0.0,

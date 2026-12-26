@@ -182,6 +182,7 @@ export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSe
                     onOpen={() => state.open(finding)}
                     onAct={(action) => state.act(finding, action)}
                     onDelete={() => state.remove(finding)}
+                    onOpenPage={() => state.openPage(finding)}
                     onCopy={() => void copy([finding], placeOf(group.project))}
                   />
                 ))}

@@ -83,6 +83,12 @@ pub struct FindingRecord {
     pub title: String,
     pub expected: String,
     pub app: String,
+    #[serde(default)]
+    pub address: String,
+    #[serde(default)]
+    pub page_title: String,
+    #[serde(default)]
+    pub system: String,
     pub state: FindingState,
     pub round: u32,
     pub marked_by: Option<String>,
@@ -333,6 +339,9 @@ fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
     finding.expected = validation::finding_text(&finding.expected).ok()?;
     finding.return_note = validation::finding_text(&finding.return_note).ok()?;
     finding.app = validation::finding_text(&finding.app).unwrap_or_default();
+    finding.address = validation::finding_address(&finding.address).unwrap_or_default();
+    finding.page_title = validation::finding_text(&finding.page_title).unwrap_or_default();
+    finding.system = validation::finding_text(&finding.system).unwrap_or_default();
     finding.marked_by = finding
         .marked_by
         .and_then(|name| validation::finding_text(&name).ok())

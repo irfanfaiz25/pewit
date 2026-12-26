@@ -7,5 +7,8 @@
   <string>Pewit shows your next meetings on the island, with a Join button. It only reads events and never keeps or changes them.</string>
   <key>NSCalendarsUsageDescription</key>
   <string>Pewit shows your next meetings on the island, with a Join button. It only reads events and never keeps or changes them.</string>
+  <!-- Asked per browser, only from "Fill in" on the card of a finding (D-160). Reads the address and title of the page in front. -->
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Pewit notes the address and title of the page you found something on. It only reads the page in front when you take a finding.</string>
 </dict>
 </plist>

@@ -9,7 +9,9 @@
 #![allow(unsafe_code)] // `tauri_panel!` expands to AppKit calls.
 #![allow(clippy::unused_unit)] // expansion detail of `tauri_panel!`.
 
-use objc2_app_kit::NSWorkspace;
+use std::sync::mpsc::{self, Receiver};
+use std::time::Duration;
+
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{
     AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, WebviewUrl,
@@ -18,12 +20,15 @@ use tauri_nspanel::{
     CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask, tauri_panel,
 };
 
+use super::browser::{self, BrowserAccess};
 use super::capture::{self, CaptureError};
+use super::front::{self, Front};
 use super::island;
 use super::note_window::ShownSpace;
 use super::picture::MAX_FILE_BYTES;
 use crate::commands::{changed, run};
 use crate::domain::error::{AppError, Entity, Field, Reason};
+use crate::domain::findings::page::{Browser, Page, Seen};
 use crate::domain::findings::{Finding, card};
 use crate::domain::placement::{Placement, ScreenRect};
 
@@ -34,6 +39,8 @@ const FOLD_EVENT: &str = "notch://fold";
 const LEAVE_EVENT: &str = "finding://leave";
 /// Tells a card that was made ready ahead that its finding is stored now.
 const STORED_EVENT: &str = "finding://stored";
+/// How long a card waits for the address after its picture was taken.
+const PAGE_GRACE: Duration = Duration::from_millis(250);
 
 tauri_panel! {
     panel!(CardPanel {
@@ -59,16 +66,6 @@ fn label_for(id: &str) -> String {
     format!("{PREFIX}{id}")
 }
 
-/// The name of the app in front, or nothing when that is Pewit itself.
-fn front_app() -> String {
-    NSWorkspace::sharedWorkspace()
-        .frontmostApplication()
-        .filter(|app| u32::try_from(app.processIdentifier()).ok() != Some(std::process::id()))
-        .and_then(|app| app.localizedName())
-        .map(|name| name.to_string())
-        .unwrap_or_default()
-}
-
 /// The pointer in points from the top left of the primary display, as windows are placed.
 fn pointer(app: &AppHandle) -> (f64, f64) {
     let point = NSEvent::mouseLocation();
@@ -91,6 +88,47 @@ fn on_main(app: &AppHandle, work: impl FnOnce(&AppHandle) + Send + 'static) {
     let handle = app.clone();
     if let Err(error) = app.run_on_main_thread(move || work(&handle)) {
         eprintln!("findings: the main thread is gone: {error}");
+    }
+}
+
+/// A browser whose page could not be read because the person did not allow it (yet); the card offers to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Offer(Browser, BrowserAccess);
+
+impl Offer {
+    /// Only when asking can change something.
+    fn of(browser: Browser, access: BrowserAccess) -> Option<Self> {
+        matches!(access, BrowserAccess::Ask | BrowserAccess::Denied)
+            .then_some(Self(browser, access))
+    }
+
+    fn query(offer: Option<Self>) -> String {
+        offer.map_or_else(String::new, |Self(browser, access)| {
+            format!("&browser={}&access={}", browser.key(), access.key())
+        })
+    }
+}
+
+/// What was in front when the person asked for a finding.
+#[derive(Debug, Clone, Default)]
+struct Scene {
+    front: Option<Front>,
+    offer: Option<Offer>,
+}
+
+impl Scene {
+    /// What to note about it. `page` is what its browser said.
+    fn seen(&self, app: &AppHandle, page: Option<Page>) -> Seen {
+        let Some(front) = &self.front else {
+            return Seen::default();
+        };
+        let page = page.unwrap_or_default();
+        Seen {
+            app: front.name.clone(),
+            address: page.address,
+            page_title: page.title,
+            system: front::system(app, pointer(app)),
+        }
     }
 }
 
@@ -125,15 +163,24 @@ fn frame_for(app: &AppHandle, finding: Option<&Finding>, opening: Opening) -> Pl
         .into_iter()
         .map(|(_, rect)| rect)
         .collect();
-    let notice = matches!(opening, Opening::Without(_));
-    card::frame(pointer(app), picture, notice, &screens)
+    let lines = card::Lines {
+        notice: matches!(opening, Opening::Without(_)),
+        details: finding
+            .is_some_and(|finding| !finding.page_title.is_empty() || !finding.system.is_empty()),
+    };
+    card::frame(pointer(app), picture, lines, &screens)
 }
 
 /// Makes the panel of a card, not shown yet. On the main thread.
-fn make(app: &AppHandle, id: &str, frame: Placement, opening: Opening) {
+fn make(app: &AppHandle, id: &str, frame: Placement, opening: Opening, offer: Option<Offer>) {
     let made = PanelBuilder::<_, CardPanel>::new(app, label_for(id))
         .url(WebviewUrl::App(
-            format!("index.html?w=finding&finding={id}{}", opening.query()).into(),
+            format!(
+                "index.html?w=finding&finding={id}{}{}",
+                opening.query(),
+                Offer::query(offer)
+            )
+            .into(),
         ))
         .title("Pewit")
         .position(Position::Logical(LogicalPosition::new(frame.x, frame.y)))
@@ -166,7 +213,7 @@ fn make(app: &AppHandle, id: &str, frame: Placement, opening: Opening) {
 }
 
 /// Shows the card of a finding: the one that is open or was made ready ahead, or a new one.
-fn show(app: &AppHandle, finding: Finding, opening: Opening) {
+fn show(app: &AppHandle, finding: Finding, opening: Opening, offer: Option<Offer>) {
     on_main(app, move |app| {
         let label = label_for(&finding.id);
         if app.get_webview_panel(&label).is_err() {
@@ -175,6 +222,7 @@ fn show(app: &AppHandle, finding: Finding, opening: Opening) {
                 &finding.id,
                 frame_for(app, Some(&finding), opening),
                 opening,
+                offer,
             );
         } else if opening == Opening::Waiting
             && let Some(window) = app.get_webview_window(&label)
@@ -228,14 +276,17 @@ fn set_shown(app: &AppHandle, labels: Vec<String>, shown: bool) {
 }
 
 /// Makes a draft without a picture in the Space the panel shows, and opens its card.
-async fn open_without(app: &AppHandle, front: String, opening: Opening) -> Result<(), AppError> {
+async fn open_without(
+    app: &AppHandle,
+    scene: Scene,
+    page: Option<Page>,
+    opening: Opening,
+) -> Result<(), AppError> {
+    let seen = scene.seen(app, page);
     let space = app.state::<ShownSpace>().get();
-    let finding = run(app, move |s| {
-        s.findings_draft(space.as_deref(), &front, None)
-    })
-    .await?;
+    let finding = run(app, move |s| s.findings_draft(space.as_deref(), seen, None)).await?;
     changed(app, Entity::Finding, vec![finding.id.clone()]);
-    show(app, finding, opening);
+    show(app, finding, opening, scene.offer);
     Ok(())
 }
 
@@ -243,24 +294,72 @@ async fn open_without(app: &AppHandle, front: String, opening: Opening) -> Resul
 async fn open_taken(
     app: &AppHandle,
     id: String,
-    front: String,
+    seen: Seen,
     picture: Vec<u8>,
 ) -> Result<(), AppError> {
     let space = app.state::<ShownSpace>().get();
     let finding = run(app, move |s| {
-        s.findings_draft_as(id, space.as_deref(), &front, Some(picture))
+        s.findings_draft_as(id, space.as_deref(), seen, Some(picture))
     })
     .await?;
     changed(app, Entity::Finding, vec![finding.id.clone()]);
-    show(app, finding, Opening::Waiting);
+    show(app, finding, Opening::Waiting, None);
     Ok(())
+}
+
+/// The page or window in front, read while the person chooses the area.
+type Reading = Receiver<Option<Page>>;
+
+/// Looks at what is in front. Asks nothing of the person: a browser that is not allowed yet becomes an offer.
+async fn look(front: Option<Front>) -> (Scene, Option<Reading>) {
+    let Some(front) = front else {
+        return (Scene::default(), None);
+    };
+    let access = match front.browser {
+        Some(browser) => {
+            tauri::async_runtime::spawn_blocking(move || browser::access(browser, false))
+                .await
+                .ok()
+                .map(|access| (browser, access))
+        }
+        None => None,
+    };
+    let subject = front.clone();
+    let (send, reading) = mpsc::channel();
+    tauri::async_runtime::spawn_blocking(move || {
+        let page = match access {
+            Some((browser, BrowserAccess::Allowed)) => browser::page(browser),
+            // The title of a browser's window can hold the name of a profile, so it is not used instead.
+            Some(_) => None,
+            None => Some(Page {
+                address: String::new(),
+                title: subject.window_title(),
+            }),
+        };
+        // Nobody listens any more when the card did not wait.
+        let _ = send.send(page);
+    });
+    let scene = Scene {
+        front: Some(front),
+        offer: access.and_then(|(browser, access)| Offer::of(browser, access)),
+    };
+    (scene, Some(reading))
+}
+
+/// What was read by the time the picture is there. Choosing an area takes longer than reading, so this hardly waits;
+/// the card is never held up by a browser that hangs.
+async fn read_by_now(reading: Option<Reading>) -> Option<Page> {
+    let reading = reading?;
+    tauri::async_runtime::spawn_blocking(move || reading.recv_timeout(PAGE_GRACE).ok().flatten())
+        .await
+        .ok()?
 }
 
 /// "New finding": the shortcut, the menu bar and the tab. A second press while a picture is taken does nothing.
 pub fn start(app: &AppHandle) {
     let Some(turn) = capture::turn() else { return };
     // Read before anything of Pewit moves.
-    let front = front_app();
+    let front = front::front();
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let _ = app.emit_to("notch", FOLD_EVENT, ());
@@ -270,20 +369,26 @@ pub fn start(app: &AppHandle) {
         }
         set_shown(&app, others.clone(), false);
 
+        let (scene, reading) = look(front).await;
         let next = run(&app, |s| Ok(s.findings_new_id())).await;
         if let Ok(id) = next.clone() {
+            let offer = scene.offer;
             on_main(&app, move |app| {
                 let frame = frame_for(app, None, Opening::Waiting);
-                make(app, &id, frame, Opening::Waiting);
+                make(app, &id, frame, Opening::Waiting, offer);
             });
         }
         let taken = tauri::async_runtime::spawn_blocking(move || capture::picture(&turn)).await;
         set_shown(&app, others, true);
+        let page = read_by_now(reading).await;
 
         let opened = match (taken.unwrap_or(Err(CaptureError::CaptureFailed)), &next) {
-            (Ok(bytes), Ok(id)) => open_taken(&app, id.clone(), front.clone(), bytes)
-                .await
-                .map_err(|_| Some(Problem::Picture)),
+            (Ok(bytes), Ok(id)) => {
+                let seen = scene.seen(&app, page.clone());
+                open_taken(&app, id.clone(), seen, bytes)
+                    .await
+                    .map_err(|_| Some(Problem::Picture))
+            }
             (Err(CaptureError::Cancelled), _) => Err(None),
             (Err(CaptureError::PermissionDenied), _) => Err(Some(Problem::Permission)),
             _ => Err(Some(Problem::Picture)),
@@ -295,7 +400,7 @@ pub fn start(app: &AppHandle) {
         }
         // The sentence can still be written.
         if let Some(problem) = problem
-            && let Err(error) = open_without(&app, front, Opening::Without(problem)).await
+            && let Err(error) = open_without(&app, scene, page, Opening::Without(problem)).await
         {
             eprintln!("could not start a finding: {error:?}");
         }
@@ -312,10 +417,10 @@ pub fn finding_capture(app: AppHandle) {
 #[tauri::command]
 pub async fn finding_card_open(app: AppHandle, id: Option<String>) -> Result<(), AppError> {
     let Some(id) = id else {
-        return open_without(&app, String::new(), Opening::Stored).await;
+        return open_without(&app, Scene::default(), None, Opening::Stored).await;
     };
     let finding = run(&app, move |s| s.findings_get(&id)).await?;
-    show(&app, finding, Opening::Stored);
+    show(&app, finding, Opening::Stored, None);
     Ok(())
 }
 
@@ -334,7 +439,7 @@ pub async fn finding_add_picture(
     let bytes = bytes.clone();
     let space = app.state::<ShownSpace>().get();
     let finding = run(&app, move |s| {
-        s.findings_draft(space.as_deref(), "", Some(bytes))
+        s.findings_draft(space.as_deref(), Seen::default(), Some(bytes))
     })
     .await?;
     changed(&app, Entity::Finding, vec![finding.id.clone()]);
@@ -367,5 +472,14 @@ mod tests {
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || c == '-')
         );
+    }
+
+    #[test]
+    fn a_card_offers_to_ask_only_when_that_can_help() {
+        let offer = |access| Offer::query(Offer::of(Browser::Dia, access));
+        assert_eq!(offer(BrowserAccess::Ask), "&browser=dia&access=ask");
+        assert_eq!(offer(BrowserAccess::Denied), "&browser=dia&access=denied");
+        assert_eq!(offer(BrowserAccess::Allowed), "");
+        assert_eq!(offer(BrowserAccess::Unknown), "");
     }
 }

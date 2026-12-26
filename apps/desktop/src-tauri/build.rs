@@ -54,6 +54,8 @@ const COMMANDS: &[&str] = &[
     "finding_card_open",
     "finding_add_picture",
     "finding_card_close",
+    "finding_browser_page",
+    "open_automation_settings",
     "findings_list",
     "findings_any",
     "findings_get",

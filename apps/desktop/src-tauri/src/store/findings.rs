@@ -15,6 +15,9 @@ pub struct FindingRow {
     pub title: String,
     pub expected: String,
     pub app: String,
+    pub address: String,
+    pub page_title: String,
+    pub system: String,
     pub state: FindingState,
     pub round: u32,
     pub marked_by: Option<String>,
@@ -40,7 +43,7 @@ pub struct PictureRow {
 const SELECT: &str =
     "SELECT f.id, f.space_id, f.project_id, f.kind, f.title, f.expected, f.app, f.state, f.round,
         f.marked_by, f.marked_at, f.return_note, f.created_at, f.updated_at, f.done_at,
-        p.original, p.shared, p.thumb, p.width, p.height, p.marks
+        p.original, p.shared, p.thumb, p.width, p.height, p.marks, f.address, f.page_title, f.system
    FROM findings f LEFT JOIN finding_pictures p ON p.finding_id = f.id AND p.role = 'found'";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<FindingRow> {
@@ -63,6 +66,9 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<FindingRow> {
         title: row.get(4)?,
         expected: row.get(5)?,
         app: row.get(6)?,
+        address: row.get(21)?,
+        page_title: row.get(22)?,
+        system: row.get(23)?,
         state: FindingState::parse(&row.get::<_, String>(7)?).unwrap_or(FindingState::Open),
         round: row.get(8)?,
         marked_by: row.get(9)?,
@@ -79,8 +85,8 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<FindingRow> {
 pub fn insert(conn: &Connection, finding: &FindingRow) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO findings (id, space_id, project_id, kind, title, expected, app, state, round, marked_by, marked_at,
-                               return_note, created_at, updated_at, done_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+                               return_note, created_at, updated_at, done_at, address, page_title, system)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
         params![
             finding.id,
             finding.space_id,
@@ -96,7 +102,10 @@ pub fn insert(conn: &Connection, finding: &FindingRow) -> rusqlite::Result<()> {
             finding.return_note,
             finding.created_at,
             finding.updated_at,
-            finding.done_at
+            finding.done_at,
+            finding.address,
+            finding.page_title,
+            finding.system
         ],
     )?;
     if let Some(picture) = &finding.picture {
@@ -174,7 +183,8 @@ pub fn last_project(conn: &Connection, space_id: &str) -> rusqlite::Result<Optio
 pub fn update(conn: &Connection, finding: &FindingRow) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE findings SET space_id = ?2, project_id = ?3, kind = ?4, title = ?5, expected = ?6, state = ?7, round = ?8,
-             marked_by = ?9, marked_at = ?10, return_note = ?11, updated_at = ?12, done_at = ?13
+             marked_by = ?9, marked_at = ?10, return_note = ?11, updated_at = ?12, done_at = ?13,
+             address = ?14, page_title = ?15, system = ?16
          WHERE id = ?1",
         params![
             finding.id,
@@ -189,7 +199,10 @@ pub fn update(conn: &Connection, finding: &FindingRow) -> rusqlite::Result<()> {
             finding.marked_at,
             finding.return_note,
             finding.updated_at,
-            finding.done_at
+            finding.done_at,
+            finding.address,
+            finding.page_title,
+            finding.system
         ],
     )?;
     Ok(())

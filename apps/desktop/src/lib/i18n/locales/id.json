@@ -1849,7 +1849,13 @@
         "picture": "Gambarnya gagal diambil. Temuannya tetap bisa ditulis."
       },
       "openPermission": "Buka Pengaturan Sistem",
-      "gone": "Temuan itu sudah tidak ada."
+      "gone": "Temuan itu sudah tidak ada.",
+      "address": "Alamat halaman",
+      "addressHint": "Alamat halaman (opsional)",
+      "addressDenied": "{{browser}} belum diizinkan; tempel alamatnya",
+      "fillFrom": "Isi dari {{browser}}",
+      "details": "Ikut disimpan",
+      "removeDetails": "Jangan simpan judul dan sistemnya"
     },
     "untitled": "Belum ada judul",
     "drafts": "Draf",
@@ -1866,7 +1872,8 @@
       "stillWrong": "Masih salah",
       "reopen": "Buka lagi",
       "copy": "Salin untuk AI agent",
-      "delete": "Hapus"
+      "delete": "Hapus",
+      "page": "Buka halamannya"
     },
     "filter": {
       "label": "Temuan yang mana",
@@ -1903,7 +1910,10 @@
       "expected": "Seharusnya",
       "returned": "Sudah dicek lagi, masih salah",
       "app": "Terlihat di",
-      "picture": "Gambar"
+      "picture": "Gambar",
+      "address": "Alamat",
+      "page": "Judul halaman",
+      "system": "Sistem"
     },
     "returned": "Dikembalikan"
   }

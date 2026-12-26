@@ -2,9 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
-import type { Finding, FindingCardApi, FindingInput } from '@/lib/ipc/findings';
+import type { BrowserPage, Finding, FindingCardApi, FindingInput } from '@/lib/ipc/findings';
 import { expectAccessible } from '@/test/a11y';
 import { aFinding, aPicture, aProject, aSpace } from '@/test/findings';
+import type { PageOffer } from '../page';
 import { FindingCardView } from './FindingCardView';
 import { KEEP_AFTER_MS, useFindingCard } from './useFindingCard';
 
@@ -42,24 +43,24 @@ function makeApi(finding: Finding) {
     close: vi.fn(() => Promise.resolve()),
     onLeave: vi.fn(() => Promise.resolve(() => {})),
     openPermission: vi.fn(() => Promise.resolve()),
+    browserPage: vi.fn((): Promise<BrowserPage> =>
+      Promise.resolve({ access: 'allowed', address: 'https://shop.test/cart', title: 'Cart' }),
+    ),
+    openAutomation: vi.fn(() => Promise.resolve()),
   } satisfies FindingCardApi;
 }
 
 function Harness({
   api,
   problem = null,
+  offer = null,
 }: {
   api: FindingCardApi;
   problem?: 'permission' | 'picture' | null;
+  offer?: PageOffer | null;
 }) {
   const card = useFindingCard(api, 'f1', words);
-  return (
-    <FindingCardView
-      card={card}
-      problem={problem}
-      onOpenPermission={() => void api.openPermission()}
-    />
-  );
+  return <FindingCardView card={card} problem={problem} offer={offer} api={api} />;
 }
 
 const draft = (patch: Partial<Finding> = {}) =>
@@ -315,5 +316,92 @@ describe('the card of a finding', () => {
     await expectAccessible(container);
     await act(() => i18n.changeLanguage('id'));
     expect(screen.getByRole('button', { name: 'Simpan' })).toBeInTheDocument();
+  });
+});
+
+describe('where a finding was seen', () => {
+  const address = () => screen.findByRole('textbox', { name: 'Address of the page' });
+  const ask: PageOffer = { browser: 'dia', access: 'ask' };
+  const fill = () => screen.findByRole('button', { name: 'Fill in from Dia' });
+  const seen = { address: 'https://shop.test/cart', pageTitle: 'Cart', system: 'macOS 26.2' };
+
+  it('shows what was noted, and saves it as the person leaves it', async () => {
+    const api = makeApi(draft(seen));
+    const { container } = render(<Harness api={api} />);
+    expect(await address()).toHaveValue('https://shop.test/cart');
+    expect(screen.getByText('Cart · macOS 26.2')).toBeInTheDocument();
+    await expectAccessible(container);
+    await userEvent.type(await address(), '?step=2');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Do not keep the title and the system' }),
+    );
+    expect(screen.queryByText(/macOS/)).toBeNull();
+    await userEvent.type(await titleField(), 'Wrong{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(last(api)).toMatchObject({
+      address: 'https://shop.test/cart?step=2',
+      pageTitle: '',
+      system: '',
+    });
+  });
+
+  it('is no reason to keep an untouched draft, but an address the person wrote is', async () => {
+    const noted = makeApi(draft(seen));
+    const view = render(<Harness api={noted} />);
+    await userEvent.type(await titleField(), '{Escape}');
+    await waitFor(() => expect(noted.discard).toHaveBeenCalled());
+    view.unmount();
+
+    const typed = makeApi(draft());
+    render(<Harness api={typed} />);
+    await userEvent.type(await address(), 'shop.test/a{Escape}');
+    await waitFor(() => expect(typed.close).toHaveBeenCalled());
+    expect(typed.discard).not.toHaveBeenCalled();
+    expect(last(typed)).toMatchObject({ address: 'shop.test/a', draft: true });
+  });
+
+  it('asks the browser only after a click, and fills in the address', async () => {
+    const api = makeApi(draft({ system: 'macOS 26.2' }));
+    render(<Harness api={api} offer={ask} />);
+    await fill();
+    expect(api.browserPage).not.toHaveBeenCalled();
+    await userEvent.click(await fill());
+    expect(api.browserPage).toHaveBeenCalledWith('dia');
+    expect(await address()).toHaveValue('https://shop.test/cart');
+    expect(screen.getByText('Cart · macOS 26.2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Fill in/ })).toBeNull();
+  });
+
+  it('keeps an address the person wrote while macOS was asking', async () => {
+    const api = makeApi(draft());
+    let answer: (page: BrowserPage) => void = () => {};
+    api.browserPage.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    render(<Harness api={api} offer={ask} />);
+    await userEvent.click(await fill());
+    expect(await fill()).toBeDisabled();
+    await userEvent.type(await address(), 'mine');
+    await act(async () => answer({ access: 'allowed', address: 'https://a.test/', title: '' }));
+    expect(await address()).toHaveValue('mine');
+  });
+
+  it('leads to System Settings when the answer was no, and can still be saved', async () => {
+    const api = makeApi(draft());
+    api.browserPage.mockResolvedValue({ access: 'denied', address: '', title: '' });
+    render(<Harness api={api} offer={ask} />);
+    await userEvent.click(await fill());
+    await userEvent.click(await screen.findByRole('button', { name: 'Open System Settings' }));
+    expect(api.openAutomation).toHaveBeenCalled();
+    expect(await address()).toHaveAttribute('placeholder', 'Dia is not allowed; paste the address');
+    await userEvent.type(await titleField(), 'Wrong{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+  });
+
+  it('gives up quietly when the browser does not answer', async () => {
+    const api = makeApi(draft());
+    api.browserPage.mockRejectedValue(new Error('no'));
+    render(<Harness api={api} offer={ask} />);
+    await userEvent.click(await fill());
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Fill in/ })).toBeNull());
+    expect(await address()).toHaveValue('');
   });
 });

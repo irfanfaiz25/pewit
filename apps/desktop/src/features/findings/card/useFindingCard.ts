@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Space, UiError } from '@/lib/ipc/data';
 import { toUiError } from '@/lib/ipc/data';
 import type {
+  BrowserPage,
   Finding,
   FindingCardApi,
   FindingInput,
@@ -20,6 +21,9 @@ interface Form {
   kind: FindingKind;
   title: string;
   expected: string;
+  address: string;
+  pageTitle: string;
+  system: string;
 }
 
 export interface FindingCard {
@@ -27,6 +31,8 @@ export interface FindingCard {
   finding: Finding | null;
   form: Form;
   edit: (fields: Partial<Omit<Form, 'spaceId' | 'projectId'>>) => void;
+  /** Fills in what a browser said, unless the person wrote an address meanwhile. */
+  fillPage: (page: BrowserPage) => void;
   /** The picture as a `data:` address; null while it loads, `gone` when its file is missing. */
   picture: string | 'gone' | null;
   marks: Mark[];
@@ -48,7 +54,16 @@ export interface FindingCard {
   leave: () => Promise<void>;
 }
 
-const EMPTY: Form = { spaceId: '', projectId: null, kind: 'issue', title: '', expected: '' };
+const EMPTY: Form = {
+  spaceId: '',
+  projectId: null,
+  kind: 'issue',
+  title: '',
+  expected: '',
+  address: '',
+  pageTitle: '',
+  system: '',
+};
 
 const formOf = (finding: Finding): Form => ({
   spaceId: finding.spaceId,
@@ -56,6 +71,9 @@ const formOf = (finding: Finding): Form => ({
   kind: finding.kind,
   title: finding.title,
   expected: finding.expected,
+  address: finding.address,
+  pageTitle: finding.pageTitle,
+  system: finding.system,
 });
 
 /** The card of one finding (D-155): its form and marks, kept as a draft while the person writes. */
@@ -79,6 +97,8 @@ export function useFindingCard(
   const closing = useRef(false);
   /** What is on the disk now, to see whether there is anything to keep. */
   const kept = useRef('');
+  /** The address Pewit filled in by itself: alone it is no reason to keep a draft. */
+  const noted = useRef('');
 
   const input = useMemo<FindingInput>(
     () => ({ ...form, marks: history.now, draft: true }),
@@ -98,6 +118,7 @@ export function useFindingCard(
         const start = formOf(loaded);
         const marks = loaded.picture?.marks ?? [];
         kept.current = JSON.stringify({ ...start, marks, draft: true });
+        noted.current = loaded.address;
         setFinding(loaded);
         setForm(start);
         setHistory(startHistory(marks));
@@ -176,7 +197,12 @@ export function useFindingCard(
     const now = inputNow.current;
     try {
       if (isDraft) {
-        if (!now.title.trim() && !now.expected.trim() && now.marks.length === 0) {
+        const written =
+          now.title.trim() ||
+          now.expected.trim() ||
+          now.marks.length > 0 ||
+          (now.address.trim() && now.address !== noted.current);
+        if (!written) {
           await queue.current.catch(() => undefined);
           await api.discard(id);
         } else if (JSON.stringify(now) !== kept.current) {
@@ -190,6 +216,15 @@ export function useFindingCard(
       setError(toUiError(failure));
     }
   }, [api, id, isDraft, write]);
+
+  const fillPage = useCallback((page: BrowserPage) => {
+    noted.current = page.address;
+    setForm((current) =>
+      current.address
+        ? current
+        : { ...current, address: page.address, pageTitle: page.title || current.pageTitle },
+    );
+  }, []);
 
   const createProject = useCallback(
     async (spaceId: string, name: string) => {
@@ -212,6 +247,7 @@ export function useFindingCard(
     finding,
     form,
     edit: useCallback((fields) => setForm((current) => ({ ...current, ...fields })), []),
+    fillPage,
     picture,
     marks: history.now,
     setMarks: useCallback((marks) => setHistory((now) => changed(now, marks)), []),

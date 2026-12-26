@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "finding",
-  "description": "The card of a finding (D-155): read and save that finding, keep or discard its draft, choose or make its project, and close itself.",
+  "description": "The card of a finding (D-155): read and save that finding, keep or discard its draft, choose or make its project, read the page of the browser it was seen in (D-160), and close itself.",
   "windows": ["finding-*"],
   "permissions": [
     "core:event:allow-listen",
@@ -12,6 +12,8 @@
     "allow-findings-discard",
     "allow-findings-picture",
     "allow-finding-card-close",
+    "allow-finding-browser-page",
+    "allow-open-automation-settings",
     "allow-projects-list",
     "allow-projects-create",
     "allow-spaces-list",

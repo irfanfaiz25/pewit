@@ -4,6 +4,7 @@
 use super::civil::{format_date, format_hm, parse_date, parse_hm};
 
 use super::error::{AppError, Field, Reason};
+use super::findings::page::MAX_ADDRESS;
 use super::model::{SeriesEnd, SeriesRule, TodoBulk};
 
 pub const MAX_NAME: usize = 60;
@@ -61,6 +62,11 @@ pub fn finding_title(raw: &str) -> Result<String, AppError> {
 /// How it should be, or why it was returned: one line that may be empty.
 pub fn finding_text(raw: &str) -> Result<String, AppError> {
     limited(one_line(raw), MAX_FINDING_TEXT, Field::Body)
+}
+
+/// Where a finding was seen (D-160): one line that may be empty. What a person typed is kept as it is.
+pub fn finding_address(raw: &str) -> Result<String, AppError> {
+    limited(one_line(raw), MAX_ADDRESS, Field::Link)
 }
 
 pub fn project_name(raw: &str) -> Result<String, AppError> {

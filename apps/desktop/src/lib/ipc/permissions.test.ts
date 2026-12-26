@@ -387,6 +387,8 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'findings_discard',
       'findings_picture',
       'finding_card_close',
+      'finding_browser_page',
+      'open_automation_settings',
       'projects_list',
       'projects_create',
       'spaces_list',

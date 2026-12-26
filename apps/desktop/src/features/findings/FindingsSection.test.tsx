@@ -27,6 +27,7 @@ function makeApi(findings: Finding[], projects: Project[] = [aProject('p1', 'New
     openCard: vi.fn(() => Promise.resolve()),
     addPicture: vi.fn(() => Promise.resolve(aFinding({ id: 'new', state: 'draft' }))),
     copy: vi.fn(() => Promise.resolve(true)),
+    openPage: vi.fn(() => Promise.resolve()),
     onChanged: vi.fn((callback: (change: ItemsChanged) => void) => {
       changed = callback;
       return Promise.resolve(() => {});
@@ -97,6 +98,19 @@ describe('the Findings tab', () => {
     ]);
     await userEvent.click(screen.getByRole('menuitem', { name: 'Still wrong' }));
     expect(api.act).toHaveBeenCalledWith('1', { do: 'return', note: '' });
+  });
+
+  it('opens the page a finding was seen on, when it is a web address', async () => {
+    const { api } = makeApi([
+      aFinding({ id: '1', title: 'One', address: 'https://shop.test/cart' }),
+      aFinding({ id: '2', title: 'Two', address: 'the second screen' }),
+    ]);
+    render(<Harness api={api} />);
+    expect(await screen.findByText(/shop\.test\/cart/)).toBeInTheDocument();
+    await menuOf('One', 'Open the page');
+    expect(api.openPage).toHaveBeenCalledWith('https://shop.test/cart');
+    await userEvent.click(screen.getByRole('button', { name: 'More for “Two”' }));
+    expect(screen.queryByRole('menuitem', { name: 'Open the page' })).toBeNull();
   });
 
   it('deletes with a way back', async () => {

@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { usePanelSize } from '@/features/panel/panelSize';
 import type { Finding, FindingAction } from '@/lib/ipc/findings';
+import { canOpen, shortAddress } from './page';
 
 interface FindingRowProps {
   finding: Finding;
@@ -14,6 +15,7 @@ interface FindingRowProps {
   onAct: (action: FindingAction) => void;
   onDelete: () => void;
   onCopy: () => void;
+  onOpenPage: () => void;
 }
 
 /** The small picture of a finding, with its marks; an icon for one that has none, or whose file is gone. */
@@ -54,7 +56,15 @@ function Thumb({ finding, load }: { finding: Finding; load: FindingRowProps['thu
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 
 /** One finding in the list: its picture, its sentence, and what can be done with it. */
-export function FindingRow({ finding, thumb, onOpen, onAct, onDelete, onCopy }: FindingRowProps) {
+export function FindingRow({
+  finding,
+  thumb,
+  onOpen,
+  onAct,
+  onDelete,
+  onCopy,
+  onOpenPage,
+}: FindingRowProps) {
   const { t, i18n } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   const { state } = finding;
@@ -63,8 +73,10 @@ export function FindingRow({ finding, thumb, onOpen, onAct, onDelete, onCopy }: 
   const details = [
     returned && t('findings.returned'),
     t(`findings.kind.${finding.kind}`),
-    finding.app,
     new Intl.DateTimeFormat(i18n.language, DAY).format(finding.createdAt),
+    finding.app,
+    // Last, because it can be long and is cut off.
+    shortAddress(finding.address),
   ].filter(Boolean);
 
   const act = (key: string, action: FindingAction): DropdownItem => ({
@@ -120,6 +132,9 @@ export function FindingRow({ finding, thumb, onOpen, onAct, onDelete, onCopy }: 
         items={[
           { key: 'edit', label: t('findings.action.edit'), onSelect: onOpen },
           ...steps[state],
+          ...(canOpen(finding.address)
+            ? [{ key: 'page', label: t('findings.action.page'), onSelect: onOpenPage }]
+            : []),
           ...(state === 'draft'
             ? []
             : [{ key: 'copy', label: t('findings.action.copy'), onSelect: onCopy }]),
