@@ -146,7 +146,10 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 `gauge-watch` `#F2CC60` (to 75%), `gauge-high` `#F2994A` (to 90%) and `gauge-max` `#FF6B60` (above). Same in Paper and Ink. With no budget set a
 ring has no colour (white) because there is nothing to measure against.
 
-**Find in a doc (D-151).** `find-match` (the watch yellow at 38%) is under every match and `find-current` (the same yellow, solid, with
+**Marks on a finding's picture (D-156).** `mark` `#E03D24` for boxes and arrows, `mark-cover` `#1C1B19` for covers and `mark-handle` white for the corners, the same in
+Paper and Ink because they lie on somebody else's picture. The copies drawn in Rust use the same two colours (a test compares them).
+
+**Find in a doc (D-151). `find-match` (the watch yellow at 38%) is under every match and `find-current` (the same yellow, solid, with
 `find-ink` text in both themes) under the one that is shown. The bar is one row under the toolbar: field, count, previous, next, close.
 
 ## 6. Notch panel anatomy
@@ -296,6 +299,10 @@ the button or the `/`; the chosen cells are `clay-soft` with a `clay-text` borde
 `line` border, and the size shows under it in mono `ink-2` ("4 × 3"). The table bar uses the floating bar's look,
 6 pt above the table (below the cursor line when the top is out of view): rows above and below, columns left and
 right · align left, centre, right (the column's one pressed) · delete row, delete column, delete table.
+
+**The card of a finding (D-155):** always Ink on `bg.notch`, 560 pt wide with a 20 pt radius, as high as its picture asks. From the top: box, arrow, cover, undo and redo
+with the app's name and close; the picture; the sentence at 15px; "what it should be"; the kind as words; "Space / Project" and Save. Lines and
+handles keep their size whatever the picture's. A problem is said in the row of the kind, so nothing moves.
 
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title

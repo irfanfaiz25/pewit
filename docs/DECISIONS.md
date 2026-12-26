@@ -2215,6 +2215,10 @@ The author agreed on this flow in an interactive preview. Design: [`FINDINGS.md`
 - **Alternatives:** handing findings to an agent by itself (the author discusses a task before work starts, so it is a text to copy);
   using todos (no picture, no developer's state, and they would fill the person's own list).
 
+- **Built (release one):** the card's window is made hidden while the area is chosen, because one made afterwards was ready to type in after 420 to 470 ms;
+  now it is 50 to 56 ms. The tab shows from the first finding on, so nobody who does not use findings sees it. Control+Option+F is on by default and can be
+  changed or turned off.
+
 ## D-156: Pewit keeps pictures of findings (2026-12-26, accepted)
 
 - **Change:** until now a capture is deleted at once. A finding keeps its picture on this Mac: the original, a copy with the marks drawn in, and a

@@ -1201,3 +1201,20 @@ Automated: `geometry`, `ticks`, `moments`, `homeLead`, `HomeView`, `agenda`, `co
       halves of the ticks and all words can be seen beside the camera housing.
 - [ ] A display without a notch: the strip is one line of ticks with the full name, and the floating pill has its ticks.
 - [ ] Reduce Motion, Increase Contrast, and VoiceOver on Home's day line and the Code dial.
+
+## Findings (D-155, D-156, Phase 19)
+
+Automated: `domain::findings`, `store::findings`, `services::findings`, `native::picture`, `services::archive`, `marks`, `FindingCard`, `FindingsSection`, `groups`,
+`ipc/findings`, `NotchPanel`, `IslandView`, the permissions and token tests. By hand, in a real build:
+
+- [ ] ⌃⌥F in another app: select an area, type, Enter. The keyboard is back in that app, and the notch says "Saved in …"; Undo there removes it.
+- [ ] Pewit's panel is open or a card is open when ⌃⌥F is pressed: neither is in the picture; a card with words is kept as a draft.
+- [ ] Esc on the crosshair: nothing is left. ⌃⌥F twice: one crosshair. ⌃⌥C still reads text and keeps no picture.
+- [ ] Over a full-screen app, and on a second display with another scale: the card is there, beside the pointer and inside the display.
+- [ ] Draw, move, resize, undo with ⌘Z. The small picture in the list has the same marks, and nothing can be seen under a cover.
+- [ ] Keyboard only: Tab to a tool, Enter, arrows, Shift+arrows, Backspace, then typing goes to the sentence. VoiceOver names each mark.
+- [ ] Without the Screen Recording permission: the card says why, and "Open System Settings" goes there.
+- [ ] Add a photo from an iPhone (HEIC): with the file button, by dropping it on the sticky panel, and with ⌘V.
+- [ ] A project: new, rename, delete (its findings stay). Move a finding to another Space on its card.
+- [ ] Export, then import in an empty Pewit: findings, projects and pictures are there.
+- [ ] Settings → Shortcuts: another key, a key that is taken, and off. Settings → Docs and data: the size of the pictures.

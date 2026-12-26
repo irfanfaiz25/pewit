@@ -4,7 +4,8 @@ How "Findings" (Indonesian: "Temuan") works: see something wrong on the screen, 
 check what they fixed. The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 19; the choices and their reasons are D-155
 to D-159 in [`DECISIONS.md`](DECISIONS.md).
 
-> Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Release one (this Mac only) is being built; the link comes after it.
+> Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Release one (this Mac only) is built and waits for the author's
+> test; the link comes after it.
 
 ## Who it is for
 
@@ -80,8 +81,11 @@ Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one
 Difference from the preview: there the marks are drawn on the live screen and the rest is dimmed. The system tool does not say which
 rectangle was chosen, and our own overlay would need a window per display. So marks are drawn on the picture in the card.
 
+The card is made hidden while the area is chosen, because a web view needs 0.4 s to start.
+
 Without a picture: "Write without a picture" (also when Screen Recording is not allowed). From a phone: choose files, drop them, or ⌘V in
-the tab; PNG, JPEG and HEIC, decoded and written again, so location and camera data are gone.
+the tab; PNG, JPEG and HEIC. JPEG and HEIC are decoded and written again, so location and camera data are gone; a PNG is kept as it is. The copies
+have none of it, whatever the file was.
 
 ## The link
 
@@ -177,6 +181,14 @@ Answers that came in together make one message: "2 findings ready to check". Eac
 
 In the app, "For an AI agent" copies the same text with the path of each `shared` picture, starting with `~`, so a local agent can read it.
 The text asks to discuss each finding before changing code.
+
+## What was built differently from the preview
+
+- The card is also where a finding is edited, not a second form in the tab.
+- The tab shows from the first finding on; it cannot be asked for in Settings before that. The shortcut and the menu bar work without it.
+- Search in the panel does not look in findings. The tab has its own field from 12 findings on.
+- "For an AI agent" copies at once, from the menu of a project or a finding, without showing the text first.
+- In the first release "Still wrong" and "Open again" have no note; that comes with the check (19H).
 
 ## Edge cases
 

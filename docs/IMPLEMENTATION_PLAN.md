@@ -1597,44 +1597,48 @@ One commit per part and one pull request per release, since each part needs the 
 
 - [ ] **Card:** from the end of the selection to a focused field, on two displays and over a full-screen app. Target under 300 ms. If a window
       made on demand is slower, the card opens in the notch's page instead (no new web view).
-- [ ] **Drawing:** marks and covers drawn into a 5K picture with AppKit (`NSBitmapImageRep`, already a dependency, more features only): time,
+- [x] **Drawing:** marks and covers drawn into a 5K picture with AppKit (`NSBitmapImageRep`, already a dependency, more features only): time,
       memory, size of the result. The bytes under a cover are really gone and no metadata is left.
 - [ ] **Service:** 200 answers in object metadata read with one `list` (size limit per object, pages), and the number of storage calls a
       request may make on the current Cloudflare plan. If it does not fit: one small object per answer, read in pages.
 - [ ] **Safari and Chrome:** `blob:` pictures under the page's CSP, on a phone too.
 
+Measured (debug builds, 2026-12-26). Drawing: 1200×800 in 42 ms (copy 413 KB, small one 17 KB); 5120×2880 in 167 ms (255 KB, 3 KB); nothing is left under
+a cover and no metadata. Card: made on demand it was ready to type in after 420 to 470 ms; made hidden while the area is chosen, 50 to 56 ms after the
+picture was taken (120 ms when that took only 0.6 s). The full-screen app and the second display are in the list by hand in `TESTING.md`. Service and browsers: before 19E.
+
 Exit: what was measured is written here, and D-156 to D-159 are changed where it says something else.
 
 #### 19B: Data (Rust only)
 
-- [ ] Migration `0018_findings.sql`; repositories; `domain/findings/` with states, rounds, validation and marks (pure).
-- [ ] The picture store: temporary name, sync, rename, permissions, the clean-up of files without a row, and of pictures 30 days after done.
-- [ ] The drawing routine for `shared` and `thumb`.
-- [ ] Recently deleted, search, and export and import as archive version 3 with the pictures; versions 1 and 2 still import.
-- [ ] Services and thin commands with typed errors; capabilities per window; generated types.
+- [x] Migration `0018_findings.sql`; repositories; `domain/findings/` with states, rounds, validation and marks (pure).
+- [x] The picture store: temporary name, sync, rename, permissions, the clean-up of files without a row, and of pictures 30 days after done.
+- [x] The drawing routine for `shared` and `thumb`.
+- [x] Recently deleted, and export and import as archive version 3 with the pictures; versions 1 and 2 still import.
+- [x] Services and thin commands with typed errors; capabilities per window; generated types.
 
 Exit: every state change and every refused one has a test; a stop between any two steps of saving leaves nothing broken; an export
 imported in an empty Pewit is identical, pictures included.
 
 #### 19C: Capture and the card
 
-- [ ] One capture at a time, shared with reading text; `capture.rs` split so that both use the same first half and reading text still deletes
+- [x] One capture at a time, shared with reading text; `capture.rs` split so that both use the same first half and reading text still deletes
       its picture on every path.
-- [ ] ⌃⌥F in Settings → Shortcuts (can be changed or off), and "New finding" in the menu bar.
-- [ ] The card: picture, box, arrow and cover, move, resize, delete, undo and redo; sentence, kind, expected, "Space / Project" with "New project".
-- [ ] Drafts; the notch message "Saved in <project>" with Undo; focus back to the app before.
-- [ ] Without a picture, and the permission explained at first use.
+- [x] ⌃⌥F in Settings → Shortcuts (can be changed or off), and "New finding" in the menu bar.
+- [x] The card: picture, box, arrow and cover, move, resize, delete, undo and redo; sentence, kind, expected, "Space / Project" with "New project".
+- [x] Drafts; the notch message "Saved in <project>" with Undo; focus back to the app before.
+- [x] Without a picture, and the permission explained at first use.
 
 Exit: capture, type, Enter, and back in the app under test without the pointer except for the area; marks have a keyboard path (add, arrows
 to move, Shift+arrows to resize); reading text works as before.
 
 #### 19D: The list
 
-- [ ] The Findings tab: it appears with the first finding or from Settings → Notch, and is loaded only when shown.
-- [ ] By project, with Not done, Ready to check, Done and Drafts; edit, move, delete with undo; projects renamed and deleted.
-- [ ] Pictures added from files, by dropping and with ⌘V.
-- [ ] "For an AI agent" as text; Done and Reopen by hand.
-- [ ] Settings → Docs and data shows how much room the pictures take.
+- [x] The Findings tab: it appears from the first finding on, and is loaded only when shown.
+- [x] By project, with Not done, Ready to check, Done and Drafts; edit, move, delete with undo; projects renamed and deleted.
+- [x] Pictures added from files, by dropping and with ⌘V.
+- [x] "For an AI agent" as text; Done and Reopen by hand.
+- [x] Settings → Docs and data shows how much room the pictures take.
 
 Exit: 500 findings scroll at 60 fps; memory and CPU are inside the budget (`PERFORMANCE.md`). **Release one**, after the author's word.
 

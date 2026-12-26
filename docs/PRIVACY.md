@@ -10,7 +10,7 @@ it can reach, and how you can check it yourself. It is the long form of the prom
   crash upload.
 - The app uses the network for **two things only**: the update check, when you ask for it or switch the daily check on, and
   share links, when you share something (encrypted on your Mac first). Both are described below. Nothing else is sent.
-- It asks for **Screen Recording** only the first time you read text from the screen, and
+- It asks for **Screen Recording** only the first time you read text from the screen or take a finding, and
   **Notifications** only for reminders.
 - Your docs are plain `.md` files in a folder you can open with any app.
 
@@ -23,7 +23,8 @@ it can reach, and how you can check it yourself. It is the long form of the prom
 | Crash reports (only if Pewit crashes)     | `logs/` in the same folder, the newest 10; shown in Settings, About; never sent        |
 | Docs                                      | `~/Documents/Pewit/` by default, or the folder you choose in Settings                  |
 | Web view caches                           | `~/Library/WebKit/app.pewit.desktop` and `~/Library/Caches/app.pewit.desktop` (system) |
-| A picture of the screen area you select   | A temporary file made only to read it, deleted at once, whatever happens next          |
+| A picture of the screen area you select   | To read text: a temporary file, deleted at once, whatever happens next                 |
+| Pictures of findings                      | `findings/` in the data folder, until 30 days after the finding is done                |
 
 What you export (Settings, Data) goes where you choose.
 
@@ -69,6 +70,11 @@ todo, that todo's id and title. Stopping or closing it removes them. Nothing is 
 artist, album, artwork, position and which app plays, also when that is a browser. It is held in memory while it plays and
 never written to disk or sent anywhere; only your choices (on or off, the look, the message) are saved. Pewit does not
 capture sound and needs no permission. Turning it off stops the helper that reads it.
+
+**Findings (D-156).** Only the area you select is taken, when you press the shortcut or the button. Pewit also notes the name of the app in front. It keeps the
+picture as it was, a copy with your marks and covers drawn in, and a small one, on this Mac only. A cover hides what is under it in the copies; the
+original still has it, so you can move the cover later, and an export of your data has the originals. "Copy for an AI agent" puts text with the path of the
+marked copy on the clipboard; Pewit sends it nowhere. Settings → Docs and data shows how much room the pictures take.
 
 ## What can leave your Mac
 

@@ -6,7 +6,7 @@ The long form, with where each thing is stored and how to check it, is [PRIVACY.
 
 1. Your data stays on your Mac. The network is used for two things only, both from Rust (the web views cannot reach it): the update check (D-061), a GET of a small JSON file, only when you ask or switch the daily check on, with the update verified against Pewit's own key before it is installed; and share links (D-078), only for what you share, encrypted on your Mac first.
 2. No telemetry, analytics or crash upload. If Pewit crashes it writes a report to a folder on your Mac (shown in About); it is never sent, and you decide whether to share it.
-3. Screen captures for OCR/QR are processed on-device and deleted immediately.
+3. Screen captures for OCR/QR are processed on-device and deleted immediately. A picture taken for a finding is kept, on this Mac only, until 30 days after it is done (D-156).
 4. Docs are plain files you own; export everything at any time.
 
 ## Threat model (MVP)
@@ -64,13 +64,19 @@ is never written into a link the page makes or prints. Tests: a hostile corpus t
 callouts, highlighting, download, print, preferences): no new request, no new policy source, no new storage beyond one
 preferences key; the dependency added is `highlight.js` (D-084).
 
+**Pictures of findings (D-156):** kept in `findings/` in the data folder (folders `0700`, files `0600`). A JPEG or HEIC is
+decoded and written again, so location and camera data are gone; a PNG is kept as it is, and the copies have no metadata either way. Over 50 megapixels
+is scaled down; over 100 MB, or not PNG, JPEG or HEIC, is refused. Covers are drawn into the pixels of the copies, out to whole pixels
+(tested: nothing under a cover is left). The **original** stays without covers, so a cover can be moved; an export contains the originals and Settings says so.
+The page never gets a path to open, only bytes; the text for an AI agent names the copy, never the original.
+
 ## macOS permissions
 
-| Permission       | When requested                   | Why                       |
-| ---------------- | -------------------------------- | ------------------------- |
-| Notifications    | First time a reminder is created | Deliver reminders         |
-| Screen Recording | First capture                    | OCR/QR on a screen region |
-| Login item       | Only if the user enables it      | Launch at login           |
+| Permission       | When requested                   | Why                                                |
+| ---------------- | -------------------------------- | -------------------------------------------------- |
+| Notifications    | First time a reminder is created | Deliver reminders                                  |
+| Screen Recording | First capture                    | OCR/QR, or a finding's picture, of a screen region |
+| Login item       | Only if the user enables it      | Launch at login                                    |
 
 No Accessibility, Full Disk Access, contacts, location, camera or microphone.
 

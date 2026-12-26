@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: Findings on this Mac (R-033, 19A to 19D)
+
+- Built the first release of Findings: pictures and rows, the capture and its card, the tab by project, drafts, pictures from files, the text for an
+  AI agent, Recently deleted, export and import (archive version 3).
+- The card took 450 ms to be ready, over the target of 300; it is now made while the area is chosen and is ready in about 55 ms.
+- 500 findings with pictures in WebKit: the tab opens in 48 ms and scrolls at 60 fps. Seen in both themes and languages, wide and narrow.
+- In a real debug build with its own data folder: cards open with the keyboard focus, close, and leave no window; an untouched draft is
+  discarded. Not tried yet: the crosshair itself, a full-screen app, a second display, VoiceOver.
+
 ## 2026-12-26: Plan for Findings (R-033, Phase 19)
 
 - The author agreed on the flow in the preview (D-155). Written: `FINDINGS.md` (design, data, API, edge cases), Phase 19 in two releases, and four

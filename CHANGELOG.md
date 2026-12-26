@@ -6,6 +6,12 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Findings: see something wrong, press Control+Option+F and select it. A card opens beside the pointer: draw a box or an arrow, cover what is
+  private, write one sentence and press Enter. The new Findings tab, which shows from your first finding on, lists them by project:
+  not done, ready to check and done. Copy them for an AI agent, add pictures from files, or write one without a picture. Everything stays on this Mac.
+
 ### Changed
 
 - Messages under the notch show the time they have left as a ring around their picture, instead of a line of ticks. Keep the pointer on a message to hold it.

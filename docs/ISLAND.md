@@ -125,6 +125,11 @@ Off until turned on in Settings → Music. The place in the track is ticks of tw
 In the pill, what needs the person, a download and the timer come first. Nothing moves or ticks while the music is
 paused or nobody sees it. If macOS closes the way in, only this module says so.
 
+## Findings (D-155)
+
+A tab from the first finding on, loaded when it is shown. After a finding is saved with the shortcut the island says "Saved in ..." with
+Undo. The panel folds before a capture, so it is never in the picture. The rest is in [`FINDINGS.md`](FINDINGS.md).
+
 ## Not planned
 
 Approve-in-place for agents (R-027: needs a security design for hooks), system monitor, window manager, uninstaller,
