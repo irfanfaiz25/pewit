@@ -1223,6 +1223,19 @@ Automated: `services::share_findings` (each call to the service fails in turn), 
 - [ ] Quit Pewit while pictures are being sent, start it: no link is listed, and the same project can be shared.
 - [ ] Settings → Sharing lists both kinds; answers off and on; Remove. Keyboard only, and with VoiceOver.
 
+## The developer's page (D-163, 19G)
+
+Automated: `test/viewer/board.test.ts`, `link.test.ts`, `findings.test.ts`, `budget.test.ts`, and `e2e/findings.spec.ts` in Chromium and WebKit against the real Worker
+(marking, two people, a hostile list, keyboard only, print, no request elsewhere). On dev, with a link made by a debug build:
+
+- [ ] A real iPhone and an Android phone: pictures show, the name field does not zoom the page, buttons are easy to hit, nothing scrolls sideways.
+- [ ] Two devices: mark on one, bring the other to the front: it shows the name. Undo there, and the first one shows that.
+- [ ] Airplane mode: marking says so; back online, "Try again" works.
+- [ ] Export as PDF in Safari and Chrome: every picture is there, no card is cut, the link's key is nowhere.
+- [ ] "Copy for an AI agent" in Safari, and pasted into an agent.
+- [ ] VoiceOver: state, progress and the result of marking are read; focus stays on the card. Increase Contrast and both themes.
+- [ ] The same on production after its deploy, before the app is released.
+
 ## Findings (D-155, D-156, D-160, Phase 19)
 
 Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `services::findings`, `native::picture`, `services::archive`, `marks`, `FindingCard`, `FindingsSection`, `groups`,
