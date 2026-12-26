@@ -325,6 +325,7 @@ Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open l
   (`wait_to_ask`) and the rule in `domain/findings/state.rs` (`answered`). One thread in `commands/shares.rs` sleeps until the next time a link needs it, or without end; opening the tab
   (`findings_look`), waking and a change to a link wake it. `native/island.rs` makes one message of what came together.
 - The check is `features/findings/check/`; its state lives in the panel's session, because the panel folds while a picture is taken (`finding_retake`, `finding_return`).
+- After a restored backup (D-165) `share_findings_restored` holds the links of findings (`ShareRow::is_held`: `pending` with `refused` or `too_large`), and `findings_draw_missing` draws missing copies in the background, also after an import.
 - The UI side is `features/share` (hook, dialog, menu, mark, the choice of linked docs and of todos) and `features/settings/SharedLinksSection`; the todo list's header carries a Share menu for its Space.
 - The preview (D-093) imports the page's own `services/share/viewer/page.ts` and `viewer.css` through the `@viewer`
   alias (`tsconfig.json`, `vite.config.ts`); `features/share/previewPage.ts` scopes the stylesheet to a shadow root.

@@ -119,7 +119,7 @@ When you press **Create link** on a doc, a note, a list of todos or findings, an
   answer, encrypted with the link's key, only when they press the button. Everyone with the link can read it. The service sees when an answer
   came and for which finding (a random code), not what it says. The answer goes with the link.
 - **Asking for answers:** while a link of findings takes answers and something in it is not done, Pewit asks the service for them every 5 minutes, and when it starts, the Mac
-  wakes or you open Findings. The request has the link's id and nothing about you beyond what any web request shows. Without such a link, with sharing off,
+  wakes or you open Findings. The request has the link's id and nothing about you beyond what any web request shows. It waits 10 seconds after a wake. Without such a link, with sharing off,
   or in Low Power Mode (until you open Findings), nothing is asked. The name a developer typed is kept with the finding on your Mac.
 - **Theme and text size:** a reader can choose the theme (auto, light, dark) and the text size on the page. The choice
   stays in that reader's browser only (one entry, `pewit.share.prefs`), is never sent, and applies to every shared

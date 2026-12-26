@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: Hardening of findings (19I, D-165)
+
+- Two read-only reviews (service and page; app) found no way in, and about twenty weak spots. Fixed with tests: links after a restored backup, a `404` that made Pewit forget a live link, an extension lost to an
+  update at the same time, marks saved on a picture taken anew, one failing link stopping the others, a list that grew too large, answers delayed after a wake, a browser permission check that could hold up a capture.
+- On the page: Safari 15, slow downloads, a mark overwritten by an older refresh, focus lost on refresh, and Increase Contrast had no effect in the dark theme.
+- Pewit 1.0.0-beta.17 works with the new service on dev. Accepted leftovers: KI-058 to KI-060.
+- WebKit clicks could not be tested on this Mac while its screen was locked (a plain button fails too); CI runs them.
+- Open: production deploy, the checks by hand, one real round, then the release.
+
 ## 2026-12-26: Ready to check (19H, D-164)
 
 - The developer's page is merged (#159).

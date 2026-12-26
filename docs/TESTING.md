@@ -1248,8 +1248,19 @@ Automated: `services::share_answers` (the whole round trip, a fake clock that pr
 - [ ] A covered area is covered in the new picture too. Return with a note, then "Update link": the page shows the note and the new picture.
 - [ ] Reopen a fixed finding by hand: the page shows "Not done" after a reload, and it can be marked again.
 - [ ] Undo on the page while the check shows that finding: it says so, with Next.
-- [ ] Sleep the Mac, mark, wake it: the message comes. In Low Power Mode it comes only when the tab opens.
+- [ ] Sleep the Mac, mark, wake it: the message comes after about 10 seconds. In Low Power Mode it comes only when the tab opens.
 - [ ] VoiceOver reads each new finding; everything works with the keyboard only; Reduce Motion.
+
+## Hardening of findings (D-165, 19I)
+
+Automated: a restored backup, a full and a too large list, several links with one that fails (`services::share_findings`); a `404` of a part with and without its link (`share_http`); marks on another picture
+(`services::findings`); Safari without `AbortSignal.timeout`, two changes at once, and Increase Contrast in both themes (`services/share`).
+
+- [x] The released Pewit 1.0.0-beta.17 creates, updates and removes a link on the new service (dev, 2026-12-26).
+- [ ] Back up, cover something in a shared picture and update the link, restore the backup: the page is unchanged, the tab offers "Update link", and after it the page shows what this Mac has.
+- [ ] A phone with a real link: pictures, marking, and Safari's own Print.
+- [ ] Two displays, a full-screen app, sleep and wake, VoiceOver, Increase Contrast in the card and the check.
+- [ ] One real round by a tester and a developer; what they stumble on goes to `UX_REVIEW.md`.
 
 ## Findings (D-155, D-156, D-160, Phase 19)
 

@@ -2339,6 +2339,21 @@ Details settled while building 19H; they fill in D-157 and D-159.
 - **One message for all that came together, once per round**, and only for "fixed". An undo changes the list silently.
 - **"Return all" is in the Ready to check view**, with a question first, and does not start a check.
 
+## D-165: What happens to a link when Pewit or the service goes back in time (2026-12-26, accepted)
+
+Settled in the hardening of Phase 19 (19I), after two reviews of the code.
+
+- **After a restored backup, a link of findings waits for the person.** The service may have a newer list, and may have deleted pictures the older database names. So nothing is sent, asked or
+  tidied for these links until "Update link", which draws and sends every picture anew. Until then the readers keep what they had, and any cover counts as possibly missing there. Alternatives: send by itself (a
+  cover put on after the backup would be undone without a word), or take the links back (developers lose the page they work with).
+- **A part that is not there is no proof that the link is gone.** On a `404` for a picture or an answer, Pewit asks for the link itself; only a `404` there makes it forget the link. The row holds the only
+  key and delete token, and a service rolled back to a version without these routes answers `404` for all of them. Alternative: a special error code (older Workers do not send it).
+- **The Worker is never rolled back past the first one with `/files` and `/marks`.** An older one drops the hash that lets developers answer when a list is updated. A fault is fixed forward.
+- **Marks are saved only on the picture they were put on.** A card that still shows the picture from before a return is refused: a cover would hide the wrong place.
+- **A list that grew past 1 MiB says so and waits for the person**, while the end of the link still moves. "Update link" from a card tries every link, also when one fails.
+- **After a wake the service is asked 10 seconds later**, because Wi-Fi is often not up yet and a failed try puts the next one off for minutes.
+- **The page works in Safari before version 16** (no `AbortSignal.timeout`), and has 30 seconds for an answer and 3 minutes for a download.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -27,6 +27,7 @@ All notable changes to Pewit are documented here. The format follows
 ### Fixed
 
 - A reminder that came due while Pewit was closed no longer leaves its message on the screen after Pewit starts, even when it was marked as done.
+- Shared page: Increase Contrast works in the dark theme too, and links open in Safari 15.
 
 ## [1.0.0-beta.17] - 2026-12-25
 
