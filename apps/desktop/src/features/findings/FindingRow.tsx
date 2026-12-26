@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
+import { usePanelSize } from '@/features/panel/panelSize';
 import type { Finding, FindingAction } from '@/lib/ipc/findings';
 
 interface FindingRowProps {
@@ -55,11 +56,12 @@ const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 /** One finding in the list: its picture, its sentence, and what can be done with it. */
 export function FindingRow({ finding, thumb, onOpen, onAct, onDelete, onCopy }: FindingRowProps) {
   const { t, i18n } = useTranslation();
+  const narrow = usePanelSize() === 'narrow';
   const { state } = finding;
   const title = finding.title || t('findings.untitled');
   const returned = state === 'open' && finding.round > 1;
-  const status = returned ? t('findings.state.returned') : t(`findings.state.${state}`);
   const details = [
+    returned && t('findings.returned'),
     t(`findings.kind.${finding.kind}`),
     finding.app,
     new Intl.DateTimeFormat(i18n.language, DAY).format(finding.createdAt),
@@ -92,6 +94,7 @@ export function FindingRow({ finding, thumb, onOpen, onAct, onDelete, onCopy }: 
         <Thumb finding={finding} load={thumb} />
         <span className="min-w-0 flex-1">
           <span
+            title={title}
             className={`block truncate text-[14px] ${finding.title ? 'font-semibold' : 'text-ink-2'} ${
               state === 'done' ? 'text-ink-2' : ''
             }`}
@@ -101,10 +104,7 @@ export function FindingRow({ finding, thumb, onOpen, onAct, onDelete, onCopy }: 
           <span className="text-ink-2 block truncate text-[12px]">{details.join(' · ')}</span>
         </span>
       </button>
-      {(returned || state === 'draft') && (
-        <span className="text-ink-2 shrink-0 text-[12px]">{status}</span>
-      )}
-      {(state === 'open' || state === 'fixed') && (
+      {(state === 'open' || state === 'fixed') && !narrow && (
         <IconButton
           icon="check"
           label={t('findings.closeNamed', { title })}

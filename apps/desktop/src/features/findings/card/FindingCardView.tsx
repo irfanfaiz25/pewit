@@ -234,20 +234,23 @@ export function FindingCardView({ card, problem, onOpenPermission }: FindingCard
         className={`${FIELD} h-9 text-[13px]`}
       />
 
-      <SegmentedControl
-        look="text"
-        label={t('findings.card.kind')}
-        options={KINDS}
-        value={form.kind}
-        onChange={(kind) => card.edit({ kind })}
-        renderOption={(kind) => t(`findings.kind.${kind}`)}
-      />
-      <p
-        role={words ? 'alert' : 'status'}
-        className="text-warning h-4 shrink-0 truncate text-[12px]"
-      >
-        {words}
-      </p>
+      <div className="flex h-7 shrink-0 items-center gap-4">
+        <SegmentedControl
+          look="text"
+          label={t('findings.card.kind')}
+          options={KINDS}
+          value={form.kind}
+          onChange={(kind) => card.edit({ kind })}
+          renderOption={(kind) => t(`findings.kind.${kind}`)}
+        />
+        <p
+          role={words ? 'alert' : 'status'}
+          title={words || undefined}
+          className="text-warning min-w-0 flex-1 truncate text-right text-[12px]"
+        >
+          {words}
+        </p>
+      </div>
       <footer className="flex shrink-0 items-center gap-3">
         <ProjectChoice
           spaces={card.spaces}

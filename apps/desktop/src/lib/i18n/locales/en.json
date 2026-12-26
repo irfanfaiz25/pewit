@@ -1858,13 +1858,6 @@
     "moreTip": "More",
     "moreGroup": "More for {{name}}",
     "closeNamed": "Mark “{{title}}” as done",
-    "state": {
-      "draft": "Draft",
-      "open": "Not done",
-      "fixed": "Ready to check",
-      "done": "Done",
-      "returned": "Returned"
-    },
     "action": {
       "edit": "Edit",
       "fix": "Mark as fixed",
@@ -1911,6 +1904,7 @@
       "returned": "Checked again, still wrong",
       "app": "Seen in",
       "picture": "Picture"
-    }
+    },
+    "returned": "Returned"
   }
 }

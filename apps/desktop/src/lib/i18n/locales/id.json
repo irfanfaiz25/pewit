@@ -1858,13 +1858,6 @@
     "moreTip": "Lainnya",
     "moreGroup": "Lainnya untuk {{name}}",
     "closeNamed": "Tandai “{{title}}” beres",
-    "state": {
-      "draft": "Draf",
-      "open": "Belum beres",
-      "fixed": "Siap dicek",
-      "done": "Beres",
-      "returned": "Dikembalikan"
-    },
     "action": {
       "edit": "Ubah",
       "fix": "Tandai sudah diperbaiki",
@@ -1911,6 +1904,7 @@
       "returned": "Sudah dicek lagi, masih salah",
       "app": "Terlihat di",
       "picture": "Gambar"
-    }
+    },
+    "returned": "Dikembalikan"
   }
 }

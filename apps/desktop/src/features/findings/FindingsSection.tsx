@@ -4,6 +4,7 @@ import { ActionLine } from '@/components/ui/ActionLine';
 import { IconButton } from '@/components/ui/IconButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { usePanelSize } from '@/features/panel/panelSize';
 import { MoreRows } from '@/features/todos/MoreRows';
 import { usePagedList } from '@/features/todos/pagedList';
 import { errorMessageKey } from '@/lib/ipc/data';
@@ -37,6 +38,7 @@ const picturesIn = (data: DataTransfer | null): File[] =>
  */
 export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSectionProps) {
   const { t } = useTranslation();
+  const narrow = usePanelSize() === 'narrow';
   const { findings, projects, error, lastDeleted, addPictures } = state;
   const [filter, setFilter] = useState<Filter>('open');
   const [search, setSearch] = useState('');
@@ -223,11 +225,15 @@ export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSe
       <div className="relative mt-auto shrink-0 pt-3">
         {reveal(
           7,
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <PillButton tone="ember" onClick={state.capture}>
               {t('findings.new')}
             </PillButton>
-            <PillButton onClick={state.write}>{t('findings.write')}</PillButton>
+            {narrow ? (
+              <IconButton icon="edit" label={t('findings.write')} onClick={state.write} />
+            ) : (
+              <PillButton onClick={state.write}>{t('findings.write')}</PillButton>
+            )}
             <IconButton
               icon="image"
               label={t('findings.addPictures')}
@@ -249,7 +255,7 @@ export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSe
             />
             <p
               role={error ? 'alert' : 'status'}
-              className={`min-w-0 flex-1 truncate text-right text-[12px] ${error ? 'text-warning' : 'text-ink-2'}`}
+              className={`min-w-0 text-[12px] ${narrow ? 'basis-full empty:hidden' : 'flex-1 truncate text-right'} ${error ? 'text-warning' : 'text-ink-2'}`}
             >
               {error
                 ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') })

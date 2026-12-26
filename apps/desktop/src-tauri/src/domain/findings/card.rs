@@ -5,12 +5,14 @@ use crate::domain::placement::{Placement, ScreenRect, fit_within};
 const WIDTH: f64 = 560.0;
 /// The space the picture has beside it.
 const SIDE: f64 = 16.0;
-/// Everything under the picture: the fields, the kind, the project and the buttons.
-const FORM: f64 = 250.0;
+/// Between two rows of the card.
+const GAP: f64 = 10.0;
+/// Everything but the picture: the tools, the fields, the kind, the project and the button (`.finding-card`).
+const FORM: f64 = 238.0;
 const PICTURE_MIN: f64 = 110.0;
 const PICTURE_MAX: f64 = 340.0;
 /// A line that says why there is no picture, with its button.
-const NOTICE: f64 = 72.0;
+const NOTICE: f64 = 80.0;
 /// How far from the pointer the card starts, so it does not open under it.
 const AWAY: f64 = 16.0;
 
@@ -24,7 +26,7 @@ pub fn frame(
 ) -> Placement {
     let shown = picture.map_or(0.0, |(width, height)| {
         let ratio = f64::from(height) / f64::from(width.max(1));
-        ((WIDTH - 2.0 * SIDE) * ratio).clamp(PICTURE_MIN, PICTURE_MAX) + SIDE
+        ((WIDTH - 2.0 * SIDE) * ratio).clamp(PICTURE_MIN, PICTURE_MAX) + GAP
     });
     let (x, y) = pointer;
     let here: Vec<ScreenRect> = screens
@@ -74,7 +76,7 @@ mod tests {
     fn it_opens_beside_the_pointer_when_there_is_room() {
         let frame = frame((200.0, 100.0), Some((800, 400)), false, &[MAIN, LEFT]);
         assert_eq!((frame.x, frame.y), (216.0, 116.0));
-        assert_eq!(frame.height, FORM + 264.0 + SIDE);
+        assert_eq!(frame.height, FORM + 264.0 + GAP);
     }
 
     #[test]
@@ -101,8 +103,8 @@ mod tests {
     #[test]
     fn a_strip_and_a_phone_picture_keep_a_usable_size() {
         let height = |picture| frame((10.0, 40.0), Some(picture), false, &[MAIN]).height;
-        assert_eq!(height((2000, 40)), FORM + PICTURE_MIN + SIDE);
-        assert_eq!(height((1000, 3000)), FORM + PICTURE_MAX + SIDE);
+        assert_eq!(height((2000, 40)), FORM + PICTURE_MIN + GAP);
+        assert_eq!(height((1000, 3000)), FORM + PICTURE_MAX + GAP);
         let without = |notice| frame((10.0, 40.0), None, notice, &[MAIN]).height;
         assert_eq!((without(false), without(true)), (FORM, FORM + NOTICE));
     }
