@@ -16,24 +16,25 @@ It holds todos, notes, markdown docs, a screen text/QR reader and reminders, gro
 
 ## Docs map
 
-| File                          | Read it when                                                     |
-| ----------------------------- | ---------------------------------------------------------------- |
-| `docs/PRODUCT.md`             | You need scope, user stories, acceptance criteria, non-goals     |
-| `docs/ARCHITECTURE.md`        | You touch structure, IPC, storage, native code                   |
-| `DESIGN.md`                   | You touch any UI, copy, motion or color                          |
-| `docs/IMPLEMENTATION_PLAN.md` | You pick up work; it holds phases, tasks and exit criteria       |
-| `docs/ROADMAP.md`             | You add an idea or decide what comes after the current phase     |
-| `docs/UX_REVIEW.md`           | You change a journey, or run the review at the end of a beta     |
-| `docs/SECURITY.md`            | You touch permissions, files, rendering, release or dependencies |
-| `docs/TESTING.md`             | You add a feature or fix a bug                                   |
-| `docs/DECISIONS.md`           | You want to change something already decided                     |
-| `docs/WORKLOG.md`             | You want to know what was done lately, or you finish a session   |
-| `docs/KNOWN_ISSUES.md`        | You find a problem you will not fix now, or pick what to fix     |
-| `docs/ENGINEERING.md`         | You need the detailed standards behind the rules below           |
-| `docs/RELEASING.md`           | You cut a release or change a version number                     |
-| `docs/MCP.md`                 | You touch the AI agent (MCP) server, its tools, tokens or limits |
-| `docs/ISLAND.md`              | You touch the notch island, its motion, modules or AI usage      |
-| `docs/DEVELOPMENT.md`         | You run, test or build the app from source                       |
+| File                          | Read it when                                                        |
+| ----------------------------- | ------------------------------------------------------------------- |
+| `docs/PRODUCT.md`             | You need scope, user stories, acceptance criteria, non-goals        |
+| `docs/ARCHITECTURE.md`        | You touch structure, IPC, storage, native code                      |
+| `DESIGN.md`                   | You touch any UI, copy, motion or color                             |
+| `docs/IMPLEMENTATION_PLAN.md` | You pick up work; it holds phases, tasks and exit criteria          |
+| `docs/ROADMAP.md`             | You add an idea or decide what comes after the current phase        |
+| `docs/UX_REVIEW.md`           | You change a journey, or run the review at the end of a beta        |
+| `docs/SECURITY.md`            | You touch permissions, files, rendering, release or dependencies    |
+| `docs/TESTING.md`             | You add a feature or fix a bug                                      |
+| `docs/DECISIONS.md`           | You want to change something already decided                        |
+| `docs/WORKLOG.md`             | You want to know what was done lately, or you finish a session      |
+| `docs/KNOWN_ISSUES.md`        | You find a problem you will not fix now, or pick what to fix        |
+| `docs/ENGINEERING.md`         | You need the detailed standards behind the rules below              |
+| `docs/RELEASING.md`           | You cut a release or change a version number                        |
+| `docs/MCP.md`                 | You touch the AI agent (MCP) server, its tools, tokens or limits    |
+| `docs/ISLAND.md`              | You touch the notch island, its motion, modules or AI usage         |
+| `docs/FINDINGS.md`            | You touch findings: capture card, pictures, their links and answers |
+| `docs/DEVELOPMENT.md`         | You run, test or build the app from source                          |
 
 ## Stack
 

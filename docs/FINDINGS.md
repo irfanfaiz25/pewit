@@ -1,0 +1,230 @@
+# Findings
+
+How "Findings" (Indonesian: "Temuan") works: see something wrong on the screen, write one sentence, send the list to a developer,
+check what they fixed. The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 19; the choices and their reasons are D-155
+to D-159 in [`DECISIONS.md`](DECISIONS.md).
+
+> Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Release one (this Mac only) is being built; the link comes after it.
+
+## Who it is for
+
+A tester or project manager who today puts screenshots in a slide deck, sends it to developers, and watches slides turn green.
+Pewit must be quicker than the deck at every step, and the developer must not need Pewit or an account.
+
+## Words
+
+| Word    | Meaning                                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------ |
+| Space   | The business unit or context, as everywhere in Pewit                                                               |
+| Project | A piece of work in a Space ("New checkout"). Only findings use it. Optional: a finding without one is "No project" |
+| Finding | One sentence, a kind, and at most one picture with marks; "Expected" is optional                                   |
+| Kind    | Issue, Idea or Question: one choice                                                                                |
+| Mark    | A box, an arrow or a cover ("Blok") drawn on the picture. A cover hides what is under it                           |
+| Round   | Starts at 1 and goes up by one each time a finding is returned; it says which fix a developer's answer is about    |
+
+## States
+
+| State   | List shows            | Who sets it                                    | Goes to                                            |
+| ------- | --------------------- | ---------------------------------------------- | -------------------------------------------------- |
+| `draft` | Drafts, on top        | Pewit, when a picture was taken                | `open` on Save; deleted on Discard                 |
+| `open`  | Not done, or Returned | Save; "Still wrong"; a developer's undo        | `fixed`; `done` (the tester may close it directly) |
+| `fixed` | Ready to check        | A developer on the page, or the tester by hand | `done`; `open` with round + 1; `open` on undo      |
+| `done`  | Done                  | The tester only                                | `open` with round + 1 (Reopen)                     |
+
+Rules, all in one pure function `domain/findings/state.rs`:
+
+- A developer can only move `open` to `fixed` and back. Never `done`, never text, never pictures.
+- An answer counts only when its round is the finding's round now. An answer about an earlier round, a finding that is done, or a
+  finding that is gone is ignored.
+- Applying the same answer twice changes nothing.
+
+## What is stored
+
+Migration `0018_findings.sql` (append-only, like all):
+
+- `projects`: id, space, name, times. A name is unique in its Space, ignoring case and outer spaces.
+- `findings`: id, space, project (may be null), kind, title, expected, app name, state, round, who marked it and when, return note,
+  times, `done_at`, `deleted_at`. A project always belongs to the same Space as its finding (checked in the domain).
+- `finding_pictures`: id, finding, role (`found` or `recheck`, one of each), pixel size, bytes, marks as JSON with a version.
+
+Migration `0019_share_findings.sql` rebuilds `shares` for the new kinds, exactly as 0011 did: `share_docs` **and** `share_todos` are put
+aside first, because dropping `shares` would empty them. It adds `mark_mode`, `last_checked_at`, the state `preparing`, and
+`share_findings` (link, finding, public key, the copy last published, its file id, when that file was uploaded).
+
+### Pictures
+
+Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one folder per finding:
+
+| File             | What                                                                                       | Leaves the Mac |
+| ---------------- | ------------------------------------------------------------------------------------------ | -------------- |
+| `original.png`   | What was captured, never changed. Marks can be moved later because of it                   | Never          |
+| `shared.jpg/png` | The original with marks and covers drawn into the pixels, at most 1600 px on the long side | Yes, encrypted |
+| `thumb.jpg`      | For the list, made from `shared`, so a cover also hides in the list                        | No             |
+
+- One drawing routine (Rust, AppKit) makes `shared` and `thumb`. The page and the app draw marks only while editing.
+- Written to a temporary name, synced, then renamed; the row is written after the file. A crash leaves at most a file without a row.
+- Files without a row are removed after 30 days, not at once, so restoring yesterday's backup still finds its pictures.
+- Pictures never go into the database or into the web view as a file path; the page gets a `data:` image from a command.
+- A done finding keeps its text; its pictures go 30 days after it was done. The end of a check says so. Reopening before that
+  keeps them.
+
+## The capture
+
+1. ⌃⌥F, the menu bar, or "New finding" in the tab. The name of the app in front is read first, and Pewit's panel closes so it is not
+   in the picture.
+2. The system crosshair (`screencapture -i`), as for reading text. Space picks a whole window. Esc ends it.
+3. The picture is stored and a `draft` row is made **before** anything is asked, so a crash loses nothing.
+4. The card opens near the pointer, inside the screen it is on, with the text field focused. It holds the picture with the marks, the
+   sentence, the kind and "Space / Project". Enter saves; focus goes back to the app that had it.
+
+Difference from the preview: there the marks are drawn on the live screen and the rest is dimmed. The system tool does not say which
+rectangle was chosen, and our own overlay would need a window per display. So marks are drawn on the picture in the card.
+
+Without a picture: "Write without a picture" (also when Screen Recording is not allowed). From a phone: choose files, drop them, or ⌘V in
+the tab; PNG, JPEG and HEIC, decoded and written again, so location and camera data are gone.
+
+## The link
+
+The same promises as D-078: encrypted on the Mac, the key only after the `#`, no account, no cookies, no view counts.
+
+### What the service stores
+
+| Object           | Content                                                                                  | Written by           |
+| ---------------- | ---------------------------------------------------------------------------------------- | -------------------- |
+| `s/<id>` (today) | The list as payload version 4, encrypted; at most 1 MiB                                  | Pewit, delete token  |
+| `f/<id>/<file>`  | One picture, encrypted; at most 1 MiB; never changed, a new picture has a new id         | Pewit, delete token  |
+| `m/<id>/<key>`   | A developer's answer for one finding, encrypted, at most 1 KiB, in the object's metadata | The page, mark token |
+
+`f/` and `m/` are separate prefixes on purpose: today's daily clean-up treats every object under `s/` whose metadata it cannot read as
+expired and deletes it.
+
+Every encrypted part is bound (AAD) to what it is: a picture to its file id, an answer to its link and finding. Swapping two parts on the
+server makes them unreadable, not wrong.
+
+### Who may write an answer
+
+The **mark token** is a SHA-256 of a fixed prefix and the link's key. The page can work it out because it has the key; the service only
+gets the token's hash, and cannot get the key from it. So only somebody with the full link can answer, and the service still cannot read
+anything. "Developers can mark as fixed" is a switch per link; off means the service refuses all answers.
+
+An answer is `{ v, round, state: "fixed" | "open", by }`. Its time is the service's, not the reader's clock. The name is typed by the reader
+(1 to 60 characters, kept in their browser): it is a label, not proof, and the app shows it as text.
+
+### API
+
+| Request                                                  | Token  | Does                                                     |
+| -------------------------------------------------------- | ------ | -------------------------------------------------------- |
+| `POST /api/v1/shares`, header with the mark token's hash | none   | As today; without the header the link takes no answers   |
+| `PUT /api/v1/shares/:id/files/:file`                     | delete | Stores a picture; at most 200 per link                   |
+| `GET /api/v1/shares/:id/files/:file`                     | none   | The encrypted picture                                    |
+| `DELETE /api/v1/shares/:id/files/:file`                  | delete | Removes one; also succeeds when it is gone               |
+| `GET /api/v1/shares/:id/marks`                           | none   | All answers with their times; `304` when nothing changed |
+| `PUT /api/v1/shares/:id/marks/:key`                      | mark   | Stores an answer; `409` when another one came in between |
+
+An ended or removed link answers `404` to all of them, whatever is still stored. Deleting a link removes `s/` first, then `f/` and `m/`; the
+daily clean-up removes parts whose link is gone. Files have their own request limit, because one page can load 200 pictures and an office
+shares one address.
+
+### Making and updating a link
+
+1. Create the link with a list that says "being prepared", and store the row as `preparing`.
+2. Upload the pictures, a few at a time.
+3. Replace the list with the real one, then mark the row `active`. Only now is the link shown and copied.
+
+An update goes in the same order: new pictures, then the list, then the old pictures are deleted. At every moment the list only names
+pictures that exist. A `preparing` row found at start was interrupted, and is taken back like a removed link.
+
+What is sent, and when:
+
+| Change                                       | Sent                                                           |
+| -------------------------------------------- | -------------------------------------------------------------- |
+| New finding, edited text, picture or marks   | When the person clicks "Update link" (or D-089's switch is on) |
+| Done, Returned with its note, Reopened       | At once: pressing the button is the wish to tell the developer |
+| Finding deleted                              | At once, with its picture                                      |
+| Cover added to a picture that is in the link | "Update link" is offered in the same place, in plain words     |
+
+To send a state without unpublished edits, `share_findings` keeps the copy that was last published. A finding may be in a project's link
+and in its Space's link; both are updated.
+
+### How long
+
+1, 7 or 30 days, or **"Until everything is done"** (default). The service keeps its limit of 30 days. Pewit moves the end again
+when less than 15 days are left and something is not done, as part of the check below. So a forgotten link still ends within 30 days
+after Pewit last ran.
+
+The bucket deletes every object 31 days after it was written. Extending writes `s/` again but not the pictures, so Pewit uploads a
+picture again when it is more than 20 days old. Without this, a long list would lose its pictures while the link works.
+
+An ended link cannot come back: its content is gone. The findings are still on the Mac, and "Make a new link" is offered.
+
+### Learning about answers
+
+Pewit asks the service (one small request per link) when it starts, when the Mac wakes, when the Findings tab opens, and every
+5 minutes **only while** a live link with answers on has something not done. Otherwise there is no timer and no request. Not in Low Power Mode
+(then only on opening the tab), not with sharing off. Errors wait longer each time, up to an hour.
+
+Answers that came in together make one message: "2 findings ready to check". Each finding is announced once per round.
+
+## The developer's page
+
+- One card per finding; green when marked; "Marked by <name>" with Undo; filters Not done, Fixed, Done, All; progress in words and a bar.
+- The state is the list's state with the answers on top, by the same round rule. Colour is never the only sign.
+- Pictures are decrypted when they come near the screen and shown through `blob:` addresses. The CSP gains only `blob:` for images. The bytes must
+  start like a PNG or JPEG; anything else is "The picture could not be opened".
+- Everything is built from DOM nodes and `textContent`, like shared todos (D-091). Two people at once: a `409` loads the answers again and
+  shows what the other did.
+- "Copy for an AI agent" copies text and says the pictures are on the page. The link and its key are never in it.
+
+In the app, "For an AI agent" copies the same text with the path of each `shared` picture, starting with `~`, so a local agent can read it.
+The text asks to discuss each finding before changing code.
+
+## Edge cases
+
+| Case                                                | What happens                                                                                     |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Capture**                                         |                                                                                                  |
+| Shortcut pressed twice, or while text is being read | One capture at a time; the second press does nothing                                             |
+| Shortcut while a card is open                       | The open card is kept as a draft, then a new capture starts                                      |
+| Esc on the crosshair                                | Nothing is stored                                                                                |
+| Esc on the card                                     | With text or marks: a draft. Untouched: deleted                                                  |
+| Screen Recording not allowed                        | The explanation, "Open System Settings", and "Write without a picture"                           |
+| Disk full or folder not writable                    | A clear message; no row without a file; the text typed stays in the card                         |
+| Very small, very large or very long area            | Under 8 px is a cancel; the original is kept up to 50 megapixels, larger ones are scaled down    |
+| ⌃⌥F used by another app                             | Settings says so (D-153); the menu bar does the same                                             |
+| Two displays with other scales, full-screen app     | The card stays inside the display of the pointer (`domain/placement.rs`)                         |
+| **List**                                            |                                                                                                  |
+| Active Space is "All"                               | The Space used last; it is always named on the card                                              |
+| Project name exists already                         | The existing one is chosen, not a second one                                                     |
+| Project deleted                                     | Its findings go to "No project"; nothing is deleted                                              |
+| Finding moved to another Space                      | Its project is cleared; it leaves the old Space's link at once                                   |
+| Space archived                                      | Its findings hide with it, checking stops, links end by themselves; the archive question says so |
+| Deleted                                             | Undo, then Recently deleted like todos; files go when it is purged                               |
+| Picture file missing or damaged                     | "The picture is gone"; text and state still work                                                 |
+| Backup restored                                     | Pictures from the last 30 days are found again; older ones show as gone                          |
+| **Link**                                            |                                                                                                  |
+| No internet while creating                          | Nothing is left half made; findings are safe; "Try again"                                        |
+| Quit or crash halfway                               | The `preparing` link is taken back at the next start                                             |
+| Over 200 pictures or 1 MiB of text                  | Said before anything is sent; share one project instead                                          |
+| Everything is done or nothing is chosen             | No link is made; the button says why                                                             |
+| Update and automatic pass at once                   | One lock per link (D-089)                                                                        |
+| The service forgot the link                         | The row goes; "Make a new link"                                                                  |
+| Sharing turned off in Settings                      | No checks and no requests; the tab says answers are not coming in                                |
+| Older Pewit with a newer page, or the reverse       | Version 1 to 3 links work as today; an unknown version says "Update Pewit" or "Reload"           |
+| **Answers**                                         |                                                                                                  |
+| Clicked by mistake                                  | Undo on the card, until the tester closed it                                                     |
+| Two developers at once                              | The later one is told and sees the first one's name                                              |
+| Answer to an earlier round                          | Ignored by the page and by Pewit                                                                 |
+| Undone while the tester is checking                 | The check says "taken back by <name>" and goes on to the next                                    |
+| Finding deleted after it was marked                 | The answer is ignored and removed                                                                |
+| Someone with the link marks everything              | "Return all" on the ready view; the switch turns answers off; removing the link ends it          |
+| Broken or oversized answer                          | The service refuses the size; Pewit skips what it cannot open and handles the rest               |
+| Page open for days                                  | It asks again when it becomes visible, and before it sends                                       |
+| No storage in the browser                           | The name is asked again on the next visit; everything else works                                 |
+| **Check**                                           |                                                                                                  |
+| Quit halfway                                        | Each answer is saved at once; the rest is still "Ready to check"                                 |
+| Screen looks different now                          | "Take again" beside the first picture; it is stored only when the finding is returned            |
+
+## Not in the first version
+
+Video, several pictures per finding, comments back and forth, assigning people, reading the browser's address (needs a new permission),
+sending to Jira or Linear, MCP tools, projects for todos. A finding's list can hold these later without changing the tables above.

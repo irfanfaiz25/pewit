@@ -1579,6 +1579,112 @@ Exit: the lists have the room (U-023), every tab has a name (U-024), and the num
 
 Exit: U-025 to U-030 are fixed or have a reason to wait, and the next beta has them.
 
+### Phase 19: Findings (R-033) (planned 2026-12-26, D-155 to D-159)
+
+Goal: a tester notes what is wrong in one sentence with a picture, sends one link, sees what the developer fixed, and checks only that.
+It replaces a slide deck. The design, data, API and every edge case are in [`FINDINGS.md`](FINDINGS.md); this is the order of work.
+
+Two releases. The first works alone on the Mac and sends nothing, so it can be tried before anything is published:
+
+| Release | Parts      | A person can                                                                  |
+| ------- | ---------- | ----------------------------------------------------------------------------- |
+| First   | 19A to 19D | Capture, mark, list by project, close by hand, copy for an AI agent           |
+| Second  | 19E to 19I | Share a link, get "fixed" from the developer, check again, return with a note |
+
+One commit per part and one pull request per release, since each part needs the one before it. 19E touches only `services/share` and can be done beside 19B to 19D. Nothing is visible in the app until 19C.
+
+#### 19A: Spikes (throwaway code; the results go in D-156 to D-159)
+
+- [ ] **Card:** from the end of the selection to a focused field, on two displays and over a full-screen app. Target under 300 ms. If a window
+      made on demand is slower, the card opens in the notch's page instead (no new web view).
+- [ ] **Drawing:** marks and covers drawn into a 5K picture with AppKit (`NSBitmapImageRep`, already a dependency, more features only): time,
+      memory, size of the result. The bytes under a cover are really gone and no metadata is left.
+- [ ] **Service:** 200 answers in object metadata read with one `list` (size limit per object, pages), and the number of storage calls a
+      request may make on the current Cloudflare plan. If it does not fit: one small object per answer, read in pages.
+- [ ] **Safari and Chrome:** `blob:` pictures under the page's CSP, on a phone too.
+
+Exit: what was measured is written here, and D-156 to D-159 are changed where it says something else.
+
+#### 19B: Data (Rust only)
+
+- [ ] Migration `0018_findings.sql`; repositories; `domain/findings/` with states, rounds, validation and marks (pure).
+- [ ] The picture store: temporary name, sync, rename, permissions, the clean-up of files without a row, and of pictures 30 days after done.
+- [ ] The drawing routine for `shared` and `thumb`.
+- [ ] Recently deleted, search, and export and import as archive version 3 with the pictures; versions 1 and 2 still import.
+- [ ] Services and thin commands with typed errors; capabilities per window; generated types.
+
+Exit: every state change and every refused one has a test; a stop between any two steps of saving leaves nothing broken; an export
+imported in an empty Pewit is identical, pictures included.
+
+#### 19C: Capture and the card
+
+- [ ] One capture at a time, shared with reading text; `capture.rs` split so that both use the same first half and reading text still deletes
+      its picture on every path.
+- [ ] ⌃⌥F in Settings → Shortcuts (can be changed or off), and "New finding" in the menu bar.
+- [ ] The card: picture, box, arrow and cover, move, resize, delete, undo and redo; sentence, kind, expected, "Space / Project" with "New project".
+- [ ] Drafts; the notch message "Saved in <project>" with Undo; focus back to the app before.
+- [ ] Without a picture, and the permission explained at first use.
+
+Exit: capture, type, Enter, and back in the app under test without the pointer except for the area; marks have a keyboard path (add, arrows
+to move, Shift+arrows to resize); reading text works as before.
+
+#### 19D: The list
+
+- [ ] The Findings tab: it appears with the first finding or from Settings → Notch, and is loaded only when shown.
+- [ ] By project, with Not done, Ready to check, Done and Drafts; edit, move, delete with undo; projects renamed and deleted.
+- [ ] Pictures added from files, by dropping and with ⌘V.
+- [ ] "For an AI agent" as text; Done and Reopen by hand.
+- [ ] Settings → Docs and data shows how much room the pictures take.
+
+Exit: 500 findings scroll at 60 fps; memory and CPU are inside the budget (`PERFORMANCE.md`). **Release one**, after the author's word.
+
+#### 19E: The service
+
+- [ ] Files and answers as in the API table; the mark token; own request limits; `404` for all parts of an ended link.
+- [ ] The metadata of a link keeps the mark token's hash through update and extend (`readMeta` drops unknown fields today).
+- [ ] Clean-up of parts whose link is gone; `s/` as today. Extending, updating and removing links of version 1 to 3 unchanged.
+- [ ] Payload version 4 in `format.mjs` and Rust with a shared test vector (`vectors/v4.json`), and vectors for a picture, an answer and the token.
+
+Exit: worker tests for each row of the API table and each refusal; the old tests pass unchanged; the smoke script covers the new routes on dev.
+
+#### 19F: Sharing from the app
+
+- [ ] Migration `0019_share_findings.sql`, tested on a database that has links with docs and with todos.
+- [ ] Create, update and remove in the safe order, `preparing`, and the way back after a stop at each step.
+- [ ] The share view: one project or the whole Space, "Until everything is done", answers on or off, what will be visible, the preview (D-093).
+- [ ] State changes sent at once, edits only with "Update link"; extending and uploading pictures again.
+
+Exit: with a transport that fails at each call in turn, no link is left half made, no list names a missing picture, and the next pass repairs the
+rest. Only `shared` pictures can reach the transport (a test looks for the original's bytes).
+
+#### 19G: The developer's page
+
+- [ ] The page as in `FINDINGS.md`, EN and ID, phone and desktop, both themes, print and PDF with the pictures (D-146).
+- [ ] Marking, undo, name, conflicts, no connection, ended link, answers turned off.
+- [ ] Pictures loaded near the screen; CSP with `blob:` for images only.
+
+Exit: browser tests in Chromium and WebKit, keyboard only, with a hostile name, note and picture; the script stays in its size budget; no
+request to another address.
+
+#### 19H: Ready to check
+
+- [ ] The check for answers with its rules (when, how often, back-off, never without a live link that needs it).
+- [ ] The message (D-140, D-154), the count in the notch, one message per round.
+- [ ] The check: first picture beside "Take again", Done, Still wrong with a note, Skip; the summary; "Return all".
+
+Exit: a test with a fake clock proves no request without a link that needs one; the whole round trip runs as a journey: note, share, fixed, returned,
+fixed again, done.
+
+#### 19I: Hardening and release
+
+- [ ] `SECURITY` (threats: covers, mark token, forged answers, hostile pictures), `PRIVACY` (pictures are kept, the check every 5 minutes, names),
+      `ARCHITECTURE`, `PRODUCT` (F10, shortcut), `DESIGN`, `TESTING` checklists, `CHANGELOG`.
+- [ ] VoiceOver, Reduce Motion, Increase Contrast, two displays, full-screen app, sleep and wake, a restored backup.
+- [ ] One real round by the author's tester and a developer, beside the slide deck they use now; what they stumble on goes to `UX_REVIEW.md`.
+- [ ] Order: the service to dev, then production, then the app. The new service must work with released versions of Pewit, because they stay in use.
+
+Exit: the tester chooses Pewit over the slides for the next round. **Release two**, after the author's word.
+
 ### Cross-cutting items (picked up where they fit)
 
 - [ ] **Developer seed:** a `pnpm dev:seed` that fills the debug data folder (D-080) with sample Spaces, todos, notes and

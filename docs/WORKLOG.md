@@ -15,10 +15,17 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: Plan for Findings (R-033, Phase 19)
+
+- The author agreed on the flow in the preview (D-155). Written: `FINDINGS.md` (design, data, API, edge cases), Phase 19 in two releases, and four
+  more decisions (D-156 to D-159), which the author agreed to the same day.
+- Found while reading the code: the service's clean-up would delete any new kind of object under `s/`; the bucket's 31-day rule would
+  delete pictures of a link that is extended; `readMeta` drops fields it does not know. The plan handles all three.
+
 ## 2026-12-26: A ring for the time a message has left (D-154)
 
 - `CountdownRing` replaces the line of ticks under the island's messages. Seen in WebKit with all kinds of messages, in Indonesian.
-- Discussed with previews only: "Findings" (note what is wrong on the screen, share it with a developer, check it again). Not decided.
+- Discussed with previews only: "Findings" (note what is wrong on the screen, share it with a developer, check it again).
 
 ## 2026-12-25: Release 1.0.0-beta.17
 
