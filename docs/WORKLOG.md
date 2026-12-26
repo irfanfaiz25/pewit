@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: Release 1.0.0-beta.18
+
+- Findings (Phase 19, D-155 to D-166): capture, list, share, the developer's page, answers and the check. Parts one and two of the plan go out together.
+- The share service is on production from the commit of #162, before the app; its smoke test is green.
+- The author tried the app and the page on a phone. Still open in `TESTING.md`: VoiceOver, a second display, a full-screen app, sleep and wake, and one real round with a developer.
+
 ## 2026-12-26: "Create link" and messages under the notch take clicks (D-166)
 
 - The author tried the build: "Create link" did nothing, and the notch could not be clicked while a message was out.

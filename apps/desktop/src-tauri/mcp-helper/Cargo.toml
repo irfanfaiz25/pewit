@@ -3,7 +3,7 @@
 # it. `scripts/build-mcp.mjs` puts the binary into the bundle as `pewit-mcp`.
 [package]
 name = "pewit-mcp-helper"
-version = "1.0.0-beta.17"
+version = "1.0.0-beta.18"
 license = "Apache-2.0"
 description = "The MCP helper inside Pewit.app: speaks MCP over stdio and forwards each tool call to the running Pewit over its local socket (D-094)."
 edition = "2024"

@@ -6,19 +6,15 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.18] - 2026-12-26
+
 ### Added
 
-- Findings: see something wrong, press Control+Option+B and select it. A card opens beside the pointer: draw a box or an arrow, cover what is
-  private, write one sentence and press Enter. The new Findings tab, which shows from your first finding on, lists them by project:
-  not done, ready to check and done. Copy them for an AI agent, add pictures from files, or write one without a picture. Everything stays on this Mac.
-- A finding notes where you saw it: the address and title of the page, your macOS version and the size of the display. macOS asks once per browser (Chrome, Edge, Brave,
-  Arc, Dia and Safari), only after you click "Fill in from …". The part of an address after `?` is left out, and you can change or remove everything on the card.
-- Share findings: one encrypted link for a project or for everything in a Space, with the pictures as you marked them. It works until everything is done, or for 1, 7 or 30 days.
-  See first what a developer will see. Done and returned reach the link by themselves; Pewit tells you when a link still shows something you covered later.
-- Shared page for findings: a developer opens the link without an account, sees each picture, and marks what is fixed with their name. Filters, progress, Undo, PDF, Markdown,
-  and "Copy for an AI agent".
-- Ready to check: what a developer marks as fixed comes back into Pewit by itself, with one message, a number in the notch and a row on Home. Go through them one by one: Done,
-  Still wrong with a note and a new picture, or Skip. Pewit asks for answers only while a shared list has something not done.
+- Findings: see something wrong, press Control+Option+B and select it. A card opens beside the pointer: draw a box or an arrow, cover what is private, write one sentence and press Enter. The new Findings tab, which shows from your first finding on, lists them by project: not done, ready to check and done. Copy them for an AI agent, add pictures from files, or write one without a picture. Everything stays on this Mac until you share it.
+- A finding notes where you saw it: the address and title of the page, your macOS version and the size of the display. macOS asks once per browser (Chrome, Edge, Brave, Arc, Dia and Safari), only after you click "Fill in from …". The part of an address after `?` is left out, and you can change or remove everything on the card.
+- Share findings: one encrypted link for a project or for everything in a Space, with the pictures as you marked them. It works until everything is done, or for 1, 7 or 30 days. See first what a developer will see. Done and returned reach the link by themselves; Pewit tells you when a link still shows something you covered later.
+- Shared page for findings: a developer opens the link without an account, sees each picture, and marks what is fixed with their name. Filters, progress, Undo, PDF, Markdown, and "Copy for an AI agent".
+- Ready to check: what a developer marks as fixed comes back into Pewit by itself, with one message, a number in the notch and a row on Home. Go through them one by one: Done, Still wrong with a note and a new picture, or Skip. Pewit asks for answers only while a shared list has something not done.
 
 ### Changed
 
@@ -27,7 +23,7 @@ All notable changes to Pewit are documented here. The format follows
 ### Fixed
 
 - A reminder that came due while Pewit was closed no longer leaves its message on the screen after Pewit starts, even when it was marked as done.
-- Sharing from the notch: the buttons at the bottom of the share window work again when the list is short.
+- Sharing from the notch: the buttons at the bottom of the share window also work when the list is short.
 - A message under the notch can be clicked anywhere, the notch included.
 - Shared page: Increase Contrast works in the dark theme too, and links open in Safari 15.
 
