@@ -29,15 +29,21 @@ pub struct ShareRow {
     pub sync_issue: Option<SyncIssue>,
     /// How many docs travel with the first one (13D). Read from `share_docs`; not written by `insert`.
     pub docs: u32,
-    /// How many todos a list link shows (13E). Read from `share_todos`; not written by `insert`.
+    /// How many todos or findings a link shows. Read from `share_todos` and `share_findings`; not written by `insert`.
     pub items: u32,
+    /// Whether readers can mark a finding as fixed (D-157).
+    pub answers: bool,
+    /// Whether the end moves while a finding is not done.
+    pub until_done: bool,
+    /// The service may not have the list of `share_findings` yet.
+    pub pending: bool,
 }
 
 /// What a read returns: the stored columns and, last, how many docs travel with the link and how many todos it
 /// shows.
-const SELECT: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, (SELECT COUNT(*) FROM share_docs WHERE share_id = shares.id), (SELECT COUNT(*) FROM share_todos WHERE share_id = shares.id)";
+const SELECT: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, (SELECT COUNT(*) FROM share_docs WHERE share_id = shares.id), (SELECT COUNT(*) FROM share_todos WHERE share_id = shares.id) + (SELECT COUNT(*) FROM share_findings WHERE share_id = shares.id), mark_mode = 'fix', until_done, pending";
 
-const COLUMNS: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue";
+const COLUMNS: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, mark_mode, until_done, pending";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
     let unknown = |index: usize, what: &str| {
@@ -68,13 +74,20 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
             .transpose()?,
         docs: row.get::<_, u32>(13)?,
         items: row.get::<_, u32>(14)?,
+        answers: row.get(15)?,
+        until_done: row.get(16)?,
+        pending: row.get(17)?,
     })
+}
+
+pub(super) fn mark_mode(answers: bool) -> &'static str {
+    if answers { "fix" } else { "off" }
 }
 
 pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
     conn.execute(
         &format!(
-            "INSERT INTO shares ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)"
+            "INSERT INTO shares ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)"
         ),
         params![
             share.id,
@@ -90,6 +103,9 @@ pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
             share.shared_hash,
             i64::from(share.auto_sync),
             share.sync_issue.map(SyncIssue::as_str),
+            mark_mode(share.answers),
+            i64::from(share.until_done),
+            i64::from(share.pending),
         ],
     )?;
     Ok(())
@@ -110,6 +126,16 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<ShareRow>> {
         "SELECT {SELECT} FROM shares ORDER BY created_at DESC, id"
     ))?;
     statement.query_map([], from_row)?.collect()
+}
+
+/// The links a condition picks, for the other files of the store.
+pub(super) fn list_where<P: rusqlite::Params>(
+    conn: &Connection,
+    condition: &str,
+    params: P,
+) -> rusqlite::Result<Vec<ShareRow>> {
+    let mut statement = conn.prepare(&format!("SELECT {SELECT} FROM shares WHERE {condition}"))?;
+    statement.query_map(params, from_row)?.collect()
 }
 
 /// The live link of an item, if it has one.
@@ -158,7 +184,8 @@ fn member_table(kind: ShareKind) -> Option<(&'static str, &'static str)> {
     match kind {
         ShareKind::Doc => Some(("share_docs", "doc_id")),
         ShareKind::Todos => Some(("share_todos", "todo_id")),
-        ShareKind::Note => None,
+        // Findings keep more than an id: see `store/share_findings.rs`.
+        ShareKind::Note | ShareKind::Findings | ShareKind::Project => None,
     }
 }
 
@@ -246,7 +273,7 @@ pub fn set_expires_at(conn: &Connection, id: &str, expires_at: i64) -> rusqlite:
 /// Takes one link back, locally: it stays until the service confirms.
 pub fn set_removing(conn: &Connection, id: &str, now_ms: i64) -> rusqlite::Result<bool> {
     let changed = conn.execute(
-        "UPDATE shares SET state = 'removing', updated_at = ?2 WHERE id = ?1 AND state = 'active'",
+        "UPDATE shares SET state = 'removing', updated_at = ?2 WHERE id = ?1 AND state IN ('preparing', 'active')",
         params![id, now_ms],
     )?;
     Ok(changed > 0)
@@ -261,8 +288,16 @@ pub fn set_item_removing(
 ) -> rusqlite::Result<usize> {
     conn.execute(
         "UPDATE shares SET state = 'removing', updated_at = ?3
-         WHERE item_kind = ?1 AND item_id = ?2 AND state = 'active'",
+         WHERE item_kind = ?1 AND item_id = ?2 AND state IN ('preparing', 'active')",
         params![kind.as_str(), item_id, now_ms],
+    )
+}
+
+/// Takes back every link that was being prepared: only for when none is being made now. Returns how many.
+pub fn set_interrupted_removing(conn: &Connection, now_ms: i64) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE shares SET state = 'removing', updated_at = ?1 WHERE state = 'preparing'",
+        [now_ms],
     )
 }
 
@@ -301,6 +336,9 @@ mod tests {
             sync_issue: None,
             docs: 0,
             items: 0,
+            answers: false,
+            until_done: false,
+            pending: false,
         }
     }
 

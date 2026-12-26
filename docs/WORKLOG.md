@@ -15,6 +15,16 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: Sharing findings from the app (19F, D-162)
+
+- A project or a whole Space becomes one link: how long (until everything is done, 1, 7 or 30 days), answers on or off, what readers will see, and a preview. Migration 0020.
+- States go out by themselves; other changes with "Update link". A cover put on a shared picture later is pointed out on the card and in the tab.
+- Every call to the service was made to fail in turn, also with only its answer lost: no half link, no list that names a missing picture, and the next pass repairs it. The flow also
+  ran against the dev service, and the smoke script passed there.
+- Seen in WebKit in both languages and themes, wide and narrow. That showed four things, all fixed: a finding saved on the card could become a draft again while the card waited
+  for "Update link"; long marks pushed the project's name away; a state broke in the middle of a word; words cut off in the narrow list.
+- Not tried in a real build yet. Not to be released before the developer's page (19G) can show such a link.
+
 ## 2026-12-26: The service takes pictures and answers (19E, D-161)
 
 - Findings on this Mac are merged (#156). The author tried "Fill in from …" in a real browser and the address was right.

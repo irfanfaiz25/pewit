@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
-import type { ShareKind } from '@/lib/ipc/share';
+import { showsFindings, type ShareKind } from '@/lib/ipc/share';
+import { FindingsShareDialog } from './FindingsShareDialog';
 import { ShareDialog } from './ShareDialog';
 import { ShareMark } from './ShareMark';
 import { shareErrorKey } from './shareErrors';
@@ -19,6 +20,10 @@ interface ShareMenuProps {
   createLabel?: string;
   /** Only an icon, for a row of icons above a list. */
   compact?: boolean;
+  /** Says little of a link and nothing of what happened: for a list with several of these, which says it once itself. */
+  quiet?: boolean;
+  /** Accessible name; "Share" unless given (several in one list need their own). */
+  label?: string;
 }
 
 /**
@@ -33,6 +38,8 @@ export function ShareMenu({
   disabled = false,
   createLabel,
   compact = false,
+  quiet = false,
+  label,
 }: ShareMenuProps) {
   const { t, i18n } = useTranslation();
   const [dialog, setDialog] = useState(false);
@@ -50,7 +57,21 @@ export function ShareMenu({
           onSelect: () => void shares.copyText(link),
         },
         { key: 'update', label: t('share.update'), onSelect: () => void shares.update(link) },
-        { key: 'extend', label: t('share.extend'), onSelect: () => setExtending(true) },
+        // The end of one that works until everything is done moves by itself.
+        ...(link.untilDone
+          ? []
+          : [{ key: 'extend', label: t('share.extend'), onSelect: () => setExtending(true) }]),
+        ...(showsFindings(kind)
+          ? [
+              {
+                key: 'answers',
+                label: t('share.findings.answers'),
+                checkbox: true,
+                checked: link.answers,
+                onSelect: () => void shares.setAnswers(link, !link.answers),
+              },
+            ]
+          : []),
         {
           key: 'remove',
           label: t('share.remove'),
@@ -66,24 +87,25 @@ export function ShareMenu({
       {live && (
         <ShareMark
           share={link}
+          brief={quiet}
           disabled={disabled || shares.busyId !== null}
           onUpdate={() => void shares.update(link)}
         />
       )}
-      {notice && !dialog && !extending && (
+      {!quiet && notice && !dialog && !extending && (
         <p role="status" className="text-ink-2 font-mono text-[11px]">
           {t(`share.notice.${notice.kind}`)}
           {(notice.kind === 'created' || notice.kind === 'copied') &&
             ` · ${t('share.notice.ends', { date: endDate(notice.share.expiresAt, i18n.language) })}`}
         </p>
       )}
-      {error && !dialog && !extending && (
+      {!quiet && error && !dialog && !extending && (
         <p role="alert" className="text-warning font-mono text-[11px]">
           {t(shareErrorKey(error), { defaultValue: t('errors.unknown') })}
         </p>
       )}
       <DropdownMenu
-        label={t('share.menu')}
+        label={label ?? t('share.menu')}
         disabled={disabled || shares.busyId !== null}
         items={items}
         {...(compact
@@ -106,15 +128,24 @@ export function ShareMenu({
           onClose={() => setExtending(false)}
         />
       )}
-      {dialog && (
-        <ShareDialog
-          kind={kind}
-          itemId={itemId}
-          title={title}
-          shares={shares}
-          onClose={() => setDialog(false)}
-        />
-      )}
+      {dialog &&
+        (showsFindings(kind) ? (
+          <FindingsShareDialog
+            kind={kind}
+            itemId={itemId}
+            title={title}
+            shares={shares}
+            onClose={() => setDialog(false)}
+          />
+        ) : (
+          <ShareDialog
+            kind={kind}
+            itemId={itemId}
+            title={title}
+            shares={shares}
+            onClose={() => setDialog(false)}
+          />
+        ))}
     </>
   );
 }

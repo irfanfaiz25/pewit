@@ -2,10 +2,10 @@
 
 How "Findings" (Indonesian: "Temuan") works: see something wrong on the screen, write one sentence, send the list to a developer,
 check what they fixed. The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 19; the choices and their reasons are D-155
-to D-161 in [`DECISIONS.md`](DECISIONS.md).
+to D-162 in [`DECISIONS.md`](DECISIONS.md).
 
-> Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Release one (this Mac only) is built and waits for the author's
-> test; the link comes after it.
+> Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Findings on this Mac, the service (19E) and sharing from the app (19F) are
+> built. The developer's page (19G) and the check for answers (19H) are not: until 19G the live page cannot show such a link, so 19F is not released alone.
 
 ## Who it is for
 
@@ -51,8 +51,10 @@ Migration `0018_findings.sql` (append-only, like all):
 Migration `0019_finding_page.sql` adds `address`, `page_title` and `system` to `findings` (D-160).
 
 Migration `0020_share_findings.sql` rebuilds `shares` for the new kinds, exactly as 0011 did: `share_docs` **and** `share_todos` are put
-aside first, because dropping `shares` would empty them. It adds `mark_mode`, `last_checked_at`, the state `preparing`, and
-`share_findings` (link, finding, public key, the copy last published, its file id, when that file was uploaded).
+aside first, because dropping `shares` would empty them. It adds `until_done`, `mark_mode`, `pending`, `last_checked_at` and the state `preparing`, and two tables:
+
+- `share_findings`: the list a link should show, one entry of the payload per finding, with the picture file it was made from and what that picture covers.
+- `share_files`: every picture the service may hold for a link. A row is written before its picture is sent and `sent_at` after, so none is forgotten there.
 
 ### Pictures
 
@@ -160,6 +162,13 @@ shares one address.
 An update goes in the same order: new pictures, then the list, then the old pictures are deleted. At every moment the list only names
 pictures that exist. A `preparing` row found at start was interrupted, and is taken back like a removed link.
 
+A change is written in `share_findings` together with `pending = 1`, and `pending` is cleared when the service has the list. A stop or a lost answer in
+between only means the same list is sent again. Old pictures are deleted when nothing is pending, so no list a reader may still get names one that
+is gone. A picture that arrived for an update that failed is kept and used by the next try. A link the service refuses is not tried again until the person
+does something with it.
+
+A new link holds everything that is not done, without drafts. A finding that becomes done later stays in it. A finding that is restored comes back with "Update link".
+
 What is sent, and when:
 
 | Change                                       | Sent                                                           |
@@ -169,17 +178,18 @@ What is sent, and when:
 | Finding deleted                              | At once, with its picture                                      |
 | Cover added to a picture that is in the link | "Update link" is offered in the same place, in plain words     |
 
-To send a state without unpublished edits, `share_findings` keeps the copy that was last published. A finding may be in a project's link
+To send a state without unpublished edits, `share_findings` keeps the copy that was last published, and only the state, round, note and name in it change. A finding may be in a project's link
 and in its Space's link; both are updated.
 
 ### How long
 
 1, 7 or 30 days, or **"Until everything is done"** (default). The service keeps its limit of 30 days. Pewit moves the end again
-when less than 15 days are left and something is not done, as part of the check below. So a forgotten link still ends within 30 days
+when less than 15 days are left and something is not done, unless the Space is archived. So a forgotten link still ends within 30 days
 after Pewit last ran.
 
 The bucket deletes every object 31 days after it was written. Extending writes `s/` again but not the pictures, so Pewit uploads a
-picture again when it is more than 20 days old. Without this, a long list would lose its pictures while the link works.
+picture again when it is more than 20 days old. Without this, a long list would lose its pictures while the link works. A picture that is gone
+from the Mac by then leaves the list on day 29, before the bucket deletes it.
 
 An ended link cannot come back: its content is gone. The findings are still on the Mac, and "Make a new link" is offered.
 
@@ -214,52 +224,52 @@ The text asks to discuss each finding before changing code.
 
 ## Edge cases
 
-| Case                                                | What happens                                                                                     |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| **Capture**                                         |                                                                                                  |
-| Shortcut pressed twice, or while text is being read | One capture at a time; the second press does nothing                                             |
-| Shortcut while a card is open                       | The open card is kept as a draft, then a new capture starts                                      |
-| Esc on the crosshair                                | Nothing is stored                                                                                |
-| Esc on the card                                     | With text or marks: a draft. Untouched: deleted                                                  |
-| Screen Recording not allowed                        | The explanation, "Open System Settings", and "Write without a picture"                           |
-| Disk full or folder not writable                    | A clear message; no row without a file; the text typed stays in the card                         |
-| Very small, very large or very long area            | Under 8 px is a cancel; the original is kept up to 50 megapixels, larger ones are scaled down    |
-| ⌃⌥B used by another app                             | Settings says so (D-153); the menu bar does the same                                             |
-| Browser not allowed yet, or refused                 | "Fill in from …" asks; refused: "Open System Settings", and the address can be pasted            |
-| Browser hangs or is slow                            | The card waits 0.25 s at most; the address stays empty and can be pasted                         |
-| New tab, settings page, local file, Firefox         | No address; the field is empty                                                                   |
-| Two displays with other scales, full-screen app     | The card stays inside the display of the pointer (`domain/placement.rs`)                         |
-| **List**                                            |                                                                                                  |
-| Active Space is "All"                               | The Space used last; it is always named on the card                                              |
-| Project name exists already                         | The existing one is chosen, not a second one                                                     |
-| Project deleted                                     | Its findings go to "No project"; nothing is deleted                                              |
-| Finding moved to another Space                      | Its project is cleared; it leaves the old Space's link at once                                   |
-| Space archived                                      | Its findings hide with it, checking stops, links end by themselves; the archive question says so |
-| Deleted                                             | Undo, then Recently deleted like todos; files go when it is purged                               |
-| Picture file missing or damaged                     | "The picture is gone"; text and state still work                                                 |
-| Backup restored                                     | Pictures from the last 30 days are found again; older ones show as gone                          |
-| **Link**                                            |                                                                                                  |
-| No internet while creating                          | Nothing is left half made; findings are safe; "Try again"                                        |
-| Quit or crash halfway                               | The `preparing` link is taken back at the next start                                             |
-| Over 200 pictures or 1 MiB of text                  | Said before anything is sent; share one project instead                                          |
-| Everything is done or nothing is chosen             | No link is made; the button says why                                                             |
-| Update and automatic pass at once                   | One lock per link (D-089)                                                                        |
-| The service forgot the link                         | The row goes; "Make a new link"                                                                  |
-| Sharing turned off in Settings                      | No checks and no requests; the tab says answers are not coming in                                |
-| Older Pewit with a newer page, or the reverse       | Version 1 to 3 links work as today; an unknown version says "Update Pewit" or "Reload"           |
-| **Answers**                                         |                                                                                                  |
-| Clicked by mistake                                  | Undo on the card, until the tester closed it                                                     |
-| Two developers at once                              | The later one is told and sees the first one's name                                              |
-| Answer to an earlier round                          | Ignored by the page and by Pewit                                                                 |
-| Undone while the tester is checking                 | The check says "taken back by <name>" and goes on to the next                                    |
-| Finding deleted after it was marked                 | The answer is ignored and removed                                                                |
-| Someone with the link marks everything              | "Return all" on the ready view; the switch turns answers off; removing the link ends it          |
-| Broken or oversized answer                          | The service refuses the size; Pewit skips what it cannot open and handles the rest               |
-| Page open for days                                  | It asks again when it becomes visible, and before it sends                                       |
-| No storage in the browser                           | The name is asked again on the next visit; everything else works                                 |
-| **Check**                                           |                                                                                                  |
-| Quit halfway                                        | Each answer is saved at once; the rest is still "Ready to check"                                 |
-| Screen looks different now                          | "Take again" beside the first picture; it is stored only when the finding is returned            |
+| Case                                                | What happens                                                                                       |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Capture**                                         |                                                                                                    |
+| Shortcut pressed twice, or while text is being read | One capture at a time; the second press does nothing                                               |
+| Shortcut while a card is open                       | The open card is kept as a draft, then a new capture starts                                        |
+| Esc on the crosshair                                | Nothing is stored                                                                                  |
+| Esc on the card                                     | With text or marks: a draft. Untouched: deleted                                                    |
+| Screen Recording not allowed                        | The explanation, "Open System Settings", and "Write without a picture"                             |
+| Disk full or folder not writable                    | A clear message; no row without a file; the text typed stays in the card                           |
+| Very small, very large or very long area            | Under 8 px is a cancel; the original is kept up to 50 megapixels, larger ones are scaled down      |
+| ⌃⌥B used by another app                             | Settings says so (D-153); the menu bar does the same                                               |
+| Browser not allowed yet, or refused                 | "Fill in from …" asks; refused: "Open System Settings", and the address can be pasted              |
+| Browser hangs or is slow                            | The card waits 0.25 s at most; the address stays empty and can be pasted                           |
+| New tab, settings page, local file, Firefox         | No address; the field is empty                                                                     |
+| Two displays with other scales, full-screen app     | The card stays inside the display of the pointer (`domain/placement.rs`)                           |
+| **List**                                            |                                                                                                    |
+| Active Space is "All"                               | The Space used last; it is always named on the card                                                |
+| Project name exists already                         | The existing one is chosen, not a second one                                                       |
+| Project deleted                                     | Its findings go to "No project"; nothing is deleted                                                |
+| Finding moved to another Space                      | Its project is cleared; it leaves the old Space's link at once                                     |
+| Space archived                                      | Its findings hide with it, checking stops, links are not kept alive any more and end by themselves |
+| Deleted                                             | Undo, then Recently deleted like todos; files go when it is purged                                 |
+| Picture file missing or damaged                     | "The picture is gone"; text and state still work                                                   |
+| Backup restored                                     | Pictures from the last 30 days are found again; older ones show as gone                            |
+| **Link**                                            |                                                                                                    |
+| No internet while creating                          | Nothing is left half made; findings are safe; "Try again"                                          |
+| Quit or crash halfway                               | The `preparing` link is taken back at the next start                                               |
+| Over 200 pictures or 1 MiB of text                  | Said before anything is sent; share one project instead                                            |
+| Everything is done or nothing is chosen             | No link is made; the button says why                                                               |
+| Update and automatic pass at once                   | One lock per link (D-089)                                                                          |
+| The service forgot the link                         | The row goes; "Make a new link"                                                                    |
+| Sharing turned off in Settings                      | No checks and no requests; the tab says answers are not coming in                                  |
+| Older Pewit with a newer page, or the reverse       | Version 1 to 3 links work as today; an unknown version says "Update Pewit" or "Reload"             |
+| **Answers**                                         |                                                                                                    |
+| Clicked by mistake                                  | Undo on the card, until the tester closed it                                                       |
+| Two developers at once                              | The later one is told and sees the first one's name                                                |
+| Answer to an earlier round                          | Ignored by the page and by Pewit                                                                   |
+| Undone while the tester is checking                 | The check says "taken back by <name>" and goes on to the next                                      |
+| Finding deleted after it was marked                 | The answer is ignored and removed                                                                  |
+| Someone with the link marks everything              | "Return all" on the ready view; the switch turns answers off; removing the link ends it            |
+| Broken or oversized answer                          | The service refuses the size; Pewit skips what it cannot open and handles the rest                 |
+| Page open for days                                  | It asks again when it becomes visible, and before it sends                                         |
+| No storage in the browser                           | The name is asked again on the next visit; everything else works                                   |
+| **Check**                                           |                                                                                                    |
+| Quit halfway                                        | Each answer is saved at once; the rest is still "Ready to check"                                   |
+| Screen looks different now                          | "Take again" beside the first picture; it is stored only when the finding is returned              |
 
 ## Not in the first version
 

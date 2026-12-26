@@ -30,6 +30,7 @@ mod series;
 mod settings;
 mod share;
 mod share_bundle;
+mod share_findings;
 mod share_http;
 mod share_list;
 mod spaces;
@@ -112,6 +113,7 @@ pub struct Services {
 pub use agent_writes::{AgentActivity, AgentChange};
 pub use agents::{Agent, NewAgentToken};
 pub use share::ShareTransport;
+pub use share_findings::{FindingsLink, FindingsOffer};
 pub use share_http::HttpTransport;
 
 impl Services {

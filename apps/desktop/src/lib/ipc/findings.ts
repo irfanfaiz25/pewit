@@ -30,8 +30,11 @@ export type {
   Project,
 };
 
-/** `thumb` is the small one with the marks; `plain` is without them, for the card, which draws them itself. */
-export type PictureSize = 'thumb' | 'plain';
+/**
+ * `thumb` is the small one with the marks; `plain` is without them, for the card, which draws them itself; `shared` is the one a
+ * link shows.
+ */
+export type PictureSize = 'thumb' | 'plain' | 'shared';
 
 /** What the card needs (D-155). */
 export interface FindingCardApi {
@@ -44,6 +47,10 @@ export interface FindingCardApi {
   projects(): Promise<Project[]>;
   createProject(spaceId: string, name: string): Promise<Project>;
   spaces(): Promise<Space[]>;
+  /** Whether a live link still shows what was just covered in this finding's picture. */
+  uncovered(id: string): Promise<boolean>;
+  /** "Update link" for every link that shows this finding. */
+  updateLinks(id: string): Promise<void>;
   /** Closes the card. With `saved` the notch says so for a moment, with Undo. */
   close(id: string, saved?: { title: string; detail: string }): Promise<void>;
   /** Another picture is about to be taken: keep what is here and close. */
@@ -92,7 +99,8 @@ function asAddress(bytes: ArrayBuffer): Promise<string> {
   });
 }
 
-const picture = async (id: string, size: PictureSize) =>
+/** A picture as a `data:` address. */
+export const findingPicture = async (id: string, size: PictureSize) =>
   asAddress(await invoke<ArrayBuffer>('findings_picture', { id, size }));
 const projects = () => invoke<Project[]>('projects_list');
 
@@ -102,10 +110,14 @@ export const tauriFindingCardApi: FindingCardApi = {
   discard: async (id) => {
     await invoke('findings_discard', { id });
   },
-  picture,
+  picture: findingPicture,
   projects,
   createProject: (spaceId, name) => invoke<Project>('projects_create', { spaceId, name }),
   spaces: () => invoke<Space[]>('spaces_list', { includeArchived: false }),
+  uncovered: (id) => invoke<boolean>('share_uncovered', { findingId: id }),
+  updateLinks: async (id) => {
+    await invoke('share_update_finding', { findingId: id });
+  },
   close: async (id, saved) => {
     await invoke('finding_card_close', {
       id,
@@ -154,7 +166,7 @@ export const tauriFindingsApi: FindingsApi = {
     await invoke('findings_delete', { id });
   },
   restore: (id) => invoke<Finding>('findings_restore', { id }),
-  picture,
+  picture: findingPicture,
   projects,
   renameProject: (id, name) => invoke<Project>('projects_rename', { id, name }),
   removeProject: async (id) => {

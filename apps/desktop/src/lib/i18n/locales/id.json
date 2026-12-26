@@ -378,7 +378,7 @@
         "disabled": "Berbagi dimatikan di Pengaturan.",
         "already_shared": "Ini sudah punya tautan.",
         "empty": "Tidak ada isi daftar untuk dibagikan.",
-        "too_many": "Satu daftar memuat paling banyak 500 todo.",
+        "too_many": "Satu daftar memuat paling banyak 500 butir.",
         "invalid": "Itu tidak bisa dibagikan dengan cara ini."
       },
       "timer": {
@@ -405,7 +405,8 @@
     "conflict": {
       "doc": "Dokumen itu diubah di aplikasi lain. Muat ulang untuk melihat teks barunya.",
       "reminder": "Item itu sudah punya pengingat.",
-      "share": "Permintaan ini sudah tidak menunggu: waktunya habis, atau isinya berubah. Agen bisa meminta lagi."
+      "share": "Permintaan ini sudah tidak menunggu: waktunya habis, atau isinya berubah. Agen bisa meminta lagi.",
+      "finding": "Gambarnya baru saja berubah. Coba lagi."
     },
     "offline": "Pewit tidak dapat terhubung ke internet. Periksa koneksi Anda lalu coba lagi.",
     "service": "Layanan berbagi tidak merespons dengan benar. Coba lagi sebentar lagi."
@@ -1503,7 +1504,7 @@
     },
     "settings": {
       "label": "Tautan bagikan",
-      "hint": "Doc atau catatan yang Anda bagikan menjadi tautan yang berlaku 1, 7 atau 30 hari. Isinya dienkripsi di Mac Anda; server hanya menyimpan salinan teracak.",
+      "hint": "Yang Anda bagikan menjadi tautan yang berlaku 1, 7 atau 30 hari, atau untuk temuan sampai semuanya beres. Isinya dienkripsi di Mac Anda; server hanya menyimpan salinan teracak.",
       "enabled": "Izinkan berbagi tautan",
       "enabledHint": "Saat mati, Pewit tidak pernah menghubungi layanan berbagi. Tautan yang sudah dibuat tetap dapat dihapus.",
       "empty": "Belum ada tautan bagikan.",
@@ -1583,7 +1584,37 @@
       "diagrams_other": "{{count}} diagram tampil sebagai teks sumbernya.",
       "unlinked_one": "{{count}} tautan menuju file yang tidak dibagikan, jadi tidak akan terbuka.",
       "unlinked_other": "{{count}} tautan menuju file yang tidak dibagikan, jadi tidak akan terbuka."
-    }
+    },
+    "untilDone": "berlaku sampai semuanya beres",
+    "waiting": "Status terbaru menunggu internet",
+    "findings": {
+      "createProject": "Bagikan proyek ini…",
+      "createSpace": "Bagikan semua temuan di sini…",
+      "menu": "Bagikan temuan {{name}}",
+      "count_one": "{{count}} temuan",
+      "count_other": "{{count}} temuan",
+      "pictures_one": "{{count}} gambar",
+      "pictures_other": "{{count}} gambar",
+      "lasts": "Tautan berlaku",
+      "untilDone": "Sampai beres",
+      "untilDoneHint": "Pewit menjaga tautan tetap hidup selama ada temuan yang belum beres. Jika Pewit tidak berjalan selama 30 hari, tautan berakhir.",
+      "answers": "Developer bisa menandai diperbaiki",
+      "visible": "Mereka melihat teks, proyek, dan gambar dengan tanda Anda. Draf dan yang sudah beres tetap di sini.",
+      "visiblePlaces": "Mereka melihat teks, proyek, gambar dengan tanda Anda, dan tempat ditemukannya: aplikasi, halaman, alamat, dan sistem. Draf dan yang sudah beres tetap di sini.",
+      "covered": "Yang Anda blok tidak ada di gambar yang mereka terima.",
+      "who": "Siapa pun yang memiliki tautan lengkap dapat membukanya. Anda dapat menariknya kapan saja.",
+      "sending": "Mengirim gambar: {{done}} dari {{total}}",
+      "endsWhenDone": "Berlaku sampai semuanya beres.",
+      "uncovered": "Blok belum ada di tautan: {{title}}",
+      "problem": {
+        "empty": "Semuanya di sini sudah beres, jadi tidak ada yang perlu dibagikan.",
+        "too_many": "Satu tautan memuat paling banyak 500 temuan. Bagikan satu proyek saja.",
+        "too_many_pictures": "Satu tautan memuat paling banyak 200 gambar. Bagikan satu proyek saja.",
+        "too_large": "Teksnya terlalu banyak untuk satu tautan (1 MB). Bagikan satu proyek saja."
+      },
+      "syncOff": "Mati. Status terkirim sendiri; perubahan lain hanya saat Anda menekan Perbarui tautan."
+    },
+    "markShort": "Dibagikan"
   },
   "home": {
     "now": {
@@ -1855,7 +1886,9 @@
       "addressDenied": "{{browser}} belum diizinkan; tempel alamatnya",
       "fillFrom": "Isi dari {{browser}}",
       "details": "Ikut disimpan",
-      "removeDetails": "Jangan simpan judul dan sistemnya"
+      "removeDetails": "Jangan simpan judul dan sistemnya",
+      "uncovered": "Tersimpan. Tautan masih menampilkan gambar tanpa blok ini.",
+      "later": "Nanti"
     },
     "untitled": "Belum ada judul",
     "drafts": "Draf",

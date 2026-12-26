@@ -40,6 +40,32 @@ struct Stored {
     marks: Vec<Mark>,
 }
 
+/// What a picture hides, to compare with later: its covers as text, empty without any.
+pub fn covers_text(marks: &[Mark]) -> String {
+    let covers: Vec<Mark> = marks
+        .iter()
+        .copied()
+        .filter(|mark| mark.kind == MarkKind::Cover)
+        .collect();
+    if covers.is_empty() {
+        String::new()
+    } else {
+        to_text(&covers)
+    }
+}
+
+/// Whether something is hidden now that a picture with the covers of `before` still shows.
+pub fn hides_more(before: &str, now: &str) -> bool {
+    if now.is_empty() || now == before {
+        return false;
+    }
+    let shown = from_text(before).unwrap_or_default();
+    from_text(now)
+        .unwrap_or_default()
+        .iter()
+        .any(|cover| !shown.contains(cover))
+}
+
 /// Checks a list from the page: numbers only, kept inside the picture, not too many.
 pub fn cleaned(marks: Vec<Mark>) -> Result<Vec<Mark>, AppError> {
     if marks.len() > MAX_MARKS {
@@ -133,5 +159,22 @@ mod tests {
     fn a_text_that_cannot_be_read_is_not_an_empty_list() {
         assert_eq!(from_text("nonsense"), None);
         assert_eq!(from_text("{\"v\":2,\"marks\":[]}"), None);
+    }
+
+    #[test]
+    fn only_a_new_or_moved_cover_hides_more_than_before() {
+        let covers = |list: &[Mark]| covers_text(list);
+        let one = mark(MarkKind::Cover, [0.1, 0.1, 0.2, 0.2]);
+        let other = mark(MarkKind::Cover, [0.5, 0.5, 0.6, 0.6]);
+        let arrow = mark(MarkKind::Arrow, [0.1, 0.1, 0.9, 0.9]);
+        assert_eq!(covers(&[arrow]), "");
+        assert_eq!(covers(&[arrow, one]), covers(&[one]));
+        assert!(hides_more("", &covers(&[one])));
+        assert!(hides_more(&covers(&[one]), &covers(&[other])));
+        assert!(hides_more(&covers(&[one]), &covers(&[one, other])));
+        assert!(!hides_more(&covers(&[one, other]), &covers(&[other])));
+        assert!(!hides_more(&covers(&[one]), ""));
+        // What was hidden cannot be read: better to say it once too often.
+        assert!(hides_more("nonsense", &covers(&[one])));
     }
 }

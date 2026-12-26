@@ -1658,17 +1658,20 @@ Exit: 500 findings scroll at 60 fps; memory and CPU are inside the budget (`PERF
 Exit: worker tests for each row of the API table and each refusal; the old tests pass unchanged; the smoke script covers the new routes on dev.
 
 Done 2026-12-26 (D-161): 28 new worker tests, and the smoke script against a local Worker. Still open: the same script on dev, which runs by itself when
-this is merged, and with it `If-None-Match: *` in a real bucket (Cloudflare's docs do not name the `*`).
+this is merged, and with it `If-None-Match: *` in a real bucket (Cloudflare's docs do not name the `*`). Both passed on dev on 2026-12-26.
 
 #### 19F: Sharing from the app
 
-- [ ] Migration `0020_share_findings.sql`, tested on a database that has links with docs and with todos.
-- [ ] Create, update and remove in the safe order, `preparing`, and the way back after a stop at each step.
-- [ ] The share view: one project or the whole Space, "Until everything is done", answers on or off, what will be visible, the preview (D-093).
-- [ ] State changes sent at once, edits only with "Update link"; extending and uploading pictures again.
+- [x] Migration `0020_share_findings.sql`, tested on a database that has links with docs and with todos.
+- [x] Create, update and remove in the safe order, `preparing`, and the way back after a stop at each step.
+- [x] The share view: one project or the whole Space, "Until everything is done", answers on or off, what will be visible, the preview (D-093).
+- [x] State changes sent at once, edits only with "Update link"; extending and uploading pictures again.
 
 Exit: with a transport that fails at each call in turn, no link is left half made, no list names a missing picture, and the next pass repairs the
 rest. Only `shared` pictures can reach the transport (a test looks for the original's bytes).
+
+Done 2026-12-26 (D-162): each call fails in turn, with and without the answer lost, for making and for updating. The same flow ran against the dev service.
+**Do not release before 19G:** the live page does not know payload version 4 yet, so such a link opens with "unknown version".
 
 #### 19G: The developer's page
 
@@ -1681,6 +1684,7 @@ request to another address.
 
 #### 19H: Ready to check
 
+- [ ] The answer of a finding that left the list is removed at the service (left out of 19F).
 - [ ] The check for answers with its rules (when, how often, back-off, never without a live link that needs it).
 - [ ] The list published when a link's end is moved holds the answers Pewit knows, because the bucket removes answers after 31 days (D-161).
 - [ ] The message (D-140, D-154), the count in the notch, one message per round.

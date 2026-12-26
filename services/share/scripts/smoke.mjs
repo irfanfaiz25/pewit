@@ -34,14 +34,18 @@ const payload = (text) =>
     }),
   );
 
-// A deploy takes a few seconds to reach every edge, so the first answer after it may still be from the old version.
-// The check is tried a few times before it counts as a failure.
-let health;
-for (let attempt = 0; attempt < 6; attempt += 1) {
-  health = await fetch(`${base}/healthz`);
-  if (health.status === 200) break;
-  await new Promise((done) => setTimeout(done, 2000));
+// A deploy takes a while to reach every edge, so an answer right after it may still be from the old version, and two requests
+// may meet two versions. A link nobody has answers `not_found` at the newest path and 404 or 405 elsewhere, so the checks
+// start once that answer came several times in a row. Without it they run anyway and say what is wrong.
+const NEWEST = `/api/v1/shares/${'A'.repeat(22)}/marks`;
+const IN_A_ROW = 5;
+for (let attempt = 0, seen = 0; attempt < 45 && seen < IN_A_ROW; attempt += 1) {
+  const answer = await fetch(`${base}${NEWEST}`).catch(() => null);
+  const body = answer?.status === 404 ? await answer.text() : '';
+  seen = body.includes('not_found') ? seen + 1 : 0;
+  await new Promise((done) => setTimeout(done, seen > 0 ? 1000 : 2000));
 }
+const health = await fetch(`${base}/healthz`);
 check(
   'health check answers ok',
   health.status === 200 && (await health.text()) === '{"status":"ok"}',

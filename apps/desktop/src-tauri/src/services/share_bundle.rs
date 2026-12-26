@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::Services;
 use super::share::{crypto_error, list_error};
-use crate::domain::error::AppError;
+use crate::domain::error::{AppError, Field, Reason};
 use crate::domain::model::Doc;
 use crate::domain::share::{self, BundleCandidate, BundleOffer, ShareKind};
 use crate::domain::share_bundle::{MAX_DOCS, resolve, rewrite, scan_links};
@@ -121,6 +121,10 @@ impl Services {
         if kind == ShareKind::Todos {
             return self.share_list_shown(item_id, members);
         }
+        if kind.shows_findings() {
+            // Findings are not one text: `share_findings.rs` makes and keeps their links.
+            return Err(AppError::invalid(Field::Link, Reason::Invalid));
+        }
         if kind == ShareKind::Note || members.is_empty() {
             let (title, markdown) = self.share_content(kind, item_id)?;
             let hash = share::fingerprint(&title, &markdown, &[]);
@@ -182,7 +186,6 @@ impl Services {
         item_id: &str,
         include: &[String],
     ) -> Result<Vec<String>, AppError> {
-        use crate::domain::error::{Field, Reason};
         if kind == ShareKind::Todos {
             return self.share_list_members(item_id, include);
         }

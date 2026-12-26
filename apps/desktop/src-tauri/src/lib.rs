@@ -76,6 +76,12 @@ fn open_data(
         std::sync::Arc::clone(&services),
     ));
     commands::sync_soon(handle);
+    // Links of findings: what could not be sent last time, and an end or a picture that is due.
+    handle.manage(commands::start_findings_sync(
+        handle,
+        std::sync::Arc::clone(&services),
+    ));
+    commands::findings_soon(handle);
     handle.manage(native::backup::DataDir(data_dir.to_path_buf()));
     // The local MCP socket for AI agents (D-094) runs only while Settings → AI access is on.
     handle.manage(native::mcp::McpControl::default());
@@ -337,6 +343,11 @@ pub fn run() {
             commands::notes_restore,
             commands::shares_list,
             commands::share_create,
+            commands::share_findings_offer,
+            commands::share_findings_create,
+            commands::share_set_answers,
+            commands::share_uncovered,
+            commands::share_update_finding,
             commands::share_update,
             commands::share_extend,
             commands::share_bundle_offer,

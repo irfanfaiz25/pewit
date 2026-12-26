@@ -6,7 +6,10 @@ import type { ItemsChanged } from '@/lib/ipc/data';
 import type { Finding, FindingAction, FindingsApi, Project } from '@/lib/ipc/findings';
 import { expectAccessible } from '@/test/a11y';
 import { aFinding, aPicture, aProject } from '@/test/findings';
+import { markExplainerSeen } from '@/features/share/explainer';
 import { FindingsSection } from './FindingsSection';
+import { useShares } from '@/features/share/useShares';
+import type { Share, ShareApi } from '@/lib/ipc/share';
 import { MAX_FILES, useFindings } from './useFindings';
 
 function makeApi(findings: Finding[], projects: Project[] = [aProject('p1', 'New checkout')]) {
@@ -36,12 +39,45 @@ function makeApi(findings: Finding[], projects: Project[] = [aProject('p1', 'New
   return { api, emit: (change: ItemsChanged) => changed(change) };
 }
 
-function Harness({ api, active = true }: { api: FindingsApi; active?: boolean }) {
+/** Links of findings: what the tab reads and does with them. */
+function sharesApi(list: Share[] = []) {
+  return {
+    list: vi.fn(() => Promise.resolve(list)),
+    enabled: vi.fn(() => Promise.resolve(true)),
+    onChanged: vi.fn(() => Promise.resolve(() => {})),
+    findingsOffer: vi.fn(() =>
+      Promise.resolve({ findings: 1, pictures: 0, places: false, problem: null }),
+    ),
+    update: vi.fn((id: string) => Promise.resolve(aLink({ id }))),
+    copyLink: vi.fn(() => Promise.resolve(true)),
+  };
+}
+const aLink = (over: Partial<Share> = {}): Share => ({
+  ...{ id: 's1', kind: 'project', itemId: 'p1', title: 'New checkout', state: 'active' },
+  ...{ expiresAt: Date.now() + 30 * 86_400_000, createdAt: 1, updatedAt: 1, changed: false },
+  ...{ docs: 0, items: 1, autoSync: false, sync: 'off', answers: true, untilDone: true },
+  ...{ waiting: false, uncovered: false },
+  ...over,
+});
+const noLinks = sharesApi();
+
+function Harness({
+  api,
+  active = true,
+  links = noLinks,
+}: {
+  api: FindingsApi;
+  active?: boolean;
+  links?: ReturnType<typeof sharesApi>;
+}) {
+  const shares = useShares(links as unknown as ShareApi);
   const state = useFindings(api, 'work', active);
   return (
     <>
       <output data-testid="any">{String(state.any)}</output>
-      {active && <FindingsSection state={state} spaceName="Work" />}
+      {active && (
+        <FindingsSection state={state} space={{ id: 'work', name: 'Work' }} shares={shares} />
+      )}
     </>
   );
 }
@@ -54,6 +90,32 @@ const menuOf = async (title: string, item: string) => {
 
 describe('the Findings tab', () => {
   beforeEach(() => i18n.changeLanguage('en'));
+
+  it('shares a project from its head and everything from the top', async () => {
+    markExplainerSeen();
+    const { api } = makeApi([aFinding({ projectId: 'p1' })]);
+    const links = sharesApi();
+    render(<Harness api={api} links={links} />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Share findings of New checkout' }),
+    );
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Share this project…' }));
+    await waitFor(() => expect(links.findingsOffer).toHaveBeenCalledWith('project', 'p1'));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Share findings of Work' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Share all findings here…' }));
+    await waitFor(() => expect(links.findingsOffer).toHaveBeenCalledWith('findings', 'work'));
+  });
+
+  it('offers Update link while a link still shows what was covered', async () => {
+    const { api } = makeApi([aFinding({ projectId: 'p1' })]);
+    const links = sharesApi([aLink({ uncovered: true })]);
+    render(<Harness api={api} links={links} />);
+    expect(await screen.findByText('Covers not in the link yet: New checkout')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Update link' }));
+    expect(links.update).toHaveBeenCalledWith('s1');
+    await waitFor(() => expect(screen.queryByText(/Covers not in the link yet/)).toBeNull());
+  });
 
   it('groups by project and moves between the views', async () => {
     const { api } = makeApi([

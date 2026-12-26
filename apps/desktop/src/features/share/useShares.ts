@@ -2,11 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toUiError, type UiError } from '@/lib/ipc/data';
 import type {
   BundleOffer,
+  FindingsKind,
+  FindingsLink,
+  FindingsOffer,
   ListOffer,
   Share,
   ShareApi,
   ShareExpiry,
   ShareKind,
+  ShareProgress,
   ShareQr,
 } from '@/lib/ipc/share';
 
@@ -42,6 +46,17 @@ export interface SharesControl {
     days: ShareExpiry,
     includeDocIds?: string[],
   ) => Promise<{ share: Share; copied: boolean } | null>;
+  /** As `create`, for the findings of a project or a Space (D-157). */
+  createFindings: (
+    kind: FindingsKind,
+    itemId: string,
+    link: FindingsLink,
+    onProgress: (progress: ShareProgress) => void,
+  ) => Promise<{ share: Share; copied: boolean } | null>;
+  /** What a link of findings would show; null if it could not be read (see `error`). */
+  findingsOffer: (kind: FindingsKind, itemId: string) => Promise<FindingsOffer | null>;
+  /** Lets developers mark findings as fixed, or stops that. */
+  setAnswers: (share: Share, on: boolean) => Promise<boolean>;
   /** The docs a doc links to that can travel with it; null if they could not be found (see `error`). */
   bundleOffer: (itemId: string) => Promise<BundleOffer | null>;
   /** The open todos of a Space that can be shared as a list; null if they could not be read (see `error`). */
@@ -149,8 +164,8 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
   );
 
   const create = useCallback(
-    async (kind: ShareKind, itemId: string, days: ShareExpiry, includeDocIds?: string[]) => {
-      const made = await work(null, () => api.create(kind, itemId, days, includeDocIds));
+    async (job: () => Promise<Share>) => {
+      const made = await work(null, job);
       if (!made) return null;
       setShares((list) => [made, ...list.filter((share) => share.id !== made.id)]);
       // The link is on the clipboard before anyone is told; if the clipboard refuses, they are told that.
@@ -188,6 +203,18 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
         return await api.listOffer(spaceId);
       } catch (failure) {
         // Unlike a doc's linked docs, a list has nothing to share without its todos: say why.
+        setError(toUiError(failure));
+        return null;
+      }
+    },
+    [api],
+  );
+
+  const findingsOffer = useCallback(
+    async (kind: FindingsKind, itemId: string) => {
+      try {
+        return await api.findingsOffer(kind, itemId);
+      } catch (failure) {
         setError(toUiError(failure));
         return null;
       }
@@ -257,9 +284,10 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     [api, load, say, work],
   );
 
-  const setAutoSync = useCallback(
-    async (share: Share, on: boolean) => {
-      const next = await work(share.id, () => api.setAutoSync(share.id, on));
+  /** Changes a setting of a link and shows the link as it is then. */
+  const change = useCallback(
+    async (share: Share, job: () => Promise<Share>) => {
+      const next = await work(share.id, job);
       if (!next) {
         void load();
         return false;
@@ -267,7 +295,7 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
       setShares((list) => list.map((item) => (item.id === next.id ? next : item)));
       return true;
     },
-    [api, load, work],
+    [load, work],
   );
 
   const revoke = useCallback(
@@ -314,7 +342,21 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     error,
     clearError,
     notice,
-    create,
+    create: useCallback(
+      (kind, itemId, days, includeDocIds) =>
+        create(() => api.create(kind, itemId, days, includeDocIds)),
+      [api, create],
+    ),
+    createFindings: useCallback(
+      (kind, itemId, link, onProgress) =>
+        create(() => api.createFindings(kind, itemId, link, onProgress)),
+      [api, create],
+    ),
+    findingsOffer,
+    setAnswers: useCallback(
+      (share, on) => change(share, () => api.setAnswers(share.id, on)),
+      [api, change],
+    ),
     bundleOffer,
     listOffer,
     preview,
@@ -323,7 +365,10 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     qr,
     update,
     extend,
-    setAutoSync,
+    setAutoSync: useCallback(
+      (share, on) => change(share, () => api.setAutoSync(share.id, on)),
+      [api, change],
+    ),
     revoke,
     setEnabled,
   };

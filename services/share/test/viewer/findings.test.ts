@@ -1,0 +1,83 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { findingsView, parseFindings, stateName, findingStrings } from '../../viewer/findings';
+
+const vector = JSON.parse(readFileSync(resolve(__dirname, '../../vectors/v4.json'), 'utf8')) as {
+  plaintext: string;
+};
+const list = () => {
+  const read = parseFindings(vector.plaintext);
+  if (!read) throw new Error('the vector must be readable');
+  return read;
+};
+const changed = (patch: (data: Record<string, unknown>) => void) => {
+  const data = JSON.parse(vector.plaintext) as Record<string, unknown>;
+  patch(data);
+  return parseFindings(JSON.stringify(data));
+};
+const first = (data: Record<string, unknown>) =>
+  (data['items'] as Record<string, unknown>[])[0] as Record<string, unknown>;
+
+describe('a shared list of findings', () => {
+  it('reads exactly what Pewit makes', () => {
+    const { title, items, answers, preparing } = list();
+    expect([title, answers, preparing]).toEqual(['Office / New checkout', true, false]);
+    expect(items[0]).toMatchObject({
+      title: 'Totalnya salah ☕',
+      round: 2,
+      project: 'New checkout',
+    });
+    expect(items[0]?.picture).toEqual({ file: 'EBESExQVFhcYGRobHB0eHw', width: 1600, height: 900 });
+    expect(items[1]).toMatchObject({ state: 'fixed', by: 'Budi', picture: null, note: '' });
+  });
+
+  it('refuses what it does not know instead of showing half of it', () => {
+    expect(parseFindings('nonsense')).toBeNull();
+    expect(changed((data) => (data['v'] = 5))).toBeNull();
+    expect(changed((data) => (first(data)['state'] = 'draft'))).toBeNull();
+    expect(changed((data) => (first(data)['title'] = 7))).toBeNull();
+    expect(changed((data) => (first(data)['note'] = ['x']))).toBeNull();
+    expect(
+      changed((data) => (first(data)['picture'] = { file: '../x', width: 1, height: 1 })),
+    ).toBeNull();
+    expect(changed((data) => (data['items'] = [first(data), first(data)]))).toBeNull();
+  });
+
+  it('shows text as text, whatever was typed', () => {
+    const hostile = changed((data) => {
+      first(data)['title'] = '<img src=x onerror=alert(1)>';
+      first(data)['address'] = 'javascript:alert(1)';
+    });
+    if (!hostile) throw new Error('it is a valid list');
+    const { article } = findingsView(hostile, {
+      language: 'en',
+      load: () => new Promise(() => {}),
+    });
+    expect(article.querySelector('h2')?.textContent).toBe('<img src=x onerror=alert(1)>');
+    expect(article.querySelectorAll('a, script')).toHaveLength(0);
+    expect(article.querySelectorAll('img')).toHaveLength(1);
+  });
+
+  it('puts the picture in, or says that it could not', async () => {
+    const load = vi.fn(() => Promise.resolve('data:image/png;base64,AA'));
+    const { article } = findingsView(list(), { language: 'en', load });
+    await vi.waitFor(() =>
+      expect(article.querySelector('img')?.src).toBe('data:image/png;base64,AA'),
+    );
+    expect(load).toHaveBeenCalledWith('EBESExQVFhcYGRobHB0eHw');
+    const lost = findingsView(list(), { language: 'id', load: () => Promise.reject(new Error()) });
+    await vi.waitFor(() =>
+      expect(lost.article.textContent).toContain('Gambar tidak dapat dibuka.'),
+    );
+  });
+
+  it('names a state in words, also a returned one and who fixed it', () => {
+    const t = findingStrings('en');
+    const [returned, fixed] = list().items;
+    if (!returned || !fixed) throw new Error('two items');
+    expect(stateName(returned, t)).toBe('Returned');
+    expect(stateName(fixed, t)).toBe('Fixed by Budi');
+    expect(stateName({ ...fixed, state: 'done' }, t)).toBe('Done');
+  });
+});

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
@@ -11,10 +11,12 @@ interface GroupHeadProps {
   onCopy: () => void;
   onRename: (name: string) => Promise<boolean>;
   onDelete: () => void;
+  /** What can be done with the link of this project. */
+  share?: ReactNode;
 }
 
 /** The heading of a project in the list, with its menu. Renaming happens in place. */
-export function GroupHead({ group, count, onCopy, onRename, onDelete }: GroupHeadProps) {
+export function GroupHead({ group, count, onCopy, onRename, onDelete, share }: GroupHeadProps) {
   const { t } = useTranslation();
   const [name, setName] = useState<string | null>(null);
   const { project } = group;
@@ -79,6 +81,7 @@ export function GroupHead({ group, count, onCopy, onRename, onDelete }: GroupHea
           <Icon name="more" size="sm" />
         </DropdownMenu>
       )}
+      {share && <div className="ml-auto flex min-w-0 items-center gap-1">{share}</div>}
     </div>
   );
 }

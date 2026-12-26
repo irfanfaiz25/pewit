@@ -1,0 +1,199 @@
+//! SQL for what a link of findings shows and for the pictures the service holds for it (D-157, D-162). No rules here (those
+//! are in `services/share_findings.rs`).
+
+use rusqlite::{Connection, OptionalExtension, Row, params};
+
+use super::shares::{ShareRow, mark_mode};
+use crate::domain::share_findings::SharedFinding;
+
+/// One entry of the list a link shows, or will show as soon as it is sent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Published {
+    pub finding_id: String,
+    pub item: SharedFinding,
+    /// The picture file it was made with; also when that file could not be read, and there is no picture.
+    pub source: Option<String>,
+    /// What the picture hides (`marks::covers_text`).
+    pub covers: String,
+}
+
+/// A picture the service may hold.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileRow {
+    pub file_id: String,
+    pub finding_id: String,
+    pub source: String,
+    /// When it was last known to have arrived.
+    pub sent_at: Option<i64>,
+}
+
+fn published_row(row: &Row<'_>) -> rusqlite::Result<Published> {
+    let item: String = row.get(1)?;
+    Ok(Published {
+        finding_id: row.get(0)?,
+        item: serde_json::from_str(&item).map_err(|error| {
+            rusqlite::Error::FromSqlConversionFailure(
+                1,
+                rusqlite::types::Type::Text,
+                Box::new(error),
+            )
+        })?,
+        source: row.get(2)?,
+        covers: row.get(3)?,
+    })
+}
+
+/// The list of a link, the oldest finding first: a new one goes to the end, so the numbers on the page stay.
+pub fn published(conn: &Connection, share_id: &str) -> rusqlite::Result<Vec<Published>> {
+    let mut statement = conn.prepare(
+        "SELECT finding_id, item, source, covers FROM share_findings WHERE share_id = ?1",
+    )?;
+    let mut list: Vec<Published> = statement
+        .query_map([share_id], published_row)?
+        .collect::<rusqlite::Result<_>>()?;
+    list.sort_by(|a, b| (a.item.found_at, &a.finding_id).cmp(&(b.item.found_at, &b.finding_id)));
+    Ok(list)
+}
+
+/// What each live link shows of one finding: the link, and that entry.
+pub fn of_finding(
+    conn: &Connection,
+    finding_id: &str,
+    now_ms: i64,
+) -> rusqlite::Result<Vec<(String, Published)>> {
+    let mut statement = conn.prepare(
+        "SELECT f.finding_id, f.item, f.source, f.covers, s.id FROM share_findings f JOIN shares s ON s.id = f.share_id
+          WHERE f.finding_id = ?1 AND s.state = 'active' AND s.expires_at > ?2 ORDER BY s.id",
+    )?;
+    statement
+        .query_map(params![finding_id, now_ms], |row| {
+            Ok((row.get(4)?, published_row(row)?))
+        })?
+        .collect()
+}
+
+/// Replaces the list of a link. It counts as not sent until `set_list_sent`.
+pub fn set_published(
+    conn: &Connection,
+    share_id: &str,
+    title: &str,
+    list: &[Published],
+) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM share_findings WHERE share_id = ?1", [share_id])?;
+    for one in list {
+        let item = serde_json::to_string(&one.item)
+            .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
+        conn.execute(
+            "INSERT INTO share_findings (share_id, finding_id, item, source, covers) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![share_id, one.finding_id, item, one.source, one.covers],
+        )?;
+    }
+    conn.execute(
+        "UPDATE shares SET title = ?2, pending = 1 WHERE id = ?1",
+        params![share_id, title],
+    )?;
+    Ok(())
+}
+
+/// The service has the list as it is here. A link that was being prepared is live from now on. False when the link was
+/// taken back meanwhile.
+pub fn set_list_sent(
+    conn: &Connection,
+    share_id: &str,
+    now_ms: i64,
+    expires_at: Option<i64>,
+) -> rusqlite::Result<bool> {
+    let changed = conn.execute(
+        "UPDATE shares SET state = 'active', pending = 0, sync_issue = NULL, updated_at = ?2,
+                expires_at = coalesce(?3, expires_at)
+          WHERE id = ?1 AND state IN ('preparing', 'active')",
+        params![share_id, now_ms, expires_at],
+    )?;
+    Ok(changed > 0)
+}
+
+/// Whether readers may answer. The service is told with the list, so that has to be sent again.
+pub fn set_answers(conn: &Connection, share_id: &str, on: bool) -> rusqlite::Result<bool> {
+    let changed = conn.execute(
+        "UPDATE shares SET mark_mode = ?2, pending = 1 WHERE id = ?1 AND state = 'active'",
+        params![share_id, mark_mode(on)],
+    )?;
+    Ok(changed > 0)
+}
+
+/// The live links that show findings, the one that waited longest first.
+pub fn live(conn: &Connection, now_ms: i64) -> rusqlite::Result<Vec<ShareRow>> {
+    super::shares::list_where(
+        conn,
+        "item_kind IN ('findings', 'project') AND state = 'active' AND expires_at > ?1 ORDER BY updated_at, id",
+        [now_ms],
+    )
+}
+
+pub fn files(conn: &Connection, share_id: &str) -> rusqlite::Result<Vec<FileRow>> {
+    let mut statement = conn.prepare(
+        "SELECT file_id, finding_id, source, sent_at FROM share_files WHERE share_id = ?1 ORDER BY file_id",
+    )?;
+    statement
+        .query_map([share_id], |row| {
+            Ok(FileRow {
+                file_id: row.get(0)?,
+                finding_id: row.get(1)?,
+                source: row.get(2)?,
+                sent_at: row.get(3)?,
+            })
+        })?
+        .collect()
+}
+
+/// A picture is about to be sent: from now on the service may hold it.
+pub fn will_send(conn: &Connection, share_id: &str, file: &FileRow) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO share_files (share_id, file_id, finding_id, source, sent_at) VALUES (?1, ?2, ?3, ?4, NULL)
+         ON CONFLICT (share_id, file_id) DO UPDATE SET source = excluded.source, sent_at = NULL",
+        params![share_id, file.file_id, file.finding_id, file.source],
+    )?;
+    Ok(())
+}
+
+pub fn set_file_sent(
+    conn: &Connection,
+    share_id: &str,
+    file_id: &str,
+    now_ms: i64,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE share_files SET sent_at = ?3 WHERE share_id = ?1 AND file_id = ?2",
+        params![share_id, file_id, now_ms],
+    )?;
+    Ok(())
+}
+
+pub fn forget_file(conn: &Connection, share_id: &str, file_id: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "DELETE FROM share_files WHERE share_id = ?1 AND file_id = ?2",
+        [share_id, file_id],
+    )?;
+    Ok(())
+}
+
+/// The link of an item that is live or being prepared, if there is one.
+pub fn current(conn: &Connection, kind: &str, item_id: &str) -> rusqlite::Result<Option<ShareRow>> {
+    Ok(super::shares::list_where(
+        conn,
+        "item_kind = ?1 AND item_id = ?2 AND state IN ('preparing', 'active')",
+        [kind, item_id],
+    )?
+    .pop())
+}
+
+/// Whether a Space is not archived. False when there is none.
+pub fn space_is_live(conn: &Connection, space_id: &str) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT archived_at IS NULL FROM spaces WHERE id = ?1",
+        [space_id],
+        |row| row.get(0),
+    )
+    .optional()
+    .map(|live| live.unwrap_or(false))
+}

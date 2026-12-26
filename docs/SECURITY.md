@@ -76,11 +76,15 @@ tab in front, nothing from inside the page. It runs in `/usr/bin/osascript` with
 link as everywhere else. A private window is read like any other; the person sees the address on the card before saving. The page's side can name a
 browser from the list, never a script.
 
-**The service side of findings (D-157, D-161; the app does not use it yet):** pictures and answers are encrypted with the link's key and bound to their file id, or to their
+**The service side of findings (D-157, D-161):** pictures and answers are encrypted with the link's key and bound to their file id, or to their
 link and finding, so the service cannot swap them unnoticed. It checks that a link is alive before every read and write of a part. Answering needs
 the mark token; the service has only its hash, so neither a leaked bucket nor the service itself can answer or work out the key. The mark token cannot change
 the list, pictures or the end of a link, and the delete token cannot answer (tested both ways). Whoever has the full link can answer under any name, and fill the 500
 answers of that link: an accepted risk, ended by turning answers off or removing the link.
+
+**Sharing findings (D-162):** only the drawn copy of a picture can reach the service; a test looks for the original's bytes in everything sent. A cover that was put on after
+sharing is not in the link until it is updated: Pewit says so on the card and in the tab, and the update deletes the old picture. An interrupted link is
+taken back, and every picture is noted before it is sent, so none stays behind unknown. The preview reads only, and names pictures by finding.
 
 ## macOS permissions
 

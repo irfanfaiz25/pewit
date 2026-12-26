@@ -92,6 +92,30 @@ describe('the preview of a link', () => {
     expect(Object.keys(localStorage)).toHaveLength(0);
   });
 
+  it('shows findings with the picture a link would get, and says when one cannot be read', async () => {
+    const item = (key: string, over: object) => ({
+      ...{ key, kind: 'issue', title: 'Total is wrong', foundAt: 1797500000000 },
+      ...{ state: 'open', round: 1, ...over },
+    });
+    const text = JSON.stringify({
+      ...{ v: 4, kind: 'findings', title: 'Shop', sharedAt: 1797500000000, answers: true },
+      items: [
+        item('a1b2c3d4e5f60718', { picture: { file: 'f1', width: 40, height: 20 } }),
+        item('0f1e2d3c4b5a6978', { picture: { file: 'f2', width: 40, height: 20 } }),
+      ],
+    });
+    const picture = vi.fn((id: string) =>
+      id === 'f1' ? Promise.resolve('data:image/jpeg;base64,AA') : Promise.reject(new Error('no')),
+    );
+    render(<SharePreview text={text} error={null} onClose={() => {}} picture={picture} />);
+    await waitFor(() => expect(page().querySelector('h1.title')).toHaveTextContent('Shop'));
+    await waitFor(() =>
+      expect(page().querySelector('img')?.getAttribute('src')).toBe('data:image/jpeg;base64,AA'),
+    );
+    expect(page().querySelectorAll('li.finding')).toHaveLength(2);
+    expect(page().textContent).toContain('The picture could not be opened.');
+  });
+
   it('says when the item is too large to share', () => {
     const error: AppError = { code: 'invalid', field: 'body', reason: 'too_long' };
     render(<SharePreview text={null} error={error} onClose={() => {}} />);
@@ -126,6 +150,10 @@ describe('the Preview button of the Share dialog', () => {
     items: 0,
     autoSync: false,
     sync: 'off',
+    answers: false,
+    untilDone: false,
+    waiting: false,
+    uncovered: false,
     ...over,
   });
 
@@ -139,6 +167,11 @@ describe('the Preview button of the Share dialog', () => {
       update: vi.fn(() => Promise.resolve(share())),
       extend: vi.fn(() => Promise.resolve(share())),
       setAutoSync: vi.fn(() => Promise.resolve(share())),
+      findingsOffer: vi.fn(() =>
+        Promise.resolve({ findings: 0, pictures: 0, places: false, problem: null }),
+      ),
+      createFindings: vi.fn(() => Promise.resolve(share())),
+      setAnswers: vi.fn(() => Promise.resolve(share())),
       revoke: vi.fn(() => Promise.resolve()),
       copyLink: vi.fn(() => Promise.resolve(true)),
       copyLinkText: vi.fn(() => Promise.resolve(true)),

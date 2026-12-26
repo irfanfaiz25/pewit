@@ -11,6 +11,7 @@ use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::page::Seen;
 use crate::domain::findings::state::{FindingAction, FindingState, apply};
 use crate::domain::findings::{Finding, FindingInput, FindingKind, FindingPicture, Project, marks};
+use crate::domain::share::ShareKind;
 use crate::domain::validation;
 use crate::native::picture::{self, PictureError};
 use crate::store::findings::{self as store, FindingRow, PictureRow};
@@ -24,6 +25,8 @@ pub enum PictureSize {
     Thumb,
     /// Without marks, for the card, which draws them itself.
     Plain,
+    /// The copy a link shows, with marks and covers, for the preview before sharing.
+    Shared,
 }
 
 fn picture_error(error: PictureError) -> AppError {
@@ -405,9 +408,12 @@ impl Services {
             .read(|conn, _| existing(conn, id))?
             .picture
             .ok_or_else(gone)?;
-        if size == PictureSize::Thumb
-            && let Ok(bytes) = self.pictures.read(id, &picture.thumb)
-        {
+        let copy = match size {
+            PictureSize::Thumb => Some(&picture.thumb),
+            PictureSize::Shared => Some(&picture.shared),
+            PictureSize::Plain => None,
+        };
+        if let Some(bytes) = copy.and_then(|name| self.pictures.read(id, name).ok()) {
             return Ok(bytes);
         }
         let original = self
@@ -422,7 +428,12 @@ impl Services {
         // A list of marks that cannot be read may hold a cover: then no copy is made.
         let list = marks::from_text(&picture.marks).ok_or_else(gone)?;
         let (shared, thumb) = self.draw_copies(id, &original, &list)?;
-        let bytes = self.pictures.read(id, &thumb).map_err(AppError::storage)?;
+        let drawn = if size == PictureSize::Shared {
+            &shared
+        } else {
+            &thumb
+        };
+        let bytes = self.pictures.read(id, drawn).map_err(AppError::storage)?;
         let named = self.write(|tx, moment, _| {
             // Not when it was drawn again meanwhile.
             let same = existing(tx, id)?.picture.as_ref() == Some(&picture);
@@ -468,6 +479,10 @@ impl Services {
         }
     }
 
+    pub fn projects_get(&self, id: &str) -> Result<Project, AppError> {
+        self.read(|conn, _| project_of(conn, id))
+    }
+
     pub fn projects_list(&self) -> Result<Vec<Project>, AppError> {
         self.read(|conn, _| Ok(projects::list(conn)?))
     }
@@ -501,10 +516,11 @@ impl Services {
         })
     }
 
-    /// Deletes a project. Its findings stay, without one.
+    /// Deletes a project. Its findings stay, without one; its link starts being taken back.
     pub fn projects_delete(&self, id: &str) -> Result<(), AppError> {
-        self.write(|tx, _, _| {
+        self.write(|tx, moment, _| {
             if projects::remove(tx, id)? {
+                self.shares_take_back_item(tx, moment, ShareKind::Project, id)?;
                 Ok(())
             } else {
                 Err(AppError::not_found(Entity::Project))

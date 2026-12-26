@@ -156,7 +156,8 @@ export function PanelContent({
           ) : tab === 'findings' ? (
             <FindingsSection
               state={findings}
-              spaceName={workspace.activeSpace?.name ?? ''}
+              space={workspace.activeSpace}
+              shares={shares}
               reveal={reveal}
             />
           ) : tab === 'checkin' ? (

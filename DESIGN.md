@@ -244,6 +244,10 @@ selected), and the result ("Link copied", "Ends Dec 24"). Focus is trapped, Esca
 each step is focused. The **Shared mark** is quiet mono text, "Shared · ends in 6 days", on the row of a doc or note;
 the Share menu of a doc window says what it did in a line under it. Panels say it in the island.
 
+**Sharing findings (D-162):** the same dialog in one step: what goes in ("12 findings, 9 pictures"), how long ("Until done" first), the switch "Developers can mark as fixed", and
+in plain words what readers see. While pictures are sent it says "Sending pictures: 2 of 9". The link icon stands at the right end of a project's
+heading and of the tab's top line; beside it only the state ("Shared", "Changed since shared"), so the name keeps its room, and the rest is in the tooltip.
+
 **Shared page reading aids (D-083):** the line under the title is `ink-2`, 0.875 rem. "On this page" is a `card` box with a hairline below 64 rem; from 64 rem it becomes a sticky column left of the text with a right hairline; the current entry is `ink` and semibold, others `ink-2`. Callouts are a `card` box with a 4 px left bar in the kind's colour and a title in the same colour (`note` blue, `tip` green, `important` violet, `warning` amber, `caution` red; each is 4.5:1 or better on `card` in light and dark, and the title says the kind in words). The copy button sits top right of a code block, 28 px high, `card` with a hairline, `ink-2`. The task count is `ink-2`, 0.875 rem, above the list.
 
 **Shared page options (D-085):** a row under the title: an "Export" button with a small menu (PDF and Markdown, each a name and a line that says what it does; D-146), a three-button group for the theme (Auto, Light, Dark) and one for the text size (three "A"s of growing size). Buttons are `card` with a hairline and `ink-2` text 0.8125 rem and 2 rem high; the one that is on is filled `ink` with `paper` text and bold, so it does not rest on colour. Printed pages are always the light theme at one text size, without the row, the contents, the copy buttons and the footer; tables carry their own lines, get smaller from 6 and from 9 columns, and ticks are drawn, not filled.

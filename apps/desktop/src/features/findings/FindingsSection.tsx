@@ -8,6 +8,10 @@ import { usePanelSize } from '@/features/panel/panelSize';
 import { MoreRows } from '@/features/todos/MoreRows';
 import { usePagedList } from '@/features/todos/pagedList';
 import { errorMessageKey } from '@/lib/ipc/data';
+import { shareErrorKey } from '@/features/share/shareErrors';
+import { ShareMenu } from '@/features/share/ShareMenu';
+import type { SharesControl } from '@/features/share/useShares';
+import { showsFindings } from '@/lib/ipc/share';
 import type { Finding, Project } from '@/lib/ipc/findings';
 import { FindingRow } from './FindingRow';
 import { GroupHead } from './GroupHead';
@@ -17,7 +21,9 @@ import type { FindingsState } from './useFindings';
 
 interface FindingsSectionProps {
   state: FindingsState;
-  spaceName: string;
+  /** The active Space. */
+  space: { id: string; name: string } | null;
+  shares: SharesControl;
   /** Lets a panel animate each part in; the default shows the part as it is. */
   reveal?: (index: number, node: ReactNode) => ReactNode;
 }
@@ -36,7 +42,8 @@ const picturesIn = (data: DataTransfer | null): File[] =>
  * The findings of the active Space by project (D-155), with what waits, what is ready to check and what is done, and the ways
  * to add one: a picture of the screen, a file, a drop, ⌘V, or words alone.
  */
-export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSectionProps) {
+export function FindingsSection({ state, space, shares, reveal = plain }: FindingsSectionProps) {
+  const spaceName = space?.name ?? '';
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   const { findings, projects, error, lastDeleted, addPictures } = state;
@@ -90,6 +97,23 @@ export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSe
   const copy = async (items: Finding[], place: string) => {
     if (await state.copy(agentText(items, place, t))) setCopied(items.length);
   };
+  // A link of this Space that still shows what was covered after it was made (D-162).
+  const uncovered = shares.shares.find(
+    (share) =>
+      share.uncovered &&
+      showsFindings(share.kind) &&
+      (share.itemId === space?.id || projects.some((project) => project.id === share.itemId)),
+  );
+  const said = error
+    ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') })
+    : shares.error
+      ? t(shareErrorKey(shares.error), { defaultValue: t('errors.unknown') })
+      : copied !== null
+        ? t('findings.copied', { count: copied })
+        : shares.notice
+          ? t(`share.notice.${shares.notice.kind}`)
+          : '';
+  const wrong = error !== null || shares.error !== null;
   const placeOf = (project: Project | null) =>
     project ? `${spaceName} / ${project.name}` : spaceName;
 
@@ -141,6 +165,20 @@ export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSe
               className="bg-card text-ink placeholder:text-ink-2 ml-auto h-7 w-36 min-w-0 rounded-md px-2.5 text-[12px]"
             />
           )}
+          {space && (
+            <div className={`flex min-w-0 items-center gap-1 ${searchable ? '' : 'ml-auto'}`}>
+              <ShareMenu
+                kind="findings"
+                itemId={space.id}
+                title={space.name}
+                shares={shares}
+                createLabel={t('share.findings.createSpace')}
+                label={t('share.findings.menu', { name: space.name })}
+                compact
+                quiet
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -170,6 +208,20 @@ export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSe
                 group.project ? state.renameProject(group.project, name) : true
               }
               onDelete={() => setDeleting(group.project)}
+              share={
+                group.project && (
+                  <ShareMenu
+                    kind="project"
+                    itemId={group.project.id}
+                    title={group.project.name}
+                    shares={shares}
+                    createLabel={t('share.findings.createProject')}
+                    label={t('share.findings.menu', { name: group.project.name })}
+                    compact
+                    quiet
+                  />
+                )
+              }
             />
             {reveal(
               2 + Math.min(index, 4),
@@ -201,6 +253,13 @@ export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSe
         )}
       </ul>
 
+      {uncovered && (
+        <ActionLine
+          actions={[{ label: t('share.update'), onSelect: () => void shares.update(uncovered) }]}
+        >
+          {t('share.findings.uncovered', { title: uncovered.title })}
+        </ActionLine>
+      )}
       {deleting && (
         <ActionLine
           actions={[
@@ -255,14 +314,10 @@ export function FindingsSection({ state, spaceName, reveal = plain }: FindingsSe
               }}
             />
             <p
-              role={error ? 'alert' : 'status'}
-              className={`min-w-0 text-[12px] ${narrow ? 'basis-full empty:hidden' : 'flex-1 truncate text-right'} ${error ? 'text-warning' : 'text-ink-2'}`}
+              role={wrong ? 'alert' : 'status'}
+              className={`min-w-0 text-[12px] ${narrow ? 'basis-full empty:hidden' : 'flex-1 truncate text-right'} ${wrong ? 'text-warning' : 'text-ink-2'}`}
             >
-              {error
-                ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') })
-                : copied !== null
-                  ? t('findings.copied', { count: copied })
-                  : ''}
+              {said}
             </p>
           </div>,
         )}

@@ -1,0 +1,77 @@
+/* A shared list of findings (Phase 19): one card each. Beside `viewer.css`, whose colours and type it uses. */
+
+.findings ol {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finding {
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.finding > * {
+  margin: 0.6rem 0 0;
+}
+
+.finding .top {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.finding .number {
+  font-family: var(--font-mono);
+}
+
+.finding .state {
+  flex: none;
+  max-width: 60%;
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.finding.is-fixed .state,
+.finding.is-done .state {
+  color: var(--tip);
+}
+
+.finding h2 {
+  margin-top: 0.35rem;
+  padding: 0;
+  border: 0;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.finding .said,
+.finding .place {
+  overflow-wrap: anywhere;
+}
+
+.finding .place,
+.finding .gone {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+
+.finding .shot img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 34rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--sunken);
+}

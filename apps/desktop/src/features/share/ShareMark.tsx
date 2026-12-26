@@ -8,6 +8,8 @@ interface ShareMarkProps {
   /** When given, a link whose item changed shows "Update link" beside the mark. */
   onUpdate?: () => void;
   disabled?: boolean;
+  /** Only the state, without when it ends (the tooltip has that): beside a name that needs the room. */
+  brief?: boolean;
 }
 
 /**
@@ -15,13 +17,17 @@ interface ShareMarkProps {
  * since shared" first, with Update link one click away. Where there is little room the text is cut at its end (the
  * tooltip has all of it) and the button stays whole. Nothing when there is no link.
  */
-export function ShareMark({ share, onUpdate, disabled = false }: ShareMarkProps) {
+export function ShareMark({ share, onUpdate, disabled = false, brief = false }: ShareMarkProps) {
   const { t } = useTranslation();
   const now = useNowMs();
   if (!share) return null;
   const left = endsIn(share.expiresAt, now);
   const ended = left.key === 'ended';
-  const when = t(`share.${left.key}`, { count: 'count' in left ? left.count : 0 });
+  // One that works until everything is done has an end that moves; only the waiting is worth a word.
+  const when =
+    share.untilDone && !ended
+      ? t('share.untilDone')
+      : t(`share.${left.key}`, { count: 'count' in left ? left.count : 0 });
   const changed = share.changed && !ended;
   const label = t('share.markLabel', { when });
   return (
@@ -33,8 +39,14 @@ export function ShareMark({ share, onUpdate, disabled = false }: ShareMarkProps)
         {ended
           ? t('share.markEnded')
           : changed
-            ? `${t('share.changed')}, ${when}`
-            : t('share.mark', { when })}
+            ? brief
+              ? t('share.changed')
+              : `${t('share.changed')}, ${when}`
+            : share.waiting
+              ? t('share.waiting')
+              : brief
+                ? t('share.markShort')
+                : t('share.mark', { when })}
       </span>
       {changed && onUpdate && (
         <button

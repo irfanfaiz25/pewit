@@ -2,7 +2,8 @@
 //! are in `services/share.rs`. Each change tells every window, so the "Shared" marks and the list in Settings
 //! read again.
 
-use tauri::AppHandle;
+use serde::Serialize;
+use tauri::{AppHandle, Emitter};
 
 use super::{DataServices, changed, run};
 use crate::domain::error::{AppError, Entity};
@@ -13,7 +14,7 @@ use std::time::Duration;
 use tauri::Manager;
 
 use crate::scheduler::debounce::{Debouncer, Next};
-use crate::services::Services;
+use crate::services::{FindingsLink, FindingsOffer, Services};
 
 /// How long saves must stop before linked items are brought up to date.
 const SYNC_QUIET: Duration = Duration::from_secs(15);
@@ -28,6 +29,7 @@ pub struct ShareSync(Debouncer);
 pub fn start_share_sync(app: &AppHandle, services: Arc<Services>) -> ShareSync {
     let app = app.clone();
     ShareSync(Debouncer::start(
+        "share-sync",
         SYNC_QUIET,
         SYNC_PAUSE,
         move || match services.shares_sync() {
@@ -52,6 +54,57 @@ pub fn start_share_sync(app: &AppHandle, services: Arc<Services>) -> ShareSync {
 /// An item was saved (or Pewit started): check the links that update themselves once things are quiet.
 pub(crate) fn sync_soon(app: &AppHandle) {
     if let Some(sync) = app.try_state::<ShareSync>() {
+        sync.0.poke();
+    }
+}
+
+/// How long a change of a finding waits before readers hear of it: a click right after it is in the same request.
+const FINDINGS_QUIET: Duration = Duration::from_secs(2);
+/// How often links of findings are looked at when nothing happens: their end and their pictures are due after days.
+const FINDINGS_LOOK: Duration = Duration::from_secs(6 * 60 * 60);
+/// How many pictures of a new link arrived, for the window that waits for it.
+const SHARE_PROGRESS: &str = "share://progress";
+
+#[derive(Clone, Serialize)]
+struct ShareProgress {
+    done: usize,
+    total: usize,
+}
+
+/// Looks after links that show findings (D-162). Managed by Tauri; a change of a finding or of such a link pokes it.
+pub struct FindingsSync(Debouncer);
+
+/// Starts its thread. It makes no request while nothing is due, and none at all without a live link of findings.
+pub fn start_findings_sync(app: &AppHandle, services: Arc<Services>) -> FindingsSync {
+    let app = app.clone();
+    FindingsSync(Debouncer::start(
+        "findings-sync",
+        FINDINGS_QUIET,
+        SYNC_PAUSE,
+        move || match services.share_findings_pass() {
+            Ok(report) => {
+                if !report.touched.is_empty() {
+                    share_changed(&app, report.touched);
+                }
+                if report.waiting {
+                    Next::Again
+                } else if report.live {
+                    Next::After(FINDINGS_LOOK)
+                } else {
+                    Next::Done
+                }
+            }
+            Err(error) => {
+                eprintln!("could not look after the links of findings: {error}");
+                Next::After(FINDINGS_LOOK)
+            }
+        },
+    ))
+}
+
+/// A finding, its project or a link of findings changed (or Pewit started).
+pub(crate) fn findings_soon(app: &AppHandle) {
+    if let Some(sync) = app.try_state::<FindingsSync>() {
         sync.0.poke();
     }
 }
@@ -94,9 +147,76 @@ pub async fn share_create(
     Ok(share)
 }
 
+/// What a link of the findings of a project or a Space would show (D-157). Nothing is sent.
+#[tauri::command]
+pub async fn share_findings_offer(
+    app: AppHandle,
+    kind: ShareKind,
+    item_id: String,
+) -> Result<FindingsOffer, AppError> {
+    run(&app, move |s| s.share_findings_offer(kind, &item_id)).await
+}
+
+/// Makes a link of findings. It can take a while with many pictures, so it says how far it is (`share://progress`).
+#[tauri::command]
+pub async fn share_findings_create(
+    app: AppHandle,
+    kind: ShareKind,
+    item_id: String,
+    link: FindingsLink,
+) -> Result<Share, AppError> {
+    let window = app.clone();
+    let made = run(&app, move |s| {
+        s.share_findings_create(kind, &item_id, link, &|done, total| {
+            let _ = window.emit(SHARE_PROGRESS, ShareProgress { done, total });
+        })
+    })
+    .await;
+    match made {
+        Ok(share) => {
+            share_changed(&app, vec![share.id.clone()]);
+            findings_soon(&app);
+            Ok(share)
+        }
+        Err(error) => {
+            // What could not be taken back at once is tried again.
+            flush_in_background(&app);
+            Err(error)
+        }
+    }
+}
+
+/// Lets readers of a link mark findings as fixed, or stops that.
+#[tauri::command]
+pub async fn share_set_answers(app: AppHandle, id: String, on: bool) -> Result<Share, AppError> {
+    let share = run(&app, move |s| s.share_set_answers(&id, on)).await?;
+    share_changed(&app, vec![share.id.clone()]);
+    findings_soon(&app);
+    Ok(share)
+}
+
+/// Whether a live link still shows what was just covered in the picture of this finding.
+#[tauri::command]
+pub async fn share_uncovered(app: AppHandle, finding_id: String) -> Result<bool, AppError> {
+    run(&app, move |s| s.share_uncovered(&finding_id)).await
+}
+
+/// "Update link" for every live link that shows this finding.
+#[tauri::command]
+pub async fn share_update_finding(app: AppHandle, finding_id: String) -> Result<(), AppError> {
+    let updated = run(&app, move |s| s.share_update_finding(&finding_id)).await;
+    findings_soon(&app);
+    let ids = updated?.into_iter().map(|share| share.id).collect();
+    share_changed(&app, ids);
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn share_update(app: AppHandle, id: String) -> Result<Share, AppError> {
-    let share = run(&app, move |s| s.share_update(&id)).await?;
+    let share = run(&app, move |s| s.share_update(&id)).await;
+    // Also when it failed: a list of findings that did not arrive is sent again.
+    findings_soon(&app);
+    let share = share?;
     share_changed(&app, vec![share.id.clone()]);
     Ok(share)
 }
@@ -133,6 +253,7 @@ pub async fn share_extend(
     expires_in_days: u32,
 ) -> Result<Share, AppError> {
     let share = run(&app, move |s| s.share_extend(&id, expires_in_days)).await?;
+    findings_soon(&app);
     share_changed(&app, vec![share.id.clone()]);
     Ok(share)
 }
@@ -183,5 +304,10 @@ pub async fn shares_enabled(app: AppHandle) -> Result<bool, AppError> {
 
 #[tauri::command]
 pub async fn shares_set_enabled(app: AppHandle, enabled: bool) -> Result<(), AppError> {
-    run(&app, move |s| s.shares_set_enabled(enabled)).await
+    run(&app, move |s| s.shares_set_enabled(enabled)).await?;
+    if enabled {
+        sync_soon(&app);
+        findings_soon(&app);
+    }
+    Ok(())
 }

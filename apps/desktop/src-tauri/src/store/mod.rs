@@ -21,6 +21,7 @@ pub mod reminders;
 pub mod search;
 pub mod series;
 pub mod settings;
+pub mod share_findings;
 pub mod shares;
 pub mod spaces;
 pub mod steps;

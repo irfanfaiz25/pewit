@@ -318,6 +318,9 @@ Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open l
   runs the use cases against a `ShareTransport` trait (`share_http.rs` is the real one, a fake serves the tests).
   A use case never holds the database while it waits for the network.
 - `commands/shares.rs` has fourteen thin commands (list, create, the preview of what a link would carry, update, extend, the offers of linked docs and of a Space's todos, revoke, copy link, copy link with title, QR code, automatic updating, and the on/off switch). Only the panels, the doc editor and Settings may call them.
+- Findings (D-162): `domain/share_findings.rs` is pure (payload version 4, when an end moves, how old a picture may be); `store/share_findings.rs` holds `share_findings` and
+  `share_files` (migration 0020); `services/share_findings.rs` makes, updates and repairs links. `share_findings_pass` runs on its own `Debouncer` after a change and at intervals.
+  Everything that sends holds the `share_push` lock. Five more commands: the offer, create (with `share://progress`), answers on or off, and for the card whether a link lacks a cover and updating it.
 - The UI side is `features/share` (hook, dialog, menu, mark, the choice of linked docs and of todos) and `features/settings/SharedLinksSection`; the todo list's header carries a Share menu for its Space.
 - The preview (D-093) imports the page's own `services/share/viewer/page.ts` and `viewer.css` through the `@viewer`
   alias (`tsconfig.json`, `vite.config.ts`); `features/share/previewPage.ts` scopes the stylesheet to a shadow root.

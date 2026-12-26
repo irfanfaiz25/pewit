@@ -9,7 +9,7 @@ import { ShareQrCode } from '@/features/share/ShareQrCode';
 import { endDate } from '@/features/share/shareTime';
 import { shareErrorKey } from '@/features/share/shareErrors';
 import type { SharesControl } from '@/features/share/useShares';
-import type { Share } from '@/lib/ipc/share';
+import { showsFindings, type Share } from '@/lib/ipc/share';
 
 interface SharedLinksSectionProps {
   shares: SharesControl;
@@ -71,16 +71,23 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                   <span className="block truncate text-[13px]">{nameOf(share)}</span>
                   <span className="text-ink-2 block truncate font-mono text-[11px]">
                     {[
-                      t(`share.settings.kind.${share.kind}`),
+                      // "3 findings" says what it is by itself.
+                      showsFindings(share.kind) ? null : t(`share.settings.kind.${share.kind}`),
                       share.docs > 0 ? t('share.docs', { count: share.docs }) : null,
                       share.kind === 'todos' ? t('share.items', { count: share.items }) : null,
+                      showsFindings(share.kind)
+                        ? t('share.findings.count', { count: share.items })
+                        : null,
                       t(`share.settings.state.${state}`),
                       state === 'active' && share.changed ? t('share.changed') : null,
+                      share.waiting && state === 'active' ? t('share.waiting') : null,
                       removing
                         ? null
-                        : t('share.settings.ends', {
-                            date: endDate(share.expiresAt, i18n.language),
-                          }),
+                        : share.untilDone && state === 'active'
+                          ? t('share.untilDone')
+                          : t('share.settings.ends', {
+                              date: endDate(share.expiresAt, i18n.language),
+                            }),
                     ]
                       .filter(Boolean)
                       .join(' · ')}
@@ -141,12 +148,28 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                         disabled: state !== 'active',
                         onSelect: () => void shares.update(share),
                       },
-                      {
-                        key: 'extend',
-                        label: t('share.extend'),
-                        disabled: state !== 'active',
-                        onSelect: () => setExtending(share),
-                      },
+                      ...(share.untilDone
+                        ? []
+                        : [
+                            {
+                              key: 'extend',
+                              label: t('share.extend'),
+                              disabled: state !== 'active',
+                              onSelect: () => setExtending(share),
+                            },
+                          ]),
+                      ...(showsFindings(share.kind)
+                        ? [
+                            {
+                              key: 'answers',
+                              label: t('share.findings.answers'),
+                              checkbox: true,
+                              checked: share.answers,
+                              disabled: state !== 'active',
+                              onSelect: () => void shares.setAnswers(share, !share.answers),
+                            },
+                          ]
+                        : []),
                       {
                         key: 'remove',
                         label: t('share.remove'),
@@ -170,7 +193,9 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                             : 'text-ink-2'
                         }`}
                       >
-                        {t(`share.sync.state.${share.sync}`)}
+                        {showsFindings(share.kind) && share.sync === 'off'
+                          ? t('share.findings.syncOff')
+                          : t(`share.sync.state.${share.sync}`)}
                       </span>
                     </span>
                     <Switch
