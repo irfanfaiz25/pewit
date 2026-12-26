@@ -5,6 +5,7 @@ import { CheckinSection } from '@/features/checkin/CheckinSection';
 import { CaptureCard } from '@/features/capture/CaptureCard';
 import type { CaptureController } from '@/features/capture/useCapture';
 import { DocsSection } from '@/features/docs/DocsSection';
+import { FindingsSection } from '@/features/findings/FindingsSection';
 import { NotesSection } from '@/features/notes/NotesSection';
 import { RemindersBar } from '@/features/reminders/RemindersBar';
 import { SearchView } from '@/features/search/SearchView';
@@ -56,6 +57,7 @@ export function PanelContent({
     notes,
     docs,
     checkins,
+    findings,
     reminders,
     now,
     tab,
@@ -151,6 +153,12 @@ export function PanelContent({
             />
           ) : tab === 'docs' ? (
             <DocsSection state={docs} reveal={reveal} shares={shares} />
+          ) : tab === 'findings' ? (
+            <FindingsSection
+              state={findings}
+              spaceName={workspace.activeSpace?.name ?? ''}
+              reveal={reveal}
+            />
           ) : tab === 'checkin' ? (
             <CheckinSection
               checkins={checkins}

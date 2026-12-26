@@ -3,8 +3,15 @@
 /**
  * One step of a todo's checklist.
  */
-export type TodoStep = { id: string, todoId: string, title: string, 
-/**
- * When it was ticked; `null` while open.
- */
-doneAt: number | null, position: number, createdAt: number, updatedAt: number, };
+export type TodoStep = {
+  id: string;
+  todoId: string;
+  title: string;
+  /**
+   * When it was ticked; `null` while open.
+   */
+  doneAt: number | null;
+  position: number;
+  createdAt: number;
+  updatedAt: number;
+};

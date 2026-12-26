@@ -79,6 +79,7 @@ describe('what each window may ask of the system', () => {
   it('has one capability per kind of window, for known windows only', () => {
     expect(capabilities.map((c) => c.identifier).sort()).toEqual([
       'editor',
+      'finding',
       'main',
       'notch',
       'note',
@@ -86,7 +87,15 @@ describe('what each window may ask of the system', () => {
       'sticky',
     ]);
     const windows = capabilities.flatMap((c) => c.windows).sort();
-    expect(windows).toEqual(['editor-*', 'main', 'notch', 'note-*', 'reader-*', 'sticky']);
+    expect(windows).toEqual([
+      'editor-*',
+      'finding-*',
+      'main',
+      'notch',
+      'note-*',
+      'reader-*',
+      'sticky',
+    ]);
   });
 
   it('gives no window a "default" bundle, only the named permissions it needs', () => {
@@ -113,11 +122,12 @@ describe('what each window may ask of the system', () => {
     for (const permission of all) expect(allowed.has(permission), permission).toBe(true);
   });
 
-  it('gives only the editor and reader the right to close themselves, and only the sticky panel to drag', () => {
+  it('gives only the editor and reader the right to close themselves, and only the panels with a header of their own to drag', () => {
     const by = Object.fromEntries(capabilities.map((c) => [c.identifier, c.permissions]));
     expect(by.main).not.toContain('core:window:allow-destroy');
     expect(by.notch).not.toContain('core:window:allow-destroy');
     expect(by.sticky).not.toContain('core:window:allow-destroy');
+    expect(by.finding).not.toContain('core:window:allow-destroy');
     expect(by.main).not.toContain('core:window:allow-start-dragging');
     expect(by.notch).not.toContain('core:window:allow-start-dragging');
     expect(by.editor).not.toContain('core:window:allow-start-dragging');

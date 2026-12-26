@@ -7,4 +7,15 @@
  * only add. `share_create` also needs the person's approval every time, and turning it on also allows `share_revoke` of
  * the links the agent made.
  */
-export type AgentTool = "todo_add" | "todo_complete" | "todo_update" | "note_add" | "note_append" | "note_edit" | "reminder_add" | "doc_create" | "doc_append" | "doc_edit" | "share_create";
+export type AgentTool =
+  | 'todo_add'
+  | 'todo_complete'
+  | 'todo_update'
+  | 'note_add'
+  | 'note_append'
+  | 'note_edit'
+  | 'reminder_add'
+  | 'doc_create'
+  | 'doc_append'
+  | 'doc_edit'
+  | 'share_create';

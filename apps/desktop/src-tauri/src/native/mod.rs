@@ -13,6 +13,7 @@ pub mod docs_folder;
 pub mod docs_watch;
 pub mod editor;
 pub mod export;
+pub mod finding_card;
 pub mod instance;
 pub mod island;
 pub mod island_panel;

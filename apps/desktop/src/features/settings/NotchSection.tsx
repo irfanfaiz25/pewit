@@ -122,7 +122,10 @@ export function NotchSection({ settings, musicOff = false }: NotchSectionProps) 
         <PanelTabsSetting
           modules={settings.islandModules}
           onChange={(next) => void settings.setIslandModules(next)}
-          off={musicOff ? { music: t('settings.panelTabs.musicOff') } : undefined}
+          off={{
+            findings: t('settings.panelTabs.findingsLater'),
+            ...(musicOff ? { music: t('settings.panelTabs.musicOff') } : {}),
+          }}
         />
       </SettingsGroup>
 

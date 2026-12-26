@@ -73,7 +73,9 @@ body {
 html[data-window='notch'],
 html[data-window='notch'] body,
 html[data-window='sticky'],
-html[data-window='sticky'] body {
+html[data-window='sticky'] body,
+html[data-window='finding'],
+html[data-window='finding'] body {
   background: transparent;
   overflow: hidden;
   user-select: none;
@@ -100,6 +102,58 @@ html[data-window='sticky'] body {
   .island-rise {
     animation: none;
   }
+}
+
+/* The card of a finding (D-155): black like the notch it belongs to, with the picture as the largest thing in it. */
+.finding-card {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line-default);
+  border-radius: 20px;
+  outline: none;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+  padding: 14px 16px;
+}
+
+/* What is drawn on its picture. The lines keep one width, whatever the size of the picture. */
+.mark-canvas {
+  cursor: crosshair;
+}
+.mark {
+  cursor: move;
+  fill: transparent;
+  stroke: var(--mark);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  outline: none;
+}
+.mark path:not(.mark-reach) {
+  fill: none;
+}
+.mark[data-kind='cover'] {
+  fill: var(--mark-cover);
+  stroke: transparent;
+}
+/* A wide, unseen line, so an arrow is easy to take hold of. */
+.mark-reach {
+  fill: none;
+  stroke: transparent;
+  pointer-events: stroke;
+}
+.mark[data-kind='cover'][data-selected] {
+  stroke: var(--mark-handle);
+}
+.mark:focus-visible {
+  filter: drop-shadow(0 0 2px var(--mark-handle));
+}
+.mark-handle {
+  cursor: grab;
+  fill: var(--mark-handle);
+  stroke: var(--mark);
 }
 
 /* Notes are sheets of paper, side by side (D-148). Everything on a sheet uses its ink, in both themes. */

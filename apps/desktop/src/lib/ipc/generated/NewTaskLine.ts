@@ -4,4 +4,4 @@
  * One task to make from a paste: a quick-add line (its date and time are read again) and the
  * titles of its steps.
  */
-export type NewTaskLine = { text: string, steps: Array<string>, };
+export type NewTaskLine = { text: string; steps: Array<string> };

@@ -3,4 +3,4 @@
 /**
  * What the person set: tokens per window, 0 for none.
  */
-export type UsageBudgets = { fiveHour: number, sevenDay: number, };
+export type UsageBudgets = { fiveHour: number; sevenDay: number };

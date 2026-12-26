@@ -16,6 +16,8 @@ const summary = (patch: Partial<ImportSummary> = {}): ImportSummary => ({
   reminders: kind(),
   steps: kind(4),
   series: kind(1),
+  projects: kind(1),
+  findings: kind(2),
   exportedAt: 0,
   ...patch,
 });
@@ -29,7 +31,9 @@ const exportResult: ExportResult = {
   docs: 4,
   steps: 6,
   series: 1,
+  findings: 2,
   docsFailed: 0,
+  picturesFailed: 0,
 };
 
 function makeApi(overrides: Partial<ArchiveApi> = {}) {
@@ -152,6 +156,8 @@ describe('ArchiveSection', () => {
             notes: kind(),
             docs: kind(),
             reminders: kind(),
+            projects: kind(0, 1),
+            findings: kind(0, 2),
           }),
         ),
       ),

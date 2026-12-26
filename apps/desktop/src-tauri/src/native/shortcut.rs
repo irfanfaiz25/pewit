@@ -1,4 +1,4 @@
-//! The global shortcuts: the panel, reading the screen, and a new note, from anywhere.
+//! The global shortcuts: the panel, reading the screen, a new note and a new finding, from anywhere.
 //!
 //! Default: Control+Option+Space (Option+Space is taken by several apps, for example the ChatGPT
 //! desktop app). The user can change it; the choice is kept in the preferences. A new shortcut is
@@ -15,9 +15,10 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 use crate::app_state::AppState;
 use crate::domain::placement::{PrimaryPanel, primary_panel};
 use crate::native::perf::Latency;
-use crate::native::{note_window, sticky};
+use crate::native::{finding_card, note_window, sticky};
 use crate::store::prefs::{
-    DEFAULT_CAPTURE_SHORTCUT, DEFAULT_NEW_NOTE_SHORTCUT, DEFAULT_SHORTCUT, Prefs,
+    DEFAULT_CAPTURE_SHORTCUT, DEFAULT_FINDING_SHORTCUT, DEFAULT_NEW_NOTE_SHORTCUT,
+    DEFAULT_SHORTCUT, Prefs,
 };
 
 /// Event the notch UI listens to: open it if it is closed, close it if it is open.
@@ -32,17 +33,20 @@ enum Action {
     Capture,
     /// Open a new note in a window of its own (D-153).
     NewNote,
+    /// Take a picture for a new finding (D-155).
+    Finding,
 }
 
 impl Action {
     /// In the order they are registered: an earlier one keeps a combination that two of them want.
-    const ALL: [Self; 3] = [Self::Panel, Self::Capture, Self::NewNote];
+    const ALL: [Self; 4] = [Self::Panel, Self::Capture, Self::NewNote, Self::Finding];
 
     fn default_shortcut(self) -> &'static str {
         match self {
             Self::Panel => DEFAULT_SHORTCUT,
             Self::Capture => DEFAULT_CAPTURE_SHORTCUT,
             Self::NewNote => DEFAULT_NEW_NOTE_SHORTCUT,
+            Self::Finding => DEFAULT_FINDING_SHORTCUT,
         }
     }
 
@@ -51,6 +55,7 @@ impl Action {
             Self::Panel => &prefs.shortcut,
             Self::Capture => &prefs.capture_shortcut,
             Self::NewNote => &prefs.new_note_shortcut,
+            Self::Finding => &prefs.finding_shortcut,
         }
     }
 
@@ -59,12 +64,13 @@ impl Action {
             Self::Panel => &mut prefs.shortcut,
             Self::Capture => &mut prefs.capture_shortcut,
             Self::NewNote => &mut prefs.new_note_shortcut,
+            Self::Finding => &mut prefs.finding_shortcut,
         }
     }
 
-    /// Whether it may have no shortcut. The menu bar opens a new note too, so this one may.
+    /// Whether it may have no shortcut. The menu bar has a new note and a new finding too, so these may.
     fn can_be_off(self) -> bool {
-        self == Self::NewNote
+        matches!(self, Self::NewNote | Self::Finding)
     }
 }
 
@@ -138,6 +144,7 @@ pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
                 Some(Action::Panel) => on_shortcut(app),
                 Some(Action::Capture) => on_capture_shortcut(app),
                 Some(Action::NewNote) => note_window::new_out(app),
+                Some(Action::Finding) => finding_card::start(app),
                 None => {}
             }
         })
@@ -308,6 +315,25 @@ pub fn new_note_shortcut_set(
     change(&app, &state, &current, Action::NewNote, &shortcut)
 }
 
+#[tauri::command]
+pub fn finding_shortcut_state(
+    state: State<'_, AppState>,
+    current: State<'_, Current>,
+) -> ShortcutStatus {
+    status(Action::Finding, &state, &current)
+}
+
+/// Changes the shortcut of a new finding; an empty text turns it off. Resolves to the text that was saved.
+#[tauri::command]
+pub fn finding_shortcut_set(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    current: State<'_, Current>,
+    shortcut: String,
+) -> Result<String, ShortcutError> {
+    change(&app, &state, &current, Action::Finding, &shortcut)
+}
+
 /// Opens the primary panel, or closes it when it is open (the shortcut and the menu bar do this).
 pub fn toggle_panel(app: &AppHandle) {
     on_shortcut(app);
@@ -384,7 +410,8 @@ mod tests {
     }
 
     #[test]
-    fn only_the_new_note_shortcut_can_be_off() {
+    fn only_what_the_menu_bar_has_too_can_be_off() {
+        assert_eq!(wanted(Action::Finding, ""), None);
         assert_eq!(wanted(Action::NewNote, ""), None);
         assert_eq!(
             wanted(Action::Panel, ""),

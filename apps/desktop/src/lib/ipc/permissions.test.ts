@@ -134,6 +134,11 @@ const DATA = [
   ...['create', 'delete', 'done', 'list', 'parse', 'quick_add', 'restore', 'snooze', 'update'].map(
     (c) => `reminders_${c}`,
   ),
+  ...['list', 'any', 'act', 'delete', 'restore', 'picture'].map((c) => `findings_${c}`),
+  ...['list', 'create', 'rename', 'delete'].map((c) => `projects_${c}`),
+  'finding_capture',
+  'finding_card_open',
+  'finding_add_picture',
   'search',
   'spaces_set_shown',
   'checkin_templates_list',
@@ -190,6 +195,9 @@ const SETTINGS = [
   'capture_shortcut_state',
   'new_note_shortcut_set',
   'new_note_shortcut_state',
+  'finding_shortcut_set',
+  'finding_shortcut_state',
+  'findings_bytes',
   'docs_folder_apply',
   'docs_folder_cancel',
   'docs_folder_preview',
@@ -370,6 +378,21 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'open_link',
     ],
     core: [...EVENTS, 'core:window:allow-set-title', 'core:window:allow-start-dragging'],
+  },
+  'finding-*': {
+    commands: [
+      'appearance_get',
+      'findings_get',
+      'findings_save',
+      'findings_discard',
+      'findings_picture',
+      'finding_card_close',
+      'projects_list',
+      'projects_create',
+      'spaces_list',
+      'open_screen_recording_settings',
+    ],
+    core: [...EVENTS, 'core:window:allow-start-dragging'],
   },
   'reader-*': {
     commands: [

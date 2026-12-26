@@ -1,6 +1,7 @@
 //! Findings (D-155): something wrong on the screen, with a picture and one sentence. The types and their rules; pure.
 //! The design is in `docs/FINDINGS.md`.
 
+pub mod card;
 pub mod marks;
 pub mod state;
 

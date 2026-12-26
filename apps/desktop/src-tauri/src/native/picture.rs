@@ -62,13 +62,6 @@ impl Format {
         }
     }
 
-    pub fn mime(self) -> &'static str {
-        match self {
-            Self::Png => "image/png",
-            Self::Jpeg => "image/jpeg",
-        }
-    }
-
     fn identifier(self) -> &'static str {
         match self {
             Self::Png => "public.png",
@@ -194,6 +187,18 @@ fn size(image: &CGImage) -> (u32, u32) {
         dimension(CGImage::width(Some(image))),
         dimension(CGImage::height(Some(image))),
     )
+}
+
+/// The largest file taken in.
+pub const MAX_FILE_BYTES: usize = 100 * 1024 * 1024;
+/// A picture this small shows nothing.
+const TINY: u32 = 8;
+
+/// Whether a picture is too small to be one that somebody meant to take. What cannot be read is not: that is said later.
+pub fn is_tiny(bytes: &[u8]) -> bool {
+    source_of(bytes)
+        .and_then(|source| size_of(&source))
+        .is_ok_and(|(width, height)| width < TINY || height < TINY)
 }
 
 /// The picture to keep: a PNG of a sensible size as it is; anything else decoded and written again, upright and without

@@ -73,7 +73,33 @@ pub fn post(
     detail: &str,
     reminder_id: Option<String>,
 ) -> bool {
-    queue_message(app, kind, title, detail, reminder_id, None)
+    queue_message(app, kind, title, detail, About::reminder(reminder_id))
+}
+
+/// "Saved" for a new finding (D-155), with what Undo needs.
+pub fn post_finding(app: &AppHandle, title: &str, detail: &str, id: String) -> bool {
+    let about = About {
+        finding: Some(id),
+        ..About::default()
+    };
+    queue_message(app, IslandKind::Finding, title, detail, about)
+}
+
+/// What a message is about, for its buttons and its mark.
+#[derive(Default)]
+struct About {
+    reminder: Option<String>,
+    agent: Option<String>,
+    finding: Option<String>,
+}
+
+impl About {
+    fn reminder(reminder: Option<String>) -> Self {
+        Self {
+            reminder,
+            ..Self::default()
+        }
+    }
 }
 
 fn queue_message(
@@ -81,8 +107,7 @@ fn queue_message(
     kind: IslandKind,
     title: &str,
     detail: &str,
-    reminder_id: Option<String>,
-    agent: Option<String>,
+    about: About,
 ) -> bool {
     let title = one_line(title, TITLE_MAX);
     if title.is_empty() || !shows_in_island(kind, alerts_on(app), screen_watch::screen()) {
@@ -96,8 +121,9 @@ fn queue_message(
         kind,
         title,
         detail: one_line(detail, DETAIL_MAX),
-        reminder_id,
-        agent: agent.map(|name| one_line(&name, TITLE_MAX)),
+        reminder_id: about.reminder,
+        finding_id: about.finding,
+        agent: about.agent.map(|name| one_line(&name, TITLE_MAX)),
         stay_ms: kind.stay_ms(),
     };
     let now = island
@@ -235,7 +261,8 @@ fn open_for(app: &AppHandle, kind: IslandKind) {
         IslandKind::Update | IslandKind::UpdateAsk | IslandKind::Agent => {
             main_window::open(app);
         }
-        IslandKind::Reminder
+        IslandKind::Finding
+        | IslandKind::Reminder
         | IslandKind::Checkin
         | IslandKind::AgentStarted
         | IslandKind::AgentFinished
@@ -358,7 +385,11 @@ pub async fn island_activity(
     } else {
         IslandKind::AgentStarted
     };
-    queue_message(&app, kind, &title, &detail, None, agent);
+    let about = About {
+        agent,
+        ..About::default()
+    };
+    queue_message(&app, kind, &title, &detail, about);
 }
 
 #[tauri::command]

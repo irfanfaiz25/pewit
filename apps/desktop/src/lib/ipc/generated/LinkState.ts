@@ -3,4 +3,4 @@
 /**
  * Where the person's `statusLine` stands.
  */
-export type LinkState = "off" | "on" | "stale" | "other" | "unreadable" | "unavailable";
+export type LinkState = 'off' | 'on' | 'stale' | 'other' | 'unreadable' | 'unavailable';

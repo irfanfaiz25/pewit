@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TimerState } from '@/features/timer/useTimer';
@@ -17,6 +17,7 @@ const message = (patch: Partial<IslandMessage>): IslandMessage => ({
   kind: 'agent_started',
   title: 'Claude started',
   detail: 'Unnamed Apps',
+  findingId: null,
   reminderId: null,
   agent: null,
   stayMs: 2_800,
@@ -25,7 +26,12 @@ const message = (patch: Partial<IslandMessage>): IslandMessage => ({
 
 function setup(
   patch: Partial<IslandMessage>,
-  over: { shown?: boolean; still?: boolean; timer?: TimerState } = {},
+  over: {
+    shown?: boolean;
+    still?: boolean;
+    timer?: TimerState;
+    undoFinding?: (id: string) => Promise<void>;
+  } = {},
 ) {
   const onOpen = vi.fn();
   const onDone = vi.fn();
@@ -39,6 +45,7 @@ function setup(
       shown={over.shown ?? true}
       reducedMotion={over.still ?? false}
       onOpen={onOpen}
+      onUndoFinding={over.undoFinding}
       onDone={onDone}
       api={api as never}
       timer={over.timer}
@@ -159,6 +166,17 @@ describe('IslandView', () => {
     await user.click(screen.getByRole('button', { name: 'View' }));
     await user.click(screen.getByRole('button', { name: 'Open Settings to install the update' }));
     expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes back a finding that was just saved', async () => {
+    const undo = vi.fn(() => Promise.resolve());
+    const { onDone } = setup(
+      { kind: 'finding', title: 'Saved in New checkout', findingId: 'f1' },
+      { undoFinding: undo },
+    );
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledWith('f1');
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
   it('keeps names and roles, and hides the art from VoiceOver', async () => {

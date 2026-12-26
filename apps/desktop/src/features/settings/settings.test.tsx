@@ -54,6 +54,9 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     captureShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
     newNoteShortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+N', active: true })),
     newNoteShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
+    findingShortcutState: vi.fn(() => Promise.resolve({ shortcut: 'Control+Alt+F', active: true })),
+    findingShortcutSet: vi.fn((shortcut: string) => Promise.resolve(shortcut)),
+    findingsBytes: vi.fn(() => Promise.resolve(3_500_000)),
     autoCopyGet: vi.fn(() => Promise.resolve(true)),
     todoReminderGet: vi.fn(() => Promise.resolve(true)),
     todoReminderSet: vi.fn(() => Promise.resolve()),
@@ -269,7 +272,7 @@ describe('settings sections', () => {
     expect(screen.getByText('Always shown')).toBeInTheDocument();
     await user.click(notes);
     expect(api.islandModulesSet).toHaveBeenLastCalledWith({
-      order: ['todos', 'notes', 'docs', 'checkin', 'code', 'timer', 'music'],
+      order: ['todos', 'notes', 'docs', 'checkin', 'findings', 'code', 'timer', 'music'],
       hidden: ['notes'],
     });
     await waitFor(() => expect(notes).not.toBeChecked());
@@ -278,7 +281,7 @@ describe('settings sections', () => {
     expect(screen.getByRole('button', { name: 'Move Music later' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Move Docs earlier' }));
     expect(api.islandModulesSet).toHaveBeenLastCalledWith({
-      order: ['todos', 'docs', 'notes', 'checkin', 'code', 'timer', 'music'],
+      order: ['todos', 'docs', 'notes', 'checkin', 'findings', 'code', 'timer', 'music'],
       hidden: ['notes'],
     });
   });
@@ -476,8 +479,8 @@ describe('capture settings', () => {
     await userEvent.click(field);
     await userEvent.keyboard('{Control>}{Shift>}[KeyJ]{/Shift}{/Control}');
     expect(api.newNoteShortcutSet).toHaveBeenLastCalledWith('Control+Shift+J');
-    // The panel and the capture always have one.
-    expect(screen.getAllByRole('button', { name: /^Turn off/ })).toHaveLength(1);
+    // The panel and the capture always have one; a new note and a finding can be off.
+    expect(screen.getAllByRole('button', { name: /^Turn off/ })).toHaveLength(2);
   });
 
   it('warns when the capture shortcut is not working', async () => {

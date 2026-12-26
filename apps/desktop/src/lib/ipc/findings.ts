@@ -1,0 +1,135 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import type { Space } from './data';
+import type { Finding } from './generated/Finding';
+import type { FindingAction } from './generated/FindingAction';
+import type { FindingInput } from './generated/FindingInput';
+import type { FindingKind } from './generated/FindingKind';
+import type { FindingState } from './generated/FindingState';
+import type { ItemsChanged } from './generated/ItemsChanged';
+import type { Mark } from './generated/Mark';
+import type { MarkKind } from './generated/MarkKind';
+import type { Project } from './generated/Project';
+
+export type { FindingPicture } from './generated/FindingPicture';
+
+export type {
+  Finding,
+  FindingAction,
+  FindingInput,
+  FindingKind,
+  FindingState,
+  Mark,
+  MarkKind,
+  Project,
+};
+
+/** `thumb` is the small one with the marks; `plain` is without them, for the card, which draws them itself. */
+export type PictureSize = 'thumb' | 'plain';
+
+/** What the card needs (D-155). */
+export interface FindingCardApi {
+  get(id: string): Promise<Finding>;
+  save(id: string, input: FindingInput): Promise<Finding>;
+  /** Throws a draft away for good. */
+  discard(id: string): Promise<void>;
+  /** The picture as a `data:` address. */
+  picture(id: string, size: PictureSize): Promise<string>;
+  projects(): Promise<Project[]>;
+  createProject(spaceId: string, name: string): Promise<Project>;
+  spaces(): Promise<Space[]>;
+  /** Closes the card. With `saved` the notch says so for a moment, with Undo. */
+  close(id: string, saved?: { title: string; detail: string }): Promise<void>;
+  /** Another picture is about to be taken: keep what is here and close. */
+  onLeave(callback: () => void): Promise<() => void>;
+  openPermission(): Promise<void>;
+}
+
+/** What the Findings tab needs. */
+export interface FindingsApi {
+  /** Whether there is any finding in any Space. */
+  any(): Promise<boolean>;
+  list(spaceId: string): Promise<Finding[]>;
+  act(id: string, action: FindingAction): Promise<Finding>;
+  remove(id: string): Promise<void>;
+  restore(id: string): Promise<Finding>;
+  picture(id: string, size: PictureSize): Promise<string>;
+  projects(): Promise<Project[]>;
+  renameProject(id: string, name: string): Promise<Project>;
+  removeProject(id: string): Promise<void>;
+  /** Takes a picture of a part of the screen for a new finding. */
+  capture(): Promise<void>;
+  /** Opens the card of a finding, or of a new one without a picture. */
+  openCard(id?: string): Promise<void>;
+  /** Makes a draft with a picture from a file, a drop or the clipboard. */
+  addPicture(file: Blob): Promise<Finding>;
+  copy(text: string): Promise<boolean>;
+  onChanged(callback: (change: ItemsChanged) => void): Promise<() => void>;
+}
+
+const PNG_START = 0x89;
+
+/** The bytes as a `data:` address: the page may show no other kind of picture (the CSP). */
+function asAddress(bytes: ArrayBuffer): Promise<string> {
+  const type = new Uint8Array(bytes)[0] === PNG_START ? 'image/png' : 'image/jpeg';
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('unreadable'));
+    reader.readAsDataURL(new Blob([bytes], { type }));
+  });
+}
+
+const picture = async (id: string, size: PictureSize) =>
+  asAddress(await invoke<ArrayBuffer>('findings_picture', { id, size }));
+const projects = () => invoke<Project[]>('projects_list');
+
+export const tauriFindingCardApi: FindingCardApi = {
+  get: (id) => invoke<Finding>('findings_get', { id }),
+  save: (id, input) => invoke<Finding>('findings_save', { id, input }),
+  discard: async (id) => {
+    await invoke('findings_discard', { id });
+  },
+  picture,
+  projects,
+  createProject: (spaceId, name) => invoke<Project>('projects_create', { spaceId, name }),
+  spaces: () => invoke<Space[]>('spaces_list', { includeArchived: false }),
+  close: async (id, saved) => {
+    await invoke('finding_card_close', {
+      id,
+      title: saved?.title ?? null,
+      detail: saved?.detail ?? null,
+    });
+  },
+  onLeave: (callback) => listen('finding://leave', () => callback()),
+  openPermission: async () => {
+    await invoke('open_screen_recording_settings');
+  },
+};
+
+export const tauriFindingsApi: FindingsApi = {
+  any: () => invoke<boolean>('findings_any'),
+  list: (spaceId) => invoke<Finding[]>('findings_list', { spaceId }),
+  act: (id, action) => invoke<Finding>('findings_act', { id, action }),
+  remove: async (id) => {
+    await invoke('findings_delete', { id });
+  },
+  restore: (id) => invoke<Finding>('findings_restore', { id }),
+  picture,
+  projects,
+  renameProject: (id, name) => invoke<Project>('projects_rename', { id, name }),
+  removeProject: async (id) => {
+    await invoke('projects_delete', { id });
+  },
+  capture: async () => {
+    await invoke('finding_capture');
+  },
+  openCard: async (id) => {
+    await invoke('finding_card_open', { id: id ?? null });
+  },
+  addPicture: async (file) =>
+    invoke<Finding>('finding_add_picture', new Uint8Array(await file.arrayBuffer())),
+  copy: (value) => invoke<boolean>('copy_text', { value }),
+  onChanged: (callback) =>
+    listen<ItemsChanged>('items:changed', (event) => callback(event.payload)),
+};

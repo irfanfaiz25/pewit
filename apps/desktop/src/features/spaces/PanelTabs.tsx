@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DropdownMenu } from '@/components/ui/DropdownMenu';
 import { Icon, type IconName } from '@/components/ui/Icon';
 
-export const TABS = ['todos', 'notes', 'docs', 'checkin'] as const;
+export const TABS = ['todos', 'notes', 'docs', 'checkin', 'findings'] as const;
 export type PanelTab = (typeof TABS)[number];
 
 const TAB_ICONS: Record<PanelTab, IconName> = {
@@ -11,12 +11,15 @@ const TAB_ICONS: Record<PanelTab, IconName> = {
   notes: 'edit',
   docs: 'doc',
   checkin: 'message',
+  findings: 'camera',
 };
 
 export const tabId = (tab: PanelTab) => `panel-tab-${tab}`;
 export const tabPanelId = (tab: PanelTab) => `panel-tabpanel-${tab}`;
 
 interface PanelTabsProps {
+  /** The tabs to show; Findings only from the first finding on. */
+  tabs?: readonly PanelTab[];
   active: PanelTab;
   onChange: (tab: PanelTab) => void;
   /** Keeps the tabs out of the tab order while the panel is hidden. */
@@ -37,6 +40,7 @@ interface PanelTabsProps {
  * select them, as in the WAI-ARIA tabs pattern; only the selected tab is in the Tab order.
  */
 export function PanelTabs({
+  tabs = TABS,
   active,
   onChange,
   focusable = true,
@@ -48,12 +52,12 @@ export function PanelTabs({
   const buttons = useRef(new Map<PanelTab, HTMLButtonElement>());
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const at = TABS.indexOf(active);
+    const at = tabs.indexOf(active);
     let next: PanelTab | undefined;
-    if (event.key === 'ArrowRight') next = TABS[(at + 1) % TABS.length];
-    else if (event.key === 'ArrowLeft') next = TABS[(at - 1 + TABS.length) % TABS.length];
-    else if (event.key === 'Home') next = TABS[0];
-    else if (event.key === 'End') next = TABS[TABS.length - 1];
+    if (event.key === 'ArrowRight') next = tabs[(at + 1) % tabs.length];
+    else if (event.key === 'ArrowLeft') next = tabs[(at - 1 + tabs.length) % tabs.length];
+    else if (event.key === 'Home') next = tabs[0];
+    else if (event.key === 'End') next = tabs[tabs.length - 1];
     if (!next) return;
     event.preventDefault();
     onChange(next);
@@ -68,7 +72,7 @@ export function PanelTabs({
         label={t('notch.tabs.label')}
         align="start"
         className="border-clay -mb-px flex h-[26px] items-center gap-1 border-b-2 text-[13px] font-semibold"
-        items={TABS.map((tab) => ({
+        items={tabs.map((tab) => ({
           key: tab,
           label: t(`notch.tabs.${tab}`),
           checked: tab === active,
@@ -89,7 +93,7 @@ export function PanelTabs({
       aria-label={t('notch.tabs.label')}
       className={`flex text-[13px] ${icons ? 'gap-3' : 'gap-4'}`}
     >
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <button
           key={tab}
           ref={(node) => {

@@ -3,20 +3,23 @@
 /**
  * One line of a pasted list, as the preview shows it (smart paste, D-067).
  */
-export type PastedLine = { 
-/**
- * The line without its list marker, as it will be saved (and read again) when added.
- */
-text: string, 
-/**
- * What quick add makes of it: the title and the due it found.
- */
-title: string, dueDate: string | null, dueTime: string | null, 
-/**
- * Indented under the line above: a step of that task.
- */
-step: boolean, 
-/**
- * Ticked in the source (`[x]`), so offered but off by default.
- */
-done: boolean, };
+export type PastedLine = {
+  /**
+   * The line without its list marker, as it will be saved (and read again) when added.
+   */
+  text: string;
+  /**
+   * What quick add makes of it: the title and the due it found.
+   */
+  title: string;
+  dueDate: string | null;
+  dueTime: string | null;
+  /**
+   * Indented under the line above: a step of that task.
+   */
+  step: boolean;
+  /**
+   * Ticked in the source (`[x]`), so offered but off by default.
+   */
+  done: boolean;
+};

@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useUndoOffer } from '@/features/data/useUndoOffer';
+import { toUiError, type UiError } from '@/lib/ipc/data';
+import type { Finding, FindingAction, FindingsApi, Project } from '@/lib/ipc/findings';
+
+/** Events that arrive together cause one reload. */
+const RELOAD_AFTER_MS = 30;
+/** Pictures taken at once from files, a drop or the clipboard. */
+export const MAX_FILES = 20;
+
+export interface FindingsState {
+  /** Whether there is any finding in any Space; the tab shows from the first one on. */
+  any: boolean;
+  findings: Finding[];
+  /** The projects of this Space. */
+  projects: Project[];
+  loading: boolean;
+  error: UiError | null;
+  /** The finding that was just deleted and can still be brought back. */
+  lastDeleted: Finding | null;
+  undoDelete: () => void;
+  remove: (finding: Finding) => void;
+  act: (finding: Finding, action: FindingAction) => void;
+  open: (finding: Finding) => void;
+  /** Takes a picture of a part of the screen for a new finding. */
+  capture: () => void;
+  /** A new finding without a picture. */
+  write: () => void;
+  /** Makes a draft of each picture; the card of a single one opens. */
+  addPictures: (files: readonly Blob[]) => Promise<void>;
+  thumb: (finding: Finding) => Promise<string>;
+  renameProject: (project: Project, name: string) => Promise<boolean>;
+  removeProject: (project: Project) => void;
+  copy: (text: string) => Promise<boolean>;
+}
+
+/**
+ * The findings of one Space and the actions on them. The list is read only while its tab is shown (`active`); whether there
+ * is any finding at all is known always, for the tab itself.
+ */
+export function useFindings(
+  api: FindingsApi,
+  spaceId: string | null,
+  active: boolean,
+): FindingsState {
+  const [any, setAny] = useState(false);
+  const [list, setList] = useState<{
+    spaceId: string;
+    findings: Finding[];
+    projects: Project[];
+  } | null>(null);
+  const [error, setError] = useState<UiError | null>(null);
+  const undo = useUndoOffer<Finding>();
+  const request = useRef(0);
+
+  const load = useCallback(async () => {
+    const mine = ++request.current;
+    // Without an answer the tab stays as it was.
+    api.any().then(
+      (some) => mine === request.current && setAny(some),
+      () => undefined,
+    );
+    if (!active || !spaceId) return;
+    try {
+      const [findings, projects] = await Promise.all([api.list(spaceId), api.projects()]);
+      if (mine !== request.current) return; // a newer load is on its way
+      setList({
+        spaceId,
+        findings,
+        projects: projects.filter((project) => project.spaceId === spaceId),
+      });
+    } catch (failure) {
+      if (mine === request.current) setError(toUiError(failure));
+    }
+  }, [api, spaceId, active]);
+
+  useEffect(() => {
+    // Deferred by one tick so the load never sets state inside the effect body itself.
+    let timer = setTimeout(() => void load(), 0);
+    let off: (() => void) | undefined;
+    let gone = false;
+    api
+      .onChanged((change) => {
+        if (change.entity !== 'finding' && change.entity !== 'project') return;
+        clearTimeout(timer);
+        timer = setTimeout(() => void load(), RELOAD_AFTER_MS);
+      })
+      .then(
+        (stop) => {
+          if (gone) stop();
+          else off = stop;
+        },
+        () => undefined,
+      );
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+      off?.();
+    };
+  }, [api, load]);
+
+  /** Runs an action; what went wrong is said under the list. */
+  const run = useCallback(async (work: Promise<unknown>) => {
+    try {
+      await work;
+      setError(null);
+      return true;
+    } catch (failure) {
+      setError(toUiError(failure));
+      return false;
+    }
+  }, []);
+
+  const remove = useCallback(
+    (finding: Finding) => {
+      void run(api.remove(finding.id)).then((done) => done && undo.offer(finding));
+    },
+    [api, run, undo],
+  );
+  const undoDelete = useCallback(() => {
+    if (!undo.offered) return;
+    void run(api.restore(undo.offered.id));
+    undo.clear();
+  }, [api, run, undo]);
+
+  const addPictures = useCallback(
+    async (files: readonly Blob[]) => {
+      const drafts: Finding[] = [];
+      let failure: UiError | null = null;
+      // One after the other: each is decoded and drawn, and a phone's pictures are large.
+      for (const file of files.slice(0, MAX_FILES)) {
+        try {
+          drafts.push(await api.addPicture(file));
+        } catch (reason) {
+          failure = toUiError(reason);
+        }
+      }
+      const [only] = drafts;
+      if (only && files.length === 1) await run(api.openCard(only.id));
+      if (failure || files.length > MAX_FILES) {
+        setError(failure ?? { code: 'invalid', field: 'picture', reason: 'too_many' });
+      }
+    },
+    [api, run],
+  );
+
+  const here = list && list.spaceId === spaceId ? list : null;
+  return {
+    any,
+    findings: here?.findings ?? [],
+    projects: here?.projects ?? [],
+    loading: here === null,
+    error,
+    lastDeleted: undo.offered,
+    undoDelete,
+    remove,
+    act: useCallback((finding, action) => void run(api.act(finding.id, action)), [api, run]),
+    open: useCallback((finding) => void run(api.openCard(finding.id)), [api, run]),
+    capture: useCallback(() => void run(api.capture()), [api, run]),
+    write: useCallback(() => void run(api.openCard()), [api, run]),
+    addPictures,
+    thumb: useCallback((finding) => api.picture(finding.id, 'thumb'), [api]),
+    renameProject: useCallback(
+      (project, name) => run(api.renameProject(project.id, name)),
+      [api, run],
+    ),
+    removeProject: useCallback((project) => void run(api.removeProject(project.id)), [api, run]),
+    copy: useCallback((text) => api.copy(text).catch(() => false), [api]),
+  };
+}

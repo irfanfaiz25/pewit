@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCheckins, type CheckinsState } from '@/features/checkin/useCheckins';
 import { useDocs, type DocsState } from '@/features/docs/useDocs';
+import { useFindings, type FindingsState } from '@/features/findings/useFindings';
 import { useNotes, type NotesState } from '@/features/notes/useNotes';
 import { useReminders, type RemindersState } from '@/features/reminders/useReminders';
 import type { PanelTab } from '@/features/spaces/PanelTabs';
@@ -10,6 +11,7 @@ import { useLocalNow } from '@/features/todos/useLocalNow';
 import { useWorkspace, type Workspace } from '@/features/todos/useWorkspace';
 import type { LocalNow } from '@/features/todos/due';
 import { tauriDataApi, type DataApi, type SearchHit } from '@/lib/ipc/data';
+import { tauriFindingsApi, type FindingsApi } from '@/lib/ipc/findings';
 
 /** The tab a search result of each kind lives in. */
 const TAB_OF_KIND: Record<SearchHit['kind'], PanelTab> = {
@@ -24,6 +26,7 @@ export interface PanelSession {
   notes: NotesState;
   docs: DocsState;
   checkins: CheckinsState;
+  findings: FindingsState;
   reminders: RemindersState;
   now: LocalNow;
   tab: PanelTab;
@@ -41,7 +44,10 @@ export interface PanelSession {
 }
 
 /** The state of one panel window. Each window has its own session, so tabs are not shared. */
-export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
+export function usePanelSession(
+  api: DataApi = tauriDataApi,
+  findingsApi: FindingsApi = tauriFindingsApi,
+): PanelSession {
   const workspace = useWorkspace(api);
   const reminders = useReminders(api);
   const now = useLocalNow();
@@ -54,6 +60,7 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
   const docs = useDocs(api, workspace.activeSpace?.id ?? null);
   const checkins = useCheckins(api, useTranslation().i18n.language);
   const [tab, setTab] = useState<PanelTab>('todos');
+  const findings = useFindings(findingsApi, workspace.activeSpace?.id ?? null, tab === 'findings');
   const [searching, setSearching] = useState(false);
   const [incomingTasks, setIncomingTasks] = useState<string | null>(null);
   useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
@@ -84,6 +91,7 @@ export function usePanelSession(api: DataApi = tauriDataApi): PanelSession {
     notes,
     docs,
     checkins,
+    findings,
     reminders,
     now,
     tab,

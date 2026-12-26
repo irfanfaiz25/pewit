@@ -19,6 +19,8 @@ interface IslandViewProps {
   api: Pick<DataApi, 'remindersDone' | 'remindersSnooze'>;
   /** "Yes" to the one-time question about the daily update check (D-141). */
   onDailyCheck?: () => void;
+  /** Takes back a finding that was just saved (to Recently deleted). */
+  onUndoFinding?: (id: string) => Promise<void>;
   /** The timer, for the buttons of its "time is up" message. */
   timer?: TimerState;
 }
@@ -50,6 +52,7 @@ function Toast({
   api,
   timer,
   onDailyCheck,
+  onUndoFinding,
 }: IslandViewProps & { message: IslandMessage }) {
   const { t } = useTranslation();
   const [held, setHeld] = useState(false);
@@ -113,6 +116,11 @@ function Toast({
         ];
       case 'agent':
         return [{ label: t('island.action.agent'), run: onOpen, primary: true }];
+      case 'finding': {
+        const findingId = message.findingId;
+        if (!findingId || !onUndoFinding) return [];
+        return [{ label: t('island.undo'), run: () => settle(onUndoFinding(findingId)) }];
+      }
       default:
         return [];
     }

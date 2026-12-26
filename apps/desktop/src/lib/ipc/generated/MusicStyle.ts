@@ -3,4 +3,4 @@
 /**
  * The look of the music module (D-143).
  */
-export type MusicStyle = "aura" | "sticker" | "tape";
+export type MusicStyle = 'aura' | 'sticker' | 'tape';

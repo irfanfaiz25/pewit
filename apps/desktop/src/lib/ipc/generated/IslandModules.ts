@@ -3,12 +3,13 @@
 /**
  * The person's choice for the dock. Empty lists are the default: every tab, in the built-in order.
  */
-export type IslandModules = { 
-/**
- * Tab ids in the order the person wants; tabs not listed follow in the built-in order.
- */
-order: Array<string>, 
-/**
- * Tab ids the person hid. Home can never be hidden.
- */
-hidden: Array<string>, };
+export type IslandModules = {
+  /**
+   * Tab ids in the order the person wants; tabs not listed follow in the built-in order.
+   */
+  order: Array<string>;
+  /**
+   * Tab ids the person hid. Home can never be hidden.
+   */
+  hidden: Array<string>;
+};

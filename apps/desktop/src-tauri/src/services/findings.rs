@@ -11,7 +11,7 @@ use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::state::{FindingAction, FindingState, apply};
 use crate::domain::findings::{Finding, FindingInput, FindingKind, FindingPicture, Project, marks};
 use crate::domain::validation;
-use crate::native::picture::{self, Format, PictureError};
+use crate::native::picture::{self, PictureError};
 use crate::store::findings::{self as store, FindingRow, PictureRow};
 use crate::store::{projects, spaces};
 
@@ -23,12 +23,6 @@ pub enum PictureSize {
     Thumb,
     /// Without marks, for the card, which draws them itself.
     Plain,
-}
-
-/// An encoded picture and what it is.
-pub struct PictureBytes {
-    pub bytes: Vec<u8>,
-    pub mime: &'static str,
 }
 
 fn picture_error(error: PictureError) -> AppError {
@@ -103,6 +97,10 @@ impl Services {
     pub fn findings_list(&self, space_id: Option<&str>) -> Result<Vec<Finding>, AppError> {
         let rows = self.read(|conn, _| Ok(store::list(conn, space_id)?))?;
         Ok(rows.into_iter().map(|row| self.finding_of(row)).collect())
+    }
+
+    pub fn findings_any(&self) -> Result<bool, AppError> {
+        self.read(|conn, _| Ok(store::any(conn)?))
     }
 
     pub fn findings_get(&self, id: &str) -> Result<Finding, AppError> {
@@ -369,7 +367,7 @@ impl Services {
 
     /// A picture for the page. A copy that is missing is drawn again from the original; without that one the picture is
     /// gone (`NotFound`), and the finding still works.
-    pub fn findings_picture(&self, id: &str, size: PictureSize) -> Result<PictureBytes, AppError> {
+    pub fn findings_picture(&self, id: &str, size: PictureSize) -> Result<Vec<u8>, AppError> {
         let gone = || AppError::not_found(Entity::Finding);
         let picture = self
             .read(|conn, _| existing(conn, id))?
@@ -378,21 +376,16 @@ impl Services {
         if size == PictureSize::Thumb
             && let Ok(bytes) = self.pictures.read(id, &picture.thumb)
         {
-            return Ok(PictureBytes {
-                mime: Format::of(&bytes).ok_or_else(gone)?.mime(),
-                bytes,
-            });
+            return Ok(bytes);
         }
         let original = self
             .pictures
             .read(id, &picture.original)
             .map_err(|_| gone())?;
         if size == PictureSize::Plain {
-            let made = picture::preview(&original).map_err(picture_error)?;
-            return Ok(PictureBytes {
-                mime: made.format.mime(),
-                bytes: made.bytes,
-            });
+            return picture::preview(&original)
+                .map(|made| made.bytes)
+                .map_err(picture_error);
         }
         // A list of marks that cannot be read may hold a cover: then no copy is made.
         let list = marks::from_text(&picture.marks).ok_or_else(gone)?;
@@ -418,10 +411,7 @@ impl Services {
         };
         self.pictures.remove(id, old_shared);
         self.pictures.remove(id, old_thumb);
-        Ok(PictureBytes {
-            mime: Format::of(&bytes).ok_or_else(gone)?.mime(),
-            bytes,
-        })
+        Ok(bytes)
     }
 
     /// How much room the pictures take (Settings).
@@ -510,6 +500,7 @@ mod tests {
     use crate::domain::clock::testing::FixedClock;
     use crate::domain::findings::marks::{Mark, MarkKind};
     use crate::domain::model::{NewSpace, TrashKind};
+    use crate::native::picture::Format;
     use crate::native::picture::testing::{green, sample};
     use crate::services::testing::fixture;
     use crate::store::pictures::testing::TempPictures;
@@ -672,7 +663,7 @@ mod tests {
             .services
             .findings_picture(&open.id, PictureSize::Thumb)
             .unwrap();
-        assert_eq!(green(&thumb.bytes), 0);
+        assert_eq!(green(&thumb), 0);
         assert_eq!(w.temp.names(&open.id).len(), 3, "the old copies are gone");
         let again = w
             .services

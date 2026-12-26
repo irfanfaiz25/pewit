@@ -44,6 +44,7 @@ function fakeApi() {
       toggle = callback;
       return Promise.resolve(() => {});
     },
+    onFold: () => Promise.resolve(() => {}),
     onOpen: (callback) => {
       open = callback;
       return Promise.resolve(() => {});

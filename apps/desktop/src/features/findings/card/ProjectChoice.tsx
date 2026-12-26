@@ -1,0 +1,127 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
+import { SpacePill } from '@/features/spaces/SpacePill';
+import type { Space } from '@/lib/ipc/data';
+import type { Project } from '@/lib/ipc/findings';
+
+interface ProjectChoiceProps {
+  spaces: Space[];
+  projects: Project[];
+  spaceId: string;
+  projectId: string | null;
+  onChoose: (spaceId: string, projectId: string | null) => void;
+  /** Resolves true when the project is there and chosen. */
+  onCreate: (spaceId: string, name: string) => Promise<boolean>;
+}
+
+/** Where a finding goes: "Space / Project". The projects of this Space come first, the other Spaces after them. */
+export function ProjectChoice({
+  spaces,
+  projects,
+  spaceId,
+  projectId,
+  onChoose,
+  onCreate,
+}: ProjectChoiceProps) {
+  const { t } = useTranslation();
+  const [naming, setNaming] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const space = spaces.find((one) => one.id === spaceId) ?? null;
+  const project = projects.find((one) => one.id === projectId);
+
+  const itemsOf = (of: string): DropdownItem[] => [
+    ...projects
+      .filter((one) => one.spaceId === of)
+      .map((one) => ({
+        key: one.id,
+        label: one.name,
+        checked: one.id === projectId,
+        onSelect: () => onChoose(of, one.id),
+      })),
+    {
+      key: `${of}:none`,
+      label: t('findings.noProject'),
+      checked: of === spaceId && projectId === null,
+      onSelect: () => onChoose(of, null),
+    },
+    {
+      key: `${of}:new`,
+      label: t('findings.newProject'),
+      separatorBefore: true,
+      onSelect: () => {
+        setName('');
+        setNaming(of);
+      },
+    },
+  ];
+
+  if (naming !== null) {
+    const add = async () => {
+      if (name.trim() && (await onCreate(naming, name))) setNaming(null);
+    };
+    return (
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <SpacePill space={spaces.find((one) => one.id === naming) ?? null} />
+        <input
+          // The person just chose "New project": the field is the answer to that.
+          // eslint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus
+          data-own-keys
+          value={name}
+          maxLength={80}
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void add();
+            } else if (event.key === 'Escape') {
+              setNaming(null);
+            }
+          }}
+          aria-label={t('findings.projectName')}
+          placeholder={t('findings.projectName')}
+          className="bg-card text-ink placeholder:text-ink-2 h-7 min-w-0 flex-1 rounded-md px-2.5 text-[13px]"
+        />
+        <button
+          type="button"
+          disabled={!name.trim()}
+          onClick={() => void add()}
+          className="text-clay-text h-7 shrink-0 text-[13px] font-semibold disabled:opacity-50"
+        >
+          {t('findings.addProject')}
+        </button>
+      </div>
+    );
+  }
+
+  const others = spaces.filter((one) => one.id !== spaceId);
+  return (
+    <DropdownMenu
+      label={t('findings.chooseProject', {
+        space: space?.name ?? '',
+        project: project?.name ?? t('findings.noProject'),
+      })}
+      align="start"
+      className="hover:bg-card flex h-7 max-w-[300px] items-center gap-2 rounded-md pr-2 text-[13px]"
+      items={[
+        ...itemsOf(spaceId),
+        ...others.map((one, index) => ({
+          key: one.id,
+          label: one.name,
+          separatorBefore: index === 0,
+          items: itemsOf(one.id),
+        })),
+      ]}
+    >
+      <SpacePill space={space} />
+      <span className={`truncate ${project ? '' : 'text-ink-2'}`}>
+        {project?.name ?? t('findings.noProject')}
+      </span>
+      <span aria-hidden="true" className="text-ink-2 text-[10px]">
+        ▾
+      </span>
+    </DropdownMenu>
+  );
+}

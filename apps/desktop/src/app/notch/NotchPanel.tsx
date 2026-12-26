@@ -48,6 +48,7 @@ import { NOW_LIMIT, useNow } from '@/features/island/useNow';
 import { SpaceMenu } from '@/features/spaces/SpaceMenu';
 import { nextDueToday } from '@/features/todos/due';
 import { tauriDataApi } from '@/lib/ipc/data';
+import { tauriFindingsApi } from '@/lib/ipc/findings';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
 import { tauriIslandApi } from '@/lib/ipc/island';
 import { tauriIslandStatusApi } from '@/lib/ipc/islandStatus';
@@ -177,12 +178,22 @@ export function NotchPanel() {
     openDelayMs: hover.openMs,
     closeDelayMs: hover.closeMs,
   });
+  const fold = notch.collapse;
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void tauriNotchApi.onFold(fold).then((stop) => {
+      if (gone) stop();
+      else off = stop;
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, [fold]);
   const swipeOn = useNotchSwipe(tauriNotchSwipeApi);
   const modules = useIslandModules(tauriIslandModulesApi);
   const musicOff = music.state?.prefs.enabled !== true;
-  const tabs = visibleModules(modules)
-    .map((module) => module.id)
-    .filter((id) => id !== 'music' || !musicOff);
   const onWheel = useSwipe({
     enabled: swipeOn,
     visual: notch.visual,
@@ -193,6 +204,9 @@ export function NotchPanel() {
   const { layout, visual } = notch;
   const session = usePanelSession();
   const { workspace, now, tab, setTab, setSearching } = session;
+  const tabs = visibleModules(modules)
+    .map((module) => module.id)
+    .filter((id) => (id !== 'music' || !musicOff) && (id !== 'findings' || session.findings.any));
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
   // `own` is what the notch shows itself in place of a shared tab: Home, Code, Timer or Music (D-100, 17D, D-138, D-143).
   const [own, setOwn] = useState<OwnTab | null>('home');
@@ -381,6 +395,7 @@ export function NotchPanel() {
     if (!shown) return;
     if (shown.kind === 'timer') setOwn('timer');
     if (shown.kind === 'track') setOwn('music');
+    if (shown.kind === 'finding') openTab('findings');
     if (shown.kind === 'update') {
       island.done({ keepShape: true });
       openUpdateCard();
@@ -702,6 +717,7 @@ export function NotchPanel() {
             api={tauriDataApi}
             timer={timerState}
             onDailyCheck={updater.turnOnDaily}
+            onUndoFinding={(id) => tauriFindingsApi.remove(id)}
           />
         </div>
 

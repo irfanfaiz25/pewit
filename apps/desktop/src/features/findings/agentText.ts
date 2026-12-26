@@ -1,0 +1,23 @@
+import type { TFunction } from 'i18next';
+import type { Finding } from '@/lib/ipc/findings';
+
+/** One line of a list: a line break inside would look like the next finding. */
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * Findings as text for an AI agent on this Mac: what is wrong, what it should be, and where the picture is (the copy with
+ * the marks and covers drawn in, never the original). It asks to talk about each one before any code is changed.
+ */
+export function agentText(findings: readonly Finding[], place: string, t: TFunction): string {
+  const items = findings.map((finding, index) => {
+    const lines = [
+      `${index + 1}. [${t(`findings.kind.${finding.kind}`)}] ${oneLine(finding.title)}`,
+      finding.expected && `${t('findings.agent.expected')}: ${oneLine(finding.expected)}`,
+      finding.returnNote && `${t('findings.agent.returned')}: ${oneLine(finding.returnNote)}`,
+      finding.app && `${t('findings.agent.app')}: ${oneLine(finding.app)}`,
+      finding.picture && `${t('findings.agent.picture')}: ${finding.picture.path}`,
+    ];
+    return lines.filter(Boolean).join('\n   ');
+  });
+  return `${t('findings.agent.intro', { place, count: findings.length })}\n\n${items.join('\n\n')}\n`;
+}

@@ -22,6 +22,9 @@ let timer: unknown = null;
 /** The music module (D-143): off unless a test turns it on. */
 let music: MusicState | null = null;
 
+/** Whether there is any finding (the Findings tab shows from the first one on). */
+let findings = false;
+
 const layout = {
   hasNotch: true,
   attached: false,
@@ -41,6 +44,11 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   switch (command) {
     case 'music_get':
       return Promise.resolve(music);
+    case 'findings_any':
+      return Promise.resolve(findings);
+    case 'findings_list':
+    case 'projects_list':
+      return Promise.resolve([]);
     case 'timer_get':
       return Promise.resolve(timer);
     case 'notch_layout':
@@ -114,6 +122,7 @@ describe('NotchPanel (the open panel)', () => {
     mascot = 'off';
     timer = null;
     music = null;
+    findings = false;
     await i18n.changeLanguage('en');
   });
 
@@ -129,6 +138,39 @@ describe('NotchPanel (the open panel)', () => {
     expect(screen.getByText('Nothing needs you right now.')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Add a todo' })).toBeInTheDocument();
     expect(screen.getAllByRole('tablist')).toHaveLength(1);
+  });
+
+  it('has the Findings tab from the first finding on, and folds before a picture is taken', async () => {
+    findings = true;
+    await openPanel();
+    expect(await screen.findByRole('tab', { name: 'Findings' })).toBeInTheDocument();
+    await act(async () => handlers.get('notch://fold')?.({ payload: null }));
+    await waitFor(() => expect(document.querySelector('[data-panel-open]')).toBeNull());
+  });
+
+  it('opens Findings from the message about a saved one', async () => {
+    findings = true;
+    render(<NotchPanel />);
+    await act(async () => {});
+    await act(async () =>
+      handlers.get('island://show')?.({
+        payload: {
+          id: 7,
+          kind: 'finding',
+          title: 'Saved in New checkout',
+          detail: 'The total is wrong',
+          reminderId: null,
+          agent: null,
+          findingId: 'f1',
+          stayMs: 6000,
+        },
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /^Open Findings/ }));
+    expect(await screen.findByRole('tab', { name: 'Findings' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('puts the Space on the left of the header and the tools on the right', async () => {

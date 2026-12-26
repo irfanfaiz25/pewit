@@ -40,13 +40,30 @@ describe('PanelTabs', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(tab('Check-in')).toHaveFocus();
     await userEvent.keyboard('{ArrowRight}');
+    expect(tab('Findings')).toHaveFocus();
+    await userEvent.keyboard('{ArrowRight}');
     expect(tab('Todos')).toHaveFocus();
     await userEvent.keyboard('{ArrowLeft}');
-    expect(tab('Check-in')).toHaveFocus();
+    expect(tab('Findings')).toHaveFocus();
     await userEvent.keyboard('{Home}');
     expect(tab('Todos')).toHaveFocus();
     await userEvent.keyboard('{End}');
-    expect(tab('Check-in')).toHaveFocus();
+    expect(tab('Findings')).toHaveFocus();
+  });
+
+  it('leaves out a tab it is not given, also for the arrow keys', async () => {
+    render(
+      <PanelTabs
+        tabs={['todos', 'notes']}
+        active="todos"
+        onChange={() => {}}
+        inactiveClass="text-ink-2"
+      />,
+    );
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    tab('Todos').focus();
+    await userEvent.keyboard('{End}');
+    expect(tab('Notes')).toHaveFocus();
   });
 
   describe('compact', () => {
@@ -62,7 +79,7 @@ describe('PanelTabs', () => {
       );
     }
 
-    it('is one button with the current tab that opens a menu of the four', async () => {
+    it('is one button with the current tab that opens a menu of them all', async () => {
       render(<Compact />);
       expect(screen.queryByRole('tablist')).toBeNull();
       const button = screen.getByRole('button', { name: 'Sections' });
@@ -70,7 +87,7 @@ describe('PanelTabs', () => {
       await userEvent.click(button);
       expect(
         screen.getAllByRole('menuitemradio').map((item) => item.getAttribute('aria-checked')),
-      ).toEqual(['true', 'false', 'false', 'false']);
+      ).toEqual(['true', 'false', 'false', 'false', 'false']);
     });
 
     it('switches the tab from the menu, and the button follows', async () => {

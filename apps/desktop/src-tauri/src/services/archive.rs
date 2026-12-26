@@ -915,7 +915,7 @@ mod tests {
             plain(t.findings_get(&made.id).unwrap()),
             plain(made.clone())
         );
-        let bytes = |s: &Services, size| s.findings_picture(&made.id, size).unwrap().bytes;
+        let bytes = |s: &Services, size| s.findings_picture(&made.id, size).unwrap();
         assert_eq!(
             bytes(t, PictureSize::Plain),
             bytes(&source.services, PictureSize::Plain)

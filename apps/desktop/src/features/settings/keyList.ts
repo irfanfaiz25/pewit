@@ -20,7 +20,7 @@ const BLOCKS: readonly CommandId[] = [
   'codeBlock',
 ];
 
-export type KeyGroup = 'panel' | 'todos' | 'notes' | 'docs' | 'menus' | 'settings';
+export type KeyGroup = 'panel' | 'todos' | 'notes' | 'docs' | 'findings' | 'menus' | 'settings';
 
 export interface KeyRow {
   id: string;
@@ -73,6 +73,17 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
       { id: 'link', keys: ['⌘ click'] },
       { id: 'title', keys: ['↵'] },
       { id: 'titleCancel', keys: ['Esc'] },
+    ],
+  },
+  {
+    group: 'findings',
+    rows: [
+      { id: 'save', keys: ['↵', '⌘↵'] },
+      { id: 'leave', keys: ['Esc'] },
+      { id: 'undo', keys: ['⌘Z', '⇧⌘Z'] },
+      { id: 'move', keys: ['←', '→', '↑', '↓'] },
+      { id: 'resize', keys: ['⇧←', '⇧→', '⇧↑', '⇧↓'] },
+      { id: 'remove', keys: ['⌫'] },
     ],
   },
   {

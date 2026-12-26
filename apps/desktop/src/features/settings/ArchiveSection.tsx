@@ -2,7 +2,17 @@ import { useTranslation } from 'react-i18next';
 import type { ImportSummary, KindSummary } from '@/lib/ipc/archive';
 import type { Archive } from './useArchive';
 
-const KINDS = ['spaces', 'todos', 'steps', 'series', 'notes', 'docs', 'reminders'] as const;
+const KINDS = [
+  'spaces',
+  'todos',
+  'steps',
+  'series',
+  'notes',
+  'docs',
+  'reminders',
+  'projects',
+  'findings',
+] as const;
 
 /** One line per kind: what is new, what is already here, what is left out. */
 function SummaryTable({ summary }: { summary: ImportSummary }) {
@@ -131,6 +141,17 @@ export function ArchiveSection({ archive }: ArchiveSectionProps) {
               reminders: exported.reminders,
             })}
           </p>
+          {exported.findings > 0 && (
+            <p className="text-ink-2 mt-1">
+              {t('settings.archive.exportedFindings', { count: exported.findings })}{' '}
+              {t('settings.archive.coversNote')}
+            </p>
+          )}
+          {exported.picturesFailed > 0 && (
+            <p className="text-warning mt-1">
+              {t('settings.archive.picturesFailed', { count: exported.picturesFailed })}
+            </p>
+          )}
           {exported.docsFailed > 0 && (
             <p className="text-warning mt-1">
               {t('settings.archive.docsFailed', { count: exported.docsFailed })}

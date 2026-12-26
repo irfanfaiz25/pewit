@@ -3,4 +3,4 @@
 /**
  * When a weekly or monthly series stops.
  */
-export type SeriesEnd = { "on": string } | { "after": number };
+export type SeriesEnd = { on: string } | { after: number };

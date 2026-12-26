@@ -36,7 +36,8 @@
       "home": "Beranda",
       "code": "Kode",
       "timer": "Timer",
-      "music": "Musik"
+      "music": "Musik",
+      "findings": "Temuan"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -329,7 +330,9 @@
       "reminder": "Pengingat itu sudah tidak ada.",
       "checkin": "Check-in itu sudah tidak ada.",
       "share": "Tautan itu sudah tidak ada.",
-      "agent": "Agen itu sudah tidak ada."
+      "agent": "Agen itu sudah tidak ada.",
+      "finding": "Temuan itu sudah tidak ada.",
+      "project": "Proyek itu sudah tidak ada."
     },
     "invalid": {
       "generic": "Itu tidak valid.",
@@ -381,6 +384,22 @@
       "timer": {
         "too_long": "Pilih antara 1 menit dan 24 jam.",
         "invalid": "Timer tidak bisa melakukan itu sekarang."
+      },
+      "picture": {
+        "invalid": "Itu bukan gambar yang bisa dibuka Pewit. Pakai PNG, JPEG, atau HEIC.",
+        "too_long": "Gambarnya terlalu besar.",
+        "too_many": "Paling banyak 20 gambar sekaligus. 20 yang pertama sudah ditambahkan."
+      },
+      "marks": {
+        "invalid": "Tanda itu tidak bisa disimpan.",
+        "too_many": "Terlalu banyak tanda untuk satu gambar."
+      },
+      "state": {
+        "invalid": "Temuan itu sudah berubah sementara itu."
+      },
+      "project": {
+        "invalid": "Proyek itu ada di Space lain.",
+        "taken": "Space ini sudah punya proyek dengan nama itu."
       }
     },
     "conflict": {
@@ -560,7 +579,9 @@
         "series": "Tugas berulang",
         "notes": "Catatan",
         "docs": "Doc",
-        "reminders": "Pengingat"
+        "reminders": "Pengingat",
+        "projects": "Proyek",
+        "findings": "Temuan"
       },
       "errors": {
         "not_an_export": "Folder itu bukan ekspor Pewit.",
@@ -570,7 +591,12 @@
         "nothing_to_import": "Pilih folder untuk diimpor dulu.",
         "storage": "Pewit tidak bisa menyimpannya. Tidak ada yang diubah.",
         "unknown": "Terjadi kesalahan. Silakan coba lagi."
-      }
+      },
+      "exportedFindings_one": "{{count}} temuan beserta gambarnya.",
+      "exportedFindings_other": "{{count}} temuan beserta gambarnya.",
+      "coversNote": "Gambar di ekspor adalah gambar asli tanpa tanda: yang Anda tutup terlihat di sana.",
+      "picturesFailed_one": "{{count}} gambar tidak bisa dibaca dan dilewati.",
+      "picturesFailed_other": "{{count}} gambar tidak bisa dibaca dan dilewati."
     },
     "tabs": {
       "general": "Umum",
@@ -658,7 +684,8 @@
         "notes": "Catatan",
         "docs": "Dokumen",
         "menus": "Menu",
-        "settings": "Jendela ini"
+        "settings": "Jendela ini",
+        "findings": "Kartu temuan"
       },
       "panel": {
         "escape": "Tutup pencarian atau menu dulu, baru panelnya",
@@ -701,6 +728,14 @@
       "settings": {
         "search": "Cari pengaturan",
         "tabs": "Pindah antar bagian"
+      },
+      "findings": {
+        "save": "Simpan temuan",
+        "leave": "Tutup; yang sudah ditulis tetap jadi draf",
+        "undo": "Urungkan atau ulangi tanda",
+        "move": "Geser tanda yang dipilih",
+        "resize": "Ubah ukuran tanda yang dipilih",
+        "remove": "Hapus tanda yang dipilih"
       }
     },
     "todoReminder": {
@@ -754,13 +789,14 @@
     },
     "trash": {
       "label": "Baru dihapus",
-      "hint": "Todo, catatan, dan dokumen yang dihapus disimpan di sini 30 hari, lalu hilang permanen.",
+      "hint": "Todo, catatan, dokumen, dan temuan yang dihapus disimpan di sini 30 hari, lalu hilang permanen.",
       "empty": "Tidak ada yang dihapus dalam 30 hari terakhir.",
       "untitled": "Tanpa judul",
       "kind": {
         "todo": "Todo",
         "note": "Catatan",
-        "doc": "Dokumen"
+        "doc": "Dokumen",
+        "finding": "Temuan"
       },
       "daysLeft_one": "hilang dalam {{count}} hari",
       "daysLeft_other": "hilang dalam {{count}} hari",
@@ -932,9 +968,9 @@
     },
     "keywords": {
       "general": "panel login mulai pengingat todo tema bahasa paper ink gelap terang markdown tanda editor",
-      "shortcuts": "keyboard pintasan tangkap hotkey salin catatan",
+      "shortcuts": "keyboard pintasan tangkap hotkey salin catatan temuan",
       "checkin": "standup templat harian check-in",
-      "data": "folder berkas markdown lokasi cadangan ekspor impor arsip sampah terhapus pulihkan",
+      "data": "folder berkas markdown lokasi cadangan ekspor impor arsip sampah terhapus pulihkan gambar temuan",
       "sharing": "bagikan tautan dibagikan cabut",
       "ai": "agen mcp token claude apx cursor codex akses",
       "about": "versi pembaruan log crash rilis",
@@ -974,7 +1010,8 @@
       "earlier": "Geser {{name}} lebih awal",
       "later": "Geser {{name}} lebih akhir",
       "show": "Tampilkan {{name}}",
-      "musicOff": "Nyalakan di Musik"
+      "musicOff": "Nyalakan di Musik",
+      "findingsLater": "Tampil sejak temuan pertama"
     },
     "usage": {
       "label": "Penggunaan agent",
@@ -1084,6 +1121,16 @@
     "newNote": {
       "label": "Pintasan catatan baru",
       "hint": "Membuka catatan baru di jendelanya sendiri, dari aplikasi mana pun."
+    },
+    "finding": {
+      "label": "Pintasan temuan baru",
+      "hint": "Mengambil gambar sebagian layar dan membuka kartu untuk menulis apa yang salah."
+    },
+    "findingPictures": {
+      "label": "Gambar temuan",
+      "hint": "Disimpan di Mac ini. Dihapus 30 hari setelah temuan beres; teksnya tetap ada.",
+      "none": "Belum ada gambar",
+      "size": "{{size}} terpakai"
     }
   },
   "docs": {
@@ -1386,7 +1433,8 @@
       "agent_finished": "Buka panel: {{title}}",
       "timer": "Buka timer: {{title}}",
       "update_ask": "{{title}}",
-      "track": "Buka tab Musik: {{title}}"
+      "track": "Buka tab Musik: {{title}}",
+      "finding": "Buka Temuan: {{title}}"
     },
     "action": {
       "checkin": "Buka",
@@ -1394,7 +1442,8 @@
       "agent": "Tinjau",
       "no": "Tidak",
       "turnOn": "Nyalakan"
-    }
+    },
+    "undo": "Urungkan"
   },
   "share": {
     "menu": "Bagikan",
@@ -1749,5 +1798,119 @@
     "nothingHint": "Putar sesuatu di Music, Spotify, atau browser, lalu akan muncul di sini.",
     "unavailable": "Musik tidak tersedia di Mac ini",
     "unavailableHint": "macOS tidak mengizinkan Pewit membaca yang diputar. Bagian lain di Pewit tetap berjalan seperti biasa."
+  },
+  "findings": {
+    "title": "Temuan",
+    "noProject": "Tanpa proyek",
+    "newProject": "Proyek baru…",
+    "projectName": "Nama proyek",
+    "addProject": "Tambah",
+    "chooseProject": "Disimpan di: {{space}}, {{project}}",
+    "pictureGone": "Gambarnya sudah tidak ada",
+    "saved": "Temuan tersimpan",
+    "savedIn": "Tersimpan di {{project}}",
+    "kind": {
+      "issue": "Masalah",
+      "idea": "Ide",
+      "question": "Pertanyaan"
+    },
+    "card": {
+      "label": "Temuan",
+      "picture": "Gambarnya. Seret di atasnya untuk menggambar.",
+      "tools": "Gambar di atas gambar",
+      "tool": {
+        "box": "Kotak",
+        "arrow": "Panah",
+        "cover": "Blok, menutup yang di bawahnya"
+      },
+      "mark": {
+        "box": "Kotak {{number}}",
+        "arrow": "Panah {{number}}",
+        "cover": "Blok {{number}}"
+      },
+      "markKeys": "Tombol panah menggeser tanda, Shift dan tombol panah mengubah ukurannya, Delete menghapusnya.",
+      "undo": "Urungkan",
+      "redo": "Ulangi",
+      "removeMark": "Hapus tanda",
+      "close": "Tutup",
+      "closeDraft": "Tutup dan simpan sebagai draf",
+      "save": "Simpan",
+      "title": "Apa yang Anda temukan?",
+      "titleOf": {
+        "issue": "Apa yang salah?",
+        "idea": "Apa yang bisa lebih baik?",
+        "question": "Apa yang ingin Anda tanyakan?"
+      },
+      "expected": "Seharusnya",
+      "expectedHint": "Seharusnya bagaimana? (opsional)",
+      "kind": "Jenis",
+      "problem": {
+        "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar. Hanya area yang Anda pilih yang diambil. Sekarang Anda bisa menulis tanpa gambar.",
+        "picture": "Gambarnya gagal diambil. Temuannya tetap bisa ditulis."
+      },
+      "openPermission": "Buka Pengaturan Sistem",
+      "gone": "Temuan itu sudah tidak ada."
+    },
+    "untitled": "Belum ada judul",
+    "drafts": "Draf",
+    "open": "Buka temuan “{{title}}”",
+    "more": "Lainnya untuk “{{title}}”",
+    "moreTip": "Lainnya",
+    "moreGroup": "Lainnya untuk {{name}}",
+    "closeNamed": "Tandai “{{title}}” beres",
+    "state": {
+      "draft": "Draf",
+      "open": "Belum beres",
+      "fixed": "Siap dicek",
+      "done": "Beres",
+      "returned": "Dikembalikan"
+    },
+    "action": {
+      "edit": "Ubah",
+      "fix": "Tandai sudah diperbaiki",
+      "unfix": "Batalkan “sudah diperbaiki”",
+      "close": "Beres",
+      "stillWrong": "Masih salah",
+      "reopen": "Buka lagi",
+      "copy": "Salin untuk AI agent",
+      "delete": "Hapus"
+    },
+    "filter": {
+      "label": "Temuan yang mana",
+      "open": "Belum beres",
+      "fixed": "Siap dicek",
+      "done": "Beres"
+    },
+    "search": "Cari temuan",
+    "noMatch": "Tidak ada temuan yang cocok.",
+    "empty": "Lihat sesuatu yang janggal? Ambil gambarnya dan tulis satu kalimat.",
+    "emptyIn": {
+      "open": "Tidak ada yang tersisa di sini.",
+      "fixed": "Belum ada yang perlu dicek.",
+      "done": "Belum ada yang beres."
+    },
+    "renameProject": "Ganti nama",
+    "deleteProject": "Hapus proyek",
+    "deleteProjectAsk": "Hapus “{{name}}”? Temuannya tetap ada, tanpa proyek.",
+    "cancel": "Batal",
+    "deleted": "Dihapus “{{title}}”",
+    "undo": "Urungkan",
+    "new": "Temuan baru",
+    "write": "Tulis tanpa gambar",
+    "addPictures": "Tambah gambar dari file",
+    "addPicturesTip": "Tambah gambar (bisa juga dijatuhkan atau ditempel di sini)",
+    "drop": "Jatuhkan gambar untuk menambahkannya",
+    "copied_one": "{{count}} temuan disalin",
+    "copied_other": "{{count}} temuan disalin",
+    "moreRows_one": "{{count}} lagi",
+    "moreRows_other": "{{count}} lagi",
+    "agent": {
+      "intro_one": "{{count}} temuan dari pengujian {{place}}. Tolong diskusikan dulu dengan saya sebelum mengubah kode.",
+      "intro_other": "{{count}} temuan dari pengujian {{place}}. Tolong diskusikan satu per satu dengan saya sebelum mengubah kode.",
+      "expected": "Seharusnya",
+      "returned": "Sudah dicek lagi, masih salah",
+      "app": "Terlihat di",
+      "picture": "Gambar"
+    }
   }
 }

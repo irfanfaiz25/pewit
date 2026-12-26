@@ -3,4 +3,4 @@
 /**
  * What can be shared.
  */
-export type ShareKind = "doc" | "note" | "todos";
+export type ShareKind = 'doc' | 'note' | 'todos';

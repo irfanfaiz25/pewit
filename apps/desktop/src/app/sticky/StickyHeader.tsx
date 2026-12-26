@@ -13,6 +13,7 @@ import type { Workspace } from '@/features/todos/useWorkspace';
 interface StickyHeaderProps {
   size: PanelSize;
   tab: PanelTab;
+  tabs?: readonly PanelTab[];
   onTab: (tab: PanelTab) => void;
   workspace: Workspace;
   pinned: boolean;
@@ -74,6 +75,7 @@ function useActionRoom(
 export function StickyHeader({
   size,
   tab,
+  tabs,
   onTab,
   workspace,
   pinned,
@@ -127,6 +129,7 @@ export function StickyHeader({
     >
       <div ref={setTabsBox} className="min-w-0 shrink-0">
         <PanelTabs
+          tabs={tabs}
           active={tab}
           onChange={onTab}
           inactiveClass="text-ink-2"

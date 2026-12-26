@@ -11,6 +11,7 @@ use std::fs;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
 use objc2_app_kit::{NSPasteboard, NSPasteboardTypeString};
@@ -71,6 +72,25 @@ pub struct CaptureOutcome {
     pub codes: Vec<RecognizedCode>,
     pub copied: Copied,
     pub recognize_ms: u64,
+}
+
+/// The crosshair is on the screen for one thing at a time: reading text, or a finding.
+static BUSY: AtomicBool = AtomicBool::new(false);
+
+/// The right to use the crosshair, given back when dropped.
+pub struct Turn(());
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        BUSY.store(false, Ordering::SeqCst);
+    }
+}
+
+/// `None` while somebody else has it.
+pub fn turn() -> Option<Turn> {
+    BUSY.compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+        .ok()
+        .map(|_| Turn(()))
 }
 
 /// A temporary file that is deleted when dropped, whatever happens in between.
@@ -154,19 +174,38 @@ pub fn sweep_on_start() {
     }
 }
 
-/// The whole flow. Blocks until the user has selected (or cancelled) and recognition is done,
-/// so run it off the main thread. With `auto_copy` off nothing is written to the clipboard.
-pub fn run_capture(auto_copy: bool) -> Result<CaptureOutcome, CaptureError> {
+/// Lets the person choose a part of the screen. The picture is in a private file that goes when it is dropped. Blocks
+/// until it is chosen or cancelled, so run it off the main thread.
+fn select(_turn: &Turn) -> Result<TempFile, CaptureError> {
     if !CGPreflightScreenCaptureAccess() {
         // Shows the system prompt the first time; the user must allow and may need to relaunch.
         CGRequestScreenCaptureAccess();
         return Err(CaptureError::PermissionDenied);
     }
-
     let dir = private_dir()?;
     sweep_stale(&dir);
     let file = TempFile(dir.join(unique_name()));
     capture_region(&file.0)?;
+    Ok(file)
+}
+
+/// The picture of a part of the screen, for a finding. One of a few pixels is a slip of the hand, so it is a cancel.
+pub fn picture(turn: &Turn) -> Result<Vec<u8>, CaptureError> {
+    let file = select(turn)?;
+    let bytes = fs::read(&file.0).map_err(|_| CaptureError::CaptureFailed)?;
+    if super::picture::is_tiny(&bytes) {
+        return Err(CaptureError::Cancelled);
+    }
+    Ok(bytes)
+}
+
+/// The whole flow. Blocks until the user has selected (or cancelled) and recognition is done,
+/// so run it off the main thread. With `auto_copy` off nothing is written to the clipboard.
+pub fn run_capture(auto_copy: bool) -> Result<CaptureOutcome, CaptureError> {
+    // While a finding is being taken, a scan does nothing.
+    let turn = turn().ok_or(CaptureError::Cancelled)?;
+    let file = select(&turn)?;
+    drop(turn);
 
     let recognition = ocr::recognize(&file.0)?;
     drop(file); // the screenshot is no longer needed
@@ -273,6 +312,15 @@ mod tests {
             "https://a.com/{}",
             "x".repeat(3000)
         )));
+    }
+
+    #[test]
+    fn the_crosshair_is_for_one_at_a_time() {
+        let first = turn();
+        assert!(first.is_some());
+        assert!(turn().is_none());
+        drop(first);
+        assert!(turn().is_some());
     }
 
     #[test]

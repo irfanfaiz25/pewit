@@ -5,6 +5,7 @@ import { copyNotice } from '@/features/capture/notice';
 import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
 import { PanelContent } from '@/features/panel/PanelContent';
 import { PanelSizeContext, useMeasuredPanelSize } from '@/features/panel/panelSize';
+import { TABS } from '@/features/spaces/PanelTabs';
 import { usePanelSession } from '@/features/panel/usePanelSession';
 import { useReducedMotion } from '@/lib/motion';
 import { tauriCaptureApi } from '@/lib/ipc/capture';
@@ -78,6 +79,7 @@ export function StickyPanel() {
               <StickyHeader
                 size={size}
                 tab={tab}
+                tabs={TABS.filter((one) => one !== 'findings' || session.findings.any)}
                 onTab={setTab}
                 workspace={workspace}
                 pinned={info.pinned}

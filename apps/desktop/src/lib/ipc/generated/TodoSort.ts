@@ -4,4 +4,4 @@
  * How a list of todos is ordered. The sorting itself is done by the UI (it needs the user's
  * locale); Rust only remembers the choice per Space and view.
  */
-export type TodoSort = "manual" | "starred" | "alphabetical" | "due" | "created";
+export type TodoSort = 'manual' | 'starred' | 'alphabetical' | 'due' | 'created';

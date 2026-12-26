@@ -148,6 +148,16 @@ pub fn list(conn: &Connection, space_id: Option<&str>) -> rusqlite::Result<Vec<F
     statement.query_map([space_id], from_row)?.collect()
 }
 
+/// Whether there is a live finding in a Space that is not archived.
+pub fn any(conn: &Connection) -> rusqlite::Result<bool> {
+    conn.query_row(
+        "SELECT EXISTS (SELECT 1 FROM findings f JOIN spaces s ON s.id = f.space_id
+                         WHERE f.deleted_at IS NULL AND s.archived_at IS NULL)",
+        [],
+        |row| row.get(0),
+    )
+}
+
 /// The project of the newest finding of a Space: what a new one starts with.
 pub fn last_project(conn: &Connection, space_id: &str) -> rusqlite::Result<Option<String>> {
     conn.query_row(
