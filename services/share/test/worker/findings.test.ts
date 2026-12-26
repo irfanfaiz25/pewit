@@ -556,6 +556,36 @@ describe('a link that is gone', () => {
   });
 });
 
+describe('two changes of a link at once', () => {
+  it('says conflict, and not gone, when the content changed while its end was moved', async () => {
+    const to = await link();
+    const { extendShare } = await import('../../src/shares');
+    const racing = {
+      ...env,
+      SHARES: new Proxy(env.SHARES, {
+        get(bucket, name) {
+          if (name === 'get')
+            return async (key: string) => {
+              await bucket.put(key, await seal(to.key, text('newer')), {
+                customMetadata: (await bucket.head(key))?.customMetadata,
+              });
+              return bucket.get(key);
+            };
+          const value: unknown = Reflect.get(bucket, name);
+          return typeof value === 'function' ? value.bind(bucket) : value;
+        },
+      }),
+    };
+    const request = new Request('https://share.test/x?expiresInDays=30', {
+      method: 'PATCH',
+      headers: bearer(to.deleteToken),
+    });
+    const context = { waitUntil: () => undefined } as unknown as ExecutionContext;
+    expect((await extendShare(request, racing, context, to.id, Date.now())).status).toBe(409);
+    expect((await call(`/${to.id}`)).status).toBe(200);
+  });
+});
+
 describe('routes', () => {
   it('knows which methods a part takes, and no other paths', async () => {
     const to = await link();

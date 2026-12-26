@@ -7,6 +7,10 @@ import type { Mark } from "./Mark";
  */
 export type FindingInput = { spaceId: string, projectId: string | null, kind: FindingKind, title: string, expected: string, address: string, pageTitle: string, system: string, marks: Array<Mark>, 
 /**
+ * The picture the marks were put on (`FindingPicture::original`).
+ */
+picture: string | null, 
+/**
  * Keep it as a draft: a title is not needed yet. Only for a finding that is one.
  */
 draft: boolean, };

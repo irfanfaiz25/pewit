@@ -87,7 +87,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
-### F10. Findings (D-155, D-156, D-160, D-162, D-163, D-164)
+### F10. Findings (D-155, D-156, D-160, D-162 to D-165)
 
 - Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow and cover, one sentence, an
   optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.

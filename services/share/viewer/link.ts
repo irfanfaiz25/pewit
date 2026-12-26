@@ -19,22 +19,30 @@ const TROUBLES: Record<number, Trouble> = {
   409: 'conflict',
   429: 'busy',
 };
-/** Longer than any answer of a working connection takes, so a page never waits for good. */
-const PATIENCE_MS = 30_000;
+/** Longer than a working connection takes to answer, and to bring what was asked for, so a page never waits for good. */
+const ANSWER_MS = 30_000;
+const BODY_MS = 180_000;
 
 async function ask(id: string, part = '', init: RequestInit = {}): Promise<Response> {
   let response: Response;
+  // Not `AbortSignal.timeout`: Safari has it from 16, and without it no link would open there at all.
+  const stop = new AbortController();
+  const patience = setTimeout(() => stop.abort(), ANSWER_MS);
   try {
     response = await fetch(`/api/v1/shares/${id}${part}`, {
       cache: 'no-store',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
-      signal: AbortSignal.timeout(PATIENCE_MS),
+      signal: stop.signal,
       ...init,
     });
   } catch {
     throw new LinkError('offline');
+  } finally {
+    clearTimeout(patience);
   }
+  // A picture on a slow phone takes longer than an answer; stopping something that arrived does nothing.
+  setTimeout(() => stop.abort(), BODY_MS);
   if (response.ok || response.status === 304) return response;
   throw new LinkError(TROUBLES[response.status] ?? 'error');
 }
@@ -147,6 +155,8 @@ export function findingsLink(id: string, key: Uint8Array): FindingsLink {
       })) as { rev: string };
       const mark = { rev, answer };
       marks = new Map(marks).set(finding, mark);
+      // The tag is of the answers without this one. If it is removed again, the service would say that nothing changed.
+      tag = null;
       return mark;
     },
     async picture(file) {

@@ -114,6 +114,11 @@ impl Services {
         Ok(report)
     }
 
+    /// The Mac woke: what could not be reached before it slept says nothing about now.
+    pub fn share_answers_afresh(&self) {
+        self.answers_failed.store(0, Ordering::SeqCst);
+    }
+
     fn link_is_gone(&self, id: &str) -> Result<bool, AppError> {
         self.read(|conn, _| Ok(crate::store::shares::get(conn, id)?.is_none()))
     }

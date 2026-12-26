@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { ModalLayer } from '@/components/ui/ModalLayer';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import type { UiError } from '@/lib/ipc/data';
 import { findingPicture } from '@/lib/ipc/findings';
@@ -84,8 +84,8 @@ export function SharePreview({ text, error, onClose, picture = sharedPicture }: 
   if (marks?.diagrams) notes.push(t('share.preview.diagrams', { count: marks.diagrams }));
   if (marks?.unlinked) notes.push(t('share.preview.unlinked', { count: marks.unlinked }));
 
-  return createPortal(
-    <div className="bg-ink/40 fixed inset-0 z-50 grid place-items-center p-4">
+  return (
+    <ModalLayer>
       <div
         role="dialog"
         aria-modal="true"
@@ -128,7 +128,6 @@ export function SharePreview({ text, error, onClose, picture = sharedPicture }: 
           )}
         </div>
       </div>
-    </div>,
-    document.body,
+    </ModalLayer>
   );
 }

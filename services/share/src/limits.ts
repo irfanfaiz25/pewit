@@ -29,7 +29,7 @@ export const MAX_ANSWER_BLOB = 1024;
 export const KEY_PREFIX = 's/';
 export const FILE_PREFIX = 'f/';
 export const MARK_PREFIX = 'm/';
-/** How many objects one cron run looks at at most; the next run continues (objects also expire on their own). */
+/** How many objects one cron run looks at at most; what is past them goes by the 31-day rule of the bucket. */
 export const SWEEP_PAGE = 1000;
 export const SWEEP_MAX_PAGES = 50;
 /** How many links that are gone one run asks for by name, so a run stays inside the 1,000 storage calls a Worker has. */

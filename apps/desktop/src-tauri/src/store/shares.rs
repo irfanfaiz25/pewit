@@ -39,6 +39,18 @@ pub struct ShareRow {
     pub pending: bool,
 }
 
+impl ShareRow {
+    /// The list is not sent by itself any more: the service refused it, it is too large, or a backup was restored. It waits
+    /// for the person, not for the internet.
+    pub fn is_held(&self) -> bool {
+        self.pending
+            && matches!(
+                self.sync_issue,
+                Some(SyncIssue::Refused | SyncIssue::TooLarge)
+            )
+    }
+}
+
 /// What a read returns: the stored columns and, last, how many docs travel with the link and how many todos it
 /// shows.
 const SELECT: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, (SELECT COUNT(*) FROM share_docs WHERE share_id = shares.id), (SELECT COUNT(*) FROM share_todos WHERE share_id = shares.id) + (SELECT COUNT(*) FROM share_findings WHERE share_id = shares.id), mark_mode = 'fix', until_done, pending";

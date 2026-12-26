@@ -6,6 +6,10 @@ import type { Mark } from "./Mark";
  */
 export type FindingPicture = { width: number, height: number, marks: Array<Mark>, 
 /**
+ * Which picture this is. It stays the same however it is drawn on; one taken anew has another.
+ */
+original: string, 
+/**
  * Changes whenever the drawn copy does, so the page knows when to ask for it again.
  */
 version: string, 

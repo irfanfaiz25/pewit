@@ -15,6 +15,18 @@ pub async fn findings_list(app: AppHandle, space_id: String) -> Result<Vec<Findi
     run(&app, move |s| s.findings_list(Some(&space_id))).await
 }
 
+/// Draws the pictures whose copies are missing, without making anyone wait: after a restored backup or an import.
+pub(crate) fn draw_missing_pictures(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        match run(&app, |s| s.findings_draw_missing()).await {
+            Ok(drawn) if drawn.is_empty() => {}
+            Ok(drawn) => changed(&app, Entity::Finding, drawn),
+            Err(error) => eprintln!("could not draw the missing pictures: {error}"),
+        }
+    });
+}
+
 /// Whether there is any finding in any Space: the tab shows from the first one on.
 #[tauri::command]
 pub async fn findings_any(app: AppHandle) -> Result<bool, AppError> {

@@ -149,9 +149,11 @@ pub async fn archive_import_apply(
         Entity::Note,
         Entity::Doc,
         Entity::Reminder,
+        Entity::Finding,
     ] {
         changed(&app, entity, Vec::new());
     }
+    crate::commands::draw_missing_pictures(&app);
     super::docs_watch::ensure(&app);
     app.state::<Scheduler>().poke();
     Ok(summary)

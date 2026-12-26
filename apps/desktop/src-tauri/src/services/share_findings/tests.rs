@@ -74,6 +74,7 @@ impl World {
             page_title: String::new(),
             system: String::new(),
             marks,
+            picture: Some("original.png".into()),
             draft: false,
         }
     }
@@ -806,6 +807,69 @@ fn a_full_link_can_still_be_updated() {
 }
 
 #[test]
+fn a_full_link_can_be_updated_after_an_older_backup() {
+    let w = world();
+    w.bulk(MAX_PICTURES);
+    let share = w.create().unwrap();
+    w.services.share_findings_restored().unwrap();
+    w.services.share_update(&share.id).unwrap();
+    assert_eq!(w.seen(&share.id).pictures.len(), MAX_PICTURES);
+    assert_eq!(w.service.file_ids(&share.id).len(), MAX_PICTURES);
+}
+
+#[test]
+fn a_list_that_grew_too_large_says_so_and_can_be_shortened() {
+    let w = world();
+    let first = w.words_only("Long");
+    w.services
+        .write(|tx, _, _| {
+            let mut row = findings_store::get(tx, &first.id)?.unwrap();
+            row.expected = "x".repeat(share_crypto::MAX_PLAINTEXT - 1000);
+            Ok(findings_store::update(tx, &row)?)
+        })
+        .unwrap();
+    let share = w.create().unwrap();
+    w.act(&first, FindingAction::Fix);
+    w.act(&first, back(&"n".repeat(1000)));
+    w.pass();
+    let shown = w.services.shares_list().unwrap().remove(0);
+    assert!(shown.changed && !shown.waiting, "Update link is offered");
+    assert!(w.pass().touched.is_empty(), "said once");
+    assert!(w.services.share_update(&share.id).is_err());
+
+    // The link itself lives on.
+    w.later(20);
+    w.pass();
+    assert!(w.rows()[0].expires_at > w.clock.now_ms_for_test() + 29 * DAY_MS);
+
+    w.save(&first.id, "Short", vec![]);
+    let updated = w.services.share_update(&share.id).unwrap();
+    assert!(!updated.changed && !updated.waiting);
+    assert_eq!(w.seen(&share.id).titles, ["Short"]);
+}
+
+#[test]
+fn a_cover_reaches_every_link_that_can_be_updated() {
+    let w = world();
+    let first = w.finding("Shows a password");
+    let links = [
+        w.create().unwrap(),
+        w.services
+            .share_findings_create(ShareKind::Findings, &w.space, UNTIL_DONE, &|_, _| {})
+            .unwrap(),
+    ];
+    w.save(&first.id, "Shows a password", vec![cover(0.1)]);
+    w.service.fail_next(TransportError::Busy);
+    assert!(w.services.share_update_finding(&first.id).is_err());
+    let covered = w.drawn(&first.id);
+    let reached = links
+        .iter()
+        .filter(|link| w.seen(&link.id).pictures == [covered.clone()])
+        .count();
+    assert_eq!(reached, 1, "the one that failed does not stop the other");
+}
+
+#[test]
 fn a_link_the_service_forgot_goes_and_one_it_refuses_waits_for_the_person() {
     let w = world();
     let first = w.finding("One");
@@ -962,4 +1026,77 @@ fn dev_service_carries_findings_with_their_pictures_and_states() {
     assert!(w.services.shares_list().unwrap().is_empty());
     assert_eq!(get("").status().as_u16(), 404);
     assert_eq!(get(&format!("/files/{new}")).status().as_u16(), 404);
+}
+
+#[test]
+fn after_an_older_backup_a_link_waits_and_then_shows_what_is_here() {
+    let w = world();
+    let one = w.finding("Shows a password");
+    let two = w.finding("Total is wrong");
+    let share = w.create().unwrap();
+    let dir = std::env::temp_dir().join(format!("pewit-restored-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let backup = dir.join(crate::store::db::DB_FILE);
+    w.services
+        .read(|conn, _| {
+            conn.execute("VACUUM INTO ?1", [backup.to_string_lossy()])?;
+            Ok(())
+        })
+        .unwrap();
+
+    // After the backup: a cover, so the first picture is deleted at the service, and one more finding.
+    w.save(&one.id, "Shows a password", vec![cover(0.1)]);
+    w.finding("Came later");
+    w.services.share_update(&share.id).unwrap();
+    let newest = w.service.blob(&share.id);
+
+    let clock = w.clock.now_ms_for_test();
+    let old = Services::new(
+        crate::store::db::open(&dir, clock).unwrap(),
+        w.clock.clone(),
+        Arc::new(crate::services::UuidV7),
+        crate::store::docfiles::DocFiles::new(dir.join("docs")),
+    )
+    .with_pictures(w.temp.files.clone())
+    .with_share_transport(w.service.clone());
+    old.share_findings_restored().unwrap();
+    let before = w.service.calls();
+
+    // Neither a pass, nor a state, nor asking for answers touches what readers have.
+    old.findings_act(&two.id, &FindingAction::Close).unwrap();
+    old.share_findings_pass().unwrap();
+    old.share_answers_check(true, false).unwrap();
+    assert_eq!(w.service.blob(&share.id), newest);
+    assert_eq!(w.service.calls(), before, "nothing is asked or sent");
+    assert_eq!(w.seen(&share.id).pictures.len(), 3);
+    // The switch is kept and goes along later: the list of this Mac is not sent without a word.
+    let switched = old.share_set_answers(&share.id, false).unwrap();
+    assert!(!switched.answers && switched.changed);
+    assert_eq!(w.service.calls(), before);
+    // What the readers see is not known, so a cover may be missing there.
+    assert!(!old.share_uncovered(&one.id).unwrap());
+    old.findings_save(&one.id, w.input("Shows a password", vec![cover(0.1)]))
+        .unwrap();
+    assert!(old.share_uncovered(&one.id).unwrap());
+    let shown = old.shares_list().unwrap().remove(0);
+    assert!(shown.uncovered);
+    assert!(shown.changed && !shown.waiting, "Update link is offered");
+
+    // An update that fails halfway leaves the readers with what they had.
+    w.service.fail_next(TransportError::Offline);
+    assert!(old.share_update(&share.id).is_err());
+    assert_eq!(w.service.blob(&share.id), newest);
+    assert_eq!(w.seen(&share.id).pictures.len(), 3);
+
+    // Now the person says so: the list and its pictures are those of this Mac.
+    let updated = old.share_update(&share.id).unwrap();
+    assert!(!updated.changed && !updated.waiting);
+    let seen = w.seen(&share.id);
+    assert_eq!(seen.titles, ["Shows a password", "Total is wrong"]);
+    assert_eq!(seen.states, ["open", "done"]);
+    assert_eq!(seen.pictures.len(), 2);
+    assert_eq!(seen.raw["answers"], false);
+    assert!(!old.share_uncovered(&one.id).unwrap());
+    let _ = std::fs::remove_dir_all(&dir);
 }

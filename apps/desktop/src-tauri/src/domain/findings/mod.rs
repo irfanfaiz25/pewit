@@ -52,6 +52,8 @@ pub struct FindingPicture {
     pub width: u32,
     pub height: u32,
     pub marks: Vec<Mark>,
+    /// Which picture this is. It stays the same however it is drawn on; one taken anew has another.
+    pub original: String,
     /// Changes whenever the drawn copy does, so the page knows when to ask for it again.
     pub version: String,
     /// The drawn copy on this Mac, for an agent that can read files here. Starts with `~` where it can.
@@ -107,6 +109,8 @@ pub struct FindingInput {
     pub page_title: String,
     pub system: String,
     pub marks: Vec<Mark>,
+    /// The picture the marks were put on (`FindingPicture::original`).
+    pub picture: Option<String>,
     /// Keep it as a draft: a title is not needed yet. Only for a finding that is one.
     pub draft: bool,
 }

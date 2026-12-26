@@ -317,8 +317,9 @@ footer a {
   color: var(--ink-2);
 }
 
+/* `:root:root:root` outranks the dark theme and a chosen one, as in the app. */
 @media (prefers-contrast: more) {
-  :root {
+  :root:root:root {
     --ink-2: var(--ink);
     --line: currentcolor;
   }

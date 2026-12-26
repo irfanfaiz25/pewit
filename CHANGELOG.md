@@ -27,6 +27,9 @@ All notable changes to Pewit are documented here. The format follows
 ### Fixed
 
 - A reminder that came due while Pewit was closed no longer leaves its message on the screen after Pewit starts, even when it was marked as done.
+- Sharing from the notch: the buttons at the bottom of the share window work again when the list is short.
+- A message under the notch can be clicked anywhere, the notch included.
+- Shared page: Increase Contrast works in the dark theme too, and links open in Safari 15.
 
 ## [1.0.0-beta.17] - 2026-12-25
 

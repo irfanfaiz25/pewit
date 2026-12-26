@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ModalHostContext, useModalHost } from '@/components/ui/modalHost';
 import { IconButton } from '@/components/ui/IconButton';
 import { copyNotice } from '@/features/capture/notice';
 import { useCapture, useCaptureShortcut } from '@/features/capture/useCapture';
@@ -283,7 +284,10 @@ export function NotchPanel() {
   const headerHeight = layout ? layout.collapsed.height + 2 : 0;
   const fullBody = layout ? layout.expanded.height - layout.gap : 0;
   const showsList = own === null || session.searching;
-  const [measureBody, panelBody] = usePanelHeight(headerHeight, fullBody);
+  const [measureBody, contentBody] = usePanelHeight(headerHeight, fullBody);
+  // A dialog can be higher than the content, so the panel has its full height while one is open (D-166).
+  const { host: modalHost, ref: setModalNode, open: modalOpen } = useModalHost();
+  const panelBody = modalOpen ? fullBody : contentBody;
   // The panel just opened: look at the calendar now rather than at the next poll (a meeting added a moment ago shows at once).
   const reloadCalendar = calendar.reload;
   useEffect(() => {
@@ -711,15 +715,16 @@ export function NotchPanel() {
         <div
           className="absolute left-1/2"
           style={{
-            top: layout.collapsed.height,
+            top: 0,
             width: bodyWidth(layout, 'island'),
-            height: layout.island.height - layout.collapsed.height,
+            height: layout.island.height,
             transform: 'translateX(-50%)',
             visibility: islandShown && !trackShown ? 'visible' : 'hidden',
           }}
         >
           <IslandView
             message={trackShown ? null : island.message}
+            top={layout.collapsed.height}
             shown={islandShown}
             reducedMotion={reducedMotion}
             onOpen={openIsland}
@@ -833,119 +838,137 @@ export function NotchPanel() {
                 attention={{ todos: overdue > 0 }}
               />
             </Reveal>
-            <FocusTodoContext.Provider value={focusTodo}>
-              <PanelContent
-                session={session}
-                capture={capture}
-                homeKey={own ?? 'home'}
-                bird={mascot.on}
-                home={
-                  own === 'timer' ? (
-                    <TimerTab
-                      state={timerState}
-                      focusable={expanded}
-                      bird={mascot.on}
-                      onDone={(id) => void tauriDataApi.todosSetDone(id, true).catch(() => {})}
-                    />
-                  ) : own === 'music' ? (
-                    <MusicTab
-                      music={music}
-                      frame={frameOf('expanded', PANEL_RADIUS)}
-                      shown={expanded}
-                      reducedMotion={reducedMotion}
-                      onOpenSettings={() => void tauriSettingsWindowApi.open()}
-                    />
-                  ) : own === 'code' ? (
-                    <CodeTab
-                      focusable={expanded}
-                      onOpenSettings={() => void tauriSettingsWindowApi.open()}
-                    />
-                  ) : updateCard &&
-                    (updater.state?.available || updater.state?.whatsNew || installing) ? (
-                    <UpdateCard
-                      updater={updater}
-                      focusable={expanded}
-                      bird={mascot.on}
-                      still={reducedMotion || !expanded}
-                      onClose={() => setUpdateCard(false)}
-                    />
-                  ) : home ? (
-                    <HomeView
-                      now={homeNow}
-                      clock={now}
-                      moments={moments}
-                      runsUntil={countdownEnd === null ? null : minutesOnDay(countdownEnd, nowMs)}
-                      api={tauriDataApi}
-                      focusable={expanded}
-                      onOpenTab={openTab}
-                      onCheck={(spaceId) => showReady({ spaceId })}
-                      onOpenAgents={() => void tauriSettingsWindowApi.open()}
-                      onJoin={(id) => void calendar.join(id)}
-                      bird={mascot.on}
-                      elapsedMs={elapsedMs}
-                      usage={homeUsage}
-                      banner={
-                        // One notice at a time: a reminder that fired comes first (Settings has a dot meanwhile).
-                        fired.size === 0 && (
-                          <UpdateBanner
-                            updater={updater}
-                            focusable={expanded}
-                            onOpen={openUpdateCard}
-                          />
-                        )
-                      }
-                      running={
-                        (timer || (musicOnHome && music.track)) && (
-                          <div className="mt-3.5 flex shrink-0 items-center gap-6">
-                            {musicOnHome && music.track && (
-                              <MusicStrip
-                                music={music}
-                                track={music.track}
-                                style={musicStyle}
-                                shown={expanded}
-                                reducedMotion={reducedMotion}
-                              />
-                            )}
-                            <TimerStrip
-                              beside={musicOnHome && music.track !== null}
-                              state={timerState}
+            <ModalHostContext.Provider value={modalHost}>
+              <FocusTodoContext.Provider value={focusTodo}>
+                <PanelContent
+                  session={session}
+                  capture={capture}
+                  homeKey={own ?? 'home'}
+                  bird={mascot.on}
+                  home={
+                    own === 'timer' ? (
+                      <TimerTab
+                        state={timerState}
+                        focusable={expanded}
+                        bird={mascot.on}
+                        onDone={(id) => void tauriDataApi.todosSetDone(id, true).catch(() => {})}
+                      />
+                    ) : own === 'music' ? (
+                      <MusicTab
+                        music={music}
+                        frame={frameOf('expanded', PANEL_RADIUS)}
+                        shown={expanded}
+                        reducedMotion={reducedMotion}
+                        onOpenSettings={() => void tauriSettingsWindowApi.open()}
+                      />
+                    ) : own === 'code' ? (
+                      <CodeTab
+                        focusable={expanded}
+                        onOpenSettings={() => void tauriSettingsWindowApi.open()}
+                      />
+                    ) : updateCard &&
+                      (updater.state?.available || updater.state?.whatsNew || installing) ? (
+                      <UpdateCard
+                        updater={updater}
+                        focusable={expanded}
+                        bird={mascot.on}
+                        still={reducedMotion || !expanded}
+                        onClose={() => setUpdateCard(false)}
+                      />
+                    ) : home ? (
+                      <HomeView
+                        now={homeNow}
+                        clock={now}
+                        moments={moments}
+                        runsUntil={countdownEnd === null ? null : minutesOnDay(countdownEnd, nowMs)}
+                        api={tauriDataApi}
+                        focusable={expanded}
+                        onOpenTab={openTab}
+                        onCheck={(spaceId) => showReady({ spaceId })}
+                        onOpenAgents={() => void tauriSettingsWindowApi.open()}
+                        onJoin={(id) => void calendar.join(id)}
+                        bird={mascot.on}
+                        elapsedMs={elapsedMs}
+                        usage={homeUsage}
+                        banner={
+                          // One notice at a time: a reminder that fired comes first (Settings has a dot meanwhile).
+                          fired.size === 0 && (
+                            <UpdateBanner
+                              updater={updater}
                               focusable={expanded}
-                              onOpen={() => setOwn('timer')}
+                              onOpen={openUpdateCard}
                             />
-                          </div>
-                        )
-                      }
-                      add={
-                        <QuickAdd
-                          api={tauriDataApi}
-                          now={now}
-                          error={workspace.error ?? session.reminders.error}
-                          onSubmit={workspace.quickAdd}
-                          onReminder={session.reminders.quickAdd}
-                          onAddMany={workspace.addMany}
-                        />
-                      }
-                    />
-                  ) : undefined
-                }
-                reveal={revealWhen(expanded)}
-                footer={
-                  import.meta.env.DEV &&
-                  own !== 'music' && (
-                    <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
-                      {notch.lastResizeMs === null
-                        ? ''
-                        : t('notch.resizeMs', { ms: notch.lastResizeMs })}
-                      {notch.shortcutMs !== null
-                        ? `  ${t('notch.shortcutMs', { ms: notch.shortcutMs })}`
-                        : ''}
-                    </p>
-                  )
-                }
-              />
-            </FocusTodoContext.Provider>
+                          )
+                        }
+                        running={
+                          (timer || (musicOnHome && music.track)) && (
+                            <div className="mt-3.5 flex shrink-0 items-center gap-6">
+                              {musicOnHome && music.track && (
+                                <MusicStrip
+                                  music={music}
+                                  track={music.track}
+                                  style={musicStyle}
+                                  shown={expanded}
+                                  reducedMotion={reducedMotion}
+                                />
+                              )}
+                              <TimerStrip
+                                beside={musicOnHome && music.track !== null}
+                                state={timerState}
+                                focusable={expanded}
+                                onOpen={() => setOwn('timer')}
+                              />
+                            </div>
+                          )
+                        }
+                        add={
+                          <QuickAdd
+                            api={tauriDataApi}
+                            now={now}
+                            error={workspace.error ?? session.reminders.error}
+                            onSubmit={workspace.quickAdd}
+                            onReminder={session.reminders.quickAdd}
+                            onAddMany={workspace.addMany}
+                          />
+                        }
+                      />
+                    ) : undefined
+                  }
+                  reveal={revealWhen(expanded)}
+                  footer={
+                    import.meta.env.DEV &&
+                    own !== 'music' && (
+                      <p className="text-ink-3 mt-1 text-right font-mono text-[10px]">
+                        {notch.lastResizeMs === null
+                          ? ''
+                          : t('notch.resizeMs', { ms: notch.lastResizeMs })}
+                        {notch.shortcutMs !== null
+                          ? `  ${t('notch.shortcutMs', { ms: notch.shortcutMs })}`
+                          : ''}
+                      </p>
+                    )
+                  }
+                />
+              </FocusTodoContext.Provider>
+            </ModalHostContext.Provider>
           </div>
         </div>
+
+        {/* Dialogs of the panel. They fold away with it and are there again when it opens; `transform` makes their
+            `fixed` mean this box. */}
+        <div
+          ref={setModalNode}
+          className="absolute top-0 left-1/2 z-50"
+          style={
+            {
+              width: modalOpen ? bodyWidth(layout, 'expanded') : 0,
+              height: modalOpen ? bodyHeight('expanded') : 0,
+              transform: 'translateX(-50%)',
+              visibility: expanded ? 'visible' : 'hidden',
+              '--modal-top': `${headerHeight + 8}px`,
+            } as CSSProperties
+          }
+        />
       </div>
     </div>
   );

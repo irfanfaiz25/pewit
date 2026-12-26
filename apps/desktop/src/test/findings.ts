@@ -35,6 +35,7 @@ export const aPicture = (patch: Partial<FindingPicture> = {}): FindingPicture =>
   width: 800,
   height: 400,
   marks: [],
+  original: 'original.png',
   version: 'v1',
   path: '~/Pewit/findings/f1/shared.jpg',
   ...patch,

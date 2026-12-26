@@ -132,6 +132,7 @@ impl Services {
                 .map(|path| short_path(&path))
                 .unwrap_or_default(),
             marks: marks::from_text(&picture.marks).unwrap_or_default(),
+            original: picture.original,
             version: picture.shared,
         });
         Finding {
@@ -302,6 +303,18 @@ impl Services {
         if input.draft && before.state != FindingState::Draft {
             return Err(AppError::invalid(Field::State, Reason::Invalid));
         }
+        // Marks belong to the picture they were put on: on another one a cover would hide the wrong place.
+        let another = |row: &FindingRow| {
+            row.picture
+                .as_ref()
+                .is_some_and(|now| input.picture.as_ref() != Some(&now.original))
+        };
+        let changed = || AppError::Conflict {
+            entity: Entity::Finding,
+        };
+        if another(&before) {
+            return Err(changed());
+        }
         // Drawn only when the marks changed, before the row that will name the new files.
         let drawn = match &before.picture {
             Some(picture) if picture.marks != marks_text => {
@@ -325,6 +338,10 @@ impl Services {
 
         let saved = self.write(|tx, moment, _| {
             let mut row = existing(tx, id)?;
+            // Taken anew while this one was drawn.
+            if another(&row) {
+                return Err(changed());
+            }
             require_space(tx, &input.space_id)?;
             if let Some(project) = &input.project_id
                 && project_of(tx, project)?.space_id != input.space_id
@@ -570,6 +587,22 @@ impl Services {
         Ok(bytes)
     }
 
+    /// Draws every copy that is missing, as after a restored backup or an import, so the text for an agent and a link find
+    /// them. Returns the findings it was done for. One without its original stays without.
+    pub fn findings_draw_missing(&self) -> Result<Vec<String>, AppError> {
+        let rows = self.read(|conn, _| Ok(store::list(conn, None)?))?;
+        Ok(rows
+            .into_iter()
+            .filter(|row| {
+                row.picture.as_ref().is_some_and(|picture| {
+                    self.pictures.readable(&row.id, &picture.shared).is_none()
+                })
+            })
+            .filter(|row| self.findings_picture(&row.id, PictureSize::Shared).is_ok())
+            .map(|row| row.id)
+            .collect())
+    }
+
     /// How much room the pictures take (Settings).
     pub fn findings_bytes(&self) -> u64 {
         self.pictures.total_bytes()
@@ -765,7 +798,48 @@ mod tests {
         // It can be drawn on like the first one.
         let mut input = w.input("One");
         input.marks = vec![cover()];
+        input.picture = Some(picture.original);
         w.services.findings_save(&one.id, input).unwrap();
+    }
+
+    #[test]
+    fn a_card_that_shows_the_picture_before_cannot_put_its_marks_on_the_new_one() {
+        let w = world();
+        let one = fixed(&w, "One");
+        let mut input = w.input("One, better said");
+        input.marks = vec![cover()];
+        let now = sample(300, 200, Format::Png);
+        let back = w.services.findings_return_with(&one.id, "", now).unwrap();
+        assert_eq!(
+            w.services.findings_save(&one.id, input),
+            Err(AppError::Conflict {
+                entity: Entity::Finding
+            })
+        );
+        assert_eq!(w.services.findings_get(&one.id).unwrap(), back);
+    }
+
+    #[test]
+    fn missing_copies_are_drawn_again_with_their_covers() {
+        let w = world();
+        let one = w.finding("One");
+        let mut input = w.input("One");
+        input.marks = vec![cover()];
+        let one = w.services.findings_save(&one.id, input).unwrap();
+        w.finding("Two");
+        let before = w.shared(&one);
+        assert!(w.services.findings_draw_missing().unwrap().is_empty());
+        for name in w.temp.names(&one.id) {
+            if name != "original.png" {
+                w.temp.files.remove(&one.id, &name);
+            }
+        }
+        assert_eq!(
+            w.services.findings_draw_missing().unwrap(),
+            std::slice::from_ref(&one.id)
+        );
+        let again = w.services.findings_get(&one.id).unwrap();
+        assert_eq!(w.shared(&again), before);
     }
 
     #[test]
@@ -829,6 +903,7 @@ mod tests {
                 page_title: String::new(),
                 system: String::new(),
                 marks: vec![],
+                picture: Some("original.png".into()),
                 draft: false,
             }
         }

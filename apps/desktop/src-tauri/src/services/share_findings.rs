@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::Services;
+use super::findings::PictureSize;
 use super::share::{
     Drift, Failure, NO_ANSWERS, Terms, TransportError, UpdateFailed, crypto_error, existing,
     random, view_of,
@@ -266,6 +267,12 @@ impl Services {
             .unwrap_or_else(PoisonError::into_inner)
     }
 
+    /// A backup was restored at this start: the links of findings wait for "Update link" (D-165).
+    pub fn share_findings_restored(&self) -> Result<(), AppError> {
+        self.write(|tx, _, _| Ok(store::hold_after_restore(tx)?))?;
+        Ok(())
+    }
+
     /// What a new link of this item would show, and why it cannot be made. Nothing is sent.
     pub fn share_findings_offer(
         &self,
@@ -317,6 +324,7 @@ impl Services {
         if !kind.shows_findings() {
             return Err(AppError::invalid(Field::Link, Reason::Invalid));
         }
+        self.draw_missing(kind, item_id)?;
         let (title, found) = self.read(|conn, _| {
             Ok((
                 scope(conn, kind, item_id)?.1,
@@ -340,6 +348,18 @@ impl Services {
             })
             .collect();
         Ok((title, list))
+    }
+
+    /// Draws the copies that are missing, as after a restored backup: the list on this Mac does so when it shows one, and
+    /// without it a link would silently have no picture. One without its original stays without.
+    fn draw_missing(&self, kind: ShareKind, item_id: &str) -> Result<(), AppError> {
+        let found = self.read(|conn, _| candidates(conn, kind, item_id))?;
+        for one in found.iter().filter(|one| one.picture.is_some()) {
+            if self.picture_to_send(one).is_none() {
+                let _ = self.findings_picture(&one.id, PictureSize::Shared);
+            }
+        }
+        Ok(())
     }
 
     /// The drawn copy of a finding, when it is there. Only this one is ever sent, never the original.
@@ -370,6 +390,7 @@ impl Services {
         };
         self.require_sharing_on()?;
         let _one_at_a_time = self.share_lock();
+        self.draw_missing(kind, item_id)?;
 
         let (title, found, now_ms) = self.read(|conn, moment| {
             let live = store::current(conn, kind.as_str(), item_id)?
@@ -489,6 +510,7 @@ impl Services {
                         .is_none_or(|old| old.item.picture.is_none())
             })
             .count();
+        let crowded = files.len() + fresh > MAX_PICTURES;
         let mut room = MAX_PICTURES.saturating_sub(files.len() + fresh);
         let mut uploads = Vec::new();
         let list = found
@@ -518,7 +540,13 @@ impl Services {
                                 room -= 1;
                                 new_file_id()
                             }
-                            None => new_file_id(),
+                            // After a restored backup every picture counts as not sent, but has its place.
+                            None => files
+                                .iter()
+                                .find(|file| {
+                                    crowded && file.finding_id == one.id && file.sent_at.is_none()
+                                })
+                                .map_or_else(new_file_id, |file| file.file_id.clone()),
                         };
                         uploads.push(FileRow {
                             file_id: file_id.clone(),
@@ -701,8 +729,17 @@ impl Services {
         row: &ShareRow,
         now_ms: i64,
     ) -> Result<Share, UpdateFailed> {
-        // What is owed goes first. It also makes room: what no list names is deleted.
-        self.settle(&row.id, true)?;
+        // What is owed goes first. It also makes room: what no list names is deleted. A list that waits for the person is
+        // not sent as it was: after a restored backup it would take the pictures away before the new ones are there.
+        if !row.is_held() {
+            match self.settle(&row.id, true) {
+                Ok(_) => {}
+                // The list as it was has grown too large; the texts may be shorter now.
+                Err(failed) if failed.why == Failure::TooLarge => {}
+                Err(failed) => return Err(failed),
+            }
+        }
+        self.draw_missing(row.kind, &row.item_id)?;
         let (found, before, files) = self.read(|conn, _| {
             let before = store::published(conn, &row.id)?;
             let found = belonging(candidates(conn, row.kind, &row.item_id)?, &before);
@@ -757,7 +794,7 @@ impl Services {
             if !same_picture || !old.item.with_state_of(&one.item).says_the_same(&one.item) {
                 drift.changed = true;
             }
-            drift.uncovered |= shows_covered(old, &one.covers);
+            drift.uncovered |= shows_covered(old, &one.covers, row.is_held());
         }
         Ok(drift)
     }
@@ -774,7 +811,7 @@ impl Services {
                 .unwrap_or_default();
             Ok(store::of_finding(conn, finding_id, moment.now_ms)?
                 .iter()
-                .any(|(_, old)| shows_covered(old, &covers)))
+                .any(|link| shows_covered(&link.shown, &covers, link.held)))
         })
     }
 
@@ -782,10 +819,12 @@ impl Services {
     pub fn share_update_finding(&self, finding_id: &str) -> Result<Vec<Share>, AppError> {
         let links =
             self.read(|conn, moment| Ok(store::of_finding(conn, finding_id, moment.now_ms)?))?;
-        links
-            .into_iter()
-            .map(|(id, _)| self.share_update(&id))
-            .collect()
+        // Each is tried: one that fails is no reason to leave a picture without its cover in the others.
+        let updated: Vec<_> = links
+            .iter()
+            .map(|link| self.share_update(&link.share_id))
+            .collect();
+        updated.into_iter().collect()
     }
 
     /// Lets readers mark findings as fixed, or stops that. Kept here at once; when the service cannot be reached the link
@@ -793,7 +832,7 @@ impl Services {
     pub fn share_set_answers(&self, id: &str, on: bool) -> Result<Share, AppError> {
         self.require_sharing_on()?;
         let _one_at_a_time = self.share_lock();
-        self.write(|tx, moment, _| {
+        let held = self.write(|tx, moment, _| {
             let row = existing(tx, id)?;
             if !row.kind.shows_findings() {
                 return Err(AppError::invalid(Field::Link, Reason::Invalid));
@@ -801,9 +840,16 @@ impl Services {
             match state_of(row.stored, row.expires_at, moment.now_ms) {
                 ShareState::Removing => Err(AppError::not_found(Entity::Share)),
                 ShareState::Expired => Err(AppError::invalid(Field::Expiry, Reason::Expired)),
-                ShareState::Active => Ok(store::set_answers(tx, id, on)?),
+                ShareState::Active => {
+                    store::set_answers(tx, id, on)?;
+                    Ok(row.is_held())
+                }
             }
         })?;
+        // It goes along when the person updates the link, which it says it needs.
+        if held {
+            return self.findings_view(id);
+        }
         match self.settle(id, true) {
             Ok(_) => {}
             Err(failed) if failed.why == Failure::Unreachable => {}
@@ -853,7 +899,17 @@ impl Services {
     }
 
     fn look_after(&self, id: &str) -> Result<bool, UpdateFailed> {
-        let mut touched = self.settle(id, false)?;
+        let mut touched = match self.settle(id, false) {
+            Ok(touched) => touched,
+            // Notes and states made it larger, and the person has to shorten something. The link itself lives on.
+            Err(failed) if failed.why == Failure::TooLarge => self.write(|tx, _, _| {
+                let large = Some(SyncIssue::TooLarge);
+                let news = existing(tx, id)?.sync_issue != large;
+                shares::set_sync_issue(tx, id, large)?;
+                Ok(news)
+            })?,
+            Err(failed) => return Err(failed),
+        };
         let (row, list, space_lives, now_ms) = self.read(|conn, moment| {
             let row = existing(conn, id)?;
             let (space_id, _) = scope(conn, row.kind, &row.item_id)?;
@@ -1001,9 +1057,14 @@ impl Services {
     }
 }
 
-/// Whether what a link shows of a finding has a picture without a cover the finding has now.
-fn shows_covered(old: &Published, covers: &str) -> bool {
-    old.item.picture.is_some() && marks::hides_more(&old.covers, covers)
+/// Whether what a link shows of a finding has a picture without a cover the finding has now. After a restored backup it is
+/// not known what a `held` link shows, so any cover may be missing there.
+fn shows_covered(old: &Published, covers: &str, held: bool) -> bool {
+    if old.item.picture.is_some() {
+        marks::hides_more(&old.covers, covers)
+    } else {
+        held && !covers.is_empty()
+    }
 }
 
 #[cfg(test)]

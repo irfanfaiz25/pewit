@@ -1701,11 +1701,13 @@ Done 2026-12-26 (D-164): both exits are tests in `services/share_answers/tests.r
 
 #### 19I: Hardening and release
 
-- [ ] `SECURITY` (threats: covers, mark token, forged answers, hostile pictures), `PRIVACY` (pictures are kept, the check every 5 minutes, names),
+- [x] `SECURITY` (threats: covers, mark token, forged answers, hostile pictures), `PRIVACY` (pictures are kept, the check every 5 minutes, names),
       `ARCHITECTURE`, `PRODUCT` (F10, shortcut), `DESIGN`, `TESTING` checklists, `CHANGELOG`.
-- [ ] VoiceOver, Reduce Motion, Increase Contrast, two displays, full-screen app, sleep and wake, a restored backup.
+- [x] Two reviews of the code (service and page, app); what they found is fixed with tests (D-165). A restored backup is a test.
+- [ ] By hand in a real build: VoiceOver, Reduce Motion, Increase Contrast, two displays, full-screen app, sleep and wake (`TESTING.md`).
 - [ ] One real round by the author's tester and a developer, beside the slide deck they use now; what they stumble on goes to `UX_REVIEW.md`.
 - [ ] Order: the service to dev, then production, then the app. The new service must work with released versions of Pewit, because they stay in use.
+      Done: dev, and beta.17 against it. Open: production, then the app.
 
 Exit: the tester chooses Pewit over the slides for the next round. **Release two**, after the author's word.
 

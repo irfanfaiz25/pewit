@@ -76,7 +76,13 @@ pub fn write_export(
         for picture in pictures {
             let folder = root.join(PICTURES_DIR).join(&picture.finding);
             fs::create_dir_all(&folder)?;
-            fs::copy(&picture.from, folder.join(&picture.file))?;
+            match fs::copy(&picture.from, folder.join(&picture.file)) {
+                // Let go since the list was made. The import knows findings whose picture is gone.
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                copied => {
+                    copied?;
+                }
+            }
         }
         // Last: a folder with this file is a whole export.
         write_new(&root.join(FILE_NAME), json)

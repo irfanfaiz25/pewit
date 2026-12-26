@@ -43,6 +43,8 @@ const LEAVE_EVENT: &str = "finding://leave";
 const STORED_EVENT: &str = "finding://stored";
 /// How long a card waits for the address after its picture was taken.
 const PAGE_GRACE: Duration = Duration::from_millis(250);
+/// How long macOS may take to say whether a browser can be read, before the picture is taken without its address.
+const ACCESS_GRACE: Duration = Duration::from_millis(500);
 
 tauri_panel! {
     panel!(CardPanel {
@@ -312,18 +314,26 @@ async fn open_taken(
 /// The page or window in front, read while the person chooses the area.
 type Reading = Receiver<Option<Page>>;
 
+/// What macOS says about reading `browser`, or `Unknown` when it does not say so in time: the picture must not wait for it.
+async fn access_soon(browser: Browser) -> BrowserAccess {
+    let (send, heard) = mpsc::channel();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _ = send.send(browser::access(browser, false));
+    });
+    tauri::async_runtime::spawn_blocking(move || heard.recv_timeout(ACCESS_GRACE).ok())
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(BrowserAccess::Unknown)
+}
+
 /// Looks at what is in front. Asks nothing of the person: a browser that is not allowed yet becomes an offer.
 async fn look(front: Option<Front>) -> (Scene, Option<Reading>) {
     let Some(front) = front else {
         return (Scene::default(), None);
     };
     let access = match front.browser {
-        Some(browser) => {
-            tauri::async_runtime::spawn_blocking(move || browser::access(browser, false))
-                .await
-                .ok()
-                .map(|access| (browser, access))
-        }
+        Some(browser) => Some((browser, access_soon(browser).await)),
         None => None,
     };
     let subject = front.clone();

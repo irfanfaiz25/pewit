@@ -10,7 +10,6 @@
 //! the next change, until the service confirms.
 
 use aes_gcm::aead::Generate;
-use std::sync::PoisonError;
 
 use rusqlite::Connection;
 
@@ -265,6 +264,8 @@ fn view(row: &ShareRow, now_ms: i64, changed: bool) -> Share {
 
 pub(super) fn view_of(row: &ShareRow, now_ms: i64, drift: Drift) -> Share {
     let Drift { changed, uncovered } = drift;
+    let held = row.is_held();
+    let changed = changed || held;
     Share {
         id: row.id.clone(),
         kind: row.kind,
@@ -285,7 +286,7 @@ pub(super) fn view_of(row: &ShareRow, now_ms: i64, drift: Drift) -> Share {
         },
         answers: row.answers,
         until_done: row.until_done,
-        waiting: row.pending,
+        waiting: row.pending && !held,
         uncovered,
     }
 }
@@ -505,10 +506,7 @@ impl Services {
     /// Puts the item as it is now behind a live link. One at a time, so a manual update and an automatic one
     /// can never leave the service with an older text than the fingerprint says.
     fn push_update(&self, id: &str) -> Result<Share, UpdateFailed> {
-        let _one_at_a_time = self
-            .share_push
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let _one_at_a_time = self.share_lock();
         let (row, now_ms) = self.read(|conn, moment| Ok((existing(conn, id)?, moment.now_ms)))?;
         match state_of(row.stored, row.expires_at, now_ms) {
             ShareState::Removing => return Err(AppError::not_found(Entity::Share).into()),
@@ -659,6 +657,8 @@ impl Services {
         let expiry = Expiry::from_days(days)
             .ok_or_else(|| AppError::invalid(Field::Expiry, Reason::Invalid))?;
         self.require_sharing_on()?;
+        // An update on its way would write the end it read before this one back.
+        let _one_at_a_time = self.share_lock();
         let (row, now_ms) = self.read(|conn, moment| Ok((existing(conn, id)?, moment.now_ms)))?;
         match state_of(row.stored, row.expires_at, now_ms) {
             ShareState::Removing => return Err(AppError::not_found(Entity::Share)),

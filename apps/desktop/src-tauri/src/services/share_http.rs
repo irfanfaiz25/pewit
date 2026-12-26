@@ -150,6 +150,19 @@ impl HttpTransport {
             .map_err(|_| TransportError::Offline)?;
         Ok(Reply { status, tag, body })
     }
+
+    /// What the status of a request about a picture or an answer means. A 404 is "gone" only when the link itself is gone
+    /// too: a service from before Phase 19 (after a rollback) knows no such address and says 404 as well, and forgetting
+    /// a link means losing the only token that can take it back.
+    fn classify_part(&self, id: &str, status: u16) -> Result<(), TransportError> {
+        let said = classify(status);
+        if said != Err(TransportError::Gone) {
+            return said;
+        }
+        let url = format!("{}/api/v1/shares/{id}", self.base);
+        classify(self.exchange(1, |client| client.get(&url))?.status)?;
+        Err(TransportError::Busy)
+    }
 }
 
 /// What an HTTP status means to Pewit.
@@ -255,14 +268,14 @@ impl ShareTransport for HttpTransport {
         let (status, _) = self.send(|client| {
             with_blob(client.put(&url), blob).header("authorization", bearer(token))
         })?;
-        classify(status)
+        self.classify_part(id, status)
     }
 
     fn delete_file(&self, id: &str, token: &str, file: &str) -> Result<(), TransportError> {
         let url = format!("{}/api/v1/shares/{id}/files/{file}", self.base);
         let (status, _) =
             self.send(|client| client.delete(&url).header("authorization", bearer(token)))?;
-        classify(status)
+        self.classify_part(id, status)
     }
 
     fn read_marks(&self, id: &str, tag: Option<&str>) -> Result<Marks, TransportError> {
@@ -277,7 +290,7 @@ impl ShareTransport for HttpTransport {
         if reply.status == 304 {
             return Ok(Marks::Same);
         }
-        classify(reply.status)?;
+        self.classify_part(id, reply.status)?;
         let parsed: MarksBody =
             serde_json::from_slice(&reply.body).map_err(|_| TransportError::Refused)?;
         // The key goes into an address again, so only one that Pewit made counts.
@@ -302,7 +315,7 @@ impl ShareTransport for HttpTransport {
         let url = format!("{}/api/v1/shares/{id}/marks/{key}", self.base);
         let (status, _) =
             self.send(|client| client.delete(&url).header("authorization", bearer(token)))?;
-        classify(status)
+        self.classify_part(id, status)
     }
 }
 
@@ -334,40 +347,47 @@ mod tests {
 
     /// A one-request HTTP server on localhost that answers `reply` and reports what it received.
     fn serve(reply: &'static str) -> (String, mpsc::Receiver<Seen>) {
+        serve_all(vec![reply])
+    }
+
+    /// The same for one request after the other.
+    fn serve_all(replies: Vec<&'static str>) -> (String, mpsc::Receiver<Seen>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let (tx, rx) = mpsc::channel();
         thread::spawn(move || {
-            let (stream, _) = listener.accept().unwrap();
-            let mut reader = BufReader::new(stream.try_clone().unwrap());
-            let mut line = String::new();
-            reader.read_line(&mut line).unwrap();
-            let mut headers = Vec::new();
-            let mut length = 0;
-            loop {
-                let mut header = String::new();
-                reader.read_line(&mut header).unwrap();
-                let header = header.trim_end().to_owned();
-                if header.is_empty() {
-                    break;
-                }
-                if let Some((name, value)) = header.split_once(':') {
-                    if name.eq_ignore_ascii_case("content-length") {
-                        length = value.trim().parse().unwrap();
+            for reply in replies {
+                let (stream, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                let mut headers = Vec::new();
+                let mut length = 0;
+                loop {
+                    let mut header = String::new();
+                    reader.read_line(&mut header).unwrap();
+                    let header = header.trim_end().to_owned();
+                    if header.is_empty() {
+                        break;
                     }
-                    headers.push((name.to_owned(), value.trim().to_owned()));
+                    if let Some((name, value)) = header.split_once(':') {
+                        if name.eq_ignore_ascii_case("content-length") {
+                            length = value.trim().parse().unwrap();
+                        }
+                        headers.push((name.to_owned(), value.trim().to_owned()));
+                    }
                 }
+                let mut body = vec![0; length];
+                reader.read_exact(&mut body).unwrap();
+                tx.send(Seen {
+                    line: line.trim_end().to_owned(),
+                    headers,
+                    body,
+                })
+                .unwrap();
+                let mut stream = stream;
+                stream.write_all(reply.as_bytes()).unwrap();
             }
-            let mut body = vec![0; length];
-            reader.read_exact(&mut body).unwrap();
-            tx.send(Seen {
-                line: line.trim_end().to_owned(),
-                headers,
-                body,
-            })
-            .unwrap();
-            let mut stream = stream;
-            stream.write_all(reply.as_bytes()).unwrap();
         });
         (base, rx)
     }
@@ -613,10 +633,29 @@ mod tests {
             HttpTransport::plain_http_for_tests(&base).read_marks("ID", None),
             Err(TransportError::Refused)
         );
-        let (base, _seen) = serve(status_only("404 Not Found"));
+    }
+
+    #[test]
+    fn an_unknown_address_is_no_reason_to_forget_a_link() {
+        let missing = || status_only("404 Not Found");
+        // A picture or the answers are not there, and neither is the link.
+        let (base, seen) = serve_all(vec![missing(), missing()]);
         assert_eq!(
             HttpTransport::plain_http_for_tests(&base).read_marks("ID", None),
             Err(TransportError::Gone)
+        );
+        seen.recv().unwrap();
+        assert_eq!(seen.recv().unwrap().line, "GET /api/v1/shares/ID HTTP/1.1");
+        // A service that was rolled back: the link is there.
+        let (base, _seen) = serve_all(vec![missing(), status_only("200 OK")]);
+        assert_eq!(
+            HttpTransport::plain_http_for_tests(&base).read_marks("ID", None),
+            Err(TransportError::Busy)
+        );
+        let (base, _seen) = serve_all(vec![missing(), status_only("200 OK")]);
+        assert_eq!(
+            HttpTransport::plain_http_for_tests(&base).put_file("ID", "T", "FILE", &[1]),
+            Err(TransportError::Busy)
         );
     }
 

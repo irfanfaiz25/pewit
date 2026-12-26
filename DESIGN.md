@@ -336,7 +336,7 @@ toast's look.
 at least as wide as the peek strip, with one 52 pt row under the notch and a 20 px bottom radius. The row
 has a 28 px round icon for its kind, the title in semibold, a line of detail in `ink-2`, and for a reminder two small pills: "10 min" and "Done". The orb, the main button and
 the ring are ember when the message needs the person and paper white when it only tells something (D-148). The ring around the
-art is the time that is left: it runs out smoothly and stands still while the pointer is on the message (D-154). It grows with `motion.island`; the words fade in 80 ms after it. Reduce Motion: no growth,
+art is the time that is left: it runs out smoothly and stands still while the pointer is on the message (D-154). A click anywhere on it, the notch included, opens what it is about (D-166). It grows with `motion.island`; the words fade in 80 ms after it. Reduce Motion: no growth,
 a 100 ms crossfade. Without the notch panel, the same shape is drawn natively (system font, SF Symbols).
 
 **Island shell (Phases 16 to 18, D-100).** Sizes are starting points, set against the mockups and tuned by eye.
