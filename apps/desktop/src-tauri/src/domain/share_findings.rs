@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::findings::FindingKind;
+use super::findings::state::Answer;
 use super::share::DAY_MS;
 use super::share_crypto::{KEY_LENGTH, MAX_PLAINTEXT, ShareCryptoError, to_base64url};
 use super::share_list::public_key;
@@ -29,6 +30,26 @@ const MOVE_END_MS: i64 = 15 * DAY_MS;
 /// when that cannot be done, the list stops naming it before it is gone.
 const SEND_AGAIN_MS: i64 = 20 * DAY_MS;
 const LAST_DAY_MS: i64 = 29 * DAY_MS;
+
+/// How often answers are asked for when nothing happens (D-159), and the least time between two times the person asks.
+const ASK_EVERY_MS: i64 = 5 * 60 * 1000;
+const ASK_AGAIN_MS: i64 = 15 * 1000;
+/// Without a connection it is asked less and less often, but at least this often.
+const ASK_AT_LEAST_MS: i64 = 60 * 60 * 1000;
+
+/// How long until the answers of a link are asked for, in milliseconds; 0 is now. `asked` when the person looks at the
+/// findings: then failures before do not count. A clock that was set back does not make it wait.
+pub fn wait_to_ask(last: Option<i64>, now_ms: i64, failures: u32, asked: bool) -> i64 {
+    let every = if asked {
+        ASK_AGAIN_MS
+    } else {
+        (ASK_EVERY_MS << failures.min(4)).min(ASK_AT_LEAST_MS)
+    };
+    match last {
+        Some(last) if last <= now_ms => (last + every - now_ms).max(0),
+        _ => 0,
+    }
+}
 
 /// What an uploaded picture needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,6 +132,9 @@ pub struct SharedFinding {
     pub by: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub picture: Option<SharedPicture>,
+    /// The version of the last answer this state already takes in (D-164). Filled in when the list is sent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<String>,
 }
 
 impl SharedFinding {
@@ -148,12 +172,54 @@ pub fn file_aad(file: &str) -> Vec<u8> {
 }
 
 /// Binds an answer to its link and its finding.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "reading answers comes with 19H")
-)]
 pub fn answer_aad(share: &str, finding: &str) -> Vec<u8> {
     format!("pewit-share-answer-v1:{share}:{finding}").into_bytes()
+}
+
+/// The most characters of a developer's name.
+const MAX_NAME: usize = 60;
+
+/// A name as one line of visible text: no control characters, and none that turn the text around them. It was typed on a
+/// page anybody with the link can open.
+fn clean_name(raw: &str) -> String {
+    let visible: String = raw
+        .chars()
+        .map(|c| match c {
+            '\u{200e}'
+            | '\u{200f}'
+            | '\u{202a}'..='\u{202e}'
+            | '\u{2066}'..='\u{2069}'
+            | '\u{feff}' => ' ',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect();
+    let line = visible.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cut: String = line.chars().take(MAX_NAME).collect();
+    cut.trim_end().to_owned()
+}
+
+/// An answer as it was decrypted, or `None` when it is not one this Pewit knows.
+pub fn read_answer(plain: &[u8]) -> Option<Answer> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "snake_case")]
+    enum State {
+        Fixed,
+        Open,
+    }
+    #[derive(Deserialize)]
+    struct Body {
+        v: u8,
+        round: u32,
+        state: State,
+        by: String,
+    }
+    let body: Body = serde_json::from_slice(plain).ok()?;
+    (body.v == 1 && body.round >= 1).then(|| Answer {
+        round: body.round,
+        fixed: matches!(body.state, State::Fixed),
+        by: clean_name(&body.by),
+    })
 }
 
 /// The token that lets somebody answer: made from the key, so whoever has the full link has it, and the key cannot be
@@ -281,6 +347,7 @@ mod tests {
             round: 1,
             by: "Budi".into(),
             picture: None,
+            seen: None,
         }
     }
 
@@ -311,6 +378,7 @@ mod tests {
             round: 2,
             by: String::new(),
             picture: Some(picture()),
+            seen: None,
         };
         let made = findings_payload(
             "Office / New checkout",
@@ -465,5 +533,60 @@ mod tests {
         // Read back from the database it is the same.
         let text = serde_json::to_string(&sent).unwrap();
         assert_eq!(serde_json::from_str::<SharedFinding>(&text).unwrap(), sent);
+    }
+
+    #[test]
+    fn a_list_says_which_answer_it_takes_in() {
+        let mut one = item("a");
+        one.seen = Some("00112233445566778899aabbccddeeff".into());
+        let text = serde_json::to_value(&one).unwrap();
+        assert_eq!(text["seen"], "00112233445566778899aabbccddeeff");
+        assert_eq!(serde_json::to_value(item("a")).unwrap().get("seen"), None);
+    }
+
+    #[test]
+    fn an_answer_is_read_and_its_name_is_one_visible_line() {
+        let parts = parts();
+        let plain = parts["answer"]["plaintext"].as_str().unwrap();
+        let answer = read_answer(plain.as_bytes()).unwrap();
+        assert_eq!(answer.fixed, plain.contains(r#""state":"fixed""#));
+
+        let by = |name: &str| {
+            let text = serde_json::json!({"v": 1, "round": 1, "state": "open", "by": name});
+            read_answer(text.to_string().as_bytes()).unwrap().by
+        };
+        assert_eq!(by("  Budi\n\u{202e}Santoso\u{0}  "), "Budi Santoso");
+        assert_eq!(by(&"é".repeat(80)).chars().count(), 60);
+        assert_eq!(by(" \u{2066} "), "");
+        for not_one in [
+            r#"{"v":2,"round":1,"state":"fixed","by":""}"#,
+            r#"{"v":1,"round":0,"state":"fixed","by":""}"#,
+            r#"{"v":1,"round":1,"state":"done","by":""}"#,
+            r#"{"v":1,"round":1,"state":"fixed"}"#,
+            "[]",
+            "",
+        ] {
+            assert_eq!(read_answer(not_one.as_bytes()), None, "{not_one}");
+        }
+    }
+
+    #[test]
+    fn answers_are_asked_for_every_five_minutes_and_less_often_without_a_connection() {
+        let minute = 60_000;
+        let now = 1_000 * minute;
+        assert_eq!(wait_to_ask(None, now, 0, false), 0);
+        assert_eq!(wait_to_ask(Some(now), now, 0, false), 5 * minute);
+        assert_eq!(wait_to_ask(Some(now - 5 * minute), now, 0, false), 0);
+        for (failures, minutes) in [(1, 10), (2, 20), (3, 40), (4, 60), (99, 60)] {
+            assert_eq!(
+                wait_to_ask(Some(now), now, failures, false),
+                minutes * minute
+            );
+        }
+        // The person looks: at once, but not twice in a moment.
+        assert_eq!(wait_to_ask(Some(now - minute), now, 4, true), 0);
+        assert_eq!(wait_to_ask(Some(now - 5_000), now, 0, true), 10_000);
+        // The clock was set back.
+        assert_eq!(wait_to_ask(Some(now + minute), now, 0, false), 0);
     }
 }

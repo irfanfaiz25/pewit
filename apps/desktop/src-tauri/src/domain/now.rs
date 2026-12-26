@@ -24,6 +24,8 @@ pub enum NowKind {
     AgentWaiting,
     /// A reminder is due within the hour, or already late.
     Reminder,
+    /// Findings a developer fixed: one row per Space, to be checked (D-164).
+    FindingsReady,
     /// An open todo due before today.
     Overdue,
     /// An agent finished its turn a moment ago: it waits for the person's next message.
@@ -50,6 +52,8 @@ pub struct NowRow {
     /// The agent that is asking, for an approval. For an agent row: the name of the added log folder it came from
     /// (an APX profile, D-122), else `claude` or `codex`.
     pub agent: Option<String>,
+    /// How many findings a row stands for; none for every other row. For one, `title` is that finding, else the Space.
+    pub count: Option<u32>,
 }
 
 /// The ranked rows, cut to a limit, and how many were left out.
@@ -108,6 +112,17 @@ pub struct NowAgent {
     pub last_at: i64,
 }
 
+/// What the ranking needs of the findings of a Space that are ready to check.
+#[derive(Debug, Clone)]
+pub struct NowFindings {
+    pub space_id: String,
+    pub space: String,
+    pub count: u32,
+    /// The title of the one that waits longest, and since when.
+    pub title: String,
+    pub since: i64,
+}
+
 /// The facts of one moment.
 pub struct NowInput<'a> {
     pub today: &'a str,
@@ -116,6 +131,7 @@ pub struct NowInput<'a> {
     pub reminders: &'a [NowReminder],
     /// Open todos; those with no day in the past or today are ignored here.
     pub todos: &'a [NowTodo],
+    pub findings: &'a [NowFindings],
     /// Sessions of the usage reader that are not idle; empty while the reader is off.
     pub agents: &'a [NowAgent],
 }
@@ -137,6 +153,7 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
                 date: None,
                 time: None,
                 agent: Some(ask.agent.clone()),
+                count: None,
             },
         ));
     }
@@ -156,6 +173,29 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
                 date: Some(reminder.date.clone()),
                 time: Some(reminder.time.clone()),
                 agent: None,
+                count: None,
+            },
+        ));
+    }
+    for ready in input.findings {
+        let id = format!("findings-{}", ready.space_id);
+        keyed.push((
+            NowKind::FindingsReady,
+            format!("{:020}", ready.since.max(0)),
+            id.clone(),
+            NowRow {
+                kind: NowKind::FindingsReady,
+                id,
+                title: if ready.count == 1 {
+                    ready.title.clone()
+                } else {
+                    ready.space.clone()
+                },
+                space_id: Some(ready.space_id.clone()),
+                date: None,
+                time: None,
+                agent: None,
+                count: Some(ready.count),
             },
         ));
     }
@@ -179,6 +219,7 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
                 date: Some(todo.due_date.clone()),
                 time: todo.due_time.clone(),
                 agent: None,
+                count: None,
             },
         ));
     }
@@ -208,6 +249,7 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
                 } else {
                     agent.source.clone()
                 }),
+                count: None,
             },
         ));
     }
@@ -223,14 +265,13 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
                 NowKind::DueToday | NowKind::AgentDone | NowKind::AgentWorking
             )
         })
-        .count();
+        // Each finding is a thing to do, also when they share a row.
+        .fold(0_u32, |sum, (.., row)| {
+            sum.saturating_add(row.count.unwrap_or(1))
+        });
     let rows: Vec<NowRow> = keyed.into_iter().take(limit).map(|(.., row)| row).collect();
     let more = u32::try_from(total - rows.len()).unwrap_or(u32::MAX);
-    NowList {
-        rows,
-        more,
-        urgent: u32::try_from(urgent).unwrap_or(u32::MAX),
-    }
+    NowList { rows, more, urgent }
 }
 
 #[cfg(test)]
@@ -274,6 +315,7 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &[],
+                findings: &[],
                 agents: &[],
             },
             5,
@@ -307,6 +349,7 @@ mod tests {
                 approvals: &approvals,
                 reminders: &reminders,
                 todos: &todos,
+                findings: &[],
                 agents: &[],
             },
             10,
@@ -330,6 +373,7 @@ mod tests {
                 approvals: &[],
                 reminders: &reminders,
                 todos: &todos,
+                findings: &[],
                 agents: &[],
             },
             10,
@@ -349,6 +393,7 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &todos,
+                findings: &[],
                 agents: &[],
             },
             3,
@@ -369,6 +414,7 @@ mod tests {
                     approvals: &[],
                     reminders: &[],
                     todos,
+                    findings: &[],
                     agents: &[],
                 },
                 5,
@@ -395,6 +441,7 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &todos,
+                findings: &[],
                 agents: &[],
             },
             1,
@@ -412,6 +459,7 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &todos,
+                findings: &[],
                 agents: &[],
             },
             0,
@@ -443,6 +491,7 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &[],
+                findings: &[],
                 agents: &agents,
             },
             10,
@@ -467,6 +516,7 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &todos,
+                findings: &[],
                 agents: &agents,
             },
             10,
@@ -489,11 +539,47 @@ mod tests {
                 approvals: &[],
                 reminders: &[],
                 todos: &[],
+                findings: &[],
                 agents: &agents,
             },
             10,
         );
         assert_eq!(ids(&list), ["newer", "older"]);
         assert_eq!(list.urgent, 0);
+    }
+
+    #[test]
+    fn findings_come_before_todos_and_each_counts() {
+        let ready = |space: &str, count, since| NowFindings {
+            space_id: space.into(),
+            space: format!("Space {space}"),
+            count,
+            title: "Total is wrong".into(),
+            since,
+        };
+        let todos = [todo("overdue", "2026-12-18", None)];
+        let reminders = [reminder("soon", NOW)];
+        let list = rank(
+            &NowInput {
+                today: "2026-12-19",
+                now_ms: NOW,
+                approvals: &[],
+                reminders: &reminders,
+                todos: &todos,
+                findings: &[ready("a", 3, 9), ready("b", 1, 5)],
+                agents: &[],
+            },
+            5,
+        );
+        assert_eq!(ids(&list), ["soon", "findings-b", "findings-a", "overdue"]);
+        assert_eq!(
+            (&list.rows[1].title[..], list.rows[1].count),
+            ("Total is wrong", Some(1))
+        );
+        assert_eq!(
+            (&list.rows[2].title[..], list.rows[2].count),
+            ("Space a", Some(3))
+        );
+        assert_eq!(list.urgent, 6);
     }
 }

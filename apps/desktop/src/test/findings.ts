@@ -1,5 +1,12 @@
+import { vi } from 'vitest';
 import type { Space } from '@/lib/ipc/data';
-import type { Finding, FindingPicture, Project } from '@/lib/ipc/findings';
+import type {
+  Finding,
+  FindingAction,
+  FindingPicture,
+  FindingsApi,
+  Project,
+} from '@/lib/ipc/findings';
 
 export const aFinding = (patch: Partial<Finding> = {}): Finding => ({
   id: 'f1',
@@ -49,4 +56,33 @@ export const aSpace = (id: string, name: string): Space => ({
   archived: false,
   createdAt: 0,
   updatedAt: 0,
+});
+
+/** Everything a view of findings can ask for; nothing is stored. */
+export const aFindingsApi = <T extends Partial<FindingsApi>>(over: T) => ({
+  any: vi.fn(() => Promise.resolve(true)),
+  get: vi.fn((id: string) => Promise.resolve(aFinding({ id }))),
+  list: vi.fn(() => Promise.resolve<Finding[]>([])),
+  act: vi.fn((_id: string, action: FindingAction) =>
+    Promise.resolve(aFinding({ state: action.do === 'close' ? 'done' : 'open' })),
+  ),
+  actAll: vi.fn((ids: string[]) => Promise.resolve(ids)),
+  look: vi.fn(() => Promise.resolve()),
+  retake: vi.fn(() => Promise.resolve('data:image/jpeg;base64,BB')),
+  giveBack: vi.fn((id: string) => Promise.resolve(aFinding({ id, round: 2 }))),
+  onReady: vi.fn(() => Promise.resolve(() => {})),
+  remove: vi.fn(() => Promise.resolve()),
+  restore: vi.fn(() => Promise.resolve(aFinding())),
+  picture: vi.fn(() => Promise.resolve('data:image/jpeg;base64,AA')),
+  projects: vi.fn(() => Promise.resolve<Project[]>([])),
+  renameProject: vi.fn((id: string, name: string) => Promise.resolve(aProject(id, name))),
+  removeProject: vi.fn(() => Promise.resolve()),
+  capture: vi.fn(() => Promise.resolve()),
+  openCard: vi.fn(() => Promise.resolve()),
+  addPicture: vi.fn(() => Promise.resolve(aFinding({ id: 'new', state: 'draft' }))),
+  copy: vi.fn(() => Promise.resolve(true)),
+  openPage: vi.fn(() => Promise.resolve()),
+  openPermission: vi.fn(() => Promise.resolve()),
+  onChanged: vi.fn(() => Promise.resolve(() => {})),
+  ...over,
 });

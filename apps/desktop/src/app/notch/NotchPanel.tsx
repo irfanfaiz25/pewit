@@ -322,6 +322,10 @@ export function NotchPanel() {
     panelOpen: visual === 'expanded',
     show: (kind) => notch.showIsland(kind === 'track' ? 'track' : 'island'),
     hide: notch.hideIsland,
+    // Checked while the panel was open: nothing is ready any more.
+    isOver: (message) =>
+      message.kind === 'findings_ready' &&
+      !nowList.list.rows.some((row) => row.kind === 'findings_ready'),
   });
   const visualNow = useRef(visual);
   useEffect(() => {
@@ -388,6 +392,11 @@ export function NotchPanel() {
         : islandShown
           ? 'var(--motion-island)'
           : 'var(--motion-expand)';
+  /** The Findings tab on what is ready to check. */
+  const showReady: typeof session.showReady = (where) => {
+    openTab('findings');
+    session.showReady(where);
+  };
   // A click on the island opens what it is about: the panel for a reminder or a check-in (they
   // wait there), Settings for an update or an agent's change.
   const openIsland = () => {
@@ -396,6 +405,7 @@ export function NotchPanel() {
     if (shown.kind === 'timer') setOwn('timer');
     if (shown.kind === 'track') setOwn('music');
     if (shown.kind === 'finding') openTab('findings');
+    if (shown.kind === 'findings_ready') showReady({ findingId: shown.findingId });
     if (shown.kind === 'update') {
       island.done({ keepShape: true });
       openUpdateCard();
@@ -868,6 +878,7 @@ export function NotchPanel() {
                       api={tauriDataApi}
                       focusable={expanded}
                       onOpenTab={openTab}
+                      onCheck={(spaceId) => showReady({ spaceId })}
                       onOpenAgents={() => void tauriSettingsWindowApi.open()}
                       onJoin={(id) => void calendar.join(id)}
                       bird={mascot.on}

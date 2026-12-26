@@ -13,10 +13,11 @@ import { ShareMenu } from '@/features/share/ShareMenu';
 import type { SharesControl } from '@/features/share/useShares';
 import { showsFindings } from '@/lib/ipc/share';
 import type { Finding, Project } from '@/lib/ipc/findings';
+import { CheckView } from './check/CheckView';
 import { FindingRow } from './FindingRow';
 import { GroupHead } from './GroupHead';
 import { agentText } from './agentText';
-import { FILTERS, countsOf, firstOf, groupsOf, inFilter, matches, type Filter } from './groups';
+import { FILTERS, countsOf, firstOf, groupsOf, inFilter, matches } from './groups';
 import type { FindingsState } from './useFindings';
 
 interface FindingsSectionProps {
@@ -46,8 +47,9 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
   const spaceName = space?.name ?? '';
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
-  const { findings, projects, error, lastDeleted, addPictures } = state;
-  const [filter, setFilter] = useState<Filter>('open');
+  const { findings, projects, error, lastDeleted, addPictures, filter, setFilter, check, look } =
+    state;
+  const [returning, setReturning] = useState(false);
   const [search, setSearch] = useState('');
   const [dropping, setDropping] = useState(false);
   const [copied, setCopied] = useState<number | null>(null);
@@ -88,6 +90,13 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
     };
   }, [addPictures]);
 
+  // The person looks at the findings, also when the panel comes back with them on show.
+  useEffect(() => {
+    look();
+    window.addEventListener('focus', look);
+    return () => window.removeEventListener('focus', look);
+  }, [look]);
+
   useEffect(() => {
     if (copied === null) return;
     const timer = setTimeout(() => setCopied(null), COPIED_MS);
@@ -98,12 +107,12 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
     if (await state.copy(agentText(items, place, t))) setCopied(items.length);
   };
   // A link of this Space that still shows what was covered after it was made (D-162).
-  const uncovered = shares.shares.find(
+  const links = shares.shares.filter(
     (share) =>
-      share.uncovered &&
       showsFindings(share.kind) &&
       (share.itemId === space?.id || projects.some((project) => project.id === share.itemId)),
   );
+  const uncovered = links.find((share) => share.uncovered);
   const said = error
     ? t(errorMessageKey(error), { defaultValue: t('errors.unknown') })
     : shares.error
@@ -122,6 +131,30 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
     event.preventDefault();
     setDropping(true);
   };
+
+  if (check.step || check.summary) {
+    const outdated = links.filter((share) => share.state === 'active' && share.changed);
+    return (
+      <CheckView
+        check={check}
+        picture={state.picture}
+        onOpenPage={state.openPage}
+        onOpenPermission={state.openPermission}
+        onUpdateLinks={
+          outdated.length > 0
+            ? () => {
+                // One after the other: each says what became of it.
+                void outdated.reduce<Promise<unknown>>(
+                  (before, share) => before.then(() => shares.update(share)),
+                  Promise.resolve(),
+                );
+              }
+            : null
+        }
+      />
+    );
+  }
+  const ready = filter === 'fixed' ? groups.flatMap((group) => group.findings) : [];
 
   return (
     <div
@@ -182,6 +215,16 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
         </div>
       )}
 
+      {ready.length > 0 && (
+        <div className="mb-1 flex shrink-0 items-center gap-2 py-1">
+          <PillButton size="sm" tone="ember" onClick={() => check.start(ready)}>
+            {t('findings.check.start', { count: ready.length })}
+          </PillButton>
+          <PillButton size="sm" onClick={() => setReturning(true)}>
+            {t('findings.check.returnAll')}
+          </PillButton>
+        </div>
+      )}
       <ul
         aria-label={t('findings.title')}
         className="-mx-2 flex min-h-0 flex-col gap-1 overflow-y-auto"
@@ -258,6 +301,22 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
           actions={[{ label: t('share.update'), onSelect: () => void shares.update(uncovered) }]}
         >
           {t('share.findings.uncovered', { title: uncovered.title })}
+        </ActionLine>
+      )}
+      {returning && ready.length > 0 && (
+        <ActionLine
+          actions={[
+            {
+              label: t('findings.check.return'),
+              onSelect: () => {
+                state.returnAll(ready);
+                setReturning(false);
+              },
+            },
+            { label: t('findings.cancel'), onSelect: () => setReturning(false) },
+          ]}
+        >
+          {t('findings.check.returnAllAsk', { count: ready.length })}
         </ActionLine>
       )}
       {deleting && (

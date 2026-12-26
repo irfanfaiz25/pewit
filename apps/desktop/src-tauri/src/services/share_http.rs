@@ -13,12 +13,15 @@ use reqwest::blocking::Client;
 use reqwest::redirect::Policy;
 use serde::Deserialize;
 
-use super::share::{Created, ShareTransport, Terms, TransportError};
+use super::share::{Created, Mark, Marks, ShareTransport, Terms, TransportError};
+use crate::domain::share_crypto::from_base64url;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const TIMEOUT: Duration = Duration::from_secs(30);
 /// The service's answers are tiny; anything bigger is not from it.
 const MAX_ANSWER: u64 = 4096;
+/// All answers of a link: at most 500 of about 1.4 KB each.
+const MAX_MARKS_BODY: u64 = 1024 * 1024;
 /// Turns the answers of readers on (the hash of the mark token) or off (`none`), see D-157.
 const MARK_HEADER: &str = "x-pewit-mark-hash";
 
@@ -41,6 +44,30 @@ struct CreatedBody {
 #[serde(rename_all = "camelCase")]
 struct ExtendedBody {
     expires_at: i64,
+}
+
+#[derive(Deserialize)]
+struct MarksBody {
+    marks: Vec<MarkBody>,
+}
+
+#[derive(Deserialize)]
+struct MarkBody {
+    key: String,
+    answer: String,
+    at: i64,
+    rev: String,
+}
+
+/// What the service sent back: the status, the ETag and the body.
+struct Reply {
+    status: u16,
+    tag: Option<String>,
+    body: Vec<u8>,
+}
+
+fn is_hex(text: &str, length: usize) -> bool {
+    text.len() == length && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 impl HttpTransport {
@@ -95,18 +122,33 @@ impl HttpTransport {
         &self,
         request: impl FnOnce(&Client) -> reqwest::blocking::RequestBuilder,
     ) -> Result<(u16, Vec<u8>), TransportError> {
+        self.exchange(MAX_ANSWER, request)
+            .map(|reply| (reply.status, reply.body))
+    }
+
+    /// Sends a request and reads at most `limit` bytes of the answer.
+    fn exchange(
+        &self,
+        limit: u64,
+        request: impl FnOnce(&Client) -> reqwest::blocking::RequestBuilder,
+    ) -> Result<Reply, TransportError> {
         let client = self.client()?;
         // Any failure before an answer (no network, DNS, TLS, a timeout) is "unreachable".
         let response = request(&client)
             .send()
             .map_err(|_| TransportError::Offline)?;
         let status = response.status().as_u16();
+        let tag = response
+            .headers()
+            .get("etag")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
         let mut body = Vec::new();
         response
-            .take(MAX_ANSWER)
+            .take(limit)
             .read_to_end(&mut body)
             .map_err(|_| TransportError::Offline)?;
-        Ok((status, body))
+        Ok(Reply { status, tag, body })
     }
 }
 
@@ -218,6 +260,46 @@ impl ShareTransport for HttpTransport {
 
     fn delete_file(&self, id: &str, token: &str, file: &str) -> Result<(), TransportError> {
         let url = format!("{}/api/v1/shares/{id}/files/{file}", self.base);
+        let (status, _) =
+            self.send(|client| client.delete(&url).header("authorization", bearer(token)))?;
+        classify(status)
+    }
+
+    fn read_marks(&self, id: &str, tag: Option<&str>) -> Result<Marks, TransportError> {
+        let url = format!("{}/api/v1/shares/{id}/marks", self.base);
+        let reply = self.exchange(MAX_MARKS_BODY, |client| {
+            let request = client.get(&url);
+            match tag {
+                Some(tag) => request.header("if-none-match", tag),
+                None => request,
+            }
+        })?;
+        if reply.status == 304 {
+            return Ok(Marks::Same);
+        }
+        classify(reply.status)?;
+        let parsed: MarksBody =
+            serde_json::from_slice(&reply.body).map_err(|_| TransportError::Refused)?;
+        // The key goes into an address again, so only one that Pewit made counts.
+        let list = parsed
+            .marks
+            .into_iter()
+            .filter(|mark| is_hex(&mark.key, 16) && is_hex(&mark.rev, 32))
+            .map(|mark| Mark {
+                blob: from_base64url(&mark.answer).unwrap_or_default(),
+                key: mark.key,
+                at: mark.at,
+                rev: mark.rev,
+            })
+            .collect();
+        Ok(Marks::Now {
+            tag: reply.tag,
+            list,
+        })
+    }
+
+    fn delete_mark(&self, id: &str, token: &str, key: &str) -> Result<(), TransportError> {
+        let url = format!("{}/api/v1/shares/{id}/marks/{key}", self.base);
         let (status, _) =
             self.send(|client| client.delete(&url).header("authorization", bearer(token)))?;
         classify(status)
@@ -450,6 +532,92 @@ mod tests {
         let delete = seen.recv().unwrap();
         assert_eq!(delete.line, "DELETE /api/v1/shares/ID/files/FILE HTTP/1.1");
         assert_eq!(delete.header("authorization"), Some("Bearer TOKEN"));
+    }
+
+    #[test]
+    fn answers_are_read_with_the_tag_of_the_last_time_and_removed_by_key() {
+        let rev = "0".repeat(32);
+        let key = "a1b2c3d4e5f60718";
+        let body = format!(
+            r#"{{"marks":[{{"key":"{key}","answer":"AQID","at":5,"rev":"{rev}"}},{{"key":"../../x","answer":"AQID","at":5,"rev":"{rev}"}}]}}"#
+        );
+        let reply = format!(
+            "HTTP/1.1 200 OK\r\netag: \"abc\"\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let (base, seen) = serve(Box::leak(reply.into_boxed_str()));
+        let read = HttpTransport::plain_http_for_tests(&base).read_marks("ID", None);
+        let one = Mark {
+            key: key.into(),
+            blob: vec![1, 2, 3],
+            at: 5,
+            rev,
+        };
+        assert_eq!(
+            read,
+            Ok(Marks::Now {
+                tag: Some("\"abc\"".into()),
+                list: vec![one],
+            }),
+            "a key that Pewit did not make is left out"
+        );
+        let get = seen.recv().unwrap();
+        assert_eq!(get.line, "GET /api/v1/shares/ID/marks HTTP/1.1");
+        assert_eq!(get.header("if-none-match"), None);
+        assert_eq!(get.header("authorization"), None);
+
+        let (base, seen) = serve(status_only("304 Not Modified"));
+        assert_eq!(
+            HttpTransport::plain_http_for_tests(&base).read_marks("ID", Some("\"abc\"")),
+            Ok(Marks::Same)
+        );
+        assert_eq!(
+            seen.recv().unwrap().header("if-none-match"),
+            Some("\"abc\"")
+        );
+
+        let (base, seen) = serve(status_only("204 No Content"));
+        HttpTransport::plain_http_for_tests(&base)
+            .delete_mark("ID", "TOKEN", key)
+            .unwrap();
+        let delete = seen.recv().unwrap();
+        assert_eq!(
+            delete.line,
+            format!("DELETE /api/v1/shares/ID/marks/{key} HTTP/1.1")
+        );
+        assert_eq!(delete.header("authorization"), Some("Bearer TOKEN"));
+    }
+
+    #[test]
+    fn a_full_page_of_answers_fits_and_what_is_not_one_is_refused() {
+        let mark = format!(
+            r#"{{"key":"a1b2c3d4e5f60718","answer":"{}","at":1797500000000,"rev":"{}"}}"#,
+            "A".repeat(1368),
+            "f".repeat(32)
+        );
+        let body = format!(r#"{{"marks":[{}]}}"#, vec![mark; 500].join(","));
+        let reply = |body: &str| -> &'static str {
+            let text = format!(
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            Box::leak(text.into_boxed_str())
+        };
+        let (base, _seen) = serve(reply(&body));
+        match HttpTransport::plain_http_for_tests(&base).read_marks("ID", None) {
+            Ok(Marks::Now { list, .. }) => assert_eq!(list.len(), 500),
+            other => panic!("{other:?}"),
+        }
+        let (base, _seen) = serve(reply("not json"));
+        assert_eq!(
+            HttpTransport::plain_http_for_tests(&base).read_marks("ID", None),
+            Err(TransportError::Refused)
+        );
+        let (base, _seen) = serve(status_only("404 Not Found"));
+        assert_eq!(
+            HttpTransport::plain_http_for_tests(&base).read_marks("ID", None),
+            Err(TransportError::Gone)
+        );
     }
 
     #[test]

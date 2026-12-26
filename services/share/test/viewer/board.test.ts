@@ -12,7 +12,7 @@ const C = 'cccccccccccccccc';
 const finding = (key: string, over: Partial<SharedFinding> = {}): SharedFinding => ({
   ...{ key, kind: 'issue', title: `Title ${key[0]}`, expected: '', note: '', project: 'Shop' },
   ...{ app: '', address: '', page: '', system: '', foundAt: 1797400000000 },
-  ...{ state: 'open', round: 1, by: '', picture: null },
+  ...{ state: 'open', round: 1, by: '', seen: null, picture: null },
   ...over,
 });
 const listOf = (items: SharedFinding[], over: Partial<SharedFindings> = {}): SharedFindings => ({
@@ -126,6 +126,18 @@ describe('the page of a list of findings', () => {
     expect(act(A)?.textContent).toBe('Undo');
     expect(act(B)?.textContent).toBe('Mark as fixed');
     expect(act(C)).toBeNull();
+  });
+
+  it('ignores an answer the list already has in it, and takes the next one', async () => {
+    // Budi marked it as fixed, Pewit read that, and the tester reopened it by hand: the round stays the same.
+    const service = new Service(listOf([finding(A, { seen: '1' })]));
+    service.put(A, { round: 1, state: 'fixed', by: 'Budi' });
+    await open(service);
+    expect(state(A)).toBe('Not done');
+    act(A)?.click();
+    await settled(A);
+    expect(service.answer).toHaveBeenLastCalledWith(A, expect.anything(), '1');
+    expect(state(A)).toBe('Fixed by Budi');
   });
 
   it('marks as fixed and takes it back, saying which answer it saw', async () => {

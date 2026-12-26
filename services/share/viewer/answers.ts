@@ -44,9 +44,17 @@ export function readAnswer(text: string): Answer | null {
 export const writeAnswer = ({ round, state, by }: Answer): string =>
   JSON.stringify({ v: 1, round, state, by });
 
-/** The finding with the answer on top. What the tester closed stays closed, and only an answer to this round counts. */
-export function withAnswer(item: SharedFinding, answer: Answer | null | undefined): SharedFinding {
+/**
+ * The finding with the answer on top. What the tester closed stays closed, and only an answer to this round counts that
+ * Pewit had not read when it sent the list: otherwise an old one would undo what the tester did after it.
+ */
+export function withAnswer(
+  item: SharedFinding,
+  mark: { rev: string; answer: Answer | null } | undefined,
+): SharedFinding {
+  const answer = mark?.answer;
   if (!answer || item.state === 'done' || answer.round !== item.round) return item;
+  if (mark.rev === item.seen) return item;
   return { ...item, state: answer.state, by: answer.state === 'fixed' ? answer.by : '' };
 }
 

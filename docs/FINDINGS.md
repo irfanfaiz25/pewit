@@ -2,10 +2,10 @@
 
 How "Findings" (Indonesian: "Temuan") works: see something wrong on the screen, write one sentence, send the list to a developer,
 check what they fixed. The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 19; the choices and their reasons are D-155
-to D-163 in [`DECISIONS.md`](DECISIONS.md).
+to D-164 in [`DECISIONS.md`](DECISIONS.md).
 
-> Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Findings on this Mac, the service (19E), sharing from the app (19F) and the
-> developer's page (19G) are built. The check for answers in the app (19H) is not. The page must be on production before a release of the app that shares findings.
+> Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Findings on this Mac, the service (19E), sharing from the app (19F), the
+> developer's page (19G) and the check of what they fixed (19H) are built. Hardening and the release (19I) are next. The page must be on production before a release of the app that shares findings.
 
 ## Who it is for
 
@@ -37,7 +37,7 @@ Rules, all in one pure function `domain/findings/state.rs`:
 - A developer can only move `open` to `fixed` and back. Never `done`, never text, never pictures.
 - An answer counts only when its round is the finding's round now. An answer about an earlier round, a finding that is done, or a
   finding that is gone is ignored.
-- Applying the same answer twice changes nothing.
+- Applying the same answer twice changes nothing: each one is taken over once (see "Learning about answers").
 
 ## What is stored
 
@@ -46,7 +46,7 @@ Migration `0018_findings.sql` (append-only, like all):
 - `projects`: id, space, name, times. A name is unique in its Space, ignoring case and outer spaces.
 - `findings`: id, space, project (may be null), kind, title, expected, app name, state, round, who marked it and when, return note,
   times, `done_at`, `deleted_at`. A project always belongs to the same Space as its finding (checked in the domain).
-- `finding_pictures`: id, finding, role (`found` or `recheck`, one of each), pixel size, bytes, marks as JSON with a version.
+- `finding_pictures`: id, finding, role (`found`; `recheck` is not used, D-164), pixel size, bytes, marks as JSON with a version.
 
 Migration `0019_finding_page.sql` adds `address`, `page_title` and `system` to `findings` (D-160).
 
@@ -55,6 +55,9 @@ aside first, because dropping `shares` would empty them. It adds `until_done`, `
 
 - `share_findings`: the list a link should show, one entry of the payload per finding, with the picture file it was made from and what that picture covers.
 - `share_files`: every picture the service may hold for a link. A row is written before its picture is sent and `sent_at` after, so none is forgotten there.
+
+Migration `0021_finding_answers.sql` adds `share_answers` (which answer to which finding of a link was taken over), `answers_tag` to `shares` (what the service had when
+Pewit last asked), and `told_round` to `findings` (the round the person was told about).
 
 ### Pictures
 
@@ -195,11 +198,27 @@ An ended link cannot come back: its content is gone. The findings are still on t
 
 ### Learning about answers
 
-Pewit asks the service (one small request per link) when it starts, when the Mac wakes, when the Findings tab opens, and every
-5 minutes **only while** a live link with answers on has something not done. Otherwise there is no timer and no request. Not in Low Power Mode
-(then only on opening the tab), not with sharing off. Errors wait longer each time, up to an hour.
+Built in 19H (D-164): `services/share_answers.rs`, with the timing in `domain/share_findings.rs`.
 
-Answers that came in together make one message: "2 findings ready to check". Each finding is announced once per round.
+Pewit asks the service (one small request per link) when it starts, when the Mac wakes, when the Findings tab is shown (at most every 15 seconds), and every
+5 minutes **only while** a live link with answers on has something not done, in a Space that is not archived. Otherwise there is no timer and no request.
+Not in Low Power Mode (then only when the tab is shown), not with sharing off. Errors wait 10, 20, 40, then 60 minutes.
+
+- **An answer is taken over once.** Its revision is written in the same transaction as the state it makes. The list that follows names it as `seen`, and the page
+  ignores an answer the list has seen. So a tester who reopens a finding by hand is not overruled by the answer from before, on either side.
+- Answers to findings that left the list are deleted at the service, once the list without them is there.
+- Answers that came in together make one message: "2 findings ready to check". Each finding is announced once per round. The number is in the notch and Home has a row per Space.
+
+## The check
+
+"Check 3 findings" in the Ready to check view, or "Check" on the message and on Home, which open that view. One finding at a time:
+
+- The sentence, what was expected, who fixed it, the note it was returned with before, the page, and the picture beside "Take again".
+- **Done** closes it. **Still wrong** asks for a note (optional) and returns it, with the new picture if one was taken. **Skip** leaves it as it is.
+- A new picture takes the place of the old one when the finding is returned, not before. Covers are put on it at the same place, and the check says to look whether they still
+  fit; boxes and arrows are not. It reaches the link with "Update link", which the summary offers.
+- Every answer is saved at once. The check stays open while the panel folds for a picture. The end says how many of each.
+- "Return all" returns the whole view after a question, for when somebody marked everything.
 
 ## The developer's page
 
@@ -228,7 +247,8 @@ The text asks to discuss each finding before changing code.
 - The tab shows from the first finding on; it cannot be asked for in Settings before that. The shortcut and the menu bar work without it.
 - Search in the panel does not look in findings. The tab has its own field from 12 findings on.
 - "For an AI agent" copies at once, from the menu of a project or a finding, without showing the text first.
-- In the first release "Still wrong" and "Open again" have no note; that comes with the check (19H).
+- "Still wrong" in a row's menu and "Open again" have no note; the check has one.
+- The picture of the check replaces the first one instead of being kept beside it: the developer needs to see how it is now, and a link has one picture per finding (D-164).
 
 ## Edge cases
 
@@ -269,9 +289,11 @@ The text asks to discuss each finding before changing code.
 | Clicked by mistake                                  | Undo on the card, until the tester closed it                                                       |
 | Two developers at once                              | The later one is told and sees the first one's name                                                |
 | Answer to an earlier round                          | Ignored by the page and by Pewit                                                                   |
-| Undone while the tester is checking                 | The check says "taken back by <name>" and goes on to the next                                      |
-| Finding deleted after it was marked                 | The answer is ignored and removed                                                                  |
+| Undone while the tester is checking                 | The check says it is not ready any more, with "Next"                                               |
+| Finding deleted after it was marked                 | The answer is ignored, and removed at the service                                                  |
 | Someone with the link marks everything              | "Return all" on the ready view; the switch turns answers off; removing the link ends it            |
+| Reopened by the tester after it was marked          | It stays open on both sides; the developer can mark it again (`seen`)                              |
+| Two links give two new answers to one finding       | Both are taken over; the link looked at last wins                                                  |
 | Broken or oversized answer                          | The service refuses the size; Pewit skips what it cannot open and handles the rest                 |
 | Page open for days                                  | It asks again when it becomes visible, and before it sends                                         |
 | Returned or accepted while the page was open        | Nothing is sent; the card shows the new state and says to read it again                            |
@@ -283,7 +305,8 @@ The text asks to discuss each finding before changing code.
 | No storage in the browser                           | The name is asked again on the next visit; everything else works                                   |
 | **Check**                                           |                                                                                                    |
 | Quit halfway                                        | Each answer is saved at once; the rest is still "Ready to check"                                   |
-| Screen looks different now                          | "Take again" beside the first picture; it is stored only when the finding is returned              |
+| Screen looks different now                          | "Take again" beside the picture; it replaces it only when the finding is returned                  |
+| Quit after "Take again", before returning           | The new picture is gone, the old one stays; nothing was stored                                     |
 
 ## Not in the first version
 

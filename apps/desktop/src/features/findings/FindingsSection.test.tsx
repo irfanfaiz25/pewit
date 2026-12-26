@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { ItemsChanged } from '@/lib/ipc/data';
-import type { Finding, FindingAction, FindingsApi, Project } from '@/lib/ipc/findings';
+import type { Finding, FindingsApi, Project } from '@/lib/ipc/findings';
 import { expectAccessible } from '@/test/a11y';
-import { aFinding, aPicture, aProject } from '@/test/findings';
+import { aFinding, aFindingsApi, aPicture, aProject } from '@/test/findings';
 import { markExplainerSeen } from '@/features/share/explainer';
 import { FindingsSection } from './FindingsSection';
 import { useShares } from '@/features/share/useShares';
@@ -14,28 +14,15 @@ import { MAX_FILES, useFindings } from './useFindings';
 
 function makeApi(findings: Finding[], projects: Project[] = [aProject('p1', 'New checkout')]) {
   let changed: (change: ItemsChanged) => void = () => {};
-  const api = {
+  const api = aFindingsApi({
     any: vi.fn(() => Promise.resolve(findings.length > 0)),
     list: vi.fn(() => Promise.resolve(findings)),
-    act: vi.fn((_id: string, action: FindingAction) =>
-      Promise.resolve(aFinding({ state: action.do === 'close' ? 'done' : 'open' })),
-    ),
-    remove: vi.fn(() => Promise.resolve()),
-    restore: vi.fn(() => Promise.resolve(aFinding())),
-    picture: vi.fn(() => Promise.resolve('data:image/jpeg;base64,AA')),
     projects: vi.fn(() => Promise.resolve(projects)),
-    renameProject: vi.fn((id: string, name: string) => Promise.resolve(aProject(id, name))),
-    removeProject: vi.fn(() => Promise.resolve()),
-    capture: vi.fn(() => Promise.resolve()),
-    openCard: vi.fn(() => Promise.resolve()),
-    addPicture: vi.fn(() => Promise.resolve(aFinding({ id: 'new', state: 'draft' }))),
-    copy: vi.fn(() => Promise.resolve(true)),
-    openPage: vi.fn(() => Promise.resolve()),
     onChanged: vi.fn((callback: (change: ItemsChanged) => void) => {
       changed = callback;
       return Promise.resolve(() => {});
     }),
-  } satisfies FindingsApi;
+  });
   return { api, emit: (change: ItemsChanged) => changed(change) };
 }
 

@@ -1435,14 +1435,16 @@
       "timer": "Open the timer: {{title}}",
       "update_ask": "{{title}}",
       "track": "Open the Music tab: {{title}}",
-      "finding": "Open Findings: {{title}}"
+      "finding": "Open Findings: {{title}}",
+      "findings_ready": "Open what is ready to check: {{title}}"
     },
     "action": {
       "checkin": "Open",
       "update": "View",
       "agent": "Review",
       "no": "No",
-      "turnOn": "Turn on"
+      "turnOn": "Turn on",
+      "findings_ready": "Check"
     },
     "undo": "Undo"
   },
@@ -1637,7 +1639,12 @@
       "more_one": "{{count}} more",
       "more_other": "{{count}} more",
       "failed": "Could not refresh. Showing the last list.",
-      "nothingElse": "Nothing else for today."
+      "nothingElse": "Nothing else for today.",
+      "findings_one": "{{count}} finding ready to check",
+      "findings_other": "{{count}} findings ready to check",
+      "finding": "Ready to check",
+      "check": "Check",
+      "checkLabel": "Check: {{title}}"
     },
     "day": {
       "label": "Today",
@@ -1948,6 +1955,50 @@
       "page": "Page title",
       "system": "System"
     },
-    "returned": "Returned"
+    "returned": "Returned",
+    "check": {
+      "start_one": "Check {{count}} finding",
+      "start_other": "Check {{count}} findings",
+      "returnAll": "Return all",
+      "returnAllAsk_one": "Return {{count}} finding?",
+      "returnAllAsk_other": "Return {{count}} findings?",
+      "progress": "{{at}} of {{count}} to check",
+      "stop": "Stop checking",
+      "before": "Picture of “{{title}}” when it was found",
+      "then": "When it was found",
+      "after": "Picture of “{{title}}” now",
+      "now": "Now",
+      "again": "Take again",
+      "take": "Take a picture of it now",
+      "drop": "Remove",
+      "expected": "Expected: {{text}}",
+      "lastTime": "Returned with: {{text}}",
+      "by": "Fixed by {{name}}",
+      "byHand": "Marked as fixed",
+      "page": "Open {{address}}",
+      "covered": "What you covered is covered here too, at the same place. Check that it still fits.",
+      "gone": "This one is not ready to check any more: it was taken back or changed.",
+      "next": "Next",
+      "skip": "Skip",
+      "note": "What is still wrong? (optional)",
+      "return": "Return",
+      "finished": "That was the last one",
+      "count": {
+        "done_one": "{{count}} done",
+        "done_other": "{{count}} done",
+        "returned_one": "{{count}} still wrong",
+        "returned_other": "{{count}} still wrong",
+        "skipped_one": "{{count}} skipped, still ready to check",
+        "skipped_other": "{{count}} skipped, still ready to check",
+        "gone_one": "{{count}} taken back or changed",
+        "gone_other": "{{count}} taken back or changed"
+      },
+      "newPictures": "The new pictures are not in the link yet.",
+      "backToList": "Back to the list",
+      "problem": {
+        "permission": "To take a picture, macOS must allow Pewit to see the screen.",
+        "picture": "The picture could not be taken. You can return it without one."
+      }
+    }
   }
 }

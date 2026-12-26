@@ -1236,6 +1236,21 @@ Automated: `test/viewer/board.test.ts`, `link.test.ts`, `findings.test.ts`, `bud
 - [ ] VoiceOver: state, progress and the result of marking are read; focus stays on the card. Increase Contrast and both themes.
 - [ ] The same on production after its deploy, before the app is released.
 
+## Ready to check (D-164, 19H)
+
+Automated: `services::share_answers` (the whole round trip, a fake clock that proves when nothing is asked, each failure), `domain::findings::state`, `domain::share_findings`,
+`findings/check/check.test.tsx`, `usePanelSession`, `useIsland`, `HomeView`, and in the page `board.test.ts` and `e2e/findings.spec.ts` (`seen`). Against dev:
+`cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml dev_service -- --ignored`. In a real build, with a link opened on another device:
+
+- [ ] Mark two findings there within a few minutes: one message comes for both, the notch counts them, and "Check" opens them in their Space.
+- [ ] Open the Findings tab right after marking: it shows without waiting 5 minutes.
+- [ ] Check: Take again folds the panel, shows the crosshair, and comes back to the same finding with both pictures. Esc on the crosshair changes nothing.
+- [ ] A covered area is covered in the new picture too. Return with a note, then "Update link": the page shows the note and the new picture.
+- [ ] Reopen a fixed finding by hand: the page shows "Not done" after a reload, and it can be marked again.
+- [ ] Undo on the page while the check shows that finding: it says so, with Next.
+- [ ] Sleep the Mac, mark, wake it: the message comes. In Low Power Mode it comes only when the tab opens.
+- [ ] VoiceOver reads each new finding; everything works with the keyboard only; Reduce Motion.
+
 ## Findings (D-155, D-156, D-160, Phase 19)
 
 Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `services::findings`, `native::picture`, `services::archive`, `marks`, `FindingCard`, `FindingsSection`, `groups`,

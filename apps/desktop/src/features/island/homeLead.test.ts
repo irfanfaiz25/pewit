@@ -10,10 +10,11 @@ const row = (kind: NowRow['kind'], id: string): NowRow => ({
   date: null,
   time: null,
   agent: 'claude',
+  count: null,
 });
 
 describe('what leads Home', () => {
-  it('leads with a request, a waiting agent, a reminder, an agent that works, a finished one, then todos', () => {
+  it('leads with a request, a waiting agent, a reminder, what is ready to check, an agent that works, a finished one, then todos', () => {
     const rows = [
       row('overdue', 'todo'),
       row('agent_done', 'done'),
@@ -22,6 +23,7 @@ describe('what leads Home', () => {
       row('reminder', 'bell'),
       row('due_today', 'today'),
       row('approval', 'ask'),
+      row('findings_ready', 'check'),
     ];
     const order: string[] = [];
     let left = rows;
@@ -30,7 +32,7 @@ describe('what leads Home', () => {
       order.push(lead?.id ?? '');
       left = rest;
     }
-    expect(order).toEqual(['ask', 'wait', 'bell', 'work', 'done', 'todo', 'today']);
+    expect(order).toEqual(['ask', 'wait', 'bell', 'check', 'work', 'done', 'todo', 'today']);
   });
 
   it('keeps the other rows, in order, and has no lead without rows', () => {

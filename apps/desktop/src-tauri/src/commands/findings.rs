@@ -56,6 +56,20 @@ pub async fn findings_act(
     Ok(finding)
 }
 
+/// The same for several ("Return all"). Returns those that changed.
+#[tauri::command]
+pub async fn findings_act_all(
+    app: AppHandle,
+    ids: Vec<String>,
+    action: FindingAction,
+) -> Result<Vec<String>, AppError> {
+    let done = run(&app, move |s| s.findings_act_all(&ids, &action)).await?;
+    if !done.is_empty() {
+        changed(&app, Entity::Finding, done.clone());
+    }
+    Ok(done)
+}
+
 #[tauri::command]
 pub async fn findings_delete(app: AppHandle, id: String) -> Result<(), AppError> {
     let ids = vec![id.clone()];

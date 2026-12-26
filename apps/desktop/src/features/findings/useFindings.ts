@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useUndoOffer } from '@/features/data/useUndoOffer';
 import { toUiError, type UiError } from '@/lib/ipc/data';
 import type { Finding, FindingAction, FindingsApi, Project } from '@/lib/ipc/findings';
+import { useCheck, type Check } from './check/useCheck';
+import type { Filter } from './groups';
 
 /** Events that arrive together cause one reload. */
 const RELOAD_AFTER_MS = 30;
@@ -15,6 +17,15 @@ export interface FindingsState {
   /** The projects of this Space. */
   projects: Project[];
   loading: boolean;
+  /** Which of them the list shows. */
+  filter: Filter;
+  setFilter: (filter: Filter) => void;
+  /** Going through what is ready to check, one by one. */
+  check: Check;
+  /** Still wrong, all of them. */
+  returnAll: (findings: readonly Finding[]) => void;
+  /** The person looks at them now. */
+  look: () => void;
   error: UiError | null;
   /** The finding that was just deleted and can still be brought back. */
   lastDeleted: Finding | null;
@@ -29,11 +40,15 @@ export interface FindingsState {
   /** Makes a draft of each picture; the card of a single one opens. */
   addPictures: (files: readonly Blob[]) => Promise<void>;
   thumb: (finding: Finding) => Promise<string>;
+  /** The picture with its marks and covers, in full. */
+  picture: (finding: Finding) => Promise<string>;
   renameProject: (project: Project, name: string) => Promise<boolean>;
   removeProject: (project: Project) => void;
   copy: (text: string) => Promise<boolean>;
   /** Opens the page a finding was seen on. */
   openPage: (finding: Finding) => void;
+  /** System Settings, where macOS allows Pewit to take pictures. */
+  openPermission: () => void;
 }
 
 /**
@@ -52,6 +67,7 @@ export function useFindings(
     projects: Project[];
   } | null>(null);
   const [error, setError] = useState<UiError | null>(null);
+  const [filter, setFilter] = useState<Filter>('open');
   const undo = useUndoOffer<Finding>();
   const request = useRef(0);
 
@@ -147,11 +163,26 @@ export function useFindings(
   );
 
   const here = list && list.spaceId === spaceId ? list : null;
+  const check = useCheck(api, spaceId, here?.findings ?? null);
   return {
     any,
     findings: here?.findings ?? [],
     projects: here?.projects ?? [],
     loading: here === null,
+    filter,
+    setFilter,
+    check,
+    returnAll: useCallback(
+      (findings) =>
+        void run(
+          api.actAll(
+            findings.map((finding) => finding.id),
+            { do: 'return', note: '' },
+          ),
+        ),
+      [api, run],
+    ),
+    look: useCallback(() => void api.look().catch(() => undefined), [api]),
     error,
     lastDeleted: undo.offered,
     undoDelete,
@@ -162,6 +193,8 @@ export function useFindings(
     write: useCallback(() => void run(api.openCard()), [api, run]),
     addPictures,
     thumb: useCallback((finding) => api.picture(finding.id, 'thumb'), [api]),
+    picture: useCallback((finding) => api.picture(finding.id, 'shared'), [api]),
+    openPermission: useCallback(() => void run(api.openPermission()), [api, run]),
     renameProject: useCallback(
       (project, name) => run(api.renameProject(project.id, name)),
       [api, run],

@@ -74,6 +74,8 @@ permissions = [
   "allow-findings-list",
   "allow-findings-any",
   "allow-findings-act",
+  "allow-findings-act-all",
+  "allow-findings-look",
   "allow-findings-delete",
   "allow-findings-restore",
   "allow-findings-picture",
@@ -84,5 +86,7 @@ permissions = [
   "allow-finding-capture",
   "allow-finding-card-open",
   "allow-finding-add-picture",
+  "allow-finding-retake",
+  "allow-finding-return",
   "allow-search",
 ]

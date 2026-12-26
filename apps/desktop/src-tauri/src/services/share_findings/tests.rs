@@ -14,21 +14,21 @@ use crate::services::share::testing::FakeService;
 use crate::services::testing::fixture;
 use crate::store::pictures::testing::TempPictures;
 
-const UNTIL_DONE: FindingsLink = FindingsLink {
+pub(in crate::services) const UNTIL_DONE: FindingsLink = FindingsLink {
     days: None,
     answers: true,
 };
 
-struct World {
-    services: Services,
-    service: Arc<FakeService>,
-    clock: Arc<FixedClock>,
-    temp: TempPictures,
-    space: String,
-    project: Project,
+pub(in crate::services) struct World {
+    pub(in crate::services) services: Services,
+    pub(in crate::services) service: Arc<FakeService>,
+    pub(in crate::services) clock: Arc<FixedClock>,
+    pub(in crate::services) temp: TempPictures,
+    pub(in crate::services) space: String,
+    pub(in crate::services) project: Project,
 }
 
-fn world() -> World {
+pub(in crate::services) fn world() -> World {
     let (services, clock) = fixture();
     let temp = TempPictures::new();
     let service = FakeService::new(clock.now_ms_for_test());
@@ -54,16 +54,16 @@ fn world() -> World {
 }
 
 /// What a reader sees at the service now: the list, checked to name only pictures that are there and open.
-struct Seen4 {
-    titles: Vec<String>,
-    states: Vec<String>,
-    pictures: Vec<Vec<u8>>,
-    preparing: bool,
-    raw: serde_json::Value,
+pub(in crate::services) struct Seen4 {
+    pub(in crate::services) titles: Vec<String>,
+    pub(in crate::services) states: Vec<String>,
+    pub(in crate::services) pictures: Vec<Vec<u8>>,
+    pub(in crate::services) preparing: bool,
+    pub(in crate::services) raw: serde_json::Value,
 }
 
 impl World {
-    fn input(&self, title: &str, marks: Vec<Mark>) -> FindingInput {
+    pub(in crate::services) fn input(&self, title: &str, marks: Vec<Mark>) -> FindingInput {
         FindingInput {
             space_id: self.space.clone(),
             project_id: Some(self.project.id.clone()),
@@ -78,7 +78,7 @@ impl World {
         }
     }
 
-    fn finding(&self, title: &str) -> Finding {
+    pub(in crate::services) fn finding(&self, title: &str) -> Finding {
         // Each a moment later, so the order is theirs.
         self.tick(jiff::SignedDuration::from_secs(1));
         let draft = self
@@ -92,7 +92,7 @@ impl World {
         self.save(&draft.id, title, vec![])
     }
 
-    fn words_only(&self, title: &str) -> Finding {
+    pub(in crate::services) fn words_only(&self, title: &str) -> Finding {
         self.tick(jiff::SignedDuration::from_secs(1));
         let draft = self
             .services
@@ -101,17 +101,17 @@ impl World {
         self.save(&draft.id, title, vec![])
     }
 
-    fn save(&self, id: &str, title: &str, marks: Vec<Mark>) -> Finding {
+    pub(in crate::services) fn save(&self, id: &str, title: &str, marks: Vec<Mark>) -> Finding {
         self.services
             .findings_save(id, self.input(title, marks))
             .unwrap()
     }
 
-    fn act(&self, finding: &Finding, action: FindingAction) {
+    pub(in crate::services) fn act(&self, finding: &Finding, action: FindingAction) {
         self.services.findings_act(&finding.id, &action).unwrap();
     }
 
-    fn create(&self) -> Result<Share, AppError> {
+    pub(in crate::services) fn create(&self) -> Result<Share, AppError> {
         self.services.share_findings_create(
             ShareKind::Project,
             &self.project.id,
@@ -120,16 +120,16 @@ impl World {
         )
     }
 
-    fn pass(&self) -> FindingsReport {
+    pub(in crate::services) fn pass(&self) -> FindingsReport {
         self.services.share_findings_pass().unwrap()
     }
 
-    fn later(&self, days: i64) {
+    pub(in crate::services) fn later(&self, days: i64) {
         self.tick(jiff::SignedDuration::from_hours(24 * days));
     }
 
     /// Time goes on, here and at the service.
-    fn tick(&self, by: jiff::SignedDuration) {
+    pub(in crate::services) fn tick(&self, by: jiff::SignedDuration) {
         self.clock.advance(by);
         self.service.now_ms.store(
             self.clock.now_ms_for_test(),
@@ -137,19 +137,19 @@ impl World {
         );
     }
 
-    fn rows(&self) -> Vec<ShareRow> {
+    pub(in crate::services) fn rows(&self) -> Vec<ShareRow> {
         self.services
             .read(|conn, _| Ok(shares::list(conn)?))
             .unwrap()
     }
 
-    fn seen(&self, id: &str) -> Seen4 {
+    pub(in crate::services) fn seen(&self, id: &str) -> Seen4 {
         let row = self.services.read(|conn, _| existing(conn, id)).unwrap();
         let key = share_crypto::from_base64url(&row.key).unwrap();
         self.seen_with(id, &key)
     }
 
-    fn seen_with(&self, id: &str, key: &[u8]) -> Seen4 {
+    pub(in crate::services) fn seen_with(&self, id: &str, key: &[u8]) -> Seen4 {
         let plain = share_crypto::open(key, &self.service.blob(id).unwrap()).unwrap();
         let raw: serde_json::Value = serde_json::from_slice(&plain).unwrap();
         let items = raw["items"].as_array().unwrap();
@@ -180,7 +180,7 @@ impl World {
     }
 
     /// The copy of a finding that may leave.
-    fn drawn(&self, id: &str) -> Vec<u8> {
+    pub(in crate::services) fn drawn(&self, id: &str) -> Vec<u8> {
         self.services
             .findings_picture(id, crate::services::findings::PictureSize::Shared)
             .unwrap()
@@ -197,7 +197,7 @@ fn cover(x: f64) -> Mark {
     }
 }
 
-fn back(note: &str) -> FindingAction {
+pub(in crate::services) fn back(note: &str) -> FindingAction {
     FindingAction::Return { note: note.into() }
 }
 
@@ -339,6 +339,16 @@ fn what_cannot_be_taken_back_at_once_is_taken_back_later() {
         }
         fn delete_file(&self, id: &str, token: &str, file: &str) -> Result<(), TransportError> {
             self.0.delete_file(id, token, file)
+        }
+        fn read_marks(
+            &self,
+            id: &str,
+            tag: Option<&str>,
+        ) -> Result<crate::services::share::Marks, TransportError> {
+            self.0.read_marks(id, tag)
+        }
+        fn delete_mark(&self, id: &str, token: &str, key: &str) -> Result<(), TransportError> {
+            self.0.delete_mark(id, token, key)
         }
     }
     let World {

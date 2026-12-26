@@ -81,7 +81,14 @@ fn open_data(
         handle,
         std::sync::Arc::clone(&services),
     ));
+    // What developers answered to them: soon after start, when the Mac wakes, and then every few minutes.
+    handle.manage(commands::start_answers_watch(
+        handle,
+        std::sync::Arc::clone(&services),
+    ));
     commands::findings_soon(handle);
+    let woken = handle.clone();
+    native::screen_watch::on_back(move || commands::answers_soon(&woken));
     handle.manage(native::backup::DataDir(data_dir.to_path_buf()));
     // The local MCP socket for AI agents (D-094) runs only while Settings → AI access is on.
     handle.manage(native::mcp::McpControl::default());
@@ -113,6 +120,7 @@ pub fn run() {
         .manage(native::island::IslandState::default())
         .manage(native::music::Music::default())
         .manage(native::updater::Pending::default())
+        .manage(native::finding_card::Retake::default())
         .manage(native::archive::PendingImport::default())
         .manage(native::docs_folder::PendingMove::default())
         .setup(|app| {
@@ -236,6 +244,8 @@ pub fn run() {
             native::finding_card::finding_card_open,
             native::finding_card::finding_add_picture,
             native::finding_card::finding_card_close,
+            native::finding_card::finding_retake,
+            native::finding_card::finding_return,
             native::browser::finding_browser_page,
             native::browser::open_automation_settings,
             commands::findings_list,
@@ -244,6 +254,8 @@ pub fn run() {
             commands::findings_save,
             commands::findings_discard,
             commands::findings_act,
+            commands::findings_act_all,
+            commands::findings_look,
             commands::findings_delete,
             commands::findings_restore,
             commands::findings_picture,

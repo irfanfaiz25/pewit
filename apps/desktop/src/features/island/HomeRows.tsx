@@ -8,6 +8,7 @@ import type { NowRow } from '@/lib/ipc/now';
 
 interface HomeRowsProps {
   rows: readonly NowRow[];
+  titleOf: (row: NowRow) => string;
   /** The row's second half: when it is due, or what the agent does. */
   detailOf: (row: NowRow) => string;
   /** The row whose change is on its way. */
@@ -17,11 +18,13 @@ interface HomeRowsProps {
   onDone: (row: NowRow) => void;
   onTomorrow: (row: NowRow) => void;
   onReview: () => void;
+  onCheck: (row: NowRow) => void;
 }
 
 /** The rows under Home's headline (D-148): one line each. A todo is ticked off here, or moved to tomorrow. */
 export function HomeRows({
   rows,
+  titleOf,
   detailOf,
   busy,
   still,
@@ -29,6 +32,7 @@ export function HomeRows({
   onDone,
   onTomorrow,
   onReview,
+  onCheck,
 }: HomeRowsProps) {
   const { t } = useTranslation();
   const tab = focusable ? 0 : -1;
@@ -57,7 +61,7 @@ export function HomeRows({
                 <span aria-hidden="true" className="state-dot" data-kind={row.kind} />
               )}
             </span>
-            <span className="min-w-0 flex-1 truncate">{row.title}</span>
+            <span className="min-w-0 flex-1 truncate">{titleOf(row)}</span>
             <span
               className={`flex max-w-[60%] shrink-0 items-center gap-1.5 text-[12px] ${
                 late ? 'text-clay-text font-semibold' : 'text-ink-2'
@@ -72,6 +76,17 @@ export function HomeRows({
             {row.kind === 'approval' && (
               <PillButton size="sm" tone="ember" tabIndex={tab} onClick={onReview}>
                 {t('home.now.review')}
+              </PillButton>
+            )}
+            {row.kind === 'findings_ready' && (
+              <PillButton
+                size="sm"
+                tone="ember"
+                tabIndex={tab}
+                aria-label={t('home.now.checkLabel', { title: titleOf(row) })}
+                onClick={() => onCheck(row)}
+              >
+                {t('home.now.check')}
               </PillButton>
             )}
             {todo && (

@@ -5,7 +5,18 @@ import type { NowList } from '@/lib/ipc/now';
 import { useNow } from './useNow';
 
 const some = (title: string): NowList => ({
-  rows: [{ kind: 'overdue', id: title, title, spaceId: null, date: null, time: null, agent: null }],
+  rows: [
+    {
+      kind: 'overdue',
+      id: title,
+      title,
+      spaceId: null,
+      date: null,
+      time: null,
+      agent: null,
+      count: null,
+    },
+  ],
   more: 0,
   urgent: 0,
 });

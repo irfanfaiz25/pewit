@@ -156,6 +156,7 @@ fn candidate(row: FindingRow, projects: &HashMap<String, String>) -> Option<Cand
             round: row.round,
             by: row.marked_by.unwrap_or_default(),
             picture: None,
+            seen: None,
         },
         id: row.id,
         picture: row
@@ -246,7 +247,7 @@ fn named(list: &[Published]) -> HashSet<&str> {
         .collect()
 }
 
-fn key_of(row: &ShareRow) -> Result<Vec<u8>, AppError> {
+pub(super) fn key_of(row: &ShareRow) -> Result<Vec<u8>, AppError> {
     share_crypto::from_base64url(&row.key).map_err(AppError::storage)
 }
 
@@ -259,7 +260,7 @@ fn seal_list(key: &[u8], plain: &[u8]) -> Result<Vec<u8>, AppError> {
 }
 
 impl Services {
-    fn share_lock(&self) -> MutexGuard<'_, ()> {
+    pub(super) fn share_lock(&self) -> MutexGuard<'_, ()> {
         self.share_push
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -619,7 +620,7 @@ impl Services {
     }
 
     /// What a failed call means for a link: one the service does not know any more is forgotten here too.
-    fn failed(&self, row: &ShareRow, error: TransportError) -> UpdateFailed {
+    pub(super) fn failed(&self, row: &ShareRow, error: TransportError) -> UpdateFailed {
         if error == TransportError::Gone {
             if let Err(error) = self.write(|tx, _, _| Ok(shares::delete(tx, &row.id)?)) {
                 return error.into();
@@ -646,16 +647,23 @@ impl Services {
 
     /// Sends the list as it is stored, with whether readers may answer. A link that was being prepared is live after it.
     fn push_list(&self, id: &str, days: Option<u32>) -> Result<(), UpdateFailed> {
-        let (row, list, now_ms) = self.read(|conn, moment| {
+        let (row, list, mut seen, now_ms) = self.read(|conn, moment| {
             Ok((
                 existing(conn, id)?,
                 store::published(conn, id)?,
+                store::seen_answers(conn, id)?,
                 moment.now_ms,
             ))
         })?;
         let key = key_of(&row)?;
         let hash = mark_hash(&mark_token(&key).map_err(crypto_error)?);
-        let items: Vec<SharedFinding> = list.into_iter().map(|one| one.item).collect();
+        let items: Vec<SharedFinding> = list
+            .into_iter()
+            .map(|one| SharedFinding {
+                seen: seen.remove(&one.finding_id),
+                ..one.item
+            })
+            .collect();
         let payload =
             findings_payload(&row.title, &items, row.answers, now_ms).map_err(|error| {
                 UpdateFailed {
@@ -999,4 +1007,4 @@ fn shows_covered(old: &Published, covers: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

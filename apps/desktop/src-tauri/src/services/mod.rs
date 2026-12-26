@@ -29,6 +29,7 @@ mod search;
 mod series;
 mod settings;
 mod share;
+mod share_answers;
 mod share_bundle;
 mod share_findings;
 mod share_http;
@@ -99,6 +100,8 @@ pub struct Services {
     share: Arc<dyn share::ShareTransport>,
     /// Held while a link is being updated, so two updates of one link never overlap.
     share_push: Mutex<()>,
+    /// How many times in a row the answers of developers could not be read (D-159). A restart starts over.
+    answers_failed: std::sync::atomic::AtomicU32,
     /// Links agents asked for, waiting for the person (14E, D-097). In memory only: a restart denies them.
     approvals: Mutex<crate::domain::approval::Approvals>,
     /// Held while a link an agent asked for is being made, so one request never makes two links.
@@ -113,6 +116,7 @@ pub struct Services {
 pub use agent_writes::{AgentActivity, AgentChange};
 pub use agents::{Agent, NewAgentToken};
 pub use share::ShareTransport;
+pub use share_answers::Ready;
 pub use share_findings::{FindingsLink, FindingsOffer};
 pub use share_http::HttpTransport;
 
@@ -131,6 +135,7 @@ impl Services {
             pictures: PictureFiles::new(&std::env::temp_dir().join("pewit-no-pictures")),
             share: Arc::new(share::Unreachable),
             share_push: Mutex::new(()),
+            answers_failed: std::sync::atomic::AtomicU32::new(0),
             approvals: Mutex::new(crate::domain::approval::Approvals::default()),
             approve_lock: Mutex::new(()),
             usage_lock: Mutex::new(()),

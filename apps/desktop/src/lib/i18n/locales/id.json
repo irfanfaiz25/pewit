@@ -1435,14 +1435,16 @@
       "timer": "Buka timer: {{title}}",
       "update_ask": "{{title}}",
       "track": "Buka tab Musik: {{title}}",
-      "finding": "Buka Temuan: {{title}}"
+      "finding": "Buka Temuan: {{title}}",
+      "findings_ready": "Buka yang siap dicek: {{title}}"
     },
     "action": {
       "checkin": "Buka",
       "update": "Lihat",
       "agent": "Tinjau",
       "no": "Tidak",
-      "turnOn": "Nyalakan"
+      "turnOn": "Nyalakan",
+      "findings_ready": "Cek"
     },
     "undo": "Urungkan"
   },
@@ -1637,7 +1639,12 @@
       "moreAgents_one": "+{{count}} agen",
       "moreAgents_other": "+{{count}} agen",
       "more_one": "{{count}} lagi",
-      "nothingElse": "Tidak ada lagi untuk hari ini."
+      "nothingElse": "Tidak ada lagi untuk hari ini.",
+      "findings_one": "{{count}} temuan siap dicek",
+      "findings_other": "{{count}} temuan siap dicek",
+      "finding": "Siap dicek",
+      "check": "Cek",
+      "checkLabel": "Cek: {{title}}"
     },
     "day": {
       "label": "Hari ini",
@@ -1948,6 +1955,50 @@
       "page": "Judul halaman",
       "system": "Sistem"
     },
-    "returned": "Dikembalikan"
+    "returned": "Dikembalikan",
+    "check": {
+      "start_one": "Cek {{count}} temuan",
+      "start_other": "Cek {{count}} temuan",
+      "returnAll": "Kembalikan semua",
+      "returnAllAsk_one": "Kembalikan {{count}} temuan?",
+      "returnAllAsk_other": "Kembalikan {{count}} temuan?",
+      "progress": "{{at}} dari {{count}} yang dicek",
+      "stop": "Berhenti mengecek",
+      "before": "Gambar “{{title}}” saat ditemukan",
+      "then": "Saat ditemukan",
+      "after": "Gambar “{{title}}” sekarang",
+      "now": "Sekarang",
+      "again": "Ambil lagi",
+      "take": "Ambil gambarnya sekarang",
+      "drop": "Buang",
+      "expected": "Seharusnya: {{text}}",
+      "lastTime": "Dikembalikan dengan: {{text}}",
+      "by": "Diperbaiki oleh {{name}}",
+      "byHand": "Ditandai sudah diperbaiki",
+      "page": "Buka {{address}}",
+      "covered": "Yang Anda tutup juga tertutup di sini, di tempat yang sama. Pastikan masih pas.",
+      "gone": "Yang ini tidak lagi siap dicek: sudah dibatalkan atau diubah.",
+      "next": "Lanjut",
+      "skip": "Lewati",
+      "note": "Apa yang masih salah? (opsional)",
+      "return": "Kembalikan",
+      "finished": "Itu yang terakhir",
+      "count": {
+        "done_one": "{{count}} beres",
+        "done_other": "{{count}} beres",
+        "returned_one": "{{count}} masih salah",
+        "returned_other": "{{count}} masih salah",
+        "skipped_one": "{{count}} dilewati, masih siap dicek",
+        "skipped_other": "{{count}} dilewati, masih siap dicek",
+        "gone_one": "{{count}} dibatalkan atau diubah",
+        "gone_other": "{{count}} dibatalkan atau diubah"
+      },
+      "newPictures": "Gambar yang baru belum ada di tautan.",
+      "backToList": "Kembali ke daftar",
+      "problem": {
+        "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar.",
+        "picture": "Gambarnya gagal diambil. Temuannya tetap bisa dikembalikan tanpa gambar."
+      }
+    }
   }
 }

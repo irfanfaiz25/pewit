@@ -23,6 +23,8 @@ use super::{main_window, panels, screen_watch, sticky};
 /// The notch panel's label and the event its page draws a message from.
 const NOTCH: &str = "notch";
 const SHOW_EVENT: &str = "island://show";
+/// Tells a panel to show the findings that are ready to check.
+const READY_EVENT: &str = "findings://ready";
 const TITLE_MAX: usize = 40;
 const DETAIL_MAX: usize = 70;
 /// After the pointer leaves the native island, it stays this much longer.
@@ -98,6 +100,15 @@ pub fn post_finding(app: &AppHandle, title: &str, detail: &str, id: String) -> b
         ..About::default()
     };
     queue_message(app, IslandKind::Finding, title, detail, about)
+}
+
+/// Findings are ready to check (D-164). `first` is one of them: a click opens its Space.
+pub fn post_ready(app: &AppHandle, title: &str, detail: &str, first: String) -> bool {
+    let about = About {
+        finding: Some(first),
+        ..About::default()
+    };
+    queue_message(app, IslandKind::FindingsReady, title, detail, about)
 }
 
 /// What a message is about, for its buttons and its mark.
@@ -279,12 +290,13 @@ fn showing(app: &AppHandle) -> Option<IslandMessage> {
 
 /// What a click on a message opens: the panel for a reminder or a check-in (they wait there),
 /// Settings for an update.
-fn open_for(app: &AppHandle, kind: IslandKind) {
-    match kind {
+fn open_for(app: &AppHandle, message: &IslandMessage) {
+    match message.kind {
         IslandKind::Copied => {}
         IslandKind::Update | IslandKind::UpdateAsk | IslandKind::Agent => {
             main_window::open(app);
         }
+        IslandKind::FindingsReady => show_ready(app, message.finding_id.as_deref()),
         IslandKind::Finding
         | IslandKind::Reminder
         | IslandKind::Checkin
@@ -301,6 +313,17 @@ fn open_for(app: &AppHandle, kind: IslandKind) {
     }
 }
 
+/// Opens the panel on the findings that are ready to check.
+fn show_ready(app: &AppHandle, finding: Option<&str>) {
+    if app.get_webview_window(sticky::LABEL).is_some() {
+        sticky::reopen(app);
+        let _ = app.emit_to(sticky::LABEL, READY_EVENT, finding);
+    } else {
+        panels::reopen(app);
+        let _ = app.emit_to(NOTCH, READY_EVENT, finding);
+    }
+}
+
 /// A click on the native island (main thread).
 pub fn native_clicked() {
     let Some(app) = APP.get().cloned() else {
@@ -309,7 +332,7 @@ pub fn native_clicked() {
     let Some(message) = showing(&app) else { return };
     // Off the main thread: opening the panel and finishing both post work back to it.
     std::thread::spawn(move || {
-        open_for(&app, message.kind);
+        open_for(&app, &message);
         finish(&app, message.id);
     });
 }
@@ -387,11 +410,14 @@ pub fn island_mascot_preview(app: AppHandle) {
     let _ = app.emit_to(NOTCH, "island://mascot-preview", ());
 }
 
+pub fn low_power() -> bool {
+    objc2_foundation::NSProcessInfo::processInfo().isLowPowerModeEnabled()
+}
+
 /// Whether the bird should hold still now: the screen is locked, asleep or Pewit is hidden, or Low Power Mode is on.
 #[tauri::command]
 pub fn island_mascot_quiet() -> bool {
-    let low_power = objc2_foundation::NSProcessInfo::processInfo().isLowPowerModeEnabled();
-    crate::domain::mascot::quiet(screen_watch::screen().visible(), low_power)
+    crate::domain::mascot::quiet(screen_watch::screen().visible(), low_power())
 }
 
 /// An agent started, or every agent finished (D-125, D-129): a short message in the island, already translated. It follows

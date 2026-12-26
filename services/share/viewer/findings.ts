@@ -31,6 +31,8 @@ export interface SharedFinding {
   state: FindingState;
   round: number;
   by: string;
+  /** The answer that is in `state` already (D-164). It says nothing any more, whatever the tester did since. */
+  seen: string | null;
   picture: SharedPicture | null;
 }
 
@@ -140,7 +142,9 @@ function readFinding(value: unknown): SharedFinding | null {
     if (typeof text !== 'string') return null;
     texts[name] = text;
   }
-  return { key, kind, title, foundAt, state, round, picture, ...texts };
+  const seen = data['seen'] ?? null;
+  if (seen !== null && typeof seen !== 'string') return null;
+  return { key, kind, title, foundAt, state, round, seen, picture, ...texts };
 }
 
 /** A version 4 payload, or null when it is not one this page understands. */

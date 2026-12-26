@@ -10,6 +10,7 @@ use crate::domain::error::{AppError, Entity};
 use crate::domain::share::{BundleOffer, Share, ShareKind, ShareQr};
 use crate::domain::share_list::ListOffer;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tauri::Manager;
 
@@ -106,6 +107,63 @@ pub fn start_findings_sync(app: &AppHandle, services: Arc<Services>) -> Findings
 pub(crate) fn findings_soon(app: &AppHandle) {
     if let Some(sync) = app.try_state::<FindingsSync>() {
         sync.0.poke();
+    }
+    // A link may need its answers from now on, or not any more.
+    answers_soon(app);
+}
+
+/// How long a reason to ask for answers waits for others. Not long: the person may be looking.
+const ANSWERS_QUIET: Duration = Duration::from_millis(500);
+
+/// Asks for the answers of developers (D-159). Managed by Tauri.
+pub struct AnswersWatch {
+    watch: Debouncer,
+    /// The person looks at the findings now, so it is asked sooner than its time.
+    asked: Arc<AtomicBool>,
+}
+
+/// Starts its thread. Without a link that needs it there is no request and no timer.
+pub fn start_answers_watch(app: &AppHandle, services: Arc<Services>) -> AnswersWatch {
+    let app = app.clone();
+    let asked = Arc::new(AtomicBool::new(false));
+    let looking = Arc::clone(&asked);
+    let watch = Debouncer::start("findings-answers", ANSWERS_QUIET, SYNC_PAUSE, move || {
+        let quiet = crate::native::island::low_power();
+        match services.share_answers_check(looking.swap(false, Ordering::SeqCst), quiet) {
+            Ok(report) => {
+                if !report.findings.is_empty() {
+                    changed(&app, Entity::Finding, report.findings);
+                } else if report.owed {
+                    findings_soon(&app);
+                }
+                if !report.gone.is_empty() {
+                    share_changed(&app, report.gone);
+                }
+                crate::native::notify::findings_ready(&app, &report.ready);
+                report.next.map_or(Next::Done, Next::After)
+            }
+            Err(error) => {
+                eprintln!("could not read the answers of developers: {error}");
+                Next::After(FINDINGS_LOOK)
+            }
+        }
+    });
+    AnswersWatch { watch, asked }
+}
+
+/// Looks whether answers are due (after a start, a wake or a change of a link).
+pub(crate) fn answers_soon(app: &AppHandle) {
+    if let Some(answers) = app.try_state::<AnswersWatch>() {
+        answers.watch.poke();
+    }
+}
+
+/// The person opened the findings: their answers are asked for now, at most every 15 seconds.
+#[tauri::command]
+pub fn findings_look(app: AppHandle) {
+    if let Some(answers) = app.try_state::<AnswersWatch>() {
+        answers.asked.store(true, Ordering::SeqCst);
+        answers.watch.poke();
     }
 }
 

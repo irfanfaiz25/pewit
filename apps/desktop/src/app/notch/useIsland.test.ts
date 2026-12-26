@@ -14,7 +14,11 @@ const message = (id: number, kind: IslandKind = 'copied', stayMs = 2000): Island
   stayMs,
 });
 
-function setup({ panelOpen = false, waiting = null as IslandMessage | null } = {}) {
+function setup({
+  panelOpen = false,
+  waiting = null as IslandMessage | null,
+  isOver = (): boolean => false,
+} = {}) {
   let send: (next: IslandMessage) => void = () => {};
   let pointer: (inside: boolean) => void = () => {};
   const api = {
@@ -33,7 +37,8 @@ function setup({ panelOpen = false, waiting = null as IslandMessage | null } = {
   const show = vi.fn();
   const hide = vi.fn();
   const hook = renderHook(
-    ({ open }: { open: boolean }) => useIsland({ api, onPointer, panelOpen: open, show, hide }),
+    ({ open }: { open: boolean }) =>
+      useIsland({ api, onPointer, panelOpen: open, show, hide, isOver }),
     { initialProps: { open: panelOpen } },
   );
   return {
@@ -117,6 +122,16 @@ describe('useIsland', () => {
     rerender({ open: false });
     expect(result.current.message?.id).toBe(2);
     expect(show).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a message that waited for the panel to close and is over by then', async () => {
+    const { result, api, show, send, rerender } = setup({ panelOpen: true, isOver: () => true });
+    await settle();
+    send(message(1, 'findings_ready'));
+    rerender({ open: false });
+    expect(show).not.toHaveBeenCalled();
+    expect(result.current.message).toBeNull();
+    expect(api.finished).toHaveBeenCalledWith(1);
   });
 
   it('takes a message that was sent before the page listened', async () => {

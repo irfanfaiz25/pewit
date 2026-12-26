@@ -1,6 +1,8 @@
 //! SQL for what a link of findings shows and for the pictures the service holds for it (D-157, D-162). No rules here (those
 //! are in `services/share_findings.rs`).
 
+use std::collections::HashMap;
+
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use super::shares::{ShareRow, mark_mode};
@@ -88,8 +90,9 @@ pub fn set_published(
             params![share_id, one.finding_id, item, one.source, one.covers],
         )?;
     }
+    // The answers are read again too: some may be to findings that left.
     conn.execute(
-        "UPDATE shares SET title = ?2, pending = 1 WHERE id = ?1",
+        "UPDATE shares SET title = ?2, pending = 1, answers_tag = NULL WHERE id = ?1",
         params![share_id, title],
     )?;
     Ok(())
@@ -196,4 +199,95 @@ pub fn space_is_live(conn: &Connection, space_id: &str) -> rusqlite::Result<bool
     )
     .optional()
     .map(|live| live.unwrap_or(false))
+}
+
+/// The version of the last answer taken over, by finding.
+pub fn seen_answers(
+    conn: &Connection,
+    share_id: &str,
+) -> rusqlite::Result<HashMap<String, String>> {
+    let mut statement =
+        conn.prepare("SELECT finding_id, rev FROM share_answers WHERE share_id = ?1")?;
+    statement
+        .query_map([share_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect()
+}
+
+/// An answer was taken over. The list has to say so, also when the state it made is changed back before it was sent.
+pub fn set_answer_seen(
+    conn: &Connection,
+    share_id: &str,
+    finding_id: &str,
+    rev: &str,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO share_answers (share_id, finding_id, rev) VALUES (?1, ?2, ?3)
+         ON CONFLICT (share_id, finding_id) DO UPDATE SET rev = excluded.rev",
+        [share_id, finding_id, rev],
+    )?;
+    conn.execute("UPDATE shares SET pending = 1 WHERE id = ?1", [share_id])?;
+    Ok(())
+}
+
+/// A link whose answers are worth asking for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asking {
+    pub share_id: String,
+    pub last_checked_at: Option<i64>,
+}
+
+/// The live links that take answers, show something that is not done, and whose Space is not archived. One the service
+/// refused is not among them.
+pub fn asking(conn: &Connection, now_ms: i64) -> rusqlite::Result<Vec<Asking>> {
+    let mut statement = conn.prepare(
+        "SELECT s.id, s.last_checked_at FROM shares s
+          WHERE s.item_kind IN ('findings', 'project') AND s.state = 'active' AND s.expires_at > ?1
+            AND s.mark_mode = 'fix' AND s.sync_issue IS NOT 'refused'
+            AND EXISTS (SELECT 1 FROM share_findings f
+                         WHERE f.share_id = s.id AND json_extract(f.item, '$.state') <> 'done')
+            AND EXISTS (SELECT 1 FROM spaces p
+                         WHERE p.archived_at IS NULL
+                           AND p.id = CASE s.item_kind WHEN 'findings' THEN s.item_id
+                                      ELSE (SELECT space_id FROM projects WHERE id = s.item_id) END)
+          ORDER BY s.last_checked_at, s.id",
+    )?;
+    statement
+        .query_map([now_ms], |row| {
+            Ok(Asking {
+                share_id: row.get(0)?,
+                last_checked_at: row.get(1)?,
+            })
+        })?
+        .collect()
+}
+
+/// The answers are asked for now, whether or not that works.
+pub fn set_checked(conn: &Connection, share_id: &str, now_ms: i64) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE shares SET last_checked_at = ?2 WHERE id = ?1",
+        params![share_id, now_ms],
+    )?;
+    Ok(())
+}
+
+pub fn answers_tag(conn: &Connection, share_id: &str) -> rusqlite::Result<Option<String>> {
+    conn.query_row(
+        "SELECT answers_tag FROM shares WHERE id = ?1",
+        [share_id],
+        |row| row.get(0),
+    )
+    .optional()
+    .map(Option::flatten)
+}
+
+pub fn set_answers_tag(
+    conn: &Connection,
+    share_id: &str,
+    tag: Option<&str>,
+) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE shares SET answers_tag = ?2 WHERE id = ?1",
+        params![share_id, tag],
+    )?;
+    Ok(())
 }

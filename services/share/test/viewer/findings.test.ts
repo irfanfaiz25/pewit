@@ -44,6 +44,12 @@ describe('a shared list of findings', () => {
     expect(changed((data) => (data['items'] = [first(data), first(data)]))).toBeNull();
   });
 
+  it('reads which answer the list has in it already', () => {
+    expect(list().items[0]?.seen).toBeNull();
+    expect(changed((data) => (first(data)['seen'] = 'ab12'))?.items[0]?.seen).toBe('ab12');
+    expect(changed((data) => (first(data)['seen'] = 7))).toBeNull();
+  });
+
   it('shows text as text, whatever was typed', () => {
     const hostile = changed((data) => {
       first(data)['title'] = '<img src=x onerror=alert(1)>';

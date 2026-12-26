@@ -15,6 +15,16 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: Ready to check (19H, D-164)
+
+- The developer's page is merged (#159).
+- What a developer marks comes back into Pewit: asked for only while a link needs it, taken over once, one message for all that came together, a count in the notch and a row on Home. Migration 0021.
+- The check goes through what is ready one by one: Done, Still wrong with a note and a new picture, Skip; "Return all" beside it. The page honours `seen`, so a tester's reopening is not overruled.
+- A journey test runs note, share, fixed, returned, fixed again, done; a fake clock proves that nothing is asked without a link that needs it. A test found that an undo by the tester
+  before the list was sent would have lost `seen`; the list is now always sent after an answer.
+- Seen in WebKit in both languages and themes, wide and narrow. Fixed there: the hint about covers was cut off, "Take again" was out of sight in a narrow panel, and a question was cut short.
+- Open: a real build with a second device, VoiceOver, and the page on production before the app is released.
+
 ## 2026-12-26: The ring of a message runs smoothly (D-154)
 
 - The author saw the countdown stutter. It was drawn ten times a second on purpose, too few for short messages. It now turns two half rings with `transform`:
