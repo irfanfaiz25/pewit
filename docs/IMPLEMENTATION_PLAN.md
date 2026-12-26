@@ -1599,13 +1599,15 @@ One commit per part and one pull request per release, since each part needs the 
       made on demand is slower, the card opens in the notch's page instead (no new web view).
 - [x] **Drawing:** marks and covers drawn into a 5K picture with AppKit (`NSBitmapImageRep`, already a dependency, more features only): time,
       memory, size of the result. The bytes under a cover are really gone and no metadata is left.
-- [ ] **Service:** 200 answers in object metadata read with one `list` (size limit per object, pages), and the number of storage calls a
+- [x] **Service:** 200 answers in object metadata read with one `list` (size limit per object, pages), and the number of storage calls a
       request may make on the current Cloudflare plan. If it does not fit: one small object per answer, read in pages.
+      It fits: R2 allows 8 KiB of metadata per object and an answer takes at most 1.4 KiB; `list` may give less than a page, so it is read until it says it
+      ends. A request makes fewer than ten storage calls. 110 answers were 30 KB and took 6 ms on a local Worker.
 - [ ] **Safari and Chrome:** `blob:` pictures under the page's CSP, on a phone too.
 
 Measured (debug builds, 2026-12-26). Drawing: 1200×800 in 42 ms (copy 413 KB, small one 17 KB); 5120×2880 in 167 ms (255 KB, 3 KB); nothing is left under
 a cover and no metadata. Card: made on demand it was ready to type in after 420 to 470 ms; made hidden while the area is chosen, 50 to 56 ms after the
-picture was taken (120 ms when that took only 0.6 s). The full-screen app and the second display are in the list by hand in `TESTING.md`. Service and browsers: before 19E.
+picture was taken (120 ms when that took only 0.6 s). The full-screen app and the second display are in the list by hand in `TESTING.md`. Browsers: before 19G.
 
 Exit: what was measured is written here, and D-156 to D-159 are changed where it says something else.
 
@@ -1648,12 +1650,15 @@ Exit: 500 findings scroll at 60 fps; memory and CPU are inside the budget (`PERF
 
 #### 19E: The service
 
-- [ ] Files and answers as in the API table; the mark token; own request limits; `404` for all parts of an ended link.
-- [ ] The metadata of a link keeps the mark token's hash through update and extend (`readMeta` drops unknown fields today).
-- [ ] Clean-up of parts whose link is gone; `s/` as today. Extending, updating and removing links of version 1 to 3 unchanged.
-- [ ] Payload version 4 in `format.mjs` and Rust with a shared test vector (`vectors/v4.json`), and vectors for a picture, an answer and the token.
+- [x] Files and answers as in the API table; the mark token; own request limits; `404` for all parts of an ended link.
+- [x] The metadata of a link keeps the mark token's hash through update and extend (`readMeta` drops unknown fields today).
+- [x] Clean-up of parts whose link is gone; `s/` as today. Extending, updating and removing links of version 1 to 3 unchanged.
+- [x] Payload version 4 in `format.mjs` and Rust with a shared test vector (`vectors/v4.json`), and vectors for a picture, an answer and the token.
 
 Exit: worker tests for each row of the API table and each refusal; the old tests pass unchanged; the smoke script covers the new routes on dev.
+
+Done 2026-12-26 (D-161): 28 new worker tests, and the smoke script against a local Worker. Still open: the same script on dev, which runs by itself when
+this is merged, and with it `If-None-Match: *` in a real bucket (Cloudflare's docs do not name the `*`).
 
 #### 19F: Sharing from the app
 
@@ -1677,6 +1682,7 @@ request to another address.
 #### 19H: Ready to check
 
 - [ ] The check for answers with its rules (when, how often, back-off, never without a live link that needs it).
+- [ ] The list published when a link's end is moved holds the answers Pewit knows, because the bucket removes answers after 31 days (D-161).
 - [ ] The message (D-140, D-154), the count in the notch, one message per round.
 - [ ] The check: first picture beside "Take again", Done, Still wrong with a note, Skip; the summary; "Return all".
 

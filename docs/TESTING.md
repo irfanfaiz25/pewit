@@ -1202,6 +1202,14 @@ Automated: `geometry`, `ticks`, `moments`, `homeLead`, `HomeView`, `agenda`, `co
 - [ ] A display without a notch: the strip is one line of ticks with the full name, and the floating pill has its ticks.
 - [ ] Reduce Motion, Increase Contrast, and VoiceOver on Home's day line and the Code dial.
 
+## The service for findings (D-157, D-161, 19E)
+
+Automated: `test/worker/findings.test.ts` (every route and refusal, two developers at once, limits, what is left after a link ends), `test/format.test.mjs` and
+`domain::share_findings` (the same vectors). Against a running service:
+
+- [x] `scripts/smoke.mjs` on a local Worker (`wrangler dev`).
+- [ ] The same on dev after the merge, and on production before the app uses it.
+
 ## Findings (D-155, D-156, D-160, Phase 19)
 
 Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `services::findings`, `native::picture`, `services::archive`, `marks`, `FindingCard`, `FindingsSection`, `groups`,

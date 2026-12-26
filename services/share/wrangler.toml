@@ -30,6 +30,12 @@ name = "ACCESS_LIMITER"
 namespace_id = "1002"
 simple = { limit = 120, period = 60 }
 
+# The pictures of a list of findings (D-157), per IP: one page can load 200, and an office shares one address.
+[[ratelimits]]
+name = "FILES_LIMITER"
+namespace_id = "1003"
+simple = { limit = 1200, period = 60 }
+
 # ---------------------------------------------------------------- dev: share-dev.pewit.my.id
 [env.dev]
 name = "pewit-share-dev"
@@ -58,6 +64,11 @@ name = "ACCESS_LIMITER"
 namespace_id = "2002"
 simple = { limit = 120, period = 60 }
 
+[[env.dev.ratelimits]]
+name = "FILES_LIMITER"
+namespace_id = "2003"
+simple = { limit = 1200, period = 60 }
+
 # ---------------------------------------------------------------- production: share.pewit.my.id
 [env.production]
 name = "pewit-share"
@@ -85,3 +96,8 @@ simple = { limit = 10, period = 60 }
 name = "ACCESS_LIMITER"
 namespace_id = "3002"
 simple = { limit = 120, period = 60 }
+
+[[env.production.ratelimits]]
+name = "FILES_LIMITER"
+namespace_id = "3003"
+simple = { limit = 1200, period = 60 }

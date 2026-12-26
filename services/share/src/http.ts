@@ -19,6 +19,7 @@ export type ErrorCode =
   | 'method_not_allowed'
   | 'conflict'
   | 'too_large'
+  | 'too_many'
   | 'unsupported_media_type'
   | 'rate_limited';
 
@@ -30,6 +31,7 @@ const STATUS: Record<ErrorCode, number> = {
   method_not_allowed: 405,
   conflict: 409,
   too_large: 413,
+  too_many: 413,
   unsupported_media_type: 415,
   rate_limited: 429,
 };

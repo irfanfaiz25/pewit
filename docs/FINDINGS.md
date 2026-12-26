@@ -2,7 +2,7 @@
 
 How "Findings" (Indonesian: "Temuan") works: see something wrong on the screen, write one sentence, send the list to a developer,
 check what they fixed. The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 19; the choices and their reasons are D-155
-to D-160 in [`DECISIONS.md`](DECISIONS.md).
+to D-161 in [`DECISIONS.md`](DECISIONS.md).
 
 > Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Release one (this Mac only) is built and waits for the author's
 > test; the link comes after it.
@@ -114,7 +114,7 @@ The same promises as D-078: encrypted on the Mac, the key only after the `#`, no
 | Object           | Content                                                                                  | Written by           |
 | ---------------- | ---------------------------------------------------------------------------------------- | -------------------- |
 | `s/<id>` (today) | The list as payload version 4, encrypted; at most 1 MiB                                  | Pewit, delete token  |
-| `f/<id>/<file>`  | One picture, encrypted; at most 1 MiB; never changed, a new picture has a new id         | Pewit, delete token  |
+| `f/<id>/<file>`  | One picture, encrypted; at most 1 MiB; a new picture has a new id                        | Pewit, delete token  |
 | `m/<id>/<key>`   | A developer's answer for one finding, encrypted, at most 1 KiB, in the object's metadata | The page, mark token |
 
 `f/` and `m/` are separate prefixes on purpose: today's daily clean-up treats every object under `s/` whose metadata it cannot read as
@@ -137,11 +137,15 @@ An answer is `{ v, round, state: "fixed" | "open", by }`. Its time is the servic
 | Request                                                  | Token  | Does                                                     |
 | -------------------------------------------------------- | ------ | -------------------------------------------------------- |
 | `POST /api/v1/shares`, header with the mark token's hash | none   | As today; without the header the link takes no answers   |
-| `PUT /api/v1/shares/:id/files/:file`                     | delete | Stores a picture; at most 200 per link                   |
+| `PUT /api/v1/shares/:id`, the same header, or `none`     | delete | As today; turns answers on or off                        |
+| `PUT /api/v1/shares/:id/files/:file`                     | delete | Stores a picture, or again; at most 200 per link         |
 | `GET /api/v1/shares/:id/files/:file`                     | none   | The encrypted picture                                    |
 | `DELETE /api/v1/shares/:id/files/:file`                  | delete | Removes one; also succeeds when it is gone               |
 | `GET /api/v1/shares/:id/marks`                           | none   | All answers with their times; `304` when nothing changed |
 | `PUT /api/v1/shares/:id/marks/:key`                      | mark   | Stores an answer; `409` when another one came in between |
+| `DELETE /api/v1/shares/:id/marks/:key`                   | delete | Removes an answer, when its finding left the list        |
+
+Exact requests, answers and limits are in [`services/share/README.md`](../services/share/README.md).
 
 An ended or removed link answers `404` to all of them, whatever is still stored. Deleting a link removes `s/` first, then `f/` and `m/`; the
 daily clean-up removes parts whose link is gone. Files have their own request limit, because one page can load 200 pictures and an office

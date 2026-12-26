@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: The service takes pictures and answers (19E, D-161)
+
+- Findings on this Mac are merged (#156). The author tried "Fill in from …" in a real browser and the address was right.
+- `services/share`: encrypted pictures and developers' answers beside a link, the mark token, answers on and off, limits of their own, and a clean-up of what lost
+  its link. Payload version 4 in Node and Rust with shared vectors. Links of version 1 to 3 are untouched: their tests pass as they were.
+- Run for real: the longer smoke script against a local Worker, 24 of 24. Not on dev yet; that happens when it is merged.
+- Nothing in the app uses it yet (19F), and the page does not show version 4 (19G).
+
 ## 2026-12-26: Where a finding was seen (D-160)
 
 - A finding notes the address and title of the page, the macOS version and the display; the card shows them and they can be changed or removed. The list

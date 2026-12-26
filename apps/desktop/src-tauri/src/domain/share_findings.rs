@@ -1,0 +1,364 @@
+//! A link that shows a list of findings (D-157), payload version 4. Pure: what goes inside the encrypted list, what binds
+//! its pictures and answers to it, and the token that lets a developer answer. The service is `services/share`; both sides
+//! are checked against `vectors/v4.json` and `vectors/parts.json`.
+//!
+//! The list names each picture by the id of its own encrypted file, so one new finding does not send all pictures again.
+
+#![cfg_attr(
+    not(test),
+    expect(dead_code, reason = "sending a list of findings comes with 19F")
+)]
+
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+
+use super::findings::FindingKind;
+use super::share_crypto::{KEY_LENGTH, MAX_PLAINTEXT, ShareCryptoError, to_base64url};
+use super::share_list::public_key;
+
+/// The most findings one link shows; the service takes as many answers.
+pub const MAX_ITEMS: usize = 500;
+/// The most pictures one link has; the service takes no more.
+pub const MAX_PICTURES: usize = 200;
+
+/// The payload version of a list of findings (1 is a doc or note, 2 a bundle of docs, 3 a list of todos).
+const FINDINGS_VERSION: u8 = 4;
+const KIND: &str = "findings";
+
+/// What a developer sees of a state. A finding that was returned is `Open` with a round over 1; a draft is never sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SharedState {
+    Open,
+    Fixed,
+    Done,
+}
+
+/// The picture of a finding: the copy with its marks and covers drawn in, never the original.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SharedPicture {
+    /// The id of its encrypted file: 16 random bytes, base64url. New whenever the picture is.
+    pub file: String,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// One finding as the page sees it. What is empty is left out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SharedFinding {
+    /// See [`finding_key`].
+    pub key: String,
+    pub kind: FindingKind,
+    pub title: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub expected: String,
+    /// What the tester wrote when it was returned.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub note: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub project: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub app: String,
+    /// Where it was seen (D-160).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub address: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub page: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub system: String,
+    #[serde(rename = "foundAt")]
+    pub found_at: i64,
+    pub state: SharedState,
+    pub round: u32,
+    /// Who marked it as fixed.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub by: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picture: Option<SharedPicture>,
+}
+
+/// The name of a finding in a link, under which its answer is kept. The same finding keeps it across updates; its id
+/// never leaves Pewit.
+pub fn finding_key(finding_id: &str) -> String {
+    public_key("pewit.share.finding:", finding_id)
+}
+
+/// Binds a picture to its file id.
+pub fn file_aad(file: &str) -> Vec<u8> {
+    format!("pewit-share-file-v1:{file}").into_bytes()
+}
+
+/// Binds an answer to its link and its finding.
+pub fn answer_aad(share: &str, finding: &str) -> Vec<u8> {
+    format!("pewit-share-answer-v1:{share}:{finding}").into_bytes()
+}
+
+/// The token that lets somebody answer: made from the key, so whoever has the full link has it, and the key cannot be
+/// worked out from it.
+pub fn mark_token(key: &[u8]) -> Result<String, ShareCryptoError> {
+    if key.len() != KEY_LENGTH {
+        return Err(ShareCryptoError::BadKey);
+    }
+    let mut hash = Sha256::new();
+    hash.update(b"pewit-share-mark-v1:");
+    hash.update(key);
+    Ok(to_base64url(&hash.finalize()))
+}
+
+/// What the service is told of the mark token (`X-Pewit-Mark-Hash`), so it can check one but not make one.
+pub fn mark_hash(token: &str) -> String {
+    to_base64url(&Sha256::digest(token.as_bytes()))
+}
+
+/// Why findings cannot become a link.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FindingsError {
+    /// Nothing to show.
+    Empty,
+    /// More than `MAX_ITEMS` findings.
+    TooMany,
+    /// More than `MAX_PICTURES` pictures.
+    TooManyPictures,
+    /// Over the 1 MiB limit once encoded, or it could not be encoded.
+    Crypto(ShareCryptoError),
+}
+
+#[derive(Serialize)]
+struct FindingsPayload<'a> {
+    v: u8,
+    kind: &'a str,
+    title: &'a str,
+    #[serde(rename = "sharedAt")]
+    shared_at: i64,
+    /// Whether the page offers "Mark as fixed".
+    answers: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    preparing: bool,
+    items: &'a [SharedFinding],
+}
+
+fn encode(payload: &FindingsPayload<'_>) -> Result<Vec<u8>, FindingsError> {
+    let bytes = serde_json::to_vec(payload)
+        .map_err(|_| FindingsError::Crypto(ShareCryptoError::BadEncoding))?;
+    if bytes.len() > MAX_PLAINTEXT {
+        return Err(FindingsError::Crypto(ShareCryptoError::TooLarge));
+    }
+    Ok(bytes)
+}
+
+/// The payload of a list of findings as JSON bytes.
+pub fn findings_payload(
+    title: &str,
+    items: &[SharedFinding],
+    answers: bool,
+    now_ms: i64,
+) -> Result<Vec<u8>, FindingsError> {
+    if items.is_empty() {
+        return Err(FindingsError::Empty);
+    }
+    if items.len() > MAX_ITEMS {
+        return Err(FindingsError::TooMany);
+    }
+    if items.iter().filter(|item| item.picture.is_some()).count() > MAX_PICTURES {
+        return Err(FindingsError::TooManyPictures);
+    }
+    encode(&FindingsPayload {
+        v: FINDINGS_VERSION,
+        kind: KIND,
+        title,
+        shared_at: now_ms,
+        answers,
+        preparing: false,
+        items,
+    })
+}
+
+/// The list a new link starts with, while its pictures are being sent: it names none of them.
+pub fn preparing_payload(title: &str, now_ms: i64) -> Result<Vec<u8>, FindingsError> {
+    encode(&FindingsPayload {
+        v: FINDINGS_VERSION,
+        kind: KIND,
+        title,
+        shared_at: now_ms,
+        answers: false,
+        preparing: true,
+        items: &[],
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::share_crypto::{from_base64url, open_as, seal_as};
+    use super::*;
+
+    fn vector(text: &str) -> serde_json::Value {
+        serde_json::from_str(text).unwrap()
+    }
+
+    fn parts() -> serde_json::Value {
+        vector(include_str!(
+            "../../../../../services/share/vectors/parts.json"
+        ))
+    }
+
+    fn bytes(value: &serde_json::Value) -> Vec<u8> {
+        from_base64url(value.as_str().unwrap()).unwrap()
+    }
+
+    fn item(title: &str) -> SharedFinding {
+        SharedFinding {
+            key: "0f1e2d3c4b5a6978".into(),
+            kind: FindingKind::Idea,
+            title: title.into(),
+            expected: String::new(),
+            note: String::new(),
+            project: String::new(),
+            app: String::new(),
+            address: String::new(),
+            page: String::new(),
+            system: String::new(),
+            found_at: 1_797_300_000_000,
+            state: SharedState::Fixed,
+            round: 1,
+            by: "Budi".into(),
+            picture: None,
+        }
+    }
+
+    fn picture() -> SharedPicture {
+        SharedPicture {
+            file: "EBESExQVFhcYGRobHB0eHw".into(),
+            width: 1600,
+            height: 900,
+        }
+    }
+
+    /// Made by the Node side; the page is tested with the same text.
+    #[test]
+    fn a_payload_is_the_exact_text_of_the_vector() {
+        let full = SharedFinding {
+            key: "a1b2c3d4e5f60718".into(),
+            kind: FindingKind::Issue,
+            title: "Totalnya salah ☕".into(),
+            expected: "With tax".into(),
+            note: "Still without tax".into(),
+            project: "New checkout".into(),
+            app: "Chrome".into(),
+            address: "https://shop.test/#/cart".into(),
+            page: "Cart".into(),
+            system: "macOS 26.2, 1512 × 982 @2x".into(),
+            found_at: 1_797_400_000_000,
+            state: SharedState::Open,
+            round: 2,
+            by: String::new(),
+            picture: Some(picture()),
+        };
+        let made = findings_payload(
+            "Office / New checkout",
+            &[full, item("Remember the address")],
+            true,
+            1_797_500_000_000,
+        )
+        .unwrap();
+        let expected = vector(include_str!(
+            "../../../../../services/share/vectors/v4.json"
+        ));
+        assert_eq!(
+            String::from_utf8(made).unwrap(),
+            expected["plaintext"].as_str().unwrap()
+        );
+    }
+
+    #[test]
+    fn a_state_is_one_the_page_knows() {
+        for (state, text) in [
+            (SharedState::Open, "open"),
+            (SharedState::Fixed, "fixed"),
+            (SharedState::Done, "done"),
+        ] {
+            assert_eq!(serde_json::to_value(state).unwrap(), text);
+        }
+    }
+
+    #[test]
+    fn a_list_being_prepared_names_nothing() {
+        assert_eq!(
+            String::from_utf8(preparing_payload("Office", 7).unwrap()).unwrap(),
+            r#"{"v":4,"kind":"findings","title":"Office","sharedAt":7,"answers":false,"preparing":true,"items":[]}"#
+        );
+    }
+
+    #[test]
+    fn a_picture_and_an_answer_agree_with_the_page_and_open_only_as_what_they_are() {
+        let parts = parts();
+        let key = bytes(&parts["key"]);
+        let nonce = bytes(&parts["nonce"]).try_into().unwrap();
+        let (file, answer) = (&parts["file"], &parts["answer"]);
+        let id = file["id"].as_str().unwrap();
+        let (share, finding) = (
+            answer["share"].as_str().unwrap(),
+            answer["finding"].as_str().unwrap(),
+        );
+        for (part, aad) in [(file, file_aad(id)), (answer, answer_aad(share, finding))] {
+            let plain = part["plaintext"].as_str().unwrap().as_bytes();
+            assert_eq!(
+                seal_as(&key, &nonce, plain, &aad).unwrap(),
+                bytes(&part["blob"])
+            );
+            assert_eq!(open_as(&key, &bytes(&part["blob"]), &aad).unwrap(), plain);
+        }
+        for aad in [
+            answer_aad(share, "0f1e2d3c4b5a6978"),
+            answer_aad(id, finding),
+            file_aad(share),
+        ] {
+            assert_eq!(
+                open_as(&key, &bytes(&answer["blob"]), &aad),
+                Err(ShareCryptoError::Decrypt)
+            );
+        }
+    }
+
+    #[test]
+    fn the_mark_token_agrees_with_the_page() {
+        let parts = parts();
+        let key = bytes(&parts["key"]);
+        let token = mark_token(&key).unwrap();
+        assert_eq!(token, parts["mark"]["token"].as_str().unwrap());
+        assert_eq!(mark_hash(&token), parts["mark"]["hash"].as_str().unwrap());
+        assert_ne!(token, to_base64url(&key));
+        assert_eq!(mark_token(&key[..16]), Err(ShareCryptoError::BadKey));
+    }
+
+    #[test]
+    fn a_key_is_stable_and_not_the_one_of_a_todo() {
+        let id = "0193f3c2-7b1e-7000-8000-000000000001";
+        let key = finding_key(id);
+        assert_eq!(key.len(), 16);
+        assert!(key.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')));
+        assert_eq!(key, finding_key(id));
+        assert_ne!(key, super::super::share_list::item_key(id));
+    }
+
+    #[test]
+    fn a_list_over_a_limit_or_empty_is_refused() {
+        let make = |items: &[SharedFinding]| findings_payload("x", items, true, 0).map(|_| ());
+        assert_eq!(make(&[]), Err(FindingsError::Empty));
+        let mut items = vec![item("a"); MAX_ITEMS];
+        assert_eq!(make(&items), Ok(()));
+        for item in items.iter_mut().take(MAX_PICTURES) {
+            item.picture = Some(picture());
+        }
+        assert_eq!(make(&items), Ok(()));
+        items[MAX_PICTURES].picture = Some(picture());
+        assert_eq!(make(&items), Err(FindingsError::TooManyPictures));
+        assert_eq!(
+            make(&vec![item("a"); MAX_ITEMS + 1]),
+            Err(FindingsError::TooMany)
+        );
+        assert_eq!(
+            make(&[item(&"a".repeat(MAX_PLAINTEXT))]),
+            Err(FindingsError::Crypto(ShareCryptoError::TooLarge))
+        );
+    }
+}

@@ -2,7 +2,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { AAD, MAX_PLAINTEXT, fromBase64Url, open, seal, toBase64Url } from '../format.mjs';
+import {
+  AAD,
+  MAX_PLAINTEXT,
+  answerAad,
+  fileAad,
+  fromBase64Url,
+  markToken,
+  open,
+  seal,
+  toBase64Url,
+  tokenHash,
+} from '../format.mjs';
 
 const vector = JSON.parse(
   readFileSync(fileURLToPath(new URL('../vectors/v1.json', import.meta.url)), 'utf8'),
@@ -104,4 +115,48 @@ test('the bundle vector (v2) opens to its plaintext and seals back to its blob',
   );
   // The format itself is unchanged: the same version byte as before.
   assert.equal(bundleBlob[0], blob[0]);
+});
+
+const read = (name) =>
+  JSON.parse(readFileSync(fileURLToPath(new URL(`../vectors/${name}`, import.meta.url)), 'utf8'));
+const bytes = (text) => new TextEncoder().encode(text);
+
+test('the vector of a list of findings (v4) is in the same wire format', async () => {
+  const list = read('v4.json');
+  assert.equal(new TextDecoder().decode(await open(key, fromBase64Url(list.blob))), list.plaintext);
+  assert.deepEqual(await seal(key, bytes(list.plaintext), nonce), fromBase64Url(list.blob));
+});
+
+test('a picture and an answer open only as what they are (parts.json)', async () => {
+  const { file, answer } = read('parts.json');
+  const own = [
+    [file, fileAad(file.id)],
+    [answer, answerAad(answer.share, answer.finding)],
+  ];
+  for (const [part, aad] of own) {
+    const sealed = fromBase64Url(part.blob);
+    assert.deepEqual(await seal(key, bytes(part.plaintext), nonce, aad), sealed);
+    assert.deepEqual(await open(key, sealed, aad), bytes(part.plaintext));
+  }
+  // Swapped by a server: another picture, another finding, another link, or the list itself.
+  await assert.rejects(open(key, fromBase64Url(file.blob), fileAad(answer.share)));
+  for (const aad of [
+    answerAad(answer.share, '0f1e2d3c4b5a6978'),
+    answerAad(file.id, answer.finding),
+    fileAad(file.id),
+    AAD,
+  ]) {
+    await assert.rejects(open(key, fromBase64Url(answer.blob), aad));
+  }
+});
+
+test('the mark token comes from the key alone, and is not the key', async () => {
+  const { mark } = read('parts.json');
+  assert.equal(await markToken(key), mark.token);
+  assert.equal(await tokenHash(mark.token), mark.hash);
+  assert.notEqual(mark.token, toBase64Url(key));
+  const other = Uint8Array.from(key);
+  other[31] ^= 1;
+  assert.notEqual(await markToken(other), mark.token);
+  await assert.rejects(markToken(key.subarray(0, 16)), /key length/);
 });

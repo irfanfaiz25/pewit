@@ -15,8 +15,22 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export const ID_BYTES = 16;
 export const TOKEN_BYTES = KEY_LENGTH;
 
-/** R2 holds shares under this prefix, so the cron can list only them. */
+/** The pictures of one link (D-157). */
+export const MAX_FILES = 200;
+/** The answers of one link; a list has at most as many findings. */
+export const MAX_MARKS = 500;
+/** An encrypted answer. It is kept in an object's metadata, where R2 allows 8 KiB. */
+export const MAX_ANSWER_BLOB = 1024;
+
+/**
+ * R2 holds links, pictures and answers under a prefix each. Pictures and answers are not under `s/`, because everything
+ * there without a readable expiry counts as expired.
+ */
 export const KEY_PREFIX = 's/';
+export const FILE_PREFIX = 'f/';
+export const MARK_PREFIX = 'm/';
 /** How many objects one cron run looks at at most; the next run continues (objects also expire on their own). */
 export const SWEEP_PAGE = 1000;
 export const SWEEP_MAX_PAGES = 50;
+/** How many links that are gone one run asks for by name, so a run stays inside the 1,000 storage calls a Worker has. */
+export const SWEEP_MAX_LOST = 500;

@@ -8,4 +8,6 @@ export interface Env {
   CREATE_LIMITER: RateLimit;
   /** Reading, updating and removing a share, per IP. */
   ACCESS_LIMITER: RateLimit;
+  /** Pictures, per IP: one page can load 200, and an office shares one address. */
+  FILES_LIMITER: RateLimit;
 }

@@ -1,7 +1,9 @@
+import { tokenHash } from '../format.mjs';
 import type { Env } from './env';
 import { failure, json, readLimited } from './http';
-import { BLOB_VERSION, DAY_MS, EXPIRY_DAYS, KEY_PREFIX, MAX_BLOB, MIN_BLOB } from './limits';
-import { bearerToken, hashToken, isValidId, newId, newToken, tokenMatches } from './tokens';
+import { BLOB_VERSION, DAY_MS, EXPIRY_DAYS, MAX_BLOB, MIN_BLOB } from './limits';
+import { linkKey, removeLink } from './parts';
+import { bearerToken, isHash, isValidId, newId, newToken, tokenMatches } from './tokens';
 
 // The handlers of the share API (D-078). The server only ever sees a ciphertext blob, a delete token and an
 // expiry; it cannot read what it stores. Nothing here logs a body, a token or an id.
@@ -15,13 +17,15 @@ interface ShareMeta {
   /** Created and last updated, milliseconds since the epoch. */
   c: string;
   u: string;
+  /** SHA-256 of the mark token (D-157), when readers may answer. */
+  m?: string;
 }
-
-const objectKey = (id: string) => `${KEY_PREFIX}${id}`;
 
 export function readMeta(meta: Record<string, string> | undefined): ShareMeta | null {
   if (!meta?.t || !meta.e || !meta.c || !meta.u || !/^\d+$/.test(meta.e)) return null;
-  return { t: meta.t, e: meta.e, c: meta.c, u: meta.u };
+  const known: ShareMeta = { t: meta.t, e: meta.e, c: meta.c, u: meta.u };
+  if (meta.m && isHash(meta.m)) known.m = meta.m;
+  return known;
 }
 
 /** An object whose expiry has passed (or whose metadata is unreadable) counts as missing. */
@@ -29,50 +33,69 @@ export function isExpired(meta: ShareMeta | null, now: number): boolean {
   return meta === null || Number(meta.e) <= now;
 }
 
-/** Looks a share up; an expired one is removed in the background and reported as missing. */
-async function find(env: Env, ctx: ExecutionContext, id: string, now: number) {
-  const head = await env.SHARES.head(objectKey(id));
+/** Looks a share up; an expired one is removed in the background, parts included, and reported as missing. */
+export async function find(env: Env, ctx: ExecutionContext, id: string, now: number) {
+  const head = await env.SHARES.head(linkKey(id));
   if (head === null) return null;
   const meta = readMeta(head.customMetadata);
   if (isExpired(meta, now) || meta === null) {
-    ctx.waitUntil(env.SHARES.delete(objectKey(id)));
+    ctx.waitUntil(removeLink(env, id));
     return null;
   }
   return { head, meta };
 }
 
-/** The blob a client sent, or the answer to refuse it with. */
-async function readBlob(request: Request): Promise<Uint8Array | Response> {
+/** The blob a client sent, at most `max` bytes, or the answer to refuse it with. */
+export async function readBlob(request: Request, max: number): Promise<Uint8Array | Response> {
   if (
     request.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !==
     'application/octet-stream'
   ) {
     return failure('unsupported_media_type');
   }
-  const blob = await readLimited(request, MAX_BLOB);
+  const blob = await readLimited(request, max);
   if (blob === null) return failure('too_large');
   // Only the size and the version byte are checked: the rest is ciphertext the server cannot judge.
   if (blob.length < MIN_BLOB || blob[0] !== BLOB_VERSION) return failure('bad_request');
   return blob;
 }
 
-/** POST /api/v1/shares?expiresInDays=1|7|30 */
+/**
+ * Whether readers may answer, from `X-Pewit-Mark-Hash`: the hash of the mark token, or `none`. `undefined` when the
+ * request does not say, or the answer to refuse with.
+ */
+function readMarkHash(request: Request): string | null | undefined | Response {
+  const given = request.headers.get('x-pewit-mark-hash');
+  if (given === null) return undefined;
+  if (given === 'none') return null;
+  return isHash(given) ? given : failure('bad_request');
+}
+
+/** The metadata with answers on, off, or as they were. */
+function withMarkHash({ m: before, ...meta }: ShareMeta, given: string | null | undefined) {
+  const m = given === undefined ? before : given;
+  return m ? { ...meta, m } : meta;
+}
+
+/** POST /api/v1/shares?expiresInDays=1|7|30, with `X-Pewit-Mark-Hash` when readers may answer (D-157). */
 export async function createShare(request: Request, env: Env, now: number): Promise<Response> {
   const days = Number(new URL(request.url).searchParams.get('expiresInDays'));
   if (!(EXPIRY_DAYS as readonly number[]).includes(days)) return failure('bad_request');
-  const blob = await readBlob(request);
+  const markHash = readMarkHash(request);
+  if (markHash instanceof Response) return markHash;
+  const blob = await readBlob(request, MAX_BLOB);
   if (blob instanceof Response) return blob;
 
   const id = newId();
   const token = newToken();
   const expiresAt = now + days * DAY_MS;
   const meta: ShareMeta = {
-    t: await hashToken(token),
+    t: await tokenHash(token),
     e: String(expiresAt),
     c: String(now),
     u: String(now),
   };
-  await env.SHARES.put(objectKey(id), blob, { customMetadata: { ...meta } });
+  await env.SHARES.put(linkKey(id), blob, { customMetadata: withMarkHash(meta, markHash) });
   return json({ id, deleteToken: token, expiresAt }, 201);
 }
 
@@ -86,7 +109,7 @@ export async function readShare(
   if (!isValidId(id)) return failure('not_found');
   const found = await find(env, ctx, id, now);
   if (found === null) return failure('not_found');
-  const body = await env.SHARES.get(objectKey(id));
+  const body = await env.SHARES.get(linkKey(id));
   // Gone between the two calls (taken back or expired by R2): the same answer as never there.
   if (body === null || body.etag !== found.head.etag) return failure('not_found');
   return new Response(body.body, {
@@ -98,11 +121,11 @@ export async function readShare(
   });
 }
 
-/** The owner of a share, or the answer to refuse with. */
-async function authorize(request: Request, meta: ShareMeta): Promise<Response | null> {
+/** Null when the request carries the token with this hash, or the answer to refuse with. */
+export async function authorize(request: Request, hash: string): Promise<Response | null> {
   const token = bearerToken(request.headers.get('authorization'));
   if (token === null) return failure('unauthorized');
-  return (await tokenMatches(token, meta.t)) ? null : failure('forbidden');
+  return (await tokenMatches(token, hash)) ? null : failure('forbidden');
 }
 
 /**
@@ -128,7 +151,8 @@ export function extendedExpiry(current: number, days: number, now: number): numb
 
 /**
  * PUT /api/v1/shares/:id[?expiresInDays=1|7|30]: replaces the ciphertext; the token stays. With `expiresInDays` the
- * end may also move later (never earlier), as in `extendShare`.
+ * end may also move later (never earlier), as in `extendShare`. `X-Pewit-Mark-Hash` turns answers on or, with `none`,
+ * off; without it they stay as they are.
  */
 export async function updateShare(
   request: Request,
@@ -140,19 +164,21 @@ export async function updateShare(
   if (!isValidId(id)) return failure('not_found');
   const days = readExtension(request);
   if (days instanceof Response) return days;
+  const markHash = readMarkHash(request);
+  if (markHash instanceof Response) return markHash;
   const found = await find(env, ctx, id, now);
   if (found === null) return failure('not_found');
-  const denied = await authorize(request, found.meta);
+  const denied = await authorize(request, found.meta.t);
   if (denied !== null) return denied;
-  const blob = await readBlob(request);
+  const blob = await readBlob(request, MAX_BLOB);
   if (blob instanceof Response) return blob;
 
   const end =
     days === null ? Number(found.meta.e) : extendedExpiry(Number(found.meta.e), days, now);
   const meta: ShareMeta = { ...found.meta, e: String(end), u: String(now) };
   // Only if nobody changed or removed it meanwhile.
-  const stored = await env.SHARES.put(objectKey(id), blob, {
-    customMetadata: { ...meta },
+  const stored = await env.SHARES.put(linkKey(id), blob, {
+    customMetadata: withMarkHash(meta, markHash),
     onlyIf: { etagMatches: found.head.etag },
   });
   if (stored === null) return failure('conflict');
@@ -177,7 +203,7 @@ export async function extendShare(
   if (days instanceof Response) return days;
   const found = await find(env, ctx, id, now);
   if (found === null) return failure('not_found');
-  const denied = await authorize(request, found.meta);
+  const denied = await authorize(request, found.meta.t);
   if (denied !== null) return denied;
 
   const current = Number(found.meta.e);
@@ -185,9 +211,9 @@ export async function extendShare(
   if (end === current) return json({ expiresAt: current });
 
   // R2 has no way to change only the metadata of an object, so the object is written again with the same bytes.
-  const body = await env.SHARES.get(objectKey(id));
+  const body = await env.SHARES.get(linkKey(id));
   if (body === null || body.etag !== found.head.etag) return failure('not_found');
-  const stored = await env.SHARES.put(objectKey(id), await body.arrayBuffer(), {
+  const stored = await env.SHARES.put(linkKey(id), await body.arrayBuffer(), {
     customMetadata: { ...found.meta, e: String(end) },
     onlyIf: { etagMatches: found.head.etag },
   });
@@ -195,7 +221,7 @@ export async function extendShare(
   return json({ expiresAt: end });
 }
 
-/** DELETE /api/v1/shares/:id: idempotent, a missing or expired share is success. */
+/** DELETE /api/v1/shares/:id: the link, its pictures and its answers. Idempotent, a missing or expired share is success. */
 export async function deleteShare(
   request: Request,
   env: Env,
@@ -206,8 +232,8 @@ export async function deleteShare(
   if (!isValidId(id)) return new Response(null, { status: 204 });
   const found = await find(env, ctx, id, now);
   if (found === null) return new Response(null, { status: 204 });
-  const denied = await authorize(request, found.meta);
+  const denied = await authorize(request, found.meta.t);
   if (denied !== null) return denied;
-  await env.SHARES.delete(objectKey(id));
+  await removeLink(env, id);
   return new Response(null, { status: 204 });
 }

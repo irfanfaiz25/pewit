@@ -43,9 +43,14 @@ pub struct ListItem {
 /// The name a todo has on the page: the first 16 hex digits of a SHA-256 of its id. The same todo keeps the same
 /// key across updates, so a reader's ticks survive an update; the id itself never leaves Pewit.
 pub fn item_key(todo_id: &str) -> String {
+    public_key("pewit.share.list:", todo_id)
+}
+
+/// A name for something in a link, made from its id without showing it. `scope` keeps the kinds of things apart.
+pub fn public_key(scope: &str, id: &str) -> String {
     let mut hash = Sha256::new();
-    hash.update(b"pewit.share.list:");
-    hash.update(todo_id.as_bytes());
+    hash.update(scope.as_bytes());
+    hash.update(id.as_bytes());
     hash.finalize()[..8]
         .iter()
         .fold(String::with_capacity(16), |mut hex, byte| {

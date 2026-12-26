@@ -3,12 +3,23 @@
 // byte for byte; `vectors/v1.json` is checked on both sides.
 //
 //   blob = 0x01 || nonce (12 bytes) || AES-256-GCM(plaintext, key, AAD "pewit-share-v1") (ciphertext || 16-byte tag)
+//
+// A list of findings (D-157) has more than one encrypted part under the same key. Each part is the same blob with an AAD
+// of its own that says what it is, so a server that swaps two of them makes them unreadable, not wrong
+// (`vectors/parts.json`).
 
 export const VERSION = 1;
 export const NONCE_LENGTH = 12;
 export const KEY_LENGTH = 32;
 export const TAG_LENGTH = 16;
 export const AAD = new TextEncoder().encode('pewit-share-v1');
+const encoder = new TextEncoder();
+/** Binds a picture to its file id. */
+export const fileAad = (file) => encoder.encode(`pewit-share-file-v1:${file}`);
+/** Binds a developer's answer to its link and its finding. */
+export const answerAad = (share, finding) =>
+  encoder.encode(`pewit-share-answer-v1:${share}:${finding}`);
+
 /** The plaintext of a share is at most 1 MiB. */
 export const MAX_PLAINTEXT = 1024 * 1024;
 
@@ -47,6 +58,28 @@ export function fromBase64Url(text) {
   return out;
 }
 
+async function sha256(bytes) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+}
+
+/**
+ * The token that lets somebody answer: made from the key, so whoever has the full link has it, and the key cannot be
+ * worked out from it.
+ */
+export async function markToken(keyBytes) {
+  if (keyBytes.length !== KEY_LENGTH) throw new Error('bad key length');
+  const prefix = encoder.encode('pewit-share-mark-v1:');
+  const input = new Uint8Array(prefix.length + keyBytes.length);
+  input.set(prefix);
+  input.set(keyBytes, prefix.length);
+  return toBase64Url(await sha256(input));
+}
+
+/** What the server keeps of a token (delete or mark): its SHA-256, so a leaked bucket cannot be used to change links. */
+export async function tokenHash(token) {
+  return toBase64Url(await sha256(encoder.encode(token)));
+}
+
 async function importKey(keyBytes, usage) {
   if (keyBytes.length !== KEY_LENGTH) throw new Error('bad key length');
   return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, [usage]);
@@ -57,12 +90,13 @@ export async function seal(
   keyBytes,
   plaintext,
   nonce = crypto.getRandomValues(new Uint8Array(NONCE_LENGTH)),
+  aad = AAD,
 ) {
   if (plaintext.length > MAX_PLAINTEXT) throw new Error('too large');
   const key = await importKey(keyBytes, 'encrypt');
   const sealed = new Uint8Array(
     await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: nonce, additionalData: AAD, tagLength: TAG_LENGTH * 8 },
+      { name: 'AES-GCM', iv: nonce, additionalData: aad, tagLength: TAG_LENGTH * 8 },
       key,
       plaintext,
     ),
@@ -74,8 +108,8 @@ export async function seal(
   return blob;
 }
 
-/** Decrypts a blob; throws on a wrong version, a short blob, a wrong key or any change to the bytes. */
-export async function open(keyBytes, blob) {
+/** Decrypts a blob; throws on a wrong version, a short blob, a wrong key, another AAD or any change to the bytes. */
+export async function open(keyBytes, blob, aad = AAD) {
   if (blob.length < 1 + NONCE_LENGTH + TAG_LENGTH) throw new Error('too short');
   if (blob[0] !== VERSION) throw new Error('unknown version');
   const key = await importKey(keyBytes, 'decrypt');
@@ -83,7 +117,7 @@ export async function open(keyBytes, blob) {
     {
       name: 'AES-GCM',
       iv: blob.subarray(1, 1 + NONCE_LENGTH),
-      additionalData: AAD,
+      additionalData: aad,
       tagLength: TAG_LENGTH * 8,
     },
     key,

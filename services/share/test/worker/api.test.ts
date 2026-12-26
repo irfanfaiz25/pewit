@@ -5,9 +5,8 @@ import {
   waitOnExecutionContext,
 } from 'cloudflare:test';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { MAX_PLAINTEXT, fromBase64Url, open, seal, toBase64Url } from '../../format.mjs';
+import { MAX_PLAINTEXT, fromBase64Url, open, seal, toBase64Url, tokenHash } from '../../format.mjs';
 import { MAX_BLOB } from '../../src/limits';
-import { hashToken } from '../../src/tokens';
 import { sweepExpired } from '../../src/cron';
 import { extendedExpiry } from '../../src/shares';
 import worker from '../../src/index';
@@ -150,7 +149,7 @@ describe('create', () => {
     const { id, deleteToken } = await created();
     const head = await env.SHARES.head(`s/${id}`);
     const meta = head?.customMetadata ?? {};
-    expect(meta.t).toBe(await hashToken(deleteToken));
+    expect(meta.t).toBe(await tokenHash(deleteToken));
     expect(JSON.stringify(meta)).not.toContain(deleteToken);
   });
 
