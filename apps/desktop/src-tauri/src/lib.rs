@@ -36,11 +36,13 @@ fn open_data(
     let clock = std::sync::Arc::new(domain::clock::SystemClock);
     let now_ms = domain::clock::Clock::now_ms(clock.as_ref());
     // A restore chosen in Settings is applied here, before the database is opened.
-    match store::backup::apply_pending(data_dir, now_ms) {
-        Ok(true) => eprintln!("restored the database from a backup"),
-        Ok(false) => {}
-        Err(error) => eprintln!("a staged restore could not be applied: {error:?}"),
-    }
+    let restored = match store::backup::apply_pending(data_dir, now_ms) {
+        Ok(restored) => restored,
+        Err(error) => {
+            eprintln!("a staged restore could not be applied: {error:?}");
+            false
+        }
+    };
     let connection = store::db::open(data_dir, now_ms)?;
     // The docs folder the user chose in Settings (applied at this start), else the default one.
     let docs_root = app_state::docs_root(
@@ -59,6 +61,13 @@ fn open_data(
             domain::share::default_host(),
         ))),
     );
+    // Before anything looks after the links: what the service has may be newer than this database.
+    if restored {
+        eprintln!("restored the database from a backup");
+        if let Err(error) = services.share_findings_restored() {
+            eprintln!("could not hold the links of findings: {error}");
+        }
+    }
     // Housekeeping must never stop the app from starting.
     if let Err(error) = services.purge_deleted() {
         eprintln!("could not purge old deleted items: {error}");
@@ -88,7 +97,10 @@ fn open_data(
     ));
     commands::findings_soon(handle);
     let woken = handle.clone();
-    native::screen_watch::on_back(move || commands::answers_soon(&woken));
+    native::screen_watch::on_back(move || commands::findings_after_wake(&woken));
+    if restored {
+        commands::draw_missing_pictures(handle);
+    }
     handle.manage(native::backup::DataDir(data_dir.to_path_buf()));
     // The local MCP socket for AI agents (D-094) runs only while Settings → AI access is on.
     handle.manage(native::mcp::McpControl::default());

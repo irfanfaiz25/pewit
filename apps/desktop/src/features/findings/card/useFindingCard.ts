@@ -105,9 +105,11 @@ export function useFindingCard(
   /** The address Pewit filled in by itself: alone it is no reason to keep a draft. */
   const noted = useRef('');
 
+  /** The picture the marks are put on. One taken anew meanwhile is another, and is not saved over. */
+  const original = finding?.picture?.original ?? null;
   const input = useMemo<FindingInput>(
-    () => ({ ...form, marks: history.now, draft: true }),
-    [form, history.now],
+    () => ({ ...form, marks: history.now, picture: original, draft: true }),
+    [form, history.now, original],
   );
   const uncovered = behind !== null && behind === JSON.stringify(input);
   const inputNow = useRef(input);
@@ -123,7 +125,12 @@ export function useFindingCard(
         if (gone) return;
         const start = formOf(loaded);
         const marks = loaded.picture?.marks ?? [];
-        kept.current = JSON.stringify({ ...start, marks, draft: true });
+        kept.current = JSON.stringify({
+          ...start,
+          marks,
+          picture: loaded.picture?.original ?? null,
+          draft: true,
+        } satisfies FindingInput);
         noted.current = loaded.address;
         setFinding(loaded);
         setForm(start);

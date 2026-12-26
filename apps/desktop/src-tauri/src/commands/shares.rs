@@ -158,6 +158,20 @@ pub(crate) fn answers_soon(app: &AppHandle) {
     }
 }
 
+/// How long after a wake the service is asked: before that there is often no Wi-Fi yet, and a try that fails puts the next one
+/// off.
+const WAKE_GRACE: Duration = Duration::from_secs(10);
+
+/// The Mac woke or was unlocked. Timers stand still while it sleeps, so ends, pictures and answers may be overdue.
+pub(crate) fn findings_after_wake(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(WAKE_GRACE);
+        app.state::<DataServices>().0.share_answers_afresh();
+        findings_soon(&app);
+    });
+}
+
 /// The person opened the findings: their answers are asked for now, at most every 15 seconds.
 #[tauri::command]
 pub fn findings_look(app: AppHandle) {

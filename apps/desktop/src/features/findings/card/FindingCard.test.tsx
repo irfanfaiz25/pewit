@@ -22,6 +22,7 @@ function makeApi(finding: Finding) {
         ? Promise.resolve({
             ...finding,
             ...input,
+            picture: finding.picture,
             title: input.title.trim(),
             state: input.draft ? ('draft' as const) : ('open' as const),
           })
@@ -104,7 +105,11 @@ describe('the card of a finding', () => {
         detail: 'The total is wrong',
       }),
     );
-    expect(last(api)).toMatchObject({ title: 'The total is wrong', draft: false });
+    expect(last(api)).toMatchObject({
+      title: 'The total is wrong',
+      picture: 'original.png',
+      draft: false,
+    });
   });
 
   it('says that a link still shows what was covered, and updates it before closing', async () => {

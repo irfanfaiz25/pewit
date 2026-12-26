@@ -57,19 +57,32 @@ pub fn published(conn: &Connection, share_id: &str) -> rusqlite::Result<Vec<Publ
     Ok(list)
 }
 
-/// What each live link shows of one finding: the link, and that entry.
+/// What a live link shows of one finding.
+pub struct Showing {
+    pub share_id: String,
+    /// The link waits for the person (`ShareRow::is_held`).
+    pub held: bool,
+    pub shown: Published,
+}
+
+/// The live links that show a finding, and what they show of it.
 pub fn of_finding(
     conn: &Connection,
     finding_id: &str,
     now_ms: i64,
-) -> rusqlite::Result<Vec<(String, Published)>> {
+) -> rusqlite::Result<Vec<Showing>> {
     let mut statement = conn.prepare(
-        "SELECT f.finding_id, f.item, f.source, f.covers, s.id FROM share_findings f JOIN shares s ON s.id = f.share_id
+        "SELECT f.finding_id, f.item, f.source, f.covers, s.id, s.pending = 1 AND s.sync_issue IN ('refused', 'too_large')
+           FROM share_findings f JOIN shares s ON s.id = f.share_id
           WHERE f.finding_id = ?1 AND s.state = 'active' AND s.expires_at > ?2 ORDER BY s.id",
     )?;
     statement
         .query_map(params![finding_id, now_ms], |row| {
-            Ok((row.get(4)?, published_row(row)?))
+            Ok(Showing {
+                share_id: row.get(4)?,
+                held: row.get::<_, Option<bool>>(5)?.unwrap_or(false),
+                shown: published_row(row)?,
+            })
         })?
         .collect()
 }
@@ -113,6 +126,30 @@ pub fn set_list_sent(
         params![share_id, now_ms, expires_at],
     )?;
     Ok(changed > 0)
+}
+
+/// The database was put back to an older one. The service may have newer lists since, and has deleted pictures that these name,
+/// so no link of findings is touched until the person updates it. Then every picture is sent anew: until that is done the
+/// list names none, so none is missing and none without a cover that was put on after the backup is shown.
+pub fn hold_after_restore(conn: &Connection) -> rusqlite::Result<usize> {
+    const HELD: &str =
+        "SELECT id FROM shares WHERE item_kind IN ('findings', 'project') AND state = 'active'";
+    conn.execute(
+        &format!(
+            "UPDATE share_findings SET item = json_remove(item, '$.picture'), source = NULL WHERE share_id IN ({HELD})"
+        ),
+        [],
+    )?;
+    conn.execute(
+        &format!("UPDATE share_files SET sent_at = NULL WHERE share_id IN ({HELD})"),
+        [],
+    )?;
+    conn.execute(
+        &format!(
+            "UPDATE shares SET pending = 1, sync_issue = 'refused', answers_tag = NULL WHERE id IN ({HELD})"
+        ),
+        [],
+    )
 }
 
 /// Whether readers may answer. The service is told with the list, so that has to be sent again.

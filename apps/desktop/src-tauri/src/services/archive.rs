@@ -885,6 +885,7 @@ mod tests {
                 x2: 1.0,
                 y2: 1.0,
             }],
+            picture: Some("original.png".into()),
             draft: false,
         };
         source.findings_save(&draft.id, input).unwrap()
