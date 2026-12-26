@@ -3,46 +3,40 @@
 /**
  * Counts that add up. Every field is a plain sum over messages, so two batches add and a bucket is a sum of them.
  */
-export type Counters = {
-  /**
-   * API messages (assistant lines, repeats of one message counted once).
-   */
-  messages: number;
-  /**
-   * Turns that ended (`end_turn`), for Claude; tasks completed, for Codex.
-   */
-  turns: number;
-  /**
-   * Messages that ended in a tool call: the steps an agent took inside its turns.
-   */
-  toolSteps: number;
-  /**
-   * Messages written by a sub-agent.
-   */
-  subAgentMessages: number;
-  inputTokens: number;
-  outputTokens: number;
-  cacheReadTokens: number;
-  /**
-   * Tokens written to the prompt cache (both lifetimes).
-   */
-  cacheWriteTokens: number;
-  /**
-   * Of `cache_write_tokens`, the ones kept for an hour.
-   */
-  cacheWrite1hTokens: number;
-  /**
-   * Of `output_tokens`, the ones spent thinking.
-   */
-  thinkingTokens: number;
-  /**
-   * Tokens a log only gives as one total (Codex): not split into input and output.
-   */
-  otherTokens: number;
-  webSearches: number;
-  webFetches: number;
-  /**
-   * Time the model spent thinking, in milliseconds.
-   */
-  thinkingMs: number;
-};
+export type Counters = { 
+/**
+ * API messages (assistant lines, repeats of one message counted once).
+ */
+messages: number, 
+/**
+ * Turns that ended (`end_turn`), for Claude; tasks completed, for Codex.
+ */
+turns: number, 
+/**
+ * Messages that ended in a tool call: the steps an agent took inside its turns.
+ */
+toolSteps: number, 
+/**
+ * Messages written by a sub-agent.
+ */
+subAgentMessages: number, inputTokens: number, outputTokens: number, cacheReadTokens: number, 
+/**
+ * Tokens written to the prompt cache (both lifetimes).
+ */
+cacheWriteTokens: number, 
+/**
+ * Of `cache_write_tokens`, the ones kept for an hour.
+ */
+cacheWrite1hTokens: number, 
+/**
+ * Of `output_tokens`, the ones spent thinking.
+ */
+thinkingTokens: number, 
+/**
+ * Tokens a log only gives as one total (Codex): not split into input and output.
+ */
+otherTokens: number, webSearches: number, webFetches: number, 
+/**
+ * Time the model spent thinking, in milliseconds.
+ */
+thinkingMs: number, };

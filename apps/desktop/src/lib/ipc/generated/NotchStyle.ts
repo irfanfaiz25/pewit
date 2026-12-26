@@ -3,4 +3,4 @@
 /**
  * How the notch looks on a Mac without a hardware notch (D-137). A Mac with one ignores it.
  */
-export type NotchStyle = 'floating' | 'attached';
+export type NotchStyle = "floating" | "attached";

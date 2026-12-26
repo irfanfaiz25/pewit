@@ -2,16 +2,19 @@ import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FindingCardView } from '@/features/findings/card/FindingCardView';
 import { useFindingCard } from '@/features/findings/card/useFindingCard';
-import { tauriFindingCardApi } from '@/lib/ipc/findings';
+import { tauriFindingCardApi, waitingFindingCardApi } from '@/lib/ipc/findings';
 
 interface FindingWindowProps {
   findingId: string;
   problem: 'permission' | 'picture' | null;
+  /** The picture is still being taken; the finding comes in a moment. */
+  waiting?: boolean;
 }
 
-/** The window of one finding (`?w=finding&finding=<id>&problem=permission|picture`, D-155). */
-export function FindingWindow({ findingId, problem }: FindingWindowProps) {
+/** The window of one finding (`?w=finding&finding=<id>[&waiting=1][&problem=permission|picture]`, D-155). */
+export function FindingWindow({ findingId, problem, waiting = false }: FindingWindowProps) {
   const { t } = useTranslation();
+  const api = waiting ? waitingFindingCardApi : tauriFindingCardApi;
   const savedWords = useCallback(
     (title: string, project: string | null) => ({
       title: project ? t('findings.savedIn', { project }) : t('findings.saved'),
@@ -19,7 +22,7 @@ export function FindingWindow({ findingId, problem }: FindingWindowProps) {
     }),
     [t],
   );
-  const card = useFindingCard(tauriFindingCardApi, findingId, savedWords);
+  const card = useFindingCard(api, findingId, savedWords);
 
   const isDraft = card.finding?.state === 'draft';
   const { leave } = card;

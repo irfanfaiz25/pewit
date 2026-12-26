@@ -135,7 +135,22 @@ impl Services {
         app: &str,
         bytes: Option<Vec<u8>>,
     ) -> Result<Finding, AppError> {
-        let id = self.ids.new_id();
+        self.findings_draft_as(self.findings_new_id(), space, app, bytes)
+    }
+
+    /// The id of a draft that comes later: its card is made ready while the picture is still being taken.
+    pub fn findings_new_id(&self) -> String {
+        self.ids.new_id()
+    }
+
+    /// [`Self::findings_draft`] with an id from [`Self::findings_new_id`].
+    pub fn findings_draft_as(
+        &self,
+        id: String,
+        space: Option<&str>,
+        app: &str,
+        bytes: Option<Vec<u8>>,
+    ) -> Result<Finding, AppError> {
         let picture = match bytes {
             None => None,
             Some(bytes) => {

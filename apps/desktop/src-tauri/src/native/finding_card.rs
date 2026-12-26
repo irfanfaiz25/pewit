@@ -3,6 +3,7 @@
 //! The picture is taken the same way as for reading text (`capture.rs`), and stored with a draft before the card is
 //! made, so nothing is lost if Pewit stops in between. The card is a small panel of its own beside the pointer: it does
 //! not make Pewit the active app, so the app under test keeps its place and gets the keyboard back when the card closes.
+//! A web view needs about 0.4 s to start, so the card is made, hidden, while the person still chooses the area.
 //! There is one card per finding; its page saves or discards, and closes it with `finding_card_close`.
 
 #![allow(unsafe_code)] // `tauri_panel!` expands to AppKit calls.
@@ -24,13 +25,15 @@ use super::picture::MAX_FILE_BYTES;
 use crate::commands::{changed, run};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::{Finding, card};
-use crate::domain::placement::ScreenRect;
+use crate::domain::placement::{Placement, ScreenRect};
 
 const PREFIX: &str = "finding-";
 /// Tells the notch to fold, so it is not in the picture.
 const FOLD_EVENT: &str = "notch://fold";
 /// Tells the cards that a new picture is taken: one that holds a draft keeps it and closes.
 const LEAVE_EVENT: &str = "finding://leave";
+/// Tells a card that was made ready ahead that its finding is stored now.
+const STORED_EVENT: &str = "finding://stored";
 
 tauri_panel! {
     panel!(CardPanel {
@@ -91,60 +94,101 @@ fn on_main(app: &AppHandle, work: impl FnOnce(&AppHandle) + Send + 'static) {
     }
 }
 
-/// Shows the card of a finding, making it when it is not open.
-fn show(app: &AppHandle, finding: &Finding, problem: Option<Problem>) {
-    let id = finding.id.clone();
+/// What the address of a card says besides the finding.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Opening {
+    /// Its finding is stored.
+    Stored,
+    /// Its finding comes later, with [`STORED_EVENT`].
+    Waiting,
+    /// Without a picture, and why.
+    Without(Problem),
+}
+
+impl Opening {
+    fn query(self) -> &'static str {
+        match self {
+            Self::Stored => "",
+            Self::Waiting => "&waiting=1",
+            Self::Without(Problem::Permission) => "&problem=permission",
+            Self::Without(Problem::Picture) => "&problem=picture",
+        }
+    }
+}
+
+/// Where the card goes now.
+fn frame_for(app: &AppHandle, finding: Option<&Finding>, opening: Opening) -> Placement {
     let picture = finding
-        .picture
-        .as_ref()
+        .and_then(|finding| finding.picture.as_ref())
         .map(|picture| (picture.width, picture.height));
+    let screens: Vec<ScreenRect> = super::sticky::screens(app)
+        .into_iter()
+        .map(|(_, rect)| rect)
+        .collect();
+    let notice = matches!(opening, Opening::Without(_));
+    card::frame(pointer(app), picture, notice, &screens)
+}
+
+/// Makes the panel of a card, not shown yet. On the main thread.
+fn make(app: &AppHandle, id: &str, frame: Placement, opening: Opening) {
+    let made = PanelBuilder::<_, CardPanel>::new(app, label_for(id))
+        .url(WebviewUrl::App(
+            format!("index.html?w=finding&finding={id}{}", opening.query()).into(),
+        ))
+        .title("Pewit")
+        .position(Position::Logical(LogicalPosition::new(frame.x, frame.y)))
+        .size(Size::Logical(LogicalSize::new(frame.width, frame.height)))
+        .level(PanelLevel::Floating)
+        .has_shadow(true)
+        .transparent(true)
+        .hides_on_deactivate(false)
+        .add_style_mask(StyleMask::empty().nonactivating_panel())
+        .collection_behavior(
+            CollectionBehavior::new()
+                .move_to_active_space()
+                .full_screen_auxiliary(),
+        )
+        .with_window(|window| {
+            window
+                .decorations(false)
+                .transparent(true)
+                .resizable(false)
+                .skip_taskbar(true)
+                .accept_first_mouse(true)
+                .visible(false)
+                .disable_drag_drop_handler()
+        })
+        .build();
+    if let Err(error) = made {
+        // The draft is kept and waits in the list.
+        eprintln!("could not open the card of a finding: {error}");
+    }
+}
+
+/// Shows the card of a finding: the one that is open or was made ready ahead, or a new one.
+fn show(app: &AppHandle, finding: Finding, opening: Opening) {
     on_main(app, move |app| {
-        let label = label_for(&id);
+        let label = label_for(&finding.id);
+        if app.get_webview_panel(&label).is_err() {
+            make(
+                app,
+                &finding.id,
+                frame_for(app, Some(&finding), opening),
+                opening,
+            );
+        } else if opening == Opening::Waiting
+            && let Some(window) = app.get_webview_window(&label)
+        {
+            // Its size follows the picture, and its place the pointer, which has moved since.
+            let frame = frame_for(app, Some(&finding), opening);
+            let _ = window.set_size(LogicalSize::new(frame.width, frame.height));
+            let _ = window.set_position(LogicalPosition::new(frame.x, frame.y));
+        }
         if let Ok(panel) = app.get_webview_panel(&label) {
             panel.show_and_make_key();
-            return;
         }
-        let screens: Vec<ScreenRect> = super::sticky::screens(app)
-            .into_iter()
-            .map(|(_, rect)| rect)
-            .collect();
-        let frame = card::frame(pointer(app), picture, problem.is_some(), &screens);
-        let problem = match problem {
-            None => "",
-            Some(Problem::Permission) => "&problem=permission",
-            Some(Problem::Picture) => "&problem=picture",
-        };
-        let made = PanelBuilder::<_, CardPanel>::new(app, &label)
-            .url(WebviewUrl::App(
-                format!("index.html?w=finding&finding={id}{problem}").into(),
-            ))
-            .title("Pewit")
-            .position(Position::Logical(LogicalPosition::new(frame.x, frame.y)))
-            .size(Size::Logical(LogicalSize::new(frame.width, frame.height)))
-            .level(PanelLevel::Floating)
-            .has_shadow(true)
-            .transparent(true)
-            .hides_on_deactivate(false)
-            .add_style_mask(StyleMask::empty().nonactivating_panel())
-            .collection_behavior(
-                CollectionBehavior::new()
-                    .move_to_active_space()
-                    .full_screen_auxiliary(),
-            )
-            .with_window(|window| {
-                window
-                    .decorations(false)
-                    .transparent(true)
-                    .resizable(false)
-                    .skip_taskbar(true)
-                    .accept_first_mouse(true)
-                    .disable_drag_drop_handler()
-            })
-            .build();
-        match made {
-            Ok(panel) => panel.show_and_make_key(),
-            // The draft is kept and waits in the list.
-            Err(error) => eprintln!("could not open the card of a finding: {error}"),
+        if opening == Opening::Waiting {
+            let _ = app.emit_to(label.as_str(), STORED_EVENT, ());
         }
     });
 }
@@ -164,9 +208,8 @@ pub fn close(app: &AppHandle, id: &str) {
     });
 }
 
-/// Hides the open cards while a picture is taken, or brings back those that are still there.
-fn set_cards_shown(app: &AppHandle, shown: bool) {
-    let labels = open_cards(app);
+/// Hides these cards while a picture is taken, or brings back those that are still there.
+fn set_shown(app: &AppHandle, labels: Vec<String>, shown: bool) {
     if labels.is_empty() {
         return;
     }
@@ -184,20 +227,32 @@ fn set_cards_shown(app: &AppHandle, shown: bool) {
     });
 }
 
-/// Makes a draft in the Space the panel shows and opens its card.
-async fn open_new(
-    app: &AppHandle,
-    front: String,
-    picture: Option<Vec<u8>>,
-    problem: Option<Problem>,
-) -> Result<(), AppError> {
+/// Makes a draft without a picture in the Space the panel shows, and opens its card.
+async fn open_without(app: &AppHandle, front: String, opening: Opening) -> Result<(), AppError> {
     let space = app.state::<ShownSpace>().get();
     let finding = run(app, move |s| {
-        s.findings_draft(space.as_deref(), &front, picture)
+        s.findings_draft(space.as_deref(), &front, None)
     })
     .await?;
     changed(app, Entity::Finding, vec![finding.id.clone()]);
-    show(app, &finding, problem);
+    show(app, finding, opening);
+    Ok(())
+}
+
+/// Stores the picture as the draft `id`, whose card is ready and waits for it.
+async fn open_taken(
+    app: &AppHandle,
+    id: String,
+    front: String,
+    picture: Vec<u8>,
+) -> Result<(), AppError> {
+    let space = app.state::<ShownSpace>().get();
+    let finding = run(app, move |s| {
+        s.findings_draft_as(id, space.as_deref(), &front, Some(picture))
+    })
+    .await?;
+    changed(app, Entity::Finding, vec![finding.id.clone()]);
+    show(app, finding, Opening::Waiting);
     Ok(())
 }
 
@@ -209,26 +264,39 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let _ = app.emit_to("notch", FOLD_EVENT, ());
-        for label in open_cards(&app) {
+        let others = open_cards(&app);
+        for label in &others {
             let _ = app.emit_to(label.as_str(), LEAVE_EVENT, ());
         }
-        set_cards_shown(&app, false);
-        let taken = tauri::async_runtime::spawn_blocking(move || capture::picture(&turn)).await;
-        set_cards_shown(&app, true);
+        set_shown(&app, others.clone(), false);
 
-        let made = match taken.unwrap_or(Err(CaptureError::CaptureFailed)) {
-            Err(CaptureError::Cancelled) => return,
-            Err(CaptureError::PermissionDenied) => {
-                open_new(&app, front, None, Some(Problem::Permission)).await
-            }
-            Err(_) => open_new(&app, front, None, Some(Problem::Picture)).await,
-            Ok(bytes) => match open_new(&app, front.clone(), Some(bytes), None).await {
-                Ok(()) => Ok(()),
-                // The sentence can still be written.
-                Err(_) => open_new(&app, front, None, Some(Problem::Picture)).await,
-            },
+        let next = run(&app, |s| Ok(s.findings_new_id())).await;
+        if let Ok(id) = next.clone() {
+            on_main(&app, move |app| {
+                let frame = frame_for(app, None, Opening::Waiting);
+                make(app, &id, frame, Opening::Waiting);
+            });
+        }
+        let taken = tauri::async_runtime::spawn_blocking(move || capture::picture(&turn)).await;
+        set_shown(&app, others, true);
+
+        let opened = match (taken.unwrap_or(Err(CaptureError::CaptureFailed)), &next) {
+            (Ok(bytes), Ok(id)) => open_taken(&app, id.clone(), front.clone(), bytes)
+                .await
+                .map_err(|_| Some(Problem::Picture)),
+            (Err(CaptureError::Cancelled), _) => Err(None),
+            (Err(CaptureError::PermissionDenied), _) => Err(Some(Problem::Permission)),
+            _ => Err(Some(Problem::Picture)),
         };
-        if let Err(error) = made {
+        let Err(problem) = opened else { return };
+        // The card that was made ready has nothing to show.
+        if let Ok(id) = next {
+            close(&app, &id);
+        }
+        // The sentence can still be written.
+        if let Some(problem) = problem
+            && let Err(error) = open_without(&app, front, Opening::Without(problem)).await
+        {
             eprintln!("could not start a finding: {error:?}");
         }
     });
@@ -244,10 +312,10 @@ pub fn finding_capture(app: AppHandle) {
 #[tauri::command]
 pub async fn finding_card_open(app: AppHandle, id: Option<String>) -> Result<(), AppError> {
     let Some(id) = id else {
-        return open_new(&app, String::new(), None, None).await;
+        return open_without(&app, String::new(), Opening::Stored).await;
     };
     let finding = run(&app, move |s| s.findings_get(&id)).await?;
-    show(&app, &finding, None);
+    show(&app, finding, Opening::Stored);
     Ok(())
 }
 

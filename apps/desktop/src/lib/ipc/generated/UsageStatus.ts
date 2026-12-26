@@ -3,18 +3,12 @@
 /**
  * What the reader has done, for the settings line.
  */
-export type UsageStatus = {
-  enabled: boolean;
-  buckets: number;
-  sessions: number;
-  files: number;
-  lastReadAt: number | null;
-  /**
-   * The last pass met logs macOS would not let the app open.
-   */
-  denied: boolean;
-  /**
-   * A pass is running now.
-   */
-  reading: boolean;
-};
+export type UsageStatus = { enabled: boolean, buckets: number, sessions: number, files: number, lastReadAt: number | null, 
+/**
+ * The last pass met logs macOS would not let the app open.
+ */
+denied: boolean, 
+/**
+ * A pass is running now.
+ */
+reading: boolean, };

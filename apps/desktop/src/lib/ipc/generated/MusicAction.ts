@@ -3,5 +3,4 @@
 /**
  * What a button asks of the player.
  */
-export type MusicAction =
-  { do: 'play_pause' } | { do: 'next' } | { do: 'previous' } | { do: 'seek'; ms: number };
+export type MusicAction = { "do": "play_pause" } | { "do": "next" } | { "do": "previous" } | { "do": "seek", ms: number, };

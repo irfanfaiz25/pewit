@@ -3,10 +3,4 @@
 /**
  * Where a request stands.
  */
-export type ApprovalState =
-  | { state: 'waiting' }
-  | { state: 'approved'; share_id: string; expires_at: number }
-  | { state: 'denied' }
-  | { state: 'expired' }
-  | { state: 'changed' }
-  | { state: 'failed' };
+export type ApprovalState = { "state": "waiting" } | { "state": "approved", share_id: string, expires_at: number, } | { "state": "denied" } | { "state": "expired" } | { "state": "changed" } | { "state": "failed" };

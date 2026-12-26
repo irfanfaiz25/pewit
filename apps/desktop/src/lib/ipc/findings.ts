@@ -107,6 +107,29 @@ export const tauriFindingCardApi: FindingCardApi = {
   },
 };
 
+/**
+ * The api of a card that was made while its picture was still being taken: the finding is read as soon as it is stored. The
+ * event is listened to before the first look, so it cannot be missed in between.
+ */
+export const waitingFindingCardApi: FindingCardApi = {
+  ...tauriFindingCardApi,
+  get: async (id) => {
+    let arrived = () => {};
+    const stored = new Promise<void>((resolve) => {
+      arrived = resolve;
+    });
+    const stop = await listen('finding://stored', () => arrived());
+    try {
+      return await tauriFindingCardApi.get(id).catch(async () => {
+        await stored;
+        return tauriFindingCardApi.get(id);
+      });
+    } finally {
+      stop();
+    }
+  },
+};
+
 export const tauriFindingsApi: FindingsApi = {
   any: () => invoke<boolean>('findings_any'),
   list: (spaceId) => invoke<Finding[]>('findings_list', { spaceId }),

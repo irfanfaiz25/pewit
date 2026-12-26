@@ -3,38 +3,28 @@
 /**
  * The track of the system's current player.
  */
-export type Track = {
-  /**
-   * The same while the same thing plays; not kept anywhere.
-   */
-  id: string;
-  title: string;
-  /**
-   * Empty when the player does not say.
-   */
-  artist: string;
-  album: string;
-  /**
-   * The app that plays ("Music", "Dia"); a browser is named, not the site in it. Empty when unknown.
-   */
-  source: string;
-  /**
-   * Null for a live stream or a player that does not say.
-   */
-  durationMs: number | null;
-  /**
-   * Where the track was at `at_ms` (epoch); the page counts on from there at `rate`.
-   */
-  positionMs: number;
-  atMs: number;
-  rate: number;
-  playing: boolean;
-  /**
-   * Names the artwork, for `music_art`; null without one. Sent apart, as it is large and rarely changes.
-   */
-  artId: string | null;
-  canPlayPause: boolean;
-  canNext: boolean;
-  canPrevious: boolean;
-  canSeek: boolean;
-};
+export type Track = { 
+/**
+ * The same while the same thing plays; not kept anywhere.
+ */
+id: string, title: string, 
+/**
+ * Empty when the player does not say.
+ */
+artist: string, album: string, 
+/**
+ * The app that plays ("Music", "Dia"); a browser is named, not the site in it. Empty when unknown.
+ */
+source: string, 
+/**
+ * Null for a live stream or a player that does not say.
+ */
+durationMs: number | null, 
+/**
+ * Where the track was at `at_ms` (epoch); the page counts on from there at `rate`.
+ */
+positionMs: number, atMs: number, rate: number, playing: boolean, 
+/**
+ * Names the artwork, for `music_art`; null without one. Sent apart, as it is large and rarely changes.
+ */
+artId: string | null, canPlayPause: boolean, canNext: boolean, canPrevious: boolean, canSeek: boolean, };

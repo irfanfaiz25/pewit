@@ -66,6 +66,7 @@ function Root() {
       <Suspense fallback={null}>
         <FindingWindow
           findingId={findingId}
+          waiting={params.get('waiting') === '1'}
           problem={problem === 'permission' || problem === 'picture' ? problem : null}
         />
       </Suspense>

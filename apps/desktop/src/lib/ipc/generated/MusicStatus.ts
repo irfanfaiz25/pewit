@@ -3,4 +3,4 @@
 /**
  * How the reader is doing.
  */
-export type MusicStatus = 'off' | 'starting' | 'on' | 'unavailable';
+export type MusicStatus = "off" | "starting" | "on" | "unavailable";
