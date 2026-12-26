@@ -11,6 +11,7 @@ const working = (id: string): NowRow => ({
   date: null,
   time: null,
   agent: 'claude',
+  count: null,
 });
 
 describe('useWorkRuns', () => {

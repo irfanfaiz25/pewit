@@ -248,6 +248,10 @@ the Share menu of a doc window says what it did in a line under it. Panels say i
 in plain words what readers see. While pictures are sent it says "Sending pictures: 2 of 9". The link icon stands at the right end of a project's
 heading and of the tab's top line; beside it only the state ("Shared", "Changed since shared"), so the name keeps its room, and the rest is in the tooltip.
 
+**The check of findings (D-164):** in the tab, in place of the list. "2 of 5 to check" and close; the sentence (17 px, semibold) takes the focus; then who fixed it, the picture and beside it a dashed
+box "Take again" of the same height (a 44 px button below it in a narrow panel). Done, Still wrong and Skip stay in place at the bottom, above them only what must be read
+before returning. Ember is on Done, and moves to Still wrong once a new picture was taken. The message and Home's row are ember: somebody waits for the person.
+
 **The developer's page of findings (D-163):** in the shared page's column and tokens. Above the list: "3 of 4 fixed or done" in words, an 8 px bar in `tip`, and filters with their numbers, `ink` when chosen.
 A card is a `card` box with a 12 px radius: number, kind and project in `ink-2`, the state at the right end, the sentence in the serif, the picture at most 34 rem high, and where it was seen. Fixed and
 done have a 4 px left bar in `tip` as well as the words. "Mark as fixed" is the only `accent` button; "Undo" is quiet. The name field opens inside the card, at least 16 px so iOS does not zoom. On paper only the

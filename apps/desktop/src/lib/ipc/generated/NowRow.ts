@@ -17,4 +17,8 @@ time: string | null,
  * The agent that is asking, for an approval. For an agent row: the name of the added log folder it came from
  * (an APX profile, D-122), else `claude` or `codex`.
  */
-agent: string | null, };
+agent: string | null, 
+/**
+ * How many findings a row stands for; none for every other row. For one, `title` is that finding, else the Space.
+ */
+count: number | null, };

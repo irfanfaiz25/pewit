@@ -44,6 +44,8 @@ pub enum IslandKind {
     Timer,
     /// Another track started (D-143); a click opens the Music tab. The page draws the track itself.
     Track,
+    /// Developers fixed findings (19H, D-164); a click opens the Findings tab on what is ready to check.
+    FindingsReady,
     /// A finding was saved (D-155); it offers Undo, and a click opens the Findings tab.
     Finding,
 }
@@ -59,6 +61,7 @@ impl IslandKind {
             Self::Reminder | Self::Timer => 8_000,
             // A question: long enough to read and answer.
             Self::UpdateAsk => 15_000,
+            Self::FindingsReady => 8_000,
             Self::Checkin | Self::Update | Self::Agent | Self::Finding => 6_000,
         }
     }
@@ -85,7 +88,7 @@ pub struct IslandMessage {
     pub reminder_id: Option<String>,
     /// The agent an "agent started" message is about (`claude`, `codex` or a profile's name), for its mark.
     pub agent: Option<String>,
-    /// The finding a "saved" message is about, for Undo.
+    /// The finding a "saved" message is about, for Undo, or one of those that are ready to check.
     pub finding_id: Option<String>,
     pub stay_ms: u32,
 }
@@ -118,6 +121,36 @@ pub fn share_ask_notice(language: &str, agent: &str, title: &str) -> (String, St
             "Answer in Settings, AI access. No answer means no.".into(),
         )
     }
+}
+
+/// "Ready to check" in words: one message for everything that came in together. `ready` is the title and the name of each;
+/// a name may be empty.
+pub fn ready_notice(language: &str, ready: &[(&str, &str)]) -> Option<(String, String)> {
+    let indonesian = language.starts_with("id");
+    let (title, by) = match ready {
+        [] => return None,
+        [(title, by)] => ((*title).to_owned(), *by),
+        many => {
+            let count = many.len();
+            let title = if indonesian {
+                format!("{count} temuan siap dicek")
+            } else {
+                format!("{count} findings ready to check")
+            };
+            // The name is only told when it is the same for all.
+            let first = many[0].1;
+            let same = many.iter().all(|(_, by)| *by == first);
+            (title, if same { first } else { "" })
+        }
+    };
+    let detail = match (by, ready.len(), indonesian) {
+        ("", 1, true) => "Siap dicek".into(),
+        ("", 1, false) => "Ready to check".into(),
+        ("", _, _) => String::new(),
+        (by, _, true) => format!("Diperbaiki oleh {by}"),
+        (by, _, false) => format!("Fixed by {by}"),
+    };
+    Some((title, detail))
 }
 
 /// Messages that wait while another one shows. A long sleep can fire many reminders at once; the
@@ -407,6 +440,27 @@ mod tests {
         assert_eq!(title, "APX menambahkan ke Pewit");
         assert!(detail.contains("Pengaturan"));
         assert!(IslandKind::Agent.is_alert());
+    }
+
+    #[test]
+    fn what_is_ready_to_check_is_one_message() {
+        let said = |language, ready: &[(&str, &str)]| ready_notice(language, ready).unwrap();
+        let words = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+        assert_eq!(ready_notice("en", &[]), None);
+        assert_eq!(
+            said("en", &[("Total", "Budi")]),
+            words("Total", "Fixed by Budi")
+        );
+        assert_eq!(said("id", &[("Total", "")]), words("Total", "Siap dicek"));
+        assert_eq!(
+            said("id-ID", &[("A", "Budi"), ("B", "Budi")]),
+            words("2 temuan siap dicek", "Diperbaiki oleh Budi")
+        );
+        assert_eq!(
+            said("en", &[("A", "Budi"), ("B", "Sari")]),
+            words("2 findings ready to check", "")
+        );
+        assert!(IslandKind::FindingsReady.is_alert());
     }
 
     #[test]

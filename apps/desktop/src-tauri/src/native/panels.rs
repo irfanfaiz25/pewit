@@ -15,7 +15,7 @@ use crate::domain::placement::{PrimaryPanel, reopen_target};
 use super::sticky;
 
 /// Event that asks the notch panel to open (and to stay open when it already is).
-const NOTCH_OPEN_EVENT: &str = "notch://open";
+pub const NOTCH_OPEN_EVENT: &str = "notch://open";
 
 /// The labels of the panels (see `notch.rs` and `sticky.rs`); a panel that was not made is skipped.
 const LABELS: [&str; 2] = ["notch", "sticky"];

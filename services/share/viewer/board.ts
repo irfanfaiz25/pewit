@@ -130,7 +130,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     said.textContent = text;
   };
   const items = (): SharedFinding[] =>
-    list.items.map((item) => withAnswer(item, marks.get(item.key)?.answer));
+    list.items.map((item) => withAnswer(item, marks.get(item.key)));
   const itemOf = (key: string) => items().find((item) => item.key === key);
   const takesAnswers = () => list.answers && closed === null;
   const fits = (item: SharedFinding) =>

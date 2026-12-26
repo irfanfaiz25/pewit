@@ -1034,7 +1034,7 @@ html[data-meta] .inline-link:hover {
   border-radius: 50%;
   background: var(--tick-rest);
 }
-.state-dot:is([data-kind='agent_waiting'], [data-kind='approval']) {
+.state-dot:is([data-kind='agent_waiting'], [data-kind='approval'], [data-kind='findings_ready']) {
   background: var(--accent-fill);
 }
 .state-dot[data-kind='agent_done'] {

@@ -18,6 +18,6 @@ reminderId: string | null,
  */
 agent: string | null, 
 /**
- * The finding a "saved" message is about, for Undo.
+ * The finding a "saved" message is about, for Undo, or one of those that are ready to check.
  */
 findingId: string | null, stayMs: number, };

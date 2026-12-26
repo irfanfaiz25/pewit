@@ -1687,15 +1687,17 @@ VoiceOver (`TESTING.md`). Production gets the page by hand, before the app is re
 
 #### 19H: Ready to check
 
-- [ ] The answer of a finding that left the list is removed at the service (left out of 19F).
-- [ ] The check for answers with its rules (when, how often, back-off, never without a live link that needs it).
-- [ ] The list published when a link's end is moved holds the answers Pewit knows, because the bucket removes answers after 31 days (D-161).
-- [ ] The tester takes back a developer's "fixed" (state open, same round): the page still shows that answer as fixed. Settle it together with the rule in `state.rs`.
-- [ ] The message (D-140, D-154), the count in the notch, one message per round.
-- [ ] The check: first picture beside "Take again", Done, Still wrong with a note, Skip; the summary; "Return all".
+- [x] The answer of a finding that left the list is removed at the service (left out of 19F).
+- [x] The check for answers with its rules (when, how often, back-off, never without a live link that needs it).
+- [x] The list published when a link's end is moved holds the answers Pewit knows, because the bucket removes answers after 31 days (D-161).
+- [x] The tester takes back a developer's "fixed" (state open, same round): the page still shows that answer as fixed. Settle it together with the rule in `state.rs`.
+- [x] The message (D-140, D-154), the count in the notch, one message per round.
+- [x] The check: first picture beside "Take again", Done, Still wrong with a note, Skip; the summary; "Return all".
 
 Exit: a test with a fake clock proves no request without a link that needs one; the whole round trip runs as a journey: note, share, fixed, returned,
 fixed again, done.
+
+Done 2026-12-26 (D-164): both exits are tests in `services/share_answers/tests.rs`. Still by hand: a real build with a second device (`TESTING.md`).
 
 #### 19I: Hardening and release
 

@@ -30,6 +30,7 @@ const row = (patch: Partial<NowRow>): NowRow => ({
   date: null,
   time: null,
   agent: 'claude',
+  count: null,
   ...patch,
 });
 

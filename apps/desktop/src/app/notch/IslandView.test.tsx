@@ -167,6 +167,12 @@ describe('IslandView', () => {
     expect(onOpen).toHaveBeenCalledTimes(2);
   });
 
+  it('opens what is ready to check', async () => {
+    const { onOpen } = setup({ kind: 'findings_ready', title: '3 findings ready to check' });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Check' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
   it('takes back a finding that was just saved', async () => {
     const undo = vi.fn(() => Promise.resolve());
     const { onDone } = setup(

@@ -66,8 +66,22 @@ export interface FindingCardApi {
 export interface FindingsApi {
   /** Whether there is any finding in any Space. */
   any(): Promise<boolean>;
+  get(id: string): Promise<Finding>;
   list(spaceId: string): Promise<Finding[]>;
   act(id: string, action: FindingAction): Promise<Finding>;
+  /** The same for several; those that moved on meanwhile are left out. Resolves with the ones that changed. */
+  actAll(ids: string[], action: FindingAction): Promise<string[]>;
+  /** The person looks at the findings: what developers answered is asked for soon. */
+  look(): Promise<void>;
+  /**
+   * Takes a picture of how a finding looks now, as it would be shown. It is stored only when the finding is returned with
+   * it. Rejects with a `CaptureErrorCode`.
+   */
+  retake(id: string): Promise<string>;
+  /** Still wrong. With `retaken`, the picture of `retake` takes the place of the one it had. */
+  giveBack(id: string, note: string, retaken: boolean): Promise<Finding>;
+  /** A click on the message about what is ready to check, with one of those findings. */
+  onReady(callback: (id: string | null) => void): Promise<() => void>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<Finding>;
   picture(id: string, size: PictureSize): Promise<string>;
@@ -83,6 +97,8 @@ export interface FindingsApi {
   copy(text: string): Promise<boolean>;
   /** Opens a web address in the browser. */
   openPage(address: string): Promise<void>;
+  /** System Settings, where macOS allows Pewit to take pictures. */
+  openPermission(): Promise<void>;
   onChanged(callback: (change: ItemsChanged) => void): Promise<() => void>;
 }
 
@@ -160,8 +176,17 @@ export const waitingFindingCardApi: FindingCardApi = {
 
 export const tauriFindingsApi: FindingsApi = {
   any: () => invoke<boolean>('findings_any'),
+  get: (id) => invoke<Finding>('findings_get', { id }),
   list: (spaceId) => invoke<Finding[]>('findings_list', { spaceId }),
   act: (id, action) => invoke<Finding>('findings_act', { id, action }),
+  actAll: (ids, action) => invoke<string[]>('findings_act_all', { ids, action }),
+  look: async () => {
+    await invoke('findings_look');
+  },
+  retake: async (id) => asAddress(await invoke<ArrayBuffer>('finding_retake', { id })),
+  giveBack: (id, note, retaken) => invoke<Finding>('finding_return', { id, note, retaken }),
+  onReady: (callback) =>
+    listen<string | null>('findings://ready', (event) => callback(event.payload)),
   remove: async (id) => {
     await invoke('findings_delete', { id });
   },
@@ -184,6 +209,7 @@ export const tauriFindingsApi: FindingsApi = {
   openPage: async (link) => {
     await invoke('open_link', { link });
   },
+  openPermission: tauriFindingCardApi.openPermission,
   onChanged: (callback) =>
     listen<ItemsChanged>('items:changed', (event) => callback(event.payload)),
 };

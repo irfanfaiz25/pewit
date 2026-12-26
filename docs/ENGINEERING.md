@@ -14,6 +14,7 @@ If a rule here is wrong or in the way, change it through a decision in `DECISION
   as author or co-author.
 - **Pull requests** in English with what, why, how it was tested, screenshots for UI, and known
   gaps. Use `.github/pull_request_template.md`. Squash merge; the PR title becomes the commit.
+  The parts of one phase (19A, 19B, ...) go in **one** PR with a commit per part, not one PR each; an urgent fix can go alone.
 - **Record the work**: decisions in `DECISIONS.md`, session notes in `WORKLOG.md`, new problems in
   `KNOWN_ISSUES.md`, user visible changes in `CHANGELOG.md`.
 - **Definition of done** is in `AGENTS.md`. Nothing is done until `pnpm check` and `pnpm test` pass.

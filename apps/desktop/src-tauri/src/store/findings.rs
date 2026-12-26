@@ -249,3 +249,44 @@ pub fn forget_done_pictures(conn: &Connection, now: i64) -> rusqlite::Result<Vec
         .query_map([now - KEEP_DONE_PICTURES_MS], |row| row.get(0))?
         .collect()
 }
+
+/// "Ready to check" is announced once per round: true the first time.
+pub fn announce(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
+    Ok(conn.execute(
+        "UPDATE findings SET told_round = round WHERE id = ?1 AND told_round < round",
+        [id],
+    )? > 0)
+}
+
+/// What waits to be checked in a Space.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ready {
+    pub space_id: String,
+    pub space: String,
+    pub count: u32,
+    /// The title of the one that waits longest.
+    pub title: String,
+    pub since: i64,
+}
+
+/// The Spaces with findings that are ready to check, the one that waits longest first. Not archived ones.
+pub fn ready(conn: &Connection) -> rusqlite::Result<Vec<Ready>> {
+    // SQLite takes the other columns from the row that has the minimum.
+    let mut statement = conn.prepare(
+        "SELECT f.space_id, s.name, COUNT(*), f.title, MIN(COALESCE(f.marked_at, f.updated_at)) AS since
+           FROM findings f JOIN spaces s ON s.id = f.space_id
+          WHERE f.state = 'fixed' AND f.deleted_at IS NULL AND s.archived_at IS NULL
+          GROUP BY f.space_id ORDER BY since, f.space_id",
+    )?;
+    statement
+        .query_map([], |row| {
+            Ok(Ready {
+                space_id: row.get(0)?,
+                space: row.get(1)?,
+                count: row.get(2)?,
+                title: row.get(3)?,
+                since: row.get(4)?,
+            })
+        })?
+        .collect()
+}

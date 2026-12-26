@@ -116,6 +116,8 @@ function Toast({
         ];
       case 'agent':
         return [{ label: t('island.action.agent'), run: onOpen, primary: true }];
+      case 'findings_ready':
+        return [{ label: t('island.action.findings_ready'), run: onOpen, primary: true }];
       case 'finding': {
         const findingId = message.findingId;
         if (!findingId || !onUndoFinding) return [];

@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { DataApi, SearchHit } from '@/lib/ipc/data';
+import type { FindingsApi } from '@/lib/ipc/findings';
+import { aFinding, aFindingsApi } from '@/test/findings';
 import { usePanelSession } from './usePanelSession';
 
 const space = (id: string) => ({
@@ -122,5 +124,34 @@ describe('usePanelSession', () => {
     act(() => result.current.openHit(hit('todo', 'a')));
     act(() => result.current.openHit(hit('note', 'a')));
     expect(api.docsOpen).not.toHaveBeenCalled();
+  });
+
+  it('a click on the message about what is ready shows it, in the Space of that finding', async () => {
+    const api = fakeApi();
+    let ready: (id: string | null) => void = () => {};
+    const findings: FindingsApi = aFindingsApi({
+      get: vi.fn((id: string) =>
+        id === 'gone'
+          ? Promise.reject(new Error('not found'))
+          : Promise.resolve(aFinding({ id, spaceId: 'b' })),
+      ),
+      onReady: vi.fn((callback: (id: string | null) => void) => {
+        ready = callback;
+        return Promise.resolve(() => {});
+      }),
+    });
+    const { result } = renderHook(() => usePanelSession(api, findings));
+    await waitFor(() => expect(result.current.workspace.activeSpace?.id).toBe('a'));
+    act(() => ready('f1'));
+    expect(result.current.tab).toBe('findings');
+    expect(result.current.findings.filter).toBe('fixed');
+    await waitFor(() => expect(result.current.workspace.activeSpace?.id).toBe('b'));
+    // One that is gone by now changes nothing about where the person is.
+    act(() => ready('gone'));
+    await waitFor(() => expect(findings.get).toHaveBeenCalledWith('gone'));
+    expect(result.current.workspace.activeSpace?.id).toBe('b');
+    // From Home the Space is known.
+    act(() => result.current.showReady({ spaceId: 'a' }));
+    expect(result.current.workspace.activeSpace?.id).toBe('a');
   });
 });

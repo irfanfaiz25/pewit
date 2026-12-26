@@ -27,6 +27,8 @@ interface HomeViewProps {
   runsUntil?: number | null;
   api: Pick<DataApi, 'todosSetDone' | 'todosPostpone' | 'remindersDone'>;
   onOpenTab: (tab: NotchTab) => void;
+  /** Shows what is ready to check in a Space. */
+  onCheck: (spaceId: string | null) => void;
   /** Opens Settings → AI access (a request's "Review"). */
   onOpenAgents: () => void;
   onJoin: (eventId: string) => void;
@@ -66,6 +68,7 @@ export function HomeView({
   runsUntil,
   api,
   onOpenTab,
+  onCheck,
   onOpenAgents,
   onJoin,
   focusable,
@@ -119,8 +122,14 @@ export function HomeView({
       : t(between > 0 ? 'home.day.in' : 'home.day.ago', { duration });
   };
 
+  /** One row stands for the findings of a Space; its own title is the finding, or the Space when there are more. */
+  const several = (row: NowRow) => row.kind === 'findings_ready' && (row.count ?? 1) > 1;
+  const titleOf = (row: NowRow): string =>
+    several(row) ? t('home.now.findings', { count: row.count ?? 1 }) : row.title;
   const detailOf = (row: NowRow): string => {
     switch (row.kind) {
+      case 'findings_ready':
+        return several(row) ? row.title : t('home.now.finding');
       // An agent row carries `claude`, `codex` or the name of the log folder it came from (an APX profile).
       case 'agent_waiting':
         return t('home.now.agentWaiting', { name: agentName(row.agent) });
@@ -224,6 +233,17 @@ export function HomeView({
       );
     } else if (row.kind === 'reminder') {
       actions = done(() => api.remindersDone(row.id), 'soft');
+    } else if (row.kind === 'findings_ready') {
+      actions = (
+        <PillButton
+          tone="ember"
+          tabIndex={tab}
+          aria-label={t('home.now.checkLabel', { title: titleOf(row) })}
+          onClick={() => onCheck(row.spaceId)}
+        >
+          {t('home.now.check')}
+        </PillButton>
+      );
     } else if (row.kind === 'overdue' || row.kind === 'due_today') {
       actions = (
         <>
@@ -242,7 +262,7 @@ export function HomeView({
       actions = open('code', t('home.day.view'));
     }
     return {
-      title: row.title || t('home.day.untitledReminder'),
+      title: titleOf(row) || t('home.day.untitledReminder'),
       detail: row.kind === 'overdue' ? `${t('home.now.overdue')}, ${detail}` : detail,
       agent,
       actions,
@@ -312,6 +332,7 @@ export function HomeView({
             {shown.rows.length > 0 ? (
               <HomeRows
                 rows={shown.rows}
+                titleOf={titleOf}
                 detailOf={detailOf}
                 busy={busy}
                 still={still}
@@ -326,6 +347,7 @@ export function HomeView({
                 }
                 onTomorrow={(row) => act(row.id, api.todosPostpone(row.id, 'tomorrow'))}
                 onReview={onOpenAgents}
+                onCheck={(row) => onCheck(row.spaceId)}
               />
             ) : (
               <p className="text-ink-2 py-2 text-[13px]">{t('home.now.nothingElse')}</p>

@@ -7,6 +7,7 @@
 
 #![allow(unsafe_code)] // Objective-C class definition and notification centre calls.
 
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use objc2::rc::Retained;
@@ -43,6 +44,20 @@ pub fn screen() -> Screen {
     }
 }
 
+/// What to do when the person is back (the displays woke, or the screen was unlocked). Timers stand still while the Mac
+/// sleeps, so what became due meanwhile is looked at now.
+static ON_BACK: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
+pub fn on_back(work: impl Fn() + Send + Sync + 'static) {
+    let _ = ON_BACK.set(Box::new(work));
+}
+
+fn came_back() {
+    if let Some(work) = ON_BACK.get() {
+        work();
+    }
+}
+
 define_class!(
     // SAFETY: NSObject has no subclassing requirements, and the class has no ivars or Drop.
     #[unsafe(super(NSObject))]
@@ -59,6 +74,7 @@ define_class!(
         #[unsafe(method(unlocked:))]
         fn unlocked(&self, _note: &NSNotification) {
             LOCKED.store(false, Ordering::Relaxed);
+            came_back();
         }
 
         #[unsafe(method(slept:))]
@@ -69,6 +85,7 @@ define_class!(
         #[unsafe(method(woke:))]
         fn woke(&self, _note: &NSNotification) {
             ASLEEP.store(false, Ordering::Relaxed);
+            came_back();
         }
 
         #[unsafe(method(sessionAway:))]

@@ -35,6 +35,8 @@ export interface PanelSession {
   setSearching: (searching: boolean) => void;
   /** Opens a search result: its Space and its tab, and leaves the search. A doc opens in the editor. */
   openHit: (hit: SearchHit) => void;
+  /** Shows what is ready to check, in this Space or in the one of this finding. */
+  showReady: (where: { spaceId?: string | null; findingId?: string | null }) => void;
   /** Text waiting to be turned into tasks ("Make tasks" on a note or a scan). */
   incomingTasks: string | null;
   /** Shows the Todos tab with a preview of the tasks `text` would make (smart paste). */
@@ -78,6 +80,40 @@ export function usePanelSession(
     [selectSpace, openDoc],
   );
 
+  const { setFilter } = findings;
+  const showReady = useCallback(
+    ({ spaceId, findingId }: { spaceId?: string | null; findingId?: string | null }) => {
+      setTab('findings');
+      setSearching(false);
+      setFilter('fixed');
+      if (spaceId) selectSpace(spaceId);
+      if (!findingId) return;
+      // It may be gone by now; then the Space stays.
+      findingsApi.get(findingId).then(
+        (finding) => selectSpace(finding.spaceId),
+        () => undefined,
+      );
+    },
+    [findingsApi, selectSpace, setFilter],
+  );
+  useEffect(() => {
+    let gone = false;
+    let off: (() => void) | undefined;
+    findingsApi
+      .onReady((findingId) => showReady({ findingId }))
+      .then(
+        (stop) => {
+          if (gone) stop();
+          else off = stop;
+        },
+        () => undefined,
+      );
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, [findingsApi, showReady]);
+
   const makeTasks = useCallback((text: string) => {
     if (!text.trim()) return;
     setSearching(false);
@@ -99,6 +135,7 @@ export function usePanelSession(
     searching,
     setSearching,
     openHit,
+    showReady,
     incomingTasks,
     makeTasks,
     takeIncomingTasks,

@@ -2321,6 +2321,24 @@ Details settled while building 19G; they fill in D-157.
 - **What was read stays readable** when the link ends or the connection goes: only marking stops.
 - **A newer payload version says "This page is out of date"** and offers to load again, instead of "incomplete".
 
+## D-164: How answers come back, and the check (2026-12-26, accepted)
+
+Details settled while building 19H; they fill in D-157 and D-159.
+
+- **An answer is taken over once.** Its revision is stored in the same transaction as the state it makes, and the list that goes out next names it (`seen`); the page ignores an answer the list has
+  seen. This settles the tester who reopens a finding a developer marked: same round, and still the tester's word counts. Alternatives: a new round for it (the developer would
+  read "returned" for a slip of the hand), or deleting the answer at the service (a request that can fail between two others).
+- **A list always follows an answer**, so a link whose end is moved holds what was answered, although storage drops answers after 31 days.
+- **Asked for every 5 minutes only while a link needs it**, with longer waits after errors and nothing in Low Power Mode. Without such a link there is no timer. Alternative: a push channel
+  (a connection held open all day for a few answers).
+- **Answers of findings that left the list are deleted only when the service has the list without them**, so no page shows a finding without its answer.
+- **A new picture replaces the old one**, when the finding is returned. Alternative: keep both (the preview's plan; it needs two pictures per finding on the page and in every limit, and the developer needs
+  the present one). The role `recheck` stays unused.
+- **Only covers move to the new picture**, at the same relative place. Hiding too much is safe; an arrow at the wrong place misleads. The check asks to look at it.
+- **The new picture reaches the link with "Update link"** (D-162), offered at the end of the check. The return and its note go at once.
+- **One message for all that came together, once per round**, and only for "fixed". An undo changes the list silently.
+- **"Return all" is in the Ready to check view**, with a question first, and does not start a check.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

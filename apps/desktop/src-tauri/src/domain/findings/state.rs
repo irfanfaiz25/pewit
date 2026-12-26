@@ -70,6 +70,28 @@ pub fn apply(
     }
 }
 
+/// What a developer said about a finding on the page of a link (D-157).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Answer {
+    /// The round it is about; an answer to an earlier one says nothing any more.
+    pub round: u32,
+    /// Fixed, or not after all.
+    pub fixed: bool,
+    /// The name somebody typed: a label, not proof.
+    pub by: String,
+}
+
+/// The state after an answer, or `None` when it does not count: it is about another round, or the tester closed the
+/// finding. The page has the same rule (`withAnswer` in `services/share/viewer/answers.ts`).
+pub fn answered(state: FindingState, round: u32, answer: &Answer) -> Option<FindingState> {
+    let waits = matches!(state, FindingState::Open | FindingState::Fixed);
+    (waits && answer.round == round).then_some(if answer.fixed {
+        FindingState::Fixed
+    } else {
+        FindingState::Open
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -104,6 +126,32 @@ mod tests {
             (Done, back(), Ok((Open, 4))),
         ] {
             assert_eq!(apply(state, 3, &action), expected, "{state:?} {action:?}");
+        }
+    }
+
+    #[test]
+    fn an_answer_counts_only_for_its_round_and_never_for_what_is_closed() {
+        use FindingState::{Done, Draft, Fixed, Open};
+        for (state, round, fixed, expected) in [
+            (Open, 2, true, Some(Fixed)),
+            (Fixed, 2, true, Some(Fixed)),
+            (Fixed, 2, false, Some(Open)),
+            (Open, 2, false, Some(Open)),
+            (Open, 1, true, None),
+            (Open, 3, true, None),
+            (Done, 2, false, None),
+            (Draft, 2, true, None),
+        ] {
+            let answer = Answer {
+                round,
+                fixed,
+                by: String::new(),
+            };
+            assert_eq!(
+                answered(state, 2, &answer),
+                expected,
+                "{state:?} {answer:?}"
+            );
         }
     }
 

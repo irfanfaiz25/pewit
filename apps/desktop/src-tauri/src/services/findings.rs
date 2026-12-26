@@ -51,6 +51,62 @@ fn require_space(conn: &Connection, id: &str) -> Result<(), AppError> {
         .ok_or_else(|| AppError::not_found(Entity::Space))
 }
 
+/// An action with its note checked.
+fn checked(action: &FindingAction) -> Result<FindingAction, AppError> {
+    Ok(match action {
+        FindingAction::Return { note } => FindingAction::Return {
+            note: validation::finding_text(note)?,
+        },
+        other => other.clone(),
+    })
+}
+
+/// Moves one finding and stores it. Doing the same thing twice changes nothing.
+fn act(
+    conn: &Connection,
+    moment: &Moment,
+    mut row: FindingRow,
+    action: &FindingAction,
+) -> Result<FindingRow, AppError> {
+    let (state, round) = apply(row.state, row.round, action)?;
+    if (state, round) == (row.state, row.round) {
+        return Ok(row);
+    }
+    row.state = state;
+    row.round = round;
+    row.updated_at = moment.now_ms;
+    row.done_at = (state == FindingState::Done).then_some(moment.now_ms);
+    // A name belongs to a developer's answer; one set here by hand has none.
+    row.marked_by = if state == FindingState::Done {
+        row.marked_by
+    } else {
+        None
+    };
+    row.marked_at = match state {
+        FindingState::Fixed => Some(moment.now_ms),
+        FindingState::Done => row.marked_at,
+        _ => None,
+    };
+    if let FindingAction::Return { note } = action {
+        row.return_note.clone_from(note);
+    }
+    store::update(conn, &row)?;
+    Ok(row)
+}
+
+/// What a picture covers. Marks that cannot be read may hold a cover, so then nothing is drawn.
+fn covers_of(picture: Option<&PictureRow>) -> Result<Vec<marks::Mark>, AppError> {
+    let Some(picture) = picture else {
+        return Ok(Vec::new());
+    };
+    let list = marks::from_text(&picture.marks)
+        .ok_or_else(|| AppError::invalid(Field::Picture, Reason::Invalid))?;
+    Ok(list
+        .into_iter()
+        .filter(|mark| mark.kind == marks::MarkKind::Cover)
+        .collect())
+}
+
 /// The path with the home folder as `~`, so a copied text does not say who the person is.
 fn short_path(path: &std::path::Path) -> String {
     std::env::var_os("HOME")
@@ -331,38 +387,95 @@ impl Services {
 
     /// Changes the state (D-155). A return keeps its note; every other change leaves the last one.
     pub fn findings_act(&self, id: &str, action: &FindingAction) -> Result<Finding, AppError> {
-        let note = match action {
-            FindingAction::Return { note } => Some(validation::finding_text(note)?),
-            _ => None,
-        };
-        let row = self.write(|tx, moment, _| {
-            let mut row = existing(tx, id)?;
-            let (state, round) = apply(row.state, row.round, action)?;
-            if (state, round) == (row.state, row.round) {
-                return Ok(row);
-            }
-            row.state = state;
-            row.round = round;
-            row.updated_at = moment.now_ms;
-            row.done_at = (state == FindingState::Done).then_some(moment.now_ms);
-            // A name belongs to a developer's answer; one set here by hand has none.
-            row.marked_by = if state == FindingState::Done {
-                row.marked_by
-            } else {
-                None
-            };
-            row.marked_at = match state {
-                FindingState::Fixed => Some(moment.now_ms),
-                FindingState::Done => row.marked_at,
-                _ => None,
-            };
-            if let Some(note) = note {
-                row.return_note = note;
-            }
-            store::update(tx, &row)?;
-            Ok(row)
-        })?;
+        let action = checked(action)?;
+        let row = self.write(|tx, moment, _| act(tx, moment, existing(tx, id)?, &action))?;
         Ok(self.finding_of(row))
+    }
+
+    /// The same for several at once ("Return all"): all or, on a failure, none. Those that are gone or that it makes no
+    /// sense for any more are left out. Returns the ones that changed.
+    pub fn findings_act_all(
+        &self,
+        ids: &[String],
+        action: &FindingAction,
+    ) -> Result<Vec<String>, AppError> {
+        let action = checked(action)?;
+        self.write(|tx, moment, _| {
+            let mut changed = Vec::new();
+            for id in ids {
+                let Some(row) = store::get(tx, id)? else {
+                    continue;
+                };
+                if apply(row.state, row.round, &action).is_ok() {
+                    act(tx, moment, row, &action)?;
+                    changed.push(id.clone());
+                }
+            }
+            Ok(changed)
+        })
+    }
+
+    /// Whether a finding can be returned with a new picture, and the picture as it would be shown: what the old one
+    /// covered is covered at the same place, because the new one most likely shows the same part of the screen.
+    pub fn findings_retake_shown(&self, id: &str, bytes: Vec<u8>) -> Result<Vec<u8>, AppError> {
+        let row = self.read(|conn, _| existing(conn, id))?;
+        let kept = picture::take_in(bytes).map_err(picture_error)?;
+        picture::draw(&kept.bytes, &covers_of(row.picture.as_ref())?)
+            .map(|copies| copies.shared.bytes)
+            .map_err(picture_error)
+    }
+
+    /// "Still wrong" with a picture of how it looks now, which takes the place of the old one (D-164). The files are
+    /// written first, so the finding is returned with its picture or not at all.
+    pub fn findings_return_with(
+        &self,
+        id: &str,
+        note: &str,
+        bytes: Vec<u8>,
+    ) -> Result<Finding, AppError> {
+        let action = checked(&FindingAction::Return { note: note.into() })?;
+        let before = self.read(|conn, _| existing(conn, id))?;
+        apply(before.state, before.round, &action)?;
+        let kept = picture::take_in(bytes).map_err(picture_error)?;
+        let covers = covers_of(before.picture.as_ref())?;
+        let original = format!("{}-original.{}", self.ids.new_id(), kept.format.extension());
+        self.pictures
+            .write(id, &original, &kept.bytes)
+            .map_err(AppError::storage)?;
+        let (shared, thumb) = match self.draw_copies(id, &kept.bytes, &covers) {
+            Ok(names) => names,
+            Err(error) => {
+                self.pictures.remove(id, &original);
+                return Err(error);
+            }
+        };
+        let made = PictureRow {
+            original,
+            shared,
+            thumb,
+            width: kept.width,
+            height: kept.height,
+            marks: marks::to_text(&covers),
+        };
+        let returned = self.write(|tx, moment, _| {
+            let row = existing(tx, id)?;
+            let old = row.picture.clone();
+            let mut row = act(tx, moment, row, &action)?;
+            store::set_picture(tx, id, &made, moment.now_ms)?;
+            row.picture = Some(made.clone());
+            Ok((row, old))
+        });
+        let (result, unnamed) = match returned {
+            Ok((row, old)) => (Ok(self.finding_of(row)), old),
+            Err(error) => (Err(error), Some(made)),
+        };
+        for file in unnamed
+            .iter()
+            .flat_map(|picture| [&picture.original, &picture.shared, &picture.thumb])
+        {
+            self.pictures.remove(id, file);
+        }
+        result
     }
 
     pub fn findings_delete(&self, id: &str) -> Result<(), AppError> {
@@ -594,6 +707,104 @@ mod tests {
             page_title: "Cart".into(),
             system: "macOS 26.2".into(),
         }
+    }
+
+    /// A finding with a picture, marked as fixed.
+    fn fixed(w: &World, title: &str) -> Finding {
+        let draft = w
+            .services
+            .findings_draft(Some(&w.space), seen(), Some(png()))
+            .unwrap();
+        w.services.findings_save(&draft.id, w.input(title)).unwrap();
+        w.services
+            .findings_act(&draft.id, &FindingAction::Fix)
+            .unwrap()
+    }
+
+    #[test]
+    fn a_finding_is_returned_with_a_new_picture_that_keeps_the_covers() {
+        let w = world();
+        let one = fixed(&w, "One");
+        let mut input = w.input("One");
+        let arrow = Mark {
+            kind: MarkKind::Arrow,
+            ..cover()
+        };
+        input.marks = vec![cover(), arrow];
+        let before = w.services.findings_save(&one.id, input).unwrap();
+        let now = sample(300, 200, Format::Png);
+        let shown = w
+            .services
+            .findings_retake_shown(&one.id, now.clone())
+            .unwrap();
+        assert_eq!(
+            w.temp.names(&one.id).len(),
+            3,
+            "looking at it stores nothing"
+        );
+
+        let back = w
+            .services
+            .findings_return_with(&one.id, " No ", now)
+            .unwrap();
+        assert_eq!(
+            (back.state, back.round, &back.return_note[..]),
+            (FindingState::Open, 2, "No")
+        );
+        let picture = back.picture.unwrap();
+        assert_eq!((picture.width, picture.height), (300, 200));
+        assert_eq!(picture.marks, [cover()], "the arrow pointed at the old one");
+        assert_ne!(picture.version, before.picture.unwrap().version);
+        assert_eq!(
+            w.services
+                .findings_picture(&one.id, PictureSize::Shared)
+                .unwrap(),
+            shown
+        );
+        assert_eq!(w.temp.names(&one.id).len(), 3, "the old files are gone");
+        // It can be drawn on like the first one.
+        let mut input = w.input("One");
+        input.marks = vec![cover()];
+        w.services.findings_save(&one.id, input).unwrap();
+    }
+
+    #[test]
+    fn a_picture_for_a_finding_that_cannot_be_returned_is_not_kept() {
+        let w = world();
+        let one = fixed(&w, "One");
+        let names = w.temp.names(&one.id);
+        let refused = |bytes| w.services.findings_return_with(&one.id, "", bytes).is_err();
+        assert!(refused(b"no picture".to_vec()));
+        // A developer took it back meanwhile.
+        w.services
+            .findings_act(&one.id, &FindingAction::Unfix)
+            .unwrap();
+        assert!(refused(png()));
+        assert_eq!(w.temp.names(&one.id), names);
+        assert_eq!(w.services.findings_get(&one.id).unwrap().round, 1);
+    }
+
+    #[test]
+    fn several_are_returned_at_once_and_those_that_moved_on_are_left_out() {
+        let w = world();
+        let (one, two, open) = (fixed(&w, "One"), fixed(&w, "Two"), fixed(&w, "Open"));
+        w.services
+            .findings_act(&open.id, &FindingAction::Unfix)
+            .unwrap();
+        let ids = [
+            one.id.clone(),
+            open.id.clone(),
+            "gone".into(),
+            two.id.clone(),
+        ];
+        let note = FindingAction::Return { note: "No".into() };
+        assert_eq!(
+            w.services.findings_act_all(&ids, &note).unwrap(),
+            [one.id.clone(), two.id]
+        );
+        let now = w.services.findings_get(&one.id).unwrap();
+        assert_eq!((now.round, &now.return_note[..]), (2, "No"));
+        assert_eq!(w.services.findings_get(&open.id).unwrap().round, 1);
     }
 
     fn cover() -> Mark {

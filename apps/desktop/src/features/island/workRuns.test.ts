@@ -10,6 +10,7 @@ const row = (id: string, kind: NowRow['kind'] = 'agent_working'): NowRow => ({
   date: null,
   time: null,
   agent: 'claude',
+  count: null,
 });
 
 describe('how long an agent has worked', () => {

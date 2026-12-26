@@ -134,7 +134,11 @@ const DATA = [
   ...['create', 'delete', 'done', 'list', 'parse', 'quick_add', 'restore', 'snooze', 'update'].map(
     (c) => `reminders_${c}`,
   ),
-  ...['list', 'any', 'act', 'delete', 'restore', 'picture'].map((c) => `findings_${c}`),
+  ...['list', 'any', 'act', 'act_all', 'look', 'delete', 'restore', 'picture'].map(
+    (c) => `findings_${c}`,
+  ),
+  'finding_retake',
+  'finding_return',
   ...['list', 'create', 'rename', 'delete'].map((c) => `projects_${c}`),
   'finding_capture',
   'finding_card_open',

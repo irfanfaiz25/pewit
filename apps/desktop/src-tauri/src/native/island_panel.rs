@@ -240,6 +240,7 @@ fn symbol(kind: IslandKind) -> (&'static str, Retained<NSColor>) {
         IslandKind::Timer => ("timer", NSColor::systemOrangeColor()),
         IslandKind::Track => ("music.note", NSColor::controlAccentColor()),
         IslandKind::Finding => ("camera.viewfinder", NSColor::systemOrangeColor()),
+        IslandKind::FindingsReady => ("checklist", NSColor::systemOrangeColor()),
         IslandKind::Copied => ("checkmark.circle.fill", NSColor::systemGreenColor()),
         IslandKind::Reminder => ("bell.fill", NSColor::systemOrangeColor()),
         IslandKind::Checkin => ("text.bubble.fill", NSColor::systemOrangeColor()),

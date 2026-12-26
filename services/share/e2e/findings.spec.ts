@@ -107,6 +107,26 @@ test('marks with the keyboard only, keeps the name, and another developer sees i
   expect(seen.problems.filter((text) => !text.includes('409'))).toEqual([]);
 });
 
+test('an answer that Pewit read does not undo what the tester did after it', async ({
+  page,
+  baseURL,
+}) => {
+  const link = await makeFindingsLink(baseURL ?? '', 'Shop', [finding('a')]);
+  await page.addInitScript(() => localStorage.setItem('pewit.share.name', 'Dina'));
+  await page.goto(link.path);
+  await page.getByRole('button', { name: /^Mark as fixed/ }).click();
+  await expect(card(page, 'a').locator('.state')).toHaveText('Fixed by Dina');
+  const answers = await fetch(`${baseURL}/api/v1/shares/${link.id}/marks`);
+  const { marks } = (await answers.json()) as { marks: { rev: string }[] };
+
+  // Pewit read it, and the tester opened the finding again by hand: still the same round.
+  await link.update([finding('a', { seen: marks[0]?.rev })]);
+  await page.reload();
+  await expect(card(page, 'a').locator('.state')).toHaveText('Not done');
+  await page.getByRole('button', { name: /^Mark as fixed/ }).click();
+  await expect(card(page, 'a').locator('.state')).toHaveText('Fixed by Dina');
+});
+
 test('says so without a connection, and saves on the next try', async ({
   page,
   baseURL,

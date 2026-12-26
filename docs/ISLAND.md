@@ -128,7 +128,8 @@ paused or nobody sees it. If macOS closes the way in, only this module says so.
 ## Findings (D-155)
 
 A tab from the first finding on, loaded when it is shown. After a finding is saved with the shortcut the island says "Saved in ..." with
-Undo. The panel folds before a capture, so it is never in the picture. The rest is in [`FINDINGS.md`](FINDINGS.md).
+Undo. The panel folds before a capture, so it is never in the picture. What developers fixed makes one message ("3 findings ready to check", 8 s, "Check"), counts
+in the notch, and is a row per Space on Home after reminders (D-164). A message that waited while the panel was open is dropped when nothing is ready any more. The rest is in [`FINDINGS.md`](FINDINGS.md).
 
 ## Not planned
 

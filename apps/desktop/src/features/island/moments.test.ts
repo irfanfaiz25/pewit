@@ -25,6 +25,7 @@ const row = (patch: Partial<NowRow>): NowRow => ({
   date: '2026-12-24',
   time: '17:00',
   agent: null,
+  count: null,
   ...patch,
 });
 const reminder = (patch: Partial<Reminder>): Reminder => ({

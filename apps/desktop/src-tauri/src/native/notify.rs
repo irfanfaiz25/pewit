@@ -12,10 +12,11 @@ use tauri_plugin_notification::NotificationExt;
 use crate::commands::{TIMER_CHANGED, changed};
 use crate::domain::checkin::Checkin;
 use crate::domain::error::Entity;
-use crate::domain::island::IslandKind;
+use crate::domain::island::{IslandKind, ready_notice};
 use crate::domain::model::FiredReminder;
 use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
+use crate::services::Ready;
 
 use super::island;
 
@@ -149,6 +150,30 @@ fn timer_message(language: &str, timer: &Timer) -> Message {
         title,
         body,
         reminder_id: None,
+    }
+}
+
+/// Developers fixed findings (D-164): in the island when someone can see it, else a notification.
+pub fn findings_ready(app: &AppHandle, ready: &[Ready]) {
+    let first = ready.first().map(|one| one.id.clone()).unwrap_or_default();
+    let ready: Vec<(&str, &str)> = ready
+        .iter()
+        .map(|one| (one.title.as_str(), one.by.as_str()))
+        .collect();
+    let Some((title, detail)) = ready_notice(&super::locale::preferred_language(), &ready) else {
+        return;
+    };
+    if island::post_ready(app, &title, &detail, first) {
+        return;
+    }
+    let shown = app
+        .notification()
+        .builder()
+        .title(title)
+        .body(detail)
+        .show();
+    if let Err(error) = shown {
+        eprintln!("could not show a notification about findings: {error}");
     }
 }
 

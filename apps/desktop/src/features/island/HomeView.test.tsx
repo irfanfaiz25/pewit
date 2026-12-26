@@ -18,6 +18,7 @@ const row = (patch: Partial<NowRow>): NowRow => ({
   date: '2026-12-18',
   time: null,
   agent: null,
+  count: null,
   ...patch,
 });
 
@@ -39,7 +40,7 @@ function setup(list: Partial<NowList>, extra: Partial<Now> = {}, props: Partial<
     todosPostpone: vi.fn(() => Promise.resolve({} as never)),
     remindersDone: vi.fn(() => Promise.resolve(null)),
   };
-  const calls = { onOpenTab: vi.fn(), onOpenAgents: vi.fn(), onJoin: vi.fn() };
+  const calls = { onOpenTab: vi.fn(), onCheck: vi.fn(), onOpenAgents: vi.fn(), onJoin: vi.fn() };
   const now: Now = {
     list: { rows: [], more: 0, urgent: 0, ...list },
     loading: false,
@@ -68,6 +69,28 @@ const headline = (container: HTMLElement) => container.querySelector('.home-lead
 describe('HomeView', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
+  });
+
+  it('says how many findings are ready to check, or which one, and opens them in their Space', async () => {
+    const user = userEvent.setup();
+    const several = setup({
+      rows: [row({ kind: 'findings_ready', id: 'work', title: 'Work', count: 3 })],
+    });
+    expect(headline(several.container)).toHaveTextContent('3 findings ready to check');
+    expect(headline(several.container)).toHaveTextContent('Work');
+    await user.click(screen.getByRole('button', { name: 'Check: 3 findings ready to check' }));
+    expect(several.onCheck).toHaveBeenCalledWith('work');
+    several.unmount();
+    // Under a request it is a row of its own, and a single one is named.
+    const one = setup({
+      rows: [
+        row({ kind: 'findings_ready', id: 'work', title: 'Wrong total', count: 1 }),
+        row({ kind: 'approval', id: 'a', title: 'Plan', agent: 'APX' }),
+      ],
+    });
+    expect(screen.getByText('Ready to check')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Check: Wrong total' }));
+    expect(one.onCheck).toHaveBeenCalledWith('work');
   });
 
   it('leads with what needs the person, and keeps the others as short rows', async () => {

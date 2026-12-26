@@ -87,7 +87,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
-### F10. Findings (D-155, D-156, D-160, D-162, D-163)
+### F10. Findings (D-155, D-156, D-160, D-162, D-163, D-164)
 
 - Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow and cover, one sentence, an
   optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.
@@ -100,7 +100,9 @@ part of life they belong to. Light enough to never think about, private enough t
 - A project or a whole Space can be shared as one encrypted link, until everything is done or for 1, 7 or 30 days, with a preview. States reach the link by themselves,
   other changes with "Update link".
 - The developer opens the link in any browser, without an account: cards with pictures, filters, progress, "Mark as fixed" with their name and Undo, PDF, Markdown and "Copy for
-  an AI agent". Bringing their answers back into the app is the next step (Phase 19, 19H).
+  an AI agent".
+- What they fixed comes back by itself: one message for all that came together, a number in the notch and a row on Home. The check goes through them one by one: Done, Still wrong with
+  a note and a new picture, or Skip.
 
 ## Keyboard map
 

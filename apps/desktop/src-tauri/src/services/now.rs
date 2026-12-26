@@ -2,7 +2,9 @@
 
 use crate::domain::error::AppError;
 use crate::domain::model::TodoView;
-use crate::domain::now::{NowAgent, NowApproval, NowInput, NowList, NowReminder, NowTodo, rank};
+use crate::domain::now::{
+    NowAgent, NowApproval, NowFindings, NowInput, NowList, NowReminder, NowTodo, rank,
+};
 use crate::domain::usage::state::AgentState;
 use crate::store;
 
@@ -64,6 +66,16 @@ impl Services {
                         })
                     })
                     .collect();
+            let findings: Vec<NowFindings> = store::findings::ready(conn)?
+                .into_iter()
+                .map(|ready| NowFindings {
+                    space_id: ready.space_id,
+                    space: ready.space,
+                    count: ready.count,
+                    title: ready.title,
+                    since: ready.since,
+                })
+                .collect();
             Ok(rank(
                 &NowInput {
                     today: &today,
@@ -71,6 +83,7 @@ impl Services {
                     approvals: &approvals,
                     reminders: &reminders,
                     todos: &todos,
+                    findings: &findings,
                     agents: &agents,
                 },
                 limit,

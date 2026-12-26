@@ -101,6 +101,34 @@ pub trait ShareTransport: Send + Sync {
     ) -> Result<(), TransportError>;
     /// Removes one. A picture that is not there is no error.
     fn delete_file(&self, id: &str, token: &str, file: &str) -> Result<(), TransportError>;
+    /// What developers answered (D-157), or that nothing changed since `tag`. Asking needs no token.
+    fn read_marks(&self, id: &str, tag: Option<&str>) -> Result<Marks, TransportError>;
+    /// Removes the answer to one finding. One that is not there is no error.
+    fn delete_mark(&self, id: &str, token: &str, key: &str) -> Result<(), TransportError>;
+}
+
+/// The answers of a link.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Marks {
+    /// Those that were read with the tag that was sent.
+    Same,
+    Now {
+        tag: Option<String>,
+        list: Vec<Mark>,
+    },
+}
+
+/// One answer as the service has it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Mark {
+    /// The finding, by its key in the list.
+    pub key: String,
+    /// Encrypted.
+    pub blob: Vec<u8>,
+    /// When it came in, by the clock of the service.
+    pub at: i64,
+    /// Changes with every answer.
+    pub rev: String,
 }
 
 /// The transport of a `Services` that was given none: every call says there is no connection.
@@ -129,6 +157,12 @@ impl ShareTransport for Unreachable {
         Err(TransportError::Offline)
     }
     fn delete_file(&self, _: &str, _: &str, _: &str) -> Result<(), TransportError> {
+        Err(TransportError::Offline)
+    }
+    fn read_marks(&self, _: &str, _: Option<&str>) -> Result<Marks, TransportError> {
+        Err(TransportError::Offline)
+    }
+    fn delete_mark(&self, _: &str, _: &str, _: &str) -> Result<(), TransportError> {
         Err(TransportError::Offline)
     }
 }
@@ -765,6 +799,10 @@ pub mod testing {
         files: HashMap<(String, String), Vec<u8>>,
         /// link -> the hash of its mark token, while it takes answers
         marks: HashMap<String, String>,
+        /// (link, finding key) -> the answer
+        answers: HashMap<(String, String), Mark>,
+        /// Counts answers, for their versions.
+        answered: u64,
         calls: Vec<String>,
         /// Fails call number n from now (0 is the next one); with `true` the service does the work and its answer is lost.
         fail_at: Option<(usize, bool)>,
@@ -834,6 +872,42 @@ pub mod testing {
             self.state().marks.get(id).cloned()
         }
 
+        /// A developer answers on the page. `plain` is encrypted the way the page does it.
+        pub fn answer(&self, id: &str, link_key: &[u8], key: &str, plain: &str) -> String {
+            let aad = crate::domain::share_findings::answer_aad(id, key);
+            let blob =
+                share_crypto::seal_as(link_key, &random::<12>(), plain.as_bytes(), &aad).unwrap();
+            self.answer_raw(id, key, blob)
+        }
+
+        /// The same with anything in it. Returns its version.
+        pub fn answer_raw(&self, id: &str, key: &str, blob: Vec<u8>) -> String {
+            let at = self.now_ms.load(Ordering::SeqCst);
+            let mut state = self.state();
+            state.answered += 1;
+            let rev = format!("{:032x}", state.answered);
+            let mark = Mark {
+                key: key.into(),
+                blob,
+                at,
+                rev: rev.clone(),
+            };
+            state.answers.insert((id.into(), key.into()), mark);
+            rev
+        }
+
+        /// The findings of a link that have an answer, by key.
+        pub fn answered_keys(&self, id: &str) -> Vec<String> {
+            let mut keys: Vec<String> =
+                self.marks_of(id).into_iter().map(|mark| mark.key).collect();
+            keys.sort();
+            keys
+        }
+
+        fn marks_of(&self, id: &str) -> Vec<Mark> {
+            marks_in(&self.state(), id)
+        }
+
         pub fn ends(&self, id: &str) -> Option<i64> {
             self.state().stored.get(id).map(|entry| entry.2)
         }
@@ -880,6 +954,17 @@ pub mod testing {
                 Err(TransportError::Offline)
             }
         }
+    }
+
+    fn marks_in(state: &State, id: &str) -> Vec<Mark> {
+        let mut list: Vec<Mark> = state
+            .answers
+            .iter()
+            .filter(|((link, _), _)| link == id)
+            .map(|(_, mark)| mark.clone())
+            .collect();
+        list.sort_by(|a, b| a.key.cmp(&b.key));
+        list
     }
 
     /// The answer of a call that did its work, unless it is to be lost.
@@ -974,6 +1059,7 @@ pub mod testing {
             }
             state.stored.remove(id);
             state.files.retain(|(link, _), _| link != id);
+            state.answers.retain(|(link, _), _| link != id);
             state.marks.remove(id);
             answer(&mut state, ())
         }
@@ -1003,6 +1089,39 @@ pub mod testing {
                 return Err(TransportError::Refused);
             }
             state.files.remove(&(id.to_owned(), file.to_owned()));
+            answer(&mut state, ())
+        }
+
+        fn read_marks(&self, id: &str, tag: Option<&str>) -> Result<Marks, TransportError> {
+            let mut state = self.enter("read_marks")?;
+            if !state.stored.contains_key(id) {
+                return Err(TransportError::Gone);
+            }
+            let list = marks_in(&state, id);
+            let revs: Vec<String> = list
+                .iter()
+                .map(|mark| format!("{}{}", mark.key, mark.rev))
+                .collect();
+            let now = format!("\"{}\"", revs.join(","));
+            let found = if tag == Some(now.as_str()) {
+                state.calls.push("(same)".into());
+                Marks::Same
+            } else {
+                Marks::Now {
+                    tag: Some(now),
+                    list,
+                }
+            };
+            answer(&mut state, found)
+        }
+
+        fn delete_mark(&self, id: &str, token: &str, key: &str) -> Result<(), TransportError> {
+            let mut state = self.enter("delete_mark")?;
+            let entry = state.stored.get(id).ok_or(TransportError::Gone)?;
+            if entry.0 != token {
+                return Err(TransportError::Refused);
+            }
+            state.answers.remove(&(id.to_owned(), key.to_owned()));
             answer(&mut state, ())
         }
     }
@@ -1296,6 +1415,12 @@ mod tests {
                 Ok(())
             }
             fn delete_file(&self, _: &str, _: &str, _: &str) -> Result<(), TransportError> {
+                Ok(())
+            }
+            fn read_marks(&self, _: &str, _: Option<&str>) -> Result<Marks, TransportError> {
+                Ok(Marks::Same)
+            }
+            fn delete_mark(&self, _: &str, _: &str, _: &str) -> Result<(), TransportError> {
                 Ok(())
             }
         }

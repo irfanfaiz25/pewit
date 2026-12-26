@@ -10,6 +10,7 @@
 #![allow(clippy::unused_unit)] // expansion detail of `tauri_panel!`.
 
 use std::sync::mpsc::{self, Receiver};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use tauri::ipc::{InvokeBody, Request};
@@ -29,6 +30,7 @@ use super::picture::MAX_FILE_BYTES;
 use crate::commands::{changed, run};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::page::{Browser, Page, Seen};
+use crate::domain::findings::state::FindingAction;
 use crate::domain::findings::{Finding, card};
 use crate::domain::placement::{Placement, ScreenRect};
 
@@ -446,6 +448,80 @@ pub async fn finding_add_picture(
     Ok(finding)
 }
 
+/// The picture of how a finding looks now, until it is returned with it. In memory only, and one at a time: nothing is
+/// stored for a finding that turns out to be good.
+#[derive(Default)]
+pub struct Retake(Mutex<Option<(String, Vec<u8>)>>);
+
+impl Retake {
+    fn keep(&self, taken: Option<(String, Vec<u8>)>) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = taken;
+    }
+
+    /// The picture taken for this finding. Any other stays.
+    fn of(&self, id: &str) -> Option<Vec<u8>> {
+        let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.as_ref()
+            .filter(|(finding, _)| finding == id)
+            .map(|(_, bytes)| bytes.clone())
+    }
+}
+
+/// "Take again" in the check: the person chooses a part of the screen, and the panel comes back with the picture as it
+/// would be shown. The notch folds meanwhile, so it is not in the way.
+#[tauri::command]
+pub async fn finding_retake(
+    app: AppHandle,
+    window: tauri::Window,
+    id: String,
+) -> Result<tauri::ipc::Response, CaptureError> {
+    let turn = capture::turn().ok_or(CaptureError::Cancelled)?;
+    let from_notch = window.label() == "notch";
+    if from_notch {
+        let _ = app.emit_to("notch", FOLD_EVENT, ());
+    }
+    let cards = open_cards(&app);
+    set_shown(&app, cards.clone(), false);
+    let taken = tauri::async_runtime::spawn_blocking(move || capture::picture(&turn))
+        .await
+        .unwrap_or(Err(CaptureError::CaptureFailed));
+    set_shown(&app, cards, true);
+    if from_notch {
+        let _ = app.emit_to("notch", super::panels::NOTCH_OPEN_EVENT, ());
+    }
+    let bytes = taken?;
+    let (finding, picture) = (id.clone(), bytes.clone());
+    let shown = run(&app, move |s| s.findings_retake_shown(&finding, picture))
+        .await
+        .map_err(|_| CaptureError::CaptureFailed)?;
+    app.state::<Retake>().keep(Some((id, bytes)));
+    Ok(tauri::ipc::Response::new(shown))
+}
+
+/// "Still wrong": with `retaken`, the picture of [`finding_retake`] takes the place of the one it had.
+#[tauri::command]
+pub async fn finding_return(
+    app: AppHandle,
+    id: String,
+    note: String,
+    retaken: bool,
+) -> Result<Finding, AppError> {
+    let picture = if retaken {
+        let kept = app.state::<Retake>().of(&id);
+        Some(kept.ok_or_else(|| AppError::invalid(Field::Picture, Reason::Empty))?)
+    } else {
+        None
+    };
+    let finding = run(&app, move |s| match picture {
+        Some(bytes) => s.findings_return_with(&id, &note, bytes),
+        None => s.findings_act(&id, &FindingAction::Return { note }),
+    })
+    .await?;
+    app.state::<Retake>().keep(None);
+    changed(&app, Entity::Finding, vec![finding.id.clone()]);
+    Ok(finding)
+}
+
 /// Closes a card. With `title` a new finding was saved, and the notch says so for a moment, with Undo.
 /// The words are already translated.
 #[tauri::command]
@@ -472,6 +548,17 @@ mod tests {
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || c == '-')
         );
+    }
+
+    #[test]
+    fn a_new_look_belongs_to_one_finding() {
+        let retake = Retake::default();
+        assert_eq!(retake.of("a"), None);
+        retake.keep(Some(("a".into(), vec![1])));
+        assert_eq!(retake.of("b"), None);
+        assert_eq!(retake.of("a"), Some(vec![1]));
+        retake.keep(Some(("b".into(), vec![2])));
+        assert_eq!(retake.of("a"), None);
     }
 
     #[test]
