@@ -166,15 +166,14 @@ ring has no colour (white) because there is nothing to measure against.
 **Ticks ("Detak", D-148).** A quantity is a run of equal ticks and the lit ones say how much. The parts are `TickRow` and
 `TickDial`; feature code never draws its own bar, ring or gauge.
 
-| Place                 | One tick is                                   | Colour of the lit ones                     |
-| --------------------- | --------------------------------------------- | ------------------------------------------ |
-| Day line, strip, pill | 10 minutes (15 or 20 when the day is longer)  | paper; ember where a countdown runs        |
-| 5 hour ring           | 5 minutes of the limit                        | the gauge colour                           |
-| 7 day ring            | 4 hours, in seven groups                      | the gauge colour                           |
-| Project bars          | a round number of tokens, said beside them    | paper                                      |
-| Timer                 | a hundredth of its length; a stopwatch second | ember; paper while paused                  |
-| Music                 | 2 seconds (more in a very long track)         | the album's colour; ink on a slab of it    |
-| A message's line      | a fifth of a second                           | ember when it needs the person, else paper |
+| Place                 | One tick is                                   | Colour of the lit ones                  |
+| --------------------- | --------------------------------------------- | --------------------------------------- |
+| Day line, strip, pill | 10 minutes (15 or 20 when the day is longer)  | paper; ember where a countdown runs     |
+| 5 hour ring           | 5 minutes of the limit                        | the gauge colour                        |
+| 7 day ring            | 4 hours, in seven groups                      | the gauge colour                        |
+| Project bars          | a round number of tokens, said beside them    | paper                                   |
+| Timer                 | a hundredth of its length; a stopwatch second | ember; paper while paused               |
+| Music                 | 2 seconds (more in a very long track)         | the album's colour; ink on a slab of it |
 
 - Around a real notch the strip has 12 ticks under each wing (`NotchWings`, D-149), never behind the camera housing; one tick
   is then a 24th of the whole. Words there fit in about 60 px: a picture and one short word.
@@ -315,7 +314,8 @@ toast's look.
 **Island (D-073):** the notch grows into a black pill (always black, like the notch, in both themes):
 at least as wide as the peek strip, with one 52 pt row under the notch and a 20 px bottom radius. The row
 has a 28 px round icon for its kind, the title in semibold, a line of detail in `ink-2`, and for a reminder two small pills: "10 min" and "Done". The orb, the main button and
-the ticks are ember when the message needs the person and paper white when it only tells something (D-148). It grows with `motion.island`; the words fade in 80 ms after it. Reduce Motion: no growth,
+the ring are ember when the message needs the person and paper white when it only tells something (D-148). The ring around the
+art is the time that is left: it runs out in steps of 0.1 s and stands still while the pointer is on the message (D-154). It grows with `motion.island`; the words fade in 80 ms after it. Reduce Motion: no growth,
 a 100 ms crossfade. Without the notch panel, the same shape is drawn natively (system font, SF Symbols).
 
 **Island shell (Phases 16 to 18, D-100).** Sizes are starting points, set against the mockups and tuned by eye.

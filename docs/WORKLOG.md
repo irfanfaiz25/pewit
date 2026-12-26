@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: A ring for the time a message has left (D-154)
+
+- `CountdownRing` replaces the line of ticks under the island's messages. Seen in WebKit with all kinds of messages, in Indonesian.
+- Discussed with previews only: "Findings" (note what is wrong on the screen, share it with a developer, check it again). Not decided.
+
 ## 2026-12-25: Release 1.0.0-beta.17
 
 - The new look of the notch (D-148, D-149), everything from the UI review and the author's feedback (U-017 to U-030, D-147 to D-153),
