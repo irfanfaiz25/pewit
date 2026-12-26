@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: The ring of a message runs smoothly (D-154)
+
+- The author saw the countdown stutter. It was drawn ten times a second on purpose, too few for short messages. It now turns two half rings with `transform`:
+  smooth, and a third of the CPU (1.7% against 5.0% in Playwright's WebKit). Not tried in a real build yet.
+
 ## 2026-12-26: The developer's page (19G, D-163)
 
 - Sharing findings from the app is merged (#158).

@@ -1196,7 +1196,7 @@ Automated: `geometry`, `ticks`, `moments`, `homeLead`, `HomeView`, `agenda`, `co
 - [ ] A long list of todos, notes and docs scrolls, and its last row can be reached.
 - [ ] Space and sort menus in a short panel are not cut off.
 - [ ] Music, each look: press and drag the ticks; arrow keys on the slider; a very long track and a live stream.
-- [ ] A reminder, a finished agent and a new version: ember only for the reminder; the ring around the art runs out, and holds while the pointer is on the message (D-154).
+- [ ] A reminder, a finished agent and a new version: ember only for the reminder; the ring around the art runs out smoothly, without a gap or a jump where its halves meet, and holds while the pointer is on the message (D-154).
 - [ ] The strip under the pointer on a real notch (D-149, `NotchWings`, `PeekStrip`): the day, an agent at work, a request, music. Both
       halves of the ticks and all words can be seen beside the camera housing.
 - [ ] A display without a notch: the strip is one line of ticks with the full name, and the floating pill has its ticks.

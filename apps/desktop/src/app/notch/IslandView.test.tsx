@@ -98,15 +98,14 @@ describe('IslandView', () => {
 
   it('runs a ring out around the art over the time it stays, and holds it while the pointer is on it', () => {
     const { container } = setup({});
-    const ring = container.querySelector<SVGElement>('.island-art .island-ring');
+    const ring = container.querySelector<HTMLElement>('.island-art .island-ring');
     expect(ring?.style.getPropertyValue('--stay')).toBe(`${2_800}ms`);
-    // Ten steps a second.
-    expect(ring?.style.getPropertyValue('--steps')).toBe('28');
-    const left = container.querySelector<SVGElement>('.island-ring-left');
+    // Both halves, so the ring is whole when the message comes in.
+    expect(ring?.querySelectorAll('.island-ring-left')).toHaveLength(2);
     fireEvent.pointerEnter(container.firstElementChild as HTMLElement);
-    expect(left?.style.animationPlayState).toBe('paused');
+    expect(ring).toHaveAttribute('data-held', 'true');
     fireEvent.pointerLeave(container.firstElementChild as HTMLElement);
-    expect(left?.style.animationPlayState).toBe('running');
+    expect(ring).toHaveAttribute('data-held', 'false');
   });
 
   it('is ember only when it needs the person', () => {
