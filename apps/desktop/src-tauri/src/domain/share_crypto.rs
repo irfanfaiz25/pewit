@@ -70,6 +70,17 @@ pub fn seal(
     nonce: &[u8; NONCE_LENGTH],
     plaintext: &[u8],
 ) -> Result<Vec<u8>, ShareCryptoError> {
+    seal_as(key, nonce, plaintext, AAD)
+}
+
+/// As `seal`, for a part that is not the content of the link itself: `aad` says what it is, so it cannot be opened as
+/// something else (D-157, `share_findings.rs`).
+pub fn seal_as(
+    key: &[u8],
+    nonce: &[u8; NONCE_LENGTH],
+    plaintext: &[u8],
+    aad: &[u8],
+) -> Result<Vec<u8>, ShareCryptoError> {
     if plaintext.len() > MAX_PLAINTEXT {
         return Err(ShareCryptoError::TooLarge);
     }
@@ -78,7 +89,7 @@ pub fn seal(
             &Nonce::from(*nonce),
             Payload {
                 msg: plaintext,
-                aad: AAD,
+                aad,
             },
         )
         .map_err(|_| ShareCryptoError::Decrypt)?;
@@ -93,6 +104,11 @@ pub fn seal(
 /// this is the reference the format tests check the vector against.
 #[cfg(test)]
 pub fn open(key: &[u8], blob: &[u8]) -> Result<Vec<u8>, ShareCryptoError> {
+    open_as(key, blob, AAD)
+}
+
+#[cfg(test)]
+pub fn open_as(key: &[u8], blob: &[u8], aad: &[u8]) -> Result<Vec<u8>, ShareCryptoError> {
     if blob.len() < 1 + NONCE_LENGTH + TAG_LENGTH {
         return Err(ShareCryptoError::TooShort);
     }
@@ -103,13 +119,7 @@ pub fn open(key: &[u8], blob: &[u8]) -> Result<Vec<u8>, ShareCryptoError> {
     let (nonce, sealed) = rest.split_at(NONCE_LENGTH);
     let nonce = <&Nonce<_>>::try_from(nonce).map_err(|_| ShareCryptoError::TooShort)?;
     cipher(key)?
-        .decrypt(
-            nonce,
-            Payload {
-                msg: sealed,
-                aad: AAD,
-            },
-        )
+        .decrypt(nonce, Payload { msg: sealed, aad })
         .map_err(|_| ShareCryptoError::Decrypt)
 }
 

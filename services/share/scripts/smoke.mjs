@@ -1,15 +1,17 @@
 // End-to-end check of a deployed share service, the way Pewit will use it (D-078):
-// create, read, open with the key, update, read again, delete, read again (gone), delete again (idempotent).
+// create, read, open with the key, update, read again, a picture and an answer (D-157), delete, read again (gone), delete again (idempotent).
 //
 //   node scripts/smoke.mjs https://share-dev.pewit.my.id            # leaves nothing behind
 //   node scripts/smoke.mjs https://share-dev.pewit.my.id --keep     # keeps one share and prints its link to open
 //
+//   node scripts/smoke.mjs http://localhost:8787                   # a local Worker (`wrangler dev`)
+//
 // It sends only a short test text and prints no token.
-import { open, seal, toBase64Url } from '../format.mjs';
+import { answerAad, fileAad, markToken, open, seal, toBase64Url, tokenHash } from '../format.mjs';
 
 const base = process.argv[2]?.replace(/\/$/, '');
 const keep = process.argv.includes('--keep');
-if (!base?.startsWith('https://')) {
+if (!base || !/^(https:\/\/|http:\/\/localhost:\d+$)/.test(base)) {
   console.error('usage: node scripts/smoke.mjs https://<host> [--keep]');
   process.exit(2);
 }
@@ -82,6 +84,71 @@ check(
 const refused = await fetch(`${base}/api/v1/shares/${id}`, { method: 'DELETE' });
 check('delete without a token is refused', refused.status === 401, String(refused.status));
 
+// A list of findings: a picture, and a developer's answer.
+const at = `${base}/api/v1/shares/${id}`;
+const file = toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
+const finding = 'a1b2c3d4e5f60718';
+const token = await markToken(key);
+const answer = async (state) =>
+  seal(
+    key,
+    new TextEncoder().encode(JSON.stringify({ v: 1, round: 1, state, by: 'Smoke' })),
+    undefined,
+    answerAad(id, finding),
+  );
+const send = async (state, headers) =>
+  fetch(`${at}/marks/${finding}`, {
+    method: 'PUT',
+    headers: { ...octets, authorization: `Bearer ${token}`, ...headers },
+    body: await answer(state),
+  });
+
+const early = await send('fixed', { 'if-none-match': '*' });
+check('a link without answers refuses one', early.status === 403, String(early.status));
+const allowed = await fetch(at, {
+  method: 'PUT',
+  headers: { ...octets, ...auth, 'x-pewit-mark-hash': await tokenHash(token) },
+  body: second,
+});
+check('answers can be turned on', allowed.status === 200, String(allowed.status));
+
+const picture = crypto.getRandomValues(new Uint8Array(1000));
+const uploaded = await fetch(`${at}/files/${file}`, {
+  method: 'PUT',
+  headers: { ...octets, ...auth },
+  body: await seal(key, picture, undefined, fileAad(file)),
+});
+check('a picture is stored', uploaded.status === 204, String(uploaded.status));
+const shown = new Uint8Array(await (await fetch(`${at}/files/${file}`)).arrayBuffer());
+check(
+  'the picture opens with the key and its own id',
+  toBase64Url(await open(key, shown, fileAad(file))) === toBase64Url(picture),
+);
+
+const marked = await send('fixed', { 'if-none-match': '*' });
+check('a first answer is stored', marked.status === 200, String(marked.status));
+const { rev } = await marked.json();
+// R2 takes one write a second to the same key.
+await new Promise((done) => setTimeout(done, 1100));
+const twice = await send('fixed', { 'if-none-match': '*' });
+check('a second first answer is a conflict', twice.status === 409, String(twice.status));
+await new Promise((done) => setTimeout(done, 1100));
+const undone = await send('open', { 'if-match': `"${rev}"` });
+check('the answer seen can be replaced', undone.status === 200, String(undone.status));
+
+const marks = await fetch(`${at}/marks`);
+const [mark] = (await marks.json()).marks;
+const said = await open(
+  key,
+  Uint8Array.from(Buffer.from(mark.answer, 'base64url')),
+  answerAad(id, finding),
+);
+check('the answers can be read', JSON.parse(new TextDecoder().decode(said)).state === 'open');
+const same = await fetch(`${at}/marks`, {
+  headers: { 'if-none-match': marks.headers.get('etag') ?? '' },
+});
+check('asking again when nothing changed is 304', same.status === 304, String(same.status));
+
 const page = await fetch(`${base}/d/${id}`);
 check(
   'viewer page is served',
@@ -97,6 +164,8 @@ if (keep) {
   const removed = await fetch(`${base}/api/v1/shares/${id}`, { method: 'DELETE', headers: auth });
   check('delete returns 204', removed.status === 204, String(removed.status));
   check('a removed share is gone', (await fetch(`${base}/api/v1/shares/${id}`)).status === 404);
+  check('its picture is gone', (await fetch(`${at}/files/${file}`)).status === 404);
+  check('its answers are gone', (await fetch(`${at}/marks`)).status === 404);
   const again = await fetch(`${base}/api/v1/shares/${id}`, { method: 'DELETE', headers: auth });
   check('deleting again is still a success', again.status === 204, String(again.status));
 }

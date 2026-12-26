@@ -1,6 +1,8 @@
 import { sweepExpired } from './cron';
 import type { Env } from './env';
+import { deleteFile, readFile, writeFile } from './files';
 import { VIEWER_CSP, failure, json, withBaseHeaders } from './http';
+import { deleteMark, readMarks, writeMark } from './marks';
 import { createShare, deleteShare, extendShare, readShare, updateShare } from './shares';
 import { isValidId } from './tokens';
 
@@ -11,10 +13,16 @@ import { isValidId } from './tokens';
 //   PUT    /api/v1/shares/:id[?expiresInDays=1|7|30]  Bearer <deleteToken>, body: blob  -> 200 { expiresAt }
 //   PATCH  /api/v1/shares/:id?expiresInDays=1|7|30  Bearer <deleteToken>       -> 200 { expiresAt } (later, never earlier)
 //   DELETE /api/v1/shares/:id            Bearer <deleteToken>              -> 204 (also when it is already gone)
+//   GET    /api/v1/shares/:id/files/:file      a picture (D-157)            -> the blob
+//   PUT    /api/v1/shares/:id/files/:file      Bearer <deleteToken>, body   -> 204
+//   DELETE /api/v1/shares/:id/files/:file      Bearer <deleteToken>         -> 204 (also when it is already gone)
+//   GET    /api/v1/shares/:id/marks            the developers' answers      -> 200 { marks }, or 304
+//   PUT    /api/v1/shares/:id/marks/:finding   Bearer <markToken>, body     -> 200 { at, rev }, or 409
+//   DELETE /api/v1/shares/:id/marks/:finding   Bearer <deleteToken>         -> 204 (also when it is already gone)
 //   GET    /healthz                                                        -> 200 or 503, no data (uptime checks)
 //   GET    /d/:id                        the viewer page (the key is in the #fragment, which never reaches us)
 
-const API = /^\/api\/v1\/shares(?:\/([^/]+))?$/;
+const API = /^\/api\/v1\/shares(?:\/([^/]+)(?:\/(files|marks)(?:\/([^/]+))?)?)?$/;
 const VIEWER = /^\/d\/([^/]+)$/;
 /** The viewer's script, styles and icons carry a fingerprint of their content (`scripts/build-viewer.mjs`). */
 const ASSET_FILE = /^\/(?:viewer\.[0-9a-f]{12}\.(?:js|css)|(?:touch-)?icon\.[0-9a-f]{12}\.png)$/;
@@ -35,6 +43,61 @@ async function health(env: Env, ip: string): Promise<Response> {
   }
 }
 
+type Handler = (
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+  now: number,
+) => Promise<Response>;
+
+/** What a path of the API takes: its methods, and the limit they share. */
+interface Endpoint {
+  limiter: RateLimit;
+  methods: Partial<Record<string, Handler>>;
+}
+
+/** The endpoint of a path that `API` matched, or null when there is none (`/files` without a file). */
+function endpointFor(env: Env, [, id, part, name]: RegExpExecArray): Endpoint | null {
+  if (id === undefined)
+    return {
+      limiter: env.CREATE_LIMITER,
+      methods: { POST: (request, env, _ctx, now) => createShare(request, env, now) },
+    };
+  if (part === undefined)
+    return {
+      limiter: env.ACCESS_LIMITER,
+      methods: {
+        GET: (_request, env, ctx, now) => readShare(env, ctx, id, now),
+        PUT: (request, env, ctx, now) => updateShare(request, env, ctx, id, now),
+        PATCH: (request, env, ctx, now) => extendShare(request, env, ctx, id, now),
+        DELETE: (request, env, ctx, now) => deleteShare(request, env, ctx, id, now),
+      },
+    };
+  if (part === 'files')
+    return name === undefined
+      ? null
+      : {
+          limiter: env.FILES_LIMITER,
+          methods: {
+            GET: (_request, env, ctx, now) => readFile(env, ctx, id, name, now),
+            PUT: (request, env, ctx, now) => writeFile(request, env, ctx, id, name, now),
+            DELETE: (request, env, ctx, now) => deleteFile(request, env, ctx, id, name, now),
+          },
+        };
+  return name === undefined
+    ? {
+        limiter: env.ACCESS_LIMITER,
+        methods: { GET: (request, env, ctx, now) => readMarks(request, env, ctx, id, now) },
+      }
+    : {
+        limiter: env.ACCESS_LIMITER,
+        methods: {
+          PUT: (request, env, ctx, now) => writeMark(request, env, ctx, id, name, now),
+          DELETE: (request, env, ctx, now) => deleteMark(request, env, ctx, id, name, now),
+        },
+      };
+}
+
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const now = Date.now();
@@ -42,19 +105,17 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
   const api = API.exec(url.pathname);
   if (api !== null) {
-    const id = api[1];
-    const method = request.method;
-    const allowed = id === undefined ? ['POST'] : ['GET', 'PUT', 'PATCH', 'DELETE'];
-    if (!allowed.includes(method))
-      return failure('method_not_allowed', { allow: allowed.join(', ') });
-    const limiter = id === undefined ? env.CREATE_LIMITER : env.ACCESS_LIMITER;
-    if (!(await limiter.limit({ key: ip })).success)
+    const endpoint = endpointFor(env, api);
+    if (endpoint === null) return failure('not_found');
+    // `hasOwn`: a method is any word a client sends, `toString` too.
+    const handle = Object.hasOwn(endpoint.methods, request.method)
+      ? endpoint.methods[request.method]
+      : undefined;
+    if (handle === undefined)
+      return failure('method_not_allowed', { allow: Object.keys(endpoint.methods).join(', ') });
+    if (!(await endpoint.limiter.limit({ key: ip })).success)
       return failure('rate_limited', { 'retry-after': '60' });
-    if (id === undefined) return createShare(request, env, now);
-    if (method === 'GET') return readShare(env, ctx, id, now);
-    if (method === 'PUT') return updateShare(request, env, ctx, id, now);
-    if (method === 'PATCH') return extendShare(request, env, ctx, id, now);
-    return deleteShare(request, env, ctx, id, now);
+    return handle(request, env, ctx, now);
   }
 
   if (request.method !== 'GET' && request.method !== 'HEAD')

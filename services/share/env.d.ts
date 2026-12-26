@@ -9,5 +9,6 @@ declare namespace Cloudflare {
     ASSETS: Fetcher;
     CREATE_LIMITER: RateLimit;
     ACCESS_LIMITER: RateLimit;
+    FILES_LIMITER: RateLimit;
   }
 }

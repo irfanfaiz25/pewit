@@ -1,20 +1,21 @@
 # Share service
 
-Share a doc, note or list of todos as a link (D-078, Phase 11). The server only ever holds ciphertext: Pewit encrypts, the key
+Share a doc, note, list of todos or list of findings as a link (D-078, Phase 11). The server only ever holds ciphertext: Pewit encrypts, the key
 travels in the link's `#fragment` (never sent to a server), and the viewer in the browser decrypts.
 
-| Path                           | What                                                                                                                                                       |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/`                         | The Cloudflare Worker (TypeScript): the API, the router, the daily clean-up                                                                                |
-| `viewer/`                      | The page that decrypts and renders a link in the browser (built into `public/`, not checked in)                                                            |
-| `format.mjs`                   | The wire format (version 1) on WebCrypto: `seal`, `open`, base64url. Used by the viewer and tests                                                          |
-| `vectors/v1.json` to `v3.json` | A fixed key, nonce and plaintext and the blob made from them (v2: a doc and the docs it links to; v3: a list of todos). Both sides must keep matching them |
-| `scripts/make-vector.mjs`      | Writes the vectors. Run only to create a new payload or format version                                                                                     |
-| `scripts/smoke.mjs`            | Walks a deployed service through create, read, update and delete                                                                                           |
-| `wrangler.toml`                | Config for tests, `dev` and `production`. No secrets: the Worker has none                                                                                  |
-| `test/`                        | `format.test.mjs` (node), `worker/` (Miniflare), `viewer/` (jsdom)                                                                                         |
+| Path                           | What                                                                                                                                                           |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`                         | The Cloudflare Worker (TypeScript): the API, the router, the daily clean-up                                                                                    |
+| `viewer/`                      | The page that decrypts and renders a link in the browser (built into `public/`, not checked in)                                                                |
+| `format.mjs`                   | The wire format (version 1) on WebCrypto: `seal`, `open`, base64url. Used by the viewer and tests                                                              |
+| `vectors/v1.json` to `v4.json` | A fixed key, nonce and plaintext and the blob made from them (v2: a doc and the docs it links to; v3: todos; v4: findings). Both sides must keep matching them |
+| `vectors/parts.json`           | The same for a picture, an answer and the mark token of a list of findings                                                                                     |
+| `scripts/make-vector.mjs`      | Writes the vectors. Run only to create a new payload or format version                                                                                         |
+| `scripts/smoke.mjs`            | Walks a deployed service through create, read, update and delete                                                                                               |
+| `wrangler.toml`                | Config for tests, `dev` and `production`. No secrets: the Worker has none                                                                                      |
+| `test/`                        | `format.test.mjs` (node), `worker/` (Miniflare), `viewer/` (jsdom)                                                                                             |
 
-The Rust side is `apps/desktop/src-tauri/src/domain/share_crypto.rs`; its tests read the same `vectors/v1.json`, `v2.json` and `v3.json`, so a
+The Rust side is `apps/desktop/src-tauri/src/domain/share_crypto.rs`; its tests and those of `share_bundle.rs`, `share_list.rs` and `share_findings.rs` read the same vectors, so a
 change to either side that breaks the other fails a test.
 
 **Format (v1):** `blob = 0x01 || nonce (12 bytes) || AES-256-GCM(plaintext, key, AAD "pewit-share-v1")`, where the
@@ -34,6 +35,21 @@ the query `?doc=<id>`, which holds no secret (the key stays in the `#fragment` o
 and `time` `HH:MM`, only with a due date. At least 1 item and at most 500. No notes, steps or ids are ever sent. The
 page groups the items by due date in the reader's own calendar and builds them from text only (`viewer/list.ts`).
 
+**Payload version 4 (D-157):** a list of findings, in the same wire format and limit:
+`{ "v": 4, "kind": "findings", "title", "sharedAt", "answers", "preparing"?, "items": [{ "key", "kind": "issue" | "idea" | "question",
+"title", "expected"?, "note"?, "project"?, "app"?, "address"?, "page"?, "system"?, "foundAt", "state": "open" | "fixed" | "done", "round",
+"by"?, "picture"?: { "file", "width", "height" } }] }`. `key` is 16 lowercase hex digits; at most 500 items and 200 pictures. `answers` says whether
+the page offers "Mark as fixed". With `preparing` the list is empty and its pictures are still being sent. The page does not show version 4 yet (19G).
+
+Its other parts are blobs under the same key, each with an AAD of its own, so two that were swapped do not open:
+
+| Part      | AAD                                         | Plaintext                                                                |
+| --------- | ------------------------------------------- | ------------------------------------------------------------------------ |
+| A picture | `pewit-share-file-v1:<file>`                | PNG or JPEG, at most 1 MiB                                               |
+| An answer | `pewit-share-answer-v1:<link id>:<finding>` | `{ "v": 1, "round", "state": "fixed" \| "open", "by" }`, 1 KiB as a blob |
+
+The **mark token** is `base64url(SHA-256("pewit-share-mark-v1:" || key))`. Whoever has the full link can make it; the service gets only its SHA-256.
+
 ## API
 
 JSON errors look like `{ "error": "<code>" }`. No CORS: only Pewit calls the API and the viewer is same-origin.
@@ -46,14 +62,24 @@ JSON errors look like `{ "error": "<code>" }`. No CORS: only Pewit calls the API
 | `PUT /api/v1/shares/:id?expiresInDays=1\|7\|30`   | `Bearer <deleteToken>` | As `PUT` above, and the end also moves to now + the days, never earlier than it is. Any other value, or the parameter given twice, is `400`                                                                                                                                                                         |
 | `PATCH /api/v1/shares/:id?expiresInDays=1\|7\|30` | `Bearer <deleteToken>` | `200 { expiresAt }`: keeps the link for longer and nothing else (the blob, the token and the updated time are untouched). The end is now + the days, never earlier than it is; asking for less than it has changes nothing. `400` no or a bad `expiresInDays`, `401`, `403`, `404` (also an ended link), `409` race |
 | `DELETE /api/v1/shares/:id`                       | `Bearer <deleteToken>` | `204`, also when it is already gone                                                                                                                                                                                                                                                                                 |
+| `POST` or `PUT` above with `X-Pewit-Mark-Hash`    | as above               | Readers may answer: base64url of the SHA-256 of the mark token. `none` turns it off; without the header a `PUT` leaves it as it is. Anything else is `400`                                                                                                                                                          |
+| `GET /api/v1/shares/:id/files/:file`              | none                   | `200` the encrypted picture; `404`                                                                                                                                                                                                                                                                                  |
+| `PUT /api/v1/shares/:id/files/:file`              | `Bearer <deleteToken>` | `204`. `:file` is 16 random bytes, base64url, chosen by Pewit; the same id again replaces it. Body as for a link. `400`, `401`, `403`, `404`, `413 too_large`, `413 too_many` over 200                                                                                                                              |
+| `DELETE /api/v1/shares/:id/files/:file`           | `Bearer <deleteToken>` | `204`, also when it is already gone                                                                                                                                                                                                                                                                                 |
+| `GET /api/v1/shares/:id/marks`                    | none                   | `200 { marks: [{ key, answer, at, rev }] }` with an `ETag`; `304` for the same tag in `If-None-Match`. `answer` is the blob in base64url, `at` the service's time (ms)                                                                                                                                              |
+| `PUT /api/v1/shares/:id/marks/:key`               | `Bearer <markToken>`   | `200 { at, rev }`. Body: the blob, 29 B to 1 KiB. Needs `If-None-Match: *` for a first answer or `If-Match: "<rev>"` to replace the one seen; otherwise `400`. `409` another answer came first, `403` wrong token or answers are off, `413 too_many` over 500                                                       |
+| `DELETE /api/v1/shares/:id/marks/:key`            | `Bearer <deleteToken>` | `204`, also when it is already gone                                                                                                                                                                                                                                                                                 |
 | `GET /healthz`                                    | none                   | `200 {"status":"ok"}`, or `503 {"status":"unavailable"}` when storage does not answer. No data about links or readers; shares the read limit of 120 a minute per address (`429`)                                                                                                                                    |
 | `GET /d/:id`                                      | none                   | The viewer page, under a strict CSP                                                                                                                                                                                                                                                                                 |
 
 Other codes: `400` bad expiry, size or version byte; `405` wrong method (with `Allow`); `413` too large; `415` wrong
-content type; `429` rate limited (`Retry-After: 60`). Reads, updates and deletes are limited to 120 a minute per IP.
+content type; `429` rate limited (`Retry-After: 60`). Reads, updates and deletes are limited to 120 a minute per IP, and
+pictures to 1,200 of their own.
 
 The server keeps, per share: the blob, the SHA-256 of the delete token (compared in constant time), the expiry and
-two timestamps. It never sees the key, the title or the text, and logs nothing about a request.
+two timestamps, and for a list of findings the hash of the mark token, the encrypted pictures and the encrypted answers with
+their times. Pictures (`f/<id>/`) and answers (`m/<id>/`) count only while their link does. Removing a link removes them too, and the daily clean-up takes
+what is left of a link that is gone. The service never sees the key, the title or the text, and logs nothing about a request.
 
 ## Health and uptime
 
@@ -70,6 +96,7 @@ pnpm --filter share test        # builds the viewer, then Worker and viewer test
 pnpm --filter share typecheck
 pnpm --filter share dev         # local Worker with a local R2 (nothing leaves your Mac)
 pnpm --filter share deploy:dev  # needs `wrangler login` (OAuth) or CLOUDFLARE_API_TOKEN
+node services/share/scripts/smoke.mjs http://localhost:8787  # against `wrangler dev`
 node services/share/scripts/smoke.mjs https://share-dev.pewit.my.id [--keep]
 ```
 
