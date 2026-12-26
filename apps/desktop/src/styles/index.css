@@ -1058,28 +1058,51 @@ html[data-meta] .inline-link:hover {
 .island-ring {
   position: absolute;
   inset: 0;
-  transform: rotate(-90deg);
+  border: 2px solid color-mix(in srgb, var(--tick-rest) 60%, transparent);
+  border-radius: 50%;
   pointer-events: none;
 }
-.island-ring circle {
-  fill: none;
-  stroke-width: 2;
+/* Two windows over the ring, over its border too. A half ring turns out of each: left in the first half of the time, then right. */
+.island-ring-half {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 22px;
+  overflow: hidden;
 }
-.island-ring-rest {
-  stroke: color-mix(in srgb, var(--tick-rest) 60%, transparent);
+.island-ring-half[data-side='left'] {
+  left: -2px;
+}
+.island-ring-half[data-side='right'] {
+  right: -2px;
 }
 .island-ring-left {
-  stroke: var(--ink-1);
-  stroke-dasharray: 100;
-  stroke-linecap: round;
-  animation: island-ring var(--stay) steps(var(--steps)) forwards;
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink-1);
+  animation: island-ring calc(var(--stay) / 2) linear forwards;
+  will-change: transform;
+}
+.island-ring-half[data-side='left'] > .island-ring-left {
+  border-right: 0;
+  border-radius: 22px 0 0 22px;
+  transform-origin: right center;
+}
+.island-ring-half[data-side='right'] > .island-ring-left {
+  border-left: 0;
+  border-radius: 0 22px 22px 0;
+  transform-origin: left center;
+  animation-delay: calc(var(--stay) / 2);
+}
+.island-ring[data-held='true'] .island-ring-left {
+  animation-play-state: paused;
 }
 .island-ring[data-tone='ember'] .island-ring-left {
-  stroke: var(--accent-fill);
+  border-color: var(--accent-fill);
 }
 @keyframes island-ring {
   to {
-    stroke-dashoffset: 100;
+    transform: rotate(-180deg);
   }
 }
 

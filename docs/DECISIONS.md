@@ -2195,7 +2195,9 @@ the ring from four animated previews.
 - **What:** a ring around the art (icon, agent mark or lapwing) runs out over the time the message stays. Ember when the message
   needs the person, paper white when not. The pointer on the message holds it. With Reduce Motion there is no ring, as before.
 - **Why:** it takes no row of its own, so the words stand in the middle, and it works with no, one or two buttons.
-- **Drawing:** ten steps a second instead of every frame, so a message costs few repaints (D-135). The pulse around the art when a
+- **Drawing (changed the same day):** two half rings turn behind an edge, moved by `transform` alone, so it is smooth and needs no repaint per frame (D-135). First it
+  was a line redrawn ten times a second to save repaints; on a message of 2.8 s that was a jump of almost 5 pt each time, and the author saw it stutter. Turning
+  is also lighter: 1.7% of a core against 5.0%, and 13.5% for the line redrawn every frame (Playwright's WebKit). The pulse around the art when a
   message came in is gone: two rings at once were too much.
 - **Unchanged:** ticks everywhere else (day line, limits, timer, music, strip); the native island (D-073) never had a countdown.
 - **Alternatives:** a thin line along the lower edge (still like loading); the lapwing walking across (draws the eye); nothing
