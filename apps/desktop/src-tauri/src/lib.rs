@@ -50,7 +50,7 @@ fn open_data(
     let services = std::sync::Arc::new(
         services::Services::new(
             connection,
-            clock.clone(),
+            clock,
             std::sync::Arc::new(services::UuidV7),
             store::docfiles::DocFiles::new(docs_root.clone()),
         )
@@ -85,12 +85,6 @@ fn open_data(
         eprintln!("could not open the socket for AI agents: {error}");
     }
     native::backup::start(std::sync::Arc::clone(&services), data_dir.to_path_buf());
-    // Reminders that were due while Pewit was closed fire as soon as it starts (once each, marked late).
-    handle.manage(scheduler::start(
-        std::sync::Arc::clone(&services),
-        clock,
-        std::sync::Arc::new(native::notify::SystemNotifier::new(handle.clone())),
-    ));
     handle.manage(native::docs_folder::ActiveDocsRoot(docs_root.clone()));
     native::docs_watch::start(handle, docs_root);
     native::usage_watch::start(handle);
@@ -169,6 +163,14 @@ pub fn run() {
                 native::sticky::create(handle)?;
                 native::activation::watch(handle);
             }
+            // Reminders that were due while Pewit was closed fire as soon as it starts (once each, marked late). Only now,
+            // because the panels decide who draws the message about them.
+            let services = std::sync::Arc::clone(&app.state::<commands::DataServices>().0);
+            app.manage(scheduler::start(
+                services,
+                std::sync::Arc::new(domain::clock::SystemClock),
+                std::sync::Arc::new(native::notify::SystemNotifier::new(handle.clone())),
+            ));
             native::shortcut::register(handle);
             // The notes that were popped out when Pewit quit open again (D-071).
             native::note_window::restore(handle);

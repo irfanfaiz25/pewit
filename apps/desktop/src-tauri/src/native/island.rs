@@ -36,6 +36,21 @@ pub struct IslandState {
     next_id: AtomicU64,
     /// The notch page listens; before that, its messages wait.
     page_ready: AtomicBool,
+    /// The native island is out. Kept apart from "is there a notch panel": the panel can be made while a message is
+    /// on show, and then nobody would take the native island away.
+    native_out: AtomicBool,
+}
+
+impl IslandState {
+    /// The native island draws the message on show.
+    fn native_comes_out(&self) {
+        self.native_out.store(true, Ordering::SeqCst);
+    }
+
+    /// Something else is on show now, or nothing: whether the native island was out and has to go. Says so once.
+    fn native_goes(&self) -> bool {
+        self.native_out.swap(false, Ordering::SeqCst)
+    }
 }
 
 /// For the native view's callbacks, which have no handle of their own.
@@ -141,6 +156,7 @@ fn queue_message(
 fn present(app: &AppHandle, message: IslandMessage) {
     let id = message.id;
     if has_notch_panel(app) {
+        take_native_away(app);
         let ready = state(app).is_some_and(|island| island.page_ready.load(Ordering::SeqCst));
         if ready {
             let _ = app.emit_to(NOTCH, SHOW_EVENT, &message);
@@ -163,6 +179,9 @@ fn present(app: &AppHandle, message: IslandMessage) {
         finish(app, id);
         return;
     };
+    if let Some(island) = state(app) {
+        island.native_comes_out();
+    }
     HOVERING.store(false, Ordering::SeqCst);
     let stay = Duration::from_millis(u64::from(message.stay_ms));
     let _ = app.run_on_main_thread(move || island_panel::show(&message, from, to));
@@ -234,13 +253,18 @@ pub fn finish(app: &AppHandle, id: u64) {
     }
     match next {
         Some(message) => present(app, message),
-        None if !has_notch_panel(app) => {
-            if let Some((into, _)) = native_shapes(app) {
-                let handle = app.clone();
-                let _ = app.run_on_main_thread(move || island_panel::hide(&handle, into));
-            }
-        }
-        None => {}
+        None => take_native_away(app),
+    }
+}
+
+/// Shrinks the native island back into the notch, if it is out.
+fn take_native_away(app: &AppHandle) {
+    if !state(app).is_some_and(|island| island.native_goes()) {
+        return;
+    }
+    if let Some((into, _)) = native_shapes(app) {
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || island_panel::hide(&handle, into));
     }
 }
 
@@ -395,4 +419,20 @@ pub async fn island_activity(
 #[tauri::command]
 pub async fn island_alerts_set(app: AppHandle, enabled: bool) -> Result<(), AppError> {
     run(&app, move |s| s.island_alerts_set(enabled)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_native_island_is_taken_away_once_whoever_draws_next() {
+        let island = IslandState::default();
+        assert!(!island.native_goes(), "it was never out");
+        island.native_comes_out();
+        // A second message in the same island.
+        island.native_comes_out();
+        assert!(island.native_goes());
+        assert!(!island.native_goes());
+    }
 }
