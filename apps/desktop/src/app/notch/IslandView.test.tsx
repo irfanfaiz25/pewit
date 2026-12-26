@@ -89,24 +89,23 @@ describe('IslandView', () => {
     }
   });
 
-  it('puts out a line of ticks over the time it stays, and holds it while the pointer is on it', () => {
+  it('runs a ring out around the art over the time it stays, and holds it while the pointer is on it', () => {
     const { container } = setup({});
-    const line = container.querySelector<HTMLElement>('.island-count');
-    expect(line?.style.getPropertyValue('--stay')).toBe(`${2_800}ms`);
-    // Five a second.
-    expect(line?.style.getPropertyValue('--ticks')).toBe('14');
-    const lit = container.querySelector<HTMLElement>('.island-count-lit');
-    expect(lit?.querySelector('.tick-lit')).toHaveAttribute('data-lit', '14');
+    const ring = container.querySelector<SVGElement>('.island-art .island-ring');
+    expect(ring?.style.getPropertyValue('--stay')).toBe(`${2_800}ms`);
+    // Ten steps a second.
+    expect(ring?.style.getPropertyValue('--steps')).toBe('28');
+    const left = container.querySelector<SVGElement>('.island-ring-left');
     fireEvent.pointerEnter(container.firstElementChild as HTMLElement);
-    expect(lit?.style.animationPlayState).toBe('paused');
+    expect(left?.style.animationPlayState).toBe('paused');
     fireEvent.pointerLeave(container.firstElementChild as HTMLElement);
-    expect(lit?.style.animationPlayState).toBe('running');
+    expect(left?.style.animationPlayState).toBe('running');
   });
 
   it('is ember only when it needs the person', () => {
     const tone = (kind: IslandKind) => {
       const view = setup({ kind });
-      const found = view.container.querySelector('.island-count-lit .tick-lit');
+      const found = view.container.querySelector('.island-ring');
       const value = found?.getAttribute('data-tone');
       view.unmount();
       return value;
@@ -121,7 +120,7 @@ describe('IslandView', () => {
     for (const over of [{ shown: false }, { still: true }]) {
       const view = setup({ kind: 'reminder' }, over);
       expect(view.container.querySelector('.toast-orb')).toHaveAttribute('data-still', 'true');
-      expect(view.container.querySelector('.island-count')).toBeNull();
+      expect(view.container.querySelector('.island-ring')).toBeNull();
       view.unmount();
     }
   });
@@ -172,7 +171,7 @@ describe('IslandView', () => {
     const block = /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?)\n\}/.exec(
       css.slice(css.indexOf('.toast-orb')),
     )?.[1];
-    for (const part of ['.island-count-lit', '.toast-orb', '.toast-glyph', '.toast-ring']) {
+    for (const part of ['.island-ring-left', '.toast-orb', '.toast-glyph']) {
       expect(block).toContain(part);
     }
   });

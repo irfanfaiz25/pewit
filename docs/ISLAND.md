@@ -110,8 +110,8 @@ while nothing shows it.
 
 ## Messages (D-140)
 
-One design for every message: art per kind, title and detail, up to two buttons, a line of ticks that go
-out one by one. The art moves once. Ember when it needs the person, paper white when it only tells something (D-148).
+One design for every message: art per kind, title and detail, up to two buttons, and a ring around
+the art that runs out (D-154). The art moves once. Ember when it needs the person, paper white when it only tells something (D-148).
 
 ## Updates (D-141)
 

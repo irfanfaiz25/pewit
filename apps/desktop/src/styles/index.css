@@ -992,32 +992,44 @@ html[data-meta] .inline-link:hover {
 .home-scroll::-webkit-scrollbar {
   display: none;
 }
-.island-count {
+/* The time a message has left: a ring around its art that runs out (D-154). */
+.island-art {
+  position: relative;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+}
+.island-ring {
   position: absolute;
-  inset: auto 22px 6px;
-  height: 7px;
+  inset: 0;
+  transform: rotate(-90deg);
   pointer-events: none;
 }
-.island-count > svg {
-  position: absolute;
-  inset: 0;
+.island-ring circle {
+  fill: none;
+  stroke-width: 2;
 }
-/* The lit ticks go out one by one over the time the message stays. */
-.island-count-lit {
-  position: absolute;
-  inset: 0;
-  animation: island-count var(--stay) steps(var(--ticks)) forwards;
+.island-ring-rest {
+  stroke: color-mix(in srgb, var(--tick-rest) 60%, transparent);
 }
-@keyframes island-count {
-  from {
-    clip-path: inset(0);
-  }
+.island-ring-left {
+  stroke: var(--ink-1);
+  stroke-dasharray: 100;
+  stroke-linecap: round;
+  animation: island-ring var(--stay) steps(var(--steps)) forwards;
+}
+.island-ring[data-tone='ember'] .island-ring-left {
+  stroke: var(--accent-fill);
+}
+@keyframes island-ring {
   to {
-    clip-path: inset(0 100% 0 0);
+    stroke-dashoffset: 100;
   }
 }
 
-/* The art of an island message (D-140): an orb, ember when it needs the person and paper white when not, that pops in with one ring, and a glyph that
+/* The art of an island message (D-140): an orb, ember when it needs the person and paper white when not, that pops in, and a glyph that
    moves once the way its meaning suggests. Every motion ends; only transform and opacity animate. */
 .toast-orb {
   position: relative;
@@ -1042,14 +1054,6 @@ html[data-meta] .inline-link:hover {
 }
 .toast-orb[data-still] {
   animation: none;
-}
-.toast-ring {
-  position: absolute;
-  inset: 0;
-  border: 1.5px solid var(--tone, var(--ink-1));
-  border-radius: 50%;
-  opacity: 0;
-  animation: toast-ring var(--toast-art) ease-out 160ms 2;
 }
 .toast-glyph {
   display: grid;
@@ -1093,15 +1097,6 @@ html[data-meta] .inline-link:hover {
   from {
     opacity: 0;
     transform: scale(0.3);
-  }
-}
-@keyframes toast-ring {
-  from {
-    opacity: 0.8;
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.7);
   }
 }
 @keyframes toast-swing {
@@ -1172,10 +1167,9 @@ html[data-meta] .inline-link:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .work-bars i,
-  .island-count-lit,
+  .island-ring-left,
   .toast-orb,
   .toast-glyph,
-  .toast-ring,
   .lapwing *,
   .lapwing,
   .mascot-ping,

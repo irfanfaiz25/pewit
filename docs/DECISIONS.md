@@ -2187,6 +2187,20 @@ Closes U-025 and U-026. The author saw the result as before and after pictures a
 - **Alternatives:** only shorten General and keep the sections (two of them stay almost empty); one long page (hard to scan); the
   shortcut off by default (hardly anyone would turn it on).
 
+## D-154: A message's time is a ring around its art (2026-12-26, accepted)
+
+Amends D-148 for messages only. The author found that the line of ticks under a message looked like something loading, and chose
+the ring from four animated previews.
+
+- **What:** a ring around the art (icon, agent mark or lapwing) runs out over the time the message stays. Ember when the message
+  needs the person, paper white when not. The pointer on the message holds it. With Reduce Motion there is no ring, as before.
+- **Why:** it takes no row of its own, so the words stand in the middle, and it works with no, one or two buttons.
+- **Drawing:** ten steps a second instead of every frame, so a message costs few repaints (D-135). The pulse around the art when a
+  message came in is gone: two rings at once were too much.
+- **Unchanged:** ticks everywhere else (day line, limits, timer, music, strip); the native island (D-073) never had a countdown.
+- **Alternatives:** a thin line along the lower edge (still like loading); the lapwing walking across (draws the eye); nothing
+  (the time left cannot be seen).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

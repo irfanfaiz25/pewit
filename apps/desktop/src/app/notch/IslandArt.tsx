@@ -73,7 +73,6 @@ export function IslandArt({ message, still }: { message: IslandMessage; still: b
       data-mark={started || undefined}
       data-still={still || undefined}
     >
-      {!still && <span className="toast-ring" />}
       <span className="toast-glyph" data-motion={look.motion}>
         {started ? (
           <AgentLogo agent={message.agent} size={17} />

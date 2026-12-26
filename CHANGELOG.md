@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Messages under the notch show the time they have left as a ring around their picture, instead of a line of ticks. Keep the pointer on a message to hold it.
+
 ## [1.0.0-beta.17] - 2026-12-25
 
 ### Added
