@@ -301,7 +301,8 @@ the button or the `/`; the chosen cells are `clay-soft` with a `clay-text` borde
 right · align left, centre, right (the column's one pressed) · delete row, delete column, delete table.
 
 **The card of a finding (D-155):** always Ink on `bg.notch`, 560 pt wide with a 20 pt radius, as high as its picture asks. From the top: box, arrow, cover, undo and redo
-with the app's name and close; the picture; the sentence at 15px; "what it should be"; the kind as words; "Space / Project" and Save. Lines and
+with the app's name and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
+may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words; "Space / Project" and Save. Lines and
 handles keep their size whatever the picture's. A problem is said in the row of the kind, so nothing moves.
 
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour

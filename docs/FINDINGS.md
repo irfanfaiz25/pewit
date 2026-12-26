@@ -2,7 +2,7 @@
 
 How "Findings" (Indonesian: "Temuan") works: see something wrong on the screen, write one sentence, send the list to a developer,
 check what they fixed. The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 19; the choices and their reasons are D-155
-to D-159 in [`DECISIONS.md`](DECISIONS.md).
+to D-160 in [`DECISIONS.md`](DECISIONS.md).
 
 > Status: the author agreed on the flow and on D-155 to D-159 (2026-12-26). Release one (this Mac only) is built and waits for the author's
 > test; the link comes after it.
@@ -48,7 +48,9 @@ Migration `0018_findings.sql` (append-only, like all):
   times, `done_at`, `deleted_at`. A project always belongs to the same Space as its finding (checked in the domain).
 - `finding_pictures`: id, finding, role (`found` or `recheck`, one of each), pixel size, bytes, marks as JSON with a version.
 
-Migration `0019_share_findings.sql` rebuilds `shares` for the new kinds, exactly as 0011 did: `share_docs` **and** `share_todos` are put
+Migration `0019_finding_page.sql` adds `address`, `page_title` and `system` to `findings` (D-160).
+
+Migration `0020_share_findings.sql` rebuilds `shares` for the new kinds, exactly as 0011 did: `share_docs` **and** `share_todos` are put
 aside first, because dropping `shares` would empty them. It adds `mark_mode`, `last_checked_at`, the state `preparing`, and
 `share_findings` (link, finding, public key, the copy last published, its file id, when that file was uploaded).
 
@@ -82,6 +84,22 @@ Difference from the preview: there the marks are drawn on the live screen and th
 rectangle was chosen, and our own overlay would need a window per display. So marks are drawn on the picture in the card.
 
 The card is made hidden while the area is chosen, because a web view needs 0.4 s to start.
+
+### Where it was seen
+
+Noted by itself, and shown on the card where it can be changed or removed (D-160):
+
+| Detail                     | From                                                         | Permission                                |
+| -------------------------- | ------------------------------------------------------------ | ----------------------------------------- |
+| App                        | The app in front                                             | None                                      |
+| Address and title          | The tab in front of Chrome, Edge, Brave, Arc, Dia and Safari | Automation, once per browser              |
+| Title, in every other app  | Its front window                                             | Screen Recording, which the picture needs |
+| macOS version, the display | macOS; the display the pointer is on                         | None                                      |
+
+- The address is cleaned before it is stored (`domain/findings/page.rs`): `http` and `https` only, without a name and password, a query, or a
+  fragment, unless that is a page of an app (`#/orders/7`). What a person types is kept as it is.
+- Taking a finding never makes macOS ask. A browser that was not allowed yet becomes a button on the card, "Fill in from Chrome".
+- An address that Pewit filled in is no reason to keep a draft; one the person typed is.
 
 Without a picture: "Write without a picture" (also when Screen Recording is not allowed). From a phone: choose files, drop them, or ⌘V in
 the tab; PNG, JPEG and HEIC. JPEG and HEIC are decoded and written again, so location and camera data are gone; a PNG is kept as it is. The copies
@@ -203,6 +221,9 @@ The text asks to discuss each finding before changing code.
 | Disk full or folder not writable                    | A clear message; no row without a file; the text typed stays in the card                         |
 | Very small, very large or very long area            | Under 8 px is a cancel; the original is kept up to 50 megapixels, larger ones are scaled down    |
 | ⌃⌥B used by another app                             | Settings says so (D-153); the menu bar does the same                                             |
+| Browser not allowed yet, or refused                 | "Fill in from …" asks; refused: "Open System Settings", and the address can be pasted            |
+| Browser hangs or is slow                            | The card waits 0.25 s at most; the address stays empty and can be pasted                         |
+| New tab, settings page, local file, Firefox         | No address; the field is empty                                                                   |
 | Two displays with other scales, full-screen app     | The card stays inside the display of the pointer (`domain/placement.rs`)                         |
 | **List**                                            |                                                                                                  |
 | Active Space is "All"                               | The Space used last; it is always named on the card                                              |
@@ -238,5 +259,5 @@ The text asks to discuss each finding before changing code.
 
 ## Not in the first version
 
-Video, several pictures per finding, comments back and forth, assigning people, reading the browser's address (needs a new permission),
+Video, several pictures per finding, comments back and forth, assigning people, the browser's console and network requests (need an extension),
 sending to Jira or Linear, MCP tools, projects for todos. A finding's list can hold these later without changing the tables above.

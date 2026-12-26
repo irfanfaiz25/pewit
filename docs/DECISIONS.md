@@ -2256,6 +2256,22 @@ last ran, so there is still no "never". Alternative: longer fixed times (a forgo
   Low Power Mode: no request. The service sees the Mac's address at those times, as when a link is updated.
 - **Alternatives:** only when the tab opens (nobody is told, the main point is lost); an open connection (battery and a new Cloudflare product).
 
+## D-160: A finding notes the page, and macOS asks once per browser (2026-12-26, accepted)
+
+The author's team writes the address of the page beside each screenshot. Agreed before 19E, because a developer's page shows it too.
+
+- **What:** the address and title of the page, the macOS version and the size of the display. One field and one line on the card; the person can change
+  or remove all of it. In an app that is no browser, the title of its front window.
+- **How:** Apple Events, through `osascript`, only to the browser in front and only when a finding is taken: Chrome, Edge, Brave, Arc, Dia and Safari.
+  Measured: about 0.1 s in Chrome, Safari, Edge and Dia. Brave and Arc use the same words as Chrome but were not tried. Firefox cannot be asked.
+- **New permission: Automation**, once per browser, with the entitlement `automation.apple-events`. Taking a finding never brings the question up; "Fill in
+  from Chrome" on the card does. Refused: the address is pasted, and the card leads to System Settings.
+- **What is dropped:** a name and password, everything after `?`, and a `#` part unless it is a page of an app (`#/orders/7`), because these can
+  hold tokens and customers' data. Only `http` and `https`. What a person types is kept as it is.
+- **A slow browser holds nothing up:** it is read while the area is chosen, and the card waits at most a quarter of a second more.
+- **Alternatives:** a browser extension (one to install and keep up per browser; it could also read the console); the Accessibility permission (much wider than one
+  address); reading the address from the picture (wrong too often).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -226,10 +226,12 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
 
 ## Findings
 
-- `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migration 0018);
+- `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019);
   `services/findings.rs` the pictures and the transactions; `native/picture.rs` decodes, scales and draws marks and covers into the copies.
 - Files are in `findings/<id>/` of the data folder: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
+- Where it was seen (D-160): `native/front.rs` reads the app, its window title and the display; `native/browser.rs` the permission and the page, with Apple Events;
+  `domain/findings/page.rs` has the browsers, their scripts and the cleaning of an address (pure). It runs while the area is chosen, off the main thread.
 - In the page, `features/findings/card/` is the card (its marks are one SVG over the plain picture) and `features/findings/` the list. The list is
   read only while its tab is shown; `findings_any` decides whether there is a tab.
 

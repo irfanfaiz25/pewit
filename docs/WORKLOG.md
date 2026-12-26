@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: Where a finding was seen (D-160)
+
+- A finding notes the address and title of the page, the macOS version and the display; the card shows them and they can be changed or removed. The list
+  shows the address, opens the page and searches in it; the text for an AI agent, export and import have it too. Migration 0019.
+- Tried first: Chrome, Safari, Edge and Dia give the address of the tab in front in about 0.1 s.
+- The card was seen in WebKit in both languages, with the offer, after a refusal, filled in, and without a picture; nothing is cut off.
+- Not tried yet in a real build: the question of macOS itself, and a refusal (in `TESTING.md`). Brave and Arc were not tried at all.
+
 ## 2026-12-26: A message that stayed, and ⌃⌥B
 
 - Seen by the author: "Missed reminder" stayed under the notch after the reminder was done. The scheduler started before the notch panel was made, so

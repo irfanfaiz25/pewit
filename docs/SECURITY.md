@@ -70,12 +70,19 @@ is scaled down; over 100 MB, or not PNG, JPEG or HEIC, is refused. Covers are dr
 (tested: nothing under a cover is left). The **original** stays without covers, so a cover can be moved; an export contains the originals and Settings says so.
 The page never gets a path to open, only bytes; the text for an AI agent names the copy, never the original.
 
+**The page of a finding (D-160):** the script sent to a browser is made of constants, one of six bundle ids, and asks for the address and title of the
+tab in front, nothing from inside the page. It runs in `/usr/bin/osascript` without a shell and is stopped after 2 seconds. The answer is untrusted text: only `http` and
+`https` addresses up to 2048 bytes are kept, without credentials, query and fragment (tested), before anything is stored. "Open the page" goes through the same check of a
+link as everywhere else. A private window is read like any other; the person sees the address on the card before saving. The page's side can name a
+browser from the list, never a script.
+
 ## macOS permissions
 
 | Permission       | When requested                   | Why                                                |
 | ---------------- | -------------------------------- | -------------------------------------------------- |
 | Notifications    | First time a reminder is created | Deliver reminders                                  |
 | Screen Recording | First capture                    | OCR/QR, or a finding's picture, of a screen region |
+| Automation       | "Fill in from …" on a finding    | The address and title of the page, per browser     |
 | Login item       | Only if the user enables it      | Launch at login                                    |
 
 No Accessibility, Full Disk Access, contacts, location, camera or microphone.
@@ -119,8 +126,8 @@ saved.
 
 **Calendar (D-121):** EventKit is read only and used only after the person turns "Next up" on. Event text exists in memory for one call. The
 Join link is never taken from the page: the page sends an event id, Rust re-reads the event, extracts an `https` link and opens it only if the
-host is on the video-call list (no user info, no port, ASCII, 2048 characters at most). The Calendars entitlement is the only one the app asks
-for.
+host is on the video-call list (no user info, no port, ASCII, 2048 characters at most). The app has two
+entitlements: Calendars, and Apple Events for the page of a finding (D-160).
 
 ## Private API note
 

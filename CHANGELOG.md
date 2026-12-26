@@ -11,6 +11,8 @@ All notable changes to Pewit are documented here. The format follows
 - Findings: see something wrong, press Control+Option+B and select it. A card opens beside the pointer: draw a box or an arrow, cover what is
   private, write one sentence and press Enter. The new Findings tab, which shows from your first finding on, lists them by project:
   not done, ready to check and done. Copy them for an AI agent, add pictures from files, or write one without a picture. Everything stays on this Mac.
+- A finding notes where you saw it: the address and title of the page, your macOS version and the size of the display. macOS asks once per browser (Chrome, Edge, Brave,
+  Arc, Dia and Safari), only after you click "Fill in from …". The part of an address after `?` is left out, and you can change or remove everything on the card.
 
 ### Changed
 

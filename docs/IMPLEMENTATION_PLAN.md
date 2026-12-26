@@ -1579,7 +1579,7 @@ Exit: the lists have the room (U-023), every tab has a name (U-024), and the num
 
 Exit: U-025 to U-030 are fixed or have a reason to wait, and the next beta has them.
 
-### Phase 19: Findings (R-033) (planned 2026-12-26, D-155 to D-159)
+### Phase 19: Findings (R-033) (planned 2026-12-26, D-155 to D-160)
 
 Goal: a tester notes what is wrong in one sentence with a picture, sends one link, sees what the developer fixed, and checks only that.
 It replaces a slide deck. The design, data, API and every edge case are in [`FINDINGS.md`](FINDINGS.md); this is the order of work.
@@ -1640,6 +1640,10 @@ to move, Shift+arrows to resize); reading text works as before.
 - [x] "For an AI agent" as text; Done and Reopen by hand.
 - [x] Settings → Docs and data shows how much room the pictures take.
 
+Added after the author's first try (D-160):
+
+- [x] Where it was seen: address and title of the page, macOS version and display; on the card, in the list, the search, the text for an agent, export and import.
+
 Exit: 500 findings scroll at 60 fps; memory and CPU are inside the budget (`PERFORMANCE.md`). **Release one**, after the author's word.
 
 #### 19E: The service
@@ -1653,7 +1657,7 @@ Exit: worker tests for each row of the API table and each refusal; the old tests
 
 #### 19F: Sharing from the app
 
-- [ ] Migration `0019_share_findings.sql`, tested on a database that has links with docs and with todos.
+- [ ] Migration `0020_share_findings.sql`, tested on a database that has links with docs and with todos.
 - [ ] Create, update and remove in the safe order, `preparing`, and the way back after a stop at each step.
 - [ ] The share view: one project or the whole Space, "Until everything is done", answers on or off, what will be visible, the preview (D-093).
 - [ ] State changes sent at once, edits only with "Update link"; extending and uploading pictures again.

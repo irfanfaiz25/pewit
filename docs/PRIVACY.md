@@ -71,7 +71,9 @@ artist, album, artwork, position and which app plays, also when that is a browse
 never written to disk or sent anywhere; only your choices (on or off, the look, the message) are saved. Pewit does not
 capture sound and needs no permission. Turning it off stops the helper that reads it.
 
-**Findings (D-156).** Only the area you select is taken, when you press the shortcut or the button. Pewit also notes the name of the app in front. It keeps the
+**Findings (D-156).** Only the area you select is taken, when you press the shortcut or the button. Pewit also notes the name of the app in front,
+the title of its window or page, your macOS version and the size of the display. In a browser you allowed, it notes the address of the page too, without what comes after `?`,
+which can hold private data (D-160). You see all of it on the card and can change or remove it. It keeps the
 picture as it was, a copy with your marks and covers drawn in, and a small one, on this Mac only. A cover hides what is under it in the copies; the
 original still has it, so you can move the cover later, and an export of your data has the originals. "Copy for an AI agent" puts text with the path of the
 marked copy on the clipboard; Pewit sends it nowhere. Settings → Docs and data shows how much room the pictures take.
@@ -142,6 +144,7 @@ a note or doc (never a deletion, and never a whole text at once); each of these 
 | Screen Recording | The first time you read the screen | To read text or a QR code in the area you select. Nothing is recorded or kept. |
 | Notifications    | The first time you add a reminder  | To show the reminder when it is due                                            |
 | Calendars        | Only if you turn on Next up        | To show your next meeting on Home. Read while Home is open, never stored.      |
+| Automation       | Only from "Fill in from …"         | To note the address of the page you found something on. Asked per browser.     |
 | Login item       | Only if you turn it on in Settings | To start Pewit when you log in                                                 |
 
 Pewit does not ask for Accessibility, Full Disk Access, contacts, location, camera or microphone.
