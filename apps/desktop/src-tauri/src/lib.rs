@@ -54,6 +54,7 @@ fn open_data(
             std::sync::Arc::new(services::UuidV7),
             store::docfiles::DocFiles::new(docs_root.clone()),
         )
+        .with_pictures(store::pictures::PictureFiles::new(data_dir))
         .with_share_transport(std::sync::Arc::new(services::HttpTransport::new(
             domain::share::default_host(),
         ))),

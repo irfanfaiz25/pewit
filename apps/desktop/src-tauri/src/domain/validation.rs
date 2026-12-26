@@ -12,6 +12,8 @@ pub const MAX_TODO_NOTES: usize = 20_000;
 pub const MAX_NOTE_TITLE: usize = 200;
 pub const MAX_NOTE_BODY: usize = 200_000;
 pub const MAX_REMINDER_TITLE: usize = 200;
+pub const MAX_FINDING_TITLE: usize = 300;
+pub const MAX_FINDING_TEXT: usize = 1000;
 pub const MAX_QUERY: usize = 200;
 pub const MAX_DOC_TITLE: usize = 200;
 pub const MAX_STEP_TITLE: usize = 500;
@@ -49,6 +51,20 @@ fn required_line(raw: &str, max: usize, field: Field) -> Result<String, AppError
 
 pub fn space_name(raw: &str) -> Result<String, AppError> {
     required_line(raw, MAX_NAME, Field::Name)
+}
+
+/// The one sentence of a finding (D-155).
+pub fn finding_title(raw: &str) -> Result<String, AppError> {
+    required_line(raw, MAX_FINDING_TITLE, Field::Title)
+}
+
+/// How it should be, or why it was returned: one line that may be empty.
+pub fn finding_text(raw: &str) -> Result<String, AppError> {
+    limited(one_line(raw), MAX_FINDING_TEXT, Field::Body)
+}
+
+pub fn project_name(raw: &str) -> Result<String, AppError> {
+    required_line(raw, MAX_NAME, Field::Project)
 }
 
 pub fn todo_title(raw: &str) -> Result<String, AppError> {

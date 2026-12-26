@@ -30,6 +30,7 @@ pub mod onboarding;
 pub mod panel_mode;
 pub mod panels;
 pub mod perf;
+pub mod picture;
 pub mod screen_watch;
 pub mod shortcut;
 pub mod startup_error;

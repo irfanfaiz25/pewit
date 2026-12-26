@@ -11,17 +11,22 @@ use serde_json::Value;
 use ts_rs::TS;
 
 use super::docpath::is_plain_component;
+use super::findings::state::FindingState;
+use super::findings::{FindingKind, Project, marks};
 use super::model::{Note, RepeatKind, Space, TargetKind, Todo, TodoSeries, TodoStep};
 use super::reminders::{parse_when, repeat_from_parts};
 use super::validation;
 
 pub const FORMAT: &str = "pewit-export";
+/// 3 adds projects, findings and their pictures (Phase 19).
 /// 2 (beta.6) adds the steps of todos, repeat series, stars and note colours; files of version 1 are
 /// still read (the new fields take their defaults). A Pewit that knows only version 1 refuses a
 /// version 2 file as "too new" instead of dropping the steps and series without a word.
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 pub const FILE_NAME: &str = "pewit-export.json";
 pub const DOCS_DIR: &str = "docs";
+/// The pictures of findings as they were taken: `pictures/<finding id>/<file>`.
+pub const PICTURES_DIR: &str = "pictures";
 /// The largest export file read (the docs are not in it).
 pub const MAX_JSON_BYTES: u64 = 100 * 1024 * 1024;
 const MAX_ID: usize = 64;
@@ -57,6 +62,38 @@ pub struct DocRecord {
     pub updated_at: i64,
 }
 
+/// The picture of a finding: the file as it was taken, and what is drawn on it. The copies with the marks are not in an
+/// export; they are made again.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PictureRecord {
+    pub file: String,
+    /// The stored text of `findings::marks`.
+    pub marks: String,
+}
+
+/// A finding as stored, drafts too.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FindingRecord {
+    pub id: String,
+    pub space_id: String,
+    pub project_id: Option<String>,
+    pub kind: FindingKind,
+    pub title: String,
+    pub expected: String,
+    pub app: String,
+    pub state: FindingState,
+    pub round: u32,
+    pub marked_by: Option<String>,
+    pub marked_at: Option<i64>,
+    pub return_note: String,
+    pub created_at: i64,
+    pub updated_at: i64,
+    pub done_at: Option<i64>,
+    pub picture: Option<PictureRecord>,
+}
+
 /// What is written to `pewit-export.json`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,6 +111,10 @@ pub struct ExportFile {
     pub steps: Vec<TodoStep>,
     #[serde(default)]
     pub series: Vec<TodoSeries>,
+    #[serde(default)]
+    pub projects: Vec<Project>,
+    #[serde(default)]
+    pub findings: Vec<FindingRecord>,
 }
 
 /// The same file before its records are read one by one.
@@ -98,6 +139,10 @@ struct RawFile {
     steps: Vec<Value>,
     #[serde(default)]
     series: Vec<Value>,
+    #[serde(default)]
+    projects: Vec<Value>,
+    #[serde(default)]
+    findings: Vec<Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -129,6 +174,8 @@ pub struct Checked {
     pub docs: Vec<DocRecord>,
     pub steps: Vec<TodoStep>,
     pub series: Vec<TodoSeries>,
+    pub projects: Vec<Project>,
+    pub findings: Vec<FindingRecord>,
     pub invalid: Invalid,
 }
 
@@ -141,6 +188,8 @@ pub struct Invalid {
     pub docs: u32,
     pub steps: u32,
     pub series: u32,
+    pub projects: u32,
+    pub findings: u32,
 }
 
 fn good_id(id: &str) -> bool {
@@ -258,6 +307,49 @@ fn doc(mut doc: DocRecord) -> Option<(String, DocRecord)> {
     Some((doc.id.clone(), doc))
 }
 
+fn project(mut project: Project) -> Option<(String, Project)> {
+    if !good_id(&project.id) || !good_id(&project.space_id) {
+        return None;
+    }
+    project.name = validation::project_name(&project.name).ok()?;
+    Some((project.id.clone(), project))
+}
+
+fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
+    // The id names a folder too.
+    if !good_id(&finding.id)
+        || !is_plain_component(&finding.id)
+        || finding.id.starts_with('.')
+        || !good_id(&finding.space_id)
+        || finding.round == 0
+    {
+        return None;
+    }
+    finding.title = if finding.state == FindingState::Draft && finding.title.trim().is_empty() {
+        String::new()
+    } else {
+        validation::finding_title(&finding.title).ok()?
+    };
+    finding.expected = validation::finding_text(&finding.expected).ok()?;
+    finding.return_note = validation::finding_text(&finding.return_note).ok()?;
+    finding.app = validation::finding_text(&finding.app).unwrap_or_default();
+    finding.marked_by = finding
+        .marked_by
+        .and_then(|name| validation::finding_text(&name).ok())
+        .filter(|name| !name.is_empty());
+    // A list of marks that cannot be read may hold a cover: then the picture stays behind, not the words.
+    finding.picture = finding.picture.and_then(|picture| {
+        let list = marks::cleaned(marks::from_text(&picture.marks)?).ok()?;
+        (is_plain_component(&picture.file) && !picture.file.starts_with('.')).then(|| {
+            PictureRecord {
+                file: picture.file,
+                marks: marks::to_text(&list),
+            }
+        })
+    });
+    Some((finding.id.clone(), finding))
+}
+
 /// Reads the JSON of an export and checks every record.
 pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
     let raw: RawFile = serde_json::from_str(text).map_err(|error| {
@@ -285,6 +377,8 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
     let docs = keep(raw.docs, doc, &mut invalid.docs);
     let steps = keep(raw.steps, step, &mut invalid.steps);
     let series = keep(raw.series, series, &mut invalid.series);
+    let projects = keep(raw.projects, project, &mut invalid.projects);
+    let findings = keep(raw.findings, finding, &mut invalid.findings);
     Ok(Checked {
         exported_at: raw.exported_at,
         spaces,
@@ -294,6 +388,8 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
         docs,
         steps,
         series,
+        projects,
+        findings,
         invalid,
     })
 }
@@ -323,6 +419,8 @@ pub struct ImportSummary {
     pub docs: KindSummary,
     pub steps: KindSummary,
     pub series: KindSummary,
+    pub projects: KindSummary,
+    pub findings: KindSummary,
     /// When the export was made, in UTC milliseconds (0 when it does not say).
     #[ts(type = "number")]
     pub exported_at: i64,
@@ -342,9 +440,12 @@ pub struct ExportResult {
     pub docs: u32,
     pub steps: u32,
     pub series: u32,
+    pub findings: u32,
     /// Docs whose file could not be copied (gone, or not text): left out of the export, and the
     /// user is told.
     pub docs_failed: u32,
+    /// Findings that are in the export without their picture, because its file could not be read.
+    pub pictures_failed: u32,
 }
 
 #[cfg(test)]
@@ -513,6 +614,47 @@ mod tests {
         assert!(checked.steps.is_empty() && checked.series.is_empty());
         assert!(!checked.todos[0].starred);
         assert_eq!(checked.todos[0].series_id, None);
+    }
+
+    #[test]
+    fn findings_are_checked_and_one_with_marks_nobody_can_read_loses_only_its_picture() {
+        let finding = |id: &str| {
+            json!({"id": id, "spaceId": "s1", "projectId": null, "kind": "issue", "title": "Wrong  color", "expected": "",
+                   "app": "Safari", "state": "open", "round": 1, "markedBy": null, "markedAt": null, "returnNote": "",
+                   "createdAt": 1, "updatedAt": 2, "doneAt": null,
+                   "picture": {"file": "original.png", "marks": "{\"v\":1,\"marks\":[]}"}})
+        };
+        let with = |id: &str, key: &str, value: Value| {
+            let mut copy = finding(id);
+            copy[key] = value;
+            copy
+        };
+        let checked = parse(&file(json!({
+            "version": 3,
+            "projects": [
+                {"id": "p1", "spaceId": "s1", "name": " New  checkout ", "createdAt": 1, "updatedAt": 1},
+                {"id": "p2", "spaceId": "s1", "name": "", "createdAt": 1, "updatedAt": 1},
+            ],
+            "findings": [
+                finding("f1"),
+                with("f2", "picture", json!({"file": "original.png", "marks": "???"})),
+                with("f3", "picture", json!({"file": "../x.png", "marks": "{\"v\":1,\"marks\":[]}"})),
+                with("f4", "title", json!("")),
+                with("..", "title", json!("a folder above")),
+                with("f6", "round", json!(0)),
+                with("f7", "state", json!("lost")),
+            ],
+        })))
+        .unwrap();
+        assert_eq!(checked.projects.len(), 1);
+        assert_eq!(checked.projects[0].name, "New checkout");
+        let kept: Vec<(&str, bool)> = checked
+            .findings
+            .iter()
+            .map(|one| (one.id.as_str(), one.picture.is_some()))
+            .collect();
+        assert_eq!(kept, [("f1", true), ("f2", false), ("f3", false)]);
+        assert_eq!((checked.invalid.projects, checked.invalid.findings), (1, 4));
     }
 
     #[test]

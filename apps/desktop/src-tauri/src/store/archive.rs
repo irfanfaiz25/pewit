@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, OptionalExtension};
 
-use crate::domain::archive::{ArchiveError, DOCS_DIR, FILE_NAME, MAX_JSON_BYTES};
+use crate::domain::archive::{ArchiveError, DOCS_DIR, FILE_NAME, MAX_JSON_BYTES, PICTURES_DIR};
 use crate::domain::validation::MAX_DOC_BYTES;
 
 /// A doc to put in an export: its folder, its file name and its text.
@@ -20,6 +20,16 @@ pub struct DocFile {
     pub file: String,
     pub bytes: Vec<u8>,
 }
+
+/// A picture to put in an export. It is copied file by file: all of them together may be too big for memory.
+pub struct PictureFile {
+    pub finding: String,
+    pub file: String,
+    pub from: PathBuf,
+}
+
+/// The largest picture an import reads.
+const MAX_PICTURE_BYTES: u64 = 100 * 1024 * 1024;
 
 /// Makes `Pewit export <label>` (then `<label> 2`, ...) inside `parent`, which must exist.
 fn make_folder(parent: &Path, label: &str) -> io::Result<PathBuf> {
@@ -54,6 +64,7 @@ pub fn write_export(
     label: &str,
     json: &[u8],
     docs: &[DocFile],
+    pictures: &[PictureFile],
 ) -> io::Result<PathBuf> {
     let root = make_folder(parent, label)?;
     let written = (|| {
@@ -61,6 +72,11 @@ pub fn write_export(
             let folder = root.join(DOCS_DIR).join(&doc.folder);
             fs::create_dir_all(&folder)?;
             write_new(&folder.join(&doc.file), &doc.bytes)?;
+        }
+        for picture in pictures {
+            let folder = root.join(PICTURES_DIR).join(&picture.finding);
+            fs::create_dir_all(&folder)?;
+            fs::copy(&picture.from, folder.join(&picture.file))?;
         }
         // Last: a folder with this file is a whole export.
         write_new(&root.join(FILE_NAME), json)
@@ -100,10 +116,20 @@ pub fn read_export(source: &Path) -> Result<String, ArchiveError> {
 /// The text of a doc of the export, `None` when its file is not there (or is not a plain file,
 /// is too big, or is not text). A symbolic link is never followed.
 pub fn read_doc(source: &Path, folder: &str, file: &str) -> Option<String> {
-    let path = source.join(DOCS_DIR).join(folder).join(file);
+    let max = u64::try_from(MAX_DOC_BYTES).unwrap_or(u64::MAX);
+    String::from_utf8(read_part(source, DOCS_DIR, folder, file, max)?).ok()
+}
+
+/// The picture of a finding of the export, under the same rules as a doc.
+pub fn read_picture(source: &Path, finding: &str, file: &str) -> Option<Vec<u8>> {
+    read_part(source, PICTURES_DIR, finding, file, MAX_PICTURE_BYTES)
+}
+
+fn read_part(source: &Path, part: &str, folder: &str, file: &str, max: u64) -> Option<Vec<u8>> {
+    let path = source.join(part).join(folder).join(file);
     for ancestor in [
-        source.join(DOCS_DIR),
-        source.join(DOCS_DIR).join(folder),
+        source.join(part),
+        source.join(part).join(folder),
         path.clone(),
     ] {
         match fs::symlink_metadata(&ancestor) {
@@ -112,10 +138,10 @@ pub fn read_doc(source: &Path, folder: &str, file: &str) -> Option<String> {
         }
     }
     let meta = fs::metadata(&path).ok()?;
-    if !meta.is_file() || meta.len() > u64::try_from(MAX_DOC_BYTES).unwrap_or(u64::MAX) {
+    if !meta.is_file() || meta.len() > max {
         return None;
     }
-    fs::read_to_string(path).ok()
+    fs::read(path).ok()
 }
 
 /// Where a record lives, for the id checks of an import.
@@ -128,6 +154,8 @@ pub enum Table {
     Docs,
     Steps,
     Series,
+    Projects,
+    Findings,
 }
 
 impl Table {
@@ -140,6 +168,8 @@ impl Table {
             Self::Docs => "docs",
             Self::Steps => "todo_steps",
             Self::Series => "todo_series",
+            Self::Projects => "projects",
+            Self::Findings => "findings",
         }
     }
 }

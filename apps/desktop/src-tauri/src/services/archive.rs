@@ -6,25 +6,27 @@
 //! is already here stays as it is, and a doc whose file name is taken is skipped.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 use rusqlite::Connection;
 
 use super::{Moment, Services};
 use crate::domain::archive::{
-    self, ArchiveError, Checked, DocRecord, ExportFile, ExportResult, ImportSummary, KindSummary,
-    ReminderRecord,
+    self, ArchiveError, Checked, DocRecord, ExportFile, ExportResult, FindingRecord, ImportSummary,
+    KindSummary, PictureRecord, ReminderRecord,
 };
 use crate::domain::docpath::unique;
 use crate::domain::error::AppError;
 use crate::domain::model::{ReminderTarget, TargetKind, TodoView};
 use crate::domain::validation::MAX_DOC_BYTES;
-use crate::store::archive::{self as files, DocFile, Table};
+use crate::native::picture;
+use crate::store::archive::{self as files, DocFile, PictureFile, Table};
 use crate::store::docfiles::hash;
 use crate::store::docs::{self as docs_store, DocRow};
+use crate::store::findings::{self as findings_store, FindingRow, PictureRow};
 use crate::store::reminders::{self as reminders_store, Stored};
-use crate::store::{notes, series as series_store, spaces, steps as steps_store, todos};
+use crate::store::{notes, projects, series as series_store, spaces, steps as steps_store, todos};
 
 fn storage(_: AppError) -> ArchiveError {
     ArchiveError::Storage
@@ -49,6 +51,39 @@ fn record_of(stored: &Stored) -> ReminderRecord {
         created_at: stored.created_at,
         updated_at: stored.updated_at,
     }
+}
+
+fn finding_record(row: FindingRow) -> FindingRecord {
+    FindingRecord {
+        id: row.id,
+        space_id: row.space_id,
+        project_id: row.project_id,
+        kind: row.kind,
+        title: row.title,
+        expected: row.expected,
+        app: row.app,
+        state: row.state,
+        round: row.round,
+        marked_by: row.marked_by,
+        marked_at: row.marked_at,
+        return_note: row.return_note,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        done_at: row.done_at,
+        picture: row.picture.map(|picture| PictureRecord {
+            file: picture.original,
+            marks: picture.marks,
+        }),
+    }
+}
+
+/// What an import wrote so far, to be removed again if it fails after that.
+#[derive(Default)]
+struct Written {
+    /// Folder and file of each doc.
+    docs: Vec<(String, String)>,
+    /// The findings that got a picture.
+    pictures: Vec<String>,
 }
 
 fn table_of(kind: TargetKind) -> Table {
@@ -79,6 +114,11 @@ impl Services {
                     docs: Vec::new(),
                     steps: steps_store::list_of_live_todos(conn)?,
                     series: series_store::list(conn)?,
+                    projects: projects::list(conn)?,
+                    findings: findings_store::list(conn, None)?
+                        .into_iter()
+                        .map(finding_record)
+                        .collect(),
                 };
                 Ok((file, docs_store::list(conn, None)?, moment.today()))
             })
@@ -113,11 +153,31 @@ impl Services {
             }
         }
 
+        let mut pictures = Vec::new();
+        let mut pictures_failed = 0;
+        for finding in &mut file.findings {
+            let Some(picture) = &finding.picture else {
+                continue;
+            };
+            match self.pictures.readable(&finding.id, &picture.file) {
+                Some(from) => pictures.push(PictureFile {
+                    finding: finding.id.clone(),
+                    file: picture.file.clone(),
+                    from,
+                }),
+                None => {
+                    finding.picture = None;
+                    pictures_failed += 1;
+                }
+            }
+        }
+
         let json = serde_json::to_vec_pretty(&file).map_err(|_| ArchiveError::Io)?;
-        let folder = files::write_export(parent, &label, &json, &copies).map_err(|error| {
-            eprintln!("could not write the export: {error}");
-            ArchiveError::Io
-        })?;
+        let folder =
+            files::write_export(parent, &label, &json, &copies, &pictures).map_err(|error| {
+                eprintln!("could not write the export: {error}");
+                ArchiveError::Io
+            })?;
         Ok(ExportResult {
             path: folder.to_string_lossy().into_owned(),
             spaces: count(file.spaces.len()),
@@ -127,7 +187,9 @@ impl Services {
             docs: count(file.docs.len()),
             steps: count(file.steps.len()),
             series: count(file.series.len()),
+            findings: count(file.findings.len()),
             docs_failed: failed,
+            pictures_failed,
         })
     }
 
@@ -135,14 +197,17 @@ impl Services {
     /// import would do.
     pub fn import_from(&self, source: &Path, apply: bool) -> Result<ImportSummary, ArchiveError> {
         let checked = archive::parse(&files::read_export(source)?)?;
-        // Files copied so far, to be removed again if the import fails after them.
-        let created: RefCell<Vec<(String, String)>> = RefCell::default();
+        let created: RefCell<Written> = RefCell::default();
         let result = self.attempt(apply, |tx, moment, _| {
             self.import_records(tx, moment, source, &checked, apply, &created)
         });
         if result.is_err() {
-            for (folder, file) in created.borrow().iter() {
+            let created = created.borrow();
+            for (folder, file) in &created.docs {
                 self.docs.remove(folder, file);
+            }
+            for finding in &created.pictures {
+                self.pictures.remove_all(finding);
             }
         }
         result.map_err(storage)
@@ -155,7 +220,7 @@ impl Services {
         source: &Path,
         checked: &Checked,
         apply: bool,
-        created: &RefCell<Vec<(String, String)>>,
+        created: &RefCell<Written>,
     ) -> Result<ImportSummary, AppError> {
         let mut summary = ImportSummary {
             exported_at: checked.exported_at,
@@ -168,6 +233,8 @@ impl Services {
         summary.docs.skipped = checked.invalid.docs;
         summary.steps.skipped = checked.invalid.steps;
         summary.series.skipped = checked.invalid.series;
+        summary.projects.skipped = checked.invalid.projects;
+        summary.findings.skipped = checked.invalid.findings;
 
         for space in &checked.spaces {
             if files::id_taken(tx, Table::Spaces, &space.id)? {
@@ -248,6 +315,32 @@ impl Services {
             outcome.add_to(&mut summary.docs);
         }
 
+        // Projects before findings. One whose name is taken in its Space is that project.
+        let mut known: HashMap<&str, String> = HashMap::new();
+        for project in &checked.projects {
+            let outcome = if files::id_taken(tx, Table::Projects, &project.id)? {
+                known.insert(&project.id, project.id.clone());
+                Outcome::Existing
+            } else if !files::id_taken(tx, Table::Spaces, &project.space_id)? {
+                Outcome::Skipped
+            } else if let Some(same) = projects::by_name(tx, &project.space_id, &project.name)? {
+                known.insert(&project.id, same.id);
+                Outcome::Existing
+            } else {
+                projects::insert(tx, project)?;
+                known.insert(&project.id, project.id.clone());
+                Outcome::Added
+            };
+            outcome.add_to(&mut summary.projects);
+        }
+
+        for finding in &checked.findings {
+            let project = finding.project_id.as_deref().and_then(|id| known.get(id));
+            let written = apply.then_some(created);
+            let outcome = self.import_finding(tx, source, finding, project, written)?;
+            outcome.add_to(&mut summary.findings);
+        }
+
         // Last: a reminder needs the todo, note or doc it is about.
         for reminder in &checked.reminders {
             let outcome = import_reminder(tx, reminder)?;
@@ -260,11 +353,87 @@ impl Services {
                 self.docs
                     .create_new(folder, file, text.as_bytes())
                     .map_err(AppError::storage)?;
-                created.borrow_mut().push((folder.clone(), file.clone()));
+                created
+                    .borrow_mut()
+                    .docs
+                    .push((folder.clone(), file.clone()));
             }
         }
         let _ = moment;
         Ok(summary)
+    }
+
+    /// One finding, with its picture when that is a good one. Its copies with the marks are drawn when they are first
+    /// looked at. `created` is `None` in a preview, which writes no file.
+    fn import_finding(
+        &self,
+        tx: &Connection,
+        source: &Path,
+        finding: &FindingRecord,
+        project: Option<&String>,
+        created: Option<&RefCell<Written>>,
+    ) -> Result<Outcome, AppError> {
+        if files::id_taken(tx, Table::Findings, &finding.id)? {
+            return Ok(Outcome::Existing);
+        }
+        if !files::id_taken(tx, Table::Spaces, &finding.space_id)? {
+            return Ok(Outcome::Skipped);
+        }
+        // The project may have moved on since the export; it must still be of this Space.
+        let project_id = match project {
+            Some(id) => projects::get(tx, id)?
+                .filter(|project| project.space_id == finding.space_id)
+                .map(|project| project.id),
+            None => None,
+        };
+        let taken = finding.picture.as_ref().and_then(|record| {
+            let bytes = files::read_picture(source, &finding.id, &record.file)?;
+            Some((record, picture::take_in(bytes).ok()?))
+        });
+        let picture = match taken {
+            None => None,
+            Some((record, kept)) => {
+                let extension = kept.format.extension();
+                let original = format!("original.{extension}");
+                if let Some(created) = created {
+                    created.borrow_mut().pictures.push(finding.id.clone());
+                    self.pictures
+                        .write(&finding.id, &original, &kept.bytes)
+                        .map_err(AppError::storage)?;
+                }
+                let name = self.ids.new_id();
+                Some(PictureRow {
+                    original,
+                    shared: format!("{name}.{extension}"),
+                    thumb: format!("{name}-small.jpg"),
+                    width: kept.width,
+                    height: kept.height,
+                    marks: record.marks.clone(),
+                })
+            }
+        };
+        findings_store::insert(
+            tx,
+            &FindingRow {
+                id: finding.id.clone(),
+                space_id: finding.space_id.clone(),
+                project_id,
+                kind: finding.kind,
+                title: finding.title.clone(),
+                expected: finding.expected.clone(),
+                app: finding.app.clone(),
+                state: finding.state,
+                round: finding.round,
+                marked_by: finding.marked_by.clone(),
+                marked_at: finding.marked_at,
+                return_note: finding.return_note.clone(),
+                created_at: finding.created_at,
+                updated_at: finding.updated_at,
+                done_at: finding.done_at,
+                picture,
+            },
+        )?;
+        Ok(Outcome::Added)
     }
 
     /// Plans one doc: its row now, its file after the database work is done.
@@ -388,11 +557,16 @@ mod tests {
 
     use super::*;
     use crate::domain::clock::testing::FixedClock;
+    use crate::domain::findings::marks::{Mark, MarkKind};
+    use crate::domain::findings::{Finding, FindingInput, FindingKind};
     use crate::domain::model::{
         NewNote, NewReminder, NewSpace, NewTodo, ReminderTarget, RepeatKind, TargetKind,
     };
+    use crate::native::picture::testing::{green, sample};
+    use crate::services::findings::PictureSize;
     use crate::services::{IdGen, Services};
     use crate::store::docfiles::testing::TempDocs;
+    use crate::store::pictures::testing::TempPictures;
 
     /// "a-1", "a-2", ... so a second database never makes the same ids as the first.
     struct Ids(&'static str, std::sync::atomic::AtomicU32);
@@ -407,6 +581,7 @@ mod tests {
     struct Side {
         services: Services,
         _docs: TempDocs,
+        pictures: TempPictures,
     }
 
     fn side(prefix: &'static str) -> Side {
@@ -420,9 +595,11 @@ mod tests {
             Arc::new(Ids(prefix, 0.into())),
             docs.files.clone(),
         );
+        let pictures = TempPictures::new();
         Side {
-            services,
+            services: services.with_pictures(pictures.files.clone()),
             _docs: docs,
+            pictures,
         }
     }
 
@@ -670,6 +847,153 @@ mod tests {
                 })
                 .unwrap()
         }
+    }
+
+    /// A finding in a project, with a cover over its picture.
+    fn add_finding(source: &Services, space: &str, project: &str) -> Finding {
+        let project = source.projects_create(space, project).unwrap();
+        let draft = source
+            .findings_draft(
+                Some(space),
+                "Safari",
+                Some(sample(400, 300, picture::Format::Png)),
+            )
+            .unwrap();
+        let input = FindingInput {
+            space_id: space.to_owned(),
+            project_id: Some(project.id),
+            kind: FindingKind::Idea,
+            title: "The total is wrong".into(),
+            expected: "With tax".into(),
+            marks: vec![Mark {
+                kind: MarkKind::Cover,
+                x1: 0.0,
+                y1: 0.0,
+                x2: 1.0,
+                y2: 1.0,
+            }],
+            draft: false,
+        };
+        source.findings_save(&draft.id, input).unwrap()
+    }
+
+    /// What must be the same on both sides: all but the names of the drawn copies.
+    fn plain(mut finding: Finding) -> Finding {
+        if let Some(picture) = &mut finding.picture {
+            picture.version.clear();
+            picture.path.clear();
+        }
+        finding
+    }
+
+    #[test]
+    fn findings_come_back_with_their_project_and_picture_and_the_cover_still_covers() {
+        let source = side("a");
+        let space = fill(&source.services);
+        let made = add_finding(&source.services, &space, "New checkout");
+        let parent = temp_parent("findings");
+        let result = source.services.export_all(&parent).unwrap();
+        assert_eq!((result.findings, result.pictures_failed), (1, 0));
+
+        let target = side("b");
+        let folder = find_export(&parent);
+        let preview = target.services.import_from(&folder, false).unwrap();
+        assert_eq!((preview.projects.added, preview.findings.added), (1, 1));
+        assert!(
+            target.pictures.names(&made.id).is_empty(),
+            "a preview writes nothing"
+        );
+        let summary = target.services.import_from(&folder, true).unwrap();
+        assert_eq!(summary, preview);
+
+        let t = &target.services;
+        assert_eq!(
+            t.projects_list().unwrap(),
+            source.services.projects_list().unwrap()
+        );
+        assert_eq!(
+            plain(t.findings_get(&made.id).unwrap()),
+            plain(made.clone())
+        );
+        let bytes = |s: &Services, size| s.findings_picture(&made.id, size).unwrap().bytes;
+        assert_eq!(
+            bytes(t, PictureSize::Plain),
+            bytes(&source.services, PictureSize::Plain)
+        );
+        let thumb = bytes(t, PictureSize::Thumb);
+        assert_eq!(green(&thumb), 0, "nothing shows under the cover");
+        assert_eq!(thumb, bytes(&source.services, PictureSize::Thumb));
+        let names = target.pictures.names(&made.id);
+        assert_eq!(
+            names.len(),
+            3,
+            "the original and the copies drawn for it: {names:?}"
+        );
+        let version = t.findings_get(&made.id).unwrap().picture.unwrap().version;
+        assert!(names.contains(&version));
+
+        let again = t.import_from(&folder, true).unwrap();
+        assert_eq!((again.projects.existing, again.findings.existing), (1, 1));
+        fs::remove_dir_all(&parent).unwrap();
+    }
+
+    #[test]
+    fn a_project_with_a_name_that_is_taken_joins_the_one_here() {
+        let source = side("a");
+        let space = fill(&source.services);
+        let parent = temp_parent("projects");
+        source.services.export_all(&parent).unwrap();
+        let target = side("b");
+        let first = find_export(&parent);
+        target.services.import_from(&first, true).unwrap();
+        fs::remove_dir_all(&first).unwrap();
+        let here = target
+            .services
+            .projects_create(&space, "new CHECKOUT")
+            .unwrap();
+
+        let made = add_finding(&source.services, &space, "New checkout");
+        source.services.export_all(&parent).unwrap();
+        let summary = target
+            .services
+            .import_from(&find_export(&parent), true)
+            .unwrap();
+        assert_eq!((summary.projects.existing, summary.findings.added), (1, 1));
+        let project = target.services.findings_get(&made.id).unwrap().project_id;
+        assert_eq!(project, Some(here.id));
+        fs::remove_dir_all(&parent).unwrap();
+    }
+
+    #[test]
+    fn a_picture_that_is_gone_or_is_no_picture_leaves_the_words() {
+        let source = side("a");
+        let space = fill(&source.services);
+        let lost = add_finding(&source.services, &space, "New checkout");
+        let broken = add_finding(&source.services, &space, "New checkout");
+        source.pictures.files.remove_all(&lost.id);
+        let parent = temp_parent("no-picture");
+        let result = source.services.export_all(&parent).unwrap();
+        assert_eq!((result.findings, result.pictures_failed), (2, 1));
+        let folder = find_export(&parent);
+        fs::write(
+            folder
+                .join("pictures")
+                .join(&broken.id)
+                .join("original.png"),
+            "not a picture",
+        )
+        .unwrap();
+
+        let target = side("b");
+        let summary = target.services.import_from(&folder, true).unwrap();
+        assert_eq!(summary.findings.added, 2);
+        for one in target.services.findings_list(None).unwrap() {
+            assert_eq!(
+                (one.title.as_str(), one.picture),
+                ("The total is wrong", None)
+            );
+        }
+        fs::remove_dir_all(&parent).unwrap();
     }
 
     #[test]

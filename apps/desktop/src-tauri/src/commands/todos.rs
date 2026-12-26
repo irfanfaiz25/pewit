@@ -241,6 +241,7 @@ fn trash_changed(app: &AppHandle, kind: TrashKind, id: String) {
         TrashKind::Todo => Entity::Todo,
         TrashKind::Note => Entity::Note,
         TrashKind::Doc => Entity::Doc,
+        TrashKind::Finding => Entity::Finding,
     };
     changed(app, entity, vec![id]);
     reminders_may_have_changed(app);

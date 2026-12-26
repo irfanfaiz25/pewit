@@ -542,6 +542,7 @@ pub enum TrashKind {
     Todo,
     Note,
     Doc,
+    Finding,
 }
 
 /// A deleted item that can still be brought back.

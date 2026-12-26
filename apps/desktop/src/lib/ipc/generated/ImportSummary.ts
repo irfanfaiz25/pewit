@@ -4,7 +4,7 @@ import type { KindSummary } from "./KindSummary";
 /**
  * What an import did, or in a preview what it would do.
  */
-export type ImportSummary = { spaces: KindSummary, todos: KindSummary, notes: KindSummary, reminders: KindSummary, docs: KindSummary, steps: KindSummary, series: KindSummary, 
+export type ImportSummary = { spaces: KindSummary, todos: KindSummary, notes: KindSummary, reminders: KindSummary, docs: KindSummary, steps: KindSummary, series: KindSummary, projects: KindSummary, findings: KindSummary, 
 /**
  * When the export was made, in UTC milliseconds (0 when it does not say).
  */

@@ -7,9 +7,13 @@ export type ExportResult = {
 /**
  * The folder that was made.
  */
-path: string, spaces: number, todos: number, notes: number, reminders: number, docs: number, steps: number, series: number, 
+path: string, spaces: number, todos: number, notes: number, reminders: number, docs: number, steps: number, series: number, findings: number, 
 /**
  * Docs whose file could not be copied (gone, or not text): left out of the export, and the
  * user is told.
  */
-docsFailed: number, };
+docsFailed: number, 
+/**
+ * Findings that are in the export without their picture, because its file could not be read.
+ */
+picturesFailed: number, };
