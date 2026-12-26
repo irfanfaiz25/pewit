@@ -44,8 +44,8 @@ fn default_new_note_shortcut() -> String {
     DEFAULT_NEW_NOTE_SHORTCUT.to_owned()
 }
 
-/// The default global shortcut for a new finding (D-155): Control+Option+F.
-pub const DEFAULT_FINDING_SHORTCUT: &str = "Control+Alt+F";
+/// The default global shortcut for a new finding (D-155): Control+Option+B.
+pub const DEFAULT_FINDING_SHORTCUT: &str = "Control+Alt+B";
 
 fn default_finding_shortcut() -> String {
     DEFAULT_FINDING_SHORTCUT.to_owned()

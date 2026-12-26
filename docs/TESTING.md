@@ -1207,9 +1207,9 @@ Automated: `geometry`, `ticks`, `moments`, `homeLead`, `HomeView`, `agenda`, `co
 Automated: `domain::findings`, `store::findings`, `services::findings`, `native::picture`, `services::archive`, `marks`, `FindingCard`, `FindingsSection`, `groups`,
 `ipc/findings`, `NotchPanel`, `IslandView`, the permissions and token tests. By hand, in a real build:
 
-- [ ] ⌃⌥F in another app: select an area, type, Enter. The keyboard is back in that app, and the notch says "Saved in …"; Undo there removes it.
-- [ ] Pewit's panel is open or a card is open when ⌃⌥F is pressed: neither is in the picture; a card with words is kept as a draft.
-- [ ] Esc on the crosshair: nothing is left. ⌃⌥F twice: one crosshair. ⌃⌥C still reads text and keeps no picture.
+- [ ] ⌃⌥B in another app: select an area, type, Enter. The keyboard is back in that app, and the notch says "Saved in …"; Undo there removes it.
+- [ ] Pewit's panel is open or a card is open when ⌃⌥B is pressed: neither is in the picture; a card with words is kept as a draft.
+- [ ] Esc on the crosshair: nothing is left. ⌃⌥B twice: one crosshair. ⌃⌥C still reads text and keeps no picture.
 - [ ] Over a full-screen app, and on a second display with another scale: the card is there, beside the pointer and inside the display.
 - [ ] Draw, move, resize, undo with ⌘Z. The small picture in the list has the same marks, and nothing can be seen under a cover.
 - [ ] Keyboard only: Tab to a tool, Enter, arrows, Shift+arrows, Backspace, then typing goes to the sentence. VoiceOver names each mark.
@@ -1218,3 +1218,4 @@ Automated: `domain::findings`, `store::findings`, `services::findings`, `native:
 - [ ] A project: new, rename, delete (its findings stay). Move a finding to another Space on its card.
 - [ ] Export, then import in an empty Pewit: findings, projects and pictures are there.
 - [ ] Settings → Shortcuts: another key, a key that is taken, and off. Settings → Docs and data: the size of the pictures.
+- [ ] Quit Pewit, let a reminder come due, start it: "Missed reminder" shows once in the notch with its buttons, and goes by itself or with Done.

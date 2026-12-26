@@ -71,7 +71,7 @@ Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one
 
 ## The capture
 
-1. ⌃⌥F, the menu bar, or "New finding" in the tab. The name of the app in front is read first, and Pewit's panel closes so it is not
+1. ⌃⌥B, the menu bar, or "New finding" in the tab. The name of the app in front is read first, and Pewit's panel closes so it is not
    in the picture.
 2. The system crosshair (`screencapture -i`), as for reading text. Space picks a whole window. Esc ends it.
 3. The picture is stored and a `draft` row is made **before** anything is asked, so a crash loses nothing.
@@ -202,7 +202,7 @@ The text asks to discuss each finding before changing code.
 | Screen Recording not allowed                        | The explanation, "Open System Settings", and "Write without a picture"                           |
 | Disk full or folder not writable                    | A clear message; no row without a file; the text typed stays in the card                         |
 | Very small, very large or very long area            | Under 8 px is a cancel; the original is kept up to 50 megapixels, larger ones are scaled down    |
-| ⌃⌥F used by another app                             | Settings says so (D-153); the menu bar does the same                                             |
+| ⌃⌥B used by another app                             | Settings says so (D-153); the menu bar does the same                                             |
 | Two displays with other scales, full-screen app     | The card stays inside the display of the pointer (`domain/placement.rs`)                         |
 | **List**                                            |                                                                                                  |
 | Active Space is "All"                               | The Space used last; it is always named on the card                                              |

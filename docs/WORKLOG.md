@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: A message that stayed, and ⌃⌥B
+
+- Seen by the author: "Missed reminder" stayed under the notch after the reminder was done. The scheduler started before the notch panel was made, so
+  the native island drew the message; when it was over the panel was there, and Pewit thought its page had drawn it. The scheduler now starts after the
+  panels, and the island remembers whether the native one is out.
+- The shortcut for a finding is Control+Option+B; F was taken on the author's Mac.
+
 ## 2026-12-26: Findings on this Mac (R-033, 19A to 19D)
 
 - Built the first release of Findings: pictures and rows, the capture and its card, the tab by project, drafts, pictures from files, the text for an

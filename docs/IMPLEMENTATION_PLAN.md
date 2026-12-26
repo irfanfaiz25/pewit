@@ -1624,7 +1624,7 @@ imported in an empty Pewit is identical, pictures included.
 
 - [x] One capture at a time, shared with reading text; `capture.rs` split so that both use the same first half and reading text still deletes
       its picture on every path.
-- [x] ⌃⌥F in Settings → Shortcuts (can be changed or off), and "New finding" in the menu bar.
+- [x] ⌃⌥B in Settings → Shortcuts (can be changed or off), and "New finding" in the menu bar.
 - [x] The card: picture, box, arrow and cover, move, resize, delete, undo and redo; sentence, kind, expected, "Space / Project" with "New project".
 - [x] Drafts; the notch message "Saved in <project>" with Undo; focus back to the app before.
 - [x] Without a picture, and the permission explained at first use.

@@ -106,7 +106,7 @@ table copies it). The four global shortcuts are set in the same tab.
 | Control+Option+Space      | Anywhere (settable) | Open or close the panel                        |
 | Control+Option+C          | Anywhere (settable) | Read text or a QR code from the screen         |
 | Control+Option+N          | Anywhere (settable) | Open a new note in its own window (can be off) |
-| Control+Option+F          | Anywhere (settable) | Take a finding (can be off)                    |
+| Control+Option+B          | Anywhere (settable) | Take a finding (can be off)                    |
 | Esc                       | Panel               | Close search or a menu first, then the panel   |
 | Cmd+1 to Cmd+9            | Panel               | Switch to the Space in that place              |
 | Left, Right, Home, End    | Section tabs        | Switch between Todos, Notes and Docs           |

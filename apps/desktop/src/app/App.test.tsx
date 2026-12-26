@@ -21,7 +21,7 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     return Promise.resolve({ shortcut: 'Control+Alt+N', active: true });
   }
   if (command === 'finding_shortcut_state') {
-    return Promise.resolve({ shortcut: 'Control+Alt+F', active: true });
+    return Promise.resolve({ shortcut: 'Control+Alt+B', active: true });
   }
   if (command === 'capture_auto_copy_get') return Promise.resolve(true);
   if (command === 'todo_time_reminder_get') return Promise.resolve(true);
