@@ -44,6 +44,8 @@ pub enum IslandKind {
     Timer,
     /// Another track started (D-143); a click opens the Music tab. The page draws the track itself.
     Track,
+    /// A finding was saved (D-155); it offers Undo, and a click opens the Findings tab.
+    Finding,
 }
 
 impl IslandKind {
@@ -57,14 +59,14 @@ impl IslandKind {
             Self::Reminder | Self::Timer => 8_000,
             // A question: long enough to read and answer.
             Self::UpdateAsk => 15_000,
-            Self::Checkin | Self::Update | Self::Agent => 6_000,
+            Self::Checkin | Self::Update | Self::Agent | Self::Finding => 6_000,
         }
     }
 
     /// An alert (as opposed to a confirmation of the person's own action), which the setting
     /// "Show alerts in the notch" turns off.
     pub const fn is_alert(self) -> bool {
-        !matches!(self, Self::Copied)
+        !matches!(self, Self::Copied | Self::Finding)
     }
 }
 
@@ -83,6 +85,8 @@ pub struct IslandMessage {
     pub reminder_id: Option<String>,
     /// The agent an "agent started" message is about (`claude`, `codex` or a profile's name), for its mark.
     pub agent: Option<String>,
+    /// The finding a "saved" message is about, for Undo.
+    pub finding_id: Option<String>,
     pub stay_ms: u32,
 }
 
@@ -225,6 +229,7 @@ mod tests {
             detail: String::new(),
             reminder_id: None,
             agent: None,
+            finding_id: None,
             stay_ms: kind.stay_ms(),
         }
     }

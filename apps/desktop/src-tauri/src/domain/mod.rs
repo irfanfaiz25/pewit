@@ -12,6 +12,7 @@ pub mod dates;
 pub mod docmove;
 pub mod docpath;
 pub mod error;
+pub mod findings;
 pub mod hover;
 pub mod island;
 pub mod island_modules;

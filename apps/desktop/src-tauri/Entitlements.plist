@@ -2,8 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <!-- Needed under the hardened runtime for the Calendars permission (D-121). Nothing else is requested. -->
+  <!-- Needed under the hardened runtime for the Calendars permission (D-121). -->
   <key>com.apple.security.personal-information.calendars</key>
+  <true/>
+  <!-- Needed there to ask a browser which page it shows (D-160). Nothing else is requested. -->
+  <key>com.apple.security.automation.apple-events</key>
   <true/>
 </dict>
 </plist>

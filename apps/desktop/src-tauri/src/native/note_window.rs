@@ -351,7 +351,7 @@ async fn offer_place(app: &AppHandle) -> Result<(), AppError> {
 pub struct ShownSpace(Mutex<Option<String>>);
 
 impl ShownSpace {
-    fn get(&self) -> Option<String> {
+    pub fn get(&self) -> Option<String> {
         self.0.lock().ok().and_then(|space| space.clone())
     }
 }

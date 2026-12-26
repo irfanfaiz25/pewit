@@ -6,7 +6,7 @@ import { SwitchRow } from './SwitchRow';
 import type { Settings } from './useSettings';
 
 interface ShortcutRowProps {
-  name: 'shortcut' | 'capture' | 'newNote';
+  name: 'shortcut' | 'capture' | 'newNote' | 'finding';
   shortcut: string | null;
   active: boolean | null;
   onChange: (shortcut: string) => Promise<boolean>;
@@ -63,6 +63,13 @@ export function ShortcutsSection({ settings }: { settings: Settings }) {
         shortcut={settings.newNoteShortcut}
         active={settings.newNoteShortcutActive}
         onChange={settings.setNewNoteShortcut}
+        canBeOff
+      />
+      <ShortcutRow
+        name="finding"
+        shortcut={settings.findingShortcut}
+        active={settings.findingShortcutActive}
+        onChange={settings.setFindingShortcut}
         canBeOff
       />
       <ShortcutRow

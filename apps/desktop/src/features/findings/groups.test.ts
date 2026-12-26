@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import i18n from '@/lib/i18n';
+import { aFinding, aPicture, aProject } from '@/test/findings';
+import { agentText } from './agentText';
+import { countsOf, firstOf, groupsOf, inFilter, matches } from './groups';
+
+const findings = [
+  aFinding({ id: 'a', projectId: 'p2' }),
+  aFinding({ id: 'b' }),
+  aFinding({ id: 'c', state: 'draft', projectId: 'p1' }),
+  aFinding({ id: 'd', projectId: 'p1', state: 'fixed' }),
+  aFinding({ id: 'e', projectId: 'p2', state: 'done' }),
+  aFinding({ id: 'f', projectId: 'gone' }),
+];
+const projects = [aProject('p2', 'Sprint 10'), aProject('p1', 'Sprint 9')];
+
+describe('the groups of findings', () => {
+  it('puts drafts first, then projects by name, then those without one', () => {
+    const groups = groupsOf(findings, projects);
+    expect(groups.map((group) => [group.key, group.findings.map((one) => one.id)])).toEqual([
+      ['drafts', ['c']],
+      ['p1', ['d']],
+      ['p2', ['a', 'e']],
+      // A project this page does not know yet is no reason to hide a finding.
+      ['none', ['b', 'f']],
+    ]);
+    expect(firstOf(groups, 3).map((group) => group.findings.map((one) => one.id))).toEqual([
+      ['c'],
+      ['d'],
+      ['a'],
+    ]);
+  });
+
+  it('counts drafts with what is not done', () => {
+    expect(countsOf(findings)).toEqual({ open: 4, fixed: 1, done: 1 });
+    expect(findings.filter((one) => inFilter(one, 'open'))).toHaveLength(4);
+  });
+
+  it('finds every word in any field', () => {
+    const one = aFinding({ title: 'Total is wrong', expected: 'With tax', app: 'Safari' });
+    expect(matches(one, 'TAX safari')).toBe(true);
+    expect(matches(one, 'tax chrome')).toBe(false);
+  });
+});
+
+describe('the text for an AI agent', () => {
+  it('has each finding with its picture, and asks to talk first', async () => {
+    await i18n.changeLanguage('en');
+    const text = agentText(
+      [
+        aFinding({ title: 'Total is\nwrong', expected: 'With tax', picture: aPicture() }),
+        aFinding({ kind: 'question', title: 'Why two buttons?', app: '', returnNote: 'Still two' }),
+      ],
+      'Work / New checkout',
+      i18n.t,
+    );
+    expect(text).toBe(
+      [
+        '2 findings from testing Work / New checkout. Please discuss each one with me before you change any code.',
+        '',
+        '1. [Issue] Total is wrong',
+        '   Expected: With tax',
+        '   Seen in: Safari',
+        '   Picture: ~/Pewit/findings/f1/shared.jpg',
+        '',
+        '2. [Question] Why two buttons?',
+        '   Checked again, still wrong: Still two',
+        '',
+      ].join('\n'),
+    );
+  });
+});

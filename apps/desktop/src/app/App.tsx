@@ -8,6 +8,7 @@ import { ArchiveSection } from '@/features/settings/ArchiveSection';
 import { BackupsSection } from '@/features/settings/BackupsSection';
 import { CheckinSettingsSection } from '@/features/settings/CheckinSettingsSection';
 import { DocsFolderSection } from '@/features/settings/DocsFolderSection';
+import { FindingPicturesSection } from '@/features/settings/FindingPicturesSection';
 import { GeneralSection } from '@/features/settings/GeneralSection';
 import { RecentlyDeletedSection } from '@/features/settings/RecentlyDeletedSection';
 import { NotchSection } from '@/features/settings/NotchSection';
@@ -156,6 +157,7 @@ export function App() {
           {tab === 'data' && (
             <>
               <DocsFolderSection folder={docsFolder} />
+              <FindingPicturesSection api={tauriSettingsApi} />
               <BackupsSection backups={backups} />
               <RecentlyDeletedSection trash={trash} />
               <ArchiveSection archive={archive} />

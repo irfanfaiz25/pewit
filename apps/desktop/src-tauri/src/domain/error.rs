@@ -23,6 +23,10 @@ pub enum Entity {
     Share,
     /// An AI agent allowed to read Pewit (D-094).
     Agent,
+    /// Something wrong on the screen, noted with a picture (D-155).
+    Finding,
+    /// A piece of work in a Space, for its findings.
+    Project,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -48,6 +52,14 @@ pub enum Field {
     Folder,
     /// The island's timer (D-138).
     Timer,
+    /// The picture of a finding (D-156).
+    Picture,
+    /// What is drawn on that picture.
+    Marks,
+    /// What a finding is asked to do next (D-155).
+    State,
+    /// The project of a finding.
+    Project,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -66,6 +78,8 @@ pub enum Reason {
     Disabled,
     /// The item already has a live link.
     AlreadyShared,
+    /// Another one has this name.
+    Taken,
     /// The link's time is over; make a new one.
     Expired,
 }

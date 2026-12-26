@@ -2201,6 +2201,77 @@ the ring from four animated previews.
 - **Alternatives:** a thin line along the lower edge (still like loading); the lapwing walking across (draws the eye); nothing
   (the time left cannot be seen).
 
+## D-155: Findings: Space, project, and three states (2026-12-26, accepted)
+
+The author agreed on this flow in an interactive preview. Design: [`FINDINGS.md`](FINDINGS.md); work: Phase 19.
+
+- **What:** note something wrong on the screen with a picture and one sentence; share the list as one link; a developer marks what is fixed; the
+  tester checks only that and closes it or returns it with a note.
+- **Project** is a level inside a Space, for findings only. The card says "Space / Project" with no verb before it. Before that it said "Goes to"
+  with a test round, which was not understood; "Feature" was too narrow.
+- **One running list** per Space with a date on each finding, not a list per test round: a fix for one feature and a test of the next overlap.
+- **Three states:** Not done, Ready to check, Done. Only the tester says Done, because "fixed" and "checked" are different facts.
+- **Issue, Idea and Question** are one choice, not three buttons.
+- **Alternatives:** handing findings to an agent by itself (the author discusses a task before work starts, so it is a text to copy);
+  using todos (no picture, no developer's state, and they would fill the person's own list).
+
+- **Built (release one):** the card's window is made hidden while the area is chosen, because one made afterwards was ready to type in after 420 to 470 ms;
+  now it is 50 to 56 ms. The tab shows from the first finding on, so nobody who does not use findings sees it. Control+Option+B ("bug") is on by default and can be
+  changed or turned off; it was F first, which the author found taken and which window managers use.
+
+## D-156: Pewit keeps pictures of findings (2026-12-26, accepted)
+
+- **Change:** until now a capture is deleted at once. A finding keeps its picture on this Mac: the original, a copy with the marks drawn in, and a
+  thumbnail. Reading text keeps nothing, as before.
+- **Files, not the database:** seven daily backups would each hold every picture. Consequence: a backup has no pictures; files stay 30 days without
+  a row so a restore finds them. An export has them.
+- **The original never leaves the Mac.** What is shared is drawn new, so a cover removes the pixels and there is no metadata. Keeping the original
+  lets a cover be moved; whoever can open the data folder can see under it, like everything else there.
+- **Kept for:** 30 days after done; the text stays.
+- **Capture:** the system tool (D-020), and marks on the picture in a card. Alternative: our own overlay on the live screen, as in the preview:
+  a window per display and more to go wrong, for a nicer look.
+- **No new permission.** Drawing uses CoreGraphics and ImageIO; `objc2-image-io` was already in the tree (through Tauri) and becomes a direct dependency.
+
+## D-157: Links with pictures and answers from the reader (2026-12-26, accepted)
+
+Amends D-078: "the page never writes back" gets one exception, for findings only.
+
+- **Pictures** are separate encrypted objects of a link, so one new finding does not send all pictures again and the 1 MiB list limit stays.
+- **An answer** is "fixed" or "not fixed" with a round and a typed name, encrypted with the link's key. A token made from the key lets only holders of
+  the full link write; the service cannot read answers or names.
+- **Accepted risk:** anyone with the link can mark, under any name. It changes no text, closes nothing, and can be undone, returned or
+  turned off per link.
+- **Alternatives:** accounts for developers (heavy, and against "no account"); answers without encryption (names on the server); a database or Durable
+  Objects (a new product, for a few hundred small answers).
+
+## D-158: A link that lasts until everything is done (2026-12-26, accepted)
+
+Amends D-078 and D-087. The service's limit stays 30 days; Pewit moves the end while something is not done. No link lives more than 30 days after Pewit
+last ran, so there is still no "never". Alternative: longer fixed times (a forgotten list of screenshots would stay online for months).
+
+## D-159: Pewit asks for answers every 5 minutes, only while a list waits (2026-12-26, accepted)
+
+- **Why:** the tester must learn that something was fixed without opening the link. This is a new request Pewit makes by itself (AGENTS rule 1).
+- **Limits:** only for a live link that takes answers and has something not done; also at start, on wake and when the tab opens. No link, sharing off or
+  Low Power Mode: no request. The service sees the Mac's address at those times, as when a link is updated.
+- **Alternatives:** only when the tab opens (nobody is told, the main point is lost); an open connection (battery and a new Cloudflare product).
+
+## D-160: A finding notes the page, and macOS asks once per browser (2026-12-26, accepted)
+
+The author's team writes the address of the page beside each screenshot. Agreed before 19E, because a developer's page shows it too.
+
+- **What:** the address and title of the page, the macOS version and the size of the display. One field and one line on the card; the person can change
+  or remove all of it. In an app that is no browser, the title of its front window.
+- **How:** Apple Events, through `osascript`, only to the browser in front and only when a finding is taken: Chrome, Edge, Brave, Arc, Dia and Safari.
+  Measured: about 0.1 s in Chrome, Safari, Edge and Dia. Brave and Arc use the same words as Chrome but were not tried. Firefox cannot be asked.
+- **New permission: Automation**, once per browser, with the entitlement `automation.apple-events`. Taking a finding never brings the question up; "Fill in
+  from Chrome" on the card does. Refused: the address is pasted, and the card leads to System Settings.
+- **What is dropped:** a name and password, everything after `?`, and a `#` part unless it is a page of an app (`#/orders/7`), because these can
+  hold tokens and customers' data. Only `http` and `https`. What a person types is kept as it is.
+- **A slow browser holds nothing up:** it is read while the area is chosen, and the card waits at most a quarter of a second more.
+- **Alternatives:** a browser extension (one to install and keep up per browser; it could also read the console); the Accessibility permission (much wider than one
+  address); reading the address from the picture (wrong too often).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

@@ -31,6 +31,7 @@ fn entity_of(kind: TrashKind) -> Entity {
         TrashKind::Todo => Entity::Todo,
         TrashKind::Note => Entity::Note,
         TrashKind::Doc => Entity::Doc,
+        TrashKind::Finding => Entity::Finding,
     }
 }
 
@@ -58,15 +59,21 @@ impl Services {
             TrashKind::Todo => self.todos_restore(id).map(drop),
             TrashKind::Note => self.notes_restore(id).map(drop),
             TrashKind::Doc => self.docs_restore(id).map(drop),
+            TrashKind::Finding => self.findings_restore(id).map(drop),
         }
     }
 
     /// Removes a deleted item for good (with a doc's file in the trash folder). An item that is not
     /// deleted is never touched.
     pub fn trash_delete_now(&self, kind: TrashKind, id: &str) -> Result<(), AppError> {
+        if kind == TrashKind::Finding {
+            return self.findings_delete_now(id);
+        }
         self.write(|tx, _, _| {
             let removed = match kind {
                 TrashKind::Todo | TrashKind::Note => store::remove(tx, kind, id)?,
+                // Handled above: its files go after the row.
+                TrashKind::Finding => false,
                 TrashKind::Doc => match docs::get_deleted(tx, id)? {
                     Some(_) => {
                         self.docs.purge(id).map_err(AppError::storage)?;

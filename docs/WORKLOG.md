@@ -15,10 +15,41 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-26: Where a finding was seen (D-160)
+
+- A finding notes the address and title of the page, the macOS version and the display; the card shows them and they can be changed or removed. The list
+  shows the address, opens the page and searches in it; the text for an AI agent, export and import have it too. Migration 0019.
+- Tried first: Chrome, Safari, Edge and Dia give the address of the tab in front in about 0.1 s.
+- The card was seen in WebKit in both languages, with the offer, after a refusal, filled in, and without a picture; nothing is cut off.
+- Not tried yet in a real build: the question of macOS itself, and a refusal (in `TESTING.md`). Brave and Arc were not tried at all.
+
+## 2026-12-26: A message that stayed, and ⌃⌥B
+
+- Seen by the author: "Missed reminder" stayed under the notch after the reminder was done. The scheduler started before the notch panel was made, so
+  the native island drew the message; when it was over the panel was there, and Pewit thought its page had drawn it. The scheduler now starts after the
+  panels, and the island remembers whether the native one is out.
+- The shortcut for a finding is Control+Option+B; F was taken on the author's Mac.
+
+## 2026-12-26: Findings on this Mac (R-033, 19A to 19D)
+
+- Built the first release of Findings: pictures and rows, the capture and its card, the tab by project, drafts, pictures from files, the text for an
+  AI agent, Recently deleted, export and import (archive version 3).
+- The card took 450 ms to be ready, over the target of 300; it is now made while the area is chosen and is ready in about 55 ms.
+- 500 findings with pictures in WebKit: the tab opens in 48 ms and scrolls at 60 fps. Seen in both themes and languages, wide and narrow.
+- In a real debug build with its own data folder: cards open with the keyboard focus, close, and leave no window; an untouched draft is
+  discarded. Not tried yet: the crosshair itself, a full-screen app, a second display, VoiceOver.
+
+## 2026-12-26: Plan for Findings (R-033, Phase 19)
+
+- The author agreed on the flow in the preview (D-155). Written: `FINDINGS.md` (design, data, API, edge cases), Phase 19 in two releases, and four
+  more decisions (D-156 to D-159), which the author agreed to the same day.
+- Found while reading the code: the service's clean-up would delete any new kind of object under `s/`; the bucket's 31-day rule would
+  delete pictures of a link that is extended; `readMeta` drops fields it does not know. The plan handles all three.
+
 ## 2026-12-26: A ring for the time a message has left (D-154)
 
 - `CountdownRing` replaces the line of ticks under the island's messages. Seen in WebKit with all kinds of messages, in Indonesian.
-- Discussed with previews only: "Findings" (note what is wrong on the screen, share it with a developer, check it again). Not decided.
+- Discussed with previews only: "Findings" (note what is wrong on the screen, share it with a developer, check it again).
 
 ## 2026-12-25: Release 1.0.0-beta.17
 

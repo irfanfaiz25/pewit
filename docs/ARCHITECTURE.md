@@ -101,6 +101,9 @@ window stays in sync without polling.
   `domain/pop.rs`), saved after a move or resize; the popped notes reopen in `setup`. The page saves
   before it closes and then calls `notes_put_away` (an empty note is removed). `note_window_new` opens a new
   note beside a window or in its place, and the menu bar menu and the global shortcut call `new_out` (D-152, D-153).
+- **finding** (`native/finding_card.rs`, D-155): a non-activating panel per finding that is being written, beside the pointer (pure rules in
+  `domain/findings/card.rs`), so the app under test stays the active one. A web view needs about 0.4 s to start, so the card is made hidden
+  while the person still selects the area, with the id the draft will get, and reads its finding on `finding://stored`.
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
 
 Displays without a notch (external monitor, older Macs) fall back to sticky automatically.
@@ -218,6 +221,19 @@ more than the text in the ranking.
 2. Swift bridge runs `VNRecognizeTextRequest` (accurate mode, language correction) and
    `VNDetectBarcodesRequest` (QR) on the image.
 3. Temp image is deleted immediately; nothing is stored unless the user saves the result.
+
+Findings take their picture the same way (`capture::picture`), one at a time with reading text (`capture::turn`), and keep it (D-156).
+
+## Findings
+
+- `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019);
+  `services/findings.rs` the pictures and the transactions; `native/picture.rs` decodes, scales and draws marks and covers into the copies.
+- Files are in `findings/<id>/` of the data folder: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
+  the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
+- Where it was seen (D-160): `native/front.rs` reads the app, its window title and the display; `native/browser.rs` the permission and the page, with Apple Events;
+  `domain/findings/page.rs` has the browsers, their scripts and the cleaning of an address (pure). It runs while the area is chosen, off the main thread.
+- In the page, `features/findings/card/` is the card (its marks are one SVG over the plain picture) and `features/findings/` the list. The list is
+  read only while its tab is shown; `findings_any` decides whether there is a tab.
 
 ## IPC contract
 

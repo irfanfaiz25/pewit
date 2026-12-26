@@ -46,10 +46,13 @@ ts-rs = "12"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAlert", "NSScreen", "NSResponder", "NSPasteboard", "NSSavePanel", "NSOpenPanel", "NSPanel", "NSWindow", "NSApplication", "NSPrintInfo", "NSPrintOperation", "NSView", "NSGraphics", "NSVisualEffectView", "NSTextField", "NSControl", "NSText", "NSImageView", "NSImage", "NSColor", "NSFont", "NSEvent", "NSAnimationContext", "NSAppearance", "NSAccessibility", "NSAccessibilityConstants", "NSWorkspace", "NSImageCell", "NSTrackingArea", "NSBezierPath"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSAlert", "NSScreen", "NSResponder", "NSPasteboard", "NSSavePanel", "NSOpenPanel", "NSPanel", "NSWindow", "NSApplication", "NSPrintInfo", "NSPrintOperation", "NSView", "NSGraphics", "NSVisualEffectView", "NSTextField", "NSControl", "NSText", "NSImageView", "NSImage", "NSColor", "NSFont", "NSEvent", "NSAnimationContext", "NSAppearance", "NSAccessibility", "NSAccessibilityConstants", "NSWorkspace", "NSRunningApplication", "NSImageCell", "NSTrackingArea", "NSBezierPath"] }
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSNotification", "NSArray", "NSDictionary", "NSString", "NSURL", "NSError", "NSValue", "NSObject", "NSLocale", "NSProcessInfo", "NSDistributedNotificationCenter", "NSDate", "NSPredicate", "NSTimeZone", "NSObjCRuntime"] }
-# Screen capture permission check (CGPreflightScreenCaptureAccess).
-objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow"] }
+# Screen capture permission check (CGPreflightScreenCaptureAccess), and drawing marks into the picture of a finding (D-156).
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow", "CGBitmapContext", "CGContext", "CGImage", "CGPath", "CGColorSpace"] }
+# Reading and writing those pictures (PNG, JPEG, HEIC). Both were already in the tree through Tauri.
+objc2-image-io = { version = "0.3", default-features = false, features = ["std", "CGImageSource", "CGImageDestination", "CGImageProperties", "objc2-core-graphics"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFCGTypes", "CFData", "CFDictionary", "CFString", "CFNumber"] }
 # On-device text and barcode recognition (Apple Vision); see D-020.
 objc2-vision = "0.3"
 notify = "8.2.1"

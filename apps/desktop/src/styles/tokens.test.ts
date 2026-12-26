@@ -44,6 +44,20 @@ describe('design tokens', () => {
     }
   });
 
+  it('draws marks in the colours the copies of a picture are made with', () => {
+    const rust = readFileSync(
+      new URL('../../src-tauri/src/native/picture.rs', import.meta.url),
+      'utf8',
+    );
+    const hexOf = (name: string) => {
+      const parts = new RegExp(`${name}: \\[f64; 3\\] = \\[([^\\]]+)\\]`).exec(rust)?.[1] ?? '';
+      const bytes = parts.split(',').map((part) => Math.round(Number(part) * 255));
+      return `#${bytes.map((byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+    };
+    expect(paper.get('--mark')).toBe(hexOf('MARK_RGB'));
+    expect(paper.get('--mark-cover')).toBe(hexOf('COVER_RGB'));
+  });
+
   it('keeps the notch strip pure black in both themes', () => {
     expect(paper.get('--bg-notch')).toBe('#000000');
     expect(inkForced.get('--bg-notch')).toBe('#000000');

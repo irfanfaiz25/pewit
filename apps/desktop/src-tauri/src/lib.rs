@@ -50,10 +50,11 @@ fn open_data(
     let services = std::sync::Arc::new(
         services::Services::new(
             connection,
-            clock.clone(),
+            clock,
             std::sync::Arc::new(services::UuidV7),
             store::docfiles::DocFiles::new(docs_root.clone()),
         )
+        .with_pictures(store::pictures::PictureFiles::new(data_dir))
         .with_share_transport(std::sync::Arc::new(services::HttpTransport::new(
             domain::share::default_host(),
         ))),
@@ -84,12 +85,6 @@ fn open_data(
         eprintln!("could not open the socket for AI agents: {error}");
     }
     native::backup::start(std::sync::Arc::clone(&services), data_dir.to_path_buf());
-    // Reminders that were due while Pewit was closed fire as soon as it starts (once each, marked late).
-    handle.manage(scheduler::start(
-        std::sync::Arc::clone(&services),
-        clock,
-        std::sync::Arc::new(native::notify::SystemNotifier::new(handle.clone())),
-    ));
     handle.manage(native::docs_folder::ActiveDocsRoot(docs_root.clone()));
     native::docs_watch::start(handle, docs_root);
     native::usage_watch::start(handle);
@@ -168,6 +163,14 @@ pub fn run() {
                 native::sticky::create(handle)?;
                 native::activation::watch(handle);
             }
+            // Reminders that were due while Pewit was closed fire as soon as it starts (once each, marked late). Only now,
+            // because the panels decide who draws the message about them.
+            let services = std::sync::Arc::clone(&app.state::<commands::DataServices>().0);
+            app.manage(scheduler::start(
+                services,
+                std::sync::Arc::new(domain::clock::SystemClock),
+                std::sync::Arc::new(native::notify::SystemNotifier::new(handle.clone())),
+            ));
             native::shortcut::register(handle);
             // The notes that were popped out when Pewit quit open again (D-071).
             native::note_window::restore(handle);
@@ -221,6 +224,28 @@ pub fn run() {
             native::shortcut::capture_shortcut_set,
             native::shortcut::new_note_shortcut_state,
             native::shortcut::new_note_shortcut_set,
+            native::shortcut::finding_shortcut_state,
+            native::shortcut::finding_shortcut_set,
+            native::finding_card::finding_capture,
+            native::finding_card::finding_card_open,
+            native::finding_card::finding_add_picture,
+            native::finding_card::finding_card_close,
+            native::browser::finding_browser_page,
+            native::browser::open_automation_settings,
+            commands::findings_list,
+            commands::findings_any,
+            commands::findings_get,
+            commands::findings_save,
+            commands::findings_discard,
+            commands::findings_act,
+            commands::findings_delete,
+            commands::findings_restore,
+            commands::findings_picture,
+            commands::findings_bytes,
+            commands::projects_list,
+            commands::projects_create,
+            commands::projects_rename,
+            commands::projects_delete,
             native::login::login_state,
             native::login::login_set,
             native::panel_mode::panel_mode_get,

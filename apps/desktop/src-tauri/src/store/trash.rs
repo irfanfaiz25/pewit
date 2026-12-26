@@ -20,6 +20,7 @@ fn kind_of(raw: &str) -> TrashKind {
     match raw {
         "note" => TrashKind::Note,
         "doc" => TrashKind::Doc,
+        "finding" => TrashKind::Finding,
         _ => TrashKind::Todo,
     }
 }
@@ -35,7 +36,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<TrashRow> {
     })
 }
 
-/// Every deleted todo, note and doc, the most recently deleted first.
+/// Every deleted todo, note, doc and finding, the most recently deleted first.
 pub fn list(conn: &Connection) -> rusqlite::Result<Vec<TrashRow>> {
     let mut statement = conn.prepare(
         "SELECT 'todo', id, space_id, title, '', deleted_at FROM todos WHERE deleted_at IS NOT NULL
@@ -43,18 +44,20 @@ pub fn list(conn: &Connection) -> rusqlite::Result<Vec<TrashRow>> {
          SELECT 'note', id, space_id, title, body, deleted_at FROM notes WHERE deleted_at IS NOT NULL
          UNION ALL
          SELECT 'doc', id, space_id, title, '', deleted_at FROM docs WHERE deleted_at IS NOT NULL
+         UNION ALL
+         SELECT 'finding', id, space_id, title, '', deleted_at FROM findings WHERE deleted_at IS NOT NULL
          ORDER BY 6 DESC, 2",
     )?;
     statement.query_map([], from_row)?.collect()
 }
 
 /// Removes a deleted todo or note for good, with its reminders (a todo's steps go by cascade).
-/// Returns whether there was such a deleted row. Docs have files and go through the services.
+/// Returns whether there was such a deleted row. Docs and findings have files and go through the services.
 pub fn remove(conn: &Connection, kind: TrashKind, id: &str) -> rusqlite::Result<bool> {
     let (table, target) = match kind {
         TrashKind::Todo => ("todos", "todo"),
         TrashKind::Note => ("notes", "note"),
-        TrashKind::Doc => return Ok(false),
+        TrashKind::Doc | TrashKind::Finding => return Ok(false),
     };
     let removed = conn.execute(
         &format!("DELETE FROM {table} WHERE id = ?1 AND deleted_at IS NOT NULL"),

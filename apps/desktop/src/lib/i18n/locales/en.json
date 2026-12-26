@@ -36,7 +36,8 @@
       "home": "Home",
       "code": "Code",
       "timer": "Timer",
-      "music": "Music"
+      "music": "Music",
+      "findings": "Findings"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -329,7 +330,9 @@
       "reminder": "That reminder no longer exists.",
       "checkin": "That check-in no longer exists.",
       "share": "That link no longer exists.",
-      "agent": "That agent no longer exists."
+      "agent": "That agent no longer exists.",
+      "finding": "That finding no longer exists.",
+      "project": "That project no longer exists."
     },
     "invalid": {
       "generic": "That is not valid.",
@@ -381,6 +384,22 @@
       "timer": {
         "too_long": "Choose between 1 minute and 24 hours.",
         "invalid": "The timer cannot do that now."
+      },
+      "picture": {
+        "invalid": "That is not a picture Pewit can open. Use PNG, JPEG or HEIC.",
+        "too_long": "That picture is too large.",
+        "too_many": "Up to 20 pictures at once. The first 20 were added."
+      },
+      "marks": {
+        "invalid": "Those marks cannot be saved.",
+        "too_many": "That is too many marks for one picture."
+      },
+      "state": {
+        "invalid": "That finding was changed in the meantime."
+      },
+      "project": {
+        "invalid": "That project is in another Space.",
+        "taken": "This Space already has a project with that name."
       }
     },
     "conflict": {
@@ -536,7 +555,7 @@
     },
     "archive": {
       "label": "Your data",
-      "hint": "Export everything to a folder: a JSON file for the data and your docs as .md files. Import reads such a folder back. Nothing is overwritten, and what is already here stays.",
+      "hint": "Export everything to a folder: a JSON file for the data, your docs as .md files and the pictures of findings, also as they were before anything was covered. Import reads such a folder back. Nothing is overwritten, and what is already here stays.",
       "export": "Export everything…",
       "import": "Import…",
       "exportedTo": "Exported to:",
@@ -560,7 +579,9 @@
         "series": "Repeating tasks",
         "notes": "Notes",
         "docs": "Docs",
-        "reminders": "Reminders"
+        "reminders": "Reminders",
+        "projects": "Projects",
+        "findings": "Findings"
       },
       "errors": {
         "not_an_export": "That folder is not a Pewit export.",
@@ -570,7 +591,12 @@
         "nothing_to_import": "Choose a folder to import first.",
         "storage": "Pewit could not save that. Nothing was changed.",
         "unknown": "Something went wrong. Please try again."
-      }
+      },
+      "exportedFindings_one": "{{count}} finding with its picture.",
+      "exportedFindings_other": "{{count}} findings with their pictures.",
+      "coversNote": "The pictures in the export are the originals, without marks: what you covered can be seen in them.",
+      "picturesFailed_one": "{{count}} picture could not be read and was left out.",
+      "picturesFailed_other": "{{count}} pictures could not be read and were left out."
     },
     "tabs": {
       "general": "General",
@@ -658,7 +684,8 @@
         "notes": "Notes",
         "docs": "Docs",
         "menus": "Menus",
-        "settings": "This window"
+        "settings": "This window",
+        "findings": "The card of a finding"
       },
       "panel": {
         "escape": "Close search or a menu first, then the panel",
@@ -701,6 +728,14 @@
       "settings": {
         "search": "Search settings",
         "tabs": "Switch between the sections"
+      },
+      "findings": {
+        "save": "Save the finding",
+        "leave": "Close; what you wrote stays as a draft",
+        "undo": "Undo or redo a mark",
+        "move": "Move the chosen mark",
+        "resize": "Resize the chosen mark",
+        "remove": "Remove the chosen mark"
       }
     },
     "todoReminder": {
@@ -754,13 +789,14 @@
     },
     "trash": {
       "label": "Recently deleted",
-      "hint": "Deleted todos, notes and docs stay here for 30 days, then go for good.",
+      "hint": "Deleted todos, notes, docs and findings stay here for 30 days, then go for good.",
       "empty": "Nothing deleted in the last 30 days.",
       "untitled": "Untitled",
       "kind": {
         "todo": "Todo",
         "note": "Note",
-        "doc": "Doc"
+        "doc": "Doc",
+        "finding": "Finding"
       },
       "daysLeft_one": "gone in {{count}} day",
       "daysLeft_other": "gone in {{count}} days",
@@ -932,9 +968,9 @@
     },
     "keywords": {
       "general": "panels login startup reminder todo theme language paper ink dark light markdown marks editor",
-      "shortcuts": "keyboard shortcut capture hotkey copy note",
+      "shortcuts": "keyboard shortcut capture hotkey copy note finding",
       "checkin": "standup template daily check-in",
-      "data": "folder markdown files location backup export import archive trash deleted restore",
+      "data": "folder markdown files location backup export import archive trash deleted restore pictures findings",
       "sharing": "share link shared links revoke",
       "ai": "agent mcp token claude apx cursor codex access",
       "about": "version update logs crash release",
@@ -974,7 +1010,8 @@
       "earlier": "Move {{name}} earlier",
       "later": "Move {{name}} later",
       "show": "Show {{name}}",
-      "musicOff": "Turn on in Music"
+      "musicOff": "Turn on in Music",
+      "findingsLater": "Shows from your first finding"
     },
     "usage": {
       "label": "Agent usage",
@@ -1084,6 +1121,16 @@
     "newNote": {
       "label": "New note shortcut",
       "hint": "Opens a new note in its own window, from any app."
+    },
+    "finding": {
+      "label": "New finding shortcut",
+      "hint": "Takes a picture of a part of the screen and opens a card to say what is wrong."
+    },
+    "findingPictures": {
+      "label": "Pictures of findings",
+      "hint": "Kept on this Mac. They go 30 days after a finding is done; the text stays.",
+      "none": "No pictures yet",
+      "size": "{{size}} in use"
     }
   },
   "docs": {
@@ -1386,7 +1433,8 @@
       "agent_finished": "Open the panel: {{title}}",
       "timer": "Open the timer: {{title}}",
       "update_ask": "{{title}}",
-      "track": "Open the Music tab: {{title}}"
+      "track": "Open the Music tab: {{title}}",
+      "finding": "Open Findings: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -1394,7 +1442,8 @@
       "agent": "Review",
       "no": "No",
       "turnOn": "Turn on"
-    }
+    },
+    "undo": "Undo"
   },
   "share": {
     "menu": "Share",
@@ -1749,5 +1798,123 @@
     "nothingHint": "Play something in Music, Spotify or your browser and it shows up here.",
     "unavailable": "Music is not available on this Mac",
     "unavailableHint": "macOS did not let Pewit read what plays. Everything else in Pewit works as before."
+  },
+  "findings": {
+    "title": "Findings",
+    "noProject": "No project",
+    "newProject": "New project…",
+    "projectName": "Name of the project",
+    "addProject": "Add",
+    "chooseProject": "Where it goes: {{space}}, {{project}}",
+    "pictureGone": "The picture is gone",
+    "saved": "Finding saved",
+    "savedIn": "Saved in {{project}}",
+    "kind": {
+      "issue": "Issue",
+      "idea": "Idea",
+      "question": "Question"
+    },
+    "card": {
+      "label": "Finding",
+      "picture": "The picture. Drag on it to draw.",
+      "tools": "Draw on the picture",
+      "tool": {
+        "box": "Box",
+        "arrow": "Arrow",
+        "cover": "Cover, hides what is under it"
+      },
+      "mark": {
+        "box": "Box {{number}}",
+        "arrow": "Arrow {{number}}",
+        "cover": "Cover {{number}}"
+      },
+      "markKeys": "The arrow keys move the mark, Shift and the arrow keys resize it, Delete removes it.",
+      "undo": "Undo",
+      "redo": "Redo",
+      "removeMark": "Remove the mark",
+      "close": "Close",
+      "closeDraft": "Close and keep as a draft",
+      "save": "Save",
+      "title": "What did you find?",
+      "titleOf": {
+        "issue": "What is wrong?",
+        "idea": "What would be better?",
+        "question": "What do you want to ask?"
+      },
+      "expected": "What it should be",
+      "expectedHint": "What should it be? (optional)",
+      "kind": "Kind",
+      "problem": {
+        "permission": "To take a picture, macOS must allow Pewit to see the screen. Only the area you choose is taken. You can write without one now.",
+        "picture": "The picture could not be taken. You can still write what you found."
+      },
+      "openPermission": "Open System Settings",
+      "gone": "That finding no longer exists.",
+      "address": "Address of the page",
+      "addressHint": "Address of the page (optional)",
+      "addressDenied": "{{browser}} is not allowed; paste the address",
+      "fillFrom": "Fill in from {{browser}}",
+      "details": "Also kept",
+      "removeDetails": "Do not keep the title and the system"
+    },
+    "untitled": "Without a title yet",
+    "drafts": "Drafts",
+    "open": "Open the finding “{{title}}”",
+    "more": "More for “{{title}}”",
+    "moreTip": "More",
+    "moreGroup": "More for {{name}}",
+    "closeNamed": "Mark “{{title}}” as done",
+    "action": {
+      "edit": "Edit",
+      "fix": "Mark as fixed",
+      "unfix": "Take back “fixed”",
+      "close": "Done",
+      "stillWrong": "Still wrong",
+      "reopen": "Open again",
+      "copy": "Copy for an AI agent",
+      "delete": "Delete",
+      "page": "Open the page"
+    },
+    "filter": {
+      "label": "Which findings",
+      "open": "Not done",
+      "fixed": "Ready to check",
+      "done": "Done"
+    },
+    "search": "Find a finding",
+    "noMatch": "No finding matches.",
+    "empty": "See something odd? Take a picture of it and write one sentence.",
+    "emptyIn": {
+      "open": "Nothing left here.",
+      "fixed": "Nothing to check yet.",
+      "done": "Nothing is done yet."
+    },
+    "renameProject": "Rename",
+    "deleteProject": "Delete project",
+    "deleteProjectAsk": "Delete “{{name}}”? Its findings stay, without a project.",
+    "cancel": "Cancel",
+    "deleted": "Deleted “{{title}}”",
+    "undo": "Undo",
+    "new": "New finding",
+    "write": "Write without a picture",
+    "addPictures": "Add pictures from files",
+    "addPicturesTip": "Add pictures (you can also drop them here or paste)",
+    "drop": "Drop pictures to add them",
+    "copied_one": "{{count}} finding copied",
+    "copied_other": "{{count}} findings copied",
+    "moreRows_one": "{{count}} more",
+    "moreRows_other": "{{count}} more",
+    "agent": {
+      "intro_one": "{{count}} finding from testing {{place}}. Please discuss it with me before you change any code.",
+      "intro_other": "{{count}} findings from testing {{place}}. Please discuss each one with me before you change any code.",
+      "expected": "Expected",
+      "returned": "Checked again, still wrong",
+      "app": "Seen in",
+      "picture": "Picture",
+      "address": "Address",
+      "page": "Page title",
+      "system": "System"
+    },
+    "returned": "Returned"
   }
 }

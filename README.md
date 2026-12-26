@@ -18,6 +18,8 @@ It lives in the notch of a MacBook, or as a small sticky note on a Mac without o
 - **Notes** and **markdown docs**: plain `.md` files in a folder you choose, with an editor, a reading
   view, PDF export and search across everything.
 - **Screen reader:** select a region of the screen to copy its text, or open the QR code it holds.
+- **Findings:** select something that is wrong on the screen, draw on it, write one sentence, and keep the list by project,
+  with the address of the page it was on.
 - **Spaces** to keep each part of your life apart, switched with `⌘1` to `⌘9`.
 - Keyboard first (the full list is in Settings, Shortcuts), VoiceOver friendly, English and Indonesian,
   light (Paper) and dark (Ink).
@@ -29,7 +31,8 @@ Pewit works on your Mac. It uses the network for two things only: the update che
 check), and shared links, when you share something (encrypted on your Mac first). It has **no accounts, no analytics and
 no telemetry**, and a crash report stays in a folder on your Mac. Your data is a SQLite file and
 plain `.md` files you can open with any app. Screen Recording permission is asked only when you
-first read text from the screen, and the picture is deleted right after it is read.
+first read text from the screen or take a finding. A picture taken to read text is deleted right after; a finding keeps its picture on
+your Mac. A browser is asked for the address of its page only after you allow it on the card of a finding.
 Details, and how to check it yourself: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Install

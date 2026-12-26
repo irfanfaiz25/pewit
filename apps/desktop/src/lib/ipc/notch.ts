@@ -52,6 +52,8 @@ export interface NotchApi {
   onToggle(callback: () => void): Promise<() => void>;
   /** The Dock icon was clicked: open the panel, and leave it open when it already is. */
   onOpen(callback: () => void): Promise<() => void>;
+  /** A picture of the screen is about to be taken (D-155): close, so the panel is not in it. */
+  onFold(callback: () => void): Promise<() => void>;
   /** Reports that the panel was painted after the shortcut; resolves with the latency in ms. */
   reportVisible(): Promise<number | null>;
 }
@@ -73,5 +75,6 @@ export const tauriNotchApi: NotchApi = {
     listen<NotchLayout>('notch://layout', (event) => callback(event.payload)),
   onToggle: (callback) => listen('panel://toggle', callback),
   onOpen: (callback) => listen('notch://open', callback),
+  onFold: (callback) => listen('notch://fold', () => callback()),
   reportVisible: () => reportVisible('notch'),
 };

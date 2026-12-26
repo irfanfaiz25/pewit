@@ -6,7 +6,7 @@ import type { TrashKind } from './generated/TrashKind';
 
 export type { TrashItem, TrashKind };
 
-/** Recently deleted (Settings → Data): the todos, notes and docs deleted in the last 30 days. */
+/** Recently deleted (Settings → Data): the todos, notes, docs and findings deleted in the last 30 days. */
 export interface TrashApi {
   /** The most recently deleted first. */
   list(): Promise<TrashItem[]>;

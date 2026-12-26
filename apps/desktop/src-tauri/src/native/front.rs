@@ -1,0 +1,104 @@
+//! The app in front when a finding is taken (D-155, D-160): its name, the title of its window, and the display.
+
+#![allow(unsafe_code)] // The list of windows is a C API with untyped dictionaries.
+
+use objc2_app_kit::NSWorkspace;
+use objc2_core_foundation::{CFArray, CFDictionary, CFNumber, CFRetained, CFString, CFType};
+use objc2_core_graphics::{
+    CGPreflightScreenCaptureAccess, CGWindowListCopyWindowInfo, CGWindowListOption,
+    kCGNullWindowID, kCGWindowLayer, kCGWindowName, kCGWindowOwnerPID,
+};
+use objc2_foundation::NSProcessInfo;
+use tauri::AppHandle;
+
+use crate::domain::findings::page::{Browser, Display, system_line};
+
+/// The app that has the keyboard, unless that is Pewit.
+#[derive(Debug, Clone)]
+pub struct Front {
+    pub name: String,
+    /// Set for a browser that says which page it shows.
+    pub browser: Option<Browser>,
+    pid: i32,
+}
+
+pub fn front() -> Option<Front> {
+    let app = NSWorkspace::sharedWorkspace().frontmostApplication()?;
+    let pid = app.processIdentifier();
+    if u32::try_from(pid).ok() == Some(std::process::id()) {
+        return None;
+    }
+    Some(Front {
+        name: app
+            .localizedName()
+            .map(|name| name.to_string())
+            .unwrap_or_default(),
+        browser: app
+            .bundleIdentifier()
+            .and_then(|id| Browser::from_bundle_id(&id.to_string())),
+        pid,
+    })
+}
+
+impl Front {
+    /// The title of its front window. Empty without Screen Recording, which macOS wants for it.
+    pub fn window_title(&self) -> String {
+        if !CGPreflightScreenCaptureAccess() {
+            return String::new();
+        }
+        let options =
+            CGWindowListOption::OptionOnScreenOnly | CGWindowListOption::ExcludeDesktopElements;
+        let Some(list) = CGWindowListCopyWindowInfo(options, kCGNullWindowID) else {
+            return String::new();
+        };
+        // SAFETY: the function is documented to return an array of dictionaries with strings as keys.
+        let list: CFRetained<CFArray<CFDictionary<CFString, CFType>>> =
+            unsafe { CFRetained::cast_unchecked(list) };
+        // SAFETY: constants of CoreGraphics.
+        let (pid_key, layer_key, name_key) =
+            unsafe { (kCGWindowOwnerPID, kCGWindowLayer, kCGWindowName) };
+        let number = |window: &CFDictionary<CFString, CFType>, key: &CFString| {
+            window
+                .get(key)
+                .and_then(|value| value.downcast::<CFNumber>().ok())
+                .and_then(|value| value.as_i32())
+        };
+        // Front to back; layer 0 holds the ordinary windows.
+        list.iter()
+            .filter(|window| {
+                number(window, pid_key) == Some(self.pid) && number(window, layer_key) == Some(0)
+            })
+            .find_map(|window| {
+                window
+                    .get(name_key)
+                    .and_then(|value| value.downcast::<CFString>().ok())
+                    .map(|name| name.to_string())
+                    .filter(|name| !name.trim().is_empty())
+            })
+            .unwrap_or_default()
+    }
+}
+
+/// The macOS version and the display the pointer (in points from the top left of the primary one) is on.
+pub fn system(app: &AppHandle, (x, y): (f64, f64)) -> String {
+    let version = NSProcessInfo::processInfo().operatingSystemVersion();
+    let display = app
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .find_map(|monitor| {
+            let scale = monitor.scale_factor();
+            let (left, top) = (
+                f64::from(monitor.position().x) / scale,
+                f64::from(monitor.position().y) / scale,
+            );
+            let display = Display {
+                width: f64::from(monitor.size().width) / scale,
+                height: f64::from(monitor.size().height) / scale,
+                scale,
+            };
+            ((left..left + display.width).contains(&x) && (top..top + display.height).contains(&y))
+                .then_some(display)
+        });
+    system_line((version.majorVersion, version.minorVersion), display)
+}

@@ -20,6 +20,12 @@
   --gauge-high: #f2994a;
   --gauge-max: #ff6b60;
 
+  /* What is drawn on the picture of a finding (D-156): the same in both themes, and the same as the colours the copies
+     are drawn with in `native/picture.rs` (a test keeps them equal). */
+  --mark: #e03d24;
+  --mark-cover: #1c1b19;
+  --mark-handle: #ffffff;
+
   /* A clock tick at rest on the always-black notch (D-148); a lit one is ink, ember or a gauge colour */
   --tick-rest: #454348;
 

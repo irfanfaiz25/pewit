@@ -112,6 +112,16 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "agent_edit_tools",
         sql: include_str!("migrations/0017_agent_edit_tools.sql"),
     },
+    Migration {
+        version: 18,
+        name: "findings",
+        sql: include_str!("migrations/0018_findings.sql"),
+    },
+    Migration {
+        version: 19,
+        name: "finding_page",
+        sql: include_str!("migrations/0019_finding_page.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -316,6 +326,11 @@ pub fn purge_deleted(conn: &Connection, now_ms: i64) -> rusqlite::Result<usize> 
         "DELETE FROM reminders WHERE deleted_at IS NOT NULL AND deleted_at < ?1",
         [cutoff],
     )?;
+    // Its picture's row goes with a finding; the files are removed by `findings_purge`.
+    let findings = conn.execute(
+        "DELETE FROM findings WHERE deleted_at IS NOT NULL AND deleted_at < ?1",
+        [cutoff],
+    )?;
     // Steps go with their todo (ON DELETE CASCADE); a series deleted long ago goes too.
     let series = conn.execute(
         "DELETE FROM todo_series WHERE deleted_at IS NOT NULL AND deleted_at < ?1",
@@ -329,7 +344,7 @@ pub fn purge_deleted(conn: &Connection, now_ms: i64) -> rusqlite::Result<usize> 
          OR (target_kind = 'doc'  AND NOT EXISTS (SELECT 1 FROM docs  WHERE id = target_id))",
         [],
     )?;
-    Ok(todos + notes + reminders + series + orphans)
+    Ok(todos + notes + findings + reminders + series + orphans)
 }
 
 /// The newest applied schema version (0 for a database without migrations).
@@ -377,7 +392,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 17);
+        assert_eq!(schema_version(&conn).unwrap(), 19);
         for table in [
             "spaces",
             "todos",
@@ -696,7 +711,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 17);
+        assert_eq!(schema_version(&conn).unwrap(), 19);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -754,7 +769,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 17);
+        assert_eq!(schema_version(&conn).unwrap(), 19);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -934,7 +949,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 17);
+        assert_eq!(schema_version(&conn).unwrap(), 19);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",

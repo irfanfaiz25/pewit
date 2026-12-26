@@ -9,6 +9,7 @@ const message = (id: number, kind: IslandKind = 'copied', stayMs = 2000): Island
   title: `m${id}`,
   detail: '',
   agent: null,
+  findingId: null,
   reminderId: kind === 'reminder' ? 'r1' : null,
   stayMs,
 });

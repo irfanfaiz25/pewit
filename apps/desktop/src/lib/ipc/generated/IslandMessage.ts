@@ -16,4 +16,8 @@ reminderId: string | null,
 /**
  * The agent an "agent started" message is about (`claude`, `codex` or a profile's name), for its mark.
  */
-agent: string | null, stayMs: number, };
+agent: string | null, 
+/**
+ * The finding a "saved" message is about, for Undo.
+ */
+findingId: string | null, stayMs: number, };

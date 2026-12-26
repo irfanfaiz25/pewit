@@ -17,6 +17,7 @@ describe('modules', () => {
       'todos',
       'notes',
       'checkin',
+      'findings',
       'code',
       'timer',
       'music',
@@ -25,13 +26,22 @@ describe('modules', () => {
 
   it('ignores ids it does not know, and keeps Home first and shown', () => {
     const pref = { order: ['nope', 'home', 'notes'], hidden: ['home', 'ghost', 'docs'] };
-    expect(ids(pref)).toEqual(['home', 'notes', 'todos', 'checkin', 'code', 'timer', 'music']);
+    expect(ids(pref)).toEqual([
+      'home',
+      'notes',
+      'todos',
+      'checkin',
+      'findings',
+      'code',
+      'timer',
+      'music',
+    ]);
   });
 
   it('hides and shows a tab, writing the whole order down', () => {
     const hidden = setModuleVisible(none, 'notes', false);
     expect(hidden).toEqual({
-      order: ['todos', 'notes', 'docs', 'checkin', 'code', 'timer', 'music'],
+      order: ['todos', 'notes', 'docs', 'checkin', 'findings', 'code', 'timer', 'music'],
       hidden: ['notes'],
     });
     expect(ids(hidden)).not.toContain('notes');
@@ -51,6 +61,7 @@ describe('modules', () => {
       'docs',
       'notes',
       'checkin',
+      'findings',
       'code',
       'timer',
       'music',
@@ -70,6 +81,7 @@ describe('modules', () => {
       'docs',
       'notes',
       'checkin',
+      'findings',
       'code',
       'timer',
       'music',

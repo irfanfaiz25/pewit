@@ -1,0 +1,407 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import i18n from '@/lib/i18n';
+import type { BrowserPage, Finding, FindingCardApi, FindingInput } from '@/lib/ipc/findings';
+import { expectAccessible } from '@/test/a11y';
+import { aFinding, aPicture, aProject, aSpace } from '@/test/findings';
+import type { PageOffer } from '../page';
+import { FindingCardView } from './FindingCardView';
+import { KEEP_AFTER_MS, useFindingCard } from './useFindingCard';
+
+const words = (title: string, project: string | null) => ({
+  title: project ? `Saved in ${project}` : 'Finding saved',
+  detail: title,
+});
+
+function makeApi(finding: Finding) {
+  return {
+    get: vi.fn(() => Promise.resolve(finding)),
+    save: vi.fn((_id: string, input: FindingInput) =>
+      input.draft || input.title.trim()
+        ? Promise.resolve({
+            ...finding,
+            ...input,
+            title: input.title.trim(),
+            state: input.draft ? ('draft' as const) : ('open' as const),
+          })
+        : Promise.reject({ code: 'invalid', field: 'title', reason: 'empty' }),
+    ),
+    discard: vi.fn(() => Promise.resolve()),
+    picture: vi.fn(() => Promise.resolve('data:image/png;base64,AA')),
+    projects: vi.fn(() =>
+      Promise.resolve([
+        aProject('p1', 'New checkout'),
+        aProject('p2', 'Search'),
+        aProject('p3', 'Garden', 'home'),
+      ]),
+    ),
+    createProject: vi.fn((spaceId: string, name: string) =>
+      Promise.resolve(aProject('p9', name, spaceId)),
+    ),
+    spaces: vi.fn(() => Promise.resolve([aSpace('work', 'Work'), aSpace('home', 'Home')])),
+    close: vi.fn(() => Promise.resolve()),
+    onLeave: vi.fn(() => Promise.resolve(() => {})),
+    openPermission: vi.fn(() => Promise.resolve()),
+    browserPage: vi.fn((): Promise<BrowserPage> =>
+      Promise.resolve({ access: 'allowed', address: 'https://shop.test/cart', title: 'Cart' }),
+    ),
+    openAutomation: vi.fn(() => Promise.resolve()),
+  } satisfies FindingCardApi;
+}
+
+function Harness({
+  api,
+  problem = null,
+  offer = null,
+}: {
+  api: FindingCardApi;
+  problem?: 'permission' | 'picture' | null;
+  offer?: PageOffer | null;
+}) {
+  const card = useFindingCard(api, 'f1', words);
+  return <FindingCardView card={card} problem={problem} offer={offer} api={api} />;
+}
+
+const draft = (patch: Partial<Finding> = {}) =>
+  aFinding({ state: 'draft', title: '', picture: aPicture(), ...patch });
+const titleField = () => screen.findByRole('textbox', { name: 'What did you find?' });
+const last = (api: ReturnType<typeof makeApi>) => api.save.mock.lastCall?.[1];
+
+/** The picture on the screen is 400 by 200 points, at 0,0: half of its own size. */
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
+  // The events of a test have no real pointer to hold on to.
+  Element.prototype.setPointerCapture = vi.fn();
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({
+    ...{ left: 0, top: 0, right: 400, bottom: 200, width: 400, height: 200, x: 0, y: 0 },
+    toJSON: () => ({}),
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+const canvas = () => screen.findByRole('group', { name: /The picture/ });
+function drag(from: Element, start: [number, number], end: [number, number]) {
+  const at = ([clientX, clientY]: [number, number]) => ({ clientX, clientY, button: 0 });
+  fireEvent.pointerDown(from, at(start));
+  fireEvent.pointerMove(from, at(end));
+  fireEvent.pointerUp(from, at(end));
+}
+
+describe('the card of a finding', () => {
+  it('starts in the sentence, and Enter saves, closes and says where it went', async () => {
+    const api = makeApi(draft({ projectId: 'p1' }));
+    render(<Harness api={api} />);
+    const title = await titleField();
+    await waitFor(() => expect(title).toHaveFocus());
+    await screen.findByRole('button', { name: 'Where it goes: Work, New checkout' });
+    await userEvent.type(title, 'The total is wrong{Enter}');
+    await waitFor(() =>
+      expect(api.close).toHaveBeenCalledWith('f1', {
+        title: 'Saved in New checkout',
+        detail: 'The total is wrong',
+      }),
+    );
+    expect(last(api)).toMatchObject({ title: 'The total is wrong', draft: false });
+  });
+
+  it('says what is missing and stays open when there is no sentence', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    await userEvent.type(await titleField(), '{Enter}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Write something first.');
+    expect(api.close).not.toHaveBeenCalled();
+  });
+
+  it('saves once when Enter is pressed twice', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    await userEvent.type(await titleField(), 'Twice{Enter}{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalledTimes(1));
+    expect(api.save.mock.calls.filter(([, input]) => !input.draft)).toHaveLength(1);
+  });
+
+  it('throws an untouched draft away on Esc, and keeps one with words', async () => {
+    const empty = makeApi(draft());
+    const view = render(<Harness api={empty} />);
+    await userEvent.type(await titleField(), '{Escape}');
+    await waitFor(() => expect(empty.close).toHaveBeenCalledWith('f1'));
+    expect(empty.discard).toHaveBeenCalledWith('f1');
+    view.unmount();
+
+    const written = makeApi(draft());
+    render(<Harness api={written} />);
+    await userEvent.type(await titleField(), 'Half a sen{Escape}');
+    await waitFor(() => expect(written.close).toHaveBeenCalledWith('f1'));
+    expect(written.discard).not.toHaveBeenCalled();
+    expect(last(written)).toMatchObject({ title: 'Half a sen', draft: true });
+  });
+
+  it('keeps the words when they cannot be stored on Esc', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    await titleField();
+    api.save.mockRejectedValue({ code: 'storage' });
+    await userEvent.type(await titleField(), 'Disk is full{Escape}');
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not save');
+    expect(api.close).not.toHaveBeenCalled();
+    expect(await titleField()).toHaveValue('Disk is full');
+  });
+
+  it('keeps the draft while the person writes, but never saves an edited finding by itself', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const api = makeApi(draft());
+      const view = render(<Harness api={api} />);
+      fireEvent.change(await titleField(), { target: { value: 'Typing' } });
+      await act(() => vi.advanceTimersByTimeAsync(KEEP_AFTER_MS + 10));
+      expect(api.save).toHaveBeenCalledTimes(1);
+      expect(last(api)).toMatchObject({ title: 'Typing', draft: true });
+      await act(() => vi.advanceTimersByTimeAsync(KEEP_AFTER_MS * 3));
+      expect(api.save).toHaveBeenCalledTimes(1);
+      view.unmount();
+
+      const saved = makeApi(aFinding());
+      render(<Harness api={saved} />);
+      fireEvent.change(await titleField(), { target: { value: 'Changed' } });
+      await act(() => vi.advanceTimersByTimeAsync(KEEP_AFTER_MS * 3));
+      expect(saved.save).not.toHaveBeenCalled();
+      fireEvent.keyDown(await titleField(), { key: 'Escape' });
+      await waitFor(() => expect(saved.close).toHaveBeenCalledWith('f1'));
+      expect(saved.save).not.toHaveBeenCalled();
+      expect(saved.discard).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('closes quietly after an edit', async () => {
+    const api = makeApi(aFinding());
+    render(<Harness api={api} />);
+    await userEvent.type(await titleField(), '!{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalledWith('f1', undefined));
+  });
+
+  it('draws with the chosen tool, ignores a click, and goes back and forward', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    const picture = await canvas();
+    drag(picture, [40, 40], [41, 41]);
+    expect(screen.queryByRole('button', { name: 'Box 1' })).toBeNull();
+    drag(picture, [40, 40], [200, 100]);
+    expect(await screen.findByRole('button', { name: 'Box 1' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Cover/ }));
+    drag(picture, [200, 100], [400, 300]);
+    expect(await screen.findByRole('button', { name: 'Cover 1' })).toBeInTheDocument();
+
+    fireEvent.keyDown(picture, { key: 'z', metaKey: true });
+    expect(screen.queryByRole('button', { name: 'Cover 1' })).toBeNull();
+    fireEvent.keyDown(picture, { key: 'z', metaKey: true, shiftKey: true });
+    expect(screen.getByRole('button', { name: 'Cover 1' })).toBeInTheDocument();
+
+    await userEvent.type(await titleField(), 'Drawn{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(last(api)?.marks).toEqual([
+      { kind: 'box', x1: 0.1, y1: 0.2, x2: 0.5, y2: 0.5 },
+      { kind: 'cover', x1: 0.5, y1: 0.5, x2: 1, y2: 1 },
+    ]);
+  });
+
+  it('moves and resizes a mark with the pointer', async () => {
+    const mark = { kind: 'box' as const, x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.3 };
+    const api = makeApi(draft({ picture: aPicture({ marks: [mark] }) }));
+    render(<Harness api={api} />);
+    drag(await screen.findByRole('button', { name: 'Box 1' }), [50, 30], [90, 50]);
+    drag(screen.getByTestId('handle-x2-y2'), [160, 80], [200, 100]);
+    await userEvent.type(await titleField(), 'Moved{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    const saved = last(api)?.marks[0];
+    expect(saved?.x1).toBeCloseTo(0.2);
+    expect(saved?.y1).toBeCloseTo(0.2);
+    expect(saved?.x2).toBeCloseTo(0.5);
+    expect(saved?.y2).toBeCloseTo(0.5);
+  });
+
+  it('does all of it with the keyboard', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    await canvas();
+    screen.getByRole('button', { name: 'Arrow' }).focus();
+    await userEvent.keyboard('{Enter}');
+    const mark = await screen.findByRole('button', { name: 'Arrow 1' });
+    await waitFor(() => expect(mark).toHaveFocus());
+    await userEvent.keyboard('{ArrowRight}{Shift>}{ArrowDown}{/Shift}');
+    // Typing goes on in the sentence.
+    await userEvent.keyboard('Look here{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    const saved = last(api);
+    expect(saved?.title).toBe('Look here');
+    expect(saved?.marks[0]?.x1).toBeCloseTo(0.36);
+    expect(saved?.marks[0]?.y2).toBeCloseTo(0.66);
+  });
+
+  it('removes the mark that has the focus', async () => {
+    const mark = { kind: 'box' as const, x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.3 };
+    const api = makeApi(draft({ picture: aPicture({ marks: [mark] }) }));
+    render(<Harness api={api} />);
+    const box = await screen.findByRole('button', { name: 'Box 1' });
+    act(() => box.focus());
+    await userEvent.keyboard('{Backspace}');
+    expect(screen.queryByRole('button', { name: 'Box 1' })).toBeNull();
+    expect(await titleField()).toHaveFocus();
+  });
+
+  it('chooses a project, also of another Space', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: /^Where it goes: Work/ }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Home' }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Garden' }));
+    await userEvent.type(await titleField(), 'Weeds{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(last(api)).toMatchObject({ spaceId: 'home', projectId: 'p3' });
+  });
+
+  it('makes a project in place; its Enter and Esc are not those of the card', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    const openNew = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: /^Where it goes: Work/ }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'New project…' }));
+    };
+    await openNew();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name of the project' }), 'x{Escape}');
+    expect(api.close).not.toHaveBeenCalled();
+    await openNew();
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Name of the project' }),
+      'Loyalty{Enter}',
+    );
+    await screen.findByRole('button', { name: 'Where it goes: Work, Loyalty' });
+    expect(api.createProject).toHaveBeenCalledWith('work', 'Loyalty');
+    expect(api.close).not.toHaveBeenCalled();
+  });
+
+  it('can be written without a picture, and says why there is none', async () => {
+    const api = makeApi(draft({ picture: null }));
+    render(<Harness api={api} problem="permission" />);
+    await titleField();
+    expect(screen.getByRole('alert')).toHaveTextContent('macOS must allow Pewit');
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Open System Settings' }));
+    expect(api.openPermission).toHaveBeenCalled();
+  });
+
+  it('still works when the file of the picture is gone, or the finding is', async () => {
+    const api = makeApi(aFinding({ picture: aPicture() }));
+    api.picture.mockRejectedValue({ code: 'storage' });
+    const view = render(<Harness api={api} />);
+    expect(await screen.findByText('The picture is gone')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Box' })).toBeDisabled();
+    view.unmount();
+
+    const none = makeApi(aFinding());
+    none.get.mockRejectedValue({ code: 'not_found', entity: 'finding' });
+    render(<Harness api={none} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
+    expect(none.close).toHaveBeenCalledWith('f1');
+  });
+
+  it('is accessible in both languages', async () => {
+    const api = makeApi(
+      draft({ picture: aPicture({ marks: [{ kind: 'box', x1: 0, y1: 0, x2: 1, y2: 1 }] }) }),
+    );
+    const { container } = render(<Harness api={api} problem="picture" />);
+    await canvas();
+    await expectAccessible(container);
+    await act(() => i18n.changeLanguage('id'));
+    expect(screen.getByRole('button', { name: 'Simpan' })).toBeInTheDocument();
+  });
+});
+
+describe('where a finding was seen', () => {
+  const address = () => screen.findByRole('textbox', { name: 'Address of the page' });
+  const ask: PageOffer = { browser: 'dia', access: 'ask' };
+  const fill = () => screen.findByRole('button', { name: 'Fill in from Dia' });
+  const seen = { address: 'https://shop.test/cart', pageTitle: 'Cart', system: 'macOS 26.2' };
+
+  it('shows what was noted, and saves it as the person leaves it', async () => {
+    const api = makeApi(draft(seen));
+    const { container } = render(<Harness api={api} />);
+    expect(await address()).toHaveValue('https://shop.test/cart');
+    expect(screen.getByText('Cart · macOS 26.2')).toBeInTheDocument();
+    await expectAccessible(container);
+    await userEvent.type(await address(), '?step=2');
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Do not keep the title and the system' }),
+    );
+    expect(screen.queryByText(/macOS/)).toBeNull();
+    await userEvent.type(await titleField(), 'Wrong{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(last(api)).toMatchObject({
+      address: 'https://shop.test/cart?step=2',
+      pageTitle: '',
+      system: '',
+    });
+  });
+
+  it('is no reason to keep an untouched draft, but an address the person wrote is', async () => {
+    const noted = makeApi(draft(seen));
+    const view = render(<Harness api={noted} />);
+    await userEvent.type(await titleField(), '{Escape}');
+    await waitFor(() => expect(noted.discard).toHaveBeenCalled());
+    view.unmount();
+
+    const typed = makeApi(draft());
+    render(<Harness api={typed} />);
+    await userEvent.type(await address(), 'shop.test/a{Escape}');
+    await waitFor(() => expect(typed.close).toHaveBeenCalled());
+    expect(typed.discard).not.toHaveBeenCalled();
+    expect(last(typed)).toMatchObject({ address: 'shop.test/a', draft: true });
+  });
+
+  it('asks the browser only after a click, and fills in the address', async () => {
+    const api = makeApi(draft({ system: 'macOS 26.2' }));
+    render(<Harness api={api} offer={ask} />);
+    await fill();
+    expect(api.browserPage).not.toHaveBeenCalled();
+    await userEvent.click(await fill());
+    expect(api.browserPage).toHaveBeenCalledWith('dia');
+    expect(await address()).toHaveValue('https://shop.test/cart');
+    expect(screen.getByText('Cart · macOS 26.2')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Fill in/ })).toBeNull();
+  });
+
+  it('keeps an address the person wrote while macOS was asking', async () => {
+    const api = makeApi(draft());
+    let answer: (page: BrowserPage) => void = () => {};
+    api.browserPage.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    render(<Harness api={api} offer={ask} />);
+    await userEvent.click(await fill());
+    expect(await fill()).toBeDisabled();
+    await userEvent.type(await address(), 'mine');
+    await act(async () => answer({ access: 'allowed', address: 'https://a.test/', title: '' }));
+    expect(await address()).toHaveValue('mine');
+  });
+
+  it('leads to System Settings when the answer was no, and can still be saved', async () => {
+    const api = makeApi(draft());
+    api.browserPage.mockResolvedValue({ access: 'denied', address: '', title: '' });
+    render(<Harness api={api} offer={ask} />);
+    await userEvent.click(await fill());
+    await userEvent.click(await screen.findByRole('button', { name: 'Open System Settings' }));
+    expect(api.openAutomation).toHaveBeenCalled();
+    expect(await address()).toHaveAttribute('placeholder', 'Dia is not allowed; paste the address');
+    await userEvent.type(await titleField(), 'Wrong{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+  });
+
+  it('gives up quietly when the browser does not answer', async () => {
+    const api = makeApi(draft());
+    api.browserPage.mockRejectedValue(new Error('no'));
+    render(<Harness api={api} offer={ask} />);
+    await userEvent.click(await fill());
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Fill in/ })).toBeNull());
+    expect(await address()).toHaveValue('');
+  });
+});

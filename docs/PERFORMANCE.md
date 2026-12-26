@@ -204,6 +204,18 @@ the memory back. Settings is made when it is opened (D-045). With one panel only
   about 15%. Next candidate: render cost per `TodoRow` (memoize rows, or window the list).
 - Caveat: Chrome is not WebKit inside Tauri. Re-run in the app before calling this final.
 
+## Findings (2026-12-26, debug builds, Phase 19)
+
+| What                                                             | Result                                     |
+| ---------------------------------------------------------------- | ------------------------------------------ |
+| Card ready to type in, after a selection of 1.2 s                | 54 to 56 ms (420 to 470 ms if made after)  |
+| The same after 0.6 s, and after 0.1 s or less                    | 120 ms, and 420 to 620 ms                  |
+| Marks drawn into the copies, 1200×800 and 5120×2880              | 42 ms and 167 ms                           |
+| Tab with 500 findings with pictures (WebKit, development server) | opens in 48 ms; frame median 17, p95 18 ms |
+| Memory of the app process after 6 cards                          | 173 MB to 199 MB; no window left           |
+
+A selection quicker than about half a second still waits for the web view. The memory is of a debug build, app process only: measure a release build before the release.
+
 ## How to measure
 
 - CPU and memory over a window: `scripts/measure-cpu.sh <Pewit.app> <data dir> <seconds> [every N s]` (see the header of the

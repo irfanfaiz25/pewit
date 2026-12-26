@@ -14,6 +14,7 @@ mod calendar;
 mod checkins;
 mod docs;
 mod docs_sync;
+pub mod findings;
 #[cfg(test)]
 mod journeys;
 #[cfg(test)]
@@ -48,6 +49,7 @@ use crate::domain::clock::Clock;
 use crate::domain::error::AppError;
 use crate::store::db;
 use crate::store::docfiles::DocFiles;
+use crate::store::pictures::PictureFiles;
 
 pub trait IdGen: Send + Sync {
     fn new_id(&self) -> String;
@@ -90,6 +92,8 @@ pub struct Services {
     clock: Arc<dyn Clock>,
     ids: Arc<dyn IdGen>,
     docs: DocFiles,
+    /// The pictures of findings (D-156). A folder nobody uses until `with_pictures`.
+    pictures: PictureFiles,
     /// How shared links reach the share service (D-078). Unreachable until `with_share_transport`.
     share: Arc<dyn share::ShareTransport>,
     /// Held while a link is being updated, so two updates of one link never overlap.
@@ -122,6 +126,7 @@ impl Services {
             clock,
             ids,
             docs,
+            pictures: PictureFiles::new(&std::env::temp_dir().join("pewit-no-pictures")),
             share: Arc::new(share::Unreachable),
             share_push: Mutex::new(()),
             approvals: Mutex::new(crate::domain::approval::Approvals::default()),
@@ -135,6 +140,12 @@ impl Services {
     /// Connects sharing to a service (the real one in the app, a fake in tests).
     pub fn with_share_transport(mut self, transport: Arc<dyn ShareTransport>) -> Self {
         self.share = transport;
+        self
+    }
+
+    /// Keeps the pictures of findings in the app's data folder.
+    pub fn with_pictures(mut self, pictures: PictureFiles) -> Self {
+        self.pictures = pictures;
         self
     }
 
@@ -192,6 +203,7 @@ impl Services {
             let rows = db::purge_deleted(tx, moment.now_ms)?;
             Ok(rows + self.docs_purge(tx, moment.now_ms)?)
         })
+        .inspect(|_| self.findings_purge())
     }
 }
 

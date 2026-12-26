@@ -87,16 +87,28 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
+### F10. Findings (D-155, D-156, D-160)
+
+- Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow and cover, one sentence, an
+  optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.
+- The card notes where it was seen: the app, the address and title of the page (Chrome, Edge, Brave, Arc, Dia, Safari; macOS asks once per browser), the
+  macOS version and the display. All but the app's name can be changed or removed. "Open the page" in the list goes back there.
+- A list per Space, by project: Not done, Ready to check, Done. Drafts wait on top.
+- Pictures also come from files, by dropping, and with paste. A finding can have none.
+- "Copy for an AI agent" gives text with the path of each marked picture and asks to talk before code is changed.
+- Pictures stay on this Mac and go 30 days after a finding is done. Sharing a list by link is the next step (Phase 19, second release).
+
 ## Keyboard map
 
 Also shown to the user in Settings > Shortcuts (`features/settings/keyList.ts` is the one list; this
-table copies it). The three global shortcuts are set in the same tab.
+table copies it). The four global shortcuts are set in the same tab.
 
 | Keys                      | Where               | Does                                           |
 | ------------------------- | ------------------- | ---------------------------------------------- |
 | Control+Option+Space      | Anywhere (settable) | Open or close the panel                        |
 | Control+Option+C          | Anywhere (settable) | Read text or a QR code from the screen         |
 | Control+Option+N          | Anywhere (settable) | Open a new note in its own window (can be off) |
+| Control+Option+B          | Anywhere (settable) | Take a finding (can be off)                    |
 | Esc                       | Panel               | Close search or a menu first, then the panel   |
 | Cmd+1 to Cmd+9            | Panel               | Switch to the Space in that place              |
 | Left, Right, Home, End    | Section tabs        | Switch between Todos, Notes and Docs           |
@@ -118,6 +130,11 @@ table copies it). The three global shortcuts are set in the same tab.
 | Cmd+B / Cmd+I / Cmd+K     | Note or doc editor  | Bold, italic, link (also on the toolbar)       |
 | Cmd+Shift+7 / 8 / 9       | Note or doc editor  | Numbered, bulleted or task list                |
 | Enter, Esc                | Doc title           | Save the title, or give it up                  |
+| Enter, Cmd+Enter          | A finding's card    | Save                                           |
+| Esc                       | A finding's card    | Close; what was written stays as a draft       |
+| Cmd+Z, Shift+Cmd+Z        | A finding's card    | Undo or redo a mark                            |
+| Arrows, Shift+arrows      | A mark              | Move it, or resize it                          |
+| Backspace                 | A mark              | Remove it                                      |
 | Up, Down, Home, End, Esc  | Menus               | Move through the items, close the menu         |
 | Cmd+F                     | Settings            | Search the settings                            |
 | Up, Down, Home, End       | Settings sections   | Switch between the sections                    |

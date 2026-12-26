@@ -4,6 +4,7 @@ import { App } from '@/app/App';
 import { NotchPanel } from '@/app/notch/NotchPanel';
 import { StickyPanel } from '@/app/sticky/StickyPanel';
 import '@/lib/i18n';
+import { offerFrom } from '@/features/findings/page';
 import { useAppearanceSync } from '@/features/settings/useAppearance';
 import { tauriAppearanceApi } from '@/lib/ipc/appearance';
 import '@/styles/index.css';
@@ -20,6 +21,10 @@ const ReaderWindow = lazy(() =>
   import('@/app/reader/ReaderWindow').then((module) => ({ default: module.ReaderWindow })),
 );
 
+const FindingWindow = lazy(() =>
+  import('@/app/finding/FindingWindow').then((module) => ({ default: module.FindingWindow })),
+);
+
 const container = document.getElementById('root');
 if (!container) {
   throw new Error('Root element #root not found');
@@ -30,12 +35,17 @@ const params = new URLSearchParams(window.location.search);
 const windowName = params.get('w') ?? 'main';
 const docId = params.get('doc');
 const noteId = params.get('note');
+const findingId = params.get('finding');
+const problem = params.get('problem');
 document.documentElement.dataset.window = windowName;
 
 function Root() {
   // Every window shows the look and the language chosen in Settings.
-  // The notch is hardware and always black, so its panel is always Ink (D-100).
-  useAppearanceSync(tauriAppearanceApi, windowName === 'notch' ? 'ink' : undefined);
+  // The notch is hardware and always black, so its panel is always Ink (D-100). The card of a finding belongs to it.
+  useAppearanceSync(
+    tauriAppearanceApi,
+    windowName === 'notch' || windowName === 'finding' ? 'ink' : undefined,
+  );
   if (windowName === 'notch') return <NotchPanel />;
   if (windowName === 'sticky') return <StickyPanel />;
   if (windowName === 'editor' && docId) {
@@ -49,6 +59,18 @@ function Root() {
     return (
       <Suspense fallback={null}>
         <NoteWindow noteId={noteId} onTop={params.get('top') === '1'} />
+      </Suspense>
+    );
+  }
+  if (windowName === 'finding' && findingId) {
+    return (
+      <Suspense fallback={null}>
+        <FindingWindow
+          findingId={findingId}
+          waiting={params.get('waiting') === '1'}
+          offer={offerFrom(params)}
+          problem={problem === 'permission' || problem === 'picture' ? problem : null}
+        />
       </Suspense>
     );
   }

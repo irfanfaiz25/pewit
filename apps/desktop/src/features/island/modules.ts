@@ -14,6 +14,8 @@ export const MODULES = [
   { id: 'notes', icon: 'edit', titleKey: 'notch.tabs.notes', locked: false },
   { id: 'docs', icon: 'doc', titleKey: 'notch.tabs.docs', locked: false },
   { id: 'checkin', icon: 'message', titleKey: 'notch.tabs.checkin', locked: false },
+  // In the row from the first finding on.
+  { id: 'findings', icon: 'camera', titleKey: 'notch.tabs.findings', locked: false },
   { id: 'code', icon: 'bot', titleKey: 'notch.tabs.code', locked: false },
   { id: 'timer', icon: 'timer', titleKey: 'notch.tabs.timer', locked: false },
   // In the row only while the module is on (Settings, Music).

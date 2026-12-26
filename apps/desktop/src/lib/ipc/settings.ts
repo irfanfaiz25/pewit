@@ -59,6 +59,11 @@ export interface SettingsApi {
   /** The shortcut of a new note in its own window; an empty text is off (D-153). */
   newNoteShortcutState(): Promise<ShortcutStatus>;
   newNoteShortcutSet(shortcut: string): Promise<string>;
+  /** The shortcut that takes a finding; an empty text is off (D-155). */
+  findingShortcutState(): Promise<ShortcutStatus>;
+  findingShortcutSet(shortcut: string): Promise<string>;
+  /** How much room the pictures of the findings take, in bytes. */
+  findingsBytes(): Promise<number>;
   /** Whether a capture copies what it read to the clipboard by itself. */
   autoCopyGet(): Promise<boolean>;
   autoCopySet(enabled: boolean): Promise<boolean>;
@@ -101,6 +106,9 @@ export const tauriSettingsApi: SettingsApi = {
   captureShortcutSet: (shortcut) => invoke<string>('capture_shortcut_set', { shortcut }),
   newNoteShortcutState: () => invoke<ShortcutStatus>('new_note_shortcut_state'),
   newNoteShortcutSet: (shortcut) => invoke<string>('new_note_shortcut_set', { shortcut }),
+  findingShortcutState: () => invoke<ShortcutStatus>('finding_shortcut_state'),
+  findingShortcutSet: (shortcut) => invoke<string>('finding_shortcut_set', { shortcut }),
+  findingsBytes: () => invoke<number>('findings_bytes'),
   autoCopyGet: () => invoke<boolean>('capture_auto_copy_get'),
   autoCopySet: (enabled) => invoke<boolean>('capture_auto_copy_set', { enabled }),
   todoReminderGet: () => invoke<boolean>('todo_time_reminder_get'),
