@@ -555,7 +555,7 @@
     },
     "archive": {
       "label": "Data Anda",
-      "hint": "Ekspor semuanya ke satu folder: file JSON untuk datanya dan docs Anda sebagai file .md. Impor membaca folder seperti itu kembali. Tidak ada yang ditimpa, dan yang sudah ada tetap.",
+      "hint": "Ekspor semuanya ke satu folder: file JSON untuk datanya, docs Anda sebagai file .md, dan gambar temuan, termasuk versi asli sebelum ada yang ditutup. Impor membaca folder seperti itu kembali. Tidak ada yang ditimpa, dan yang sudah ada tetap.",
       "export": "Ekspor semuanya…",
       "import": "Impor…",
       "exportedTo": "Diekspor ke:",

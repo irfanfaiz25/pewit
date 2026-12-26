@@ -555,7 +555,7 @@
     },
     "archive": {
       "label": "Your data",
-      "hint": "Export everything to a folder: a JSON file for the data and your docs as .md files. Import reads such a folder back. Nothing is overwritten, and what is already here stays.",
+      "hint": "Export everything to a folder: a JSON file for the data, your docs as .md files and the pictures of findings, also as they were before anything was covered. Import reads such a folder back. Nothing is overwritten, and what is already here stays.",
       "export": "Export everything…",
       "import": "Import…",
       "exportedTo": "Exported to:",
