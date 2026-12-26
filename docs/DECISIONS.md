@@ -2272,6 +2272,19 @@ The author's team writes the address of the page beside each screenshot. Agreed 
 - **Alternatives:** a browser extension (one to install and keep up per browser; it could also read the console); the Accessibility permission (much wider than one
   address); reading the address from the picture (wrong too often).
 
+## D-161: How the service keeps pictures and answers (2026-12-26, accepted)
+
+Details settled while building 19E; they fill in D-157.
+
+- **An answer says what it saw** (`If-Match` with the revision, or `If-None-Match: *`). The bucket compares, so two developers at once cannot overwrite each
+  other; the later one gets `409`. Alternative: last one wins (nobody would notice).
+- **A picture may be sent again under its id.** A retry after a lost answer succeeds, and Pewit can write it again before the bucket's 31-day rule removes it.
+  It can only be replaced with the delete token, and it opens only under its own id.
+- **Answers are turned off or on with an update** (`X-Pewit-Mark-Hash`), together with the list that tells the page. Answers given before stay readable.
+- **Pewit can remove an answer** (delete token), for a finding that left the list. A developer cannot; they take it back with a new answer.
+- **Limits:** 200 pictures and 500 answers per link, 1 KiB per answer, and 1,200 picture requests a minute per address, apart from the 120 for links.
+- **The 31-day rule also removes answers.** So the list Pewit publishes when it moves a link's end must hold the answers it knows (19H).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

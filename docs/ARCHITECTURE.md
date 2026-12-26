@@ -232,6 +232,8 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
 - Where it was seen (D-160): `native/front.rs` reads the app, its window title and the display; `native/browser.rs` the permission and the page, with Apple Events;
   `domain/findings/page.rs` has the browsers, their scripts and the cleaning of an address (pure). It runs while the area is chosen, off the main thread.
+- For a link: `domain/share_findings.rs` has payload version 4, what binds pictures and answers, and the mark token (pure; sending it is 19F). The service keeps
+  pictures and answers beside the link (`services/share/src/files.ts`, `marks.ts`, `parts.ts`).
 - In the page, `features/findings/card/` is the card (its marks are one SVG over the plain picture) and `features/findings/` the list. The list is
   read only while its tab is shown; `findings_any` decides whether there is a tab.
 
