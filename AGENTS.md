@@ -34,6 +34,7 @@ It holds todos, notes, markdown docs, a screen text/QR reader and reminders, gro
 | `docs/MCP.md`                 | You touch the AI agent (MCP) server, its tools, tokens or limits    |
 | `docs/ISLAND.md`              | You touch the notch island, its motion, modules or AI usage         |
 | `docs/FINDINGS.md`            | You touch findings: capture card, pictures, their links and answers |
+| `docs/PRAYER_TIMES.md`        | You touch prayer times: their source, storage, rules and reminders  |
 | `docs/DEVELOPMENT.md`         | You run, test or build the app from source                          |
 
 ## Stack

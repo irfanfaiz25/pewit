@@ -1712,6 +1712,105 @@ Done 2026-12-26 (D-164): both exits are tests in `services/share_answers/tests.r
 
 Exit: the tester chooses Pewit over the slides for the next round. **Release two**, after the author's word.
 
+### Phase 20: Glass, prayer times and a mirror (R-034, R-035, R-036) (planned 2026-12-27, D-167 to D-170, `1.0.0-beta.19`)
+
+Goal: the open panel fades from the black of the notch into dark glass, the official prayer times are one glance away, and a look in the mirror before a meeting takes one click.
+
+| Part | What                                | A person can                               | Needs |
+| ---- | ----------------------------------- | ------------------------------------------ | ----- |
+| 20A  | Spikes and the check of the source  | nothing yet                                |       |
+| 20B  | The glass                           | see it, or choose solid black              | 20A   |
+| 20C  | Prayer times: data                  | nothing yet                                | 20A   |
+| 20D  | Prayer times: Settings and the tab  | pick a city, see the arc and the time left | 20C   |
+| 20E  | Prayer times: Home, notch, messages | be reminded                                | 20D   |
+| 20F  | The mirror                          | see themselves, also from a meeting        | 20A   |
+| 20G  | Hardening and release               | update to beta.19                          | all   |
+
+One branch and one pull request with a commit per part. 20B, 20C and 20F do not depend on each other. If a spike says no, that part leaves the release and the others go on.
+Not in this phase: what `PRAYER_TIMES.md` leaves out, recording or taking a photo, blurring the background, glass on the sticky panel and the windows.
+
+#### 20A: Spikes (throwaway code; the results are written here and in D-167 to D-170)
+
+- [ ] **Glass follows the shape.** The window never changes size and the page moves a `clip-path` (D-108), so a native effect view behind the page does not know the shape. Try, in this order:
+      (1) the panel is solid while it moves and the glass fades in once it rests; (2) the effect view's mask moves with Core Animation on the same curve. Look at opening, closing, a change of tab with another
+      height, the ears, a floating pill, and the clicks below the panel.
+- [ ] **Glass is readable.** Behind it: white, black, a photo, a video, text. Every text and icon on it keeps 4.5:1 (3:1 for large text and icons) on white, measured from screenshots; that sets how black the foot stays.
+- [ ] **Glass is cheap.** CPU and GPU with a video behind it, panel open and closed; memory. Closed must cost nothing.
+- [ ] **The times are Kemenag's.** Ten places read by a person on Kemenag's page against myQuran, one month each: Jakarta, Bandung, Surabaya, Medan, Makassar, Jayapura, Banda Aceh, Kupang, and two high ones (Wonosobo, Wamena).
+      At most 1 minute off, and Maghrib never earlier. If not: stop 20C and decide again (D-168).
+- [ ] **Mirror.** `getUserMedia` in the notch's page against a native preview layer (`objc2-av-foundation`, already in the lock file through another crate, but a new direct dependency: ask first).
+      Time to the first picture, memory, whether the camera light goes out at once, and what the ad-hoc signed build does with the permission.
+
+Exit: each spike has numbers and a yes or no here; the author has seen the glass on their own Mac and said yes.
+
+#### 20B: The glass
+
+- [ ] The effect in its own file, `native/glass.rs`: always the dark material, never the look of the system theme, active though the panel does not take the focus, behind the page, clicks unchanged.
+- [ ] The page draws black from the top to under the tabs, then fades with eased stops. Tokens for the foot, the edge line, chips and second-line text on glass; no raw values in features.
+- [ ] Solid black, as today, with Reduce Transparency, with Increase Contrast, when the effect fails, and with Settings → Notch → "Background: Glass or Solid". A change applies at once.
+- [ ] The closed notch, the strip under the pointer and the messages stay black. Every tab looked at on glass, the three music looks and the dialogs too; one that is not readable keeps a solid ground.
+- [ ] `DESIGN.md`: the surfaces, the line that says nothing is translucent, and what the glass may not do (no colour of our own, no glass in glass).
+
+Exit: contrast holds on white in every tab (a test from the token values and a look at real screenshots); opening and closing drop no frames; closed CPU and memory are as in beta.18.
+
+#### 20C: Prayer times: data (Rust only)
+
+- [ ] `domain/prayer/`: the times of a day, the rules for a right answer, next prayer, zones by province, the estimate, what to download next. Pure, with a clock and a source passed in.
+- [ ] Migration `0022_prayer.sql`, repository, and the bundled list of places with the script that makes it.
+- [ ] The source over HTTP as in `PRAYER_TIMES.md`, with its limits; the download with pauses, going on after a stop, and a new city swapped in only when it is usable.
+- [ ] Service and thin commands with typed errors; capabilities per window; generated types; settings in export and import.
+- [ ] `AGENTS.md` rule 1, `SECURITY` and `PRIVACY` name the third network use in the same commit.
+
+Exit: every edge case in `PRAYER_TIMES.md` that concerns data is a test with a false source and a false clock; no request is made while it is off or without a city (a test counts them); a wrong answer never replaces a right one.
+
+#### 20D: Prayer times: Settings and the tab
+
+- [ ] Settings → Prayer times: switch, city search by keyboard, what is sent, how far the times reach, "Update times", and what went wrong in words.
+- [ ] `TickArc` beside `TickRow` and `TickDial`, its geometry pure and tested (labels never on each other or on the bird, at every minute of the day).
+- [ ] The tab: arc, time left, the line with Imsak and sunrise, source, zone. Loaded only when shown; one redraw a minute, none while the panel is closed.
+- [ ] States: downloading, estimate, nothing stored, no connection.
+
+Exit: EN and ID, keyboard only, VoiceOver reads the next prayer first, Reduce Motion; the tab costs nothing while closed.
+
+#### 20E: Prayer times: Home, the notch and messages
+
+- [ ] Pins on the day line and the headline, with the order written down in `domain/now.rs` and tested.
+- [ ] The closed notch in the last 10 minutes; its place among approvals, reminders, timer, download and music.
+- [ ] Reminders for each prayer (off, at the time, 5, 10, 15 or 30 minutes before) through the scheduler reminders already use, with one timer for the next event and no polling.
+- [ ] Never twice, never late: after a sleep, a restart, a changed clock, a changed city.
+
+Exit: a day with a false clock gives exactly the expected messages; so does a day with a sleep over Ashar and one with a flight from WIB to WIT.
+
+#### 20F: The mirror
+
+- [ ] A button in the panel's top row, and "Check camera" beside Join when a meeting is on or about to start. Not a tab.
+- [ ] The picture is mirrored, fills the body with the panel's corners, and has two controls: close, and which camera when there is more than one.
+- [ ] The camera runs only while the mirror is seen. It stops when the mirror or the panel closes, with a lock, a sleep, the display going off, and when Pewit quits. Opening the panel again does not start it.
+- [ ] macOS asks at the first click, never before, after one sentence of ours. Refused: how to allow it, with a button to System Settings. No camera, camera in use, camera unplugged: each in words.
+- [ ] No microphone, no frame kept, written or sent. `NSCameraUsageDescription`, the entitlement, `SECURITY` and `PRIVACY`.
+
+Exit: a test proves the stop for every way out; by hand the green light is off within a second after each; the first picture shows within a second once allowed.
+
+#### 20G: Hardening and release
+
+- [ ] Two reviews of the code (native and network; interface), what they find fixed with tests.
+- [ ] By hand on a real build (`TESTING.md`): both kinds of notch, two displays, a full-screen app, sleep and wake, VoiceOver, Reduce Motion, Reduce Transparency, Increase Contrast, a white and a busy background.
+- [ ] Budgets measured against beta.18 (`PERFORMANCE.md`): idle CPU about 0%, no more memory while everything new is off, opening as fast as before.
+- [ ] An update from beta.18 with real data: migration, nothing new switched on except the glass.
+- [ ] `PRODUCT` (F11 Prayer times, F12 Mirror), `ARCHITECTURE`, `ISLAND`, `CHANGELOG`; then the release as in `RELEASING.md`, after the author's word.
+
+Exit: the author used it for two days with prayer reminders on and compared them with their mosque or Kemenag's page.
+
+**Risks**
+
+| Risk                                                 | What we do                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| The glass lags behind the shape or flickers          | Solid while moving (20A); in the worst case the glass stays out and the rest ships               |
+| myQuran stops or changes                             | A year is stored; last year's times as an estimate after that; the source is one file            |
+| myQuran differs from Kemenag for a place             | Ten places checked by hand, the rules for each answer, the source is named, "Update times"       |
+| The camera permission is asked again after an update | Known from Screen Recording (KI-026) until the app has a Developer ID (R-008); said in the notes |
+| The top row and the closed notch get crowded         | An order of what comes first, tested; prayer only in its last 10 minutes; the mirror is one icon |
+
 ### Cross-cutting items (picked up where they fit)
 
 - [ ] **Developer seed:** a `pnpm dev:seed` that fills the debug data folder (D-080) with sample Spaces, todos, notes and

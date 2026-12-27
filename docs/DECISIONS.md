@@ -2363,6 +2363,40 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **The dim layer is the notch's black** in every theme; the ink colour made it pale in the dark theme.
 - **A message under the notch takes a click on its whole shape**, the notch included. Before, only its words and buttons did, so the notch felt stuck until the message was gone.
 
+## D-167: The open notch panel fades into dark glass (2026-12-27, accepted; the technique after the spike in 20A)
+
+- **Black at the top, glass below.** From under the tabs down to its edge the open panel lets what is behind it through, blurred and darkened. The closed notch, the strip and messages stay black. The author chose
+  "Memudar" (fading) from a preview over solid black and over glass at the foot only.
+- **Why it is not the gradient look of D-005 and D-148, which were turned down:** those were colours of our own without a reason. This one has no colour; it is the change from the notch, which is hardware, to the screen.
+- **Changes** the opaque surface of D-006 for the notch panel only. The sticky panel and all windows stay opaque.
+- **Solid stays a choice** and is used by itself with Reduce Transparency and Increase Contrast.
+- **Native, not CSS:** `backdrop-filter` only blurs what the page itself draws, not the desktop behind the window. AppKit's effect view is already a dependency.
+
+## D-168: Prayer times are Kemenag's, through myQuran, stored for a year (2026-12-27, accepted; confirmed or dropped by the check in 20A)
+
+- **The third use of the network** (after D-061 and D-078). Only from Rust, only once the person turned the feature on and picked a city. The city's id and the month are sent; the service also sees the IP address, as any does.
+- **Why myQuran:** the author wants the right source. Kemenag has no public API and closes its own to programs; myQuran offers its API for applications and names Kemenag. A month of Bandung was equal in 247 of 248 times.
+- **Not calculated on the Mac.** The formula put Maghrib in Bandung 4 to 6 minutes early, and it would need the place and height of 517 cities from yet another source.
+- **When the official time is missing, the same date of an earlier year is used** (proposed with the plan, to be confirmed by the author), marked "estimate" and a minute to the careful side. Over 3,968 times it was never more than a minute off. This replaces the calculated fallback
+  that was talked about first. With nothing stored, Pewit says so.
+- **Alternatives:** reading Kemenag's page (its `robots.txt` says no); shipping the table of all cities with each release (large, and old for whoever does not update); our own server in between (more to run, and the times
+  would pass through us).
+
+## D-169: Prayer times are off until a city is picked, and quiet (2026-12-27, accepted)
+
+- **Off by default** and no tab without a city, like the other modules that reach outside Pewit's own data.
+- **The city is picked by hand.** Location would be one more permission for something people set once.
+- **The city's clock counts**, not the Mac's, and the zone is named when they differ.
+- **A message, no sound.** The call to prayer as a sound is another question (rights, volume, meetings) and is left for later.
+- **The arc is made of the ticks of D-148**, not a new picture language.
+
+## D-170: A mirror, not a camera (2026-12-27, accepted; the technique after the spike in 20A)
+
+- **It shows and forgets.** No photo, no recording, no microphone, nothing written or sent. The camera runs only while the mirror is seen, and never starts by itself.
+- **A button, not a tab:** it is looked at for a few seconds, mostly before a meeting, so it is also beside Join.
+- **A new macOS permission (Camera)**, asked at the first click. The author asked for the feature knowing this. Until the app has a Developer ID macOS may ask again after an update.
+- **A new direct dependency only if the spike shows the page cannot do it well**, and then after asking.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

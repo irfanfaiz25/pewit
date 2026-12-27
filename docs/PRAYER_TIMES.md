@@ -1,0 +1,116 @@
+# Prayer times
+
+How "Prayer times" (Indonesian: "Sholat") works: the official times of the person's city, on their Mac, with the next one always in view.
+The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 20 (20C to 20E); the choices and their reasons are D-168 and D-169 in
+[`DECISIONS.md`](DECISIONS.md).
+
+> Status: planned (2026-12-27). Nothing is built yet.
+
+## What it promises
+
+1. **The times are those of the Ministry of Religious Affairs (Kemenag, SIHAT).** Pewit never makes up a time and never shows one without
+   saying where it is from.
+2. **It works without a connection** once a city was downloaded, for at least a year ahead.
+3. **It is never early in silence.** A time that is not the official one is marked "estimate", and is moved to the careful side.
+
+Not in this version: places outside Indonesia, districts (kecamatan), the call to prayer as a sound, the Hijri calendar, the direction of prayer, finding
+the city by location (it needs a permission), prayer times for AI agents (MCP).
+
+## Where the times come from
+
+Kemenag has no public API. Its page <https://bimasislam.kemenag.go.id/jadwal-sholat> shows the times, but `robots.txt` closes `/api` to programs, so Pewit does not
+read it. [myQuran](https://api.myquran.com/) offers a free API "for applications" and names Bimas Islam, Kemenag as its source.
+
+Measured on 2026-12-27:
+
+| Question                           | Result                                                                                                                            |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Is myQuran the same as Kemenag?    | Kota Bandung, December 2026, read from Kemenag's page: 247 of 248 times equal; one sunrise is a minute off                        |
+| Could Pewit calculate them itself? | Six cities, four months: mostly within a minute, but Maghrib in Bandung came 4 to 6 minutes **early** (probably its height)       |
+| Is last year's time good enough?   | Four cities, 2026 to 2028, March and October: 3,968 times, the same or one minute off, never more                                 |
+| What do the times look like?       | Always in order; Imsak is 10 minutes before Subuh; a time moves at most 2 minutes from one day to the next                        |
+| How much may be asked?             | v3: one month per request, 15 months a minute, then `429` with `Retry-After`; other addresses 120. There is no request for a year |
+| How many places?                   | 517 cities and regencies. Jakarta is one place here and six at Kemenag                                                            |
+| How far ahead?                     | 2027 and 2028 are already there                                                                                                   |
+
+One city and one month against Kemenag is not proof for 517 places. 20A checks more before anything is built on it.
+
+## The API
+
+`GET https://api.myquran.com/v3/sholat/jadwal/{id}/{YYYY-MM}` answers `data.kabko`, `data.prov` and `data.jadwal["YYYY-MM-DD"]` with `imsak, subuh, terbit, dhuha,
+dzuhur, ashar, maghrib, isya` as `HH:MM` in the city's own time.
+
+- **From Rust only.** Fixed host, HTTPS, no redirects, no cookies, 10 s timeout, at most 64 KiB per answer. The city's id and the month are all that is sent, with
+  `Pewit/<version>` as the user agent. No request before the person picks a city.
+- **The list of cities ships with the app** (id, name, province, about 40 KB), so choosing one sends nothing.
+- **An adapter** (`trait PrayerSource`) hides the service, so another source is one file.
+
+## Data
+
+Migration `0022_prayer.sql`, append-only as always.
+
+| Table          | Columns                                                                                                    |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `prayer_days`  | `place_id`, `date` (key together), and the eight times as minutes from midnight                            |
+| `prayer_years` | `place_id`, `year` (key together), `fetched_at`, `source`; a row exists only when the whole year is stored |
+
+Settings (`prayer`): on, place, which prayers remind, how many minutes before, shown on Home, shown in the closed notch. They are in the export; the times are not,
+since they can be downloaded again.
+
+### Is an answer right?
+
+A month is taken only when every rule holds; otherwise nothing of it is stored and the old times stay:
+
+- the place asked for, every day of the month exactly once, eight times each, all `HH:MM`;
+- in order from Imsak to Isya, Imsak 5 to 15 minutes before Subuh;
+- at most 3 minutes from one day to the next, over the edge of the month too;
+- when last year is stored: at most 3 minutes from the same date.
+
+### Downloading
+
+1. This month and the next first, so the tab is useful after about a second. Then the rest of this year, then the next year.
+2. One request at a time. `429` waits for `Retry-After` (at least 5 s, at most 2 min); no answer waits 1, 5, 30 minutes, then until the next start or wake.
+3. Each month is stored in its own transaction, so a stop at any point goes on where it was.
+4. A new city replaces the old one only when its first two months are stored. The old city's times are then deleted.
+5. This year and the next are always kept. So each new year brings 12 requests, and years before last year are deleted.
+6. "Update times" in Settings asks for both years again and swaps a year only when it is whole, in case Kemenag corrects its table.
+
+### When a day is missing
+
+| Stored                                | Shown                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| The day itself                        | The official time                                                                                             |
+| Only the same date of an earlier year | "Estimate", one minute later for the prayers and one earlier for Imsak and sunrise; 29 February uses the 28th |
+| Nothing                               | "Not downloaded yet", with Try again. No time is invented                                                     |
+
+## Time
+
+- **The city's clock counts, not the Mac's.** The province gives the zone (WIB, WITA, WIT) through a table in Rust with a test that all provinces of the bundled list are in it.
+  When the Mac is in another zone the tab says "WITA" beside the times. A countdown is the difference of two instants.
+- **Next** is the first of the five prayers after now; after Isya it is tomorrow's Subuh. Sunrise ends Subuh and is a mark, not a prayer. Imsak is a line of text.
+- A sleep, a wake, midnight, a changed clock and a changed zone each work it out again; a prayer that passed during sleep is not announced later than 10 minutes after it began.
+
+## What a person sees
+
+**Off until wanted.** Settings → Prayer times: a switch, then the city (search by name). It says in one sentence that Pewit asks myQuran for the times and what is sent. Without a
+city there is no tab.
+
+**The tab.** The sun's way as an arc of the same ticks as everything else (D-148): lit up to now, the lapwing at now, a longer tick with its name for each prayer, the next
+one in ember. In the middle how long until the next prayer, and its name and time. Below it: city, Imsak, sunrise, and "Remind me". The last line names the source: "Kemenag, through myQuran" or
+"Estimate". Outside the arc's hours the bird waits at its end.
+
+**Home.** A pin on the day line for each prayer that is still to come. A prayer leads the headline only from its reminder until it began, and never before what needs the person.
+
+**The closed notch.** The last 10 minutes before a prayer: its name and the minutes. An approval, a due reminder and a running timer come first.
+
+**The message** (D-140): "Ashar in 10 minutes", and "It is time for Ashar" when that is on. Quiet, no sound, and one message only: when both would show within a minute, the second one.
+While a full-screen app is in front it follows the rules reminders have.
+
+**Words.** Indonesian: Subuh, Dzuhur, Ashar, Maghrib, Isya, Terbit. English: Fajr, Dhuhr, Asr, Maghrib, Isha, Sunrise.
+
+**For everyone.** The arc is one picture for VoiceOver with a list of times behind it; "next" is said in words as well as in ember; nothing moves under Reduce Motion.
+
+## Edge cases that need a test
+
+First start without a connection; a stop after each month; `429`, `500`, HTML instead of JSON, an answer for another place, a month with a day missing; the city changed during a download;
+31 December to 1 January; 29 February; after Isya; the Mac in another zone than the city; the clock set back; asleep over a prayer; a restored backup from last year; the service gone for good.
