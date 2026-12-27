@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { PrayerState } from '@/lib/ipc/prayer';
 import { expectAccessible } from '@/test/a11y';
@@ -27,8 +27,11 @@ const ember = (container: HTMLElement) =>
 
 describe('PrayerTab', () => {
   beforeEach(async () => {
+    // A Mac in Bandung, wherever the tests run.
+    vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-420);
     await i18n.changeLanguage('en');
   });
+  afterEach(() => vi.restoreAllMocks());
 
   it('says the next prayer first, then the times of the day', async () => {
     const { container } = show(aPrayerState());
@@ -60,18 +63,15 @@ describe('PrayerTab', () => {
   });
 
   it('names the zone when the Mac shows another time', () => {
-    // The tests run in one zone; the city that is not in it says so.
-    const here = -new Date(inBandung('14:00')).getTimezoneOffset();
-    const zone = here === 540 ? 'WIB' : 'WIT';
     const at = inBandung('13:20');
     show(
       aPrayerState({
-        place: { ...BANDUNG, name: 'Kota Jayapura', zone },
+        place: { ...BANDUNG, name: 'Kota Jayapura', zone: 'WIT' },
         next: { prayer: 'ashar', at, estimate: false },
       }),
       inBandung('12:00'),
     );
-    expect(screen.getAllByText(new RegExp(zone)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/WIT/).length).toBeGreaterThan(0);
   });
 
   it('says that a time is an estimate, of today or of tomorrow', () => {
