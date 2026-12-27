@@ -60,6 +60,8 @@ pub enum Field {
     State,
     /// The project of a finding.
     Project,
+    /// The city for prayer times (D-168).
+    Place,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

@@ -41,6 +41,59 @@ Signed off by the author on 2026-12-15 (step 8.5): every checklist in this file 
 
 Every bug fix starts with a failing test at the lowest level that can show it.
 
+## Prayer times: the real service (Phase 20C, D-168)
+
+The normal tests use a false source and a false clock and ask nobody. Before a release, and after a change of `prayer_http.rs` or of the list, in `apps/desktop/src-tauri`:
+
+- `cargo test --lib a_city_is_filled -- --ignored --nocapture`: two years of Bandung, with the real pauses (about a minute).
+- `cargo test --lib every_place_of -- --ignored --nocapture`: a month of each of the 517 places passes every check, with noon between 11:15 and 13:00 (about 35 minutes, because of the
+  limit of 15 a minute; `PEWIT_PLACES="Kota Ambon,Kota Medan"` asks for some only).
+
+## Prayer times: Settings and the tab (Phase 20D, D-169)
+
+By hand, in the built app; the rest is in the normal tests:
+
+- [ ] A fresh profile has the switch off and no tab. On, with a city, the tab is there within a few seconds.
+- [ ] The city with the keyboard alone: type, arrows, Enter, Escape.
+- [ ] VoiceOver: the city field says how many were found and which one is chosen; the tab says the next prayer first, then the five times.
+- [ ] The tab on glass and on black; with the bird off a dot walks the arc.
+- [ ] No connection on the first download: the tab says so, "Try again" works.
+- [ ] Off again while the tab is open: Home is shown and the tab is gone.
+
+## The mirror (Phase 20F, D-170, D-172)
+
+By hand on a built, signed bundle (`pnpm dev` gives the permission to the terminal):
+
+- [ ] The first click shows our sentence and no question of macOS; "Turn on the camera" brings it, the panel stays open under it, and the picture comes after "Allow". A click elsewhere then closes the panel.
+- [ ] Refused: the words and the button to System Settings; allowed there, the mirror works (macOS may ask to open Pewit again).
+- [ ] The first picture within a second once allowed. It is mirrored: raise your right hand.
+- [ ] The green light goes off within a second after: the button, Esc, a click elsewhere, the shortcut, a lock, sleep, the lid, the screen saver, dark displays, five minutes, quitting Pewit. Opening the panel again leaves it off.
+- [ ] A second camera: the choice, unplugging the one in use, an iPhone nearby is not woken.
+- [ ] "Check camera" beside Join from ten minutes before a meeting with a link.
+- [ ] Glass and solid, a camera housing, attached and floating: the picture has the panel's corners.
+- [ ] VoiceOver says the mirror, the button to close and the camera in use.
+- [ ] Memory a minute after closing against before (`PERFORMANCE.md`; 20A saw 135 MB left after two seconds).
+
+## Prayer times: messages (Phase 20E, D-171)
+
+By hand, in the built app, near a prayer (or with a city whose next prayer is soon):
+
+- [ ] "In 5 minutes" and "It is time" come at their minute, without a sound; a click opens the tab.
+- [ ] Over a full-screen app, and with the screen locked (a notification then).
+- [ ] The Mac asleep over the first message and awake again a few minutes later: one message, with the minutes that are left.
+- [ ] The last ten minutes in the closed notch: with a camera housing, attached and floating; a timer takes its place.
+- [ ] "Remind me" in the tab opens Settings on Prayer times, with the window closed and with it open on another section.
+
+## Glass checklist (Phase 20B, D-167)
+
+- [ ] Every tab over a white window: all text is easy to read. Also the music looks other than Aura, and a dialog (Share, Repeat).
+- [ ] Open, close and change tabs quickly: nothing grey shows outside the panel, and the corners stay round.
+- [ ] Settings, Notch, Background: Solid and back, with the panel open. It changes at once.
+- [ ] macOS Reduce Transparency, then Increase Contrast: the panel is solid within about two seconds, and glass again afterwards.
+- [ ] A floating pill (`PEWIT_FORCE_NO_NOTCH=1`, panels set to Notch): all four corners are round, also while it is slid with the panel open.
+- [ ] Clicks beside and under the open panel reach the app below.
+- [ ] Closed for a minute: CPU and memory in Activity Monitor are as in beta.18.
+
 ## Usage reader checklist (Phase 17B, D-117)
 
 Automated: `cargo test usage` (parsers, fold, store, reader, watcher bursts, summary) and, on a Mac with real logs,

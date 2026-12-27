@@ -16,8 +16,8 @@ interface IslandOptions {
   /** Grow the island out of the notch, and take it back in. */
   show: (kind: IslandKind) => void;
   hide: () => void;
-  /** Whether a message that waited for the panel to close says nothing true any more. */
-  isOver?: (message: IslandMessage) => boolean;
+  /** A message that waited for the panel to close, as it is true by then; null when it says nothing true any more. */
+  renew?: (message: IslandMessage) => IslandMessage | null;
 }
 
 export interface Island {
@@ -42,7 +42,7 @@ export function useIsland({
   panelOpen,
   show,
   hide,
-  isOver = () => false,
+  renew = (message) => message,
 }: IslandOptions): Island {
   const [message, setMessage] = useState<IslandMessage | null>(null);
   const current = useRef<IslandMessage | null>(null);
@@ -51,12 +51,12 @@ export function useIsland({
   const panelOpenRef = useRef(panelOpen);
   const showRef = useRef(show);
   const hideRef = useRef(hide);
-  const isOverRef = useRef(isOver);
+  const renewRef = useRef(renew);
   useEffect(() => {
     showRef.current = show;
     hideRef.current = hide;
-    isOverRef.current = isOver;
-  }, [show, hide, isOver]);
+    renewRef.current = renew;
+  }, [show, hide, renew]);
 
   const clearTimer = () => {
     if (timer.current !== undefined) clearTimeout(timer.current);
@@ -112,8 +112,9 @@ export function useIsland({
     if (!panelOpen && held.current) {
       const waiting = held.current;
       held.current = null;
-      if (isOverRef.current(waiting)) void api.finished(waiting.id).catch(() => {});
-      else receive(waiting);
+      const fresh = renewRef.current(waiting);
+      if (fresh) receive(fresh);
+      else void api.finished(waiting.id).catch(() => {});
     }
   }, [api, panelOpen, receive]);
 

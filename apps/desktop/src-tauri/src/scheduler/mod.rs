@@ -8,7 +8,7 @@
 //!
 //! What "due" means (wall-clock time in the current zone, snoozes, one notification per
 //! occurrence) is decided by `Services::reminders_fire_due`; this module only decides when to ask
-//! and hands what fired to a `Notifier`.
+//! and hands what fired to a `Notifier`. Check-ins, the timer and prayer times (`Services::prayer_fire_due`) share the thread.
 
 pub mod debounce;
 
@@ -19,9 +19,10 @@ use std::time::Duration;
 
 use crate::domain::checkin::Checkin;
 use crate::domain::clock::Clock;
+use crate::domain::error::AppError;
 use crate::domain::model::FiredReminder;
 use crate::domain::timer::Timer;
-use crate::services::Services;
+use crate::services::{PrayerNotice, Services};
 
 /// How often to look while a reminder is waiting: bounds how late a reminder can be after the Mac
 /// wakes up or the clock or time zone changes.
@@ -40,6 +41,9 @@ pub trait Notifier: Send + Sync {
 
     /// The island's timer reached its end. Nothing to do by default.
     fn timer_ended(&self, _timer: &Timer) {}
+
+    /// A prayer is near or has begun. Nothing to do by default.
+    fn prayers_near(&self, _notices: &[PrayerNotice]) {}
 }
 
 /// How long to sleep before looking again.
@@ -80,19 +84,32 @@ pub fn run_once(services: &Services, clock: &dyn Clock, notifier: &dyn Notifier)
             return ACTIVE_TICK;
         }
     }
-    let reminder = services.reminders_next_due();
-    let checkin = services.checkins_next_due();
-    let timer = services.timer_ends_at();
-    match (reminder, checkin, timer) {
-        (Ok(reminder), Ok(checkin), Ok(timer)) => {
-            let next = [reminder, checkin, timer].into_iter().flatten().min();
-            wait_for(next, clock.now_ms())
+    match services.prayer_fire_due() {
+        Ok(notices) if !notices.is_empty() => notifier.prayers_near(&notices),
+        Ok(_) => {}
+        Err(error) => {
+            eprintln!("could not look at the prayer times: {error}");
+            return ACTIVE_TICK;
         }
-        (Err(error), _, _) | (_, Err(error), _) | (_, _, Err(error)) => {
+    }
+    match next_due(services) {
+        Ok(next) => wait_for(next, clock.now_ms()),
+        Err(error) => {
             eprintln!("could not read what is due next: {error}");
             ACTIVE_TICK
         }
     }
+}
+
+/// The first of everything that is waiting.
+fn next_due(services: &Services) -> Result<Option<i64>, AppError> {
+    let waiting = [
+        services.reminders_next_due()?,
+        services.checkins_next_due()?,
+        services.timer_ends_at()?,
+        services.prayer_next_due()?,
+    ];
+    Ok(waiting.into_iter().flatten().min())
 }
 
 /// Runs until the `Scheduler` that owns the other end of `wake` is dropped.

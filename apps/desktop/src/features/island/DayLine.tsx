@@ -10,6 +10,7 @@ const ICONS: Record<MomentKind, IconName> = {
   meeting: 'calendar',
   usage: 'bot',
   checkin: 'message',
+  prayer: 'moon',
 };
 
 /** The width of the line, and the room at its ends so the first and last hour are not cut. */

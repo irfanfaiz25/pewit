@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { IslandModules } from '@/lib/ipc/islandModules';
 import type { MascotMode } from '@/lib/ipc/mascot';
 import type { NotchHover } from '@/lib/ipc/notchHover';
+import type { NotchBackground } from '@/lib/ipc/notchGlass';
 import type { NotchStyle } from '@/lib/ipc/notchStyle';
 import {
   toSettingsError,
@@ -36,6 +37,8 @@ export interface Settings {
   islandMascot: MascotMode | null;
   /** How long the notch waits before the peek opens and closes (D-109). Null until known. */
   notchHover: NotchHover | null;
+  /** What is behind the open panel (D-167); null until known. */
+  notchBackground: NotchBackground | null;
   /** How the notch looks on a Mac without a hardware notch (D-137); null until known. */
   notchStyle: NotchStyle | null;
   /** Whether swipes open and close the notch (D-111). Null until known. */
@@ -58,6 +61,7 @@ export interface Settings {
   /** Plays every motion of the bird once in the notch. */
   previewMascot: () => Promise<void>;
   setNotchHover: (hover: NotchHover) => Promise<void>;
+  setNotchBackground: (background: NotchBackground) => Promise<void>;
   setNotchStyle: (style: NotchStyle) => Promise<void>;
   setNotchSwipe: (enabled: boolean) => Promise<void>;
   setIslandModules: (modules: IslandModules) => Promise<void>;
@@ -82,6 +86,7 @@ export function useSettings(api: SettingsApi): Settings {
   const [islandStatus, setIslandStatusState] = useState<boolean | null>(null);
   const [islandMascot, setIslandMascotState] = useState<MascotMode | null>(null);
   const [notchHover, setNotchHoverState] = useState<NotchHover | null>(null);
+  const [notchBackground, setNotchBackgroundState] = useState<NotchBackground | null>(null);
   const [notchStyle, setNotchStyleState] = useState<NotchStyle | null>(null);
   const [notchSwipe, setNotchSwipeState] = useState<boolean | null>(null);
   const [islandModules, setIslandModulesState] = useState<IslandModules | null>(null);
@@ -101,6 +106,7 @@ export function useSettings(api: SettingsApi): Settings {
       api.islandAlertsGet(),
       api.islandStatusGet(),
       api.islandMascotGet(),
+      api.notchBackgroundGet(),
       api.notchStyleGet(),
       api.notchHoverGet(),
       api.notchSwipeGet(),
@@ -119,6 +125,7 @@ export function useSettings(api: SettingsApi): Settings {
           nextIslandAlerts,
           nextIslandStatus,
           nextIslandMascot,
+          nextNotchBackground,
           nextNotchStyle,
           nextNotchHover,
           nextNotchSwipe,
@@ -140,6 +147,7 @@ export function useSettings(api: SettingsApi): Settings {
           setIslandAlertsState(nextIslandAlerts);
           setIslandStatusState(nextIslandStatus);
           setIslandMascotState(nextIslandMascot);
+          setNotchBackgroundState(nextNotchBackground);
           setNotchStyleState(nextNotchStyle);
           setNotchHoverState(nextNotchHover);
           setNotchSwipeState(nextNotchSwipe);
@@ -286,6 +294,19 @@ export function useSettings(api: SettingsApi): Settings {
     [api],
   );
 
+  const setNotchBackground = useCallback(
+    async (background: NotchBackground) => {
+      try {
+        await api.notchBackgroundSet(background);
+        setNotchBackgroundState(background);
+        setError(null);
+      } catch (failure) {
+        setError(toSettingsError(failure));
+      }
+    },
+    [api],
+  );
+
   const setNotchStyle = useCallback(
     async (style: NotchStyle) => {
       try {
@@ -377,6 +398,7 @@ export function useSettings(api: SettingsApi): Settings {
     islandMascot,
     previewMascot,
     notchHover,
+    notchBackground,
     notchStyle,
     notchSwipe,
     islandModules,
@@ -393,6 +415,7 @@ export function useSettings(api: SettingsApi): Settings {
     setIslandStatus,
     setIslandMascot,
     setNotchHover,
+    setNotchBackground,
     setNotchStyle,
     setNotchSwipe,
     setIslandModules,

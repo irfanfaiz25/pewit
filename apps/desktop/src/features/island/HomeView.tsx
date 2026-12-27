@@ -10,7 +10,7 @@ import type { DataApi } from '@/lib/ipc/data';
 import type { NowRow } from '@/lib/ipc/now';
 import { useReducedMotion } from '@/lib/motion';
 import { DayLine } from './DayLine';
-import { meetingNow, minutesOf, nextMoment, type Moment } from './moments';
+import { isMeetingNow, meetingNow, minutesOf, nextMoment, type Moment } from './moments';
 import { HomeDial } from './HomeDial';
 import { HomeRows } from './HomeRows';
 import { NEEDS_YOU, poseOf, shownRows, splitLead } from './homeLead';
@@ -32,6 +32,8 @@ interface HomeViewProps {
   /** Opens Settings → AI access (a request's "Review"). */
   onOpenAgents: () => void;
   onJoin: (eventId: string) => void;
+  /** Opens the mirror, beside Join while a meeting is on or about to start (D-170). */
+  onCheckCamera: () => void;
   /** Keeps the buttons out of the tab order while the panel is closed. */
   focusable: boolean;
   /** Agent usage; null while the reader is off. */
@@ -71,6 +73,7 @@ export function HomeView({
   onCheck,
   onOpenAgents,
   onJoin,
+  onCheckCamera,
   focusable,
   usage = null,
   banner,
@@ -122,10 +125,16 @@ export function HomeView({
       : t(between > 0 ? 'home.day.in' : 'home.day.ago', { duration });
   };
 
+  const timeOf = (moment: Moment) => moment.time ?? clockText(moment.at);
+
   /** One row stands for the findings of a Space; its own title is the finding, or the Space when there are more. */
   const several = (row: NowRow) => row.kind === 'findings_ready' && (row.count ?? 1) > 1;
   const titleOf = (row: NowRow): string =>
-    several(row) ? t('home.now.findings', { count: row.count ?? 1 }) : row.title;
+    row.kind === 'prayer'
+      ? t(`prayer.names.${row.id}`)
+      : several(row)
+        ? t('home.now.findings', { count: row.count ?? 1 })
+        : row.title;
   const detailOf = (row: NowRow): string => {
     switch (row.kind) {
       case 'findings_ready':
@@ -141,6 +150,10 @@ export function HomeView({
         return t('home.now.askedBy', { name: row.agent ?? '' });
       case 'reminder':
         return row.time ? t('home.now.at', { time: formatTime(row.time, language) }) : '';
+      case 'prayer': {
+        const moment = moments.find((one) => one.kind === 'prayer' && one.id === row.id);
+        return moment ? `${timeOf(moment)}, ${away(moment.at)}` : (row.time ?? '');
+      }
       case 'due_today':
         return row.time ? formatTime(row.time, language) : t('home.now.today');
       default:
@@ -152,6 +165,8 @@ export function HomeView({
     switch (moment.kind) {
       case 'usage':
         return t('home.day.usage', { name: moment.title });
+      case 'prayer':
+        return t(`prayer.names.${moment.id}`);
       case 'checkin':
         return t('home.day.checkin', { name: moment.title });
       case 'meeting':
@@ -172,11 +187,12 @@ export function HomeView({
   const ofMoment = (moment: Moment): Headline => {
     const title = nameOf(moment);
     const on = moment.ends !== undefined && moment.at <= minute && minute < moment.ends;
-    const when = [clockText(moment.at), on ? t('home.day.happening') : away(moment.at)];
+    const when = [timeOf(moment), on ? t('home.day.happening') : away(moment.at)];
     if (moment.kind === 'usage') when.push(t('home.day.used', { percent: moment.percent ?? 0 }));
     const actions = {
       todo: () => open('todos', t('home.day.open')),
       usage: () => open('code', t('home.day.view')),
+      prayer: () => open('prayer', t('home.day.view')),
       checkin: () => open('checkin', t('home.day.fill')),
       reminder: () => (
         <PillButton
@@ -190,14 +206,25 @@ export function HomeView({
       ),
       meeting: () =>
         moment.canJoin ? (
-          <PillButton
-            tone="ember"
-            tabIndex={tab}
-            aria-label={t('home.day.joinLabel', { title })}
-            onClick={() => onJoin(moment.id)}
-          >
-            {t('home.day.join')}
-          </PillButton>
+          <>
+            {isMeetingNow(moment, minute) && (
+              <PillButton
+                tabIndex={tab}
+                aria-label={t('home.day.cameraLabel', { title })}
+                onClick={onCheckCamera}
+              >
+                {t('home.day.camera')}
+              </PillButton>
+            )}
+            <PillButton
+              tone="ember"
+              tabIndex={tab}
+              aria-label={t('home.day.joinLabel', { title })}
+              onClick={() => onJoin(moment.id)}
+            >
+              {t('home.day.join')}
+            </PillButton>
+          </>
         ) : null,
     }[moment.kind]();
     return { title, detail: when.join(', '), actions };
@@ -259,7 +286,7 @@ export function HomeView({
         </>
       );
     } else {
-      actions = open('code', t('home.day.view'));
+      actions = open(row.kind === 'prayer' ? 'prayer' : 'code', t('home.day.view'));
     }
     return {
       title: titleOf(row) || t('home.day.untitledReminder'),
@@ -273,7 +300,7 @@ export function HomeView({
     const next = nextMoment(moments, minute);
     return {
       title: t('home.now.empty'),
-      detail: next ? t('home.day.next', { title: nameOf(next), time: clockText(next.at) }) : '',
+      detail: next ? t('home.day.next', { title: nameOf(next), time: timeOf(next) }) : '',
       actions: null,
     };
   };

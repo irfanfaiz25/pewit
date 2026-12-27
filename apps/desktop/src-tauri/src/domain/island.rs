@@ -8,6 +8,8 @@ use std::collections::VecDeque;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::domain::prayer::remind::IslandPrayer;
+
 /// One line of text: white space (line breaks too) becomes single spaces, and a long text is cut
 /// with an ellipsis. Counts characters, not bytes.
 pub fn one_line(text: &str, max: usize) -> String {
@@ -42,6 +44,8 @@ pub enum IslandKind {
     AgentFinished,
     /// The island's timer reached its end (D-138); a click opens the Timer tab.
     Timer,
+    /// A prayer is near or has begun (D-169); a click opens the Prayer times tab.
+    Prayer,
     /// Another track started (D-143); a click opens the Music tab. The page draws the track itself.
     Track,
     /// Developers fixed findings (19H, D-164); a click opens the Findings tab on what is ready to check.
@@ -58,7 +62,7 @@ impl IslandKind {
             // Long enough for the bird's perk or hop and a read of two short lines (D-129).
             Self::AgentStarted | Self::AgentFinished => 2_800,
             Self::Track => 4_000,
-            Self::Reminder | Self::Timer => 8_000,
+            Self::Reminder | Self::Timer | Self::Prayer => 8_000,
             // A question: long enough to read and answer.
             Self::UpdateAsk => 15_000,
             Self::FindingsReady => 8_000,
@@ -90,6 +94,8 @@ pub struct IslandMessage {
     pub agent: Option<String>,
     /// The finding a "saved" message is about, for Undo, or one of those that are ready to check.
     pub finding_id: Option<String>,
+    /// The prayer a prayer message is about: held back by an open panel, it is worded anew or dropped.
+    pub prayer: Option<IslandPrayer>,
     pub stay_ms: u32,
 }
 
@@ -263,6 +269,7 @@ mod tests {
             reminder_id: None,
             agent: None,
             finding_id: None,
+            prayer: None,
             stay_ms: kind.stay_ms(),
         }
     }

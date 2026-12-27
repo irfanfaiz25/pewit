@@ -10,6 +10,6 @@ export type NowList = { rows: Array<NowRow>,
  */
 more: number, 
 /**
- * How many of all the rows, cut or not, are urgent (anything but "due today"): what the closed notch counts.
+ * How many of all the rows, cut or not, are urgent (not "due today", a prayer or an agent at work): what the closed notch counts.
  */
 urgent: number, };

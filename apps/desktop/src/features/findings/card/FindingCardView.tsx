@@ -20,7 +20,7 @@ const TOOLS: readonly { kind: MarkKind; icon: IconName }[] = [
 ];
 const KINDS: readonly FindingKind[] = ['issue', 'idea', 'question'];
 const FIELD =
-  'bg-card text-ink placeholder:text-ink-2 w-full shrink-0 rounded-lg px-3 outline-none select-text';
+  'bg-field text-ink placeholder:text-field-hint w-full shrink-0 rounded-lg px-3 outline-none select-text';
 
 interface FindingCardViewProps {
   card: FindingCard;

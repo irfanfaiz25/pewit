@@ -55,6 +55,8 @@ export function HomeRows({
                   tabIndex={tab}
                   onChange={() => onDone(row)}
                 />
+              ) : row.kind === 'prayer' ? (
+                <Icon name="moon" size="sm" />
               ) : row.kind === 'agent_working' ? (
                 <WorkBars still={still} />
               ) : (

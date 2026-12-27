@@ -1,5 +1,5 @@
 //! The real transport to the share service (D-078): a few HTTPS calls with `reqwest`. It is the only place in
-//! Pewit that talks to the share service, and the only network code besides the update check.
+//! Pewit that talks to the share service.
 //!
 //! What it sends: the encrypted blob and, for a change, the delete token. What it never sends: a cookie, a
 //! referrer, the key, or anything about the person. The client is built on the first use, so a Pewit that never
@@ -10,13 +10,12 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use reqwest::blocking::Client;
-use reqwest::redirect::Policy;
 use serde::Deserialize;
 
+use super::http;
 use super::share::{Created, Mark, Marks, ShareTransport, Terms, TransportError};
 use crate::domain::share_crypto::from_base64url;
 
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const TIMEOUT: Duration = Duration::from_secs(30);
 /// The service's answers are tiny; anything bigger is not from it.
 const MAX_ANSWER: u64 = 4096;
@@ -96,24 +95,7 @@ impl HttpTransport {
         if let Some(client) = slot.as_ref() {
             return Ok(client.clone());
         }
-        // The provider the updater also uses; `reqwest` is built without one. Failing only means one is set.
-        if rustls::crypto::CryptoProvider::get_default().is_none() {
-            // The same call the updater makes. The note says the provider has no post-quantum key exchange,
-            // which the share service does not offer either; the data is end-to-end encrypted on top anyway.
-            #[allow(deprecated)]
-            let provider = rustls::crypto::ring::default_provider();
-            let _ = provider.install_default();
-        }
-        let client = Client::builder()
-            .user_agent(concat!("Pewit/", env!("CARGO_PKG_VERSION")))
-            .connect_timeout(CONNECT_TIMEOUT)
-            .timeout(TIMEOUT)
-            .https_only(!self.allow_http)
-            // The service never redirects; a redirect would be someone else answering.
-            .redirect(Policy::none())
-            .referer(false)
-            .build()
-            .map_err(|_| TransportError::Offline)?;
+        let client = http::client(TIMEOUT, self.allow_http).ok_or(TransportError::Offline)?;
         *slot = Some(client.clone());
         Ok(client)
     }

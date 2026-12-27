@@ -19,6 +19,8 @@ describe('PillLine', () => {
     expect(done.container).toHaveTextContent('2 agents done, your turn');
     const next = render(<PillLine line={{ kind: 'next', title: 'Team call', time: '16:00' }} />);
     expect(next.container).toHaveTextContent('Team call');
+    const near = render(<PillLine line={{ kind: 'prayer', prayer: 'ashar', time: '15:20' }} />);
+    expect(near.container).toHaveTextContent('Asr15:20');
     expect(next.container.querySelector('.pill-line')).toHaveAttribute('aria-hidden', 'true');
   });
 

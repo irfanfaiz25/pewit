@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow';
 import { useOnboarding } from '@/features/onboarding/useOnboarding';
@@ -13,7 +13,7 @@ import { GeneralSection } from '@/features/settings/GeneralSection';
 import { RecentlyDeletedSection } from '@/features/settings/RecentlyDeletedSection';
 import { NotchSection } from '@/features/settings/NotchSection';
 import { SettingsLayout } from '@/features/settings/SettingsLayout';
-import type { SettingsSection } from '@/features/settings/settingsSections';
+import { sectionOf, type SettingsSection } from '@/features/settings/settingsSections';
 import { SharedLinksSection } from '@/features/settings/SharedLinksSection';
 import { ShortcutsSection } from '@/features/settings/ShortcutsSection';
 import { useAppearanceSettings } from '@/features/settings/useAppearance';
@@ -22,6 +22,8 @@ import { useArchive } from '@/features/settings/useArchive';
 import { useBackups } from '@/features/settings/useBackups';
 import { CalendarSection } from '@/features/calendar/CalendarSection';
 import { useCalendar } from '@/features/calendar/useCalendar';
+import { PrayerSection } from '@/features/prayer/PrayerSection';
+import { usePrayer } from '@/features/prayer/usePrayer';
 import { MusicSection } from '@/features/music/MusicSection';
 import { useMusic } from '@/features/music/useMusic';
 import { UsageSection } from '@/features/usage/UsageSection';
@@ -48,15 +50,34 @@ import { tauriDocsFolderApi } from '@/lib/ipc/docsFolder';
 import { DEFAULT_MODULES } from '@/lib/ipc/islandModules';
 import { HOVER_DEFAULT } from '@/lib/ipc/notchHover';
 import { tauriMusicApi } from '@/lib/ipc/music';
+import { tauriPrayerApi } from '@/lib/ipc/prayer';
 import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
+import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriShareApi } from '@/lib/ipc/share';
 import { tauriTrashApi } from '@/lib/ipc/trash';
 
 /** The Settings window: a sidebar of sections. */
 export function App() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<SettingsSection>('general');
+  const [tab, setTab] = useState<SettingsSection>(
+    () => sectionOf(new URLSearchParams(window.location.search).get('section')) ?? 'general',
+  );
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void tauriSettingsWindowApi
+      .onSection((name) => setTab((now) => sectionOf(name) ?? now))
+      .then((stop) => {
+        if (gone) stop();
+        else off = stop;
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, []);
   const onboarding = useOnboarding(tauriOnboardingApi);
   // Leaving the setup (finished or skipped) shows Settings, even before the saved state is read again.
   const [leftSetup, setLeftSetup] = useState(false);
@@ -80,6 +101,7 @@ export function App() {
   );
   const calendar = useCalendar(tauriCalendarApi, { active: tab === 'calendar', withEvents: false });
   const music = useMusic(tauriMusicApi, { withArt: false });
+  const prayer = usePrayer(tauriPrayerApi, { active: false });
   // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).
   const [askedSeen, setAskedSeen] = useState(0);
   const asked = agents.approvals.length;
@@ -133,6 +155,7 @@ export function App() {
               });
             },
             notch: () => {
+              void settings.setNotchBackground('glass');
               void settings.setNotchStyle('floating');
               void settings.setIslandAlerts(true);
               void settings.setIslandStatus(true);
@@ -145,9 +168,14 @@ export function App() {
         >
           {tab === 'general' && <GeneralSection settings={settings} appearance={appearance} />}
           {tab === 'notch' && (
-            <NotchSection settings={settings} musicOff={music.state?.prefs.enabled === false} />
+            <NotchSection
+              settings={settings}
+              musicOff={music.state?.prefs.enabled === false}
+              prayerOff={prayer.state !== null && prayer.state.place === null}
+            />
           )}
           {tab === 'checkin' && <CheckinSettingsSection checkins={checkinTemplates} />}
+          {tab === 'prayer' && <PrayerSection prayer={prayer} api={tauriPrayerApi} />}
           {tab === 'music' && <MusicSection music={music} />}
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
           {tab === 'sharing' && <SharedLinksSection shares={shares} />}

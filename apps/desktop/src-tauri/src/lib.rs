@@ -59,7 +59,8 @@ fn open_data(
         .with_pictures(store::pictures::PictureFiles::new(data_dir))
         .with_share_transport(std::sync::Arc::new(services::HttpTransport::new(
             domain::share::default_host(),
-        ))),
+        )))
+        .with_prayer_source(std::sync::Arc::new(services::MyQuran::new())),
     );
     // Before anything looks after the links: what the service has may be newer than this database.
     if restored {
@@ -97,7 +98,16 @@ fn open_data(
     ));
     commands::findings_soon(handle);
     let woken = handle.clone();
-    native::screen_watch::on_back(move || commands::findings_after_wake(&woken));
+    native::screen_watch::on_back(move || commands::after_wake(&woken));
+    // Nobody sees the mirror: the camera goes off (D-170).
+    let unseen = handle.clone();
+    native::screen_watch::on_away(move || native::camera::stop(&unseen));
+    // Prayer times: what is not stored yet. No request while they are off or without a city.
+    handle.manage(commands::start_prayer_sync(
+        handle,
+        std::sync::Arc::clone(&services),
+    ));
+    commands::prayer_soon(handle);
     if restored {
         commands::draw_missing_pictures(handle);
     }
@@ -174,6 +184,7 @@ pub fn run() {
             // Where the floating pill was left (a Mac without a notch), read before the services move.
             let pill_offset = services.notch_pill_offset_get().unwrap_or(0.0);
             // How the notch looks on a Mac without one (D-137), set before the layout is placed.
+            native::glass::set_background(services.notch_background_get().unwrap_or_default());
             native::notch::set_style(services.notch_style_get().unwrap_or_default());
             let state = app_state::AppState::new(services, &data_dir, |prefs| {
                 domain::placement::effective_panels(prefs.mode, layout.has_notch)
@@ -216,6 +227,10 @@ pub fn run() {
             native::notch::notch_set_state,
             native::notch::notch_set_body,
             native::notch::notch_float_to,
+            native::glass::notch_glass_get,
+            native::glass::notch_glass_shape,
+            native::glass::notch_background_get,
+            native::glass::notch_background_set,
             native::notch::notch_style_get,
             native::notch::notch_style_set,
             native::notch::notch_hover_get,
@@ -260,6 +275,9 @@ pub fn run() {
             native::finding_card::finding_return,
             native::browser::finding_browser_page,
             native::browser::open_automation_settings,
+            native::camera::camera_access,
+            native::camera::camera_ask,
+            native::camera::open_camera_settings,
             commands::findings_list,
             commands::findings_any,
             commands::findings_get,
@@ -400,6 +418,11 @@ pub fn run() {
             commands::agent_approval_deny,
             commands::shares_set_enabled,
             commands::now_list,
+            commands::prayer_get,
+            commands::prayer_set,
+            commands::prayer_places,
+            commands::prayer_update,
+            commands::prayer_retry,
             commands::calendar_state,
             commands::calendar_enabled_set,
             commands::calendar_next,

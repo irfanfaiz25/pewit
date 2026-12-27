@@ -1,4 +1,5 @@
 import type { NowRow } from '@/lib/ipc/now';
+import type { Prayer } from '@/lib/ipc/prayer';
 import type { Mood } from './mood';
 
 /**
@@ -27,6 +28,7 @@ export type PillLine =
   | { kind: 'working'; name: string; detail: string; minutes: number }
   | { kind: 'workingMany'; count: number }
   | { kind: 'done'; count: number }
+  | { kind: 'prayer'; prayer: Prayer; time: string }
   | { kind: 'next'; title: string; time: string }
   | null;
 

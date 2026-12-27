@@ -37,7 +37,8 @@
       "code": "Code",
       "timer": "Timer",
       "music": "Music",
-      "findings": "Findings"
+      "findings": "Findings",
+      "prayer": "Prayer times"
     },
     "peekCount_one": "{{count}} today",
     "peekCount_other": "{{count}} today",
@@ -381,6 +382,9 @@
         "too_many": "A list can hold up to 500 items.",
         "invalid": "That cannot be shared this way."
       },
+      "place": {
+        "invalid": "Pick a city from the list."
+      },
       "timer": {
         "too_long": "Choose between 1 minute and 24 hours.",
         "invalid": "The timer cannot do that now."
@@ -516,6 +520,12 @@
       "sticky": "Sticky",
       "both": "Both"
     },
+    "notchBackground": {
+      "label": "Background",
+      "hint": "What is behind the open panel. Glass lets your screen through, blurred and dark, towards the bottom. It is always solid while Reduce Transparency or Increase Contrast is on in macOS.",
+      "glass": "Glass",
+      "solid": "Solid"
+    },
     "notchStyle": {
       "label": "The notch on this Mac",
       "hint": "This Mac has no notch. Floating is a capsule just under the top edge that you can slide sideways. Attached is a black tab glued to the top edge in the middle, like the notch of other Macs, over the menu bar. It applies to the notch panel (see Panels).",
@@ -610,7 +620,8 @@
       "ai": "AI access",
       "usage": "Agent usage",
       "calendar": "Calendar",
-      "music": "Music"
+      "music": "Music",
+      "prayer": "Prayer times"
     },
     "language": {
       "label": "Language",
@@ -670,7 +681,7 @@
       "dataDir": "Data folder",
       "docsDir": "Docs folder",
       "failed": "Pewit could not read its details.",
-      "privacy": "Pewit works on this Mac and has no account or tracking. It uses the network for two things only: the update check, when you ask for it or switch the daily check on, and shared links, when you share something. What you share is encrypted on this Mac first.",
+      "privacy": "Pewit works on this Mac and has no account or tracking. It uses the network for three things only: the update check, when you ask for it or switch the daily check on, shared links, when you share something, and prayer times, once you switch them on and pick a city. What you share is encrypted on this Mac first.",
       "logs": "Crash reports",
       "reports_zero": "None. Pewit writes one here if it ever crashes; it never sends it anywhere.",
       "reports_one": "{{count}} report. It stays on this Mac; send it only if you choose to.",
@@ -978,7 +989,8 @@
       "usage": "claude codex agent usage tokens budget limit cost session",
       "calendar": "calendar meeting event join zoom meet teams next up",
       "music": "music song now playing spotify youtube album aura sticker tape cassette",
-      "notch": "island sticky status alerts lapwing bird peek hover swipe tabs dock"
+      "notch": "island sticky status alerts lapwing bird peek hover swipe tabs dock",
+      "prayer": "prayer times salah sholat adhan azan fajr dhuhr asr maghrib isha imsak ramadan city kemenag"
     },
     "status": {
       "aiOn_other": "Allow AI agents: on · {{count}} agents",
@@ -1012,7 +1024,8 @@
       "later": "Move {{name}} later",
       "show": "Show {{name}}",
       "musicOff": "Turn on in Music",
-      "findingsLater": "Shows from your first finding"
+      "findingsLater": "Shows from your first finding",
+      "prayerOff": "Turn on and pick a city in Prayer times"
     },
     "usage": {
       "label": "Agent usage",
@@ -1132,6 +1145,42 @@
       "hint": "Kept on this Mac. They go 30 days after a finding is done; the text stays.",
       "none": "No pictures yet",
       "size": "{{size}} in use"
+    },
+    "prayer": {
+      "label": "Prayer times",
+      "hint": "The official times of your city in Indonesia, in a tab of the notch. Off by default.",
+      "switch": "Show prayer times",
+      "privacy": "When this is on and you have picked a city, Pewit asks myQuran, which passes on the times of the Ministry of Religious Affairs (Kemenag). Only the city and the month are sent; like any website, myQuran sees your IP address. Pewit does not ask for your location. The times are kept on this Mac and work without internet.",
+      "city": {
+        "label": "City",
+        "hint": "Type the name of your city or regency. The list is in the app, so searching sends nothing.",
+        "placeholder": "For example Bandung",
+        "found": "Cities found",
+        "none": "No city with that name. Check the spelling, or try the regency.",
+        "count_one": "{{count}} city found",
+        "count_other": "{{count}} cities found"
+      },
+      "downloading": "Downloading the times of {{place}}…",
+      "ready": "The times are on this Mac.",
+      "pending": "Until they are here, the notch shows {{place}}.",
+      "until": "Official times until {{date}}.",
+      "updated": "Downloaded on {{date}}.",
+      "update": "Update times",
+      "failed": "Could not save this. Try again.",
+      "remind": {
+        "label": "Reminders",
+        "hint": "A quiet message in the notch, without a sound. Nothing reminds you until you pick a prayer.",
+        "which": "Prayers that remind",
+        "lead": "How long before",
+        "atTimeOption": "At its time",
+        "before": "{{count}} min",
+        "atTime": "Also say when it begins",
+        "atTimeHint": "A second message at the time of the prayer.",
+        "home": "Show on Home",
+        "homeHint": "A mark on the day line for each prayer still to come.",
+        "notch": "Show in the closed notch",
+        "notchHint": "The last 10 minutes before a prayer."
+      }
     }
   },
   "docs": {
@@ -1436,7 +1485,8 @@
       "update_ask": "{{title}}",
       "track": "Open the Music tab: {{title}}",
       "finding": "Open Findings: {{title}}",
-      "findings_ready": "Open what is ready to check: {{title}}"
+      "findings_ready": "Open what is ready to check: {{title}}",
+      "prayer": "Open the Prayer times tab: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -1446,7 +1496,12 @@
       "turnOn": "Turn on",
       "findings_ready": "Check"
     },
-    "undo": "Undo"
+    "undo": "Undo",
+    "prayer": {
+      "near_one": "{{name}} in {{count}} minute",
+      "near_other": "{{name}} in {{count}} minutes",
+      "begun": "It is time for {{name}}"
+    }
   },
   "share": {
     "menu": "Share",
@@ -1664,7 +1719,9 @@
       "fill": "Fill in",
       "done": "Done",
       "join": "Join",
-      "joinLabel": "Join {{title}}"
+      "joinLabel": "Join {{title}}",
+      "camera": "Check camera",
+      "cameraLabel": "Check the camera before {{title}}"
     },
     "usage": {
       "title": "Usage",
@@ -1999,6 +2056,61 @@
         "permission": "To take a picture, macOS must allow Pewit to see the screen.",
         "picture": "The picture could not be taken. You can return it without one."
       }
+    }
+  },
+  "prayer": {
+    "names": {
+      "subuh": "Fajr",
+      "dzuhur": "Dhuhr",
+      "ashar": "Asr",
+      "maghrib": "Maghrib",
+      "isya": "Isha",
+      "imsak": "Imsak",
+      "terbit": "Sunrise"
+    },
+    "left": {
+      "minutes": "{{m}} min",
+      "hours": "{{h}} h",
+      "both": "{{h}} h {{m}} min"
+    },
+    "tomorrow": "tomorrow {{time}}",
+    "nextSaid": "Next: {{name}}, {{time}}, in {{left}}.",
+    "noNext": "Tomorrow's times are not here yet.",
+    "listLabel": "Prayer times of today, {{place}}",
+    "source": "Source: Kemenag, through myQuran",
+    "estimate": "Estimate, from the official times of an earlier year.",
+    "pending": "{{place}} is being downloaded.",
+    "downloading": "Downloading the times of {{place}}…",
+    "notYet": "The times are not downloaded yet.",
+    "retry": "Try again",
+    "problem": {
+      "offline": "No connection to myQuran. Pewit tries again by itself.",
+      "service": "myQuran does not answer as it should. Pewit tries again later.",
+      "wrong": "myQuran sent times that cannot be right, so Pewit did not take them. It asks again later."
+    },
+    "pill": "Open Pewit: {{name}} in {{left}}",
+    "remind": "Remind me",
+    "reminds": "Reminds: {{names}}"
+  },
+  "mirror": {
+    "title": "Mirror",
+    "open": "Look in the mirror",
+    "close": "Close the mirror",
+    "picture": "You, as in a mirror",
+    "choose": "Choose a camera",
+    "starting": "Starting the camera…",
+    "intro": "See yourself before a meeting. Nothing is recorded, kept or sent, and the camera is off when you close this. macOS asks you first.",
+    "asking": "macOS is asking for the camera.",
+    "allow": "Turn on the camera",
+    "settings": "Open System Settings",
+    "retry": "Try again",
+    "problem": {
+      "denied": "Pewit may not use the camera. Allow it in System Settings, under Privacy & Security, Camera, then open the mirror again.",
+      "restricted": "The camera is not allowed on this Mac. Whoever manages it can change that.",
+      "none": "No camera was found.",
+      "busy": "The camera does not answer. Another app may be using it.",
+      "gone": "The camera is gone. Plug it in again, or try another one.",
+      "failed": "The camera could not be started."
     }
   }
 }

@@ -15,6 +15,63 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-27: Hardening of phase 20 (20G, first half)
+
+- Read all of the phase again, native and network first, then the interface. Three things fixed with tests: a prayer of the old city could be lost while a new city downloads; the screen saver did not stop the camera, and a mirror left open stayed on
+  (now five minutes at most); an older answer about the glass could win over a change.
+- Measured against beta.18: 0.25% CPU at rest and 1 MB more (`PERFORMANCE.md`). A test updates a beta.18 database: only the glass is new.
+- `PRODUCT` has F11 and F12, the changelog its lines.
+- Open before the release: the lists by hand in `TESTING.md` (camera, messages, glass), an update with real data, how fast the panel opens.
+
+## 2026-12-27: The mirror (20F, D-172)
+
+- A button in the notch's top row and "Check camera" beside Join. The camera lives exactly as long as the mirror is on the page, and Rust stops it when nobody sees the screen (`screen_watch::on_away`).
+- macOS asks after our own sentence and a click; the panel stays open meanwhile (`holdOpen` in `useNotch`). Each problem has its words, a choice of cameras shows when there is more than one.
+- No new dependency: AVFoundation and WebKit are called directly. New: the Camera usage text and entitlement, none for the microphone.
+- Seen in the browser with a drawn picture instead of a camera. Not done: a real camera in the built app, by hand (`TESTING.md`).
+
+## 2026-12-27: Prayer times, Home, the notch and messages (20E, D-171)
+
+- `domain/prayer/remind.rs` decides what to say and when to look next; the scheduler of the reminders runs it, no new thread. What was said is stored, so a restart, a clock set back or a corrected time does not repeat it.
+- Tests with a false clock: a whole day over the edge of the year gives exactly the ten messages, a sleep over Ashar nothing late, a move from Bandung to Jayapura follows the new city.
+- Home has pins and a headline, the closed notch a moon and the minutes, Settings the choice of prayers, how long before, and the three switches. `settings_open` can open a section.
+- A message that waited for the open panel to close is worded anew (`renew` in `useIsland`, which was `isOver`).
+- Seen in the browser with false data (Indonesian, dark). Not done: the built app, by hand (`TESTING.md`).
+
+## 2026-12-27: Prayer times, Settings and the tab (20D, D-169)
+
+- Settings → Prayer times (off by default): the switch, a city search in the bundled list, what is sent, how far the times reach, "Update times" and what went wrong. "Solo" and "Jogja" find Surakarta and Yogyakarta.
+- The tab: `TickArc`, the third part of the ticks, with the lapwing at now. A test walks it through every minute of the day for five places far apart; it found the bird touching the words in the middle, so it walks 6 px further out.
+- Seen in the browser with false data, EN and ID, light and dark: "8 jam 47 mnt" was wider than its room, so the time left is 24 px instead of 28.
+- "Remind me" and the switches for Home and the notch wait for 20E: no control before it does something.
+- Not done: the tab in the built app and VoiceOver, by hand (`TESTING.md`).
+
+## 2026-12-27: Prayer times, the data (20C, D-168)
+
+- Built in Rust, nothing to see yet: the list of 517 places, the checks on an answer, migration 0022, the download from myQuran in steps of one request, five commands for Settings, the choice in export and import.
+- A wrong answer never replaces a right one; a new city takes over only when it is usable; while off or without a city no request is made (tests count them).
+- An import brings the choice switched off: it must not be what starts a download. An answer is checked by the name of the city too, not by its id alone.
+- Against the real service: Bandung, 24 months in 64 seconds with its limit of 15 a minute respected. A month of all 517 places: every one passes the checks, after Kepulauan Seribu, which the service calls
+  "Administrasi" in its answers only, was refused at first.
+- `AGENTS.md` rule 1, `README`, `SECURITY`, `PRIVACY` and the text in Settings → About name the third use of the network.
+- The client of share links and prayer times is one (`services/http.rs`). The generated `NotchBackground.ts` of 20B is now as `cargo test` writes it, which CI compares.
+
+## 2026-12-27: The glass in the app (20B, D-167)
+
+- `native/glass.rs` puts the effect behind the page and moves it on the page's curves; `useGlass` lets the smaller shape win. Settings → Notch → Background: Glass or Solid; solid by itself with Reduce Transparency and Increase Contrast.
+- Measured in a real development build: opening and closing keep the glass inside the shape; a change of tab lets it out by at most 7 px for a moment. Closed, it is hidden.
+- Two frames of waiting were one too many with real IPC (the glass ran 276 px ahead while closing); one frame gives 80 px or less.
+- Fields to write in are lighter glass on glass, with a lighter hint (`bg-field`, `text-field-hint`); a card there looked like a hole.
+- Open by hand: the other two music looks, Docs, Findings and the dialogs on glass, the floating pill, and CPU while closed.
+
+## 2026-12-27: Spikes for glass and the check of the prayer times (20A)
+
+- Throwaway native window, nothing in the app. The glass can follow the page's shape, is readable with a foot that stays 55% black, and costs nothing that could be measured. Technique and traps are in D-167.
+- Ten places read from Kemenag's page for December 2026 against myQuran: never more than a minute off, but Maghrib was a minute early once (Banda Aceh, 24 December), which the plan did not allow. The author accepts a rare minute.
+- The author confirmed for now: a missing time is the same date of an earlier year, marked "estimate" (D-168).
+- The mirror works in the page: a picture in about half a second, the camera off 0.1 s after closing, no new dependency (D-170). macOS asks again after each ad-hoc signed build.
+- The author has seen the glass on their own Mac and said yes.
+
 ## 2026-12-27: Phase 20 planned: glass, prayer times, a mirror (D-167 to D-170)
 
 - `1.0.0-beta.18` was published on 2026-12-26 with its update feed and the Homebrew cask.

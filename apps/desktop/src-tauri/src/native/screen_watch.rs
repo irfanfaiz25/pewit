@@ -17,6 +17,7 @@ use objc2_app_kit::{
     NSApplicationDidHideNotification, NSApplicationDidUnhideNotification, NSWorkspace,
     NSWorkspaceScreensDidSleepNotification, NSWorkspaceScreensDidWakeNotification,
     NSWorkspaceSessionDidBecomeActiveNotification, NSWorkspaceSessionDidResignActiveNotification,
+    NSWorkspaceWillSleepNotification,
 };
 use objc2_foundation::{
     NSDistributedNotificationCenter, NSNotification, NSNotificationCenter, NSString,
@@ -34,6 +35,8 @@ static WATCHING: AtomicBool = AtomicBool::new(false);
 /// stable names used by many apps for years).
 const SCREEN_LOCKED: &str = "com.apple.screenIsLocked";
 const SCREEN_UNLOCKED: &str = "com.apple.screenIsUnlocked";
+/// The screen saver covers the screen, which is not always locked then.
+const SAVER_STARTED: &str = "com.apple.screensaver.didstart";
 
 /// What the island needs to know right now.
 pub fn screen() -> Screen {
@@ -58,6 +61,20 @@ fn came_back() {
     }
 }
 
+/// What to do when nobody can see the screen any more: it was locked, the screen saver covers it, its displays went dark, the Mac goes to sleep, someone
+/// else's session is in front, or Pewit was hidden. Runs on the main thread, and more than once for one absence.
+static ON_AWAY: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
+pub fn on_away(work: impl Fn() + Send + Sync + 'static) {
+    let _ = ON_AWAY.set(Box::new(work));
+}
+
+fn went_away() {
+    if let Some(work) = ON_AWAY.get() {
+        work();
+    }
+}
+
 define_class!(
     // SAFETY: NSObject has no subclassing requirements, and the class has no ivars or Drop.
     #[unsafe(super(NSObject))]
@@ -69,6 +86,7 @@ define_class!(
         #[unsafe(method(locked:))]
         fn locked(&self, _note: &NSNotification) {
             LOCKED.store(true, Ordering::Relaxed);
+            went_away();
         }
 
         #[unsafe(method(unlocked:))]
@@ -80,6 +98,18 @@ define_class!(
         #[unsafe(method(slept:))]
         fn slept(&self, _note: &NSNotification) {
             ASLEEP.store(true, Ordering::Relaxed);
+            went_away();
+        }
+
+        #[unsafe(method(covered:))]
+        fn covered(&self, _note: &NSNotification) {
+            went_away();
+        }
+
+        /// The displays may already be dark, or go dark only after this.
+        #[unsafe(method(sleeps:))]
+        fn sleeps(&self, _note: &NSNotification) {
+            went_away();
         }
 
         #[unsafe(method(woke:))]
@@ -91,6 +121,7 @@ define_class!(
         #[unsafe(method(sessionAway:))]
         fn session_away(&self, _note: &NSNotification) {
             AWAY.store(true, Ordering::Relaxed);
+            went_away();
         }
 
         #[unsafe(method(sessionBack:))]
@@ -101,6 +132,7 @@ define_class!(
         #[unsafe(method(hid:))]
         fn hid(&self, _note: &NSNotification) {
             HIDDEN.store(true, Ordering::Relaxed);
+            went_away();
         }
 
         #[unsafe(method(unhid:))]
@@ -133,10 +165,12 @@ pub fn watch() {
     let local = NSNotificationCenter::defaultCenter();
     let locked = NSString::from_str(SCREEN_LOCKED);
     let unlocked = NSString::from_str(SCREEN_UNLOCKED);
+    let saver = NSString::from_str(SAVER_STARTED);
     // SAFETY: each selector exists on the observer with the `(&NSNotification)` signature, and the
     // observer is kept alive for the rest of the run (below), so no centre calls a freed one.
     unsafe {
         distributed.addObserver_selector_name_object(&observer, sel!(locked:), Some(&locked), None);
+        distributed.addObserver_selector_name_object(&observer, sel!(covered:), Some(&saver), None);
         distributed.addObserver_selector_name_object(
             &observer,
             sel!(unlocked:),
@@ -146,6 +180,7 @@ pub fn watch() {
         for (selector, name) in [
             (sel!(slept:), NSWorkspaceScreensDidSleepNotification),
             (sel!(woke:), NSWorkspaceScreensDidWakeNotification),
+            (sel!(sleeps:), NSWorkspaceWillSleepNotification),
             (
                 sel!(sessionAway:),
                 NSWorkspaceSessionDidResignActiveNotification,
@@ -186,5 +221,27 @@ mod tests {
             Ok("PewitScreenObserver")
         );
         assert!(screen().visible());
+    }
+
+    #[test]
+    fn every_way_the_screen_goes_out_of_sight_is_told() {
+        use std::sync::atomic::AtomicU32;
+        static TOLD: AtomicU32 = AtomicU32::new(0);
+        on_away(|| {
+            TOLD.fetch_add(1, Ordering::SeqCst);
+        });
+        went_away();
+        assert_eq!(TOLD.load(Ordering::SeqCst), 1);
+        // The selectors that say so are all on the class.
+        for selector in [
+            sel!(locked:),
+            sel!(covered:),
+            sel!(slept:),
+            sel!(sleeps:),
+            sel!(sessionAway:),
+            sel!(hid:),
+        ] {
+            assert!(ScreenObserver::class().instance_method(selector).is_some());
+        }
     }
 }

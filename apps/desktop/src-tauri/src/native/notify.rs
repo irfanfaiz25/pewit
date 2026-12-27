@@ -14,9 +14,10 @@ use crate::domain::checkin::Checkin;
 use crate::domain::error::Entity;
 use crate::domain::island::{IslandKind, ready_notice};
 use crate::domain::model::FiredReminder;
+use crate::domain::prayer::remind::{IslandPrayer, words as prayer_words};
 use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
-use crate::services::Ready;
+use crate::services::{PrayerNotice, Ready};
 
 use super::island;
 
@@ -178,6 +179,36 @@ pub fn findings_ready(app: &AppHandle, ready: &[Ready]) {
 }
 
 impl Notifier for SystemNotifier {
+    fn prayers_near(&self, notices: &[PrayerNotice]) {
+        let language = super::locale::preferred_language();
+        for PrayerNotice {
+            notice,
+            place,
+            zone,
+        } in notices
+        {
+            let (title, detail) = prayer_words(&language, notice, place, *zone);
+            let about = IslandPrayer {
+                prayer: notice.slot.prayer,
+                at: notice.slot.at,
+            };
+            if island::post_prayer(&self.app, &title, &detail, about) {
+                continue;
+            }
+            // No sound here either.
+            let shown = self
+                .app
+                .notification()
+                .builder()
+                .title(title)
+                .body(detail)
+                .show();
+            if let Err(error) = shown {
+                eprintln!("could not show a prayer notification: {error}");
+            }
+        }
+    }
+
     fn timer_ended(&self, timer: &Timer) {
         // Windows first, so the pill and the tab show the end even if the notification is blocked.
         let _ = self.app.emit(TIMER_CHANGED, Some(timer));

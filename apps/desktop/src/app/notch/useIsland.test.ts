@@ -10,6 +10,7 @@ const message = (id: number, kind: IslandKind = 'copied', stayMs = 2000): Island
   detail: '',
   agent: null,
   findingId: null,
+  prayer: null,
   reminderId: kind === 'reminder' ? 'r1' : null,
   stayMs,
 });
@@ -17,7 +18,7 @@ const message = (id: number, kind: IslandKind = 'copied', stayMs = 2000): Island
 function setup({
   panelOpen = false,
   waiting = null as IslandMessage | null,
-  isOver = (): boolean => false,
+  renew = (message: IslandMessage): IslandMessage | null => message,
 } = {}) {
   let send: (next: IslandMessage) => void = () => {};
   let pointer: (inside: boolean) => void = () => {};
@@ -38,7 +39,7 @@ function setup({
   const hide = vi.fn();
   const hook = renderHook(
     ({ open }: { open: boolean }) =>
-      useIsland({ api, onPointer, panelOpen: open, show, hide, isOver }),
+      useIsland({ api, onPointer, panelOpen: open, show, hide, renew }),
     { initialProps: { open: panelOpen } },
   );
   return {
@@ -125,7 +126,7 @@ describe('useIsland', () => {
   });
 
   it('drops a message that waited for the panel to close and is over by then', async () => {
-    const { result, api, show, send, rerender } = setup({ panelOpen: true, isOver: () => true });
+    const { result, api, show, send, rerender } = setup({ panelOpen: true, renew: () => null });
     await settle();
     send(message(1, 'findings_ready'));
     rerender({ open: false });

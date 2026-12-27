@@ -15,12 +15,15 @@ mod checkins;
 mod docs;
 mod docs_sync;
 pub mod findings;
+mod http;
 #[cfg(test)]
 mod journeys;
 #[cfg(test)]
 mod killtest;
 mod notes;
 mod now;
+mod prayer;
+mod prayer_http;
 mod promote;
 mod reminders;
 #[cfg(test)]
@@ -111,10 +114,16 @@ pub struct Services {
     /// What the last usage pass met, for the status line: a log macOS refused, and a pass running now.
     usage_denied: std::sync::atomic::AtomicBool,
     usage_reading: std::sync::atomic::AtomicBool,
+    /// Where prayer times come from (D-168). Unreachable until `with_prayer_source`.
+    prayer: Arc<dyn prayer::PrayerSource>,
+    /// How their download is doing. In memory only: a restart starts over with what is not stored.
+    prayer_run: Mutex<prayer::Run>,
 }
 
 pub use agent_writes::{AgentActivity, AgentChange};
 pub use agents::{Agent, NewAgentToken};
+pub use prayer::PrayerNotice;
+pub use prayer_http::MyQuran;
 pub use share::ShareTransport;
 pub use share_answers::Ready;
 pub use share_findings::{FindingsLink, FindingsOffer};
@@ -141,12 +150,20 @@ impl Services {
             usage_lock: Mutex::new(()),
             usage_denied: std::sync::atomic::AtomicBool::new(false),
             usage_reading: std::sync::atomic::AtomicBool::new(false),
+            prayer: Arc::new(prayer::Unreachable),
+            prayer_run: Mutex::new(prayer::Run::default()),
         }
     }
 
     /// Connects sharing to a service (the real one in the app, a fake in tests).
     pub fn with_share_transport(mut self, transport: Arc<dyn ShareTransport>) -> Self {
         self.share = transport;
+        self
+    }
+
+    /// Connects prayer times to their source (the real one in the app, a fake in tests).
+    pub fn with_prayer_source(mut self, source: Arc<dyn prayer::PrayerSource>) -> Self {
+        self.prayer = source;
         self
     }
 

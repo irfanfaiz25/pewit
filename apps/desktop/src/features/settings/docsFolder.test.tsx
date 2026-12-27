@@ -173,7 +173,9 @@ describe('AboutSection', () => {
     expect(screen.getByText('/data/logs')).toBeInTheDocument();
     expect(screen.getByText(/2 reports\./)).toBeInTheDocument();
     expect(
-      screen.getByText(/network for two things only: the update check.*and shared links/),
+      screen.getByText(
+        /network for three things only: the update check.*shared links.*and prayer times/,
+      ),
     ).toBeInTheDocument();
   });
 

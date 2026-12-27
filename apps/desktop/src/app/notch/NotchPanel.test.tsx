@@ -2,10 +2,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
 import { aState, aTrack } from '@/test/music';
+import { aPrayerState, OFF } from '@/test/prayer';
+import type { PrayerState } from '@/lib/ipc/prayer';
+import { dateThere } from '@/features/prayer/times';
 import type { MusicState } from '@/lib/ipc/music';
 import { NotchPanel } from './NotchPanel';
 
@@ -21,6 +24,11 @@ let mascot: 'off' | 'calm' | 'lively' = 'off';
 let timer: unknown = null;
 /** The music module (D-143): off unless a test turns it on. */
 let music: MusicState | null = null;
+/** Prayer times (Phase 20): off unless a test turns them on. */
+let prayer: PrayerState = OFF;
+
+/** Whether the native glass is behind the open panel (D-167). */
+let glass = false;
 
 /** Whether there is any finding (the Findings tab shows from the first one on). */
 let findings = false;
@@ -42,8 +50,12 @@ const layout = {
 const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   void args;
   switch (command) {
+    case 'prayer_get':
+      return Promise.resolve(prayer);
     case 'music_get':
       return Promise.resolve(music);
+    case 'notch_glass_get':
+      return Promise.resolve(glass);
     case 'findings_any':
       return Promise.resolve(findings);
     case 'findings_list':
@@ -122,13 +134,34 @@ describe('NotchPanel (the open panel)', () => {
     mascot = 'off';
     timer = null;
     music = null;
+    prayer = OFF;
     findings = false;
+    glass = false;
     await i18n.changeLanguage('en');
   });
 
   it('asks the native side for the open frame', async () => {
     await openPanel();
     expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'expanded' });
+  });
+
+  it('is solid black without the glass', async () => {
+    await openPanel();
+    expect(document.querySelector('[data-glass]')).toBeNull();
+    expect(screen.queryByTestId('glass-ground')).toBeNull();
+    expect(document.querySelector<HTMLElement>('[style*="clip-path"]')).toHaveClass('bg-notch');
+  });
+
+  it('fades into the glass, and tells the native side its shape (D-167)', async () => {
+    glass = true;
+    await openPanel();
+    const body = document.querySelector<HTMLElement>('[data-glass]');
+    expect(body).not.toHaveClass('bg-notch');
+    expect(screen.getByTestId('glass-ground')).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith('notch_glass_shape', {
+      shape: { width: 640, height: 530, radius: 34, topRadius: 0 },
+      motion: 'expand',
+    });
   });
 
   it('shows the tabs at the top of the panel', async () => {
@@ -219,6 +252,87 @@ describe('NotchPanel (the open panel)', () => {
       await screen.findByRole('button', { name: 'Open the panel: Evening Porch is playing' }),
     ).toBeInTheDocument();
     expect(screen.getByTitle('Music')).toBeInTheDocument();
+  });
+
+  it('has a Prayer times tab only while they are on with a city, and goes Home when they are turned off', async () => {
+    await openPanel();
+    expect(screen.queryByRole('tab', { name: 'Prayer times' })).toBeNull();
+    prayer = aPrayerState();
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Prayer times' }));
+    expect(screen.getByRole('list', { name: /Prayer times of today/ })).toBeInTheDocument();
+    prayer = OFF;
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    expect(screen.queryByRole('tab', { name: 'Prayer times' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  /** Ashar in this many minutes from now, wherever the tests run. */
+  const ashar = (inMinutes: number) => {
+    const at = (Math.floor(Date.now() / 60_000) + inMinutes) * 60_000;
+    return aPrayerState({
+      date: dateThere(Date.now(), 'WIB'),
+      today: null,
+      next: { prayer: 'ashar', at, estimate: false },
+    });
+  };
+
+  it('names a prayer in its last minutes in the closed notch, over late todos and music', async () => {
+    prayer = ashar(8);
+    urgent = 2;
+    music = aState();
+    render(<NotchPanel />);
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' }));
+    expect(await screen.findByTestId('pill-prayer')).toHaveTextContent(/^[78]$/);
+    expect(screen.getByRole('button', { name: /^Open Pewit: Asr in [78] min$/ })).toBeVisible();
+    expect(screen.queryByTestId('music-pill')).toBeNull();
+  });
+
+  it('leaves the closed notch alone earlier, and while a timer is on', async () => {
+    prayer = ashar(30);
+    const { unmount } = render(<NotchPanel />);
+    await act(async () => {});
+    expect(screen.queryByTestId('pill-prayer')).toBeNull();
+    unmount();
+    prayer = ashar(8);
+    timer = {
+      kind: 'countdown',
+      phase: 'focus',
+      durationMs: 600_000,
+      bankedMs: 0,
+      runningSince: Date.now(),
+      ended: false,
+      round: 1,
+      todo: null,
+    };
+    render(<NotchPanel />);
+    expect(await screen.findByTestId('pill-timer')).toBeInTheDocument();
+    expect(screen.queryByTestId('pill-prayer')).toBeNull();
+  });
+
+  it('opens the Prayer times tab from a message, and its reminders in Settings', async () => {
+    prayer = { ...aPrayerState(), ...ashar(8), today: aPrayerState().today };
+    render(<NotchPanel />);
+    await act(async () => {});
+    await act(async () =>
+      handlers.get('island://show')?.({
+        payload: {
+          id: 11,
+          kind: 'prayer',
+          title: 'Asr in 8 minutes',
+          detail: '15:20, Kota Bandung',
+          prayer: { prayer: 'ashar', at: prayer.next?.at },
+          stayMs: 8000,
+        },
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /^Open the Prayer times tab/ }));
+    expect(await screen.findByRole('tab', { name: 'Prayer times' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remind me' }));
+    expect(invoke).toHaveBeenCalledWith('settings_open', { section: 'prayer' });
   });
 
   it('lets what waits for the person, and the timer, win over music in the pill', async () => {
@@ -557,5 +671,90 @@ describe('NotchPanel (the open panel)', () => {
     const open = document.querySelector<HTMLElement>('.bg-notch.absolute');
     expect(open?.style.width).toBe('640px');
     expect(open?.style.height).toBe('530px');
+  });
+
+  describe('the mirror (D-170)', () => {
+    /** The tracks that are on. */
+    const on = new Set<string>();
+    const getUserMedia = vi.fn(() => {
+      const track = {
+        label: 'FaceTime HD Camera',
+        onended: null,
+        getSettings: () => ({ deviceId: 'mac' }),
+        stop: () => on.delete('mac'),
+      };
+      on.add('mac');
+      return Promise.resolve({ id: 's', getVideoTracks: () => [track], getTracks: () => [track] });
+    });
+    const real = invoke.getMockImplementation();
+
+    beforeEach(() => {
+      on.clear();
+      getUserMedia.mockClear();
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: {
+          getUserMedia,
+          enumerateDevices: () => Promise.resolve([]),
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        },
+      });
+      invoke.mockImplementation((command, args) =>
+        command === 'camera_access'
+          ? Promise.resolve('granted')
+          : (real?.(command, args) ?? Promise.resolve(null)),
+      );
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'mediaDevices');
+      invoke.mockImplementation(real as never);
+    });
+
+    const look = async () => {
+      await openPanel();
+      expect(getUserMedia).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: 'Look in the mirror' }));
+      await waitFor(() => expect(on.size).toBe(1));
+    };
+
+    it('covers the body in the shape of a camera, and gives it back', async () => {
+      await look();
+      const shape = document.querySelector<HTMLElement>('[style*="clip-path"]');
+      // 40 of the header and 640 by 9 / 16.
+      expect(shape?.style.clipPath).toContain('calc(100% - 400px)');
+      expect(document.querySelector('[inert]')).toContainElement(
+        screen.getByRole('tab', { name: 'Home', hidden: true }),
+      );
+      expectAccessible();
+      await userEvent.click(screen.getByRole('button', { name: 'Close the mirror' }));
+      expect(on.size).toBe(0);
+      expect(document.querySelector('[inert]')).toBeNull();
+    });
+
+    it('turns the camera off when the panel closes, and does not start it when it opens again', async () => {
+      await look();
+      act(() => void window.dispatchEvent(new Event('blur')));
+      expect(on.size).toBe(0);
+      await act(async () => handlers.get('notch://open')?.({ payload: null }));
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Home' })).toBeVisible());
+      expect(screen.queryByRole('region', { name: 'Mirror' })).toBeNull();
+      expect(getUserMedia).toHaveBeenCalledOnce();
+    });
+
+    it('turns the camera off when the screen is locked or asleep', async () => {
+      await look();
+      await act(async () => handlers.get('camera://stop')?.({ payload: null }));
+      expect(on.size).toBe(0);
+      expect(screen.queryByRole('region', { name: 'Mirror' })).toBeNull();
+    });
+
+    it('makes room for the search', async () => {
+      await look();
+      await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+      expect(on.size).toBe(0);
+      expect(screen.queryByRole('region', { name: 'Mirror' })).toBeNull();
+    });
   });
 });

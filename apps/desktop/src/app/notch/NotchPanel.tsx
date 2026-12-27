@@ -26,6 +26,17 @@ import { MusicMessage, MusicPill, MusicStrip, MusicTab } from '@/features/music/
 import { useLinger } from '@/features/music/useLinger';
 import { useMusic } from '@/features/music/useMusic';
 import { tauriMusicApi } from '@/lib/ipc/music';
+import { PrayerTab } from '@/features/prayer/PrayerTab';
+import { PillPrayer } from '@/features/prayer/PillPrayer';
+import { nearPrayer } from '@/features/prayer/near';
+import { MirrorView } from '@/features/mirror/MirrorView';
+import { useMirror } from '@/features/mirror/useMirror';
+import { pageWebcams } from '@/features/mirror/webcam';
+import { tauriCameraApi } from '@/lib/ipc/camera';
+import { renewPrayer } from '@/features/prayer/renew';
+import { usePrayer } from '@/features/prayer/usePrayer';
+import { NEEDS_YOU } from '@/features/island/homeLead';
+import { tauriPrayerApi } from '@/lib/ipc/prayer';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
@@ -41,7 +52,7 @@ import { TickRow } from '@/components/ui/ticks/TickRow';
 import { PeekStrip } from './PeekStrip';
 import { Reveal, revealWhen } from './Reveal';
 import { PillLine } from '@/features/mascot/PillLine';
-import { pillLineOf } from '@/features/mascot/pillWords';
+import { pillLineOf, type PillLine as PillWords } from '@/features/mascot/pillWords';
 import { useMascot, useMascotMode } from '@/features/mascot/useMascot';
 import { tauriMascotApi } from '@/lib/ipc/mascot';
 import { CodeTab } from '@/features/usage/CodeTab';
@@ -58,12 +69,15 @@ import { tauriNotchSwipeApi } from '@/lib/ipc/notchSwipe';
 import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriIslandModulesApi } from '@/lib/ipc/islandModules';
+import { tauriNotchGlassApi, type GlassMotion } from '@/lib/ipc/notchGlass';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { isIsland, useNotch } from './useNotch';
+import { GlassGround } from './GlassGround';
 import { useBodyZone } from './useBodyZone';
+import { useGlass } from './useGlass';
 import { LIST_BODY, usePanelHeight } from './usePanelHeight';
 import { useFloatDrag } from './useFloatDrag';
 import { useNotchHover } from './useNotchHover';
@@ -80,6 +94,12 @@ const MUSIC_PILL_MS = 4000;
 const MUSIC_STRIP_MS = 5 * 60_000;
 /** The bottom corners of the open panel. */
 const PANEL_RADIUS = 34;
+
+/** The row of tabs under the header, which stays black on glass (D-167). */
+const TABS_HEIGHT = 50;
+
+/** The mirror's height for its width: the shape a Mac's camera has. */
+const MIRROR_SHAPE = 9 / 16;
 
 /** How far an ear reaches under the body (px), to hide the seam between them. */
 const EAR_OVERLAP = 1;
@@ -169,8 +189,21 @@ export function NotchPanel() {
   const musicOnHome = useLinger(playing, MUSIC_STRIP_MS) && music.track !== null;
   // The lapwing (D-125) lives in the pill, so while it is on the closed notch rests as the pill.
   const mascotMode = useMascotMode(tauriMascotApi);
+  const session = usePanelSession();
+  const { workspace, now, tab, setTab, setSearching } = session;
+  /** The minute the page shows. Every "in 8 min" is counted from it, so no two places disagree. */
+  const nowMs = new Date(`${now.date}T${now.time}`).getTime();
+  // Prayer times (Phase 20): off, or without a city, there is no tab. The tab has its own minute, only while it is seen;
+  // Home and the closed notch follow the page's.
+  const [prayerSeen, setPrayerSeen] = useState(false);
+  const prayer = usePrayer(tauriPrayerApi, { active: prayerSeen, clock: nowMs });
+  const near = nearPrayer(prayer.state, nowMs);
+  // The mirror (D-170) lies over the body of the open panel until it is closed.
+  const mirror = useMirror(tauriCameraApi);
   const notch = useNotch(tauriNotchApi, {
+    holdOpen: mirror.asking,
     pill:
+      near !== null ||
       (statusOn && urgent > 0) ||
       timer !== null ||
       installing ||
@@ -203,15 +236,22 @@ export function NotchPanel() {
   });
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual } = notch;
-  const session = usePanelSession();
-  const { workspace, now, tab, setTab, setSearching } = session;
-  const tabs = visibleModules(modules)
-    .map((module) => module.id)
-    .filter((id) => (id !== 'music' || !musicOff) && (id !== 'findings' || session.findings.any));
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
-  // `own` is what the notch shows itself in place of a shared tab: Home, Code, Timer or Music (D-100, 17D, D-138, D-143).
+  // `own` is what the notch shows itself in place of a shared tab: Home, Code, Timer, Prayer times or Music (D-100, 17D, D-138, D-169, D-143).
   const [own, setOwn] = useState<OwnTab | null>('home');
   const home = own === 'home';
+  const prayerShown = own === 'prayer' && visual === 'expanded';
+  if (prayerShown !== prayerSeen) setPrayerSeen(prayerShown);
+  const prayerOff = !prayer.state?.place;
+  /** Tabs that are not in the row now, whatever was chosen in Settings. */
+  const without: Partial<Record<NotchTab, boolean>> = {
+    music: musicOff,
+    prayer: prayerOff,
+    findings: !session.findings.any,
+  };
+  const tabs = visibleModules(modules)
+    .map((module) => module.id)
+    .filter((id) => !without[id]);
   const setHome = (on: boolean) => setOwn(on ? 'home' : null);
   // Agent usage for Home's cards: read only while Home is open and only if the person turned the reader on (D-130).
   // How long the working agents have worked, for the Home banner (D-133).
@@ -222,8 +262,11 @@ export function NotchPanel() {
     // Something else chose a tab (smart paste, a search result): leave Home for it.
     setLastTab(tab);
     setHome(false);
+    mirror.setOpen(false);
   }
   if (session.searching && own !== null) setOwn(null);
+  // Search has its field in the body, under the mirror.
+  if (session.searching && mirror.open) mirror.setOpen(false);
   // A tab the person just hid in Settings leaves the row: if it was open, Home takes over. A tab
   // that a search result opens is not in the row either, and that is fine, so only a change counts.
   const hiddenKey = modules.hidden.join(',');
@@ -236,8 +279,8 @@ export function NotchPanel() {
     }
   }
 
-  // Music was turned off while its tab was open.
-  if (own === 'music' && musicOff) setOwn('home');
+  // Music or prayer times were turned off while their tab was open.
+  if ((own === 'music' && musicOff) || (own === 'prayer' && prayerOff)) setOwn('home');
 
   // The update card takes Home's place; choosing another tab (or search) leaves it.
   const [updateCard, setUpdateCard] = useState(false);
@@ -262,7 +305,11 @@ export function NotchPanel() {
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
-    if (!isOpen) setSearching(false);
+    if (!isOpen) {
+      setSearching(false);
+      // The next opening does not start the camera.
+      mirror.setOpen(false);
+    }
   }
 
   // Close the result card when the panel is closed, so it never shows up stale on the next open.
@@ -287,7 +334,12 @@ export function NotchPanel() {
   const [measureBody, contentBody] = usePanelHeight(headerHeight, fullBody);
   // A dialog can be higher than the content, so the panel has its full height while one is open (D-166).
   const { host: modalHost, ref: setModalNode, open: modalOpen } = useModalHost();
-  const panelBody = modalOpen ? fullBody : contentBody;
+  // Gone with the first frame of closing, not with its last.
+  const mirrorShown = mirror.open && isOpen;
+  const mirrorBody = layout
+    ? Math.min(fullBody, headerHeight + Math.round(bodyWidth(layout, 'expanded') * MIRROR_SHAPE))
+    : 0;
+  const panelBody = modalOpen ? fullBody : mirrorShown ? mirrorBody : contentBody;
   // The panel just opened: look at the calendar now rather than at the next poll (a meeting added a moment ago shows at once).
   const reloadCalendar = calendar.reload;
   useEffect(() => {
@@ -327,9 +379,13 @@ export function NotchPanel() {
     show: (kind) => notch.showIsland(kind === 'track' ? 'track' : 'island'),
     hide: notch.hideIsland,
     // Checked while the panel was open: nothing is ready any more.
-    isOver: (message) =>
-      message.kind === 'findings_ready' &&
-      !nowList.list.rows.some((row) => row.kind === 'findings_ready'),
+    // And "in 10 minutes" is counted again.
+    renew: (message) => {
+      if (message.kind === 'findings_ready') {
+        return nowList.list.rows.some((row) => row.kind === 'findings_ready') ? message : null;
+      }
+      return message.kind === 'prayer' ? renewPrayer(message, Date.now(), t) : message;
+    },
   });
   const visualNow = useRef(visual);
   useEffect(() => {
@@ -365,8 +421,6 @@ export function NotchPanel() {
 
   useCaptureShortcut(tauriCaptureApi, () => void scan());
 
-  if (!layout) return null;
-
   const expanded = visual === 'expanded';
   const peek = visual === 'peek';
   const islandShown = isIsland(visual);
@@ -396,6 +450,28 @@ export function NotchPanel() {
         : islandShown
           ? 'var(--motion-island)'
           : 'var(--motion-expand)';
+  const glassMotion: GlassMotion = reducedMotion
+    ? 'none'
+    : closed
+      ? 'collapse'
+      : peek
+        ? 'peek'
+        : islandShown
+          ? 'island'
+          : 'expand';
+  // What is drawn: the state's shape, or for a frame the last one while the native glass starts to shrink (D-167).
+  const { shape, glass } = useGlass(tauriNotchGlassApi, {
+    open: expanded,
+    target: {
+      width: layout ? bodyWidth(layout, visual) : 0,
+      height: !layout ? 0 : expanded ? panelBody : layout[visual].height,
+      radius: bottomRadius,
+      topRadius,
+    },
+    motion: glassMotion,
+  });
+
+  if (!layout) return null;
   /** The Findings tab on what is ready to check. */
   const showReady: typeof session.showReady = (where) => {
     openTab('findings');
@@ -408,6 +484,7 @@ export function NotchPanel() {
     if (!shown) return;
     if (shown.kind === 'timer') setOwn('timer');
     if (shown.kind === 'track') setOwn('music');
+    if (shown.kind === 'prayer') setOwn('prayer');
     if (shown.kind === 'finding') openTab('findings');
     if (shown.kind === 'findings_ready') showReady({ findingId: shown.findingId });
     if (shown.kind === 'update') {
@@ -431,14 +508,14 @@ export function NotchPanel() {
   const windowFrame = layout.expanded;
   const earPad = layout.ear;
   const containerWidth = windowFrame.width - 2 * earPad;
-  const targetWidth = bodyWidth(layout, visual);
+  const targetWidth = shape.width;
   const bodyHeight = (state: NotchState) =>
     state === 'expanded' ? panelBody : layout[state].height;
   // The shape is sized from the window's centre and top, in percentages of the window itself, never
   // from numbers that depend on the window's size. The native window is resized at the ends of a move
   // and can lag the page by a frame; with this, a resize changes nothing that is drawn (before, the
   // shape jumped sideways for one frame, and the insets animated again after a shrink).
-  const clip = `inset(0px calc(50% - ${targetWidth / 2}px) calc(100% - ${bodyHeight(visual)}px) calc(50% - ${targetWidth / 2}px) round ${topRadius}px ${topRadius}px ${bottomRadius}px ${bottomRadius}px)`;
+  const clip = `inset(0px calc(50% - ${targetWidth / 2}px) calc(100% - ${shape.height}px) calc(50% - ${targetWidth / 2}px) round ${shape.topRadius}px ${shape.topRadius}px ${shape.radius}px ${shape.radius}px)`;
 
   // Concave top corners: the black body flows into the menu bar instead of ending in a hard edge.
   const earStyle = (side: 'left' | 'right'): CSSProperties => ({
@@ -458,6 +535,11 @@ export function NotchPanel() {
     transition: `left ${motion}, opacity var(--motion-content-out), transform ${motion}`,
   });
 
+  const openMirror = () => {
+    setSearching(false);
+    mirror.setOpen(true);
+  };
+
   /** Choosing a tab, Home included, leaves the update card, the search and a scan's result. */
   const openTab = (next: NotchTab) => {
     setUpdateCard(false);
@@ -471,8 +553,6 @@ export function NotchPanel() {
     setTab(next);
   };
 
-  // Home's day line. The minute the page shows is its "now", so the line and the words never disagree.
-  const nowMs = new Date(`${now.date}T${now.time}`).getTime();
   const fired = new Set(session.reminders.waiting.map((reminder) => reminder.id));
   // A reminder that fired is in the bar above Home, with its snooze: it is not said twice.
   const homeNow = {
@@ -487,6 +567,7 @@ export function NotchPanel() {
     calendar,
     checkins: session.checkins.pending,
     usage: homeUsage,
+    prayer: prayer.state,
   });
   const countdownEnd = timer ? endsAt(timer) : null;
 
@@ -495,14 +576,24 @@ export function NotchPanel() {
     setOwn('timer');
   };
   // In the pill, what waits for the person and an agent just starting or done win over everything else. After that a
-  // download, then the time, then music.
+  // download, then the time, then music. A prayer in its last minutes gives way only to a request, a reminder that is due, a
+  // download and a timer (D-169): it is gone in ten minutes, a late todo is not.
   const pillFree = mascot.on
     ? mascot.badge === null || mascot.badge.kind === 'working'
     : !(statusOn && urgent > 0);
   const downloadInPill = installing && pillFree;
   const timerInPill = timer !== null && pillFree;
+  const waiting =
+    session.reminders.waiting.length > 0 ||
+    nowList.list.rows.some((row) => NEEDS_YOU.includes(row.kind));
+  const prayerInPill = waiting || installing || timer !== null ? null : near;
   const musicInPill =
-    musicOnPill && music.track !== null && pillFree && !installing && timer === null;
+    !prayerInPill &&
+    musicOnPill &&
+    music.track !== null &&
+    pillFree &&
+    !installing &&
+    timer === null;
   /** The black shape as a music view's edge follows it. */
   const frameOf = (state: NotchState, radius: number) => ({
     width: bodyWidth(layout, state),
@@ -528,14 +619,16 @@ export function NotchPanel() {
   const ticks = statusTicksOf(mascot.mood, mascot.fiveHour, dayRange(clockNow, moments), clockNow);
   const worker = nowList.list.rows.find((row) => row.kind === 'agent_working');
   const floatingPill = visual === 'pill' && mascot.on && middleSeen;
-  const pillLine =
+  const pillLine: PillWords =
     floatingPill && !mascot.away
-      ? pillLineOf(
-          mascot.mood,
-          nowList.list.rows,
-          nextDue?.dueTime ? { title: nextDue.title, time: nextDue.dueTime } : null,
-          mascot.workingMs,
-        )
+      ? prayerInPill
+        ? { kind: 'prayer', prayer: prayerInPill.prayer, time: prayerInPill.time }
+        : pillLineOf(
+            mascot.mood,
+            nowList.list.rows,
+            nextDue?.dueTime ? { title: nextDue.title, time: nextDue.dueTime } : null,
+            mascot.workingMs,
+          )
       : null;
 
   return (
@@ -552,7 +645,8 @@ export function NotchPanel() {
       <span aria-hidden="true" className="absolute top-0" style={earStyle('right')} />
 
       <div
-        className="bg-notch text-ink absolute"
+        className={`text-ink absolute ${glass ? '' : 'bg-notch'}`}
+        data-glass={glass ? '' : undefined}
         style={{
           // A floating pill hangs `gap` below the edge of the screen; a notch is glued to it.
           top: layout.gap,
@@ -565,17 +659,30 @@ export function NotchPanel() {
           willChange: 'clip-path',
         }}
       >
+        {glass && (
+          <GlassGround
+            top={headerHeight + TABS_HEIGHT}
+            // The panel folds away over its ground: only a change of its own height moves the fade.
+            height={expanded ? shape.height : panelBody}
+            transition={reducedMotion ? 'none' : `transform ${motion}`}
+          />
+        )}
         {!expanded && !islandShown && (
           <button
             type="button"
             aria-label={
-              visual === 'pill' && statusOn && urgent > 0
-                ? t('notch.pill', { count: urgent })
-                : visual === 'pill' && timer
-                  ? t('timer.pill')
-                  : visual === 'pill' && musicInPill && music.track
-                    ? t('notch.pillMusic', { title: music.track.title })
-                    : t('notch.open')
+              visual === 'pill' && prayerInPill
+                ? t('prayer.pill', {
+                    name: t(`prayer.names.${prayerInPill.prayer}`),
+                    left: t('prayer.left.minutes', { m: prayerInPill.minutes }),
+                  })
+                : visual === 'pill' && statusOn && urgent > 0
+                  ? t('notch.pill', { count: urgent })
+                  : visual === 'pill' && timer
+                    ? t('timer.pill')
+                    : visual === 'pill' && musicInPill && music.track
+                      ? t('notch.pillMusic', { title: music.track.title })
+                      : t('notch.open')
             }
             onClick={() => {
               // The click that ends a drag of the floating pill is not a click.
@@ -649,6 +756,8 @@ export function NotchPanel() {
               </span>
             ) : timerInPill ? (
               <PillTimer timer={timer} shown={visual === 'pill'} />
+            ) : prayerInPill && !mascot.away ? (
+              <PillPrayer minutes={prayerInPill.minutes} />
             ) : mascot.on ? (
               <PillBadge badge={mascot.badge} />
             ) : urgent > 0 ? (
@@ -706,6 +815,7 @@ export function NotchPanel() {
             worker={worker ?? null}
             dueToday={dueToday}
             nextTime={nextDue?.dueTime ?? null}
+            prayer={prayerInPill}
             track={musicInPill ? music.track : null}
             art={music.art}
           />
@@ -801,6 +911,14 @@ export function NotchPanel() {
                   onClick={() => setSearching(true)}
                 />
                 <IconButton
+                  icon="mirror"
+                  tone="onDark"
+                  tabIndex={expanded ? 0 : -1}
+                  label={t('mirror.open')}
+                  aria-expanded={mirrorShown}
+                  onClick={() => (mirrorShown ? mirror.setOpen(false) : openMirror())}
+                />
+                <IconButton
                   icon="scan"
                   tone="onDark"
                   tabIndex={expanded ? 0 : -1}
@@ -823,7 +941,9 @@ export function NotchPanel() {
 
           <div
             ref={measureBody}
-            className="bg-notch isolate flex min-h-0 flex-none flex-col px-5 pb-4"
+            // Under the mirror it is out of reach, and keeps its place for afterwards.
+            inert={mirrorShown}
+            className="isolate flex min-h-0 flex-none flex-col px-5 pb-4"
             style={{
               maxHeight: fullBody - headerHeight,
               minHeight: showsList ? LIST_BODY - headerHeight : undefined,
@@ -852,6 +972,13 @@ export function NotchPanel() {
                         focusable={expanded}
                         bird={mascot.on}
                         onDone={(id) => void tauriDataApi.todosSetDone(id, true).catch(() => {})}
+                      />
+                    ) : own === 'prayer' ? (
+                      <PrayerTab
+                        prayer={prayer}
+                        focusable={expanded}
+                        bird={mascot.on}
+                        onRemind={() => void tauriSettingsWindowApi.open('prayer')}
                       />
                     ) : own === 'music' ? (
                       <MusicTab
@@ -887,6 +1014,7 @@ export function NotchPanel() {
                         onCheck={(spaceId) => showReady({ spaceId })}
                         onOpenAgents={() => void tauriSettingsWindowApi.open()}
                         onJoin={(id) => void calendar.join(id)}
+                        onCheckCamera={openMirror}
                         bird={mascot.on}
                         elapsedMs={elapsedMs}
                         usage={homeUsage}
@@ -952,6 +1080,11 @@ export function NotchPanel() {
               </FocusTodoContext.Provider>
             </ModalHostContext.Provider>
           </div>
+          {mirrorShown && (
+            <div className="absolute inset-x-0 bottom-0" style={{ top: headerHeight }}>
+              <MirrorView mirror={mirror} api={tauriCameraApi} webcams={pageWebcams} />
+            </div>
+          )}
         </div>
 
         {/* Dialogs of the panel. They fold away with it and are there again when it opens; `transform` makes their

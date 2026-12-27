@@ -13,6 +13,10 @@
   stroke-width: 2px;
   vector-effect: non-scaling-stroke;
 }
+/* An arc is drawn in its own size. */
+.ticks-arc path {
+  stroke-width: 2.4px;
+}
 /* The closed notch is small: thinner ticks. */
 .ticks-fine path {
   stroke-width: 1.6px;

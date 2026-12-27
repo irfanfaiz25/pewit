@@ -58,7 +58,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - Share: export `.md`, export PDF, copy as Markdown, copy as rich text; macOS share sheet if
   feasible in time (stretch).
 - Share link (D-078, beta.10): an end-to-end encrypted link to a doc or a note that works for 1, 7 or 30 days, opens
-  in any browser without Pewit, and can be updated or removed at any time. The one feature that uses the network,
+  in any browser without Pewit, and can be updated or removed at any time. It uses the network
   only when you create, update or remove a link, and it can be turned off in Settings → Sharing.
 
 ### F6. Capture: text and QR reader
@@ -84,7 +84,7 @@ part of life they belong to. Light enough to never think about, private enough t
 ### F9. Settings and onboarding
 
 - 3-step onboarding: choose mode (notch/sticky), set shortcut, create first Space.
-- Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, music, docs and data
+- Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, prayer times, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
 ### F10. Findings (D-155, D-156, D-160, D-162 to D-165)
@@ -103,6 +103,19 @@ part of life they belong to. Light enough to never think about, private enough t
   an AI agent".
 - What they fixed comes back by itself: one message for all that came together, a number in the notch and a row on Home. The check goes through them one by one: Done, Still wrong with
   a note and a new picture, or Skip.
+
+### F11. Prayer times (D-168, D-169, D-171)
+
+- Off until switched on in Settings and a city is picked from the list in the app. Pewit never asks where the person is.
+- The official times of the Ministry of Religious Affairs, through myQuran, for this year and the next, checked before they are kept. They work offline; without this year's times, last
+  year's show as an estimate, and it says so.
+- A tab with the day from Subuh to Isya, the next prayer and how long until it. Pins and a headline on Home, the last ten minutes in the closed notch.
+- A message for the prayers that were picked: 5, 10, 15 or 30 minutes before, at its time, or both. Quiet, never twice, never more than ten minutes late.
+
+### F12. Mirror (D-170, D-172)
+
+- A button in the notch, and "Check camera" beside Join, show the person their camera as in a mirror, with a choice when there is more than one.
+- The camera is on only while the mirror is seen, for five minutes at most. Nothing is kept or sent, no sound. macOS asks after our own sentence and a click.
 
 ## Keyboard map
 

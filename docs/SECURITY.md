@@ -4,7 +4,7 @@
 
 The long form, with where each thing is stored and how to check it, is [PRIVACY.md](PRIVACY.md).
 
-1. Your data stays on your Mac. The network is used for two things only, both from Rust (the web views cannot reach it): the update check (D-061), a GET of a small JSON file, only when you ask or switch the daily check on, with the update verified against Pewit's own key before it is installed; and share links (D-078), only for what you share, encrypted on your Mac first.
+1. Your data stays on your Mac. The network is used for three things only, all from Rust (the web views cannot reach it): the update check (D-061), a GET of a small JSON file, only when you ask or switch the daily check on, with the update verified against Pewit's own key before it is installed; share links (D-078), only for what you share, encrypted on your Mac first; and prayer times (D-168), a GET of a month of times, only once you switched them on and picked a city.
 2. No telemetry, analytics or crash upload. If Pewit crashes it writes a report to a folder on your Mac (shown in About); it is never sent, and you decide whether to share it.
 3. Screen captures for OCR/QR are processed on-device and deleted immediately. A picture taken for a finding is kept, on this Mac only, until 30 days after it is done (D-156).
 4. Docs are plain files you own; export everything at any time.
@@ -109,8 +109,13 @@ only the covered copy. Marks are saved only on the picture they were put on, so 
 | Screen Recording | First capture                    | OCR/QR, or a finding's picture, of a screen region |
 | Automation       | "Fill in from …" on a finding    | The address and title of the page, per browser     |
 | Login item       | Only if the user enables it      | Launch at login                                    |
+| Camera           | The button in the mirror         | Show the person themselves (D-170)                 |
 
-No Accessibility, Full Disk Access, contacts, location, camera or microphone.
+No Accessibility, Full Disk Access, contacts, location or microphone.
+
+**The mirror (D-170, D-172):** the picture goes from macOS to a `<video>` of the notch's page and nowhere else: no canvas, no recorder, no command takes a frame, and the CSP lets the page connect only to the app itself. Sound is never asked for, and there is no
+usage text or entitlement for it, so macOS refuses it. The camera is on only while the mirror is on the page; a lock, a sleep, the screen saver or dark displays stop it from Rust through WebKit, and after five minutes it closes by itself. Tauri's web view says yes to WebKit's own question for every
+window, so once macOS allows the camera it is our code that keeps the other windows from using it: only `features/mirror/webcam.ts` calls `getUserMedia`, which a test checks.
 
 **Agent usage (17B, D-117):** the reader only opens `~/.claude/projects` and `~/.codex/sessions` read-only, and only after
 the person turns it on. It parses with whitelist structs (a marker-string test proves text never becomes a value), skips

@@ -37,6 +37,8 @@ export interface NotchOptions {
   openDelayMs?: number;
   /** Wait from the pointer leaving the peek to the peek closing (D-109). Default: `PEEK_LEAVE_MS`. */
   closeDelayMs?: number;
+  /** A question of macOS has the keyboard: losing the focus does not close the panel. Default: false. */
+  holdOpen?: boolean;
 }
 
 /** The two sizes of the island. */
@@ -303,13 +305,22 @@ export function useNotch(api: NotchApi, options: NotchOptions = {}): NotchContro
     return () => cancelAnimationFrame(frame);
   }, [visual, api]);
 
+  // The question is answered: the panel takes the keyboard back, so Esc and a click elsewhere close it again.
+  const holdOpen = options.holdOpen === true;
+  const holdRef = useRef(holdOpen);
+  useEffect(() => {
+    const held = holdRef.current;
+    holdRef.current = holdOpen;
+    if (held && !holdOpen && visualRef.current === 'expanded') void api.setState('expanded');
+  }, [holdOpen, api]);
+
   // Esc and losing focus (click elsewhere) close the expanded panel.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) collapse();
     };
     const onBlur = () => {
-      if (visualRef.current === 'expanded') collapse();
+      if (visualRef.current === 'expanded' && !holdRef.current) collapse();
     };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('blur', onBlur);

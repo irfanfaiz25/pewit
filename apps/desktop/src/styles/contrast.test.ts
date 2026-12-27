@@ -151,6 +151,35 @@ describe.each(Object.entries(themes))('%s contrast', (_name, theme) => {
   });
 });
 
+describe('glass (D-167)', () => {
+  const ink = themes.Ink;
+  const paper = themes.Paper;
+  const glass = tokens('[data-glass] {');
+  const solid = (name: string): Rgb =>
+    over(parse(glass.get(name) ?? ink.get(name) ?? paper.get(name) ?? 'missing'), [0, 0, 0]);
+  const share = Number(/^(\d+)%$/.exec(paper.get('--glass-foot') ?? '')?.[1]) / 100;
+  /** The native effect over a white screen, from the screenshots of 20A: grey 51 is left of it under 55% black. */
+  const WHITE_BEHIND = 51 / (1 - 0.55);
+  const foot = Array<number>(3).fill(WHITE_BEHIND * (1 - share)) as Rgb;
+
+  it('reads all text at the foot of the panel over a white screen', () => {
+    for (const text of ['--ink-1', '--ink-2', '--accent-text', '--music-text', '--music-text-2']) {
+      expect(ratio(solid(text), foot), text).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const status of ['--success', '--warning', '--info', '--danger']) {
+      expect(ratio(solid(status), foot), status).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('reads what is written in a field, its hint, and sees its icon (3:1)', () => {
+    const field = over(parse(glass.get('--bg-field') ?? 'missing'), foot);
+    for (const text of ['--ink-1', '--ink-field']) {
+      expect(ratio(solid(text), field), text).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(ratio(solid('--accent-text'), field)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('system settings', () => {
   it('honors Increase Contrast: secondary text is primary and the hairlines are strong', () => {
     const block = /@media \(prefers-contrast: more\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? '';

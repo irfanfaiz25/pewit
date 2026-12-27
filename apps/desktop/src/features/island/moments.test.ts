@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { aPrayerState, inBandung, PREFS } from '@/test/prayer';
 import type { Checkin, Reminder } from '@/lib/ipc/data';
 import type { NowRow } from '@/lib/ipc/now';
 import {
@@ -51,6 +52,7 @@ const none = {
   calendar: { state: null, events: [] },
   checkins: [],
   usage: null,
+  prayer: null,
 };
 const moment = (minutes: number, id = String(minutes)): Moment => ({
   key: id,
@@ -122,6 +124,23 @@ describe('momentsOf', () => {
   it('leaves the calendar out while it is off', () => {
     const events = [{ id: 'm', title: 'Sync', startMs: at(15), endMs: at(16), canJoin: true }];
     expect(momentsOf({ ...none, calendar: { state: null, events } })).toEqual([]);
+  });
+});
+
+describe('prayers on the line', () => {
+  const day = (time: string) =>
+    momentsOf({ ...none, today: '2026-12-27', nowMs: inBandung(time), prayer: aPrayerState() });
+
+  it('has a pin for each one still to come, and none when Home should not show them', () => {
+    const found = day('14:00');
+    // On a Mac far from Indonesia some are on another day of its own.
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((item) => item.kind === 'prayer' && item.title === '')).toBe(true);
+    expect(found[0]).toMatchObject({ key: 'prayer-ashar', id: 'ashar' });
+    expect(found[0]?.time).toMatch(/^15:20/);
+    expect(day('18:14').map((item) => item.id)).not.toContain('maghrib');
+    const hidden = aPrayerState({ prefs: { ...PREFS, onHome: false } });
+    expect(momentsOf({ ...none, nowMs: inBandung('14:00'), prayer: hidden })).toEqual([]);
   });
 });
 

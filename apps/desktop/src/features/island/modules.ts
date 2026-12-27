@@ -18,6 +18,8 @@ export const MODULES = [
   { id: 'findings', icon: 'camera', titleKey: 'notch.tabs.findings', locked: false },
   { id: 'code', icon: 'bot', titleKey: 'notch.tabs.code', locked: false },
   { id: 'timer', icon: 'timer', titleKey: 'notch.tabs.timer', locked: false },
+  // In the row only while they are on and a city is chosen (Settings, Prayer times).
+  { id: 'prayer', icon: 'moon', titleKey: 'notch.tabs.prayer', locked: false },
   // In the row only while the module is on (Settings, Music).
   { id: 'music', icon: 'music', titleKey: 'notch.tabs.music', locked: false },
 ] as const satisfies readonly ModuleDef[];

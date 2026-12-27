@@ -2363,7 +2363,7 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **The dim layer is the notch's black** in every theme; the ink colour made it pale in the dark theme.
 - **A message under the notch takes a click on its whole shape**, the notch included. Before, only its words and buttons did, so the notch felt stuck until the message was gone.
 
-## D-167: The open notch panel fades into dark glass (2026-12-27, accepted; the technique after the spike in 20A)
+## D-167: The open notch panel fades into dark glass (2026-12-27, accepted; measured in 20A)
 
 - **Black at the top, glass below.** From under the tabs down to its edge the open panel lets what is behind it through, blurred and darkened. The closed notch, the strip and messages stay black. The author chose
   "Memudar" (fading) from a preview over solid black and over glass at the foot only.
@@ -2371,13 +2371,18 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Changes** the opaque surface of D-006 for the notch panel only. The sticky panel and all windows stay opaque.
 - **Solid stays a choice** and is used by itself with Reduce Transparency and Increase Contrast.
 - **Native, not CSS:** `backdrop-filter` only blurs what the page itself draws, not the desktop behind the window. AppKit's effect view is already a dependency.
+- **How (20A):** `NSVisualEffectView` with `underWindowBackground`, dark, always active, at its full size inside a clipping view (`cornerRadius`, `masksToBounds`) that moves on the page's curve. The native side goes first when the
+  panel shrinks and the page a frame after its answer; both start together when it grows. The page's black runs from 100% under the tabs to 55% at the foot.
+- **Not `maskImage` with `capInsets`:** the caps lose the darkening, which shows as a lighter band along both sides. A `cornerRadius` on the effect view itself, or a mask on its layer, does not cut the corners at all.
 
 ## D-168: Prayer times are Kemenag's, through myQuran, stored for a year (2026-12-27, accepted; confirmed or dropped by the check in 20A)
 
 - **The third use of the network** (after D-061 and D-078). Only from Rust, only once the person turned the feature on and picked a city. The city's id and the month are sent; the service also sees the IP address, as any does.
 - **Why myQuran:** the author wants the right source. Kemenag has no public API and closes its own to programs; myQuran offers its API for applications and names Kemenag. A month of Bandung was equal in 247 of 248 times.
 - **Not calculated on the Mac.** The formula put Maghrib in Bandung 4 to 6 minutes early, and it would need the place and height of 517 cities from yet another source.
-- **When the official time is missing, the same date of an earlier year is used** (proposed with the plan, to be confirmed by the author), marked "estimate" and a minute to the careful side. Over 3,968 times it was never more than a minute off. This replaces the calculated fallback
+- **A rare minute is accepted** (the author, 2026-12-27): ten places and one month had one Maghrib a minute early in myQuran. Pewit shows myQuran's time as it is and names the source; adding a minute to every Maghrib would
+  differ from the official table on nearly all days.
+- **When the official time is missing, the same date of an earlier year is used** (confirmed by the author for now), marked "estimate" and a minute to the careful side. Over 3,968 times it was never more than a minute off. This replaces the calculated fallback
   that was talked about first. With nothing stored, Pewit says so.
 - **Alternatives:** reading Kemenag's page (its `robots.txt` says no); shipping the table of all cities with each release (large, and old for whoever does not update); our own server in between (more to run, and the times
   would pass through us).
@@ -2385,17 +2390,40 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 ## D-169: Prayer times are off until a city is picked, and quiet (2026-12-27, accepted)
 
 - **Off by default** and no tab without a city, like the other modules that reach outside Pewit's own data.
+- **An import never switches them on** (20C). The city and the other choices come along; the switch is turned by the person on that Mac, since it is what makes Pewit ask someone else's server.
 - **The city is picked by hand.** Location would be one more permission for something people set once.
 - **The city's clock counts**, not the Mac's, and the zone is named when they differ.
 - **A message, no sound.** The call to prayer as a sound is another question (rights, volume, meetings) and is left for later.
 - **The arc is made of the ticks of D-148**, not a new picture language.
 
-## D-170: A mirror, not a camera (2026-12-27, accepted; the technique after the spike in 20A)
+## D-170: A mirror, not a camera (2026-12-27, accepted; measured in 20A)
 
 - **It shows and forgets.** No photo, no recording, no microphone, nothing written or sent. The camera runs only while the mirror is seen, and never starts by itself.
 - **A button, not a tab:** it is looked at for a few seconds, mostly before a meeting, so it is also beside Join.
 - **A new macOS permission (Camera)**, asked at the first click. The author asked for the feature knowing this. Until the app has a Developer ID macOS may ask again after an update.
-- **A new direct dependency only if the spike shows the page cannot do it well**, and then after asking.
+- **Drawn by the page (`getUserMedia`), no new dependency.** The spike in 20A found a native preview only about 0.1 s faster when opened again, with similar memory, and the camera goes off just as fast.
+
+## D-171: A prayer is said once, and while it is true (2026-12-27, accepted)
+
+- **What was said is stored**, as the prayer and its instant, and one less than 30 minutes away is the same one. A mark of "said until this time" was turned down: a clock that is wrong by a year and corrected would silence
+  everything until then. The day of the prayer was turned down too: Ashar in Jayapura and then in Bandung are two hours apart and both real.
+- **A first message that was slept over becomes "It is time for ..."**, up to 10 minutes after, also when only the first one was chosen: someone who asked to be reminded wants to know.
+- **"Also say when it begins" is off at first**, and no prayer reminds until it is picked (D-169).
+- **On Home a prayer comes after a request, a waiting agent and a reminder.** It is not counted in the closed notch: the count is what waits for an action.
+- **In the closed notch it wins over late todos, a working agent and music**, since it is gone in ten minutes and they are not. A request, a due reminder, a download and a timer win over it.
+- **Around a camera housing the pill has no room for a name** (32 pt a side), so it is a moon and the minutes.
+- **The notch cannot change the choice.** "Remind me" opens Settings; the notch window keeps only reading and trying again.
+
+## D-172: The camera is on only while the mirror is on the page (2026-12-27, accepted)
+
+- **The mirror is one component**, over the body of the open panel, and holding a camera is its whole life: `features/mirror/session.ts` starts one when it appears and turns it off when it goes, also a camera that comes on too late. Nothing has to remember to stop it.
+- **A lock, a sleep, dark displays, another person's session or a hidden Pewit stop it from Rust**, through WebKit itself, because the page may be asleep by then. The page is told as well, and puts the mirror away.
+- **One look lasts five minutes at most** (20G). A playing picture can keep the display awake, so a mirror left open would not be stopped by a dark display. The screen saver stops it too.
+- **macOS is asked from Rust, after our own sentence and a click under it.** The panel stays open while that question has the keyboard (it closes on losing it otherwise), and takes the keyboard back after the answer.
+- **The camera of the Mac first**, by its name; a phone or the desk camera only when chosen. The system may hand out another one first, since names are known only after a camera was on. The choice lasts until Pewit quits: a setting for a look of a few seconds was not worth one.
+- **Only the notch has it.** The sticky panel has no Home and no Join, and its page may not call the commands.
+- **"Check camera" shows beside Join**, from ten minutes before until the meeting ends; a meeting without a link has none.
+- **Turned down:** a page that watches for `visibilitychange` alone (a lock does not always send it); a permission asked by `getUserMedia` (the camera would start before the answer is known to be wanted).
 
 ## Open
 

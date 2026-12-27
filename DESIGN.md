@@ -31,13 +31,18 @@ dialogs for simple actions, more than one accent per view, serif for dense list 
 
 ## 2. Themes and surfaces
 
-| Surface                      | Theme                     | Notes                                                |
-| ---------------------------- | ------------------------- | ---------------------------------------------------- |
-| Notch panel                  | Paper or Ink (user theme) | Black strip (`bg.notch`) on top; body uses the theme |
-| Sticky panel                 | Paper or Ink              | Opaque (no vibrancy needed); native window shadow    |
-| Editor, Settings, Onboarding | Paper or Ink              | Opaque                                               |
+| Surface                      | Theme        | Notes                                              |
+| ---------------------------- | ------------ | -------------------------------------------------- |
+| Notch panel                  | Ink, always  | Black, or black that fades into dark glass (D-167) |
+| Sticky panel                 | Paper or Ink | Opaque (no vibrancy needed); native window shadow  |
+| Editor, Settings, Onboarding | Paper or Ink | Opaque                                             |
 
-`prefers-reduced-transparency` needs no special case because nothing is translucent by default.
+**Glass (D-167).** Only the open notch panel. It is black down to under the tabs, then fades to a foot that stays 55% black (`--glass-foot`) over a dark
+native blur. The closed notch, the strip and messages are black. It is solid when chosen in Settings, and always with Reduce Transparency or Increase Contrast.
+
+- No colour of our own in it, no shine, no border: the only colour is what is behind the panel.
+- No glass in glass: cards, menus and dialogs keep their solid surface. The one exception is a field to write in (`bg-field`, its hint `text-field-hint`).
+- Under `[data-glass]` the tokens for resting ticks and other quiet marks are lighter. All text keeps 4.5:1 at the foot over a white screen (`contrast.test.ts`).
 
 ## 3. Color tokens
 
@@ -166,8 +171,8 @@ Paper and Ink because they lie on somebody else's picture. The copies drawn in R
   └───────────────────────────────────────────────────────────────┘
 ```
 
-**Ticks ("Detak", D-148).** A quantity is a run of equal ticks and the lit ones say how much. The parts are `TickRow` and
-`TickDial`; feature code never draws its own bar, ring or gauge.
+**Ticks ("Detak", D-148).** A quantity is a run of equal ticks and the lit ones say how much. The parts are `TickRow`,
+`TickDial` and `TickArc` (a stretch of the day, D-169); feature code never draws its own bar, ring or gauge.
 
 | Place                 | One tick is                                   | Colour of the lit ones                  |
 | --------------------- | --------------------------------------------- | --------------------------------------- |
@@ -177,6 +182,7 @@ Paper and Ink because they lie on somebody else's picture. The copies drawn in R
 | Project bars          | a round number of tokens, said beside them    | paper                                   |
 | Timer                 | a hundredth of its length; a stopwatch second | ember; paper while paused               |
 | Music                 | 2 seconds (more in a very long track)         | the album's colour; ink on a slab of it |
+| Prayer times          | 10 minutes of the day                         | ink; the next prayer ember              |
 
 - Around a real notch the strip has 12 ticks under each wing (`NotchWings`, D-149), never behind the camera housing; one tick
   is then a 24th of the whole. Words there fit in about 60 px: a picture and one short word.
@@ -196,9 +202,9 @@ Paper and Ink because they lie on somebody else's picture. The copies drawn in R
   22 pt for collapsed, peek, expanded).
 - The Space pill lives on the left flank of the black strip, search, scan and Settings on the right flank. The
   200px middle stays empty (hardware notch). The tabs are the first row of the body
-  (D-148): Home, Todos, Notes and Docs with their names on the left; Check-in, Code, Timer and Music as icons on the right,
+  (D-148): Home, Todos, Notes and Docs with their names on the left; Check-in, Code, Timer, Prayer times and Music as icons on the right,
   where the chosen one has its name beside it. The notch panel is always Ink, in both
-  themes: its page forces the Ink theme, and the body is `bg.notch` (black) with `raised` fields on it.
+  themes: its page forces the Ink theme, and the body is `bg.notch` (black, or fading into glass, section 2) with `raised` fields on it.
 - The body is as high as its content, up to 580 pt; the list tabs are at least 360 pt.
 - **Closed pill (D-107):** while something urgent waits (an agent request, a reminder within the hour, an overdue
   todo) and "Show status in the closed notch" is on, the closed notch rests 44 pt wider on each side (plus the ears),
@@ -346,8 +352,10 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
   person it widens (content-aware, never wider than 320 pt, never past the menu bar's free space) to hold one line of
   12 px status in `ink`, a 16 pt round count badge (clay, white digits) and a 6 pt state dot. States:
   _waiting_ (clay dot, count), _working_ (a three-bar mark, 2 pt bars, only while an agent works), _error_ (`danger`
-  dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. The pill is a button;
+  dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. A prayer in its last ten minutes is a moon and the minutes in ember (D-171). The pill is a button;
   its name is the status line.
+- **Mirror (D-172):** the camera's picture, turned as in a mirror, from under the header to the panel's corners, 16 by 9, over the tabs. No frame and no title. Two round 32 px buttons at the top right, `notch` at 70% so they read on any picture: which
+  camera (only when there is more than one) and close. Without a picture: one sentence in the middle, 14 px, and one button. The picture fades in with its first frame.
 - **Open island:** the panel's width; its height follows the tab (at least 120 pt, at most the screen minus the menu bar
   and 24 pt), 22 pt bottom radius, shape by `clip-path` as today. Header: the Space chip (a capsule in its colour, 12 px)
   and the search, scan and Settings buttons.

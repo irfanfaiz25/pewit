@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HomeUsage } from '@/features/usage/homeUsage';
@@ -40,7 +40,13 @@ function setup(list: Partial<NowList>, extra: Partial<Now> = {}, props: Partial<
     todosPostpone: vi.fn(() => Promise.resolve({} as never)),
     remindersDone: vi.fn(() => Promise.resolve(null)),
   };
-  const calls = { onOpenTab: vi.fn(), onCheck: vi.fn(), onOpenAgents: vi.fn(), onJoin: vi.fn() };
+  const calls = {
+    onOpenTab: vi.fn(),
+    onCheck: vi.fn(),
+    onOpenAgents: vi.fn(),
+    onJoin: vi.fn(),
+    onCheckCamera: vi.fn(),
+  };
   const now: Now = {
     list: { rows: [], more: 0, urgent: 0, ...list },
     loading: false,
@@ -91,6 +97,52 @@ describe('HomeView', () => {
     expect(screen.getByText('Ready to check')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Check: Wrong total' }));
     expect(one.onCheck).toHaveBeenCalledWith('work');
+  });
+
+  it('leads with a prayer that is near, after what needs the person, and opens its tab', async () => {
+    const ashar = moment({
+      key: 'prayer-ashar',
+      kind: 'prayer',
+      id: 'ashar',
+      at: 14 * 60 + 8,
+      title: '',
+      time: '14:08',
+    });
+    const near = row({ kind: 'prayer', id: 'ashar', title: '', time: '14:08', spaceId: null });
+    const { container, onOpenTab, unmount } = setup(
+      { rows: [row({}), near] },
+      {},
+      { moments: [ashar] },
+    );
+    expect(headline(container)).toHaveTextContent('Asr14:08, in 8 min');
+    await userEvent.click(
+      within(headline(container) as HTMLElement).getByRole('button', { name: 'View' }),
+    );
+    expect(onOpenTab).toHaveBeenCalledWith('prayer');
+    unmount();
+    const asked = setup(
+      { rows: [row({ kind: 'approval', id: 'a', title: 'Plan', agent: 'APX' }), near] },
+      {},
+      { moments: [ashar] },
+    );
+    expect(headline(asked.container)).toHaveTextContent('Plan');
+    expect(screen.getByRole('list')).toHaveTextContent('Asr14:08, in 8 min');
+    await expectAccessible(asked.container);
+  });
+
+  it('says a prayer as what comes next, and in its own words when its pin is chosen', async () => {
+    const isya = moment({
+      key: 'prayer-isya',
+      kind: 'prayer',
+      id: 'isya',
+      at: 19 * 60 + 25,
+      title: '',
+      time: '19:25 WIB',
+    });
+    const { container } = setup({}, {}, { moments: [isya] });
+    expect(headline(container)).toHaveTextContent('Next: Isha, 19:25 WIB');
+    await userEvent.click(screen.getByRole('button', { name: 'Isha' }));
+    expect(headline(container)).toHaveTextContent('Isha19:25 WIB, in 5 h 25 min');
   });
 
   it('leads with what needs the person, and keeps the others as short rows', async () => {
@@ -244,6 +296,33 @@ describe('HomeView', () => {
       await userEvent.click(pin('Review the form'));
       update({ moments: [] });
       expect(headline(container)).toHaveTextContent('Nothing needs you');
+    });
+
+    it('offers a look at the camera beside Join, only when the meeting is near', async () => {
+      const user = userEvent.setup();
+      const meeting = moment({
+        key: 'meeting-m1',
+        kind: 'meeting',
+        id: 'm1',
+        at: 14 * 60 + 5,
+        ends: 15 * 60,
+        title: 'Weekly review',
+        canJoin: true,
+      });
+      const { onCheckCamera, onJoin, update } = setup({}, {}, { moments: [meeting] });
+      await user.click(
+        screen.getByRole('button', { name: 'Check the camera before Weekly review' }),
+      );
+      expect(onCheckCamera).toHaveBeenCalledOnce();
+      expect(onJoin).not.toHaveBeenCalled();
+      // A meeting in a room has nobody to be seen by.
+      update({ moments: [{ ...meeting, canJoin: false }] });
+      expect(screen.queryByRole('button', { name: /Check the camera/ })).toBeNull();
+      // Chosen on the line hours before: Join is there, the mirror is not yet.
+      update({ moments: [{ ...meeting, at: 17 * 60, ends: 18 * 60 }] });
+      await user.click(screen.getByRole('button', { name: /Weekly review/ }));
+      expect(screen.getByRole('button', { name: 'Join Weekly review' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Check the camera/ })).toBeNull();
     });
 
     it('leads with a meeting about to start, but never over a request', async () => {

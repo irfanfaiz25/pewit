@@ -38,6 +38,8 @@ function makeSettingsApi(hasNotch = true, overrides: Partial<SettingsApi> = {}):
     islandAlertsSet: vi.fn(() => Promise.resolve()),
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
+    notchBackgroundGet: vi.fn(() => Promise.resolve('glass' as const)),
+    notchBackgroundSet: vi.fn(() => Promise.resolve()),
     notchStyleGet: vi.fn(() => Promise.resolve('floating' as const)),
     notchStyleSet: vi.fn(() => Promise.resolve()),
     islandMascotGet: vi.fn(() => Promise.resolve('calm' as const)),

@@ -89,7 +89,6 @@ pub fn utc_millis(at: DateTime) -> i64 {
 }
 
 /// The wall-clock time of a count of milliseconds since the epoch, read as UTC.
-#[cfg(test)]
 pub fn from_utc_millis(ms: i64) -> Option<DateTime> {
     jiff::Timestamp::from_millisecond(ms)
         .ok()

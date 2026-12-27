@@ -5,8 +5,11 @@
   <!-- Needed under the hardened runtime for the Calendars permission (D-121). -->
   <key>com.apple.security.personal-information.calendars</key>
   <true/>
-  <!-- Needed there to ask a browser which page it shows (D-160). Nothing else is requested. -->
+  <!-- Needed there to ask a browser which page it shows (D-160). -->
   <key>com.apple.security.automation.apple-events</key>
+  <true/>
+  <!-- Needed there for the mirror (D-170). No microphone. Nothing else is requested. -->
+  <key>com.apple.security.device.camera</key>
   <true/>
 </dict>
 </plist>

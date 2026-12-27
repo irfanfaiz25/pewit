@@ -162,13 +162,15 @@ pub(crate) fn answers_soon(app: &AppHandle) {
 /// off.
 const WAKE_GRACE: Duration = Duration::from_secs(10);
 
-/// The Mac woke or was unlocked. Timers stand still while it sleeps, so ends, pictures and answers may be overdue.
-pub(crate) fn findings_after_wake(app: &AppHandle) {
+/// The Mac woke or was unlocked. Timers stand still while it sleeps, so ends, pictures and answers may be overdue, and a
+/// download of prayer times may have been given up.
+pub(crate) fn after_wake(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(WAKE_GRACE);
         app.state::<DataServices>().0.share_answers_afresh();
         findings_soon(&app);
+        super::prayer_after_wake(&app);
     });
 }
 

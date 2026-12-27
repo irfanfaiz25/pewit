@@ -14,6 +14,7 @@ use super::docpath::is_plain_component;
 use super::findings::state::FindingState;
 use super::findings::{FindingKind, Project, marks};
 use super::model::{Note, RepeatKind, Space, TargetKind, Todo, TodoSeries, TodoStep};
+use super::prayer::prefs::PrayerPrefs;
 use super::reminders::{parse_when, repeat_from_parts};
 use super::validation;
 
@@ -121,6 +122,9 @@ pub struct ExportFile {
     pub projects: Vec<Project>,
     #[serde(default)]
     pub findings: Vec<FindingRecord>,
+    /// What was chosen about prayer times (D-168), when something was. The times are not here: they can be downloaded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prayer: Option<PrayerPrefs>,
 }
 
 /// The same file before its records are read one by one.
@@ -149,6 +153,8 @@ struct RawFile {
     projects: Vec<Value>,
     #[serde(default)]
     findings: Vec<Value>,
+    #[serde(default)]
+    prayer: Option<Value>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
@@ -182,6 +188,7 @@ pub struct Checked {
     pub series: Vec<TodoSeries>,
     pub projects: Vec<Project>,
     pub findings: Vec<FindingRecord>,
+    pub prayer: Option<PrayerPrefs>,
     pub invalid: Invalid,
 }
 
@@ -388,6 +395,15 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
     let series = keep(raw.series, series, &mut invalid.series);
     let projects = keep(raw.projects, project, &mut invalid.projects);
     let findings = keep(raw.findings, finding, &mut invalid.findings);
+    // Off here, whatever it was there: an import must not be what starts a download. The city and the rest are kept, so
+    // one switch turns it on.
+    let prayer = raw
+        .prayer
+        .and_then(|value| serde_json::from_value::<PrayerPrefs>(value).ok())
+        .map(|prefs| PrayerPrefs {
+            enabled: false,
+            ..prefs.cleaned()
+        });
     Ok(Checked {
         exported_at: raw.exported_at,
         spaces,
@@ -399,6 +415,7 @@ pub fn parse(text: &str) -> Result<Checked, ArchiveError> {
         series,
         projects,
         findings,
+        prayer,
         invalid,
     })
 }

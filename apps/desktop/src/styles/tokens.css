@@ -86,6 +86,13 @@
   --music-step: 250ms;
   --music-enter: 600ms;
 
+  /* The open notch panel on glass (D-167). The foot is how much black stays over the native effect: with it all text on
+     the panel keeps 4.5:1 over a white screen (measured in 20A; contrast.test.ts). */
+  --glass-foot: 55%;
+  /* The ground of a line to write in, and its hint: a card, or lighter glass on glass. */
+  --bg-field: var(--bg-card);
+  --ink-field: var(--ink-2);
+
   /* Surfaces */
   --bg-notch: #000000;
   --bg-paper: #f4efe6;
@@ -293,6 +300,15 @@
   --sheet-none: #efeae0;
 }
 
+/* On glass (D-167): what was a shade above black has to stand out from grey. */
+[data-glass] {
+  --bg-field: rgb(255 255 255 / 0.1);
+  --ink-field: #d8d2c6;
+  --tick-rest: #6d6a72;
+  --music-ghost: #5d5963;
+  --music-star-rest: #6d6a72;
+}
+
 /* Tailwind utilities backed by the tokens above (they follow the active theme at runtime). */
 @theme inline {
   --color-notch: var(--bg-notch);
@@ -305,6 +321,8 @@
   --color-sunken: var(--bg-sunken);
   --color-card: var(--bg-card);
   --color-raised: var(--bg-raised);
+  --color-field: var(--bg-field);
+  --color-field-hint: var(--ink-field);
   --color-ink: var(--ink-1);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);

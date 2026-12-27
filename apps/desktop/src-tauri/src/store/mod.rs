@@ -15,6 +15,7 @@ pub mod docs;
 pub mod findings;
 pub mod notes;
 pub mod pictures;
+pub mod prayer;
 pub mod prefs;
 pub mod projects;
 pub mod reminders;

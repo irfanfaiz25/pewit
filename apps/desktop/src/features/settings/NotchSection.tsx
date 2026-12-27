@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { HOVER_DEFAULT, HOVER_STEPS_MS, type NotchHover } from '@/lib/ipc/notchHover';
 import type { MascotMode } from '@/lib/ipc/mascot';
+import { NOTCH_BACKGROUNDS, type NotchBackground } from '@/lib/ipc/notchGlass';
 import { NOTCH_STYLES, type NotchStyle } from '@/lib/ipc/notchStyle';
 import { ChoiceRow } from './ChoiceRow';
 import { PanelTabsSetting } from './PanelTabsSetting';
@@ -27,10 +28,11 @@ interface NotchSectionProps {
   settings: Settings;
   /** The music module is off, so its tab is not in the panel whatever is chosen here. */
   musicOff?: boolean;
+  prayerOff?: boolean;
 }
 
 /** The notch: what it shows, how it opens and closes, and the tabs of its panel (D-153). */
-export function NotchSection({ settings, musicOff = false }: NotchSectionProps) {
+export function NotchSection({ settings, musicOff = false, prayerOff = false }: NotchSectionProps) {
   const { t, i18n } = useTranslation();
   const { panelMode } = settings;
   const hover = settings.notchHover ?? HOVER_DEFAULT;
@@ -119,11 +121,27 @@ export function NotchSection({ settings, musicOff = false }: NotchSectionProps) 
       </SettingsGroup>
 
       <SettingsGroup title={t('settings.groups.notchPanel')}>
+        <ChoiceRow
+          label={t('settings.notchBackground.label')}
+          hint={t('settings.notchBackground.hint')}
+        >
+          {settings.notchBackground && (
+            <SegmentedControl<NotchBackground>
+              fill
+              label={t('settings.notchBackground.label')}
+              options={NOTCH_BACKGROUNDS}
+              value={settings.notchBackground}
+              onChange={(background) => void settings.setNotchBackground(background)}
+              renderOption={(background) => t(`settings.notchBackground.${background}`)}
+            />
+          )}
+        </ChoiceRow>
         <PanelTabsSetting
           modules={settings.islandModules}
           onChange={(next) => void settings.setIslandModules(next)}
           off={{
             findings: t('settings.panelTabs.findingsLater'),
+            ...(prayerOff ? { prayer: t('settings.panelTabs.prayerOff') } : {}),
             ...(musicOff ? { music: t('settings.panelTabs.musicOff') } : {}),
           }}
         />
