@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-27: Spikes for glass and the check of the prayer times (20A, in progress)
+
+- Throwaway native window, nothing in the app. The glass can follow the page's shape, is readable with a foot that stays 55% black, and costs nothing that could be measured. Technique and traps are in D-167.
+- Ten places read from Kemenag's page for December 2026 against myQuran: never more than a minute off, but Maghrib was a minute early once (Banda Aceh, 24 December), which the plan did not allow. The author decides.
+- The author confirmed for now: a missing time is the same date of an earlier year, marked "estimate" (D-168).
+- The mirror works in the page: a picture in about half a second, the camera off 0.1 s after closing, no new dependency (D-170). macOS asks again after each ad-hoc signed build.
+- Open: the author's word on that one minute, and their own look at the glass.
+
 ## 2026-12-27: Phase 20 planned: glass, prayer times, a mirror (D-167 to D-170)
 
 - `1.0.0-beta.18` was published on 2026-12-26 with its update feed and the Homebrew cask.

@@ -23,17 +23,17 @@ read it. [myQuran](https://api.myquran.com/) offers a free API "for applications
 
 Measured on 2026-12-27:
 
-| Question                           | Result                                                                                                                            |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Is myQuran the same as Kemenag?    | Kota Bandung, December 2026, read from Kemenag's page: 247 of 248 times equal; one sunrise is a minute off                        |
-| Could Pewit calculate them itself? | Six cities, four months: mostly within a minute, but Maghrib in Bandung came 4 to 6 minutes **early** (probably its height)       |
-| Is last year's time good enough?   | Four cities, 2026 to 2028, March and October: 3,968 times, the same or one minute off, never more                                 |
-| What do the times look like?       | Always in order; Imsak is 10 minutes before Subuh; a time moves at most 2 minutes from one day to the next                        |
-| How much may be asked?             | v3: one month per request, 15 months a minute, then `429` with `Retry-After`; other addresses 120. There is no request for a year |
-| How many places?                   | 517 cities and regencies. Jakarta is one place here and six at Kemenag                                                            |
-| How far ahead?                     | 2027 and 2028 are already there                                                                                                   |
+| Question                           | Result                                                                                                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is myQuran the same as Kemenag?    | Ten places, December 2026, read from Kemenag's page: never more than a minute off. Nine places have 0 or 1 of 248 times different, Jakarta (Pusat) nine. Maghrib a minute early once (Banda Aceh, 24 December) |
+| Could Pewit calculate them itself? | Six cities, four months: mostly within a minute, but Maghrib in Bandung came 4 to 6 minutes **early** (probably its height)                                                                                    |
+| Is last year's time good enough?   | Four cities, 2026 to 2028, March and October: 3,968 times, the same or one minute off, never more                                                                                                              |
+| What do the times look like?       | Always in order; Imsak is 10 minutes before Subuh; a time moves at most 2 minutes from one day to the next                                                                                                     |
+| How much may be asked?             | v3: one month per request, 15 months a minute, then `429` with `Retry-After`; other addresses 120. There is no request for a year                                                                              |
+| How many places?                   | 517 cities and regencies. Jakarta is one place here and six at Kemenag                                                                                                                                         |
+| How far ahead?                     | 2027 and 2028 are already there                                                                                                                                                                                |
 
-One city and one month against Kemenag is not proof for 517 places. 20A checks more before anything is built on it.
+Ten places and one month are a good sample, not proof for 517 places. Jakarta is one place in myQuran: its four other cities are within a minute of it, Kepulauan Seribu within two.
 
 ## The API
 

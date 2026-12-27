@@ -2363,7 +2363,7 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **The dim layer is the notch's black** in every theme; the ink colour made it pale in the dark theme.
 - **A message under the notch takes a click on its whole shape**, the notch included. Before, only its words and buttons did, so the notch felt stuck until the message was gone.
 
-## D-167: The open notch panel fades into dark glass (2026-12-27, accepted; the technique after the spike in 20A)
+## D-167: The open notch panel fades into dark glass (2026-12-27, accepted; measured in 20A)
 
 - **Black at the top, glass below.** From under the tabs down to its edge the open panel lets what is behind it through, blurred and darkened. The closed notch, the strip and messages stay black. The author chose
   "Memudar" (fading) from a preview over solid black and over glass at the foot only.
@@ -2371,13 +2371,16 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Changes** the opaque surface of D-006 for the notch panel only. The sticky panel and all windows stay opaque.
 - **Solid stays a choice** and is used by itself with Reduce Transparency and Increase Contrast.
 - **Native, not CSS:** `backdrop-filter` only blurs what the page itself draws, not the desktop behind the window. AppKit's effect view is already a dependency.
+- **How (20A):** `NSVisualEffectView` with `underWindowBackground`, dark, always active, at its full size inside a clipping view (`cornerRadius`, `masksToBounds`) that moves on the page's curve. The native side goes first when the
+  panel shrinks, the page 2 frames later; both start together when it grows. The page's black runs from 100% under the tabs to 55% at the foot.
+- **Not `maskImage` with `capInsets`:** the caps lose the darkening, which shows as a lighter band along both sides. A `cornerRadius` on the effect view itself, or a mask on its layer, does not cut the corners at all.
 
 ## D-168: Prayer times are Kemenag's, through myQuran, stored for a year (2026-12-27, accepted; confirmed or dropped by the check in 20A)
 
 - **The third use of the network** (after D-061 and D-078). Only from Rust, only once the person turned the feature on and picked a city. The city's id and the month are sent; the service also sees the IP address, as any does.
 - **Why myQuran:** the author wants the right source. Kemenag has no public API and closes its own to programs; myQuran offers its API for applications and names Kemenag. A month of Bandung was equal in 247 of 248 times.
 - **Not calculated on the Mac.** The formula put Maghrib in Bandung 4 to 6 minutes early, and it would need the place and height of 517 cities from yet another source.
-- **When the official time is missing, the same date of an earlier year is used** (proposed with the plan, to be confirmed by the author), marked "estimate" and a minute to the careful side. Over 3,968 times it was never more than a minute off. This replaces the calculated fallback
+- **When the official time is missing, the same date of an earlier year is used** (confirmed by the author for now), marked "estimate" and a minute to the careful side. Over 3,968 times it was never more than a minute off. This replaces the calculated fallback
   that was talked about first. With nothing stored, Pewit says so.
 - **Alternatives:** reading Kemenag's page (its `robots.txt` says no); shipping the table of all cities with each release (large, and old for whoever does not update); our own server in between (more to run, and the times
   would pass through us).
@@ -2390,12 +2393,12 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **A message, no sound.** The call to prayer as a sound is another question (rights, volume, meetings) and is left for later.
 - **The arc is made of the ticks of D-148**, not a new picture language.
 
-## D-170: A mirror, not a camera (2026-12-27, accepted; the technique after the spike in 20A)
+## D-170: A mirror, not a camera (2026-12-27, accepted; measured in 20A)
 
 - **It shows and forgets.** No photo, no recording, no microphone, nothing written or sent. The camera runs only while the mirror is seen, and never starts by itself.
 - **A button, not a tab:** it is looked at for a few seconds, mostly before a meeting, so it is also beside Join.
 - **A new macOS permission (Camera)**, asked at the first click. The author asked for the feature knowing this. Until the app has a Developer ID macOS may ask again after an update.
-- **A new direct dependency only if the spike shows the page cannot do it well**, and then after asking.
+- **Drawn by the page (`getUserMedia`), no new dependency.** The spike in 20A found a native preview only about 0.1 s faster when opened again, with similar memory, and the camera goes off just as fast.
 
 ## Open
 

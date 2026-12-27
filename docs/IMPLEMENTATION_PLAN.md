@@ -1731,15 +1731,31 @@ Not in this phase: what `PRAYER_TIMES.md` leaves out, recording or taking a phot
 
 #### 20A: Spikes (throwaway code; the results are written here and in D-167 to D-170)
 
-- [ ] **Glass follows the shape.** The window never changes size and the page moves a `clip-path` (D-108), so a native effect view behind the page does not know the shape. Try, in this order:
-      (1) the panel is solid while it moves and the glass fades in once it rests; (2) the effect view's mask moves with Core Animation on the same curve. Look at opening, closing, a change of tab with another
-      height, the ears, a floating pill, and the clicks below the panel.
-- [ ] **Glass is readable.** Behind it: white, black, a photo, a video, text. Every text and icon on it keeps 4.5:1 (3:1 for large text and icons) on white, measured from screenshots; that sets how black the foot stays.
-- [ ] **Glass is cheap.** CPU and GPU with a video behind it, panel open and closed; memory. Closed must cost nothing.
-- [ ] **The times are Kemenag's.** Ten places read by a person on Kemenag's page against myQuran, one month each: Jakarta, Bandung, Surabaya, Medan, Makassar, Jayapura, Banda Aceh, Kupang, and two high ones (Wonosobo, Wamena).
-      At most 1 minute off, and Maghrib never earlier. If not: stop 20C and decide again (D-168).
-- [ ] **Mirror.** `getUserMedia` in the notch's page against a native preview layer (`objc2-av-foundation`, already in the lock file through another crate, but a new direct dependency: ask first).
-      Time to the first picture, memory, whether the camera light goes out at once, and what the ad-hoc signed build does with the permission.
+- [x] **Glass follows the shape: yes.** The window never changes size and the page moves a `clip-path` (D-108), so a native effect view behind the page does not know the shape. Measured at 120 Hz, five times each way, over text:
+      a clipping view moved by Core Animation on the page's own curve stays inside the page's shape. Opening: 4 to 12 ms behind, up to 49 px short of the edge while it moves, never outside. Closing: with the page
+      starting 2 frames after the native side, 0 to 35 px inside and never outside (without that wait it stuck out by up to 93 px for a frame). So "solid while it moves" is not needed.
+      The clipping view must have the closed size before the first opening, or the full glass flashes for a moment (seen in the spike).
+      Still to look at in the app itself (20B): the ears, a floating pill, clicks below the panel, a change of tab with another height, the delay of real IPC.
+- [x] **Glass is readable: yes, with `underWindowBackground` and a foot that stays 55% black.** Lowest contrast at the foot, from screenshots over white, yellow and text: text 10.9, second line 4.9, ember 5.1. On a
+      filled row (white 10%): text 7.4, `#d8d2c6` 5.6, ember 3.4 (icons and large text only), second line 3.3, so a filled row uses the lighter tone. `hudWindow`, the first choice, is too bright: text 4.0 on white at 42%.
+      Not measured: a photo and a video (white is the worst case).
+- [x] **Glass is cheap: yes.** Three rounds over 60 moving shapes, on an M5: WindowServer 43 to 44% with glass, 45 to 48% solid, 44 to 45% closed; GPU use differs less than it wanders between rounds (39 to 60%, 36 to 56%, 35 to 58%);
+      18 MB in the app each time. An older Mac was not measured.
+- [ ] **The times are Kemenag's: almost.** Read from Kemenag's page for December 2026 against myQuran, 248 times each: Jayapura all equal; Bandung, Surabaya, Medan, Makassar, Banda Aceh, Kupang, Wonosobo and Wamena (Kab. Jayawijaya)
+      one time each a minute off; Jakarta (Pusat) nine a minute off. Never more. **Maghrib was a minute early once:** Banda Aceh, 24 December, 18:35 for 18:36. The rule was "never", so 20C waits for the author (D-168).
+      Kemenag splits Jakarta in six: Barat, Selatan, Timur and Utara are within a minute, Kepulauan Seribu within two.
+- [x] **Mirror: yes, in the page.** No new dependency. `getUserMedia` in a WKWebView against `AVCaptureVideoPreviewLayer`, in a bundled, ad-hoc signed test app:
+
+  |                                      | Page (`getUserMedia`)                           | Native layer                                         |
+  | ------------------------------------ | ----------------------------------------------- | ---------------------------------------------------- |
+  | First picture                        | 670 ms, then 460 to 500 ms                      | 550 to 860 ms, then 370 ms                           |
+  | Camera off after closing             | about 0.1 s                                     | about 0.1 s                                          |
+  | Memory while open                    | WebKit's GPU process from 24 to 172 MB          | the app from about 30 to 170 MB (with a test output) |
+  | Memory a second or two after closing | 135 MB                                          | 175 MB                                               |
+  | Questions                            | macOS once; WebKit's own is answered by the app | macOS once                                           |
+
+  macOS asks again after every new ad-hoc signed build (a rebuilt test app was back at "not asked"), as D-170 expected.
+  For 20F: the page got 640x480 without asking for more; iPhone and Desk View cameras are in the list, so the built-in one is chosen by name; whether the memory comes back later; the app's own origin and signed bundle.
 
 Exit: each spike has numbers and a yes or no here; the author has seen the glass on their own Mac and said yes.
 
