@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { CameraAccess } from '@/lib/ipc/camera';
 import { expectAccessible } from '@/test/a11y';
 import { FACETIME, fakeWebcams, USB } from '@/test/webcam';
-import { MirrorView } from './MirrorView';
+import { LONGEST_LOOK_MS, MirrorView } from './MirrorView';
 import { useMirror } from './useMirror';
 
 let access: CameraAccess;
@@ -73,6 +73,22 @@ describe('MirrorView', () => {
     expect(webcams.on.size).toBe(1);
     await leave(user, unmount);
     expect(webcams.on.size).toBe(0);
+  });
+
+  it('turns the camera off by itself when it was left open', async () => {
+    vi.useFakeTimers();
+    try {
+      const webcams = fakeWebcams();
+      render(<Panel webcams={webcams} />);
+      fireEvent.click(screen.getByText('Look'));
+      await act(async () => vi.advanceTimersByTimeAsync(LONGEST_LOOK_MS - 1000));
+      expect(webcams.on.size).toBe(1);
+      await act(async () => vi.advanceTimersByTimeAsync(1000));
+      expect(webcams.on.size).toBe(0);
+      expect(screen.queryByRole('region', { name: 'Mirror' })).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('gives the keyboard back to the button that opened it', async () => {

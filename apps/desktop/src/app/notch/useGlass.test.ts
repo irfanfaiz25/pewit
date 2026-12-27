@@ -97,6 +97,15 @@ describe('useGlass', () => {
     expect(shape).toHaveBeenLastCalledWith(null, 'none');
   });
 
+  it('believes a change over a first answer that comes after it', async () => {
+    let answer: (on: boolean) => void = () => {};
+    const { result, rerender, change } = setup(new Promise((resolve) => (answer = resolve)));
+    change(false);
+    await act(async () => answer(true));
+    rerender(OPEN);
+    expect(result.current.glass).toBe(false);
+  });
+
   it('is solid and waits for nothing when the glass is off, also from one moment to the next', async () => {
     const { result, rerender, shape, change } = setup(false);
     await pass(0);

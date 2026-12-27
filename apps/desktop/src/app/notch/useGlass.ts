@@ -35,17 +35,22 @@ export function useGlass(
 
   useEffect(() => {
     let gone = false;
+    /** A change was heard: the first answer may be older. */
+    let heard = false;
     let off: (() => void) | undefined;
     // A page that was loaded again starts closed.
     void api.shape(null, 'none').catch(() => {});
     void api
       .get()
       .then((value) => {
-        if (!gone) setOn(value === true);
+        if (!gone && !heard) setOn(value === true);
       })
       .catch(() => {});
     void api
-      .onChanged((value) => setOn(value === true))
+      .onChanged((value) => {
+        heard = true;
+        setOn(value === true);
+      })
       .then((stop) => {
         if (gone) stop();
         else off = stop;

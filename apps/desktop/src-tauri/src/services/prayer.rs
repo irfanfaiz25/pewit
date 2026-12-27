@@ -346,7 +346,8 @@ fn settle(
     if store::years(conn, &place.id)?.contains_key(&today.year()) {
         store::drop_before(conn, &place.id, plan::oldest_year(today))?;
     }
-    if new {
+    // What began before this place counted is not news. While the one before still counts, its prayers are.
+    if new && shown_of(conn)?.is_none_or(|shown| shown.id == place.id) {
         pass_over_begun(conn, now_ms)?;
     }
     Ok(())

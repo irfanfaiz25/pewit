@@ -766,6 +766,62 @@ fn a_flight_from_wib_to_wit_follows_the_city_that_is_picked() {
 }
 
 #[test]
+fn a_city_on_its_way_does_not_silence_the_one_that_still_counts() {
+    let world = world(at(2026, 12, 31, 6, 0));
+    reminding(&world, "Kota Bandung", &ALL, 0, false);
+    world.finish();
+    reminding(&world, "Kota Surabaya", &ALL, 0, false);
+    let ashar = i64::from(times_of(date(2026, 12, 31).unwrap()).ashar) - 13 * 60;
+    world.clock.advance(minutes(ashar));
+    // Its first month lands in the very minute Ashar begins, before anything looked.
+    world.step();
+    assert_eq!(world.state().place.unwrap().name, "Kota Bandung");
+    let said = world.services.prayer_fire_due().unwrap();
+    assert_eq!(said.len(), 1);
+    assert_eq!(said[0].place, "Kota Bandung");
+}
+
+#[test]
+fn an_update_from_beta_18_turns_nothing_on_but_the_glass() {
+    use crate::domain::glass::NotchBackground;
+    use crate::store::db::{MIGRATIONS, migrate};
+    let conn = Connection::open_in_memory().unwrap();
+    conn.pragma_update(None, "foreign_keys", "ON").unwrap();
+    migrate(&conn, &MIGRATIONS[..21], 0, None).unwrap();
+    settings::set(&conn, "notch_style", "attached").unwrap();
+    migrate(&conn, MIGRATIONS, 30, None).unwrap();
+
+    let source = Arc::new(Fake {
+        asked: Mutex::default(),
+        reply: Mutex::new(Box::new(|place, month| Ok(right(place, month)))),
+    });
+    let services = Services::new(
+        conn,
+        Arc::new(FixedClock::at(at(2026, 12, 27, 5, 0))),
+        Arc::new(SeqIds::default()),
+        DocFiles::new(std::env::temp_dir().join("pewit-docs-unused")),
+    )
+    .with_prayer_source(source.clone());
+    assert_eq!(
+        services.prayer_prefs_get().unwrap(),
+        PrayerPrefs::default(),
+        "off"
+    );
+    assert_eq!(services.prayer_step().unwrap().next, None);
+    assert_eq!(services.prayer_next_due().unwrap(), None);
+    assert!(source.months().is_empty(), "no request");
+    assert_eq!(
+        services.notch_background_get().unwrap(),
+        NotchBackground::Glass
+    );
+    assert_eq!(
+        services.notch_style_get().unwrap().as_str(),
+        "attached",
+        "what was chosen stays"
+    );
+}
+
+#[test]
 fn a_prayer_leads_home_only_when_it_reminds_and_home_shows_it() {
     use crate::domain::now::NowKind;
     let world = world(at(2026, 12, 31, 6, 0));

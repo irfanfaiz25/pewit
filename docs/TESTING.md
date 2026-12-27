@@ -67,7 +67,7 @@ By hand on a built, signed bundle (`pnpm dev` gives the permission to the termin
 - [ ] The first click shows our sentence and no question of macOS; "Turn on the camera" brings it, the panel stays open under it, and the picture comes after "Allow". A click elsewhere then closes the panel.
 - [ ] Refused: the words and the button to System Settings; allowed there, the mirror works (macOS may ask to open Pewit again).
 - [ ] The first picture within a second once allowed. It is mirrored: raise your right hand.
-- [ ] The green light goes off within a second after: the button, Esc, a click elsewhere, the shortcut, a lock, sleep, the lid, dark displays, quitting Pewit. Opening the panel again leaves it off.
+- [ ] The green light goes off within a second after: the button, Esc, a click elsewhere, the shortcut, a lock, sleep, the lid, the screen saver, dark displays, five minutes, quitting Pewit. Opening the panel again leaves it off.
 - [ ] A second camera: the choice, unplugging the one in use, an iPhone nearby is not woken.
 - [ ] "Check camera" beside Join from ten minutes before a meeting with a link.
 - [ ] Glass and solid, a camera housing, attached and floating: the picture has the panel's corners.

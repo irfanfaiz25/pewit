@@ -15,6 +15,12 @@ interface MirrorViewProps {
   webcams: WebcamApi;
 }
 
+/**
+ * How long one look lasts at most. A picture that plays keeps the display awake, so a mirror that was left open would never
+ * be stopped by a dark display.
+ */
+export const LONGEST_LOOK_MS = 5 * 60_000;
+
 /** A round button that stays readable on any picture. */
 const ON_PICTURE =
   'bg-notch/70 hover:bg-notch text-ink grid h-8 w-8 cursor-default place-items-center rounded-full transition-colors';
@@ -51,6 +57,11 @@ export function MirrorView({ mirror, api, webcams }: MirrorViewProps) {
       session.current = null;
     };
   }, [api, webcams, setAsking]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setOpen(false), LONGEST_LOOK_MS);
+    return () => clearTimeout(timer);
+  }, [setOpen]);
 
   // The keyboard goes to the way out, and back to where it was.
   useEffect(() => {

@@ -37,8 +37,9 @@ export interface Settings {
   islandMascot: MascotMode | null;
   /** How long the notch waits before the peek opens and closes (D-109). Null until known. */
   notchHover: NotchHover | null;
-  /** How the notch looks on a Mac without a hardware notch (D-137); null until known. */
+  /** What is behind the open panel (D-167); null until known. */
   notchBackground: NotchBackground | null;
+  /** How the notch looks on a Mac without a hardware notch (D-137); null until known. */
   notchStyle: NotchStyle | null;
   /** Whether swipes open and close the notch (D-111). Null until known. */
   notchSwipe: boolean | null;

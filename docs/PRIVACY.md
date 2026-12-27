@@ -171,7 +171,7 @@ a note or doc (never a deletion, and never a whole text at once); each of these 
 
 Pewit does not ask for Accessibility, Full Disk Access, contacts, location or microphone.
 
-**The mirror** shows the picture of your camera and forgets it: no photo, no recording, no sound, nothing sent. The camera is on only while you see the mirror. It goes off when you close it or the panel, and when the Mac is locked or sleeps, and it never
+**The mirror** shows the picture of your camera and forgets it: no photo, no recording, no sound, nothing sent. The camera is on only while you see the mirror. It goes off when you close it or the panel, when the Mac is locked or sleeps, and after five minutes, and it never
 starts by itself.
 
 ## Installing and updating

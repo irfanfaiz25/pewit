@@ -2418,6 +2418,7 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 
 - **The mirror is one component**, over the body of the open panel, and holding a camera is its whole life: `features/mirror/session.ts` starts one when it appears and turns it off when it goes, also a camera that comes on too late. Nothing has to remember to stop it.
 - **A lock, a sleep, dark displays, another person's session or a hidden Pewit stop it from Rust**, through WebKit itself, because the page may be asleep by then. The page is told as well, and puts the mirror away.
+- **One look lasts five minutes at most** (20G). A playing picture can keep the display awake, so a mirror left open would not be stopped by a dark display. The screen saver stops it too.
 - **macOS is asked from Rust, after our own sentence and a click under it.** The panel stays open while that question has the keyboard (it closes on losing it otherwise), and takes the keyboard back after the answer.
 - **The camera of the Mac first**, by its name; a phone or the desk camera only when chosen. The system may hand out another one first, since names are known only after a camera was on. The choice lasts until Pewit quits: a setting for a look of a few seconds was not worth one.
 - **Only the notch has it.** The sticky panel has no Home and no Join, and its page may not call the commands.

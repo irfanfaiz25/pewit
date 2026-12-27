@@ -104,6 +104,19 @@ part of life they belong to. Light enough to never think about, private enough t
 - What they fixed comes back by itself: one message for all that came together, a number in the notch and a row on Home. The check goes through them one by one: Done, Still wrong with
   a note and a new picture, or Skip.
 
+### F11. Prayer times (D-168, D-169, D-171)
+
+- Off until switched on in Settings and a city is picked from the list in the app. Pewit never asks where the person is.
+- The official times of the Ministry of Religious Affairs, through myQuran, for this year and the next, checked before they are kept. They work offline; without this year's times, last
+  year's show as an estimate, and it says so.
+- A tab with the day from Subuh to Isya, the next prayer and how long until it. Pins and a headline on Home, the last ten minutes in the closed notch.
+- A message for the prayers that were picked: 5, 10, 15 or 30 minutes before, at its time, or both. Quiet, never twice, never more than ten minutes late.
+
+### F12. Mirror (D-170, D-172)
+
+- A button in the notch, and "Check camera" beside Join, show the person their camera as in a mirror, with a choice when there is more than one.
+- The camera is on only while the mirror is seen, for five minutes at most. Nothing is kept or sent, no sound. macOS asks after our own sentence and a click.
+
 ## Keyboard map
 
 Also shown to the user in Settings > Shortcuts (`features/settings/keyList.ts` is the one list; this
