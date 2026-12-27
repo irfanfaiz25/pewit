@@ -42,9 +42,9 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 | R-031 | Checks, releases and the update feed wait for GitHub's macOS machines                       | Fewer and shorter macOS jobs, with the same checks (tasks in the plan)                   | M    | 3×3÷2 | Built   | D-145           |
 | R-032 | The notch's banners leave no room for the list, and the dock hides its names (U-023, U-024) | One layout and one language of ticks for the whole notch                                 | L    | 3×3÷3 | Built   | D-148           |
 | R-033 | Test findings go to developers in a slide deck, and nobody is told what was fixed           | Findings: picture and one sentence, one link, "fixed" from the developer, check again    | L    | 3×3÷3 | beta.18 | Phase 19, D-155 |
-| R-034 | The open panel is a flat black block that ends abruptly                                     | The panel fades from the notch into dark glass; solid black stays a choice               | M    | 2×2÷2 | Planned | Phase 20, D-167 |
-| R-035 | Prayer times need another app or a web page                                                 | Official times of the city, stored on the Mac, in a tab, on Home and as a quiet reminder | M    | 3×3÷2 | Planned | Phase 20, D-168 |
-| R-036 | A look at yourself before a meeting needs Photo Booth or the call itself                    | A mirror in the notch, one click, also beside Join                                       | M    | 2×2÷2 | Planned | Phase 20, D-170 |
+| R-034 | The open panel is a flat black block that ends abruptly                                     | The panel fades from the notch into dark glass; solid black stays a choice               | M    | 2×2÷2 | beta.19 | Phase 20, D-167 |
+| R-035 | Prayer times need another app or a web page                                                 | Official times of the city, stored on the Mac, in a tab, on Home and as a quiet reminder | M    | 3×3÷2 | beta.19 | Phase 20, D-168 |
+| R-036 | A look at yourself before a meeting needs Photo Booth or the call itself                    | A mirror in the notch, one click, also beside Join                                       | M    | 2×2÷2 | beta.19 | Phase 20, D-170 |
 
 ## Later: after 1.0
 

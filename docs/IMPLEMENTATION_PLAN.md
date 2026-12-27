@@ -1820,7 +1820,7 @@ Done 2026-12-27 (D-172). Every way out is a test (`features/mirror`, `NotchPanel
 - [ ] By hand on a real build (`TESTING.md`): both kinds of notch, two displays, a full-screen app, sleep and wake, VoiceOver, Reduce Motion, Reduce Transparency, Increase Contrast, a white and a busy background.
 - [ ] Budgets measured against beta.18 (`PERFORMANCE.md`): idle CPU about 0% and no more memory while everything new is off (both done: 0.25%, 1 MB more), opening as fast as before (by hand, still open).
 - [ ] An update from beta.18 with real data: migration, nothing new switched on except the glass (a test does it with a made-up database; the real one is still open).
-- [ ] `PRODUCT` (F11 Prayer times, F12 Mirror), `ARCHITECTURE`, `ISLAND`, `CHANGELOG`; then the release as in `RELEASING.md`, after the author's word.
+- [x] `PRODUCT` (F11 Prayer times, F12 Mirror), `ARCHITECTURE`, `ISLAND`, `CHANGELOG`; then the release as in `RELEASING.md`, after the author's word (2026-12-27, `1.0.0-beta.19`).
 
 Exit: the author used it for two days with prayer reminders on and compared them with their mosque or Kemenag's page.
 

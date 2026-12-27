@@ -6,11 +6,13 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.19] - 2026-12-27
+
 ### Added
 
 - Prayer times, off until you turn them on in Settings → Prayer times and pick your city: the official times of the Ministry of Religious Affairs (Kemenag) for every city and regency in Indonesia, kept on your Mac for this year and the next. Pewit never asks where you are; only the city's id and the month are sent, to myQuran.
 - Prayer times have a tab with the day as an arc and how long until the next prayer, pins on Home, and the last ten minutes in the closed notch.
-- Choose which prayers remind you: 5, 10, 15 or 30 minutes before, at the time, or both. The message makes no sound, never comes twice and never late.
+- Choose which prayers remind you: 5, 10, 15 or 30 minutes before, at the time, or both. The message makes no sound and comes only once.
 - A mirror: look at yourself from the notch, or with "Check camera" beside Join when a meeting is near. The camera is on only while you see it, and nothing is recorded, kept or sent. macOS asks for the camera the first time you use it, and may ask again after an update.
 
 ### Changed
