@@ -5,6 +5,18 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Phase 20 against beta.18, 2026-12-27 (20G)
+
+Debug bundles, a new data folder (so the setup window is open in both), an empty home folder, everything new off but the glass, `scripts/measure-cpu.sh` over 12 s, in turns:
+
+|              | beta.18         | Phase 20        |
+| ------------ | --------------- | --------------- |
+| CPU at rest  | 0.33% and 0.42% | 0.25% and 0.25% |
+| Memory       | 129 and 129 MB  | 130 and 130 MB  |
+| Debug bundle | 90.8 MB         | 93.3 MB         |
+
+Not measured: how fast the panel opens, the glass while open in the app, the memory after the mirror closed, a release build.
+
 ## The notch in ticks, 2026-12-24 (D-148)
 
 **At rest**, a debug bundle, as installed, an empty home folder, `scripts/measure-cpu.sh` over 11 to 21 s: **0.1 to 0.3% CPU and 85

@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-27: Hardening of phase 20 (20G, first half)
+
+- Read all of the phase again, native and network first, then the interface. Three things fixed with tests: a prayer of the old city could be lost while a new city downloads; the screen saver did not stop the camera, and a mirror left open stayed on
+  (now five minutes at most); an older answer about the glass could win over a change.
+- Measured against beta.18: 0.25% CPU at rest and 1 MB more (`PERFORMANCE.md`). A test updates a beta.18 database: only the glass is new.
+- `PRODUCT` has F11 and F12, the changelog its lines.
+- Open before the release: the lists by hand in `TESTING.md` (camera, messages, glass), an update with real data, how fast the panel opens.
+
 ## 2026-12-27: The mirror (20F, D-172)
 
 - A button in the notch's top row and "Check camera" beside Join. The camera lives exactly as long as the mirror is on the page, and Rust stops it when nobody sees the screen (`screen_watch::on_away`).
