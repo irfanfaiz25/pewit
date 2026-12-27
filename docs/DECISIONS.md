@@ -2403,6 +2403,17 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **A new macOS permission (Camera)**, asked at the first click. The author asked for the feature knowing this. Until the app has a Developer ID macOS may ask again after an update.
 - **Drawn by the page (`getUserMedia`), no new dependency.** The spike in 20A found a native preview only about 0.1 s faster when opened again, with similar memory, and the camera goes off just as fast.
 
+## D-171: A prayer is said once, and while it is true (2026-12-27, accepted)
+
+- **What was said is stored**, as the prayer and its instant, and one less than 30 minutes away is the same one. A mark of "said until this time" was turned down: a clock that is wrong by a year and corrected would silence
+  everything until then. The day of the prayer was turned down too: Ashar in Jayapura and then in Bandung are two hours apart and both real.
+- **A first message that was slept over becomes "It is time for ..."**, up to 10 minutes after, also when only the first one was chosen: someone who asked to be reminded wants to know.
+- **"Also say when it begins" is off at first**, and no prayer reminds until it is picked (D-169).
+- **On Home a prayer comes after a request, a waiting agent and a reminder.** It is not counted in the closed notch: the count is what waits for an action.
+- **In the closed notch it wins over late todos, a working agent and music**, since it is gone in ten minutes and they are not. A request, a due reminder, a download and a timer win over it.
+- **Around a camera housing the pill has no room for a name** (32 pt a side), so it is a moon and the minutes.
+- **The notch cannot change the choice.** "Remind me" opens Settings; the notch window keeps only reading and trying again.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

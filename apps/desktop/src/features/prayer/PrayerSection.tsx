@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/Switch';
 import type { PrayerApi, PrayerPlace, PrayerState } from '@/lib/ipc/prayer';
 import { CityPicker } from './CityPicker';
+import { PrayerReminders } from './PrayerReminders';
 import type { PrayerView } from './usePrayer';
 
 interface PrayerSectionProps {
@@ -59,6 +60,7 @@ export function PrayerSection({ prayer, api }: PrayerSectionProps) {
             onChange={(place) => void setPrefs({ placeId: place.id })}
           />
           {state.place && <Stored prayer={prayer} state={state} place={state.place} />}
+          {state.place && <PrayerReminders prefs={state.prefs} setPrefs={setPrefs} />}
         </>
       )}
       {failed && (

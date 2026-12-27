@@ -3,7 +3,7 @@ import { PillButton } from '@/components/ui/PillButton';
 import { TickArc } from '@/components/ui/ticks/TickArc';
 import { MARKER_SIZE } from '@/components/ui/ticks/arc';
 import { Lapwing } from '@/features/mascot/Lapwing';
-import type { PrayerDay, PrayerPlace, PrayerState } from '@/lib/ipc/prayer';
+import type { PrayerDay, PrayerPlace, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
 import { arcRange, hm, isElsewhere, leftText, minutesUntil, minuteThere, PRAYERS } from './times';
 import type { PrayerView } from './usePrayer';
 
@@ -13,19 +13,24 @@ interface PrayerTabProps {
   focusable: boolean;
   /** The lapwing stands at now (unless it is Off in Settings). */
   bird?: boolean;
+  /** Opens the reminders in Settings. */
+  onRemind: () => void;
 }
 
 /**
  * The notch's Prayer times tab (Phase 20D, D-169): the day from Subuh to Isya as an arc of ticks, how long until the next
  * prayer, and where the times are from. The arc is a picture; a screen reader gets the next prayer first and then a list.
  */
-export function PrayerTab({ prayer, focusable, bird = false }: PrayerTabProps) {
+export function PrayerTab({ prayer, focusable, bird = false, onRemind }: PrayerTabProps) {
   const { state, now } = prayer;
   if (!state?.place) return null;
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center gap-3 pb-1">
       {state.today ? (
-        <Day state={state} place={state.place} day={state.today} now={now} bird={bird} />
+        <>
+          <Day state={state} place={state.place} day={state.today} now={now} bird={bird} />
+          <Reminds prefs={state.prefs} focusable={focusable} onRemind={onRemind} />
+        </>
       ) : (
         <Nothing prayer={prayer} place={state.place} state={state} focusable={focusable} />
       )}
@@ -126,6 +131,25 @@ function Day({
         {state.pending && ` ${t('prayer.pending', { place: state.pending.name })}`}
       </p>
     </>
+  );
+}
+
+/** Which prayers remind; choosing them is in Settings. */
+function Reminds({
+  prefs,
+  focusable,
+  onRemind,
+}: {
+  prefs: PrayerPrefs;
+  focusable: boolean;
+  onRemind: () => void;
+}) {
+  const { t } = useTranslation();
+  const names = prefs.remind.map((key) => t(`prayer.names.${key}`)).join(', ');
+  return (
+    <PillButton size="sm" tabIndex={focusable ? 0 : -1} onClick={onRemind}>
+      {names ? t('prayer.reminds', { names }) : t('prayer.remind')}
+    </PillButton>
   );
 }
 

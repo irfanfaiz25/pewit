@@ -11,6 +11,7 @@ use crate::domain::error::AppError;
 use crate::domain::prayer::place::{self, PrayerPlace};
 use crate::domain::prayer::prefs::PrayerPrefs;
 use crate::domain::prayer::view::PrayerState;
+use crate::scheduler::Scheduler;
 use crate::scheduler::debounce::{Debouncer, Next};
 use crate::services::Services;
 
@@ -64,6 +65,10 @@ pub(crate) fn prayer_after_wake(app: &AppHandle) {
 
 fn prayer_changed(app: &AppHandle) {
     let _ = app.emit(PRAYER_CHANGED, ());
+    // The next message may be another one. The scheduler starts after the first download may have.
+    if let Some(scheduler) = app.try_state::<Scheduler>() {
+        scheduler.poke();
+    }
 }
 
 #[tauri::command]

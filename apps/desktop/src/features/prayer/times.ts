@@ -21,6 +21,16 @@ export function minuteThere(now: number, zone: PrayerZone): number {
   return Math.floor(now / MINUTE + OFFSET[zone]) % 1440;
 }
 
+/** The day (`YYYY-MM-DD`) where the city is. */
+export function dateThere(now: number, zone: PrayerZone): string {
+  return new Date(now + OFFSET[zone] * MINUTE).toISOString().slice(0, 10);
+}
+
+/** The instant at which a clock in the city shows these minutes on that day. */
+export function instantThere(date: string, minutes: number, zone: PrayerZone): number {
+  return Date.parse(`${date}T00:00:00Z`) + (minutes - OFFSET[zone]) * MINUTE;
+}
+
 /** Whether this Mac shows another time than the city, so the city's zone is worth saying. */
 export function isElsewhere(now: number, zone: PrayerZone): boolean {
   return -new Date(now).getTimezoneOffset() !== OFFSET[zone];

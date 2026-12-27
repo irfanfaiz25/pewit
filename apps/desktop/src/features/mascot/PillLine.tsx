@@ -31,6 +31,10 @@ export function PillLine({ line }: { line: Line }) {
     case 'done':
       text = t('mascot.line.done', { count: line.count });
       break;
+    case 'prayer':
+      text = t(`prayer.names.${line.prayer}`);
+      detail = line.time;
+      break;
     case 'next':
       text = line.title;
       detail = formatTime(line.time, i18n.language);

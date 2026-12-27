@@ -3,7 +3,7 @@
 use crate::domain::error::AppError;
 use crate::domain::model::TodoView;
 use crate::domain::now::{
-    NowAgent, NowApproval, NowFindings, NowInput, NowList, NowReminder, NowTodo, rank,
+    NowAgent, NowApproval, NowFindings, NowInput, NowList, NowPrayer, NowReminder, NowTodo, rank,
 };
 use crate::domain::usage::state::AgentState;
 use crate::store;
@@ -51,6 +51,8 @@ impl Services {
         } else {
             Vec::new()
         };
+        let prayer: Option<NowPrayer> =
+            self.prayer_near()?.map(|(id, time)| NowPrayer { id, time });
         self.read(|conn, moment| {
             let today = moment.today();
             let todos: Vec<NowTodo> =
@@ -85,6 +87,7 @@ impl Services {
                     todos: &todos,
                     findings: &findings,
                     agents: &agents,
+                    prayer: prayer.as_ref(),
                 },
                 limit,
             ))

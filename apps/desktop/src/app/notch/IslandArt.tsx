@@ -19,6 +19,7 @@ export const LOOK: Record<IslandKind, { tone: 'ember' | 'paper'; icon: IconName;
     agent_started: { tone: 'paper', icon: 'bot', motion: 'bloom' },
     agent_finished: { tone: 'paper', icon: 'check', motion: 'stamp' },
     timer: { tone: 'ember', icon: 'timer', motion: 'swing' },
+    prayer: { tone: 'ember', icon: 'moon', motion: 'bloom' },
     finding: { tone: 'paper', icon: 'camera', motion: 'stamp' },
     findings_ready: { tone: 'ember', icon: 'check', motion: 'stamp' },
     track: { tone: 'paper', icon: 'music', motion: 'bloom' },

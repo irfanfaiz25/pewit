@@ -15,6 +15,7 @@ use crate::commands::{DataServices, run};
 use crate::domain::error::AppError;
 use crate::domain::island::{IslandKind, IslandMessage, IslandQueue, one_line, shows_in_island};
 use crate::domain::mascot::MascotMode;
+use crate::domain::prayer::remind::IslandPrayer;
 
 use super::island_panel::{self, Frame};
 use super::notch::NotchLayoutState;
@@ -111,12 +112,22 @@ pub fn post_ready(app: &AppHandle, title: &str, detail: &str, first: String) -> 
     queue_message(app, IslandKind::FindingsReady, title, detail, about)
 }
 
+/// A prayer is near or has begun (D-169).
+pub fn post_prayer(app: &AppHandle, title: &str, detail: &str, prayer: IslandPrayer) -> bool {
+    let about = About {
+        prayer: Some(prayer),
+        ..About::default()
+    };
+    queue_message(app, IslandKind::Prayer, title, detail, about)
+}
+
 /// What a message is about, for its buttons and its mark.
 #[derive(Default)]
 struct About {
     reminder: Option<String>,
     agent: Option<String>,
     finding: Option<String>,
+    prayer: Option<IslandPrayer>,
 }
 
 impl About {
@@ -149,6 +160,7 @@ fn queue_message(
         detail: one_line(detail, DETAIL_MAX),
         reminder_id: about.reminder,
         finding_id: about.finding,
+        prayer: about.prayer,
         agent: about.agent.map(|name| one_line(&name, TITLE_MAX)),
         stay_ms: kind.stay_ms(),
     };
@@ -303,6 +315,7 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
         | IslandKind::AgentStarted
         | IslandKind::AgentFinished
         | IslandKind::Timer
+        | IslandKind::Prayer
         | IslandKind::Track => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);

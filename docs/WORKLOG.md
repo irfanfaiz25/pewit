@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-27: Prayer times, Home, the notch and messages (20E, D-171)
+
+- `domain/prayer/remind.rs` decides what to say and when to look next; the scheduler of the reminders runs it, no new thread. What was said is stored, so a restart, a clock set back or a corrected time does not repeat it.
+- Tests with a false clock: a whole day over the edge of the year gives exactly the ten messages, a sleep over Ashar nothing late, a move from Bandung to Jayapura follows the new city.
+- Home has pins and a headline, the closed notch a moon and the minutes, Settings the choice of prayers, how long before, and the three switches. `settings_open` can open a section.
+- A message that waited for the open panel to close is worded anew (`renew` in `useIsland`, which was `isOver`).
+- Seen in the browser with false data (Indonesian, dark). Not done: the built app, by hand (`TESTING.md`).
+
 ## 2026-12-27: Prayer times, Settings and the tab (20D, D-169)
 
 - Settings → Prayer times (off by default): the switch, a city search in the bundled list, what is sent, how far the times reach, "Update times" and what went wrong. "Solo" and "Jogja" find Surakarta and Yogyakarta.

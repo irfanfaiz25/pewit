@@ -1793,12 +1793,14 @@ Done 2026-12-27. The "Remind me" choice and the switches for Home and the closed
 
 #### 20E: Prayer times: Home, the notch and messages
 
-- [ ] Pins on the day line and the headline, with the order written down in `domain/now.rs` and tested.
-- [ ] The closed notch in the last 10 minutes; its place among approvals, reminders, timer, download and music.
-- [ ] Reminders for each prayer (off, at the time, 5, 10, 15 or 30 minutes before) through the scheduler reminders already use, with one timer for the next event and no polling.
-- [ ] Never twice, never late: after a sleep, a restart, a changed clock, a changed city.
+- [x] Pins on the day line and the headline, with the order written down in `domain/now.rs` and tested.
+- [x] The closed notch in the last 10 minutes; its place among approvals, reminders, timer, download and music.
+- [x] Reminders for each prayer (off, at the time, 5, 10, 15 or 30 minutes before) through the scheduler reminders already use, with one timer for the next event and no polling.
+- [x] Never twice, never late: after a sleep, a restart, a changed clock, a changed city.
 
 Exit: a day with a false clock gives exactly the expected messages; so does a day with a sleep over Ashar and one with a flight from WIB to WIT.
+
+Done 2026-12-27 (D-171). Both days of the exit, and the flight, are tests in `services/prayer/tests.rs`. Still by hand: a message in the built app, over a full-screen app and on a locked Mac (`TESTING.md`).
 
 #### 20F: The mirror
 

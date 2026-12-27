@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { OnboardingFlow } from '@/features/onboarding/OnboardingFlow';
 import { useOnboarding } from '@/features/onboarding/useOnboarding';
@@ -13,7 +13,7 @@ import { GeneralSection } from '@/features/settings/GeneralSection';
 import { RecentlyDeletedSection } from '@/features/settings/RecentlyDeletedSection';
 import { NotchSection } from '@/features/settings/NotchSection';
 import { SettingsLayout } from '@/features/settings/SettingsLayout';
-import type { SettingsSection } from '@/features/settings/settingsSections';
+import { sectionOf, type SettingsSection } from '@/features/settings/settingsSections';
 import { SharedLinksSection } from '@/features/settings/SharedLinksSection';
 import { ShortcutsSection } from '@/features/settings/ShortcutsSection';
 import { useAppearanceSettings } from '@/features/settings/useAppearance';
@@ -53,13 +53,31 @@ import { tauriMusicApi } from '@/lib/ipc/music';
 import { tauriPrayerApi } from '@/lib/ipc/prayer';
 import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
+import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriShareApi } from '@/lib/ipc/share';
 import { tauriTrashApi } from '@/lib/ipc/trash';
 
 /** The Settings window: a sidebar of sections. */
 export function App() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<SettingsSection>('general');
+  const [tab, setTab] = useState<SettingsSection>(
+    () => sectionOf(new URLSearchParams(window.location.search).get('section')) ?? 'general',
+  );
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void tauriSettingsWindowApi
+      .onSection((name) => setTab((now) => sectionOf(name) ?? now))
+      .then((stop) => {
+        if (gone) stop();
+        else off = stop;
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, []);
   const onboarding = useOnboarding(tauriOnboardingApi);
   // Leaving the setup (finished or skipped) shows Settings, even before the saved state is read again.
   const [leftSetup, setLeftSetup] = useState(false);

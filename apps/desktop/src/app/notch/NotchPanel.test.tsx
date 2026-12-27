@@ -8,6 +8,7 @@ import { expectAccessible } from '@/test/a11y';
 import { aState, aTrack } from '@/test/music';
 import { aPrayerState, OFF } from '@/test/prayer';
 import type { PrayerState } from '@/lib/ipc/prayer';
+import { dateThere } from '@/features/prayer/times';
 import type { MusicState } from '@/lib/ipc/music';
 import { NotchPanel } from './NotchPanel';
 
@@ -264,6 +265,74 @@ describe('NotchPanel (the open panel)', () => {
     await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
     expect(screen.queryByRole('tab', { name: 'Prayer times' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  /** Ashar in this many minutes from now, wherever the tests run. */
+  const ashar = (inMinutes: number) => {
+    const at = (Math.floor(Date.now() / 60_000) + inMinutes) * 60_000;
+    return aPrayerState({
+      date: dateThere(Date.now(), 'WIB'),
+      today: null,
+      next: { prayer: 'ashar', at, estimate: false },
+    });
+  };
+
+  it('names a prayer in its last minutes in the closed notch, over late todos and music', async () => {
+    prayer = ashar(8);
+    urgent = 2;
+    music = aState();
+    render(<NotchPanel />);
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' }));
+    expect(await screen.findByTestId('pill-prayer')).toHaveTextContent(/^[78]$/);
+    expect(screen.getByRole('button', { name: /^Open Pewit: Asr in [78] min$/ })).toBeVisible();
+    expect(screen.queryByTestId('music-pill')).toBeNull();
+  });
+
+  it('leaves the closed notch alone earlier, and while a timer is on', async () => {
+    prayer = ashar(30);
+    const { unmount } = render(<NotchPanel />);
+    await act(async () => {});
+    expect(screen.queryByTestId('pill-prayer')).toBeNull();
+    unmount();
+    prayer = ashar(8);
+    timer = {
+      kind: 'countdown',
+      phase: 'focus',
+      durationMs: 600_000,
+      bankedMs: 0,
+      runningSince: Date.now(),
+      ended: false,
+      round: 1,
+      todo: null,
+    };
+    render(<NotchPanel />);
+    expect(await screen.findByTestId('pill-timer')).toBeInTheDocument();
+    expect(screen.queryByTestId('pill-prayer')).toBeNull();
+  });
+
+  it('opens the Prayer times tab from a message, and its reminders in Settings', async () => {
+    prayer = { ...aPrayerState(), ...ashar(8), today: aPrayerState().today };
+    render(<NotchPanel />);
+    await act(async () => {});
+    await act(async () =>
+      handlers.get('island://show')?.({
+        payload: {
+          id: 11,
+          kind: 'prayer',
+          title: 'Asr in 8 minutes',
+          detail: '15:20, Kota Bandung',
+          prayer: { prayer: 'ashar', at: prayer.next?.at },
+          stayMs: 8000,
+        },
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /^Open the Prayer times tab/ }));
+    expect(await screen.findByRole('tab', { name: 'Prayer times' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Remind me' }));
+    expect(invoke).toHaveBeenCalledWith('settings_open', { section: 'prayer' });
   });
 
   it('lets what waits for the person, and the timer, win over music in the pill', async () => {

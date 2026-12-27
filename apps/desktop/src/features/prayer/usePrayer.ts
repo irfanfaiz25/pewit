@@ -1,9 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PrayerApi, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
+import { isPast } from './near';
 
 const MINUTE = 60_000;
 /** A little after the minute, so the read is never still in the one before. */
 const AFTER = 50;
+
+type Change = Partial<PrayerPrefs> | ((prefs: PrayerPrefs) => Partial<PrayerPrefs>);
+
+interface Options {
+  /** They are on the screen: read at each new minute. */
+  active: boolean;
+  /** The minute the page shows (ms). What was read is read again when it is about a moment before it. */
+  clock?: number;
+}
 
 export interface PrayerView {
   /** Null until known. */
@@ -12,7 +22,8 @@ export interface PrayerView {
   now: number;
   /** The last thing the person asked for could not be done. */
   failed: boolean;
-  setPrefs: (part: Partial<PrayerPrefs>) => Promise<void>;
+  /** Changes a part of the choice; a function gets the choice as it is by then. */
+  setPrefs: (part: Change) => Promise<void>;
   /** Asks for this year and the next again. */
   update: () => Promise<void>;
   retry: () => Promise<void>;
@@ -21,9 +32,9 @@ export interface PrayerView {
 /**
  * Prayer times as a window needs them (Phase 20D). It reads once and when something changed. Only while `active` (they are on
  * the screen) it reads again at each new minute, so the time left, the next prayer and the day are always those of one moment,
- * also after a sleep; otherwise there is no timer. A read that a newer one overtook is dropped.
+ * also after a sleep; otherwise there is no timer of its own: with `clock` it reads once a prayer began or the day is another. A read that a newer one overtook is dropped.
  */
-export function usePrayer(api: PrayerApi, { active }: { active: boolean }): PrayerView {
+export function usePrayer(api: PrayerApi, { active, clock }: Options): PrayerView {
   const [view, setView] = useState<{ state: PrayerState | null; now: number }>({
     state: null,
     now: 0,
@@ -78,6 +89,12 @@ export function usePrayer(api: PrayerApi, { active }: { active: boolean }): Pray
     return () => clearTimeout(timer);
   }, [on, read]);
 
+  const past = clock !== undefined && isPast(view.state, clock);
+  useEffect(() => {
+    // Once for each minute it is so, not again and again while the new times are not known.
+    if (past) read();
+  }, [clock, past, read]);
+
   const ask = useCallback(
     async (work: () => Promise<PrayerState>) => {
       try {
@@ -91,9 +108,16 @@ export function usePrayer(api: PrayerApi, { active }: { active: boolean }): Pray
     [read, take],
   );
   const prefs = view.state?.prefs;
+  /** A choice on its way: a second one right after builds on it. */
+  const sent = useRef<PrayerPrefs | null>(null);
   const setPrefs = useCallback(
-    async (part: Partial<PrayerPrefs>) => {
-      if (prefs) await ask(() => api.set({ ...prefs, ...part }));
+    async (part: Change) => {
+      const from = sent.current ?? prefs;
+      if (!from) return;
+      const next = { ...from, ...(typeof part === 'function' ? part(from) : part) };
+      sent.current = next;
+      await ask(() => api.set(next));
+      if (sent.current === next) sent.current = null;
     },
     [api, ask, prefs],
   );

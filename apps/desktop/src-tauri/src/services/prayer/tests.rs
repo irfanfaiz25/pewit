@@ -601,6 +601,199 @@ fn the_next_prayer_is_an_instant_on_the_clock_of_the_city() {
     );
 }
 
+/// Runs from now for this many minutes, looking only when it asked to, and says what was said at which minute of UTC.
+fn heard(world: &World, minutes_long: i64) -> Vec<(String, String)> {
+    let end = world.clock.now_ms_for_test() + minutes_long * 60_000;
+    let mut heard = Vec::new();
+    loop {
+        let now = world.clock.now_ms_for_test();
+        for said in world.services.prayer_fire_due().unwrap() {
+            let (title, _) = remind::words("id", &said.notice, &said.place, said.zone);
+            let minute = now.div_euclid(60_000).rem_euclid(1440);
+            heard.push((format!("{:02}:{:02}", minute / 60, minute % 60), title));
+        }
+        match world.services.prayer_next_due().unwrap() {
+            Some(next) if next <= end => {
+                assert!(next > now, "it moves on");
+                world.clock.advance(minutes((next - now) / 60_000));
+            }
+            _ => return heard,
+        }
+    }
+}
+
+fn hm(minute: u16) -> String {
+    format!("{:02}:{:02}", minute / 60 % 24, minute % 60)
+}
+
+fn reminding(world: &World, name: &str, remind: &[Prayer], lead_minutes: u8, at_time: bool) {
+    world
+        .services
+        .prayer_prefs_set(PrayerPrefs {
+            enabled: true,
+            place_id: Some(named(name).id.clone()),
+            remind: remind.to_vec(),
+            lead_minutes,
+            at_time,
+            ..PrayerPrefs::default()
+        })
+        .unwrap();
+}
+
+const ALL: [Prayer; 5] = [
+    Prayer::Subuh,
+    Prayer::Dzuhur,
+    Prayer::Ashar,
+    Prayer::Maghrib,
+    Prayer::Isya,
+];
+
+#[test]
+fn a_day_gives_exactly_the_messages_that_were_chosen() {
+    // Midnight in Bandung on the last day of the year.
+    let world = world(at(2026, 12, 30, 17, 0));
+    world.pick("Kota Bandung");
+    world.finish();
+    assert_eq!(world.services.prayer_next_due().unwrap(), None);
+    assert_eq!(heard(&world, 24 * 60), [], "none was chosen");
+
+    reminding(&world, "Kota Bandung", &ALL, 10, true);
+    let heard = heard(&world, 24 * 60 + 5 * 60);
+    let mut expected = Vec::new();
+    let names = ["Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"];
+    let mut say = |date: Date, take: usize| {
+        for ((_, minute), name) in times_of(date).prayers().into_iter().zip(names).take(take) {
+            // Seven hours behind Bandung.
+            let utc = minute + 1440 - 7 * 60;
+            expected.push((hm(utc - 10), format!("{name} 10 menit lagi")));
+            expected.push((hm(utc), format!("Waktunya {name}")));
+        }
+    };
+    say(date(2026, 12, 31).unwrap(), 5);
+    // Over the edge of the year.
+    say(date(2027, 1, 1).unwrap(), 1);
+    assert_eq!(heard, expected);
+}
+
+#[test]
+fn a_sleep_over_ashar_says_nothing_late_and_a_restart_nothing_twice() {
+    // 13:00 in Bandung.
+    let world = world(at(2026, 12, 31, 6, 0));
+    world.pick("Kota Bandung");
+    world.finish();
+    reminding(&world, "Kota Bandung", &ALL, 10, true);
+    let ashar = i64::from(times_of(date(2026, 12, 31).unwrap()).ashar) - 13 * 60;
+    world.clock.advance(minutes(ashar + 11));
+    assert_eq!(world.services.prayer_fire_due().unwrap(), []);
+    assert_eq!(heard(&world, 4 * 60).len(), 4, "Maghrib and Isya");
+    // What is remembered is in the database: nothing in memory stops a second time.
+    world.clock.advance(minutes(-2));
+    assert_eq!(world.services.prayer_fire_due().unwrap(), []);
+}
+
+#[test]
+fn a_choice_after_a_prayer_began_does_not_announce_it() {
+    let world = world(at(2026, 12, 31, 6, 0));
+    world.pick("Kota Bandung");
+    world.finish();
+    let ashar = i64::from(times_of(date(2026, 12, 31).unwrap()).ashar) - 13 * 60;
+    world.clock.advance(minutes(ashar + 2));
+    reminding(&world, "Kota Bandung", &ALL, 10, true);
+    assert_eq!(world.services.prayer_fire_due().unwrap(), []);
+    // Before it begins the choice counts at once, with the minutes that are left.
+    let maghrib = i64::from(times_of(date(2026, 12, 31).unwrap()).maghrib) - 13 * 60;
+    world.clock.advance(minutes(maghrib - ashar - 2 - 6));
+    let said = world.services.prayer_fire_due().unwrap();
+    assert_eq!(said.len(), 1);
+    assert_eq!(said[0].notice.minutes, 6);
+    assert_eq!(said[0].place, "Kota Bandung");
+    assert_eq!(
+        said[0].zone,
+        Some("WIB"),
+        "the clock of the tests reads UTC"
+    );
+}
+
+#[test]
+fn the_scheduler_announces_a_prayer_and_wakes_for_the_next() {
+    use crate::scheduler::{Notifier, run_once};
+    #[derive(Default)]
+    struct Heard(Mutex<Vec<PrayerNotice>>);
+    impl Notifier for Heard {
+        fn deliver(&self, _: &[crate::domain::model::FiredReminder]) {}
+        fn prayers_near(&self, notices: &[PrayerNotice]) {
+            self.0.lock().unwrap().extend_from_slice(notices);
+        }
+    }
+    let world = world(at(2026, 12, 31, 6, 0));
+    reminding(&world, "Kota Bandung", &[Prayer::Ashar], 5, false);
+    world.finish();
+    let heard = Heard::default();
+    let run = || run_once(&world.services, world.clock.as_ref(), &heard);
+    assert_eq!(run(), Duration::from_secs(30), "it waits for a prayer");
+    let ashar = i64::from(times_of(date(2026, 12, 31).unwrap()).ashar) - 13 * 60;
+    world.clock.advance(minutes(ashar - 5));
+    run();
+    run();
+    assert_eq!(heard.0.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_flight_from_wib_to_wit_follows_the_city_that_is_picked() {
+    // 13:00 in Bandung, 15:00 in Jayapura: Ashar is at the same minute of each clock here.
+    let world = world(at(2026, 12, 31, 6, 0));
+    reminding(&world, "Kota Bandung", &ALL, 0, false);
+    world.finish();
+    let times = times_of(date(2026, 12, 31).unwrap());
+    let ashar = i64::from(times.ashar) - 13 * 60;
+    assert_eq!(
+        heard(&world, ashar),
+        [(hm(times.ashar - 7 * 60), "Waktunya Ashar".to_owned())]
+    );
+    world.clock.advance(minutes(1));
+    reminding(&world, "Kota Jayapura", &ALL, 0, false);
+    // Until its times are here the old city goes on.
+    assert_eq!(world.state().place.unwrap().name, "Kota Bandung");
+    world.finish();
+    assert_eq!(world.state().place.unwrap().name, "Kota Jayapura");
+    assert_eq!(
+        heard(&world, 5 * 60),
+        [
+            (hm(times.maghrib - 9 * 60), "Waktunya Maghrib".to_owned()),
+            (hm(times.isya - 9 * 60), "Waktunya Isya".to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn a_prayer_leads_home_only_when_it_reminds_and_home_shows_it() {
+    use crate::domain::now::NowKind;
+    let world = world(at(2026, 12, 31, 6, 0));
+    reminding(&world, "Kota Bandung", &[Prayer::Ashar], 10, false);
+    world.finish();
+    let prayers = || {
+        let rows = world.services.now_list(9).unwrap().rows;
+        rows.into_iter()
+            .filter(|row| row.kind == NowKind::Prayer)
+            .map(|row| (row.id, row.time.unwrap()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(prayers(), []);
+    let ashar = times_of(date(2026, 12, 31).unwrap()).ashar;
+    world
+        .clock
+        .advance(minutes(i64::from(ashar) - 13 * 60 - 10));
+    assert_eq!(prayers(), [("ashar".to_owned(), hm(ashar))]);
+    world
+        .services
+        .prayer_prefs_set(PrayerPrefs {
+            on_home: false,
+            ..world.state().prefs
+        })
+        .unwrap();
+    assert_eq!(prayers(), []);
+}
+
 #[test]
 fn a_backup_from_last_year_still_shows_times_and_catches_up() {
     let world = world(at(2027, 12, 27, 5, 0));

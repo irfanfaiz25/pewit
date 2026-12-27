@@ -1,14 +1,16 @@
 import type { Calendar } from '@/features/calendar/useCalendar';
 import type { HomeUsage } from '@/features/usage/homeUsage';
 import type { Checkin, Reminder } from '@/lib/ipc/data';
+import { prayersAhead } from '@/features/prayer/near';
 import type { NowRow } from '@/lib/ipc/now';
+import type { PrayerState } from '@/lib/ipc/prayer';
 
 /**
  * The day line of Home (D-148), as pure rules: which hours it shows, what stands on it, and where each pin goes.
  * Times are minutes from local midnight.
  */
 
-export type MomentKind = 'todo' | 'reminder' | 'meeting' | 'usage' | 'checkin';
+export type MomentKind = 'todo' | 'reminder' | 'meeting' | 'usage' | 'checkin' | 'prayer';
 
 /** One thing that happens (or happened) at a time today. */
 export interface Moment {
@@ -16,6 +18,7 @@ export interface Moment {
   kind: MomentKind;
   /** Minutes from midnight. */
   at: number;
+  /** Empty for a prayer: its id is its name to translate. */
   title: string;
   /** What its action needs: the todo's, reminder's or event's id. */
   id: string;
@@ -24,6 +27,8 @@ export interface Moment {
   canJoin?: boolean;
   /** How much of the limit is used, for the moment it starts again. */
   percent?: number;
+  /** A prayer: its time where the city is, which may be another clock than the line's. */
+  time?: string;
 }
 
 const DAY = 24 * 60;
@@ -50,6 +55,8 @@ interface DayFacts {
   calendar: Pick<Calendar, 'state' | 'events'>;
   checkins: readonly Checkin[];
   usage: HomeUsage | null;
+  /** Prayer times; null while unknown. */
+  prayer: PrayerState | null;
 }
 
 /** Everything of today that has a time, soonest first. */
@@ -96,6 +103,11 @@ export function momentsOf(facts: DayFacts): Moment[] {
       title: facts.usage.label ?? '',
       percent: facts.usage.percent ?? 0,
     });
+  }
+  if (facts.prayer?.prefs.onHome) {
+    for (const { prayer, at, time } of prayersAhead(facts.prayer, nowMs)) {
+      add(minutesOnDay(at, nowMs), { kind: 'prayer', id: prayer, title: '', time });
+    }
   }
   return found.sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
 }

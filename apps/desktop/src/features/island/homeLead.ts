@@ -3,13 +3,14 @@ import type { NowKind, NowRow } from '@/lib/ipc/now';
 
 /**
  * Which row leads Home (D-129, D-148), as pure rules. The headline shows one thing: a request first, then an agent that
- * may wait for a yes, a reminder, an agent that works, one whose turn is done, and then the first todo. Every other row
+ * may wait for a yes, a reminder, a prayer that is near, an agent that works, one whose turn is done, and then the first todo. Every other row
  * stays in the list.
  */
 const LEAD_ORDER: NowKind[] = [
   'approval',
   'agent_waiting',
   'reminder',
+  'prayer',
   'findings_ready',
   'agent_working',
   'agent_done',
@@ -70,6 +71,7 @@ const SHOW_ORDER: NowKind[] = [
   'approval',
   'agent_waiting',
   'reminder',
+  'prayer',
   'findings_ready',
   'overdue',
   'agent_working',

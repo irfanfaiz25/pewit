@@ -18,6 +18,7 @@ const message = (patch: Partial<IslandMessage>): IslandMessage => ({
   title: 'Claude started',
   detail: 'Unnamed Apps',
   findingId: null,
+  prayer: null,
   reminderId: null,
   agent: null,
   stayMs: 2_800,

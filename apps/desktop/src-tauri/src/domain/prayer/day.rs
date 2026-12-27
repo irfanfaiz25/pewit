@@ -3,6 +3,8 @@
 use serde::Serialize;
 use ts_rs::TS;
 
+use super::place::PrayerZone;
+use super::remind::Slot;
 use super::{Minute, Prayer, PrayerTimes};
 use crate::domain::civil::{self, Date, DateTime, Shift};
 
@@ -59,6 +61,19 @@ fn wall(date: Date, minute: Minute) -> DateTime {
         date.to_datetime(jiff::civil::Time::midnight()),
         civil::minutes(i64::from(minute)),
     )
+}
+
+/// The five prayers of a day as instants.
+pub fn slots(date: Date, day: PrayerDay, zone: PrayerZone) -> impl Iterator<Item = Slot> {
+    day.times
+        .prayers()
+        .into_iter()
+        .map(move |(prayer, minute)| Slot {
+            prayer,
+            minute,
+            at: zone.instant_of(wall(date, minute)),
+            estimate: day.estimate,
+        })
 }
 
 /// The first of the five prayers after `now`; after Isya it is tomorrow's Subuh. None when the day it is on is not known:

@@ -27,7 +27,11 @@ import { useLinger } from '@/features/music/useLinger';
 import { useMusic } from '@/features/music/useMusic';
 import { tauriMusicApi } from '@/lib/ipc/music';
 import { PrayerTab } from '@/features/prayer/PrayerTab';
+import { PillPrayer } from '@/features/prayer/PillPrayer';
+import { nearPrayer } from '@/features/prayer/near';
+import { renewPrayer } from '@/features/prayer/renew';
 import { usePrayer } from '@/features/prayer/usePrayer';
+import { NEEDS_YOU } from '@/features/island/homeLead';
 import { tauriPrayerApi } from '@/lib/ipc/prayer';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
@@ -44,7 +48,7 @@ import { TickRow } from '@/components/ui/ticks/TickRow';
 import { PeekStrip } from './PeekStrip';
 import { Reveal, revealWhen } from './Reveal';
 import { PillLine } from '@/features/mascot/PillLine';
-import { pillLineOf } from '@/features/mascot/pillWords';
+import { pillLineOf, type PillLine as PillWords } from '@/features/mascot/pillWords';
 import { useMascot, useMascotMode } from '@/features/mascot/useMascot';
 import { tauriMascotApi } from '@/lib/ipc/mascot';
 import { CodeTab } from '@/features/usage/CodeTab';
@@ -178,8 +182,18 @@ export function NotchPanel() {
   const musicOnHome = useLinger(playing, MUSIC_STRIP_MS) && music.track !== null;
   // The lapwing (D-125) lives in the pill, so while it is on the closed notch rests as the pill.
   const mascotMode = useMascotMode(tauriMascotApi);
+  const session = usePanelSession();
+  const { workspace, now, tab, setTab, setSearching } = session;
+  /** The minute the page shows. Every "in 8 min" is counted from it, so no two places disagree. */
+  const nowMs = new Date(`${now.date}T${now.time}`).getTime();
+  // Prayer times (Phase 20): off, or without a city, there is no tab. The tab has its own minute, only while it is seen;
+  // Home and the closed notch follow the page's.
+  const [prayerSeen, setPrayerSeen] = useState(false);
+  const prayer = usePrayer(tauriPrayerApi, { active: prayerSeen, clock: nowMs });
+  const near = nearPrayer(prayer.state, nowMs);
   const notch = useNotch(tauriNotchApi, {
     pill:
+      near !== null ||
       (statusOn && urgent > 0) ||
       timer !== null ||
       installing ||
@@ -212,14 +226,12 @@ export function NotchPanel() {
   });
   const capture = useCapture(tauriCaptureApi);
   const { layout, visual } = notch;
-  const session = usePanelSession();
-  const { workspace, now, tab, setTab, setSearching } = session;
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
   // `own` is what the notch shows itself in place of a shared tab: Home, Code, Timer, Prayer times or Music (D-100, 17D, D-138, D-169, D-143).
   const [own, setOwn] = useState<OwnTab | null>('home');
   const home = own === 'home';
-  // Prayer times (Phase 20): off, or without a city, there is no tab. A new minute is read only while the tab is seen.
-  const prayer = usePrayer(tauriPrayerApi, { active: own === 'prayer' && visual === 'expanded' });
+  const prayerShown = own === 'prayer' && visual === 'expanded';
+  if (prayerShown !== prayerSeen) setPrayerSeen(prayerShown);
   const prayerOff = !prayer.state?.place;
   /** Tabs that are not in the row now, whatever was chosen in Settings. */
   const without: Partial<Record<NotchTab, boolean>> = {
@@ -345,9 +357,13 @@ export function NotchPanel() {
     show: (kind) => notch.showIsland(kind === 'track' ? 'track' : 'island'),
     hide: notch.hideIsland,
     // Checked while the panel was open: nothing is ready any more.
-    isOver: (message) =>
-      message.kind === 'findings_ready' &&
-      !nowList.list.rows.some((row) => row.kind === 'findings_ready'),
+    // And "in 10 minutes" is counted again.
+    renew: (message) => {
+      if (message.kind === 'findings_ready') {
+        return nowList.list.rows.some((row) => row.kind === 'findings_ready') ? message : null;
+      }
+      return message.kind === 'prayer' ? renewPrayer(message, Date.now(), t) : message;
+    },
   });
   const visualNow = useRef(visual);
   useEffect(() => {
@@ -446,6 +462,7 @@ export function NotchPanel() {
     if (!shown) return;
     if (shown.kind === 'timer') setOwn('timer');
     if (shown.kind === 'track') setOwn('music');
+    if (shown.kind === 'prayer') setOwn('prayer');
     if (shown.kind === 'finding') openTab('findings');
     if (shown.kind === 'findings_ready') showReady({ findingId: shown.findingId });
     if (shown.kind === 'update') {
@@ -509,8 +526,6 @@ export function NotchPanel() {
     setTab(next);
   };
 
-  // Home's day line. The minute the page shows is its "now", so the line and the words never disagree.
-  const nowMs = new Date(`${now.date}T${now.time}`).getTime();
   const fired = new Set(session.reminders.waiting.map((reminder) => reminder.id));
   // A reminder that fired is in the bar above Home, with its snooze: it is not said twice.
   const homeNow = {
@@ -525,6 +540,7 @@ export function NotchPanel() {
     calendar,
     checkins: session.checkins.pending,
     usage: homeUsage,
+    prayer: prayer.state,
   });
   const countdownEnd = timer ? endsAt(timer) : null;
 
@@ -533,14 +549,24 @@ export function NotchPanel() {
     setOwn('timer');
   };
   // In the pill, what waits for the person and an agent just starting or done win over everything else. After that a
-  // download, then the time, then music.
+  // download, then the time, then music. A prayer in its last minutes gives way only to a request, a reminder that is due, a
+  // download and a timer (D-169): it is gone in ten minutes, a late todo is not.
   const pillFree = mascot.on
     ? mascot.badge === null || mascot.badge.kind === 'working'
     : !(statusOn && urgent > 0);
   const downloadInPill = installing && pillFree;
   const timerInPill = timer !== null && pillFree;
+  const waiting =
+    session.reminders.waiting.length > 0 ||
+    nowList.list.rows.some((row) => NEEDS_YOU.includes(row.kind));
+  const prayerInPill = waiting || installing || timer !== null ? null : near;
   const musicInPill =
-    musicOnPill && music.track !== null && pillFree && !installing && timer === null;
+    !prayerInPill &&
+    musicOnPill &&
+    music.track !== null &&
+    pillFree &&
+    !installing &&
+    timer === null;
   /** The black shape as a music view's edge follows it. */
   const frameOf = (state: NotchState, radius: number) => ({
     width: bodyWidth(layout, state),
@@ -566,14 +592,16 @@ export function NotchPanel() {
   const ticks = statusTicksOf(mascot.mood, mascot.fiveHour, dayRange(clockNow, moments), clockNow);
   const worker = nowList.list.rows.find((row) => row.kind === 'agent_working');
   const floatingPill = visual === 'pill' && mascot.on && middleSeen;
-  const pillLine =
+  const pillLine: PillWords =
     floatingPill && !mascot.away
-      ? pillLineOf(
-          mascot.mood,
-          nowList.list.rows,
-          nextDue?.dueTime ? { title: nextDue.title, time: nextDue.dueTime } : null,
-          mascot.workingMs,
-        )
+      ? prayerInPill
+        ? { kind: 'prayer', prayer: prayerInPill.prayer, time: prayerInPill.time }
+        : pillLineOf(
+            mascot.mood,
+            nowList.list.rows,
+            nextDue?.dueTime ? { title: nextDue.title, time: nextDue.dueTime } : null,
+            mascot.workingMs,
+          )
       : null;
 
   return (
@@ -616,13 +644,18 @@ export function NotchPanel() {
           <button
             type="button"
             aria-label={
-              visual === 'pill' && statusOn && urgent > 0
-                ? t('notch.pill', { count: urgent })
-                : visual === 'pill' && timer
-                  ? t('timer.pill')
-                  : visual === 'pill' && musicInPill && music.track
-                    ? t('notch.pillMusic', { title: music.track.title })
-                    : t('notch.open')
+              visual === 'pill' && prayerInPill
+                ? t('prayer.pill', {
+                    name: t(`prayer.names.${prayerInPill.prayer}`),
+                    left: t('prayer.left.minutes', { m: prayerInPill.minutes }),
+                  })
+                : visual === 'pill' && statusOn && urgent > 0
+                  ? t('notch.pill', { count: urgent })
+                  : visual === 'pill' && timer
+                    ? t('timer.pill')
+                    : visual === 'pill' && musicInPill && music.track
+                      ? t('notch.pillMusic', { title: music.track.title })
+                      : t('notch.open')
             }
             onClick={() => {
               // The click that ends a drag of the floating pill is not a click.
@@ -696,6 +729,8 @@ export function NotchPanel() {
               </span>
             ) : timerInPill ? (
               <PillTimer timer={timer} shown={visual === 'pill'} />
+            ) : prayerInPill && !mascot.away ? (
+              <PillPrayer minutes={prayerInPill.minutes} />
             ) : mascot.on ? (
               <PillBadge badge={mascot.badge} />
             ) : urgent > 0 ? (
@@ -753,6 +788,7 @@ export function NotchPanel() {
             worker={worker ?? null}
             dueToday={dueToday}
             nextTime={nextDue?.dueTime ?? null}
+            prayer={prayerInPill}
             track={musicInPill ? music.track : null}
             art={music.art}
           />
@@ -901,7 +937,12 @@ export function NotchPanel() {
                         onDone={(id) => void tauriDataApi.todosSetDone(id, true).catch(() => {})}
                       />
                     ) : own === 'prayer' ? (
-                      <PrayerTab prayer={prayer} focusable={expanded} bird={mascot.on} />
+                      <PrayerTab
+                        prayer={prayer}
+                        focusable={expanded}
+                        bird={mascot.on}
+                        onRemind={() => void tauriSettingsWindowApi.open('prayer')}
+                      />
                     ) : own === 'music' ? (
                       <MusicTab
                         music={music}

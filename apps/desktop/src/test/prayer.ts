@@ -31,6 +31,7 @@ export const PREFS: PrayerPrefs = {
   placeId: 'bandung',
   remind: [],
   leadMinutes: 10,
+  atTime: false,
   onHome: true,
   inNotch: true,
 };

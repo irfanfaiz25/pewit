@@ -60,6 +60,13 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   }
   return Promise.resolve(null);
 });
+const handlers = new Map<string, (event: { payload: unknown }) => void>();
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: (name: string, callback: (event: { payload: unknown }) => void) => {
+    handlers.set(name, callback);
+    return Promise.resolve(() => handlers.delete(name));
+  },
+}));
 vi.mock('@tauri-apps/api/core', () => ({
   invoke: (command: string, args?: unknown) => invoke(command, args),
 }));
@@ -108,6 +115,18 @@ describe('App (settings window)', () => {
     expect(await screen.findByRole('button', { name: 'Back up now' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export everything…' })).toBeInTheDocument();
     expect(await screen.findByText('/docs')).toBeInTheDocument();
+  });
+
+  it('opens on the section it is asked for, and goes to one when it is open already', async () => {
+    window.history.replaceState(null, '', '?section=prayer');
+    render(<App />);
+    expect(await screen.findByRole('heading', { level: 2, name: 'Prayer times' })).toBeVisible();
+    window.history.replaceState(null, '', '/');
+    await act(async () => handlers.get('settings://section')?.({ payload: 'music' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Music' })).toBeVisible();
+    // A name that is no section changes nothing.
+    await act(async () => handlers.get('settings://section')?.({ payload: 'nothing' }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Music' })).toBeVisible();
   });
 
   it('finds a section by its name or a keyword, and opens the first match with Enter', async () => {

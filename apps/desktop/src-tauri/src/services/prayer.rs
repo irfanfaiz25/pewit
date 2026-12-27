@@ -11,7 +11,7 @@ use std::time::Duration;
 use rusqlite::Connection;
 
 use super::Services;
-use crate::domain::civil::{Date, Shift, format_date};
+use crate::domain::civil::{Date, DateTime, Shift, format_date};
 use crate::domain::error::{AppError, Field, Reason};
 use crate::domain::prayer::answer::{self, Answer, Days, Wrong};
 use crate::domain::prayer::day::{self, PrayerDay};
@@ -19,11 +19,14 @@ use crate::domain::prayer::month::Month;
 use crate::domain::prayer::place::{self, PrayerPlace};
 use crate::domain::prayer::plan;
 use crate::domain::prayer::prefs::PrayerPrefs;
+use crate::domain::prayer::remind::{self, Notice, Slot, Stage, Told};
 use crate::domain::prayer::view::{NextPrayer, PrayerProblem, PrayerState};
 use crate::store::{prayer as store, settings};
 
 /// What the person chose, as JSON.
 pub(super) const PRAYER: &str = "prayer";
+/// What was already said about the prayers of the last days, as JSON.
+const PRAYER_TOLD: &str = "prayer_told";
 /// The place whose times are shown: the wanted one, or the one before it until the new one can take over.
 const PRAYER_SHOWN: &str = "prayer_shown";
 
@@ -233,13 +236,107 @@ fn day_of(
     Ok(day::day_of(official, earlier))
 }
 
+/// The state while it is off or without a city.
+fn off(prefs: PrayerPrefs) -> PrayerState {
+    PrayerState {
+        prefs,
+        place: None,
+        pending: None,
+        date: None,
+        today: None,
+        next: None,
+        stored_until: None,
+        updated_at: None,
+        downloading: false,
+        problem: None,
+    }
+}
+
+/// The place whose times count now, its clock, and its today and tomorrow. None while it is off or without a city.
+struct Shown {
+    place: &'static PrayerPlace,
+    local: DateTime,
+    today: Option<PrayerDay>,
+    tomorrow: Option<PrayerDay>,
+}
+
+impl Shown {
+    fn read(conn: &Connection, prefs: &PrayerPrefs, now_ms: i64) -> Result<Option<Self>, AppError> {
+        let Some(wanted) = prefs.wanted() else {
+            return Ok(None);
+        };
+        let place = shown_of(conn)?.unwrap_or(wanted);
+        let local = place.zone.local_of(now_ms);
+        Ok(Some(Self {
+            place,
+            local,
+            today: day_of(conn, place, local.date())?,
+            tomorrow: day_of(conn, place, local.date().plus_days(1))?,
+        }))
+    }
+
+    /// The prayers of today and tomorrow, as far as they are known.
+    fn slots(&self) -> Vec<Slot> {
+        let date = self.local.date();
+        [(date, self.today), (date.plus_days(1), self.tomorrow)]
+            .into_iter()
+            .filter_map(|(date, day)| Some(day::slots(date, day?, self.place.zone)))
+            .flatten()
+            .collect()
+    }
+}
+
+/// What there is to say now, and where it is about.
+fn due(conn: &Connection, now_ms: i64) -> Result<Option<(Shown, Vec<Notice>, Told)>, AppError> {
+    let prefs = prefs_of(conn)?;
+    if prefs.remind.is_empty() {
+        return Ok(None);
+    }
+    let Some(shown) = Shown::read(conn, &prefs, now_ms)? else {
+        return Ok(None);
+    };
+    let told = Told::parse(settings::get(conn, PRAYER_TOLD)?.as_deref());
+    let notices = remind::due(&shown.slots(), now_ms, &prefs, &told);
+    Ok((!notices.is_empty()).then_some((shown, notices, told)))
+}
+
+fn remember<'a>(
+    conn: &Connection,
+    mut told: Told,
+    notices: impl Iterator<Item = &'a Notice>,
+) -> Result<(), AppError> {
+    notices.for_each(|notice| told.add(notice));
+    let text = serde_json::to_string(&told).map_err(AppError::storage)?;
+    Ok(settings::set(conn, PRAYER_TOLD, &text)?)
+}
+
+/// After another choice or another city: a prayer that has already begun is not news.
+fn pass_over_begun(conn: &Connection, now_ms: i64) -> Result<(), AppError> {
+    let Some((_, notices, told)) = due(conn, now_ms)? else {
+        return Ok(());
+    };
+    let begun = notices.iter().filter(|notice| notice.stage == Stage::Begun);
+    remember(conn, told, begun)
+}
+
+/// Something to say about a prayer, and what its words need.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrayerNotice {
+    pub notice: Notice,
+    pub place: String,
+    /// The clock of the place, when this Mac shows another one.
+    pub zone: Option<&'static str>,
+}
+
 /// Lets the wanted place take over once it can, and forgets what is of no more use.
 fn settle(
     conn: &Connection,
     place: &PrayerPlace,
     today: Date,
     missing: &HashSet<Month>,
+    now_ms: i64,
 ) -> Result<(), AppError> {
+    let new = shown_of(conn)?.is_none_or(|shown| shown.id != place.id);
     let stored = store::months(conn, &place.id)?;
     if plan::usable(today, &stored, |month| missing.contains(&month)) {
         settings::set(conn, PRAYER_SHOWN, &place.id)?;
@@ -248,6 +345,9 @@ fn settle(
     // Only with this year at hand: a clock that is years ahead must not cost the times that are here.
     if store::years(conn, &place.id)?.contains_key(&today.year()) {
         store::drop_before(conn, &place.id, plan::oldest_year(today))?;
+    }
+    if new {
+        pass_over_begun(conn, now_ms)?;
     }
     Ok(())
 }
@@ -280,9 +380,10 @@ impl Services {
         }
         let prefs = prefs.cleaned();
         let json = serde_json::to_string(&prefs).map_err(AppError::storage)?;
-        self.write(|tx, _, _| {
+        self.write(|tx, moment, _| {
             let before = prefs_of(tx)?;
             settings::set(tx, PRAYER, &json)?;
+            pass_over_begun(tx, moment.now_ms)?;
             Ok(before.wanted() != prefs.wanted())
         })
     }
@@ -292,24 +393,19 @@ impl Services {
         self.read(|conn, moment| {
             let prefs = prefs_of(conn)?;
             let Some(wanted) = prefs.wanted() else {
-                return Ok(PrayerState {
-                    prefs,
-                    place: None,
-                    pending: None,
-                    date: None,
-                    today: None,
-                    next: None,
-                    stored_until: None,
-                    updated_at: None,
-                    downloading: false,
-                    problem: None,
-                });
+                return Ok(off(prefs));
             };
-            let place = shown_of(conn)?.unwrap_or(wanted);
-            let local = place.zone.local_of(moment.now_ms);
+            let Some(Shown {
+                place,
+                local,
+                today,
+                tomorrow,
+            }) = Shown::read(conn, &prefs, moment.now_ms)?
+            else {
+                return Ok(off(prefs));
+            };
             let date = local.date();
-            let today = day_of(conn, place, date)?;
-            let next = day::next(local, today, day_of(conn, place, date.plus_days(1))?);
+            let next = day::next(local, today, tomorrow);
 
             let coming = store::months(conn, &wanted.id)?;
             let (downloading, problem) = {
@@ -342,6 +438,68 @@ impl Services {
                 downloading,
                 problem,
             })
+        })
+    }
+
+    /// What to say now about a prayer that is near or has begun, once; the scheduler announces it.
+    pub fn prayer_fire_due(&self) -> Result<Vec<PrayerNotice>, AppError> {
+        // Look first without a write: this runs on every tick.
+        if self.read(|conn, moment| Ok(due(conn, moment.now_ms)?.is_none()))? {
+            return Ok(Vec::new());
+        }
+        self.write(|tx, moment, _| {
+            let Some((shown, notices, told)) = due(tx, moment.now_ms)? else {
+                return Ok(Vec::new());
+            };
+            remember(tx, told, notices.iter())?;
+            let Shown { place, .. } = shown;
+            let zone = place
+                .zone
+                .differs(moment.local, moment.now_ms)
+                .then(|| place.zone.text());
+            Ok(notices
+                .into_iter()
+                .map(|notice| PrayerNotice {
+                    notice,
+                    place: place.name.clone(),
+                    zone,
+                })
+                .collect())
+        })
+    }
+
+    /// When the scheduler has to look next for a prayer; none while none reminds.
+    pub fn prayer_next_due(&self) -> Result<Option<i64>, AppError> {
+        self.read(|conn, moment| {
+            let prefs = prefs_of(conn)?;
+            if prefs.remind.is_empty() {
+                return Ok(None);
+            }
+            let Some(shown) = Shown::read(conn, &prefs, moment.now_ms)? else {
+                return Ok(None);
+            };
+            let told = Told::parse(settings::get(conn, PRAYER_TOLD)?.as_deref());
+            Ok(remind::next_look(
+                &shown.slots(),
+                moment.now_ms,
+                &prefs,
+                &told,
+            ))
+        })
+    }
+
+    /// The prayer that leads Home now, as its id and its time.
+    pub(super) fn prayer_near(&self) -> Result<Option<(String, String)>, AppError> {
+        self.read(|conn, moment| {
+            let prefs = prefs_of(conn)?;
+            if !prefs.on_home || prefs.remind.is_empty() {
+                return Ok(None);
+            }
+            let Some(shown) = Shown::read(conn, &prefs, moment.now_ms)? else {
+                return Ok(None);
+            };
+            Ok(remind::near(&shown.slots(), moment.now_ms, &prefs)
+                .map(|slot| (slot.prayer.id().to_owned(), remind::clock_text(slot.minute))))
         })
     }
 
@@ -583,17 +741,17 @@ impl Services {
             if Month::all_of(year).all(|month| stored.contains(&month)) {
                 store::put_year(tx, &place.id, year, moment.now_ms, source)?;
             }
-            settle(tx, place, today, &missing)
+            settle(tx, place, today, &missing, moment.now_ms)
         })
     }
 
     fn prayer_settle(&self, place: &PrayerPlace, today: Date) -> Result<(), AppError> {
         let missing = self.prayer_missing(place);
-        self.write(|tx, _, _| {
+        self.write(|tx, moment, _| {
             if prefs_of(tx)?.wanted() != Some(place) {
                 return Ok(());
             }
-            settle(tx, place, today, &missing)
+            settle(tx, place, today, &missing, moment.now_ms)
         })
     }
 

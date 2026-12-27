@@ -4,11 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { PrayerState } from '@/lib/ipc/prayer';
 import { expectAccessible } from '@/test/a11y';
-import { aPrayerState, BANDUNG, inBandung, OFF, TIMES } from '@/test/prayer';
+import { aPrayerState, BANDUNG, inBandung, OFF, PREFS, TIMES } from '@/test/prayer';
 import { PrayerTab } from './PrayerTab';
 import type { PrayerView } from './usePrayer';
 
 const done = () => Promise.resolve();
+const onRemind = vi.fn();
 function show(state: PrayerState, now = inBandung('14:00'), part: Partial<PrayerView> = {}) {
   const prayer: PrayerView = {
     state,
@@ -19,7 +20,7 @@ function show(state: PrayerState, now = inBandung('14:00'), part: Partial<Prayer
     retry: vi.fn(done),
     ...part,
   };
-  return { prayer, ...render(<PrayerTab prayer={prayer} focusable bird />) };
+  return { prayer, ...render(<PrayerTab prayer={prayer} focusable bird onRemind={onRemind} />) };
 }
 const ember = (container: HTMLElement) =>
   container.querySelectorAll('.tick-lit[data-tone="ember"]').length;
@@ -80,6 +81,15 @@ describe('PrayerTab', () => {
     unmount();
     show(aPrayerState({ next: { prayer: 'ashar', at: inBandung('15:20'), estimate: true } }));
     expect(screen.getByText(/^Estimate/)).toBeInTheDocument();
+  });
+
+  it('says which prayers remind, and leads to where they are chosen', async () => {
+    const { unmount } = show(aPrayerState());
+    await userEvent.click(screen.getByRole('button', { name: 'Remind me' }));
+    expect(onRemind).toHaveBeenCalledTimes(1);
+    unmount();
+    show(aPrayerState({ prefs: { ...PREFS, remind: ['ashar', 'maghrib'] } }));
+    expect(screen.getByRole('button', { name: 'Reminds: Asr, Maghrib' })).toBeInTheDocument();
   });
 
   it('makes up nothing when tomorrow is not known', () => {

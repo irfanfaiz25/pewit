@@ -22,6 +22,22 @@ pub enum PrayerZone {
 }
 
 impl PrayerZone {
+    pub const fn text(self) -> &'static str {
+        match self {
+            Self::Wib => "WIB",
+            Self::Wita => "WITA",
+            Self::Wit => "WIT",
+        }
+    }
+
+    /// Whether a clock that shows `local` at the instant `ms` is another one than this.
+    pub fn differs(self, local: DateTime, ms: i64) -> bool {
+        // To the nearest quarter of an hour: the two may be read a moment apart.
+        const QUARTER: i64 = 15 * 60_000;
+        let offset = civil::utc_millis(local).saturating_sub(ms);
+        (offset + QUARTER / 2).div_euclid(QUARTER) * QUARTER != self.offset_ms()
+    }
+
     const fn offset_ms(self) -> i64 {
         let hours = match self {
             Self::Wib => 7,

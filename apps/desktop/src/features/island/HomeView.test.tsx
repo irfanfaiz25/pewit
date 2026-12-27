@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HomeUsage } from '@/features/usage/homeUsage';
@@ -91,6 +91,52 @@ describe('HomeView', () => {
     expect(screen.getByText('Ready to check')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Check: Wrong total' }));
     expect(one.onCheck).toHaveBeenCalledWith('work');
+  });
+
+  it('leads with a prayer that is near, after what needs the person, and opens its tab', async () => {
+    const ashar = moment({
+      key: 'prayer-ashar',
+      kind: 'prayer',
+      id: 'ashar',
+      at: 14 * 60 + 8,
+      title: '',
+      time: '14:08',
+    });
+    const near = row({ kind: 'prayer', id: 'ashar', title: '', time: '14:08', spaceId: null });
+    const { container, onOpenTab, unmount } = setup(
+      { rows: [row({}), near] },
+      {},
+      { moments: [ashar] },
+    );
+    expect(headline(container)).toHaveTextContent('Asr14:08, in 8 min');
+    await userEvent.click(
+      within(headline(container) as HTMLElement).getByRole('button', { name: 'View' }),
+    );
+    expect(onOpenTab).toHaveBeenCalledWith('prayer');
+    unmount();
+    const asked = setup(
+      { rows: [row({ kind: 'approval', id: 'a', title: 'Plan', agent: 'APX' }), near] },
+      {},
+      { moments: [ashar] },
+    );
+    expect(headline(asked.container)).toHaveTextContent('Plan');
+    expect(screen.getByRole('list')).toHaveTextContent('Asr14:08, in 8 min');
+    await expectAccessible(asked.container);
+  });
+
+  it('says a prayer as what comes next, and in its own words when its pin is chosen', async () => {
+    const isya = moment({
+      key: 'prayer-isya',
+      kind: 'prayer',
+      id: 'isya',
+      at: 19 * 60 + 25,
+      title: '',
+      time: '19:25 WIB',
+    });
+    const { container } = setup({}, {}, { moments: [isya] });
+    expect(headline(container)).toHaveTextContent('Next: Isha, 19:25 WIB');
+    await userEvent.click(screen.getByRole('button', { name: 'Isha' }));
+    expect(headline(container)).toHaveTextContent('Isha19:25 WIB, in 5 h 25 min');
   });
 
   it('leads with what needs the person, and keeps the others as short rows', async () => {

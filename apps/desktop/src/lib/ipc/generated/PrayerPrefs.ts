@@ -13,4 +13,16 @@ remind: Array<Prayer>,
 /**
  * How many minutes before (0, 5, 10, 15 or 30).
  */
-leadMinutes: number, onHome: boolean, inNotch: boolean, };
+leadMinutes: number, 
+/**
+ * Also say when it begins. With 0 minutes before that is the only message.
+ */
+atTime: boolean, 
+/**
+ * Pins on the day line of Home, and its headline when a prayer is near.
+ */
+onHome: boolean, 
+/**
+ * The last 10 minutes before a prayer in the closed notch.
+ */
+inNotch: boolean, };

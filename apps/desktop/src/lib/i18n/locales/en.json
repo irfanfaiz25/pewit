@@ -1166,7 +1166,21 @@
       "until": "Official times until {{date}}.",
       "updated": "Downloaded on {{date}}.",
       "update": "Update times",
-      "failed": "Could not save this. Try again."
+      "failed": "Could not save this. Try again.",
+      "remind": {
+        "label": "Reminders",
+        "hint": "A quiet message in the notch, without a sound. Nothing reminds you until you pick a prayer.",
+        "which": "Prayers that remind",
+        "lead": "How long before",
+        "atTimeOption": "At its time",
+        "before": "{{count}} min",
+        "atTime": "Also say when it begins",
+        "atTimeHint": "A second message at the time of the prayer.",
+        "home": "Show on Home",
+        "homeHint": "A mark on the day line for each prayer still to come.",
+        "notch": "Show in the closed notch",
+        "notchHint": "The last 10 minutes before a prayer."
+      }
     }
   },
   "docs": {
@@ -1471,7 +1485,8 @@
       "update_ask": "{{title}}",
       "track": "Open the Music tab: {{title}}",
       "finding": "Open Findings: {{title}}",
-      "findings_ready": "Open what is ready to check: {{title}}"
+      "findings_ready": "Open what is ready to check: {{title}}",
+      "prayer": "Open the Prayer times tab: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -1481,7 +1496,12 @@
       "turnOn": "Turn on",
       "findings_ready": "Check"
     },
-    "undo": "Undo"
+    "undo": "Undo",
+    "prayer": {
+      "near_one": "{{name}} in {{count}} minute",
+      "near_other": "{{name}} in {{count}} minutes",
+      "begun": "It is time for {{name}}"
+    }
   },
   "share": {
     "menu": "Share",
@@ -2065,6 +2085,9 @@
       "offline": "No connection to myQuran. Pewit tries again by itself.",
       "service": "myQuran does not answer as it should. Pewit tries again later.",
       "wrong": "myQuran sent times that cannot be right, so Pewit did not take them. It asks again later."
-    }
+    },
+    "pill": "Open Pewit: {{name}} in {{left}}",
+    "remind": "Remind me",
+    "reminds": "Reminds: {{names}}"
   }
 }

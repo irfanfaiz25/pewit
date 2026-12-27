@@ -352,7 +352,7 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
   person it widens (content-aware, never wider than 320 pt, never past the menu bar's free space) to hold one line of
   12 px status in `ink`, a 16 pt round count badge (clay, white digits) and a 6 pt state dot. States:
   _waiting_ (clay dot, count), _working_ (a three-bar mark, 2 pt bars, only while an agent works), _error_ (`danger`
-  dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. The pill is a button;
+  dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. A prayer in its last ten minutes is a moon and the minutes in ember (D-171). The pill is a button;
   its name is the status line.
 - **Open island:** the panel's width; its height follows the tab (at least 120 pt, at most the screen minus the menu bar
   and 24 pt), 22 pt bottom radius, shape by `clip-path` as today. Header: the Space chip (a capsule in its colour, 12 px)

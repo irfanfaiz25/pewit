@@ -7,6 +7,7 @@ pub mod month;
 pub mod place;
 pub mod plan;
 pub mod prefs;
+pub mod remind;
 pub mod view;
 
 use serde::{Deserialize, Serialize};
@@ -25,6 +26,19 @@ pub enum Prayer {
     Ashar,
     Maghrib,
     Isya,
+}
+
+impl Prayer {
+    /// How the page names it.
+    pub const fn id(self) -> &'static str {
+        match self {
+            Self::Subuh => "subuh",
+            Self::Dzuhur => "dzuhur",
+            Self::Ashar => "ashar",
+            Self::Maghrib => "maghrib",
+            Self::Isya => "isya",
+        }
+    }
 }
 
 /// The times of one day, named as Kemenag names them.

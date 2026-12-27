@@ -19,6 +19,11 @@ export const SETTINGS_SECTIONS = [
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id'];
 export type SettingsGroup = (typeof SETTINGS_SECTIONS)[number]['group'];
 
+/** A section by its name, for a link from the notch. */
+export function sectionOf(name: string | null): SettingsSection | null {
+  return SETTINGS_SECTIONS.find((section) => section.id === name)?.id ?? null;
+}
+
 /** The groups in order. `about` has no heading. */
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = ['app', 'data', 'about'];
 

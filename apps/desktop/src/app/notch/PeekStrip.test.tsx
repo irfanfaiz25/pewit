@@ -22,6 +22,7 @@ const strip = (part: Partial<Props> = {}) =>
       worker={null}
       dueToday={3}
       nextTime="15:30"
+      prayer={null}
       track={null}
       art={null}
       {...part}
@@ -37,6 +38,16 @@ const working: Partial<Props> = {
 
 beforeEach(async () => {
   await i18n.changeLanguage('en');
+});
+
+it('names a prayer that is near, over the work of an agent', () => {
+  const prayer = { prayer: 'maghrib', at: 0, time: '18:14', minutes: 8 } as const;
+  for (const middleSeen of [true, false]) {
+    const { container, unmount } = strip({ ...working, middleSeen, prayer });
+    expect(container).toHaveTextContent('Maghrib8 min');
+    expect(container).not.toHaveTextContent('39%');
+    unmount();
+  }
 });
 
 describe('PeekStrip around a real notch (D-149)', () => {

@@ -9,6 +9,7 @@ import type { Mood } from '@/features/mascot/mood';
 import { PillBadge } from '@/features/mascot/PillBadge';
 import { agentName } from '@/features/mascot/pillWords';
 import type { StatusTicks } from '@/features/mascot/statusTicks';
+import type { Near } from '@/features/prayer/near';
 import type { Track } from '@/lib/ipc/music';
 import { Reveal } from './Reveal';
 
@@ -31,6 +32,8 @@ interface PeekStripProps {
   dueToday: number;
   /** The time of the next todo of today. */
   nextTime: string | null;
+  /** The prayer that is near, when the closed notch names it. */
+  prayer: Near | null;
   /** What plays, when the closed notch shows it; the strip is about the music then. */
   track: Track | null;
   art: string | null;
@@ -60,15 +63,18 @@ function TwoWings({
   worker,
   dueToday,
   nextTime,
+  prayer,
 }: PeekStripProps) {
   const { t, i18n } = useTranslation();
-  const limit = ticks.about === 'limit' && fiveHour !== null;
+  const limit = !prayer && ticks.about === 'limit' && fiveHour !== null;
   const needsYou = ticks.about === 'needsYou';
-  const word = limit
-    ? t('notch.wing.limit')
-    : needsYou
-      ? t(mood === 'approval' ? 'notch.wing.approval' : 'notch.wing.waiting')
-      : t('notch.wing.todos', { count: dueToday });
+  const word = prayer
+    ? t(`prayer.names.${prayer.prayer}`)
+    : limit
+      ? t('notch.wing.limit')
+      : needsYou
+        ? t(mood === 'approval' ? 'notch.wing.approval' : 'notch.wing.waiting')
+        : t('notch.wing.todos', { count: dueToday });
   return (
     <NotchWings
       gap={gap}
@@ -91,7 +97,9 @@ function TwoWings({
       }
       right={
         <Reveal show={shown} from="right" index={1}>
-          {limit ? (
+          {prayer ? (
+            <PrayerLeft minutes={prayer.minutes} />
+          ) : limit ? (
             <span className="figures font-semibold">{Math.round(fiveHour)}%</span>
           ) : needsYou && urgent > 0 ? (
             <PillBadge badge={{ kind: 'count', value: urgent, alert: false }} />
@@ -108,10 +116,26 @@ function TwoWings({
   );
 }
 
+function PrayerLeft({ minutes }: { minutes: number }) {
+  const { t } = useTranslation();
+  return (
+    <span className="font-semibold tabular-nums">{t('prayer.left.minutes', { m: minutes })}</span>
+  );
+}
+
 /** Where the middle can be seen: the words at both ends of one line of ticks. */
-function OneLine({ shown, gap, ticks, fiveHour, worker, dueToday, nextTime }: PeekStripProps) {
+function OneLine({
+  shown,
+  gap,
+  ticks,
+  fiveHour,
+  worker,
+  dueToday,
+  nextTime,
+  prayer,
+}: PeekStripProps) {
   const { t, i18n } = useTranslation();
-  const limit = ticks.about === 'limit' && fiveHour !== null;
+  const limit = !prayer && ticks.about === 'limit' && fiveHour !== null;
   return (
     <>
       <div
@@ -120,12 +144,18 @@ function OneLine({ shown, gap, ticks, fiveHour, worker, dueToday, nextTime }: Pe
       >
         <Reveal show={shown} from="left" className="min-w-0">
           <span className="block truncate font-semibold">
-            {limit ? agentName(worker?.agent ?? null) : t('notch.peekCount', { count: dueToday })}
+            {prayer
+              ? t(`prayer.names.${prayer.prayer}`)
+              : limit
+                ? agentName(worker?.agent ?? null)
+                : t('notch.peekCount', { count: dueToday })}
           </span>
         </Reveal>
         <span />
         <Reveal show={shown} from="right" index={1} className="min-w-0 justify-self-end">
-          {limit ? (
+          {prayer ? (
+            <PrayerLeft minutes={prayer.minutes} />
+          ) : limit ? (
             <span className="figures font-semibold">{Math.round(fiveHour)}%</span>
           ) : (
             nextTime && (

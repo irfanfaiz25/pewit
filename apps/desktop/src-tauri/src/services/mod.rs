@@ -122,6 +122,7 @@ pub struct Services {
 
 pub use agent_writes::{AgentActivity, AgentChange};
 pub use agents::{Agent, NewAgentToken};
+pub use prayer::PrayerNotice;
 pub use prayer_http::MyQuran;
 pub use share::ShareTransport;
 pub use share_answers::Ready;

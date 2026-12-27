@@ -60,6 +60,16 @@ By hand, in the built app; the rest is in the normal tests:
 - [ ] No connection on the first download: the tab says so, "Try again" works.
 - [ ] Off again while the tab is open: Home is shown and the tab is gone.
 
+## Prayer times: messages (Phase 20E, D-171)
+
+By hand, in the built app, near a prayer (or with a city whose next prayer is soon):
+
+- [ ] "In 5 minutes" and "It is time" come at their minute, without a sound; a click opens the tab.
+- [ ] Over a full-screen app, and with the screen locked (a notification then).
+- [ ] The Mac asleep over the first message and awake again a few minutes later: one message, with the minutes that are left.
+- [ ] The last ten minutes in the closed notch: with a camera housing, attached and floating; a timer takes its place.
+- [ ] "Remind me" in the tab opens Settings on Prayer times, with the window closed and with it open on another section.
+
 ## Glass checklist (Phase 20B, D-167)
 
 - [ ] Every tab over a white window: all text is easy to read. Also the music looks other than Aura, and a dialog (Share, Repeat).

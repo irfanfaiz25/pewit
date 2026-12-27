@@ -19,7 +19,11 @@ pub struct PrayerPrefs {
     pub remind: Vec<Prayer>,
     /// How many minutes before (0, 5, 10, 15 or 30).
     pub lead_minutes: u8,
+    /// Also say when it begins. With 0 minutes before that is the only message.
+    pub at_time: bool,
+    /// Pins on the day line of Home, and its headline when a prayer is near.
     pub on_home: bool,
+    /// The last 10 minutes before a prayer in the closed notch.
     pub in_notch: bool,
 }
 
@@ -30,6 +34,7 @@ impl Default for PrayerPrefs {
             place_id: None,
             remind: Vec::new(),
             lead_minutes: 10,
+            at_time: false,
             on_home: true,
             in_notch: true,
         }
@@ -91,6 +96,7 @@ mod tests {
             place_id: Some(place::all()[0].id.clone()),
             remind: vec![Prayer::Subuh, Prayer::Maghrib],
             lead_minutes: 15,
+            at_time: true,
             on_home: false,
             in_notch: true,
         };
@@ -112,6 +118,7 @@ mod tests {
         assert_eq!(prefs.place_id, None);
         assert_eq!(prefs.remind, [Prayer::Subuh, Prayer::Isya]);
         assert_eq!(prefs.lead_minutes, 10);
+        assert!(!prefs.at_time, "saved before there was such a choice");
         assert!(prefs.enabled);
     }
 }

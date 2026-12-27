@@ -122,6 +122,34 @@ describe('PrayerSection', () => {
     expect(api.retry).toHaveBeenCalledTimes(1);
   });
 
+  it('reminds of nothing until a prayer is picked, then asks how long before', async () => {
+    const { api, container } = await show(aPrayerState());
+    const user = userEvent.setup();
+    expect(screen.queryByRole('group', { name: 'How long before' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Also say when it begins' })).toBeNull();
+    await user.click(screen.getByRole('checkbox', { name: 'Maghrib' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Fajr' }));
+    // In the order of the day, not of the clicks.
+    expect(api.set).toHaveBeenLastCalledWith({ ...PREFS, remind: ['subuh', 'maghrib'] });
+    expect(screen.getByRole('button', { name: '10 min' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('switch', { name: 'Also say when it begins' }));
+    expect(api.set).toHaveBeenLastCalledWith(expect.objectContaining({ atTime: true }));
+    await expectAccessible(container);
+    await user.click(screen.getByRole('button', { name: 'At its time' }));
+    expect(api.set).toHaveBeenLastCalledWith(expect.objectContaining({ leadMinutes: 0 }));
+    expect(screen.queryByRole('switch', { name: 'Also say when it begins' })).toBeNull();
+    await user.click(screen.getByRole('checkbox', { name: 'Maghrib' }));
+    expect(api.set).toHaveBeenLastCalledWith(expect.objectContaining({ remind: ['subuh'] }));
+  });
+
+  it('shows on Home and in the closed notch unless told not to', async () => {
+    const { api } = await show(aPrayerState());
+    await userEvent.click(screen.getByRole('switch', { name: 'Show on Home' }));
+    expect(api.set).toHaveBeenLastCalledWith({ ...PREFS, onHome: false });
+    await userEvent.click(screen.getByRole('switch', { name: 'Show in the closed notch' }));
+    expect(api.set).toHaveBeenLastCalledWith({ ...PREFS, onHome: false, inNotch: false });
+  });
+
   it('says when a choice could not be saved', async () => {
     const { api } = await show(OFF);
     api.set.mockRejectedValueOnce(new Error('no'));

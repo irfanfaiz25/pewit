@@ -4,7 +4,7 @@ How "Prayer times" (Indonesian: "Sholat") works: the official times of the perso
 The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 20 (20C to 20E); the choices and their reasons are D-168 and D-169 in
 [`DECISIONS.md`](DECISIONS.md).
 
-> Status (2026-12-27): the data (20C), Settings and the tab (20D) are built. Home, the closed notch, the messages and "Remind me" are 20E and not there yet.
+> Status (2026-12-27): built: the data (20C), Settings and the tab (20D), Home, the closed notch and the messages (20E).
 
 ## What it promises
 
@@ -54,7 +54,7 @@ Migration `0022_prayer.sql`, append-only as always.
 | `prayer_days`  | `place_id`, `date` (key together), and the eight times as minutes from midnight                            |
 | `prayer_years` | `place_id`, `year` (key together), `fetched_at`, `source`; a row exists only when the whole year is stored |
 
-Settings (`prayer`): on, place, which prayers remind, how many minutes before, shown on Home, shown in the closed notch. They are in the export; the times are not,
+Settings (`prayer`): on, place, which prayers remind, how many minutes before, also when it begins, shown on Home, shown in the closed notch. They are in the export; the times are not,
 since they can be downloaded again. An import takes them only when nothing was chosen here, and switched off, so that it is never an import that starts a download.
 
 ### Is an answer right?
@@ -97,17 +97,23 @@ A month is taken only when every rule holds; otherwise nothing of it is stored a
 city there is no tab.
 
 **The tab.** The sun's way as an arc of the same ticks as everything else (D-148): lit up to now, the lapwing at now, a longer tick with its name for each prayer, the next
-one in ember. In the middle how long until the next prayer, and its name and time. Below it: city, Imsak, sunrise, and "Remind me". The last line names the source: "Kemenag, through myQuran" or
+one in ember. In the middle how long until the next prayer, and its name and time. Below it: city, Imsak, sunrise. "Remind me", or the prayers that do, leads to Settings, where they are chosen. A line names the source: "Kemenag, through myQuran" or
 "Estimate". Outside the arc's hours the bird waits at its end.
 The arc is a half circle from 20 minutes before Subuh to 20 minutes after Isya, a tick every 10 minutes. After Isya nothing on it is ember, since the next prayer is tomorrow's; the middle says "tomorrow".
 The tab reads the times once a minute while it is seen, and has no timer otherwise. Turned off while it is open, it gives way to Home.
 
-**Home.** A pin on the day line for each prayer that is still to come. A prayer leads the headline only from its reminder until it began, and never before what needs the person.
+**Home.** A pin on the day line for each prayer that is still to come. A prayer that reminds leads the headline from its reminder until it began, after a request, a waiting agent and a reminder, and before everything else.
+It is not counted as something that needs the person.
 
-**The closed notch.** The last 10 minutes before a prayer: its name and the minutes. An approval, a due reminder and a running timer come first.
+**The closed notch.** The last 10 minutes before a prayer, whether it reminds or not: a moon and the minutes, and its name where the middle can be seen. Around a camera housing there is no room for the name; the strip under the
+pointer says it, and VoiceOver hears it. A request, a reminder that is due, a download and a running timer come first; late todos and music do not.
 
-**The message** (D-140): "Ashar in 10 minutes", and "It is time for Ashar" when that is on. Quiet, no sound, and one message only: when both would show within a minute, the second one.
-While a full-screen app is in front it follows the rules reminders have.
+**The message** (D-140): "Ashar in 10 minutes", and "It is time for Ashar" when that is on (it is the only one with "at its time"). Quiet, no sound, and one message only: when both would show within a minute, the second one.
+It goes where reminders go: the island, or a macOS notification while the screen is locked or asleep. No prayer reminds until it is picked.
+
+- **Never twice.** What was said is stored (`prayer_told`, the last 20). The same prayer less than 30 minutes from one that was said is that one, so a corrected time, a restart, a clock set back or a city nearby does not repeat it.
+- **Never late.** After a sleep it says the minutes that are left. Slept over the first message, it says once that the prayer has begun, up to 10 minutes after. A choice or a city picked after a prayer began does not announce it.
+- **True when it shows.** A message that waited for the open panel to close is worded anew, or dropped.
 
 **Words.** Indonesian: Subuh, Dzuhur, Ashar, Maghrib, Isya, Terbit. English: Fajr, Dhuhr, Asr, Maghrib, Isha, Sunrise.
 

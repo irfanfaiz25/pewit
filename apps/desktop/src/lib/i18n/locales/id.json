@@ -1166,7 +1166,21 @@
       "until": "Jadwal resmi sampai {{date}}.",
       "updated": "Diunduh {{date}}.",
       "update": "Perbarui jadwal",
-      "failed": "Tidak bisa disimpan. Coba lagi."
+      "failed": "Tidak bisa disimpan. Coba lagi.",
+      "remind": {
+        "label": "Pengingat",
+        "hint": "Pesan tenang di notch, tanpa suara. Tidak ada pengingat sampai Anda memilih sholatnya.",
+        "which": "Sholat yang diingatkan",
+        "lead": "Berapa lama sebelumnya",
+        "atTimeOption": "Tepat waktu",
+        "before": "{{count}} mnt",
+        "atTime": "Beri tahu juga saat masuk waktu",
+        "atTimeHint": "Pesan kedua tepat di waktu sholat.",
+        "home": "Tampilkan di Beranda",
+        "homeHint": "Tanda di garis hari untuk tiap sholat yang belum lewat.",
+        "notch": "Tampilkan di notch tertutup",
+        "notchHint": "10 menit terakhir sebelum sholat."
+      }
     }
   },
   "docs": {
@@ -1471,7 +1485,8 @@
       "update_ask": "{{title}}",
       "track": "Buka tab Musik: {{title}}",
       "finding": "Buka Temuan: {{title}}",
-      "findings_ready": "Buka yang siap dicek: {{title}}"
+      "findings_ready": "Buka yang siap dicek: {{title}}",
+      "prayer": "Buka tab Sholat: {{title}}"
     },
     "action": {
       "checkin": "Buka",
@@ -1481,7 +1496,12 @@
       "turnOn": "Nyalakan",
       "findings_ready": "Cek"
     },
-    "undo": "Urungkan"
+    "undo": "Urungkan",
+    "prayer": {
+      "near_one": "{{name}} {{count}} menit lagi",
+      "near_other": "{{name}} {{count}} menit lagi",
+      "begun": "Waktunya {{name}}"
+    }
   },
   "share": {
     "menu": "Bagikan",
@@ -2065,6 +2085,9 @@
       "offline": "Tidak ada koneksi ke myQuran. Pewit akan mencoba lagi sendiri.",
       "service": "myQuran tidak menjawab semestinya. Pewit akan mencoba lagi nanti.",
       "wrong": "myQuran mengirim jadwal yang tidak mungkin benar, jadi Pewit tidak memakainya. Nanti diminta lagi."
-    }
+    },
+    "pill": "Buka Pewit: {{name}} {{left}} lagi",
+    "remind": "Ingatkan saya",
+    "reminds": "Pengingat: {{names}}"
   }
 }

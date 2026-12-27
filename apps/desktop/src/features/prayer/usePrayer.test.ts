@@ -47,6 +47,37 @@ describe('usePrayer', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('reads again once what it knows is past the clock of the page, without a timer', async () => {
+    const { api } = fakePrayerApi(aPrayerState());
+    const { rerender } = renderHook(({ clock }) => usePrayer(api, { active: false, clock }), {
+      initialProps: { clock: inBandung('15:19') },
+    });
+    await settle();
+    expect(api.get).toHaveBeenCalledTimes(1);
+    // Rust still answers with the old times: once for a minute, not again and again.
+    rerender({ clock: inBandung('15:20') });
+    await settle();
+    expect(api.get).toHaveBeenCalledTimes(2);
+    rerender({ clock: inBandung('15:21') });
+    await settle();
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('builds a second choice on the first while that one is on its way', async () => {
+    const { api } = fakePrayerApi(aPrayerState());
+    const { result } = renderHook(() => usePrayer(api, { active: false }));
+    await settle();
+    await act(async () => {
+      const { setPrefs } = result.current;
+      const add = (prayer: 'subuh' | 'isya') =>
+        setPrefs(({ remind }) => ({ remind: [...remind, prayer] }));
+      await Promise.all([add('subuh'), add('isya')]);
+    });
+    expect(api.set).toHaveBeenLastCalledWith({ ...PREFS, remind: ['subuh', 'isya'] });
+    expect(result.current.state?.prefs.remind).toEqual(['subuh', 'isya']);
+  });
+
   it('hears of a change', async () => {
     const { api, become } = fakePrayerApi(OFF);
     const { result } = renderHook(() => usePrayer(api, { active: false }));

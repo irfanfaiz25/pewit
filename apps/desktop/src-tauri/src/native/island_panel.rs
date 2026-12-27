@@ -238,6 +238,7 @@ fn label(mtm: MainThreadMarker, size: f64, bold: bool) -> Retained<NSTextField> 
 fn symbol(kind: IslandKind) -> (&'static str, Retained<NSColor>) {
     match kind {
         IslandKind::Timer => ("timer", NSColor::systemOrangeColor()),
+        IslandKind::Prayer => ("moon.stars.fill", NSColor::systemOrangeColor()),
         IslandKind::Track => ("music.note", NSColor::controlAccentColor()),
         IslandKind::Finding => ("camera.viewfinder", NSColor::systemOrangeColor()),
         IslandKind::FindingsReady => ("checklist", NSColor::systemOrangeColor()),

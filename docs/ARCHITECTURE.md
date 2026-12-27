@@ -324,6 +324,9 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   change. It sends `prayer:changed`. While off or without a city there is no request and no timer.
 - `features/prayer/` is the page side: `usePrayer` (reads on `prayer:changed`, and at each new minute only while the tab is seen), `PrayerTab`, `PrayerSection` with `CityPicker`, and the pure `times.ts` and
   `places.ts` (the search). The arc is `components/ui/ticks/TickArc` over the pure `arc.ts`.
+- Reminders: `domain/prayer/remind.rs` is pure (what to say now, when to look next, the words). The one scheduler thread asks `prayer_fire_due` and `prayer_next_due` as it does for reminders, and hands what is due to `Notifier::prayers_near`.
+  What was said is the setting `prayer_told`, written before the message goes out. `now_list` has the row `prayer`; the pins and the closed notch are worked out by the page (`near.ts`) from the state it has and its own minute.
+- `settings_open` takes the name of a section, for "Remind me" in the tab.
 
 ## Share links (D-078)
 
