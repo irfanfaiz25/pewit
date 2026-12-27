@@ -355,6 +355,10 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'updater_skip',
       'updater_seen',
       'app_restart',
+      // The mirror (D-170): only the notch has one.
+      'camera_access',
+      'camera_ask',
+      'open_camera_settings',
     ],
     core: EVENTS,
   },

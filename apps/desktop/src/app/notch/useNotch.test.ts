@@ -278,6 +278,23 @@ describe('useNotch', () => {
     expect(result.current.visual).toBe('collapsed');
   });
 
+  it('stays open under a question of macOS, and takes the keyboard back after it', async () => {
+    const { api, calls } = fakeApi();
+    const { result, rerender } = renderHook(({ holdOpen }) => useNotch(api, { holdOpen }), {
+      initialProps: { holdOpen: false },
+    });
+    await act(async () => {});
+    await act(async () => result.current.expand());
+    rerender({ holdOpen: true });
+    act(() => void window.dispatchEvent(new Event('blur')));
+    expect(result.current.visual).toBe('expanded');
+    expect(calls).toEqual(['expanded']);
+    rerender({ holdOpen: false });
+    expect(calls).toEqual(['expanded', 'expanded']);
+    act(() => void window.dispatchEvent(new Event('blur')));
+    expect(result.current.visual).toBe('collapsed');
+  });
+
   it('grows the native window first, then the shape, and shrinks in the opposite order', async () => {
     const { result, calls } = await setup();
     expect([result.current.windowState, result.current.visual]).toEqual(['collapsed', 'collapsed']);

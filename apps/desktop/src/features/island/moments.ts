@@ -138,14 +138,14 @@ export function dayRange(now: number, moments: readonly Moment[]): DayRange {
 /** A meeting that starts within this many minutes leads Home. */
 const SOON = 10;
 
+/** Whether a moment is a meeting that is on now or about to start. */
+export function isMeetingNow(moment: Moment, now: number): boolean {
+  return moment.kind === 'meeting' && moment.at - now <= SOON && now < (moment.ends ?? moment.at);
+}
+
 /** The meeting that is on now or about to start, if any. */
 export function meetingNow(moments: readonly Moment[], now: number): Moment | null {
-  return (
-    moments.find(
-      (moment) =>
-        moment.kind === 'meeting' && moment.at - now <= SOON && now < (moment.ends ?? moment.at),
-    ) ?? null
-  );
+  return moments.find((moment) => isMeetingNow(moment, now)) ?? null;
 }
 
 /** The next thing that happens after now, if any. */

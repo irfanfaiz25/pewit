@@ -7,6 +7,7 @@ pub mod archive;
 pub mod backup;
 pub mod browser;
 pub mod calendar;
+pub mod camera;
 pub mod capture;
 pub mod claude_link;
 pub mod crashlog;

@@ -99,6 +99,9 @@ fn open_data(
     commands::findings_soon(handle);
     let woken = handle.clone();
     native::screen_watch::on_back(move || commands::after_wake(&woken));
+    // Nobody sees the mirror: the camera goes off (D-170).
+    let unseen = handle.clone();
+    native::screen_watch::on_away(move || native::camera::stop(&unseen));
     // Prayer times: what is not stored yet. No request while they are off or without a city.
     handle.manage(commands::start_prayer_sync(
         handle,
@@ -272,6 +275,9 @@ pub fn run() {
             native::finding_card::finding_return,
             native::browser::finding_browser_page,
             native::browser::open_automation_settings,
+            native::camera::camera_access,
+            native::camera::camera_ask,
+            native::camera::open_camera_settings,
             commands::findings_list,
             commands::findings_any,
             commands::findings_get,

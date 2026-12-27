@@ -167,8 +167,12 @@ a note or doc (never a deletion, and never a whole text at once); each of these 
 | Calendars        | Only if you turn on Next up        | To show your next meeting on Home. Read while Home is open, never stored.      |
 | Automation       | Only from "Fill in from …"         | To note the address of the page you found something on. Asked per browser.     |
 | Login item       | Only if you turn it on in Settings | To start Pewit when you log in                                                 |
+| Camera           | Only from the button in the mirror | To show you yourself. Nothing is recorded, kept or sent.                       |
 
-Pewit does not ask for Accessibility, Full Disk Access, contacts, location, camera or microphone.
+Pewit does not ask for Accessibility, Full Disk Access, contacts, location or microphone.
+
+**The mirror** shows the picture of your camera and forgets it: no photo, no recording, no sound, nothing sent. The camera is on only while you see the mirror. It goes off when you close it or the panel, and when the Mac is locked or sleeps, and it never
+starts by itself.
 
 ## Installing and updating
 

@@ -354,6 +354,8 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
   _waiting_ (clay dot, count), _working_ (a three-bar mark, 2 pt bars, only while an agent works), _error_ (`danger`
   dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. A prayer in its last ten minutes is a moon and the minutes in ember (D-171). The pill is a button;
   its name is the status line.
+- **Mirror (D-172):** the camera's picture, turned as in a mirror, from under the header to the panel's corners, 16 by 9, over the tabs. No frame and no title. Two round 32 px buttons at the top right, `notch` at 70% so they read on any picture: which
+  camera (only when there is more than one) and close. Without a picture: one sentence in the middle, 14 px, and one button. The picture fades in with its first frame.
 - **Open island:** the panel's width; its height follows the tab (at least 120 pt, at most the screen minus the menu bar
   and 24 pt), 22 pt bottom radius, shape by `clip-path` as today. Header: the Space chip (a capsule in its colour, 12 px)
   and the search, scan and Settings buttons.

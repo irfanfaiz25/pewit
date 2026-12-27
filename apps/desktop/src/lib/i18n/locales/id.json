@@ -1719,7 +1719,9 @@
       "fill": "Isi",
       "done": "Selesai",
       "join": "Gabung",
-      "joinLabel": "Gabung {{title}}"
+      "joinLabel": "Gabung {{title}}",
+      "camera": "Cek kamera",
+      "cameraLabel": "Cek kamera sebelum {{title}}"
     },
     "usage": {
       "title": "Usage",
@@ -2089,5 +2091,26 @@
     "pill": "Buka Pewit: {{name}} {{left}} lagi",
     "remind": "Ingatkan saya",
     "reminds": "Pengingat: {{names}}"
+  },
+  "mirror": {
+    "title": "Cermin",
+    "open": "Lihat cermin",
+    "close": "Tutup cermin",
+    "picture": "Anda, seperti di cermin",
+    "choose": "Pilih kamera",
+    "starting": "Menyalakan kamera…",
+    "intro": "Lihat diri Anda sebelum rapat. Tidak ada yang direkam, disimpan, atau dikirim, dan kamera mati saat ini ditutup. macOS akan bertanya dulu.",
+    "asking": "macOS sedang meminta izin kamera.",
+    "allow": "Nyalakan kamera",
+    "settings": "Buka Pengaturan Sistem",
+    "retry": "Coba lagi",
+    "problem": {
+      "denied": "Pewit belum boleh memakai kamera. Izinkan di Pengaturan Sistem, bagian Privasi & Keamanan, Kamera, lalu buka cermin lagi.",
+      "restricted": "Kamera tidak diizinkan di Mac ini. Pengelola Mac bisa mengubahnya.",
+      "none": "Kamera tidak ditemukan.",
+      "busy": "Kamera tidak merespons. Mungkin sedang dipakai aplikasi lain.",
+      "gone": "Kamera terputus. Sambungkan lagi, atau coba kamera lain.",
+      "failed": "Kamera tidak bisa dinyalakan."
+    }
   }
 }

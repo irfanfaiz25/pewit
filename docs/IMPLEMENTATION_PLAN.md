@@ -1804,13 +1804,15 @@ Done 2026-12-27 (D-171). Both days of the exit, and the flight, are tests in `se
 
 #### 20F: The mirror
 
-- [ ] A button in the panel's top row, and "Check camera" beside Join when a meeting is on or about to start. Not a tab.
-- [ ] The picture is mirrored, fills the body with the panel's corners, and has two controls: close, and which camera when there is more than one.
-- [ ] The camera runs only while the mirror is seen. It stops when the mirror or the panel closes, with a lock, a sleep, the display going off, and when Pewit quits. Opening the panel again does not start it.
-- [ ] macOS asks at the first click, never before, after one sentence of ours. Refused: how to allow it, with a button to System Settings. No camera, camera in use, camera unplugged: each in words.
-- [ ] No microphone, no frame kept, written or sent. `NSCameraUsageDescription`, the entitlement, `SECURITY` and `PRIVACY`.
+- [x] A button in the panel's top row, and "Check camera" beside Join when a meeting is on or about to start. Not a tab.
+- [x] The picture is mirrored, fills the body with the panel's corners, and has two controls: close, and which camera when there is more than one.
+- [x] The camera runs only while the mirror is seen. It stops when the mirror or the panel closes, with a lock, a sleep, the display going off, and when Pewit quits. Opening the panel again does not start it.
+- [x] macOS asks at the first click, never before, after one sentence of ours. Refused: how to allow it, with a button to System Settings. No camera, camera in use, camera unplugged: each in words.
+- [x] No microphone, no frame kept, written or sent. `NSCameraUsageDescription`, the entitlement, `SECURITY` and `PRIVACY`.
 
 Exit: a test proves the stop for every way out; by hand the green light is off within a second after each; the first picture shows within a second once allowed.
+
+Done 2026-12-27 (D-172). Every way out is a test (`features/mirror`, `NotchPanel.test.tsx`), but for quitting Pewit, which ends the process that holds the camera. Still by hand on a real build (`TESTING.md`): the question of macOS, the green light, the first picture within a second, the memory afterwards.
 
 #### 20G: Hardening and release
 

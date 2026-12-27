@@ -10,7 +10,7 @@ import type { DataApi } from '@/lib/ipc/data';
 import type { NowRow } from '@/lib/ipc/now';
 import { useReducedMotion } from '@/lib/motion';
 import { DayLine } from './DayLine';
-import { meetingNow, minutesOf, nextMoment, type Moment } from './moments';
+import { isMeetingNow, meetingNow, minutesOf, nextMoment, type Moment } from './moments';
 import { HomeDial } from './HomeDial';
 import { HomeRows } from './HomeRows';
 import { NEEDS_YOU, poseOf, shownRows, splitLead } from './homeLead';
@@ -32,6 +32,8 @@ interface HomeViewProps {
   /** Opens Settings → AI access (a request's "Review"). */
   onOpenAgents: () => void;
   onJoin: (eventId: string) => void;
+  /** Opens the mirror, beside Join while a meeting is on or about to start (D-170). */
+  onCheckCamera: () => void;
   /** Keeps the buttons out of the tab order while the panel is closed. */
   focusable: boolean;
   /** Agent usage; null while the reader is off. */
@@ -71,6 +73,7 @@ export function HomeView({
   onCheck,
   onOpenAgents,
   onJoin,
+  onCheckCamera,
   focusable,
   usage = null,
   banner,
@@ -203,14 +206,25 @@ export function HomeView({
       ),
       meeting: () =>
         moment.canJoin ? (
-          <PillButton
-            tone="ember"
-            tabIndex={tab}
-            aria-label={t('home.day.joinLabel', { title })}
-            onClick={() => onJoin(moment.id)}
-          >
-            {t('home.day.join')}
-          </PillButton>
+          <>
+            {isMeetingNow(moment, minute) && (
+              <PillButton
+                tabIndex={tab}
+                aria-label={t('home.day.cameraLabel', { title })}
+                onClick={onCheckCamera}
+              >
+                {t('home.day.camera')}
+              </PillButton>
+            )}
+            <PillButton
+              tone="ember"
+              tabIndex={tab}
+              aria-label={t('home.day.joinLabel', { title })}
+              onClick={() => onJoin(moment.id)}
+            >
+              {t('home.day.join')}
+            </PillButton>
+          </>
         ) : null,
     }[moment.kind]();
     return { title, detail: when.join(', '), actions };

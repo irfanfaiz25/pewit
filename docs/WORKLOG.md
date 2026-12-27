@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-27: The mirror (20F, D-172)
+
+- A button in the notch's top row and "Check camera" beside Join. The camera lives exactly as long as the mirror is on the page, and Rust stops it when nobody sees the screen (`screen_watch::on_away`).
+- macOS asks after our own sentence and a click; the panel stays open meanwhile (`holdOpen` in `useNotch`). Each problem has its words, a choice of cameras shows when there is more than one.
+- No new dependency: AVFoundation and WebKit are called directly. New: the Camera usage text and entitlement, none for the microphone.
+- Seen in the browser with a drawn picture instead of a camera. Not done: a real camera in the built app, by hand (`TESTING.md`).
+
 ## 2026-12-27: Prayer times, Home, the notch and messages (20E, D-171)
 
 - `domain/prayer/remind.rs` decides what to say and when to look next; the scheduler of the reminders runs it, no new thread. What was said is stored, so a restart, a clock set back or a corrected time does not repeat it.

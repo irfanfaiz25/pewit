@@ -60,6 +60,20 @@ By hand, in the built app; the rest is in the normal tests:
 - [ ] No connection on the first download: the tab says so, "Try again" works.
 - [ ] Off again while the tab is open: Home is shown and the tab is gone.
 
+## The mirror (Phase 20F, D-170, D-172)
+
+By hand on a built, signed bundle (`pnpm dev` gives the permission to the terminal):
+
+- [ ] The first click shows our sentence and no question of macOS; "Turn on the camera" brings it, the panel stays open under it, and the picture comes after "Allow". A click elsewhere then closes the panel.
+- [ ] Refused: the words and the button to System Settings; allowed there, the mirror works (macOS may ask to open Pewit again).
+- [ ] The first picture within a second once allowed. It is mirrored: raise your right hand.
+- [ ] The green light goes off within a second after: the button, Esc, a click elsewhere, the shortcut, a lock, sleep, the lid, dark displays, quitting Pewit. Opening the panel again leaves it off.
+- [ ] A second camera: the choice, unplugging the one in use, an iPhone nearby is not woken.
+- [ ] "Check camera" beside Join from ten minutes before a meeting with a link.
+- [ ] Glass and solid, a camera housing, attached and floating: the picture has the panel's corners.
+- [ ] VoiceOver says the mirror, the button to close and the camera in use.
+- [ ] Memory a minute after closing against before (`PERFORMANCE.md`; 20A saw 135 MB left after two seconds).
+
 ## Prayer times: messages (Phase 20E, D-171)
 
 By hand, in the built app, near a prayer (or with a city whose next prayer is soon):

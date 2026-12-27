@@ -1719,7 +1719,9 @@
       "fill": "Fill in",
       "done": "Done",
       "join": "Join",
-      "joinLabel": "Join {{title}}"
+      "joinLabel": "Join {{title}}",
+      "camera": "Check camera",
+      "cameraLabel": "Check the camera before {{title}}"
     },
     "usage": {
       "title": "Usage",
@@ -2089,5 +2091,26 @@
     "pill": "Open Pewit: {{name}} in {{left}}",
     "remind": "Remind me",
     "reminds": "Reminds: {{names}}"
+  },
+  "mirror": {
+    "title": "Mirror",
+    "open": "Look in the mirror",
+    "close": "Close the mirror",
+    "picture": "You, as in a mirror",
+    "choose": "Choose a camera",
+    "starting": "Starting the camera…",
+    "intro": "See yourself before a meeting. Nothing is recorded, kept or sent, and the camera is off when you close this. macOS asks you first.",
+    "asking": "macOS is asking for the camera.",
+    "allow": "Turn on the camera",
+    "settings": "Open System Settings",
+    "retry": "Try again",
+    "problem": {
+      "denied": "Pewit may not use the camera. Allow it in System Settings, under Privacy & Security, Camera, then open the mirror again.",
+      "restricted": "The camera is not allowed on this Mac. Whoever manages it can change that.",
+      "none": "No camera was found.",
+      "busy": "The camera does not answer. Another app may be using it.",
+      "gone": "The camera is gone. Plug it in again, or try another one.",
+      "failed": "The camera could not be started."
+    }
   }
 }

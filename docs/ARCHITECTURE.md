@@ -326,6 +326,8 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   `places.ts` (the search). The arc is `components/ui/ticks/TickArc` over the pure `arc.ts`.
 - Reminders: `domain/prayer/remind.rs` is pure (what to say now, when to look next, the words). The one scheduler thread asks `prayer_fire_due` and `prayer_next_due` as it does for reminders, and hands what is due to `Notifier::prayers_near`.
   What was said is the setting `prayer_told`, written before the message goes out. `now_list` has the row `prayer`; the pins and the closed notch are worked out by the page (`near.ts`) from the state it has and its own minute.
+- The mirror (D-170, D-172): `features/mirror/` has `webcam.ts` (the web view's cameras behind an interface), `session.ts` (one look, no React, at most one camera), `useMirror` (the door, held by the notch) and `MirrorView`.
+  `native/camera.rs` reads and asks for the permission, opens System Settings, and stops the camera through WebKit (`setCameraCaptureState`) when `screen_watch::on_away` says nobody sees the screen. Pictures never reach Rust.
 - `settings_open` takes the name of a section, for "Remind me" in the tab.
 
 ## Share links (D-078)

@@ -10,5 +10,8 @@
   <!-- Asked per browser, only from "Fill in" on the card of a finding (D-160). Reads the address and title of the page in front. -->
   <key>NSAppleEventsUsageDescription</key>
   <string>Pewit notes the address and title of the page you found something on. It only reads the page in front when you take a finding.</string>
+  <!-- Asked only from the button in the mirror (D-170). The picture stays on the screen; there is no microphone text on purpose. -->
+  <key>NSCameraUsageDescription</key>
+  <string>Pewit shows you yourself, as in a mirror. Nothing is recorded, kept or sent, and the camera is off when the mirror is closed.</string>
 </dict>
 </plist>

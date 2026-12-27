@@ -2414,6 +2414,16 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Around a camera housing the pill has no room for a name** (32 pt a side), so it is a moon and the minutes.
 - **The notch cannot change the choice.** "Remind me" opens Settings; the notch window keeps only reading and trying again.
 
+## D-172: The camera is on only while the mirror is on the page (2026-12-27, accepted)
+
+- **The mirror is one component**, over the body of the open panel, and holding a camera is its whole life: `features/mirror/session.ts` starts one when it appears and turns it off when it goes, also a camera that comes on too late. Nothing has to remember to stop it.
+- **A lock, a sleep, dark displays, another person's session or a hidden Pewit stop it from Rust**, through WebKit itself, because the page may be asleep by then. The page is told as well, and puts the mirror away.
+- **macOS is asked from Rust, after our own sentence and a click under it.** The panel stays open while that question has the keyboard (it closes on losing it otherwise), and takes the keyboard back after the answer.
+- **The camera of the Mac first**, by its name; a phone or the desk camera only when chosen. The system may hand out another one first, since names are known only after a camera was on. The choice lasts until Pewit quits: a setting for a look of a few seconds was not worth one.
+- **Only the notch has it.** The sticky panel has no Home and no Join, and its page may not call the commands.
+- **"Check camera" shows beside Join**, from ten minutes before until the meeting ends; a meeting without a link has none.
+- **Turned down:** a page that watches for `visibilitychange` alone (a lock does not always send it); a permission asked by `getUserMedia` (the camera would start before the answer is known to be wanted).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

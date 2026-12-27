@@ -40,4 +40,7 @@ permissions = [
   "allow-updater-skip",
   "allow-updater-seen",
   "allow-app-restart",
+  "allow-camera-access",
+  "allow-camera-ask",
+  "allow-open-camera-settings",
 ]

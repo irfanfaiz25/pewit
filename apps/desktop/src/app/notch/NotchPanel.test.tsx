@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
 import { aState, aTrack } from '@/test/music';
@@ -671,5 +671,90 @@ describe('NotchPanel (the open panel)', () => {
     const open = document.querySelector<HTMLElement>('.bg-notch.absolute');
     expect(open?.style.width).toBe('640px');
     expect(open?.style.height).toBe('530px');
+  });
+
+  describe('the mirror (D-170)', () => {
+    /** The tracks that are on. */
+    const on = new Set<string>();
+    const getUserMedia = vi.fn(() => {
+      const track = {
+        label: 'FaceTime HD Camera',
+        onended: null,
+        getSettings: () => ({ deviceId: 'mac' }),
+        stop: () => on.delete('mac'),
+      };
+      on.add('mac');
+      return Promise.resolve({ id: 's', getVideoTracks: () => [track], getTracks: () => [track] });
+    });
+    const real = invoke.getMockImplementation();
+
+    beforeEach(() => {
+      on.clear();
+      getUserMedia.mockClear();
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: {
+          getUserMedia,
+          enumerateDevices: () => Promise.resolve([]),
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        },
+      });
+      invoke.mockImplementation((command, args) =>
+        command === 'camera_access'
+          ? Promise.resolve('granted')
+          : (real?.(command, args) ?? Promise.resolve(null)),
+      );
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'mediaDevices');
+      invoke.mockImplementation(real as never);
+    });
+
+    const look = async () => {
+      await openPanel();
+      expect(getUserMedia).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByRole('button', { name: 'Look in the mirror' }));
+      await waitFor(() => expect(on.size).toBe(1));
+    };
+
+    it('covers the body in the shape of a camera, and gives it back', async () => {
+      await look();
+      const shape = document.querySelector<HTMLElement>('[style*="clip-path"]');
+      // 40 of the header and 640 by 9 / 16.
+      expect(shape?.style.clipPath).toContain('calc(100% - 400px)');
+      expect(document.querySelector('[inert]')).toContainElement(
+        screen.getByRole('tab', { name: 'Home', hidden: true }),
+      );
+      expectAccessible();
+      await userEvent.click(screen.getByRole('button', { name: 'Close the mirror' }));
+      expect(on.size).toBe(0);
+      expect(document.querySelector('[inert]')).toBeNull();
+    });
+
+    it('turns the camera off when the panel closes, and does not start it when it opens again', async () => {
+      await look();
+      act(() => void window.dispatchEvent(new Event('blur')));
+      expect(on.size).toBe(0);
+      await act(async () => handlers.get('notch://open')?.({ payload: null }));
+      await waitFor(() => expect(screen.getByRole('tab', { name: 'Home' })).toBeVisible());
+      expect(screen.queryByRole('region', { name: 'Mirror' })).toBeNull();
+      expect(getUserMedia).toHaveBeenCalledOnce();
+    });
+
+    it('turns the camera off when the screen is locked or asleep', async () => {
+      await look();
+      await act(async () => handlers.get('camera://stop')?.({ payload: null }));
+      expect(on.size).toBe(0);
+      expect(screen.queryByRole('region', { name: 'Mirror' })).toBeNull();
+    });
+
+    it('makes room for the search', async () => {
+      await look();
+      await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+      expect(on.size).toBe(0);
+      expect(screen.queryByRole('region', { name: 'Mirror' })).toBeNull();
+    });
   });
 });

@@ -29,6 +29,10 @@ import { tauriMusicApi } from '@/lib/ipc/music';
 import { PrayerTab } from '@/features/prayer/PrayerTab';
 import { PillPrayer } from '@/features/prayer/PillPrayer';
 import { nearPrayer } from '@/features/prayer/near';
+import { MirrorView } from '@/features/mirror/MirrorView';
+import { useMirror } from '@/features/mirror/useMirror';
+import { pageWebcams } from '@/features/mirror/webcam';
+import { tauriCameraApi } from '@/lib/ipc/camera';
 import { renewPrayer } from '@/features/prayer/renew';
 import { usePrayer } from '@/features/prayer/usePrayer';
 import { NEEDS_YOU } from '@/features/island/homeLead';
@@ -93,6 +97,9 @@ const PANEL_RADIUS = 34;
 
 /** The row of tabs under the header, which stays black on glass (D-167). */
 const TABS_HEIGHT = 50;
+
+/** The mirror's height for its width: the shape a Mac's camera has. */
+const MIRROR_SHAPE = 9 / 16;
 
 /** How far an ear reaches under the body (px), to hide the seam between them. */
 const EAR_OVERLAP = 1;
@@ -191,7 +198,10 @@ export function NotchPanel() {
   const [prayerSeen, setPrayerSeen] = useState(false);
   const prayer = usePrayer(tauriPrayerApi, { active: prayerSeen, clock: nowMs });
   const near = nearPrayer(prayer.state, nowMs);
+  // The mirror (D-170) lies over the body of the open panel until it is closed.
+  const mirror = useMirror(tauriCameraApi);
   const notch = useNotch(tauriNotchApi, {
+    holdOpen: mirror.asking,
     pill:
       near !== null ||
       (statusOn && urgent > 0) ||
@@ -252,8 +262,11 @@ export function NotchPanel() {
     // Something else chose a tab (smart paste, a search result): leave Home for it.
     setLastTab(tab);
     setHome(false);
+    mirror.setOpen(false);
   }
   if (session.searching && own !== null) setOwn(null);
+  // Search has its field in the body, under the mirror.
+  if (session.searching && mirror.open) mirror.setOpen(false);
   // A tab the person just hid in Settings leaves the row: if it was open, Home takes over. A tab
   // that a search result opens is not in the row either, and that is fine, so only a change counts.
   const hiddenKey = modules.hidden.join(',');
@@ -292,7 +305,11 @@ export function NotchPanel() {
   const [wasOpen, setWasOpen] = useState(isOpen);
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen);
-    if (!isOpen) setSearching(false);
+    if (!isOpen) {
+      setSearching(false);
+      // The next opening does not start the camera.
+      mirror.setOpen(false);
+    }
   }
 
   // Close the result card when the panel is closed, so it never shows up stale on the next open.
@@ -317,7 +334,12 @@ export function NotchPanel() {
   const [measureBody, contentBody] = usePanelHeight(headerHeight, fullBody);
   // A dialog can be higher than the content, so the panel has its full height while one is open (D-166).
   const { host: modalHost, ref: setModalNode, open: modalOpen } = useModalHost();
-  const panelBody = modalOpen ? fullBody : contentBody;
+  // Gone with the first frame of closing, not with its last.
+  const mirrorShown = mirror.open && isOpen;
+  const mirrorBody = layout
+    ? Math.min(fullBody, headerHeight + Math.round(bodyWidth(layout, 'expanded') * MIRROR_SHAPE))
+    : 0;
+  const panelBody = modalOpen ? fullBody : mirrorShown ? mirrorBody : contentBody;
   // The panel just opened: look at the calendar now rather than at the next poll (a meeting added a moment ago shows at once).
   const reloadCalendar = calendar.reload;
   useEffect(() => {
@@ -512,6 +534,11 @@ export function NotchPanel() {
     transformOrigin: side === 'left' ? 'right top' : 'left top',
     transition: `left ${motion}, opacity var(--motion-content-out), transform ${motion}`,
   });
+
+  const openMirror = () => {
+    setSearching(false);
+    mirror.setOpen(true);
+  };
 
   /** Choosing a tab, Home included, leaves the update card, the search and a scan's result. */
   const openTab = (next: NotchTab) => {
@@ -884,6 +911,14 @@ export function NotchPanel() {
                   onClick={() => setSearching(true)}
                 />
                 <IconButton
+                  icon="mirror"
+                  tone="onDark"
+                  tabIndex={expanded ? 0 : -1}
+                  label={t('mirror.open')}
+                  aria-expanded={mirrorShown}
+                  onClick={() => (mirrorShown ? mirror.setOpen(false) : openMirror())}
+                />
+                <IconButton
                   icon="scan"
                   tone="onDark"
                   tabIndex={expanded ? 0 : -1}
@@ -906,6 +941,8 @@ export function NotchPanel() {
 
           <div
             ref={measureBody}
+            // Under the mirror it is out of reach, and keeps its place for afterwards.
+            inert={mirrorShown}
             className="isolate flex min-h-0 flex-none flex-col px-5 pb-4"
             style={{
               maxHeight: fullBody - headerHeight,
@@ -977,6 +1014,7 @@ export function NotchPanel() {
                         onCheck={(spaceId) => showReady({ spaceId })}
                         onOpenAgents={() => void tauriSettingsWindowApi.open()}
                         onJoin={(id) => void calendar.join(id)}
+                        onCheckCamera={openMirror}
                         bird={mascot.on}
                         elapsedMs={elapsedMs}
                         usage={homeUsage}
@@ -1042,6 +1080,11 @@ export function NotchPanel() {
               </FocusTodoContext.Provider>
             </ModalHostContext.Provider>
           </div>
+          {mirrorShown && (
+            <div className="absolute inset-x-0 bottom-0" style={{ top: headerHeight }}>
+              <MirrorView mirror={mirror} api={tauriCameraApi} webcams={pageWebcams} />
+            </div>
+          )}
         </div>
 
         {/* Dialogs of the panel. They fold away with it and are there again when it opens; `transform` makes their

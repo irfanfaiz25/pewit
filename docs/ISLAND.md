@@ -113,6 +113,11 @@ while nothing shows it.
 Off until a city is picked in Settings → Prayer times. Pins on the day line, a headline from the reminder until the prayer begins, a moon and the minutes in the pill for the last ten, and
 messages for the prayers that were picked. The rules are in `PRAYER_TIMES.md`.
 
+## The mirror (D-170, D-172)
+
+A button in the top row, and "Check camera" beside Join while a meeting is on or about to start. It covers the tabs and the body, 16 by 9, until it is closed; the panel, search, Esc or a lock close it too, and opening
+the panel again never starts it. Not a tab.
+
 ## Messages (D-140)
 
 One design for every message: art per kind, title and detail, up to two buttons, and a ring around

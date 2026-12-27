@@ -40,7 +40,13 @@ function setup(list: Partial<NowList>, extra: Partial<Now> = {}, props: Partial<
     todosPostpone: vi.fn(() => Promise.resolve({} as never)),
     remindersDone: vi.fn(() => Promise.resolve(null)),
   };
-  const calls = { onOpenTab: vi.fn(), onCheck: vi.fn(), onOpenAgents: vi.fn(), onJoin: vi.fn() };
+  const calls = {
+    onOpenTab: vi.fn(),
+    onCheck: vi.fn(),
+    onOpenAgents: vi.fn(),
+    onJoin: vi.fn(),
+    onCheckCamera: vi.fn(),
+  };
   const now: Now = {
     list: { rows: [], more: 0, urgent: 0, ...list },
     loading: false,
@@ -290,6 +296,33 @@ describe('HomeView', () => {
       await userEvent.click(pin('Review the form'));
       update({ moments: [] });
       expect(headline(container)).toHaveTextContent('Nothing needs you');
+    });
+
+    it('offers a look at the camera beside Join, only when the meeting is near', async () => {
+      const user = userEvent.setup();
+      const meeting = moment({
+        key: 'meeting-m1',
+        kind: 'meeting',
+        id: 'm1',
+        at: 14 * 60 + 5,
+        ends: 15 * 60,
+        title: 'Weekly review',
+        canJoin: true,
+      });
+      const { onCheckCamera, onJoin, update } = setup({}, {}, { moments: [meeting] });
+      await user.click(
+        screen.getByRole('button', { name: 'Check the camera before Weekly review' }),
+      );
+      expect(onCheckCamera).toHaveBeenCalledOnce();
+      expect(onJoin).not.toHaveBeenCalled();
+      // A meeting in a room has nobody to be seen by.
+      update({ moments: [{ ...meeting, canJoin: false }] });
+      expect(screen.queryByRole('button', { name: /Check the camera/ })).toBeNull();
+      // Chosen on the line hours before: Join is there, the mirror is not yet.
+      update({ moments: [{ ...meeting, at: 17 * 60, ends: 18 * 60 }] });
+      await user.click(screen.getByRole('button', { name: /Weekly review/ }));
+      expect(screen.getByRole('button', { name: 'Join Weekly review' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Check the camera/ })).toBeNull();
     });
 
     it('leads with a meeting about to start, but never over a request', async () => {
