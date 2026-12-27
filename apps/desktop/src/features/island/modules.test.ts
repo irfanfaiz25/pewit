@@ -20,6 +20,7 @@ describe('modules', () => {
       'findings',
       'code',
       'timer',
+      'prayer',
       'music',
     ]);
   });
@@ -34,6 +35,7 @@ describe('modules', () => {
       'findings',
       'code',
       'timer',
+      'prayer',
       'music',
     ]);
   });
@@ -41,7 +43,7 @@ describe('modules', () => {
   it('hides and shows a tab, writing the whole order down', () => {
     const hidden = setModuleVisible(none, 'notes', false);
     expect(hidden).toEqual({
-      order: ['todos', 'notes', 'docs', 'checkin', 'findings', 'code', 'timer', 'music'],
+      order: ['todos', 'notes', 'docs', 'checkin', 'findings', 'code', 'timer', 'prayer', 'music'],
       hidden: ['notes'],
     });
     expect(ids(hidden)).not.toContain('notes');
@@ -64,6 +66,7 @@ describe('modules', () => {
       'findings',
       'code',
       'timer',
+      'prayer',
       'music',
     ]);
     expect(moveModule(none, 'todos', -1)).toBe(none);
@@ -84,6 +87,7 @@ describe('modules', () => {
       'findings',
       'code',
       'timer',
+      'prayer',
       'music',
     ]);
   });

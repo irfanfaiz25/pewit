@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-27: Prayer times, Settings and the tab (20D, D-169)
+
+- Settings → Prayer times (off by default): the switch, a city search in the bundled list, what is sent, how far the times reach, "Update times" and what went wrong. "Solo" and "Jogja" find Surakarta and Yogyakarta.
+- The tab: `TickArc`, the third part of the ticks, with the lapwing at now. A test walks it through every minute of the day for five places far apart; it found the bird touching the words in the middle, so it walks 6 px further out.
+- Seen in the browser with false data, EN and ID, light and dark: "8 jam 47 mnt" was wider than its room, so the time left is 24 px instead of 28.
+- "Remind me" and the switches for Home and the notch wait for 20E: no control before it does something.
+- Not done: the tab in the built app and VoiceOver, by hand (`TESTING.md`).
+
 ## 2026-12-27: Prayer times, the data (20C, D-168)
 
 - Built in Rust, nothing to see yet: the list of 517 places, the checks on an answer, migration 0022, the download from myQuran in steps of one request, five commands for Settings, the choice in export and import.

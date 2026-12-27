@@ -7,10 +7,10 @@ import { MODULES, type ModuleId } from './modules';
 /** A tab of the notch: one of the island's modules (D-116). Home is the one the sticky panel does not have. */
 export type NotchTab = ModuleId;
 
-/** Home, Code, Timer and Music are the notch's own tabs; the others are the shared panel's. */
-export type OwnTab = 'home' | 'code' | 'timer' | 'music';
+/** Home, Code, Timer, Prayer times and Music are the notch's own tabs; the others are the shared panel's. */
+export type OwnTab = 'home' | 'code' | 'timer' | 'prayer' | 'music';
 export const isOwn = (tab: string): tab is OwnTab =>
-  tab === 'home' || tab === 'code' || tab === 'timer' || tab === 'music';
+  tab === 'home' || tab === 'code' || tab === 'timer' || tab === 'prayer' || tab === 'music';
 
 /** How many of the first tabs always show their name; the rest are icons, with the open one's name beside them. */
 export const NAMED_TABS = 4;

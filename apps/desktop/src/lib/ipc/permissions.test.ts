@@ -342,6 +342,9 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'usage_status',
       'timer_get',
       'timer_act',
+      // Prayer times: read, and another try. What is chosen is chosen in Settings.
+      'prayer_get',
+      'prayer_retry',
       'music_get',
       'music_art',
       'music_act',

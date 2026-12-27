@@ -84,7 +84,7 @@ part of life they belong to. Light enough to never think about, private enough t
 ### F9. Settings and onboarding
 
 - 3-step onboarding: choose mode (notch/sticky), set shortcut, create first Space.
-- Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, music, docs and data
+- Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, prayer times, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
 ### F10. Findings (D-155, D-156, D-160, D-162 to D-165)

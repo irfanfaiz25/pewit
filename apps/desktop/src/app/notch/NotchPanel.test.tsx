@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
 import { aState, aTrack } from '@/test/music';
+import { aPrayerState, OFF } from '@/test/prayer';
+import type { PrayerState } from '@/lib/ipc/prayer';
 import type { MusicState } from '@/lib/ipc/music';
 import { NotchPanel } from './NotchPanel';
 
@@ -21,6 +23,8 @@ let mascot: 'off' | 'calm' | 'lively' = 'off';
 let timer: unknown = null;
 /** The music module (D-143): off unless a test turns it on. */
 let music: MusicState | null = null;
+/** Prayer times (Phase 20): off unless a test turns them on. */
+let prayer: PrayerState = OFF;
 
 /** Whether the native glass is behind the open panel (D-167). */
 let glass = false;
@@ -45,6 +49,8 @@ const layout = {
 const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   void args;
   switch (command) {
+    case 'prayer_get':
+      return Promise.resolve(prayer);
     case 'music_get':
       return Promise.resolve(music);
     case 'notch_glass_get':
@@ -127,6 +133,7 @@ describe('NotchPanel (the open panel)', () => {
     mascot = 'off';
     timer = null;
     music = null;
+    prayer = OFF;
     findings = false;
     glass = false;
     await i18n.changeLanguage('en');
@@ -244,6 +251,19 @@ describe('NotchPanel (the open panel)', () => {
       await screen.findByRole('button', { name: 'Open the panel: Evening Porch is playing' }),
     ).toBeInTheDocument();
     expect(screen.getByTitle('Music')).toBeInTheDocument();
+  });
+
+  it('has a Prayer times tab only while they are on with a city, and goes Home when they are turned off', async () => {
+    await openPanel();
+    expect(screen.queryByRole('tab', { name: 'Prayer times' })).toBeNull();
+    prayer = aPrayerState();
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Prayer times' }));
+    expect(screen.getByRole('list', { name: /Prayer times of today/ })).toBeInTheDocument();
+    prayer = OFF;
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    expect(screen.queryByRole('tab', { name: 'Prayer times' })).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('lets what waits for the person, and the timer, win over music in the pill', async () => {

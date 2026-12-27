@@ -1,0 +1,132 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import i18n from '@/lib/i18n';
+import type { PrayerPlace, PrayerState } from '@/lib/ipc/prayer';
+import { expectAccessible } from '@/test/a11y';
+import { aPrayerState, BANDUNG, fakePrayerApi, OFF, PREFS } from '@/test/prayer';
+import { PrayerSection } from './PrayerSection';
+import { usePrayer } from './usePrayer';
+
+const place = (id: string, name: string): PrayerPlace => ({ ...BANDUNG, id, name });
+const PLACES = [
+  BANDUNG,
+  place('kab', 'Kab. Bandung'),
+  place('west', 'Kab. Bandung Barat'),
+  place('bogor', 'Kota Bogor'),
+];
+
+async function show(state: PrayerState) {
+  const fake = fakePrayerApi(state, PLACES);
+  function Section() {
+    return <PrayerSection prayer={usePrayer(fake.api, { active: false })} api={fake.api} />;
+  }
+  const view = render(<Section />);
+  await act(async () => {});
+  return { ...fake, ...view };
+}
+const chosenOff = (): PrayerState => ({
+  ...OFF,
+  prefs: { ...PREFS, enabled: true, placeId: null },
+});
+
+describe('PrayerSection', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('is off by default, says what would be sent, and asks for nothing', async () => {
+    const { api, container } = await show(OFF);
+    const toggle = screen.getByRole('switch', { name: 'Show prayer times' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/Only the city and the month are sent/)).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(api.places).not.toHaveBeenCalled();
+    await expectAccessible(container);
+    await userEvent.click(toggle);
+    expect(api.set).toHaveBeenCalledWith({ ...PREFS, placeId: null, enabled: true });
+    expect(await screen.findByRole('combobox', { name: 'City' })).toBeInTheDocument();
+    // Without a city there is nothing to say about the times yet.
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('finds and chooses a city with the keyboard alone', async () => {
+    const { api, container } = await show(chosenOff());
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox'));
+    await user.keyboard('bandung');
+    const options = screen.getAllByRole('option');
+    expect(options.map((option) => option.firstChild?.textContent)).toEqual([
+      'Kota Bandung',
+      'Kab. Bandung',
+      'Kab. Bandung Barat',
+    ]);
+    expect(options[0]).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('3 cities found')).toBeInTheDocument();
+    await expectAccessible(container);
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('combobox')).toHaveAttribute(
+      'aria-activedescendant',
+      screen.getAllByRole('option')[1]?.id,
+    );
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(screen.getAllByRole('option')[2]).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(api.set).toHaveBeenCalledWith({ ...PREFS, placeId: 'bandung' });
+    expect(screen.queryByRole('option')).toBeNull();
+  });
+
+  it('chooses with a click, and gives up with Escape or by leaving', async () => {
+    const { api } = await show(aPrayerState());
+    const user = userEvent.setup();
+    const field = screen.getByRole('combobox');
+    expect(field).toHaveValue('Kota Bandung, Jawa Barat');
+    await user.click(field);
+    await user.keyboard('bog');
+    await user.keyboard('{Escape}');
+    expect(field).toHaveValue('Kota Bandung, Jawa Barat');
+    await user.clear(field);
+    await user.type(field, 'nowhere');
+    expect(screen.getByText(/No city with that name/)).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    await user.tab();
+    expect(field).toHaveValue('Kota Bandung, Jawa Barat');
+    expect(api.set).not.toHaveBeenCalled();
+    await user.clear(field);
+    await user.type(field, 'bog');
+    await user.click(screen.getByRole('option', { name: /Kota Bogor/ }));
+    expect(api.set).toHaveBeenCalledWith({ ...PREFS, placeId: 'bogor' });
+  });
+
+  it('says how far the times reach and asks for them again', async () => {
+    const { api } = await show(aPrayerState());
+    expect(screen.getByText(/Official times until December 31, 2027/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Update times' }));
+    expect(api.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that it downloads, and what the notch shows meanwhile', async () => {
+    await show(aPrayerState({ downloading: true, pending: PLACES[3] ?? null }));
+    expect(screen.getByText('Downloading the times of Kota Bogor…')).toBeInTheDocument();
+    expect(
+      screen.getByText('Until they are here, the notch shows Kota Bandung.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('combobox')).toHaveValue('Kota Bogor, Jawa Barat');
+    expect(screen.getByRole('button', { name: 'Update times' })).toBeDisabled();
+  });
+
+  it('says what went wrong and tries again', async () => {
+    const { api } = await show(aPrayerState({ problem: 'offline' }));
+    expect(screen.getByText(/No connection to myQuran/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(api.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when a choice could not be saved', async () => {
+    const { api } = await show(OFF);
+    api.set.mockRejectedValueOnce(new Error('no'));
+    await userEvent.click(screen.getByRole('switch'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save this');
+    expect(screen.getByRole('switch')).not.toBeChecked();
+  });
+});

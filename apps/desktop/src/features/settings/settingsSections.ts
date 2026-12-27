@@ -6,6 +6,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'notch', group: 'app', icon: 'notch' },
   { id: 'shortcuts', group: 'app', icon: 'keyboard' },
   { id: 'checkin', group: 'app', icon: 'listChecks' },
+  { id: 'prayer', group: 'app', icon: 'moon' },
   { id: 'music', group: 'app', icon: 'music' },
   { id: 'data', group: 'data', icon: 'database' },
   { id: 'sharing', group: 'data', icon: 'link' },

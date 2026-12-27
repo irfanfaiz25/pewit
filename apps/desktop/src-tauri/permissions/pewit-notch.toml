@@ -29,6 +29,8 @@ permissions = [
   "allow-usage-status",
   "allow-timer-get",
   "allow-timer-act",
+  "allow-prayer-get",
+  "allow-prayer-retry",
   "allow-music-get",
   "allow-music-art",
   "allow-music-act",

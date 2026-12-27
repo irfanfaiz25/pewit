@@ -1,0 +1,99 @@
+import { vi } from 'vitest';
+import type {
+  PrayerApi,
+  PrayerPlace,
+  PrayerPrefs,
+  PrayerState,
+  PrayerTimes,
+} from '@/lib/ipc/prayer';
+
+export const BANDUNG: PrayerPlace = {
+  id: 'bandung',
+  name: 'Kota Bandung',
+  province: 'Jawa Barat',
+  zone: 'WIB',
+};
+
+/** Bandung on 27 December 2026. */
+export const TIMES: PrayerTimes = {
+  imsak: 242,
+  subuh: 252,
+  terbit: 327,
+  dhuha: 361,
+  dzuhur: 714,
+  ashar: 920,
+  maghrib: 1094,
+  isya: 1165,
+};
+
+export const PREFS: PrayerPrefs = {
+  enabled: true,
+  placeId: 'bandung',
+  remind: [],
+  leadMinutes: 10,
+  onHome: true,
+  inNotch: true,
+};
+
+/** The instant a clock in Bandung shows this on 27 December 2026. */
+export const inBandung = (time: string, day = '2026-12-27') =>
+  Date.parse(`${day}T${time}:00+07:00`);
+
+/** At 14:00 in Bandung: Ashar at 15:20 is next. */
+export function aPrayerState(part: Partial<PrayerState> = {}): PrayerState {
+  return {
+    prefs: PREFS,
+    place: BANDUNG,
+    pending: null,
+    date: '2026-12-27',
+    today: { times: TIMES, estimate: false },
+    next: { prayer: 'ashar', at: inBandung('15:20'), estimate: false },
+    storedUntil: '2027-12-31',
+    updatedAt: inBandung('09:00'),
+    downloading: false,
+    problem: null,
+    ...part,
+  };
+}
+
+/** Off, as it is until the person turns it on. */
+export const OFF: PrayerState = aPrayerState({
+  prefs: { ...PREFS, enabled: false, placeId: null },
+  place: null,
+  date: null,
+  today: null,
+  next: null,
+  storedUntil: null,
+  updatedAt: null,
+});
+
+/** An API that answers with a state, and lets a test change it and say so. */
+export function fakePrayerApi(first: PrayerState, places: PrayerPlace[] = [BANDUNG]) {
+  let current = first;
+  let tell: () => void = () => {};
+  const answer = () => Promise.resolve(current);
+  const api = {
+    get: vi.fn(answer),
+    set: vi.fn((prefs: PrayerPrefs) => {
+      current = { ...current, prefs };
+      return answer();
+    }),
+    places: vi.fn(() => Promise.resolve(places)),
+    update: vi.fn(answer),
+    retry: vi.fn(answer),
+    onChanged: vi.fn((callback: () => void) => {
+      tell = callback;
+      return Promise.resolve(() => {
+        tell = () => {};
+      });
+    }),
+  } satisfies PrayerApi;
+  return {
+    api,
+    /** What Rust knows from now on; `say` also tells the windows. */
+    become(next: PrayerState, say = true) {
+      current = next;
+      if (say) tell();
+    },
+  };
+}

@@ -171,8 +171,8 @@ Paper and Ink because they lie on somebody else's picture. The copies drawn in R
   └───────────────────────────────────────────────────────────────┘
 ```
 
-**Ticks ("Detak", D-148).** A quantity is a run of equal ticks and the lit ones say how much. The parts are `TickRow` and
-`TickDial`; feature code never draws its own bar, ring or gauge.
+**Ticks ("Detak", D-148).** A quantity is a run of equal ticks and the lit ones say how much. The parts are `TickRow`,
+`TickDial` and `TickArc` (a stretch of the day, D-169); feature code never draws its own bar, ring or gauge.
 
 | Place                 | One tick is                                   | Colour of the lit ones                  |
 | --------------------- | --------------------------------------------- | --------------------------------------- |
@@ -182,6 +182,7 @@ Paper and Ink because they lie on somebody else's picture. The copies drawn in R
 | Project bars          | a round number of tokens, said beside them    | paper                                   |
 | Timer                 | a hundredth of its length; a stopwatch second | ember; paper while paused               |
 | Music                 | 2 seconds (more in a very long track)         | the album's colour; ink on a slab of it |
+| Prayer times          | 10 minutes of the day                         | ink; the next prayer ember              |
 
 - Around a real notch the strip has 12 ticks under each wing (`NotchWings`, D-149), never behind the camera housing; one tick
   is then a 24th of the whole. Words there fit in about 60 px: a picture and one short word.
@@ -201,7 +202,7 @@ Paper and Ink because they lie on somebody else's picture. The copies drawn in R
   22 pt for collapsed, peek, expanded).
 - The Space pill lives on the left flank of the black strip, search, scan and Settings on the right flank. The
   200px middle stays empty (hardware notch). The tabs are the first row of the body
-  (D-148): Home, Todos, Notes and Docs with their names on the left; Check-in, Code, Timer and Music as icons on the right,
+  (D-148): Home, Todos, Notes and Docs with their names on the left; Check-in, Code, Timer, Prayer times and Music as icons on the right,
   where the chosen one has its name beside it. The notch panel is always Ink, in both
   themes: its page forces the Ink theme, and the body is `bg.notch` (black, or fading into glass, section 2) with `raised` fields on it.
 - The body is as high as its content, up to 580 pt; the list tabs are at least 360 pt.

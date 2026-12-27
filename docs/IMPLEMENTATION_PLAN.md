@@ -1782,12 +1782,14 @@ Exit: every edge case in `PRAYER_TIMES.md` that concerns data is a test with a f
 
 #### 20D: Prayer times: Settings and the tab
 
-- [ ] Settings → Prayer times: switch, city search by keyboard, what is sent, how far the times reach, "Update times", and what went wrong in words.
-- [ ] `TickArc` beside `TickRow` and `TickDial`, its geometry pure and tested (labels never on each other or on the bird, at every minute of the day).
-- [ ] The tab: arc, time left, the line with Imsak and sunrise, source, zone. Loaded only when shown; one redraw a minute, none while the panel is closed.
-- [ ] States: downloading, estimate, nothing stored, no connection.
+- [x] Settings → Prayer times: switch, city search by keyboard, what is sent, how far the times reach, "Update times", and what went wrong in words.
+- [x] `TickArc` beside `TickRow` and `TickDial`, its geometry pure and tested (labels never on each other or on the bird, at every minute of the day).
+- [x] The tab: arc, time left, the line with Imsak and sunrise, source, zone. Loaded only when shown; one redraw a minute, none while the panel is closed.
+- [x] States: downloading, estimate, nothing stored, no connection.
 
 Exit: EN and ID, keyboard only, VoiceOver reads the next prayer first, Reduce Motion; the tab costs nothing while closed.
+
+Done 2026-12-27. The "Remind me" choice and the switches for Home and the closed notch come with 20E, so no control is there before it does something. VoiceOver itself and the tab in the built app are still to be tried by hand (`TESTING.md`).
 
 #### 20E: Prayer times: Home, the notch and messages
 

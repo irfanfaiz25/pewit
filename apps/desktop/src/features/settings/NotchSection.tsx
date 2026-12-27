@@ -28,10 +28,11 @@ interface NotchSectionProps {
   settings: Settings;
   /** The music module is off, so its tab is not in the panel whatever is chosen here. */
   musicOff?: boolean;
+  prayerOff?: boolean;
 }
 
 /** The notch: what it shows, how it opens and closes, and the tabs of its panel (D-153). */
-export function NotchSection({ settings, musicOff = false }: NotchSectionProps) {
+export function NotchSection({ settings, musicOff = false, prayerOff = false }: NotchSectionProps) {
   const { t, i18n } = useTranslation();
   const { panelMode } = settings;
   const hover = settings.notchHover ?? HOVER_DEFAULT;
@@ -140,6 +141,7 @@ export function NotchSection({ settings, musicOff = false }: NotchSectionProps) 
           onChange={(next) => void settings.setIslandModules(next)}
           off={{
             findings: t('settings.panelTabs.findingsLater'),
+            ...(prayerOff ? { prayer: t('settings.panelTabs.prayerOff') } : {}),
             ...(musicOff ? { music: t('settings.panelTabs.musicOff') } : {}),
           }}
         />

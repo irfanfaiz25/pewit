@@ -33,7 +33,7 @@ interface PanelContentProps {
   /** The island's Home tab: shown in place of the chosen tab's content while it is given. */
   home?: ReactNode;
   /** Which of the notch's own tabs `home` is (for the tab panel's id): Home by default, Code, Timer or Music. */
-  homeKey?: 'home' | 'code' | 'timer' | 'music';
+  homeKey?: 'home' | 'code' | 'timer' | 'prayer' | 'music';
   /** The lapwing marks now in the list of todos (the notch, unless it is Off in Settings). */
   bird?: boolean;
 }

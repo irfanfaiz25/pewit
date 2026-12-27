@@ -49,6 +49,17 @@ The normal tests use a false source and a false clock and ask nobody. Before a r
 - `cargo test --lib every_place_of -- --ignored --nocapture`: a month of each of the 517 places passes every check, with noon between 11:15 and 13:00 (about 35 minutes, because of the
   limit of 15 a minute; `PEWIT_PLACES="Kota Ambon,Kota Medan"` asks for some only).
 
+## Prayer times: Settings and the tab (Phase 20D, D-169)
+
+By hand, in the built app; the rest is in the normal tests:
+
+- [ ] A fresh profile has the switch off and no tab. On, with a city, the tab is there within a few seconds.
+- [ ] The city with the keyboard alone: type, arrows, Enter, Escape.
+- [ ] VoiceOver: the city field says how many were found and which one is chosen; the tab says the next prayer first, then the five times.
+- [ ] The tab on glass and on black; with the bird off a dot walks the arc.
+- [ ] No connection on the first download: the tab says so, "Try again" works.
+- [ ] Off again while the tab is open: Home is shown and the tab is gone.
+
 ## Glass checklist (Phase 20B, D-167)
 
 - [ ] Every tab over a white window: all text is easy to read. Also the music looks other than Aura, and a dialog (Share, Repeat).

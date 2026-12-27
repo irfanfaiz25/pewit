@@ -47,7 +47,7 @@ Todos, reminders, notes, docs and Spaces, plus an MCP server with in-app approva
 ### Ticks (D-148)
 
 Every quantity in the notch is a run of clock ticks; the lapwing marks now; colour is only for state. The parts are in
-`components/ui/ticks` (`TickRow`, `TickDial`, pure `geometry.ts`), the colours in `styles/ticks.css`. The rules and what a tick
+`components/ui/ticks` (`TickRow`, `TickDial`, `TickArc`, pure `geometry.ts` and `arc.ts`), the colours in `styles/ticks.css`. The rules and what a tick
 means in each place are in `DESIGN.md`, section 6.
 
 ### Motion (tokens go to `DESIGN.md` and `tokens.css`)

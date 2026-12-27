@@ -4,7 +4,7 @@ How "Prayer times" (Indonesian: "Sholat") works: the official times of the perso
 The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 20 (20C to 20E); the choices and their reasons are D-168 and D-169 in
 [`DECISIONS.md`](DECISIONS.md).
 
-> Status: the data is built (20C, 2026-12-27): list, checks, download, storage and commands. Nothing is to be seen yet; that is 20D and 20E.
+> Status (2026-12-27): the data (20C), Settings and the tab (20D) are built. Home, the closed notch, the messages and "Remind me" are 20E and not there yet.
 
 ## What it promises
 
@@ -99,6 +99,8 @@ city there is no tab.
 **The tab.** The sun's way as an arc of the same ticks as everything else (D-148): lit up to now, the lapwing at now, a longer tick with its name for each prayer, the next
 one in ember. In the middle how long until the next prayer, and its name and time. Below it: city, Imsak, sunrise, and "Remind me". The last line names the source: "Kemenag, through myQuran" or
 "Estimate". Outside the arc's hours the bird waits at its end.
+The arc is a half circle from 20 minutes before Subuh to 20 minutes after Isya, a tick every 10 minutes. After Isya nothing on it is ember, since the next prayer is tomorrow's; the middle says "tomorrow".
+The tab reads the times once a minute while it is seen, and has no timer otherwise. Turned off while it is open, it gives way to Home.
 
 **Home.** A pin on the day line for each prayer that is still to come. A prayer leads the headline only from its reminder until it began, and never before what needs the person.
 

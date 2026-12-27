@@ -37,7 +37,8 @@
       "code": "Kode",
       "timer": "Timer",
       "music": "Musik",
-      "findings": "Temuan"
+      "findings": "Temuan",
+      "prayer": "Sholat"
     },
     "peekCount_one": "{{count}} hari ini",
     "peekCount_other": "{{count}} hari ini",
@@ -619,7 +620,8 @@
       "ai": "Akses AI",
       "usage": "Penggunaan agent",
       "calendar": "Kalender",
-      "music": "Musik"
+      "music": "Musik",
+      "prayer": "Jadwal sholat"
     },
     "language": {
       "label": "Bahasa",
@@ -987,7 +989,8 @@
       "usage": "claude codex agent penggunaan token anggaran batas biaya sesi",
       "calendar": "kalender rapat acara gabung zoom meet teams berikutnya",
       "music": "musik lagu diputar spotify youtube album aura stiker pita kaset",
-      "notch": "island status peringatan burung lapwing intip geser usap tab dock"
+      "notch": "island status peringatan burung lapwing intip geser usap tab dock",
+      "prayer": "jadwal sholat salat adzan azan subuh dzuhur ashar maghrib isya imsak ramadan puasa kota kemenag prayer"
     },
     "status": {
       "aiOn_other": "Izinkan agen AI: nyala · {{count}} agen",
@@ -1021,7 +1024,8 @@
       "later": "Geser {{name}} lebih akhir",
       "show": "Tampilkan {{name}}",
       "musicOff": "Nyalakan di Musik",
-      "findingsLater": "Tampil sejak temuan pertama"
+      "findingsLater": "Tampil sejak temuan pertama",
+      "prayerOff": "Nyalakan dan pilih kota di Jadwal sholat"
     },
     "usage": {
       "label": "Penggunaan agent",
@@ -1141,6 +1145,28 @@
       "hint": "Disimpan di Mac ini. Dihapus 30 hari setelah temuan beres; teksnya tetap ada.",
       "none": "Belum ada gambar",
       "size": "{{size}} terpakai"
+    },
+    "prayer": {
+      "label": "Jadwal sholat",
+      "hint": "Jadwal resmi kota Anda di Indonesia, di sebuah tab notch. Bawaannya mati.",
+      "switch": "Tampilkan jadwal sholat",
+      "privacy": "Saat ini menyala dan Anda sudah memilih kota, Pewit meminta jadwal ke myQuran, yang meneruskan jadwal Kementerian Agama (Kemenag). Yang dikirim hanya kota dan bulannya; seperti situs lain, myQuran melihat alamat IP Anda. Pewit tidak meminta lokasi Anda. Jadwal disimpan di Mac ini dan tetap jalan tanpa internet.",
+      "city": {
+        "label": "Kota",
+        "hint": "Ketik nama kota atau kabupaten Anda. Daftarnya ada di dalam aplikasi, jadi mencari tidak mengirim apa pun.",
+        "placeholder": "Misalnya Bandung",
+        "found": "Kota yang ditemukan",
+        "none": "Tidak ada kota dengan nama itu. Periksa ejaannya, atau coba nama kabupatennya.",
+        "count_one": "{{count}} kota ditemukan",
+        "count_other": "{{count}} kota ditemukan"
+      },
+      "downloading": "Mengunduh jadwal {{place}}…",
+      "ready": "Jadwal sudah ada di Mac ini.",
+      "pending": "Sampai jadwalnya ada, notch menampilkan {{place}}.",
+      "until": "Jadwal resmi sampai {{date}}.",
+      "updated": "Diunduh {{date}}.",
+      "update": "Perbarui jadwal",
+      "failed": "Tidak bisa disimpan. Coba lagi."
     }
   },
   "docs": {
@@ -2008,6 +2034,37 @@
         "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar.",
         "picture": "Gambarnya gagal diambil. Temuannya tetap bisa dikembalikan tanpa gambar."
       }
+    }
+  },
+  "prayer": {
+    "names": {
+      "subuh": "Subuh",
+      "dzuhur": "Dzuhur",
+      "ashar": "Ashar",
+      "maghrib": "Maghrib",
+      "isya": "Isya",
+      "imsak": "Imsak",
+      "terbit": "Terbit"
+    },
+    "left": {
+      "minutes": "{{m}} mnt",
+      "hours": "{{h}} jam",
+      "both": "{{h}} jam {{m}} mnt"
+    },
+    "tomorrow": "besok {{time}}",
+    "nextSaid": "Berikutnya: {{name}}, {{time}}, {{left}} lagi.",
+    "noNext": "Jadwal besok belum ada.",
+    "listLabel": "Jadwal sholat hari ini, {{place}}",
+    "source": "Sumber: Kemenag, melalui myQuran",
+    "estimate": "Perkiraan, dari jadwal resmi tahun sebelumnya.",
+    "pending": "{{place}} sedang diunduh.",
+    "downloading": "Mengunduh jadwal {{place}}…",
+    "notYet": "Jadwal belum diunduh.",
+    "retry": "Coba lagi",
+    "problem": {
+      "offline": "Tidak ada koneksi ke myQuran. Pewit akan mencoba lagi sendiri.",
+      "service": "myQuran tidak menjawab semestinya. Pewit akan mencoba lagi nanti.",
+      "wrong": "myQuran mengirim jadwal yang tidak mungkin benar, jadi Pewit tidak memakainya. Nanti diminta lagi."
     }
   }
 }

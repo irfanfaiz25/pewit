@@ -22,6 +22,8 @@ import { useArchive } from '@/features/settings/useArchive';
 import { useBackups } from '@/features/settings/useBackups';
 import { CalendarSection } from '@/features/calendar/CalendarSection';
 import { useCalendar } from '@/features/calendar/useCalendar';
+import { PrayerSection } from '@/features/prayer/PrayerSection';
+import { usePrayer } from '@/features/prayer/usePrayer';
 import { MusicSection } from '@/features/music/MusicSection';
 import { useMusic } from '@/features/music/useMusic';
 import { UsageSection } from '@/features/usage/UsageSection';
@@ -48,6 +50,7 @@ import { tauriDocsFolderApi } from '@/lib/ipc/docsFolder';
 import { DEFAULT_MODULES } from '@/lib/ipc/islandModules';
 import { HOVER_DEFAULT } from '@/lib/ipc/notchHover';
 import { tauriMusicApi } from '@/lib/ipc/music';
+import { tauriPrayerApi } from '@/lib/ipc/prayer';
 import { tauriOnboardingApi } from '@/lib/ipc/onboarding';
 import { tauriSettingsApi } from '@/lib/ipc/settings';
 import { tauriShareApi } from '@/lib/ipc/share';
@@ -80,6 +83,7 @@ export function App() {
   );
   const calendar = useCalendar(tauriCalendarApi, { active: tab === 'calendar', withEvents: false });
   const music = useMusic(tauriMusicApi, { withArt: false });
+  const prayer = usePrayer(tauriPrayerApi, { active: false });
   // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).
   const [askedSeen, setAskedSeen] = useState(0);
   const asked = agents.approvals.length;
@@ -146,9 +150,14 @@ export function App() {
         >
           {tab === 'general' && <GeneralSection settings={settings} appearance={appearance} />}
           {tab === 'notch' && (
-            <NotchSection settings={settings} musicOff={music.state?.prefs.enabled === false} />
+            <NotchSection
+              settings={settings}
+              musicOff={music.state?.prefs.enabled === false}
+              prayerOff={prayer.state !== null && prayer.state.place === null}
+            />
           )}
           {tab === 'checkin' && <CheckinSettingsSection checkins={checkinTemplates} />}
+          {tab === 'prayer' && <PrayerSection prayer={prayer} api={tauriPrayerApi} />}
           {tab === 'music' && <MusicSection music={music} />}
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
           {tab === 'sharing' && <SharedLinksSection shares={shares} />}

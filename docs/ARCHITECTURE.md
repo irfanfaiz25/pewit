@@ -320,8 +320,10 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 - `store/prayer.rs` holds `prayer_days` and `prayer_years` (migration 0022). The choice is the setting `prayer`; `prayer_shown` names the city whose times are shown until a new one can take over.
 - `services/prayer.rs` runs the use cases against a `PrayerSource` trait (`prayer_http.rs` is the real one, a fake serves the tests; `http.rs` makes the client it shares with share links).
   `prayer_step` makes at most one request, never holds the database meanwhile, and works out what is left from what is stored. How the download is doing is in memory only.
-- `commands/prayer.rs` has five thin commands (get, set, places, update, retry), for the Settings window only so far, and the one thread (`Debouncer`) that runs the steps after a start, a wake and a
+- `commands/prayer.rs` has five thin commands (get, set, places, update, retry), all for the Settings window; the notch may only read and retry. It also has the one thread (`Debouncer`) that runs the steps after a start, a wake and a
   change. It sends `prayer:changed`. While off or without a city there is no request and no timer.
+- `features/prayer/` is the page side: `usePrayer` (reads on `prayer:changed`, and at each new minute only while the tab is seen), `PrayerTab`, `PrayerSection` with `CityPicker`, and the pure `times.ts` and
+  `places.ts` (the search). The arc is `components/ui/ticks/TickArc` over the pure `arc.ts`.
 
 ## Share links (D-078)
 

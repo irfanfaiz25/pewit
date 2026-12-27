@@ -274,7 +274,7 @@ describe('settings sections', () => {
     expect(screen.getByText('Always shown')).toBeInTheDocument();
     await user.click(notes);
     expect(api.islandModulesSet).toHaveBeenLastCalledWith({
-      order: ['todos', 'notes', 'docs', 'checkin', 'findings', 'code', 'timer', 'music'],
+      order: ['todos', 'notes', 'docs', 'checkin', 'findings', 'code', 'timer', 'prayer', 'music'],
       hidden: ['notes'],
     });
     await waitFor(() => expect(notes).not.toBeChecked());
@@ -283,7 +283,7 @@ describe('settings sections', () => {
     expect(screen.getByRole('button', { name: 'Move Music later' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Move Docs earlier' }));
     expect(api.islandModulesSet).toHaveBeenLastCalledWith({
-      order: ['todos', 'docs', 'notes', 'checkin', 'findings', 'code', 'timer', 'music'],
+      order: ['todos', 'docs', 'notes', 'checkin', 'findings', 'code', 'timer', 'prayer', 'music'],
       hidden: ['notes'],
     });
   });

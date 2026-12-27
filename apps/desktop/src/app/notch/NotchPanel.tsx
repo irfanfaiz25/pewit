@@ -26,6 +26,9 @@ import { MusicMessage, MusicPill, MusicStrip, MusicTab } from '@/features/music/
 import { useLinger } from '@/features/music/useLinger';
 import { useMusic } from '@/features/music/useMusic';
 import { tauriMusicApi } from '@/lib/ipc/music';
+import { PrayerTab } from '@/features/prayer/PrayerTab';
+import { usePrayer } from '@/features/prayer/usePrayer';
+import { tauriPrayerApi } from '@/lib/ipc/prayer';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
 import { tauriUsageApi } from '@/lib/ipc/usage';
@@ -211,13 +214,22 @@ export function NotchPanel() {
   const { layout, visual } = notch;
   const session = usePanelSession();
   const { workspace, now, tab, setTab, setSearching } = session;
-  const tabs = visibleModules(modules)
-    .map((module) => module.id)
-    .filter((id) => (id !== 'music' || !musicOff) && (id !== 'findings' || session.findings.any));
   // Home (the Now list) is the notch's own first tab; the other tabs are the shared panel's.
-  // `own` is what the notch shows itself in place of a shared tab: Home, Code, Timer or Music (D-100, 17D, D-138, D-143).
+  // `own` is what the notch shows itself in place of a shared tab: Home, Code, Timer, Prayer times or Music (D-100, 17D, D-138, D-169, D-143).
   const [own, setOwn] = useState<OwnTab | null>('home');
   const home = own === 'home';
+  // Prayer times (Phase 20): off, or without a city, there is no tab. A new minute is read only while the tab is seen.
+  const prayer = usePrayer(tauriPrayerApi, { active: own === 'prayer' && visual === 'expanded' });
+  const prayerOff = !prayer.state?.place;
+  /** Tabs that are not in the row now, whatever was chosen in Settings. */
+  const without: Partial<Record<NotchTab, boolean>> = {
+    music: musicOff,
+    prayer: prayerOff,
+    findings: !session.findings.any,
+  };
+  const tabs = visibleModules(modules)
+    .map((module) => module.id)
+    .filter((id) => !without[id]);
   const setHome = (on: boolean) => setOwn(on ? 'home' : null);
   // Agent usage for Home's cards: read only while Home is open and only if the person turned the reader on (D-130).
   // How long the working agents have worked, for the Home banner (D-133).
@@ -242,8 +254,8 @@ export function NotchPanel() {
     }
   }
 
-  // Music was turned off while its tab was open.
-  if (own === 'music' && musicOff) setOwn('home');
+  // Music or prayer times were turned off while their tab was open.
+  if ((own === 'music' && musicOff) || (own === 'prayer' && prayerOff)) setOwn('home');
 
   // The update card takes Home's place; choosing another tab (or search) leaves it.
   const [updateCard, setUpdateCard] = useState(false);
@@ -888,6 +900,8 @@ export function NotchPanel() {
                         bird={mascot.on}
                         onDone={(id) => void tauriDataApi.todosSetDone(id, true).catch(() => {})}
                       />
+                    ) : own === 'prayer' ? (
+                      <PrayerTab prayer={prayer} focusable={expanded} bird={mascot.on} />
                     ) : own === 'music' ? (
                       <MusicTab
                         music={music}
