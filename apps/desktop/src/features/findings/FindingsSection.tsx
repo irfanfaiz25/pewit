@@ -195,7 +195,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
               onChange={(event) => setSearch(event.target.value)}
               aria-label={t('findings.search')}
               placeholder={t('findings.search')}
-              className="bg-card text-ink placeholder:text-ink-2 ml-auto h-7 w-36 min-w-0 rounded-md px-2.5 text-[12px]"
+              className="bg-field text-ink placeholder:text-field-hint ml-auto h-7 w-36 min-w-0 rounded-md px-2.5 text-[12px]"
             />
           )}
           {space && (

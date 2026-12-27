@@ -104,6 +104,41 @@ html[data-window='finding'] body {
   }
 }
 
+/* The ground of the open notch panel on glass (D-167): black under the tabs, eased towards the foot. The stops follow
+   an S, so neither end shows a line. From 96% on it is the foot (`FOOT` in GlassGround.tsx). */
+.glass-fade {
+  --glass-a: color-mix(
+    in srgb,
+    var(--bg-notch) calc(100% - (100% - var(--glass-foot)) * 0.06),
+    transparent
+  );
+  --glass-b: color-mix(
+    in srgb,
+    var(--bg-notch) calc(100% - (100% - var(--glass-foot)) * 0.22),
+    transparent
+  );
+  --glass-c: color-mix(
+    in srgb,
+    var(--bg-notch) calc(100% - (100% - var(--glass-foot)) * 0.5),
+    transparent
+  );
+  --glass-d: color-mix(
+    in srgb,
+    var(--bg-notch) calc(100% - (100% - var(--glass-foot)) * 0.8),
+    transparent
+  );
+  --glass-e: color-mix(in srgb, var(--bg-notch) var(--glass-foot), transparent);
+  background: linear-gradient(
+    var(--bg-notch),
+    var(--glass-a) 14%,
+    var(--glass-b) 31%,
+    var(--glass-c) 50%,
+    var(--glass-d) 71%,
+    var(--glass-e) 96%
+  );
+  transform-origin: top;
+}
+
 /* The card of a finding (D-155): black like the notch it belongs to, with the picture as the largest thing in it. */
 .finding-card {
   display: flex;

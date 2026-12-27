@@ -2,6 +2,7 @@
 
 use super::Services;
 use crate::domain::error::AppError;
+use crate::domain::glass::NotchBackground;
 use crate::domain::hover::NotchHover;
 use crate::domain::island_modules::IslandModules;
 use crate::domain::mascot::MascotMode;
@@ -30,6 +31,7 @@ const PILL_OFFSET: &str = "notch_pill_offset";
 
 /// How the notch looks on a Mac without one (D-137): `floating` (the default) or `attached`.
 const NOTCH_STYLE: &str = "notch_style";
+const NOTCH_BACKGROUND: &str = "notch_background";
 
 /// How lively the lapwing on the island is (D-125): `off`, `calm` (the default) or `lively`.
 const ISLAND_MASCOT: &str = "island_mascot";
@@ -138,6 +140,17 @@ impl Services {
 
     pub fn notch_style_set(&self, style: NotchStyle) -> Result<(), AppError> {
         self.settings_set(NOTCH_STYLE, style.as_str())
+    }
+
+    /// What is behind the open notch panel (glass until solid is chosen, D-167).
+    pub fn notch_background_get(&self) -> Result<NotchBackground, AppError> {
+        Ok(NotchBackground::parse(
+            self.settings_get(NOTCH_BACKGROUND)?.as_deref(),
+        ))
+    }
+
+    pub fn notch_background_set(&self, background: NotchBackground) -> Result<(), AppError> {
+        self.settings_set(NOTCH_BACKGROUND, background.as_str())
     }
 
     /// Whether alerts show in the island (on unless turned off).
@@ -264,6 +277,23 @@ mod tests {
         assert_eq!(services.notch_style_get().unwrap(), NotchStyle::Attached);
         services.notch_style_set(NotchStyle::Floating).unwrap();
         assert_eq!(services.notch_style_get().unwrap(), NotchStyle::Floating);
+    }
+
+    #[test]
+    fn the_panel_is_glass_until_solid_is_chosen() {
+        use crate::domain::glass::NotchBackground;
+        let (services, _) = fixture();
+        assert_eq!(
+            services.notch_background_get().unwrap(),
+            NotchBackground::Glass
+        );
+        services
+            .notch_background_set(NotchBackground::Solid)
+            .unwrap();
+        assert_eq!(
+            services.notch_background_get().unwrap(),
+            NotchBackground::Solid
+        );
     }
 
     #[test]

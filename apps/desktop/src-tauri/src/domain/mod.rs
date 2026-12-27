@@ -13,6 +13,7 @@ pub mod docmove;
 pub mod docpath;
 pub mod error;
 pub mod findings;
+pub mod glass;
 pub mod hover;
 pub mod island;
 pub mod island_modules;

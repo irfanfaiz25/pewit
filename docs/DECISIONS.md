@@ -2372,7 +2372,7 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Solid stays a choice** and is used by itself with Reduce Transparency and Increase Contrast.
 - **Native, not CSS:** `backdrop-filter` only blurs what the page itself draws, not the desktop behind the window. AppKit's effect view is already a dependency.
 - **How (20A):** `NSVisualEffectView` with `underWindowBackground`, dark, always active, at its full size inside a clipping view (`cornerRadius`, `masksToBounds`) that moves on the page's curve. The native side goes first when the
-  panel shrinks, the page 2 frames later; both start together when it grows. The page's black runs from 100% under the tabs to 55% at the foot.
+  panel shrinks and the page a frame after its answer; both start together when it grows. The page's black runs from 100% under the tabs to 55% at the foot.
 - **Not `maskImage` with `capInsets`:** the caps lose the darkening, which shows as a lighter band along both sides. A `cornerRadius` on the effect view itself, or a mask on its layer, does not cut the corners at all.
 
 ## D-168: Prayer times are Kemenag's, through myQuran, stored for a year (2026-12-27, accepted; confirmed or dropped by the check in 20A)
@@ -2380,6 +2380,8 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **The third use of the network** (after D-061 and D-078). Only from Rust, only once the person turned the feature on and picked a city. The city's id and the month are sent; the service also sees the IP address, as any does.
 - **Why myQuran:** the author wants the right source. Kemenag has no public API and closes its own to programs; myQuran offers its API for applications and names Kemenag. A month of Bandung was equal in 247 of 248 times.
 - **Not calculated on the Mac.** The formula put Maghrib in Bandung 4 to 6 minutes early, and it would need the place and height of 517 cities from yet another source.
+- **A rare minute is accepted** (the author, 2026-12-27): ten places and one month had one Maghrib a minute early in myQuran. Pewit shows myQuran's time as it is and names the source; adding a minute to every Maghrib would
+  differ from the official table on nearly all days.
 - **When the official time is missing, the same date of an earlier year is used** (confirmed by the author for now), marked "estimate" and a minute to the careful side. Over 3,968 times it was never more than a minute off. This replaces the calculated fallback
   that was talked about first. With nothing stored, Pewit says so.
 - **Alternatives:** reading Kemenag's page (its `robots.txt` says no); shipping the table of all cities with each release (large, and old for whoever does not update); our own server in between (more to run, and the times

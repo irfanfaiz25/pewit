@@ -167,6 +167,7 @@ describe('App (settings window)', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     const called = invoke.mock.calls.map(([command]) => command);
     for (const command of [
+      'notch_background_set',
       'notch_style_set',
       'island_alerts_set',
       'island_status_set',

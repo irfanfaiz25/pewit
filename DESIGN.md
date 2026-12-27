@@ -31,13 +31,18 @@ dialogs for simple actions, more than one accent per view, serif for dense list 
 
 ## 2. Themes and surfaces
 
-| Surface                      | Theme                     | Notes                                                |
-| ---------------------------- | ------------------------- | ---------------------------------------------------- |
-| Notch panel                  | Paper or Ink (user theme) | Black strip (`bg.notch`) on top; body uses the theme |
-| Sticky panel                 | Paper or Ink              | Opaque (no vibrancy needed); native window shadow    |
-| Editor, Settings, Onboarding | Paper or Ink              | Opaque                                               |
+| Surface                      | Theme        | Notes                                              |
+| ---------------------------- | ------------ | -------------------------------------------------- |
+| Notch panel                  | Ink, always  | Black, or black that fades into dark glass (D-167) |
+| Sticky panel                 | Paper or Ink | Opaque (no vibrancy needed); native window shadow  |
+| Editor, Settings, Onboarding | Paper or Ink | Opaque                                             |
 
-`prefers-reduced-transparency` needs no special case because nothing is translucent by default.
+**Glass (D-167).** Only the open notch panel. It is black down to under the tabs, then fades to a foot that stays 55% black (`--glass-foot`) over a dark
+native blur. The closed notch, the strip and messages are black. It is solid when chosen in Settings, and always with Reduce Transparency or Increase Contrast.
+
+- No colour of our own in it, no shine, no border: the only colour is what is behind the panel.
+- No glass in glass: cards, menus and dialogs keep their solid surface. The one exception is a field to write in (`bg-field`, its hint `text-field-hint`).
+- Under `[data-glass]` the tokens for resting ticks and other quiet marks are lighter. All text keeps 4.5:1 at the foot over a white screen (`contrast.test.ts`).
 
 ## 3. Color tokens
 
@@ -198,7 +203,7 @@ Paper and Ink because they lie on somebody else's picture. The copies drawn in R
   200px middle stays empty (hardware notch). The tabs are the first row of the body
   (D-148): Home, Todos, Notes and Docs with their names on the left; Check-in, Code, Timer and Music as icons on the right,
   where the chosen one has its name beside it. The notch panel is always Ink, in both
-  themes: its page forces the Ink theme, and the body is `bg.notch` (black) with `raised` fields on it.
+  themes: its page forces the Ink theme, and the body is `bg.notch` (black, or fading into glass, section 2) with `raised` fields on it.
 - The body is as high as its content, up to 580 pt; the list tabs are at least 360 pt.
 - **Closed pill (D-107):** while something urgent waits (an agent request, a reminder within the hour, an overdue
   todo) and "Show status in the closed notch" is on, the closed notch rests 44 pt wider on each side (plus the ears),

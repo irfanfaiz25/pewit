@@ -25,7 +25,7 @@ use tauri_nspanel::{
     CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask, tauri_panel,
 };
 
-const PANEL_LABEL: &str = "notch";
+pub(super) const PANEL_LABEL: &str = "notch";
 /// Event the UI listens to; payload is `true` when the pointer enters the panel, `false` on exit.
 const POINTER_EVENT: &str = "notch://pointer";
 /// Sent to the page when the menu bar of a full-screen app slides down over the closed notch (D-113).
@@ -337,6 +337,7 @@ fn refresh_layout(app: &AppHandle) {
     let Some(mtm) = MainThreadMarker::new() else {
         return;
     };
+    super::glass::refresh(app);
     let next = layout_of(detect(mtm));
     let Some(state) = app.try_state::<NotchLayoutState>() else {
         return;
@@ -351,6 +352,7 @@ fn refresh_layout(app: &AppHandle) {
         }
         *current = next;
     }
+    super::glass::set_gap(next.gap);
     let _ = app.emit_to(PANEL_LABEL, LAYOUT_EVENT, next);
 }
 
@@ -726,6 +728,11 @@ pub fn create(app: &AppHandle, layout: NotchLayout) -> Result<(), Box<dyn std::e
     // Nothing is drawn until the page sets a state, and the window covers part of the screen
     // under the menu bar: let the mouse through until the pointer zone says otherwise.
     panel.as_panel().setIgnoresMouseEvents(true);
+    // The glass goes behind the page, hidden until the panel opens; the page takes every click as before.
+    if let Some(content) = panel.as_panel().contentView() {
+        super::glass::create(app, &content, layout.gap);
+        super::glass::refresh(app);
+    }
     panel.show();
     watch_pointer(app);
     Ok(())

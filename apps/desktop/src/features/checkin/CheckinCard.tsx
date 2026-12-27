@@ -35,7 +35,7 @@ function SectionField({ title, hint, value, rows, onChange }: SectionFieldProps)
         rows={rows}
         placeholder={hint}
         onChange={(event) => onChange(event.target.value)}
-        className="field bg-card text-ink placeholder:text-ink-2 min-w-0 flex-1 resize-y rounded-xl px-3.5 py-2.5 text-[13px] leading-5"
+        className="field bg-field text-ink placeholder:text-field-hint min-w-0 flex-1 resize-y rounded-xl px-3.5 py-2.5 text-[13px] leading-5"
       />
     </label>
   );

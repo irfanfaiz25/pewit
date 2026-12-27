@@ -64,6 +64,8 @@ function makeApi(overrides: Partial<SettingsApi> = {}): SettingsApi {
     islandAlertsSet: vi.fn(() => Promise.resolve()),
     islandStatusGet: vi.fn(() => Promise.resolve(true)),
     islandStatusSet: vi.fn(() => Promise.resolve()),
+    notchBackgroundGet: vi.fn(() => Promise.resolve('glass' as const)),
+    notchBackgroundSet: vi.fn(() => Promise.resolve()),
     notchStyleGet: vi.fn(() => Promise.resolve('floating' as const)),
     notchStyleSet: vi.fn(() => Promise.resolve()),
     islandMascotGet: vi.fn(() => Promise.resolve('calm' as const)),
@@ -345,6 +347,25 @@ describe('panel mode setting', () => {
     expect(screen.getByRole('button', { name: 'Sticky' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Notch' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Both' })).toBeInTheDocument();
+  });
+
+  it('offers glass or solid black for the open panel (D-167)', async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    render(<Harness api={api} only="notch" />);
+    const group = await screen.findByRole('group', { name: 'Background' });
+    expect(within(group).getByRole('button', { name: 'Glass' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(within(group).getByRole('button', { name: 'Solid' }));
+    expect(api.notchBackgroundSet).toHaveBeenCalledWith('solid');
+    await waitFor(() =>
+      expect(within(group).getByRole('button', { name: 'Solid' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
   });
 
   it('lets a Mac without a notch choose between a floating and an attached notch, and no other Mac', async () => {

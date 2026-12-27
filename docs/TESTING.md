@@ -41,6 +41,16 @@ Signed off by the author on 2026-12-15 (step 8.5): every checklist in this file 
 
 Every bug fix starts with a failing test at the lowest level that can show it.
 
+## Glass checklist (Phase 20B, D-167)
+
+- [ ] Every tab over a white window: all text is easy to read. Also the music looks other than Aura, and a dialog (Share, Repeat).
+- [ ] Open, close and change tabs quickly: nothing grey shows outside the panel, and the corners stay round.
+- [ ] Settings, Notch, Background: Solid and back, with the panel open. It changes at once.
+- [ ] macOS Reduce Transparency, then Increase Contrast: the panel is solid within about two seconds, and glass again afterwards.
+- [ ] A floating pill (`PEWIT_FORCE_NO_NOTCH=1`, panels set to Notch): all four corners are round, also while it is slid with the panel open.
+- [ ] Clicks beside and under the open panel reach the app below.
+- [ ] Closed for a minute: CPU and memory in Activity Monitor are as in beta.18.
+
 ## Usage reader checklist (Phase 17B, D-117)
 
 Automated: `cargo test usage` (parsers, fold, store, reader, watcher bursts, summary) and, on a Mac with real logs,

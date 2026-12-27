@@ -101,7 +101,7 @@ export function SettingsLayout({
           onKeyDown={onSearchKeyDown}
           aria-label={t('settings.nav.search')}
           placeholder={t('settings.nav.search')}
-          className="border-line bg-card placeholder:text-ink-2 focus-visible:outline-clay h-8 rounded-md border px-2 text-[13px] max-[700px]:hidden"
+          className="border-line bg-field placeholder:text-field-hint focus-visible:outline-clay h-8 rounded-md border px-2 text-[13px] max-[700px]:hidden"
         />
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
           {SETTINGS_GROUPS.map((group) => {

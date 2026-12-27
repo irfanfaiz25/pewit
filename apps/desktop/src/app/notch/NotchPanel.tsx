@@ -58,12 +58,15 @@ import { tauriNotchSwipeApi } from '@/lib/ipc/notchSwipe';
 import { tauriNowApi } from '@/lib/ipc/now';
 import { tauriSettingsWindowApi } from '@/lib/ipc/settingsWindow';
 import { tauriIslandModulesApi } from '@/lib/ipc/islandModules';
+import { tauriNotchGlassApi, type GlassMotion } from '@/lib/ipc/notchGlass';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { useReducedMotion } from '@/lib/motion';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { isIsland, useNotch } from './useNotch';
+import { GlassGround } from './GlassGround';
 import { useBodyZone } from './useBodyZone';
+import { useGlass } from './useGlass';
 import { LIST_BODY, usePanelHeight } from './usePanelHeight';
 import { useFloatDrag } from './useFloatDrag';
 import { useNotchHover } from './useNotchHover';
@@ -80,6 +83,9 @@ const MUSIC_PILL_MS = 4000;
 const MUSIC_STRIP_MS = 5 * 60_000;
 /** The bottom corners of the open panel. */
 const PANEL_RADIUS = 34;
+
+/** The row of tabs under the header, which stays black on glass (D-167). */
+const TABS_HEIGHT = 50;
 
 /** How far an ear reaches under the body (px), to hide the seam between them. */
 const EAR_OVERLAP = 1;
@@ -365,8 +371,6 @@ export function NotchPanel() {
 
   useCaptureShortcut(tauriCaptureApi, () => void scan());
 
-  if (!layout) return null;
-
   const expanded = visual === 'expanded';
   const peek = visual === 'peek';
   const islandShown = isIsland(visual);
@@ -396,6 +400,28 @@ export function NotchPanel() {
         : islandShown
           ? 'var(--motion-island)'
           : 'var(--motion-expand)';
+  const glassMotion: GlassMotion = reducedMotion
+    ? 'none'
+    : closed
+      ? 'collapse'
+      : peek
+        ? 'peek'
+        : islandShown
+          ? 'island'
+          : 'expand';
+  // What is drawn: the state's shape, or for a frame the last one while the native glass starts to shrink (D-167).
+  const { shape, glass } = useGlass(tauriNotchGlassApi, {
+    open: expanded,
+    target: {
+      width: layout ? bodyWidth(layout, visual) : 0,
+      height: !layout ? 0 : expanded ? panelBody : layout[visual].height,
+      radius: bottomRadius,
+      topRadius,
+    },
+    motion: glassMotion,
+  });
+
+  if (!layout) return null;
   /** The Findings tab on what is ready to check. */
   const showReady: typeof session.showReady = (where) => {
     openTab('findings');
@@ -431,14 +457,14 @@ export function NotchPanel() {
   const windowFrame = layout.expanded;
   const earPad = layout.ear;
   const containerWidth = windowFrame.width - 2 * earPad;
-  const targetWidth = bodyWidth(layout, visual);
+  const targetWidth = shape.width;
   const bodyHeight = (state: NotchState) =>
     state === 'expanded' ? panelBody : layout[state].height;
   // The shape is sized from the window's centre and top, in percentages of the window itself, never
   // from numbers that depend on the window's size. The native window is resized at the ends of a move
   // and can lag the page by a frame; with this, a resize changes nothing that is drawn (before, the
   // shape jumped sideways for one frame, and the insets animated again after a shrink).
-  const clip = `inset(0px calc(50% - ${targetWidth / 2}px) calc(100% - ${bodyHeight(visual)}px) calc(50% - ${targetWidth / 2}px) round ${topRadius}px ${topRadius}px ${bottomRadius}px ${bottomRadius}px)`;
+  const clip = `inset(0px calc(50% - ${targetWidth / 2}px) calc(100% - ${shape.height}px) calc(50% - ${targetWidth / 2}px) round ${shape.topRadius}px ${shape.topRadius}px ${shape.radius}px ${shape.radius}px)`;
 
   // Concave top corners: the black body flows into the menu bar instead of ending in a hard edge.
   const earStyle = (side: 'left' | 'right'): CSSProperties => ({
@@ -552,7 +578,8 @@ export function NotchPanel() {
       <span aria-hidden="true" className="absolute top-0" style={earStyle('right')} />
 
       <div
-        className="bg-notch text-ink absolute"
+        className={`text-ink absolute ${glass ? '' : 'bg-notch'}`}
+        data-glass={glass ? '' : undefined}
         style={{
           // A floating pill hangs `gap` below the edge of the screen; a notch is glued to it.
           top: layout.gap,
@@ -565,6 +592,14 @@ export function NotchPanel() {
           willChange: 'clip-path',
         }}
       >
+        {glass && (
+          <GlassGround
+            top={headerHeight + TABS_HEIGHT}
+            // The panel folds away over its ground: only a change of its own height moves the fade.
+            height={expanded ? shape.height : panelBody}
+            transition={reducedMotion ? 'none' : `transform ${motion}`}
+          />
+        )}
         {!expanded && !islandShown && (
           <button
             type="button"
@@ -823,7 +858,7 @@ export function NotchPanel() {
 
           <div
             ref={measureBody}
-            className="bg-notch isolate flex min-h-0 flex-none flex-col px-5 pb-4"
+            className="isolate flex min-h-0 flex-none flex-col px-5 pb-4"
             style={{
               maxHeight: fullBody - headerHeight,
               minHeight: showsList ? LIST_BODY - headerHeight : undefined,

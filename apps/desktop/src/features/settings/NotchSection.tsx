@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { HOVER_DEFAULT, HOVER_STEPS_MS, type NotchHover } from '@/lib/ipc/notchHover';
 import type { MascotMode } from '@/lib/ipc/mascot';
+import { NOTCH_BACKGROUNDS, type NotchBackground } from '@/lib/ipc/notchGlass';
 import { NOTCH_STYLES, type NotchStyle } from '@/lib/ipc/notchStyle';
 import { ChoiceRow } from './ChoiceRow';
 import { PanelTabsSetting } from './PanelTabsSetting';
@@ -119,6 +120,21 @@ export function NotchSection({ settings, musicOff = false }: NotchSectionProps) 
       </SettingsGroup>
 
       <SettingsGroup title={t('settings.groups.notchPanel')}>
+        <ChoiceRow
+          label={t('settings.notchBackground.label')}
+          hint={t('settings.notchBackground.hint')}
+        >
+          {settings.notchBackground && (
+            <SegmentedControl<NotchBackground>
+              fill
+              label={t('settings.notchBackground.label')}
+              options={NOTCH_BACKGROUNDS}
+              value={settings.notchBackground}
+              onChange={(background) => void settings.setNotchBackground(background)}
+              renderOption={(background) => t(`settings.notchBackground.${background}`)}
+            />
+          )}
+        </ChoiceRow>
         <PanelTabsSetting
           modules={settings.islandModules}
           onChange={(next) => void settings.setIslandModules(next)}

@@ -516,6 +516,12 @@
       "sticky": "Sticky",
       "both": "Both"
     },
+    "notchBackground": {
+      "label": "Background",
+      "hint": "What is behind the open panel. Glass lets your screen through, blurred and dark, towards the bottom. It is always solid while Reduce Transparency or Increase Contrast is on in macOS.",
+      "glass": "Glass",
+      "solid": "Solid"
+    },
     "notchStyle": {
       "label": "The notch on this Mac",
       "hint": "This Mac has no notch. Floating is a capsule just under the top edge that you can slide sideways. Attached is a black tab glued to the top edge in the middle, like the notch of other Macs, over the menu bar. It applies to the notch panel (see Panels).",

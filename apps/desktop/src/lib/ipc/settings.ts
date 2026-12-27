@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { tauriNotchHoverApi, type NotchHover } from './notchHover';
+import { tauriNotchBackgroundApi, type NotchBackground } from './notchGlass';
 import { tauriNotchStyleApi, type NotchStyle } from './notchStyle';
 import { tauriIslandModulesApi, type IslandModules } from './islandModules';
 import { tauriNotchSwipeApi } from './notchSwipe';
@@ -83,6 +84,8 @@ export interface SettingsApi {
   islandMascotPreview(): Promise<void>;
   /** How long the notch waits before the peek opens and closes (D-109). */
   /** How the notch looks on a Mac without a hardware notch (D-137). */
+  notchBackgroundGet(): Promise<NotchBackground>;
+  notchBackgroundSet(background: NotchBackground): Promise<void>;
   notchStyleGet(): Promise<NotchStyle>;
   notchStyleSet(style: NotchStyle): Promise<void>;
   notchHoverGet(): Promise<NotchHover>;
@@ -121,6 +124,8 @@ export const tauriSettingsApi: SettingsApi = {
   islandMascotGet: () => tauriMascotApi.get(),
   islandMascotSet: (mode) => tauriMascotApi.set(mode),
   islandMascotPreview: () => tauriMascotApi.preview(),
+  notchBackgroundGet: () => tauriNotchBackgroundApi.get(),
+  notchBackgroundSet: (background) => tauriNotchBackgroundApi.set(background),
   notchStyleGet: () => tauriNotchStyleApi.get(),
   notchStyleSet: (style) => tauriNotchStyleApi.set(style),
   notchHoverGet: () => tauriNotchHoverApi.get(),

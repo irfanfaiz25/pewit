@@ -77,7 +77,7 @@ function Start({ state, focusable }: { state: TimerState; focusable: boolean }) 
               onChange={(event) => setCustom(event.target.value.replace(/\D/g, '').slice(0, 4))}
               aria-label={t('timer.custom')}
               placeholder={t('timer.custom')}
-              className="bg-card text-ink placeholder:text-ink-2 h-9 w-36 rounded-full px-4 text-[13px]"
+              className="bg-field text-ink placeholder:text-field-hint h-9 w-36 rounded-full px-4 text-[13px]"
             />
             <PillButton type="submit" tone="ember" tabIndex={tab} disabled={!valid}>
               {t('timer.start')}

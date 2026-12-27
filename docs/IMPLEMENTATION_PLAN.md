@@ -1741,8 +1741,8 @@ Not in this phase: what `PRAYER_TIMES.md` leaves out, recording or taking a phot
       Not measured: a photo and a video (white is the worst case).
 - [x] **Glass is cheap: yes.** Three rounds over 60 moving shapes, on an M5: WindowServer 43 to 44% with glass, 45 to 48% solid, 44 to 45% closed; GPU use differs less than it wanders between rounds (39 to 60%, 36 to 56%, 35 to 58%);
       18 MB in the app each time. An older Mac was not measured.
-- [ ] **The times are Kemenag's: almost.** Read from Kemenag's page for December 2026 against myQuran, 248 times each: Jayapura all equal; Bandung, Surabaya, Medan, Makassar, Banda Aceh, Kupang, Wonosobo and Wamena (Kab. Jayawijaya)
-      one time each a minute off; Jakarta (Pusat) nine a minute off. Never more. **Maghrib was a minute early once:** Banda Aceh, 24 December, 18:35 for 18:36. The rule was "never", so 20C waits for the author (D-168).
+- [x] **The times are Kemenag's: yes, with one exception the author accepted.** Read from Kemenag's page for December 2026 against myQuran, 248 times each: Jayapura all equal; Bandung, Surabaya, Medan, Makassar, Banda Aceh, Kupang, Wonosobo and Wamena (Kab. Jayawijaya)
+      one time each a minute off; Jakarta (Pusat) nine a minute off. Never more. **Maghrib was a minute early once:** Banda Aceh, 24 December, 18:35 for 18:36. The rule was "never"; the author accepted a rare minute (2026-12-27, D-168).
       Kemenag splits Jakarta in six: Barat, Selatan, Timur and Utara are within a minute, Kepulauan Seribu within two.
 - [x] **Mirror: yes, in the page.** No new dependency. `getUserMedia` in a WKWebView against `AVCaptureVideoPreviewLayer`, in a bundled, ad-hoc signed test app:
 
@@ -1757,15 +1757,16 @@ Not in this phase: what `PRAYER_TIMES.md` leaves out, recording or taking a phot
   macOS asks again after every new ad-hoc signed build (a rebuilt test app was back at "not asked"), as D-170 expected.
   For 20F: the page got 640x480 without asking for more; iPhone and Desk View cameras are in the list, so the built-in one is chosen by name; whether the memory comes back later; the app's own origin and signed bundle.
 
-Exit: each spike has numbers and a yes or no here; the author has seen the glass on their own Mac and said yes.
+Exit: each spike has numbers and a yes or no here; the author has seen the glass on their own Mac and said yes. Done 2026-12-27.
 
 #### 20B: The glass
 
-- [ ] The effect in its own file, `native/glass.rs`: always the dark material, never the look of the system theme, active though the panel does not take the focus, behind the page, clicks unchanged.
-- [ ] The page draws black from the top to under the tabs, then fades with eased stops. Tokens for the foot, the edge line, chips and second-line text on glass; no raw values in features.
-- [ ] Solid black, as today, with Reduce Transparency, with Increase Contrast, when the effect fails, and with Settings → Notch → "Background: Glass or Solid". A change applies at once.
+- [x] The effect in its own file, `native/glass.rs`: always the dark material, never the look of the system theme, active though the panel does not take the focus, behind the page, clicks unchanged.
+- [x] The page draws black from the top to under the tabs, then fades with eased stops. Tokens for the foot, the edge line, chips and second-line text on glass; no raw values in features.
+- [x] Solid black, as today, with Reduce Transparency, with Increase Contrast, when the effect fails, and with Settings → Notch → "Background: Glass or Solid". A change applies at once.
 - [ ] The closed notch, the strip under the pointer and the messages stay black. Every tab looked at on glass, the three music looks and the dialogs too; one that is not readable keeps a solid ground.
-- [ ] `DESIGN.md`: the surfaces, the line that says nothing is translucent, and what the glass may not do (no colour of our own, no glass in glass).
+      Seen in the app over white: seven of the nine tabs (not Docs and Findings), the look Aura, and the closed notch. Open: those two tabs, the other two music looks, the dialogs, the floating pill.
+- [x] `DESIGN.md`: the surfaces, the line that says nothing is translucent, and what the glass may not do (no colour of our own, no glass in glass).
 
 Exit: contrast holds on white in every tab (a test from the token values and a look at real screenshots); opening and closing drop no frames; closed CPU and memory are as in beta.18.
 

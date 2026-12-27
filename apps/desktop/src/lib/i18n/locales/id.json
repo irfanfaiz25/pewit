@@ -516,6 +516,12 @@
       "sticky": "Sticky",
       "both": "Keduanya"
     },
+    "notchBackground": {
+      "label": "Latar",
+      "hint": "Apa yang ada di belakang panel yang terbuka. Kaca menampakkan layar Anda, buram dan gelap, makin ke bawah. Latar selalu solid selama Kurangi Transparansi atau Tingkatkan Kontras aktif di macOS.",
+      "glass": "Kaca",
+      "solid": "Solid"
+    },
     "notchStyle": {
       "label": "Notch di Mac ini",
       "hint": "Mac ini tidak punya notch. Mengambang adalah kapsul tepat di bawah tepi atas yang bisa digeser ke samping. Menempel adalah tab hitam yang menempel di tepi atas bagian tengah, seperti notch di Mac lain, di atas bilah menu. Berlaku untuk panel notch (lihat Panel).",

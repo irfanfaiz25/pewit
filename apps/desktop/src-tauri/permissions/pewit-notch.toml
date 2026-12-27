@@ -5,6 +5,8 @@ permissions = [
   "allow-notch-layout",
   "allow-notch-set-state",
   "allow-notch-set-body",
+  "allow-notch-glass-get",
+  "allow-notch-glass-shape",
   "allow-notch-float-to",
   "allow-island-ready",
   "allow-island-finished",

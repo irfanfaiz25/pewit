@@ -22,6 +22,9 @@ let timer: unknown = null;
 /** The music module (D-143): off unless a test turns it on. */
 let music: MusicState | null = null;
 
+/** Whether the native glass is behind the open panel (D-167). */
+let glass = false;
+
 /** Whether there is any finding (the Findings tab shows from the first one on). */
 let findings = false;
 
@@ -44,6 +47,8 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
   switch (command) {
     case 'music_get':
       return Promise.resolve(music);
+    case 'notch_glass_get':
+      return Promise.resolve(glass);
     case 'findings_any':
       return Promise.resolve(findings);
     case 'findings_list':
@@ -123,12 +128,32 @@ describe('NotchPanel (the open panel)', () => {
     timer = null;
     music = null;
     findings = false;
+    glass = false;
     await i18n.changeLanguage('en');
   });
 
   it('asks the native side for the open frame', async () => {
     await openPanel();
     expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'expanded' });
+  });
+
+  it('is solid black without the glass', async () => {
+    await openPanel();
+    expect(document.querySelector('[data-glass]')).toBeNull();
+    expect(screen.queryByTestId('glass-ground')).toBeNull();
+    expect(document.querySelector<HTMLElement>('[style*="clip-path"]')).toHaveClass('bg-notch');
+  });
+
+  it('fades into the glass, and tells the native side its shape (D-167)', async () => {
+    glass = true;
+    await openPanel();
+    const body = document.querySelector<HTMLElement>('[data-glass]');
+    expect(body).not.toHaveClass('bg-notch');
+    expect(screen.getByTestId('glass-ground')).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith('notch_glass_shape', {
+      shape: { width: 640, height: 530, radius: 34, topRadius: 0 },
+      motion: 'expand',
+    });
   });
 
   it('shows the tabs at the top of the panel', async () => {

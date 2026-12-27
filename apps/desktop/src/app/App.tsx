@@ -133,6 +133,7 @@ export function App() {
               });
             },
             notch: () => {
+              void settings.setNotchBackground('glass');
               void settings.setNotchStyle('floating');
               void settings.setIslandAlerts(true);
               void settings.setIslandStatus(true);

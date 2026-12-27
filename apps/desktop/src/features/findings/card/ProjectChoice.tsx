@@ -82,7 +82,7 @@ export function ProjectChoice({
           }}
           aria-label={t('findings.projectName')}
           placeholder={t('findings.projectName')}
-          className="bg-card text-ink placeholder:text-ink-2 h-7 min-w-0 flex-1 rounded-md px-2.5 text-[13px]"
+          className="bg-field text-ink placeholder:text-field-hint h-7 min-w-0 flex-1 rounded-md px-2.5 text-[13px]"
         />
         <button
           type="button"

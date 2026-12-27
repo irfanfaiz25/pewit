@@ -227,7 +227,7 @@ export function QuickAdd({
 
   return (
     <div className="relative">
-      <div className="field bg-card flex h-[42px] items-center gap-2.5 rounded-xl px-3.5">
+      <div className="field bg-field flex h-[42px] items-center gap-2.5 rounded-xl px-3.5">
         <Icon name="plus" className="text-clay-text h-4 w-4 shrink-0" />
         <input
           ref={field}
@@ -244,7 +244,7 @@ export function QuickAdd({
           }}
           aria-label={t('todos.add')}
           placeholder={t(narrow ? 'todos.addPlaceholderShort' : 'todos.addPlaceholder')}
-          className="text-ink placeholder:text-ink-2 min-w-0 flex-1 bg-transparent text-[14px] outline-none"
+          className="text-ink placeholder:text-field-hint min-w-0 flex-1 bg-transparent text-[14px] outline-none"
         />
         {timed && text.trim() && (
           <button

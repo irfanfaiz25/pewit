@@ -248,7 +248,7 @@ function Step({
                 event.stopPropagation();
                 check.setNote(null);
               }}
-              className={`bg-card text-ink placeholder:text-ink-2 h-9 min-w-0 flex-1 rounded-lg px-3 text-[13px] ${narrow ? 'basis-full' : 'basis-40'}`}
+              className={`bg-field text-ink placeholder:text-field-hint h-9 min-w-0 flex-1 rounded-lg px-3 text-[13px] ${narrow ? 'basis-full' : 'basis-40'}`}
             />
             <PillButton type="submit" tone="ember" disabled={busy}>
               {t('findings.check.return')}

@@ -15,13 +15,21 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
-## 2026-12-27: Spikes for glass and the check of the prayer times (20A, in progress)
+## 2026-12-27: The glass in the app (20B, D-167)
+
+- `native/glass.rs` puts the effect behind the page and moves it on the page's curves; `useGlass` lets the smaller shape win. Settings → Notch → Background: Glass or Solid; solid by itself with Reduce Transparency and Increase Contrast.
+- Measured in a real development build: opening and closing keep the glass inside the shape; a change of tab lets it out by at most 7 px for a moment. Closed, it is hidden.
+- Two frames of waiting were one too many with real IPC (the glass ran 276 px ahead while closing); one frame gives 80 px or less.
+- Fields to write in are lighter glass on glass, with a lighter hint (`bg-field`, `text-field-hint`); a card there looked like a hole.
+- Open by hand: the other two music looks, Docs, Findings and the dialogs on glass, the floating pill, and CPU while closed.
+
+## 2026-12-27: Spikes for glass and the check of the prayer times (20A)
 
 - Throwaway native window, nothing in the app. The glass can follow the page's shape, is readable with a foot that stays 55% black, and costs nothing that could be measured. Technique and traps are in D-167.
-- Ten places read from Kemenag's page for December 2026 against myQuran: never more than a minute off, but Maghrib was a minute early once (Banda Aceh, 24 December), which the plan did not allow. The author decides.
+- Ten places read from Kemenag's page for December 2026 against myQuran: never more than a minute off, but Maghrib was a minute early once (Banda Aceh, 24 December), which the plan did not allow. The author accepts a rare minute.
 - The author confirmed for now: a missing time is the same date of an earlier year, marked "estimate" (D-168).
 - The mirror works in the page: a picture in about half a second, the camera off 0.1 s after closing, no new dependency (D-170). macOS asks again after each ad-hoc signed build.
-- Open: the author's word on that one minute, and their own look at the glass.
+- The author has seen the glass on their own Mac and said yes.
 
 ## 2026-12-27: Phase 20 planned: glass, prayer times, a mirror (D-167 to D-170)
 
