@@ -110,4 +110,9 @@ permissions = [
   "allow-updater-skip",
   "allow-todo-time-reminder-get",
   "allow-todo-time-reminder-set",
+  "allow-prayer-get",
+  "allow-prayer-set",
+  "allow-prayer-places",
+  "allow-prayer-update",
+  "allow-prayer-retry",
 ]

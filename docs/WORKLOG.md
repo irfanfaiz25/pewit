@@ -15,6 +15,16 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-27: Prayer times, the data (20C, D-168)
+
+- Built in Rust, nothing to see yet: the list of 517 places, the checks on an answer, migration 0022, the download from myQuran in steps of one request, five commands for Settings, the choice in export and import.
+- A wrong answer never replaces a right one; a new city takes over only when it is usable; while off or without a city no request is made (tests count them).
+- An import brings the choice switched off: it must not be what starts a download. An answer is checked by the name of the city too, not by its id alone.
+- Against the real service: Bandung, 24 months in 64 seconds with its limit of 15 a minute respected. A month of all 517 places: every one passes the checks, after Kepulauan Seribu, which the service calls
+  "Administrasi" in its answers only, was refused at first.
+- `AGENTS.md` rule 1, `README`, `SECURITY`, `PRIVACY` and the text in Settings → About name the third use of the network.
+- The client of share links and prayer times is one (`services/http.rs`). The generated `NotchBackground.ts` of 20B is now as `cargo test` writes it, which CI compares.
+
 ## 2026-12-27: The glass in the app (20B, D-167)
 
 - `native/glass.rs` puts the effect behind the page and moves it on the page's curves; `useGlass` lets the smaller shape win. Settings → Notch → Background: Glass or Solid; solid by itself with Reduce Transparency and Increase Contrast.

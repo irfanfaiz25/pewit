@@ -1772,11 +1772,11 @@ Exit: contrast holds on white in every tab (a test from the token values and a l
 
 #### 20C: Prayer times: data (Rust only)
 
-- [ ] `domain/prayer/`: the times of a day, the rules for a right answer, next prayer, zones by province, the estimate, what to download next. Pure, with a clock and a source passed in.
-- [ ] Migration `0022_prayer.sql`, repository, and the bundled list of places with the script that makes it.
-- [ ] The source over HTTP as in `PRAYER_TIMES.md`, with its limits; the download with pauses, going on after a stop, and a new city swapped in only when it is usable.
-- [ ] Service and thin commands with typed errors; capabilities per window; generated types; settings in export and import.
-- [ ] `AGENTS.md` rule 1, `SECURITY` and `PRIVACY` name the third network use in the same commit.
+- [x] `domain/prayer/`: the times of a day, the rules for a right answer, next prayer, zones by province, the estimate, what to download next. Pure, with a clock and a source passed in.
+- [x] Migration `0022_prayer.sql`, repository, and the bundled list of places with the script that makes it.
+- [x] The source over HTTP as in `PRAYER_TIMES.md`, with its limits; the download with pauses, going on after a stop, and a new city swapped in only when it is usable.
+- [x] Service and thin commands with typed errors; capabilities per window; generated types; settings in export and import.
+- [x] `AGENTS.md` rule 1, `SECURITY` and `PRIVACY` name the third network use in the same commit.
 
 Exit: every edge case in `PRAYER_TIMES.md` that concerns data is a test with a false source and a false clock; no request is made while it is off or without a city (a test counts them); a wrong answer never replaces a right one.
 

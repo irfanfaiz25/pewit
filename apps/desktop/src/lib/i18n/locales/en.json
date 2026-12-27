@@ -381,6 +381,9 @@
         "too_many": "A list can hold up to 500 items.",
         "invalid": "That cannot be shared this way."
       },
+      "place": {
+        "invalid": "Pick a city from the list."
+      },
       "timer": {
         "too_long": "Choose between 1 minute and 24 hours.",
         "invalid": "The timer cannot do that now."
@@ -676,7 +679,7 @@
       "dataDir": "Data folder",
       "docsDir": "Docs folder",
       "failed": "Pewit could not read its details.",
-      "privacy": "Pewit works on this Mac and has no account or tracking. It uses the network for two things only: the update check, when you ask for it or switch the daily check on, and shared links, when you share something. What you share is encrypted on this Mac first.",
+      "privacy": "Pewit works on this Mac and has no account or tracking. It uses the network for three things only: the update check, when you ask for it or switch the daily check on, shared links, when you share something, and prayer times, once you switch them on and pick a city. What you share is encrypted on this Mac first.",
       "logs": "Crash reports",
       "reports_zero": "None. Pewit writes one here if it ever crashes; it never sends it anywhere.",
       "reports_one": "{{count}} report. It stays on this Mac; send it only if you choose to.",

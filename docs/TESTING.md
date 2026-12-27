@@ -41,6 +41,14 @@ Signed off by the author on 2026-12-15 (step 8.5): every checklist in this file 
 
 Every bug fix starts with a failing test at the lowest level that can show it.
 
+## Prayer times: the real service (Phase 20C, D-168)
+
+The normal tests use a false source and a false clock and ask nobody. Before a release, and after a change of `prayer_http.rs` or of the list, in `apps/desktop/src-tauri`:
+
+- `cargo test --lib a_city_is_filled -- --ignored --nocapture`: two years of Bandung, with the real pauses (about a minute).
+- `cargo test --lib every_place_of -- --ignored --nocapture`: a month of each of the 517 places passes every check, with noon between 11:15 and 13:00 (about 35 minutes, because of the
+  limit of 15 a minute; `PEWIT_PLACES="Kota Ambon,Kota Medan"` asks for some only).
+
 ## Glass checklist (Phase 20B, D-167)
 
 - [ ] Every tab over a white window: all text is easy to read. Also the music looks other than Aura, and a dialog (Share, Repeat).

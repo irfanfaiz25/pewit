@@ -311,6 +311,18 @@ Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open l
 `calendar_enabled_set`, `calendar_next`, `calendar_join`); the only stored thing is the `calendar_enabled` setting
 (`services/calendar.rs`). The page: `features/calendar` (`useCalendar`, `NextUpCard` on Home, `CalendarSection` in Settings).
 
+## Prayer times (D-168, D-169)
+
+What it does and why is in `docs/PRAYER_TIMES.md`.
+
+- `domain/prayer/` is pure: the times of a day, `answer` (is what the source sent right?), `day` (official, estimate or nothing; the next prayer), `plan` (what to ask for next and how long to
+  wait), `place` (the bundled `places.json` and the clock of each province), `prefs` and `view`. `scripts/make-prayer-places.mjs` makes the list, by hand.
+- `store/prayer.rs` holds `prayer_days` and `prayer_years` (migration 0022). The choice is the setting `prayer`; `prayer_shown` names the city whose times are shown until a new one can take over.
+- `services/prayer.rs` runs the use cases against a `PrayerSource` trait (`prayer_http.rs` is the real one, a fake serves the tests; `http.rs` makes the client it shares with share links).
+  `prayer_step` makes at most one request, never holds the database meanwhile, and works out what is left from what is stored. How the download is doing is in memory only.
+- `commands/prayer.rs` has five thin commands (get, set, places, update, retry), for the Settings window only so far, and the one thread (`Debouncer`) that runs the steps after a start, a wake and a
+  change. It sends `prayer:changed`. While off or without a city there is no request and no timer.
+
 ## Share links (D-078)
 
 - `domain/share.rs` and `domain/share_crypto.rs` are pure: the payload, the link, AES-256-GCM (format v1, shared

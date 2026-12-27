@@ -3,4 +3,4 @@
 /**
  * The person's choice in Settings.
  */
-export type NotchBackground = 'glass' | 'solid';
+export type NotchBackground = "glass" | "solid";

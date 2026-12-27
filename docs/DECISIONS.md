@@ -2390,6 +2390,7 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 ## D-169: Prayer times are off until a city is picked, and quiet (2026-12-27, accepted)
 
 - **Off by default** and no tab without a city, like the other modules that reach outside Pewit's own data.
+- **An import never switches them on** (20C). The city and the other choices come along; the switch is turned by the person on that Mac, since it is what makes Pewit ask someone else's server.
 - **The city is picked by hand.** Location would be one more permission for something people set once.
 - **The city's clock counts**, not the Mac's, and the zone is named when they differ.
 - **A message, no sound.** The call to prayer as a sound is another question (rights, volume, meetings) and is left for later.

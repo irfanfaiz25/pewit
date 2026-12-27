@@ -4,7 +4,7 @@ How "Prayer times" (Indonesian: "Sholat") works: the official times of the perso
 The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 20 (20C to 20E); the choices and their reasons are D-168 and D-169 in
 [`DECISIONS.md`](DECISIONS.md).
 
-> Status: planned (2026-12-27). Nothing is built yet.
+> Status: the data is built (20C, 2026-12-27): list, checks, download, storage and commands. Nothing is to be seen yet; that is 20D and 20E.
 
 ## What it promises
 
@@ -42,7 +42,7 @@ dzuhur, ashar, maghrib, isya` as `HH:MM` in the city's own time.
 
 - **From Rust only.** Fixed host, HTTPS, no redirects, no cookies, 10 s timeout, at most 64 KiB per answer. The city's id and the month are all that is sent, with
   `Pewit/<version>` as the user agent. No request before the person picks a city.
-- **The list of cities ships with the app** (id, name, province, about 40 KB), so choosing one sends nothing.
+- **The list of cities ships with the app** (id, name, province, 32 KB; made by `scripts/make-prayer-places.mjs`), so choosing one sends nothing.
 - **An adapter** (`trait PrayerSource`) hides the service, so another source is one file.
 
 ## Data
@@ -55,13 +55,13 @@ Migration `0022_prayer.sql`, append-only as always.
 | `prayer_years` | `place_id`, `year` (key together), `fetched_at`, `source`; a row exists only when the whole year is stored |
 
 Settings (`prayer`): on, place, which prayers remind, how many minutes before, shown on Home, shown in the closed notch. They are in the export; the times are not,
-since they can be downloaded again.
+since they can be downloaded again. An import takes them only when nothing was chosen here, and switched off, so that it is never an import that starts a download.
 
 ### Is an answer right?
 
 A month is taken only when every rule holds; otherwise nothing of it is stored and the old times stay:
 
-- the place asked for, every day of the month exactly once, eight times each, all `HH:MM`;
+- the place asked for (id, name and province, should the service ever number its places anew), every day of the month exactly once, eight times each, all `HH:MM`;
 - in order from Imsak to Isya, Imsak 5 to 15 minutes before Subuh;
 - at most 3 minutes from one day to the next, over the edge of the month too;
 - when last year is stored: at most 3 minutes from the same date.
@@ -69,10 +69,11 @@ A month is taken only when every rule holds; otherwise nothing of it is stored a
 ### Downloading
 
 1. This month and the next first, so the tab is useful after about a second. Then the rest of this year, then the next year.
-2. One request at a time. `429` waits for `Retry-After` (at least 5 s, at most 2 min); no answer waits 1, 5, 30 minutes, then until the next start or wake.
+2. One request at a time. `429` waits for `Retry-After` (at least 5 s, at most 2 min); no answer waits 1, 5, 30 minutes, then until the next start or wake, or six hours. Ten `429` in a row count as no answer.
 3. Each month is stored in its own transaction, so a stop at any point goes on where it was.
-4. A new city replaces the old one only when its first two months are stored. The old city's times are then deleted.
-5. This year and the next are always kept. So each new year brings 12 requests, and years before last year are deleted.
+   A month that is wrong, or that the service does not have (`404`), is left out for a day and does not hold up the others; a year that is not published yet costs one request a day.
+4. A new city replaces the old one only when its first two months are stored (in December the first is enough while next year is not published). The old city's times are then deleted.
+5. This year and the next are always kept. So each new year brings 12 requests, and years before last year are deleted, once this year is whole (so a clock that is years ahead costs nothing).
 6. "Update times" in Settings asks for both years again and swaps a year only when it is whole, in case Kemenag corrects its table.
 
 ### When a day is missing

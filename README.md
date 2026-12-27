@@ -27,8 +27,8 @@ It lives in the notch of a MacBook, or as a small sticky note on a Mac without o
 
 ## Privacy
 
-Pewit works on your Mac. It uses the network for two things only: the update check, when you ask for it (or switch on the daily
-check), and shared links, when you share something (encrypted on your Mac first). It has **no accounts, no analytics and
+Pewit works on your Mac. It uses the network for three things only: the update check, when you ask for it (or switch on the daily
+check), shared links, when you share something (encrypted on your Mac first), and prayer times, once you switch them on and pick a city. It has **no accounts, no analytics and
 no telemetry**, and a crash report stays in a folder on your Mac. Your data is a SQLite file and
 plain `.md` files you can open with any app. Screen Recording permission is asked only when you
 first read text from the screen or take a finding. A picture taken to read text is deleted right after; a finding keeps its picture on

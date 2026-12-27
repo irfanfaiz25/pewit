@@ -250,6 +250,11 @@ const SETTINGS = [
   'usage_sources_detect',
   'usage_claude_link_get',
   'usage_claude_link_set',
+  'prayer_get',
+  'prayer_set',
+  'prayer_places',
+  'prayer_update',
+  'prayer_retry',
 ];
 const SHARE = [
   'shares_list',

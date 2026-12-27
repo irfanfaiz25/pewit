@@ -58,7 +58,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - Share: export `.md`, export PDF, copy as Markdown, copy as rich text; macOS share sheet if
   feasible in time (stretch).
 - Share link (D-078, beta.10): an end-to-end encrypted link to a doc or a note that works for 1, 7 or 30 days, opens
-  in any browser without Pewit, and can be updated or removed at any time. The one feature that uses the network,
+  in any browser without Pewit, and can be updated or removed at any time. It uses the network
   only when you create, update or remove a link, and it can be turned off in Settings → Sharing.
 
 ### F6. Capture: text and QR reader

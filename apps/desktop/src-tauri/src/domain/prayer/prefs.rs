@@ -1,0 +1,117 @@
+//! What the person chose about prayer times. Off until wanted.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use super::{Prayer, place};
+
+/// The waits offered before a prayer, in minutes; 0 is "at the time".
+pub const LEADS: [u8; 5] = [0, 5, 10, 15, 30];
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", default)]
+#[ts(export)]
+pub struct PrayerPrefs {
+    pub enabled: bool,
+    /// The city, by its id in the list. Nothing is asked for without one.
+    pub place_id: Option<String>,
+    /// The prayers that remind.
+    pub remind: Vec<Prayer>,
+    /// How many minutes before (0, 5, 10, 15 or 30).
+    pub lead_minutes: u8,
+    pub on_home: bool,
+    pub in_notch: bool,
+}
+
+impl Default for PrayerPrefs {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            place_id: None,
+            remind: Vec::new(),
+            lead_minutes: 10,
+            on_home: true,
+            in_notch: true,
+        }
+    }
+}
+
+impl PrayerPrefs {
+    /// Reads a stored value; anything broken is the default (off).
+    pub fn parse(stored: Option<&str>) -> Self {
+        stored
+            .and_then(|text| serde_json::from_str::<Self>(text).ok())
+            .unwrap_or_default()
+            .cleaned()
+    }
+
+    /// Without what no longer exists: a place that left the list, a prayer twice, a wait that is not offered.
+    pub fn cleaned(mut self) -> Self {
+        self.place_id = self.place_id.filter(|id| place::find(id).is_some());
+        self.remind.sort_unstable();
+        self.remind.dedup();
+        if !LEADS.contains(&self.lead_minutes) {
+            self.lead_minutes = Self::default().lead_minutes;
+        }
+        self
+    }
+
+    /// The place to ask for, or none while it is off.
+    pub fn wanted(&self) -> Option<&'static place::PrayerPlace> {
+        self.place_id
+            .as_deref()
+            .filter(|_| self.enabled)
+            .and_then(place::find)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_is_off_without_a_place_until_chosen() {
+        for stored in [
+            None,
+            Some(""),
+            Some("[]"),
+            Some("{\"enabled\":7}"),
+            Some("{}"),
+        ] {
+            let prefs = PrayerPrefs::parse(stored);
+            assert_eq!(prefs, PrayerPrefs::default(), "{stored:?}");
+            assert_eq!(prefs.wanted(), None);
+        }
+    }
+
+    #[test]
+    fn a_choice_comes_back_as_it_was_saved() {
+        let prefs = PrayerPrefs {
+            enabled: true,
+            place_id: Some(place::all()[0].id.clone()),
+            remind: vec![Prayer::Subuh, Prayer::Maghrib],
+            lead_minutes: 15,
+            on_home: false,
+            in_notch: true,
+        };
+        let text = serde_json::to_string(&prefs).unwrap();
+        assert_eq!(PrayerPrefs::parse(Some(&text)), prefs);
+        assert_eq!(prefs.wanted(), Some(&place::all()[0]));
+        let off = PrayerPrefs {
+            enabled: false,
+            ..prefs
+        };
+        assert_eq!(off.wanted(), None);
+    }
+
+    #[test]
+    fn what_does_not_exist_is_dropped() {
+        let prefs = PrayerPrefs::parse(Some(
+            r#"{"enabled":true,"placeId":"gone","remind":["isya","subuh","isya"],"leadMinutes":7}"#,
+        ));
+        assert_eq!(prefs.place_id, None);
+        assert_eq!(prefs.remind, [Prayer::Subuh, Prayer::Isya]);
+        assert_eq!(prefs.lead_minutes, 10);
+        assert!(prefs.enabled);
+    }
+}

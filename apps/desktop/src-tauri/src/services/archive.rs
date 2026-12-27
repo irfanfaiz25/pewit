@@ -11,6 +11,7 @@ use std::path::Path;
 
 use rusqlite::Connection;
 
+use super::prayer::PRAYER;
 use super::{Moment, Services};
 use crate::domain::archive::{
     self, ArchiveError, Checked, DocRecord, ExportFile, ExportResult, FindingRecord, ImportSummary,
@@ -19,6 +20,7 @@ use crate::domain::archive::{
 use crate::domain::docpath::unique;
 use crate::domain::error::AppError;
 use crate::domain::model::{ReminderTarget, TargetKind, TodoView};
+use crate::domain::prayer::prefs::PrayerPrefs;
 use crate::domain::validation::MAX_DOC_BYTES;
 use crate::native::picture;
 use crate::store::archive::{self as files, DocFile, PictureFile, Table};
@@ -26,7 +28,9 @@ use crate::store::docfiles::hash;
 use crate::store::docs::{self as docs_store, DocRow};
 use crate::store::findings::{self as findings_store, FindingRow, PictureRow};
 use crate::store::reminders::{self as reminders_store, Stored};
-use crate::store::{notes, projects, series as series_store, spaces, steps as steps_store, todos};
+use crate::store::{
+    notes, projects, series as series_store, settings, spaces, steps as steps_store, todos,
+};
 
 fn storage(_: AppError) -> ArchiveError {
     ArchiveError::Storage
@@ -122,6 +126,8 @@ impl Services {
                         .into_iter()
                         .map(finding_record)
                         .collect(),
+                    prayer: settings::get(conn, PRAYER)?
+                        .map(|stored| PrayerPrefs::parse(Some(&stored))),
                 };
                 Ok((file, docs_store::list(conn, None)?, moment.today()))
             })
@@ -348,6 +354,14 @@ impl Services {
         for reminder in &checked.reminders {
             let outcome = import_reminder(tx, reminder)?;
             outcome.add_to(&mut summary.reminders);
+        }
+
+        // A choice made here wins, as everywhere in an import.
+        if let Some(prefs) = &checked.prayer
+            && settings::get(tx, PRAYER)?.is_none()
+        {
+            let json = serde_json::to_string(prefs).map_err(AppError::storage)?;
+            settings::set(tx, PRAYER, &json)?;
         }
 
         if apply {
@@ -1035,6 +1049,47 @@ mod tests {
             "the preview and the import are one code path"
         );
         fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[test]
+    fn prayer_settings_come_along_switched_off_and_never_replace_a_choice() {
+        let a = side("a");
+        let city = &crate::domain::prayer::place::all()[0].id;
+        let chosen = PrayerPrefs {
+            enabled: true,
+            place_id: Some(city.clone()),
+            lead_minutes: 15,
+            ..PrayerPrefs::default()
+        };
+        a.services.prayer_prefs_set(chosen.clone()).unwrap();
+        let parent = temp_parent("prayer");
+        fs::create_dir_all(&parent).unwrap();
+        a.services.export_all(&parent).unwrap();
+        let export = find_export(&parent);
+
+        let b = side("b");
+        b.services.import_from(&export, false).unwrap();
+        assert_eq!(
+            b.services.prayer_prefs_get().unwrap(),
+            PrayerPrefs::default(),
+            "a preview changes nothing"
+        );
+        b.services.import_from(&export, true).unwrap();
+        let off = PrayerPrefs {
+            enabled: false,
+            ..chosen
+        };
+        assert_eq!(b.services.prayer_prefs_get().unwrap(), off);
+        assert_eq!(b.services.prayer_step().unwrap().next, None, "no download");
+
+        let own = PrayerPrefs {
+            lead_minutes: 5,
+            ..off
+        };
+        b.services.prayer_prefs_set(own.clone()).unwrap();
+        b.services.import_from(&export, true).unwrap();
+        assert_eq!(b.services.prayer_prefs_get().unwrap(), own);
+        let _ = fs::remove_dir_all(&parent);
     }
 
     #[test]

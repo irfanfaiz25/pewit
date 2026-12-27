@@ -59,7 +59,8 @@ fn open_data(
         .with_pictures(store::pictures::PictureFiles::new(data_dir))
         .with_share_transport(std::sync::Arc::new(services::HttpTransport::new(
             domain::share::default_host(),
-        ))),
+        )))
+        .with_prayer_source(std::sync::Arc::new(services::MyQuran::new())),
     );
     // Before anything looks after the links: what the service has may be newer than this database.
     if restored {
@@ -97,7 +98,13 @@ fn open_data(
     ));
     commands::findings_soon(handle);
     let woken = handle.clone();
-    native::screen_watch::on_back(move || commands::findings_after_wake(&woken));
+    native::screen_watch::on_back(move || commands::after_wake(&woken));
+    // Prayer times: what is not stored yet. No request while they are off or without a city.
+    handle.manage(commands::start_prayer_sync(
+        handle,
+        std::sync::Arc::clone(&services),
+    ));
+    commands::prayer_soon(handle);
     if restored {
         commands::draw_missing_pictures(handle);
     }
@@ -405,6 +412,11 @@ pub fn run() {
             commands::agent_approval_deny,
             commands::shares_set_enabled,
             commands::now_list,
+            commands::prayer_get,
+            commands::prayer_set,
+            commands::prayer_places,
+            commands::prayer_update,
+            commands::prayer_retry,
             commands::calendar_state,
             commands::calendar_enabled_set,
             commands::calendar_next,

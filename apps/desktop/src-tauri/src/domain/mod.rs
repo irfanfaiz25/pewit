@@ -27,6 +27,7 @@ pub mod pill;
 pub mod placement;
 pub mod pop;
 pub mod postpone;
+pub mod prayer;
 pub mod promote;
 pub mod recurrence;
 pub mod reminders;

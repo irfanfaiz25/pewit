@@ -8,8 +8,8 @@ it can reach, and how you can check it yourself. It is the long form of the prom
 
 - Everything stays on your Mac. The app has **no account, no analytics, no telemetry** and no
   crash upload.
-- The app uses the network for **two things only**: the update check, when you ask for it or switch the daily check on, and
-  share links, when you share something (encrypted on your Mac first). Both are described below. Nothing else is sent.
+- The app uses the network for **three things only**: the update check, when you ask for it or switch the daily check on,
+  share links, when you share something (encrypted on your Mac first), and prayer times, once you switch them on and pick a city. Each is described below. Nothing else is sent.
 - It asks for **Screen Recording** only the first time you read text from the screen or take a finding, and
   **Notifications** only for reminders.
 - Your docs are plain `.md` files in a folder you can open with any app.
@@ -24,6 +24,7 @@ it can reach, and how you can check it yourself. It is the long form of the prom
 | Docs                                      | `~/Documents/Pewit/` by default, or the folder you choose in Settings                  |
 | Web view caches                           | `~/Library/WebKit/app.pewit.desktop` and `~/Library/Caches/app.pewit.desktop` (system) |
 | A picture of the screen area you select   | To read text: a temporary file, deleted at once, whatever happens next                 |
+| Prayer times of the city you picked       | In the same SQLite file; last year, this one and the next, and one city only           |
 | Pictures of findings                      | `findings/` in the data folder, until 30 days after the finding is done                |
 
 What you export (Settings, Data) goes where you choose.
@@ -133,6 +134,17 @@ When you press **Create link** on a doc, a note, a list of todos or findings, an
   standard error-reporting header (NEL). Pewit adds nothing to them.
 - **Debug builds** talk to a separate development service, never to the real one.
 
+## Prayer times (D-168)
+
+Off until you switch them on and pick a city. The list of cities is in the app, so looking for yours sends nothing.
+
+- **What is sent:** the city's id and a month, to [myQuran](https://api.myquran.com/), which passes on the times of the Ministry of Religious Affairs, and `Pewit/<version>` as
+  the app's name. Like any web request it shows your IP address. No cookies, nothing about you, and never where you are: Pewit does not ask for your location.
+- **When:** 24 months after you pick a city, 12 more each new year, and both years again when you press "Update times". When a try fails, or a month is not there
+  or not right yet, it is asked for again later. Otherwise nothing.
+- **What is kept:** the times, on your Mac. They work without a connection. Another city replaces them; switching prayer times off stops every request and leaves the times.
+- **Export:** your choices are in it, the times are not. An import keeps prayer times off until you switch them on there.
+
 ## AI agents (Phase 14, D-094)
 
 Off by default. When you turn it on in Settings → AI access, an AI agent you set up (such as APX) can read the Spaces you choose, through a local
@@ -164,8 +176,8 @@ The install command (`scripts/install.sh`) and Homebrew
 download from GitHub Releases, and so GitHub sees that download like any other. Each download is
 checked against its SHA-256 before it is installed.
 
-**The update check** (D-061) is, besides [share links](#share-links-d-078-from-100-beta10), the only thing Pewit uses the network
-for. It is a plain GET of one small
+**The update check** (D-061) is, besides [share links](#share-links-d-078-from-100-beta10) and [prayer times](#prayer-times-d-168), the only thing Pewit uses
+the network for. It is a plain GET of one small
 file from GitHub Releases that names the latest version, with no data about you or your Mac in it
 (GitHub sees your IP address and the app's user agent, like any download). It happens only when you
 press "Check for updates" in Settings, About, or after you switch on "Check once a day" (off by
@@ -174,11 +186,11 @@ signing key before it is used. A build without that key makes no request at all.
 
 ## Check it yourself
 
-- **Read the code.** It is open source. Only two files make requests: `native/updater.rs` (the update check) and
-  `services/share_http.rs` (share links). The windows cannot: their content policy only allows its own local files (`src-tauri/tauri.conf.json`; the tests in
+- **Read the code.** It is open source. Only three files make requests: `native/updater.rs` (the update check),
+  `services/share_http.rs` (share links) and `services/prayer_http.rs` (prayer times). The windows cannot: their content policy only allows its own local files (`src-tauri/tauri.conf.json`; the tests in
   `apps/desktop/src/lib/security.test.ts` keep it that way).
 - **Watch the network.** A tool such as Little Snitch, or `sudo lsof -i -a -p $(pgrep -x pewit)`,
-  should show no connection from Pewit, except during an update check or while it makes, changes or removes a link.
+  should show no connection from Pewit, except during an update check, while it makes, changes or removes a link, or while it downloads prayer times.
 - **Look at your data.** The database and the backups are ordinary SQLite files; the docs are text files.
 
 ## Deleting your data
