@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-27: Release 1.0.0-beta.19
+
+- Phase 20 (D-167 to D-172): the glass, prayer times and the mirror, in one PR (#165). Nothing new is on after the update but the glass.
+- Goes out before the two days of use the plan asked for, on the author's word. Still open in `TESTING.md`: the camera and its light, messages over a full-screen app and on a locked Mac, glass on every tab, VoiceOver, two displays.
+
 ## 2026-12-27: Hardening of phase 20 (20G, first half)
 
 - Read all of the phase again, native and network first, then the interface. Three things fixed with tests: a prayer of the old city could be lost while a new city downloads; the screen saver did not stop the camera, and a mirror left open stayed on
