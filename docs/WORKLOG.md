@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-27: Phase 20 planned: glass, prayer times, a mirror (D-167 to D-170)
+
+- `1.0.0-beta.18` was published on 2026-12-26 with its update feed and the Homebrew cask.
+- From a design the author found: a panel that fades into glass, prayer times and a mirror. Previews compared; the author chose "Memudar" (fading).
+- Looked into where prayer times come from. Kemenag has no public API; myQuran gives its times and equals Kemenag's page for a month of Bandung except one sunrise. A calculation of our own was 4 to 6 minutes early for Maghrib there.
+  Last year's times are within a minute, so they are the fallback instead of a calculation. myQuran allows 15 months a minute.
+- Written: Phase 20 in the plan (seven parts, one pull request, beta.19), `PRAYER_TIMES.md`, D-167 to D-170, R-034 to R-036. No code.
+- Next: 20A, the spikes and the check of ten places against Kemenag's page.
+
 ## 2026-12-26: Release 1.0.0-beta.18
 
 - Findings (Phase 19, D-155 to D-166): capture, list, share, the developer's page, answers and the check. Parts one and two of the plan go out together.
