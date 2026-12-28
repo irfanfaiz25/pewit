@@ -216,7 +216,8 @@ fn make(app: &AppHandle, id: &str, frame: Placement, opening: Opening, offer: Op
     match made {
         Ok(panel) => {
             if let Some(card) = panel.as_any().downcast_ref::<CardPanel<Wry>>() {
-                panel_observers::was(card.original_class);
+                // SAFETY: the panel was just made from a window of that class, on this thread.
+                unsafe { panel_observers::was(panel.as_panel(), card.original_class) };
             }
         }
         // The draft is kept and waits in the list.

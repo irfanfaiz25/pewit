@@ -2429,6 +2429,7 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 
 - `tauri-nspanel` changes the class of a window, and AppKit throws when an observer is removed under another class than it was added to. WebKit's are from before the change and the Touch Bar's from after it, so `native/panel_observers.rs` notes
   the later ones and removes every other with the class of before, for that call only.
+- Each panel carries its own list and the class it had before, since AppKit may free a closed one much later. One place for all of them made the test crash on CI at times.
 - **Turned down:** waiting a moment before the class is changed back (a guess at when the Touch Bar is done); catching the exception (a release build aborts on one that passes through Rust); keeping the windows for ever.
 - The test is a program with real panels (`tests/panel_observers.rs`). `PEWIT_OLD_CLOSE=1` shows the old crash.
 
