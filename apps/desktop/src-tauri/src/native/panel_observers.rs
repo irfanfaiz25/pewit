@@ -13,7 +13,6 @@
 
 use std::ffi::{c_char, c_void};
 use std::ptr;
-use std::sync::atomic::{AtomicPtr, Ordering};
 
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
@@ -21,36 +20,42 @@ use objc2::{ffi, msg_send, sel};
 use objc2_app_kit::NSPanel;
 use objc2_foundation::{NSMutableArray, NSString};
 
-/// The class the windows had before they became panels: the same for all, since Tauri makes them all.
-static ORIGINAL: AtomicPtr<AnyClass> = AtomicPtr::new(ptr::null_mut());
-
-/// Its address is the key of the list a panel carries. The list goes away with the panel.
-static LIST: u8 = 0;
+/// Their addresses are the keys of what a panel carries, which goes away with it: the list of its own observers, and the class
+/// it had before. Each panel has its own, since AppKit may free one long after others were made.
+static LIST: u8 = 1;
+static ORIGINAL: u8 = 2;
 
 type Remembered = NSMutableArray<NSString>;
 
-/// The observers that were added to this panel as a panel.
+/// The observers that were added to this panel as a panel, if any were. It makes nothing, since it is also asked while the
+/// panel is freed.
 ///
 /// # Safety
-/// `this` is a live object, on the main thread, where windows are used.
+/// `this` is a panel, on the main thread, where windows are used.
 unsafe fn remembered(this: *mut AnyObject) -> Option<Retained<Remembered>> {
-    let key = (&raw const LIST).cast::<c_void>();
     // SAFETY: only this module uses the key, always with a list of this type.
     unsafe {
-        let found = ffi::objc_getAssociatedObject(this, key)
-            .cast_mut()
-            .cast::<Remembered>();
-        if let Some(list) = Retained::retain(found) {
-            return Some(list);
-        }
-        let list = Remembered::new();
-        ffi::objc_setAssociatedObject(
-            this,
-            key,
-            Retained::as_ptr(&list).cast_mut().cast(),
-            ffi::OBJC_ASSOCIATION_RETAIN_NONATOMIC,
-        );
-        Some(list)
+        let found = ffi::objc_getAssociatedObject(this, (&raw const LIST).cast());
+        Retained::retain(found.cast_mut().cast())
+    }
+}
+
+/// # Safety
+/// As [`remembered`], and the panel is not being freed.
+unsafe fn remember(this: *mut AnyObject, entry: &NSString) {
+    // SAFETY: as above.
+    unsafe {
+        let list = remembered(this).unwrap_or_else(|| {
+            let list = Remembered::new();
+            ffi::objc_setAssociatedObject(
+                this,
+                (&raw const LIST).cast(),
+                Retained::as_ptr(&list).cast_mut().cast(),
+                ffi::OBJC_ASSOCIATION_RETAIN_NONATOMIC,
+            );
+            list
+        });
+        list.addObject(entry);
     }
 }
 
@@ -71,9 +76,7 @@ unsafe extern "C-unwind" fn add_observer(
 ) {
     // SAFETY: the arguments go on as they came, to the class above.
     unsafe {
-        if let Some(list) = remembered(this) {
-            list.addObject(&entry(observer, path));
-        }
+        remember(this, &entry(observer, path));
         let _: () = msg_send![
             super(this, <NSPanel as objc2::ClassType>::class()),
             addObserver: observer,
@@ -91,10 +94,11 @@ unsafe extern "C-unwind" fn remove_observer(
     observer: *mut AnyObject,
     path: *mut NSString,
 ) {
-    let original = ORIGINAL.load(Ordering::Acquire);
-    // SAFETY: the arguments go on as they came. The object was made as an instance of `original`, and the panel class adds no
+    // SAFETY: the arguments go on as they came. A class is never freed. The object was made as an instance of `original`, and the panel class adds no
     // storage, so it may be one for the length of a call.
     unsafe {
+        let original =
+            ffi::objc_getAssociatedObject(this, (&raw const ORIGINAL).cast()).cast::<AnyClass>();
         let own = remembered(this).and_then(|list| {
             let entry = entry(observer, path);
             let at = (0..list.count()).find(|index| list.objectAtIndex(*index) == entry)?;
@@ -145,9 +149,18 @@ pub unsafe fn teach(class: &AnyClass) {
     }
 }
 
-/// Says which class the windows had before; known once a panel was made.
-pub fn was(original: *const AnyClass) {
-    if !original.is_null() {
-        ORIGINAL.store(original.cast_mut(), Ordering::Release);
+/// Says which class this panel had before. Call it as soon as the panel is made.
+///
+/// # Safety
+/// `panel` is a live object that was made as an instance of `original`, on the main thread.
+pub unsafe fn was(panel: &NSPanel, original: *const AnyClass) {
+    // SAFETY: a class lives as long as the program, so nothing has to hold it.
+    unsafe {
+        ffi::objc_setAssociatedObject(
+            ptr::from_ref(panel).cast_mut().cast(),
+            (&raw const ORIGINAL).cast(),
+            original.cast_mut().cast(),
+            ffi::OBJC_ASSOCIATION_ASSIGN,
+        );
     }
 }

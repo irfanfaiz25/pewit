@@ -8,6 +8,7 @@
 #[path = "../src/native/panel_observers.rs"]
 mod panel_observers;
 
+use std::cell::RefCell;
 use std::ffi::c_void;
 use std::ptr;
 use std::time::Duration;
@@ -55,23 +56,27 @@ fn observer() -> Retained<Observer> {
 }
 
 /// Opens a panel with a page, closes it as the card of a finding is closed, and stops observing after that.
-fn card(app: &tauri::AppHandle, index: usize) {
+fn card(app: &tauri::AppHandle, index: usize) -> Weak<NSWindow> {
     let label = format!("card-{index}");
     let panel = PanelBuilder::<_, TestPanel>::new(app, label.as_str())
         .url(WebviewUrl::External("about:blank".parse().unwrap()))
         .with_window(|window| window.visible(false))
         .build()
         .unwrap();
-    panel_observers::was(
-        panel
-            .as_any()
-            .downcast_ref::<TestPanel<tauri::Wry>>()
-            .unwrap()
-            .original_class,
-    );
+    let original = panel
+        .as_any()
+        .downcast_ref::<TestPanel<tauri::Wry>>()
+        .unwrap()
+        .original_class;
+    // SAFETY: the panel was just made from a window of that class.
+    unsafe { panel_observers::was(panel.as_panel(), original) };
     let native: Retained<NSWindow> = panel.as_panel().retain().into_super();
     let observer = observer();
-    observe(&native, &observer, true);
+    // The first is never observed as a panel: a Mac without a Touch Bar.
+    let touch_bar = index > 0;
+    if touch_bar {
+        observe(&native, &observer, true);
+    }
     panel.hide();
     if std::env::var_os("PEWIT_OLD_CLOSE").is_some() {
         panel.to_window().unwrap().destroy().unwrap();
@@ -80,14 +85,36 @@ fn card(app: &tauri::AppHandle, index: usize) {
         panel.set_released_when_closed(false);
         app.get_webview_window(&label).unwrap().destroy().unwrap();
     }
-    observe(&native, &observer, false);
+    if touch_bar {
+        observe(&native, &observer, false);
+    }
+    Weak::from_retained(&native)
+}
+
+/// Frees what is left of the closed cards. AppKit does that at a moment of its own, or not at all before the program ends;
+/// here it is now, whoever still holds them, so nothing may run after it.
+fn free_cards() {
+    CARDS.with_borrow(|cards| {
+        for card in cards {
+            while let Some(window) = card.load() {
+                let window = Retained::into_raw(window);
+                // SAFETY: the one just taken, and one of somebody who will not get to use it.
+                unsafe {
+                    objc2::ffi::objc_release(window.cast());
+                    objc2::ffi::objc_release(window.cast());
+                }
+            }
+        }
+    });
+}
+
+thread_local! {
+    static CARDS: RefCell<Vec<Weak<NSWindow>>> = const { RefCell::new(Vec::new()) };
 }
 
 /// A window that is really freed while it is a panel: AppKit then removes an observer of its own, from before it was one.
 fn freed() {
     let mtm = MainThreadMarker::new().unwrap();
-    let before = NSWindow::class();
-    panel_observers::was(before);
     let gone = objc2::rc::autoreleasepool(|_| {
         // SAFETY: an ordinary borderless window, never shown; the panel class adds no storage.
         let window = unsafe {
@@ -103,6 +130,8 @@ fn freed() {
                 Retained::as_ptr(&window).cast_mut().cast(),
                 RawTestPanel::class(),
             );
+            let panel: &NSPanel = &*Retained::as_ptr(&window).cast();
+            panel_observers::was(panel, NSWindow::class());
             window
         };
         let observer = observer();
@@ -125,17 +154,22 @@ fn main() {
                 for index in 0..ROUNDS {
                     let app = handle.clone();
                     handle
-                        .run_on_main_thread(move || card(&app, index))
+                        .run_on_main_thread(move || {
+                            let closed = card(&app, index);
+                            CARDS.with_borrow_mut(|cards| cards.push(closed));
+                        })
                         .unwrap();
                     // What AppKit and WebKit do a moment later belongs to the test.
                     std::thread::sleep(Duration::from_millis(400));
                 }
-                let app = handle.clone();
                 handle
-                    .run_on_main_thread(move || {
+                    .run_on_main_thread(|| {
                         freed();
-                        println!("{ROUNDS} panels closed and one freed while observed");
-                        app.exit(0);
+                        free_cards();
+                        println!(
+                            "{ROUNDS} cards closed and freed, and one window freed as a panel"
+                        );
+                        std::process::exit(0);
                     })
                     .unwrap();
             });

@@ -17,7 +17,7 @@ Entry format:
 
 ## 2026-12-28: Release 1.0.0-beta.20
 
-- Only the fix of KI-062 (#167), quickly, since every Mac with a Touch Bar has it. Still to hear: whether the Mac that reported it is well now.
+- Only the fix of KI-062 (#167), and its follow-up: the test crashed at times on CI because the class of before was kept in one place for all panels; each panel now has its own. Quickly, since every Mac with a Touch Bar has it. Still to hear: whether the Mac that reported it is well now.
 
 ## 2026-12-28: Closing a finding crashed on a Mac with a Touch Bar (KI-062, D-173)
 
