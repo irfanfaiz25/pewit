@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use tauri::ipc::{InvokeBody, Request};
 use tauri::{
-    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, WebviewUrl,
+    AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Position, Size, WebviewUrl, Wry,
 };
 use tauri_nspanel::{
     CollectionBehavior, ManagerExt, PanelBuilder, PanelLevel, StyleMask, tauri_panel,
@@ -26,6 +26,7 @@ use super::capture::{self, CaptureError};
 use super::front::{self, Front};
 use super::island;
 use super::note_window::ShownSpace;
+use super::panel_observers;
 use super::picture::MAX_FILE_BYTES;
 use crate::commands::{changed, run};
 use crate::domain::error::{AppError, Entity, Field, Reason};
@@ -177,6 +178,8 @@ fn frame_for(app: &AppHandle, finding: Option<&Finding>, opening: Opening) -> Pl
 
 /// Makes the panel of a card, not shown yet. On the main thread.
 fn make(app: &AppHandle, id: &str, frame: Placement, opening: Opening, offer: Option<Offer>) {
+    // SAFETY: `CardPanel` is made below from `NSPanel`, without storage.
+    unsafe { panel_observers::teach(RawCardPanel::class()) };
     let made = PanelBuilder::<_, CardPanel>::new(app, label_for(id))
         .url(WebviewUrl::App(
             format!(
@@ -210,9 +213,14 @@ fn make(app: &AppHandle, id: &str, frame: Placement, opening: Opening, offer: Op
                 .disable_drag_drop_handler()
         })
         .build();
-    if let Err(error) = made {
+    match made {
+        Ok(panel) => {
+            if let Some(card) = panel.as_any().downcast_ref::<CardPanel<Wry>>() {
+                panel_observers::was(card.original_class);
+            }
+        }
         // The draft is kept and waits in the list.
-        eprintln!("could not open the card of a finding: {error}");
+        Err(error) => eprintln!("could not open the card of a finding: {error}"),
     }
 }
 
@@ -253,8 +261,11 @@ pub fn close(app: &AppHandle, id: &str) {
             return;
         };
         panel.hide();
-        // Back to an ordinary window first: AppKit may not free the panel behind Tauri's back.
-        if let Some(window) = panel.to_window() {
+        // It stays a panel until it is freed (`panel_observers.rs`): changing it back here crashed on a Mac with a Touch Bar.
+        app.remove_webview_panel(&label);
+        // Tauri frees the window; AppKit may not do it as well.
+        panel.set_released_when_closed(false);
+        if let Some(window) = app.get_webview_window(&label) {
             let _ = window.destroy();
         }
     });

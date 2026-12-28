@@ -6,6 +6,10 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Findings: on a MacBook Pro with a Touch Bar, Pewit no longer quits when you save or close a finding.
+
 ## [1.0.0-beta.19] - 2026-12-27
 
 ### Added

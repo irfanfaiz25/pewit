@@ -33,6 +33,7 @@ pub mod notify;
 pub mod ocr;
 pub mod onboarding;
 pub mod panel_mode;
+pub mod panel_observers;
 pub mod panels;
 pub mod perf;
 pub mod picture;

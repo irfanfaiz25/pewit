@@ -18,6 +18,11 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [workspace]
 members = ["mcp-helper"]
 
+# A real window needs the main thread, which the test harness keeps for itself.
+[[test]]
+name = "panel_observers"
+harness = false
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
