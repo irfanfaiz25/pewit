@@ -15,6 +15,10 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-28: Release 1.0.0-beta.20
+
+- Only the fix of KI-062 (#167), quickly, since every Mac with a Touch Bar has it. Still to hear: whether the Mac that reported it is well now.
+
 ## 2026-12-28: Closing a finding crashed on a Mac with a Touch Bar (KI-062, D-173)
 
 - Seven reports from one person, all the same: the Touch Bar stopped observing the card after it had become an ordinary window again. Not a permission. The crash came after the save.
