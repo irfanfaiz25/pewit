@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-28: Closing a finding crashed on a Mac with a Touch Bar (KI-062, D-173)
+
+- Seven reports from one person, all the same: the Touch Bar stopped observing the card after it had become an ordinary window again. Not a permission. The crash came after the save.
+- `native/panel_observers.rs`, and a test with real panels that fails the old way. Not tried on a Mac with a Touch Bar yet.
+
 ## 2026-12-27: Release 1.0.0-beta.19
 
 - Phase 20 (D-167 to D-172): the glass, prayer times and the mirror, in one PR (#165). Nothing new is on after the update but the glass.

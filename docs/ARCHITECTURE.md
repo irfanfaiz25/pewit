@@ -101,7 +101,7 @@ window stays in sync without polling.
   `domain/pop.rs`), saved after a move or resize; the popped notes reopen in `setup`. The page saves
   before it closes and then calls `notes_put_away` (an empty note is removed). `note_window_new` opens a new
   note beside a window or in its place, and the menu bar menu and the global shortcut call `new_out` (D-152, D-153).
-- **finding** (`native/finding_card.rs`, D-155): a non-activating panel per finding that is being written, beside the pointer (pure rules in
+- **finding** (`native/finding_card.rs`, D-155; closed through `native/panel_observers.rs`, D-173): a non-activating panel per finding that is being written, beside the pointer (pure rules in
   `domain/findings/card.rs`), so the app under test stays the active one. A web view needs about 0.4 s to start, so the card is made hidden
   while the person still selects the area, with the id the draft will get, and reads its finding on `finding://stored`.
 - **settings / onboarding**: normal windows, created lazily and destroyed on close to save memory.
