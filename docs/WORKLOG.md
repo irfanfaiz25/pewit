@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-29: Phase 21 planned: findings both ways, prayers that are not missed (D-174 to D-182)
+
+- The author asked for more from what is there: all six ideas for findings, "Ashar yet?" (their own) and meetings over a prayer; nothing more for the mirror. Repairs from the last betas come first.
+- Read for the plan: beta.20 skips an answer version it does not know, so texts can be added without breaking links. The crash of KI-062 left no report of our own, so 21A does not rely on it.
+- The author's answers: one release, built part by part; Isya is asked before 22:00; six pictures; links that exist do not start taking texts by themselves.
+- Esc in a note saves from 21B on (D-182). A prototype of the editor on the real CodeMirror was made to be tried before 21C.
+- Four things the author met, each traced before it was planned: a menu under a short panel does not get the click (KI-063); an open note has one column of three, because the box of the notch's animation hides its wish for the whole width (KI-064);
+  song titles over 230 px are cut in Aura (KI-065); and the editor, tried with a test: Tab leaves it, three backticks swallow the text below, and Enter does not end a list (KI-066).
+
 ## 2026-12-28: Release 1.0.0-beta.20
 
 - Only the fix of KI-062 (#167), and its follow-up: the test crashed at times on CI because the class of before was kept in one place for all panels; each panel now has its own. Quickly, since every Mac with a Touch Bar has it. Still to hear: whether the Mac that reported it is well now.

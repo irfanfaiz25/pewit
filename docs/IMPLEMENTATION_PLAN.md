@@ -1834,6 +1834,221 @@ Exit: the author used it for two days with prayer reminders on and compared them
 | The camera permission is asked again after an update | Known from Screen Recording (KI-026) until the app has a Developer ID (R-008); said in the notes |
 | The top row and the closed notch get crowded         | An order of what comes first, tested; prayer only in its last 10 minutes; the mirror is one icon |
 
+### Phase 21: Findings both ways, prayers that are not missed, and writing that flows (R-037 to R-045) (planned 2026-12-29, D-174 to D-182, `1.0.0-beta.21`)
+
+Goal: a developer can answer a finding without leaving the page, a finding can show the steps to it, and Pewit asks in time whether a prayer was done. First it mends what the last betas and the author's use showed, and makes writing in notes and docs as easy as in Notion.
+
+| Part | What                                 | A person can                                                     | Needs |
+| ---- | ------------------------------------ | ---------------------------------------------------------------- | ----- |
+| 21A  | Repairs                              | copy a crash report; pick a city on a slow connection            | -     |
+| 21B  | Room for notes and songs             | write a note without buttons in the way; read a title to its end | -     |
+| 21C  | Writing as in Notion                 | write code and lists without fighting the editor                 | -     |
+| 21D  | The contract: list, answers, service | nothing yet                                                      | -     |
+| 21E  | Urgent, and a summary to send        | mark what cannot wait; paste the state into a chat               | 21D   |
+| 21F  | The developer answers                | be asked, and answer, without a chat beside it                   | 21D   |
+| 21G  | Several pictures                     | show the steps                                                   | 21D   |
+| 21H  | Numbers and text on a picture        | point at 1, 2, 3 and say what                                    | -     |
+| 21I  | A testing session                    | choose the project once                                          | 21E   |
+| 21J  | "Ashar yet?"                         | be asked before the time of a prayer ends                        | -     |
+| 21K  | A meeting over a prayer              | know it before the meeting starts                                | 21J   |
+| 21L  | Hardening and release                | update to beta.21                                                | all   |
+
+One branch and one pull request with a commit per part, as in Phase 20. A part that is not good enough leaves the release, and the others go on: only 21I needs 21E, and 21K needs 21J.
+**The order outside the app:** the service goes to dev with 21D, to production before the release of the app. The new service and page must work with beta.18 to beta.20, because those stay in use.
+**One release** (the author, 2026-12-29): a release build waits long for GitHub's machines, so everything goes out together and is built part by part.
+**Before the code of 21C, 21F, 21G and 21J:** a preview in HTML that the author has seen, as for the phases before.
+
+Not in this phase: agents that read findings (R-042), a screen recording in a finding, Ramadan (R-043), assigning people, sending to Jira or Linear, anything new for the mirror.
+
+#### 21A: Repairs
+
+- [ ] **A crash is noticed, whatever caused it.** Today only a Rust panic leaves a report, so KI-062 left none. A mark in the data folder is there while Pewit runs and goes when it quits; found at start, Pewit ended by itself.
+      Being killed or losing power looks the same, so the words are "Pewit stopped unexpectedly last time", not "crashed".
+- [ ] **What to copy:** the newest report of macOS about Pewit (`~/Library/Logs/DiagnosticReports`, only files of ours, only newer than the mark), cut to version, macOS, model, the kind of crash and the names of the calls, with our own report when there is one.
+      No user name, no path in the home folder, no id of the Mac. The person sees the text before "Copy". Nothing is sent.
+- [ ] An uncaught Objective-C exception writes its reason to our report: the reports of macOS for KI-062 did not have it.
+- [ ] One quiet message at the next start, once per stop, and the same in Settings, About. A development build does not show it.
+- [ ] **Prayer times on a slow connection:** 20 s to connect and 30 s in all (10 s today), and the first failure is tried again after 5 s before anything is said. Then "The connection is slow or away. Pewit tries again by itself."
+- [ ] **A menu may be longer than the panel** (KI-063). The window is as large as the open panel can get, but takes the pointer only as far down as the body. A menu hangs under it, so a click on "Colour" reaches the app behind, the panel loses the keyboard and folds.
+      While any menu, picker or bar of the editor is open, the whole window takes the pointer; a click beside the menu closes the menu and not the panel. One place counts what is open (`DropdownMenu`, `SpaceMenu`, `/`, the bars over a selection and a table, the table size), so the next one cannot forget it.
+- [ ] **The icons of the `/` menu are as wide as the menu** (KI-067): a class on `Icon` takes the place of its size. The size stays unless another one is given, and a test looks at every icon in every menu in a real browser, since jsdom has no layout.
+- [ ] KI-061: the names of the days in Settings, Check-in, west of UTC. The page tests run in UTC and in America too, so this kind is found.
+
+Exit: every menu of the panel is used to its last item with the shortest body, by pointer, in the app; a test program that ends by an exception, by a panic and by a kill is noticed each time, and one that quits is not; a server that needs 15 s to answer fills a city without a message.
+
+#### 21B: Room for notes and songs
+
+- [ ] **An open note has the whole width of the panel** (KI-064). `NotesSection` asks for it, but in the notch `reveal` puts a box around each note, so the grid never sees the wish and the editor gets one column of three. The box becomes the list item, which also makes the list right for VoiceOver.
+- [ ] The foot of an open note, in two rows that never touch: the tools for writing; then reminder, colour, "Make tasks" and "Done" as a button. The keys move from a line of text to the tips of the buttons.
+- [ ] **Leaving a note always keeps it** (D-182): Esc, a click elsewhere, the panel folding and quitting save, as in a popped-out note and in docs. "Saved" with Undo brings the text from before back. A note left without a word is not made. If it cannot be saved it stays open and says why.
+- [ ] The toolbar folds into "More" by the room it has, also under its first two groups, so it cannot lie over the button beside it. One look for the notch, the sticky panel at its narrowest, and a popped-out note.
+- [ ] Tests at 260, 320, 640 px in both languages: no two controls overlap and no label breaks into two lines (in a real browser, since jsdom has no layout).
+- [ ] **Titles of songs** (KI-065). In Aura the title has 230 px in one line of 20 px, so "Kota Ini Tak Sama Tanpamu" (296 px) is cut. On the tab: up to two lines, with the size chosen by the measured width, not by the number of letters.
+- [ ] What is in brackets or after a dash at the end ("Remastered 2011", "feat. …", "Live") goes to the second line, smaller, as its own part. Nothing is thrown away: the whole title is the tip and what VoiceOver says.
+- [ ] Still too long, and on Home and in the message, where there is one line: it glides to its end and back once when the song starts and when the pointer is on it. Never on its own after that, not while paused, hidden or with Reduce Motion (then it ends in "…").
+- [ ] All three looks, Home alone and beside a timer, and the closed notch, with titles of 5 to 120 letters, Indonesian, Japanese and Arabic.
+
+Exit: the note of the author's screenshot has nothing that touches; twenty real titles can all be read to their end on the tab.
+
+#### 21C: Writing as in Notion, on plain Markdown
+
+Notes and docs share one editor, so all of this is for both. The text on disk stays the Markdown it is (D-099): nothing is rewritten that the person did not touch. **A preview in HTML first**, tried by the author.
+
+What it does today, tried with a test: Tab leaves the editor, in a list and in code. Three backticks and Enter make no end, so everything below turns into code. Nothing leads out of a code block. Enter on an empty list item puts a blank line before it instead of ending the list, and the same for a quote. "Code" over two lines makes one broken span.
+
+- [ ] The prototype of 2026-12-29 is `tmp/editor-preview.html` (the source beside it, not in Git): the real editor with the new keys, 35 cases tried in WebKit. The rules are taken over from it, the code is written anew with tests.
+- [ ] **Code blocks.** The third backtick, or a pasted piece of code from `/`, give a closed block with the cursor inside, so nothing below is ever code for a moment. A known language and Enter right after (`js`) goes to the head. The backticks are not shown: the block has a head with the language (typed or chosen) and "Copy". Tab and Shift+Tab indent, Enter keeps the indent.
+- [ ] **Out of a block:** Enter on an empty last line, or Down at the end, goes under it, also when it is the last thing in the text. Backspace in an empty block takes it away. ⌘A selects the block first, then everything.
+- [ ] "Code" over several lines makes a block. What is pasted into a block stays as it is: no tables, no links, no lists.
+- [ ] **Lists and quotes.** Tab and Shift+Tab move an item, with what is under it, one step in and out. Enter on an empty item goes one step out and then ends the list. Backspace at its start makes it plain text. Numbers count again by themselves. `[]` and a space make a task.
+- [ ] **Leaving with the keyboard:** since Tab is taken now, Esc and then Tab goes to the next control; said in the label of the field and in Settings, Shortcuts.
+- [ ] **An empty line says what it can do:** "Type / for blocks", only where the cursor is. `/` also has what is used most first.
+- [ ] **Turn into and move:** the menu over a selection and `/` change a block to another kind; ⌥⇧↑ and ⌥⇧↓ move it with what belongs to it. In a doc window a handle beside the block does both, by drag and by menu.
+- [ ] **Paste:** an address over selected words makes a link; text from a web page, Notion or Google Docs keeps its headings, lists, links, bold, code and tables as Markdown. It is read with `DOMParser` and written as text, never put on the page. ⌘⇧V pastes plain.
+- [ ] ⌘Z takes one thing back at a time: the block that closed itself, a list that counted again and a paste are each one step.
+- [ ] Budget: typing stays under 16 ms a key in a doc of 5,000 lines; the editor chunk grows by at most 30 kB. **No new dependency.** Colours in code while writing need one (a parser per language), so they are left out until the author wants them.
+
+Exit: a script of 30 steps (a shopping list, a list in a list, a code block between two paragraphs, a paste from Notion) gives the same text and the same place of the cursor as in Notion, or the difference is written down with its reason.
+
+#### 21D: The contract
+
+Everything is added, nothing changes its meaning, so the list stays payload version 4 and no link has to be made again (D-174).
+
+| New in the list, per finding | What                                                           | A page or app that does not know it |
+| ---------------------------- | -------------------------------------------------------------- | ----------------------------------- |
+| `urgent`                     | `true`, else left out                                          | shows an ordinary finding           |
+| `more`                       | up to 5 more pictures, as `picture`; `picture` stays the first | shows the first                     |
+| `talk`                       | the last 6 messages: from whom, kind, name, text, when         | shows none                          |
+
+- [ ] The list says `replies: true` when this Pewit can read them. The page offers to write only then, so a link of beta.20 never gets an answer its Pewit cannot open.
+- [ ] Answer version 2: `{ v: 2, round, state, by, say?: { id, kind: "question" | "intended", text } }`. `state` keeps its meaning and its rule. Written only when there is something to say, so version 1 stays the usual one.
+- [ ] A finding has one answer at the service, and the next one replaces it. When Pewit has not read the last text yet (`seen`), the page sends it again with the new answer; the `id` keeps Pewit from taking it twice.
+- [ ] Text: at most 400 characters, cleaned like a name (no control or direction characters) but with line breaks. The service takes 2 KiB for an answer (1 KiB today).
+- [ ] Vectors for both sides (`v4.json`, `parts.json`), and tests of old against new in each direction: list of beta.20 on the new page, new list in the code of beta.20, answer 2 in the code of beta.20 (skipped, nothing lost).
+- [ ] The list over 1 MiB drops the oldest messages first, then says so as today.
+- [ ] Deployed to dev; the smoke test and beta.20 against it.
+
+Exit: beta.20 and the new code share and answer through the same service without a difference a person can see.
+
+#### 21E: Urgent, and a summary to send
+
+- [ ] One mark, "Urgent", not a scale (D-175). A switch on the card and in the menu of a finding; ⌘U on the card. Migration 0023.
+- [ ] Urgent and not done comes first in its project, in the list, the check and on the page, with the word and not only a colour. Changing it goes to the link at once, like a state.
+- [ ] "Copy summary" on a project and a Space: "Checkout baru: 8 of 12 done, 3 ready to check, 1 returned, 2 urgent", the titles of what is urgent, and the link when there is a live one. In the app's language, plain text for a chat.
+- [ ] The words are made by a pure function and tested with none, one and many, in both languages. Drafts are never counted.
+
+Exit: a finding marked urgent is first on the page within a few seconds; the summary's numbers equal the list's for every filter.
+
+#### 21F: The developer answers
+
+- [ ] On the page, beside "Mark as fixed": "Ask" and "This is intended". One field, a counter near the end, Send. The name is asked as today.
+- [ ] Migration 0024: `finding_messages` (id, finding, from developer or tester, kind, name, text, round, when), at most 50 per finding. The state of a finding gets no new value: "waits for an answer" is worked out from the last message.
+- [ ] Taken over once, in the transaction that keeps the answer's version, by the id of the text. A finding that is done takes none.
+- [ ] In the tab a finding that waits is on top of Not done, with who asked and what. "Reply" on the row and on the card. The reply goes out at once, like "Still wrong". For "This is intended" also "Agree", which makes it done. **Only the tester closes a finding** (D-155 stays).
+- [ ] One message for all that came in together, with the name and the finding and never the text: a stranger wrote it, and a Mac may be locked. A row on Home after "ready to check"; the number in the notch counts both.
+- [ ] The text is only ever text: no links, no Markdown, `textContent` in the page and React in the app. "For an AI agent" quotes it as what the developer wrote, not as something to do.
+- [ ] A switch per link, "Developers can write", on for new links. A link that was shared before the update stays as it was, with "Mark as fixed" only, until the person turns the switch on for it: whoever has that link was not meant to write.
+
+| Case                                              | What happens                                                                        |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Asked, then marked as fixed before Pewit looked   | Both arrive: the question goes along with the answer                                |
+| Two developers at once                            | The second is told, as today, and keeps what was typed                              |
+| Page closed while typing                          | The text is kept in this browser until it is sent, for this link only               |
+| Returned or done while somebody types             | Nothing is sent; the text stays and the card says what changed                      |
+| The tester answers while the developer asks again | Both are there in the order of the service's clock                                  |
+| The switch is turned off                          | What was written stays; the page shows no field                                     |
+| Someone floods a link                             | One text per finding until Pewit reads it; 50 per finding; the switch, or remove it |
+| Pewit goes back to beta.20                        | It does not open the newer database, as with every migration                        |
+
+Exit: a question, a reply, "fixed", "still wrong" and "done" on one finding, between two browsers and the app against dev, each seen on the other side once.
+
+#### 21G: Several pictures
+
+- [ ] Up to 6 pictures in a finding, in an order (D-176). Migration 0025 builds `finding_pictures` anew with an id and a place, and `share_findings` keeps a picture row per file. A test moves a filled beta.20 database and compares every row and file.
+- [ ] The card has a strip under the picture: "Add picture" (the card steps aside and comes back), a file, a drop, ⌘V; move, remove with Undo. All of it by keyboard.
+- [ ] Each picture has its own marks and covers. "The link still shows the picture without this cover" is told for each one.
+- [ ] The check shows the picture beside its new one, one at a time; "Take again" is about the picture on show.
+- [ ] The page shows the first one large and the others small under it, in order, "2 of 4"; print and Markdown have them all.
+- [ ] Budget: the card is as quick to open as before with one picture; 6 pictures of 5120×2880 do not hold up typing. The link's limits stay (200 pictures, 1 MiB each) and are said before anything is sent.
+- [ ] Export and import carry all of them; an import of an older export still works.
+
+Exit: a finding with 4 steps goes from capture to the page and back through a return, with a cover on the third that is in no file the service has.
+
+#### 21H: Numbers and text on a picture
+
+- [ ] Spike first: text drawn into the pixels with AppKit, which is there already, at any size of picture and with Indonesian and Latin letters and emoji. No new dependency.
+- [ ] Two more tools: a number (the next one by itself, 1 to 99) and a short text (40 characters). Readable on white, black and a photo by their own ground, tested by contrast.
+- [ ] The marks are stored as version 2 only when one of the new kinds is used. A list that cannot be read is still never "no marks" (a cover may be in it).
+- [ ] The same place, size and line breaks on the card and in the file: a test compares both.
+- [ ] Taking away a number does not renumber the others by itself; "Number again" does.
+
+Exit: a picture with 1, 2, 3 and a text looks the same on the card, in the list and on the page.
+
+#### 21I: A testing session
+
+- [ ] "Start testing" in the tab and the menu bar: a Space and a project, once. While it is on, each new finding goes there and the card only says so; one click still changes it.
+- [ ] A chip in the tab and on the card: "Testing Checkout baru, 7". Nothing in the closed notch.
+- [ ] It ends with "Finish", or by itself after 4 hours without a finding, and never while a card is open. A restart does not end it. If its project or Space goes away, it ends.
+- [ ] The end: how many, how many urgent, drafts still to finish, "Share" (the window that exists) and "Copy summary".
+- [ ] Kept as one setting, not a table: it is a choice for the next findings, not a record of work.
+
+Exit: ten findings in a row with the keyboard only, all in the right project, and the summary right.
+
+#### 21J: "Ashar yet?"
+
+- [ ] Off by default, per prayer, in Settings, Prayer times (D-177). 15, 30 (default) or 45 minutes before its time ends.
+
+| Prayer  | Asked before                                                                       |
+| ------- | ---------------------------------------------------------------------------------- |
+| Subuh   | Sunrise (Terbit)                                                                   |
+| Dzuhur  | Ashar                                                                              |
+| Ashar   | Maghrib                                                                            |
+| Maghrib | Isya                                                                               |
+| Isya    | An hour the person sets (22:00 at first): Pewit does not say when its time is over |
+
+- [ ] The message: "Ashar yet?", "Maghrib at 18:14, in 30 minutes", with **Done** and **Later**. Later asks again after 10 minutes, twice at most, and never in the last 5 minutes.
+- [ ] Marked as done: nothing more about it today. It can be marked, and unmarked, in the tab from the moment the prayer begins, so a person who prayed at once is never asked.
+- [ ] The rules of D-171 hold: never twice, never late, true when it shows. After a sleep it is asked with the minutes that are left, when there are 5 or more. A macOS notification (locked, asleep) has no buttons; the question stays on Home until it is answered or over.
+- [ ] **No count, no streak, no history, no red.** What was marked goes at the next Subuh, is not in an export and not told to agents. (A daily backup of the database may hold that day's marks; `PRIVACY.md` says so.)
+- [ ] "Pause until …" stops the questions for up to 15 days, without asking why.
+- [ ] The words are checked by the author, in both languages, before the release.
+
+Exit: a day with a false clock gives exactly the expected questions; so does one with Done early, one with Later twice, a sleep over the question, midnight before Isya's hour, and a flight from WIB to WIT.
+
+#### 21K: A meeting over a prayer
+
+- [ ] Off by default, offered only when the calendar is on (D-178). Ten minutes before a meeting starts: "Maghrib (18:14) falls in Rapat mingguan, 17:30 to 18:30". Once per meeting.
+- [ ] A meeting counts when it has begun before a prayer and ends after it began. Not: whole days, over 4 hours, an ended one. Two prayers are named in one message. Only the prayers the person chose.
+- [ ] On Home the headline of the meeting says it too.
+- [ ] Read by the scheduler for the next 12 hours: at start, after a wake, and when macOS says the calendar changed. No new timer that polls, no event stored but the id of the one that was announced.
+- [ ] `PRIVACY.md` says when the calendar is read. Today it says "while Home is open", but the notch looks once a minute while the calendar is on; that sentence is corrected in any case.
+
+Exit: moved, shortened and deleted meetings give one message or none, never a wrong one.
+
+#### 21L: Hardening and release
+
+- [ ] Two reviews of the code (native, network and data; interface and page), what they find fixed with tests.
+- [ ] **Security:** text of a stranger (21F) through every place it can reach: tab, card, check, Home, message, notification, summary, export, "For an AI agent", the page of another developer. `SECURITY.md` and `PRIVACY.md`.
+- [ ] By hand on a real build: the open lists of beta.18 to beta.20 in `TESTING.md` too, a Mac with a Touch Bar, VoiceOver, Reduce Motion, both languages.
+- [ ] A real round: one tester and one developer, 10 findings, from "Start testing" to all done. What they stumble on goes to `UX_REVIEW.md`.
+- [ ] An update from beta.20 with real data, with live links: each stays readable, and answers given during the update arrive.
+- [ ] Budgets against beta.20: CPU at rest, memory, the card, a tab with 500 findings.
+- [ ] Service to production with the smoke test, then the app. `PRODUCT`, `FINDINGS`, `PRAYER_TIMES`, `CHANGELOG`, then the release as in `RELEASING.md`, after the author's word.
+
+Exit: the real round ends without a chat beside it, and nothing from the open lists is left undone or unwritten.
+
+**Risks**
+
+| Risk                                                  | What we do                                                                                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The phase is large                                    | Twelve parts, each finished with its tests, its look in the browser and a test build for the author before the next; a part can still be left out |
+| An old Pewit or an old page breaks a link             | Only additions, `replies` as the switch, tests of old against new (21D)                                                                           |
+| The picture table is built anew and something is lost | The backup before every migration, a test on a filled database, files are never moved or renamed                                                  |
+| The page becomes a chat                               | One text per turn, 400 characters, the last 6 shown; the finding stays the subject                                                                |
+| A question about prayer feels like being checked      | Off by default, no record, a pause without a reason, words read by the author                                                                     |
+| Too many messages under the notch                     | One queue as today; a prayer's question and its next prayer are never closer than 5 minutes                                                       |
+| The end of a prayer's time is a matter of religion    | Only times Kemenag publishes; for Isya the person sets an hour                                                                                    |
+
 ### Cross-cutting items (picked up where they fit)
 
 - [ ] **Developer seed:** a `pnpm dev:seed` that fills the debug data folder (D-080) with sample Spaces, todos, notes and

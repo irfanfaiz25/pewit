@@ -2433,6 +2433,55 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Turned down:** waiting a moment before the class is changed back (a guess at when the Touch Bar is done); catching the exception (a release build aborts on one that passes through Rust); keeping the windows for ever.
 - The test is a program with real panels (`tests/panel_observers.rs`). `PEWIT_OLD_CLOSE=1` shows the old crash.
 
+## D-174: The list and the answers grow by additions only (2026-12-29, accepted)
+
+- Payload version 4 stays. New fields are left out when empty, and `replies: true` tells the page that this Pewit reads texts. Answer version 2 is written only when there is a text.
+- **Why:** links last up to 30 days and are made by several versions of Pewit. A version 5 would have every open page and older app say "newer than I know".
+- **Turned down:** a second kind of object for texts at the service (another limit, another clean-up, another race); a thread stored at the service (it must not hold more than the last answer).
+
+## D-175: Urgent is one mark, and a session is one setting (2026-12-29, accepted)
+
+- One mark, because a scale of five is argued about and then ignored. It goes to the link at once, like a state.
+- A testing session only chooses where the next findings go. It keeps no hours and no history.
+
+## D-176: A finding has up to six pictures, in an order (2026-12-29, accepted; changes D-164)
+
+- The steps to a problem often need more than one. The first stays the one a list shows. D-164's "one picture per finding" for a retake becomes "the picture on show".
+- Six, because a link has 200 pictures for all its findings.
+
+## D-177: "Ashar yet?" asks, and keeps no score (2026-12-29, accepted)
+
+- The author's idea: a question before the time of a prayer ends. Off by default, per prayer.
+- **No record** beyond the day: Pewit helps to remember, and does not judge. A pause needs no reason, since there are several.
+- **The ends are the times Kemenag publishes** (sunrise, or the next prayer). For Isya there are different views, so the person sets an hour, 22:00 at first.
+
+## D-178: A meeting over a prayer is told before it starts (2026-12-29, accepted)
+
+- Both facts are on the Mac already. Off by default. It names the meeting and the time, and suggests nothing.
+
+## D-179: Developers may write, and only the tester closes (2026-12-29, accepted; amends D-157)
+
+- D-157 let a developer say "fixed" and nothing else; the only thing a stranger wrote that reached Pewit was a name. A finding that cannot be repeated then needed a chat beside the page. Now up to 400 characters of plain text may.
+- **What keeps it safe:** cleaned, never a link or Markdown, never in a message under the notch, quoted for AI agents, one per finding until it is read, a switch per link. A link from before the update takes no texts until the person allows it.
+- "This is intended" is an opinion. The finding stays open until the tester agrees.
+
+## D-180: Writing feels like Notion, the file stays Markdown (2026-12-29, accepted; extends D-099)
+
+- The author finds code, lists and other blocks hard to write. The keys and blocks follow Notion; the editor stays CodeMirror and the text on disk plain Markdown.
+- **Turned down again:** a WYSIWYG editor (R-020). What is missing is what keys do, not the document model, and a round trip through another model rewrites files.
+- Tab belongs to the text now, so Esc and then Tab leaves the editor (WCAG 2.1.2).
+- No new dependency, so no colours in code while writing.
+
+## D-181: An open menu takes the whole window (2026-12-29, accepted; amends D-110)
+
+- D-110 lets clicks under a short panel through. That stays, but not while a menu is open: a click beside a menu closes the menu, as everywhere on a Mac.
+- **Turned down:** menus that never leave the panel (a short panel has room for two items); a zone per menu (two shapes to keep in step with every move).
+
+## D-182: Esc keeps what was written in a note (2026-12-29, accepted)
+
+- Esc in an open note threw the text away, while docs and popped-out notes save by themselves. Now every way out saves, and Undo is offered for a change.
+- **Turned down:** a question before leaving (one more step, each time).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
