@@ -52,6 +52,8 @@ detailed tasks of the work that is next live in [`IMPLEMENTATION_PLAN.md`](IMPLE
 | R-041 | A crash leaves the person looking for files in a hidden folder                              | Pewit notices it and offers the report to copy                                           | S    | 3×3÷1 | Planned | Phase 21, KI-062             |
 | R-042 | An AI agent gets findings only by copy and paste                                            | MCP tools: read findings, mark "ready to check"; never "done"                            | M    | 3×2÷2 | Idea    | after Phase 21               |
 | R-043 | In Ramadan imsak and Maghrib matter most, and on Friday Dzuhur is Jumat                     | A countdown to both in Ramadan; "Jumat" on Fridays                                       | M    | 2×2÷2 | Idea    | before about 8 February 2027 |
+| R-044 | Writing code and lists in notes and docs fights the person                                  | Blocks and keys as in Notion, on plain Markdown                                          | L    | 3×3÷3 | Planned | Phase 21, D-180              |
+| R-045 | An open note and long song titles have no room                                              | A note as wide as the panel; titles that can be read to the end                          | M    | 3×2÷2 | Planned | Phase 21, KI-064, KI-065     |
 
 ## Later: after 1.0
 
