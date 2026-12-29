@@ -84,7 +84,9 @@ describe('momentsOf', () => {
       ],
       calendar: {
         state: { enabled: true, access: 'granted' },
-        events: [{ id: 'm', title: 'Sync', startMs: at(15), endMs: at(16), canJoin: true }],
+        events: [
+          { id: 'm', title: 'Sync', startMs: at(15), endMs: at(16), canJoin: true, prayers: [] },
+        ],
       },
       checkins: [{ id: 'k', templateName: 'Stand-up', createdAt: at(9) } as Checkin],
       usage: {
@@ -122,7 +124,9 @@ describe('momentsOf', () => {
   });
 
   it('leaves the calendar out while it is off', () => {
-    const events = [{ id: 'm', title: 'Sync', startMs: at(15), endMs: at(16), canJoin: true }];
+    const events = [
+      { id: 'm', title: 'Sync', startMs: at(15), endMs: at(16), canJoin: true, prayers: [] },
+    ];
     expect(momentsOf({ ...none, calendar: { state: null, events } })).toEqual([]);
   });
 });

@@ -111,7 +111,7 @@ while nothing shows it.
 ## Prayer times (D-169, D-171)
 
 Off until a city is picked in Settings → Prayer times. Pins on the day line, a headline from the reminder until the prayer begins, a moon and the minutes in the pill for the last ten, and
-messages for the prayers that were picked. "Prayed Asr yet?" (D-177) has Later, or Close when it would not ask again, and Done; it stays 15 seconds, and its detail may take two lines. The rules are in `PRAYER_TIMES.md`.
+messages for the prayers that were picked. "Prayed Asr yet?" (D-177) has Later, or Close when it would not ask again, and Done; it stays 15 seconds, and its detail may take two lines. A meeting over a prayer (D-178) names both, stays 8 seconds and opens Home, where the meeting has its Join. The rules are in `PRAYER_TIMES.md`.
 
 ## The mirror (D-170, D-172)
 

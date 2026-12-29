@@ -363,6 +363,20 @@ describe('HomeView', () => {
       expect(screen.queryByRole('button', { name: /Check the camera/ })).toBeNull();
     });
 
+    it('names the prayers in a meeting on a line of their own', () => {
+      const meeting = moment({
+        ...{ key: 'meeting-m1', kind: 'meeting', id: 'm1', title: 'Weekly review' },
+        ...{ at: 14 * 60 + 5, ends: 16 * 60 },
+        prayers: [
+          { prayer: 'ashar', time: '15:20' },
+          { prayer: 'maghrib', time: '18:14 WIB' },
+        ],
+      });
+      setup({}, {}, { moments: [meeting] });
+      expect(screen.getByText('2:05 PM, in 5 min')).toBeInTheDocument();
+      expect(screen.getByText('Asr 15:20, Maghrib 18:14 WIB during it')).toBeInTheDocument();
+    });
+
     it('leads with a meeting about to start, but never over a request', async () => {
       const meeting = moment({
         key: 'meeting-m1',

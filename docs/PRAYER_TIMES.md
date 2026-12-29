@@ -4,7 +4,7 @@ How "Prayer times" (Indonesian: "Sholat") works: the official times of the perso
 The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 20 (20C to 20E); the choices and their reasons are D-168 and D-169 in
 [`DECISIONS.md`](DECISIONS.md).
 
-> Status (2026-12-30): built: the data (20C), Settings and the tab (20D), Home, the closed notch and the messages (20E), the question before a time ends (21J).
+> Status (2026-12-30): built: the data (20C), Settings and the tab (20D), Home, the closed notch and the messages (20E), the question before a time ends (21J), a meeting over a prayer (21K).
 
 ## What it promises
 
@@ -134,6 +134,16 @@ It goes where reminders go: the island, or a macOS notification while the screen
 - **What is kept:** two settings, `prayer_asked` and `prayer_pause`. The first is about the day that began with the last Subuh and is emptied at the next one; both go when nothing is asked about any more. Neither is exported or told to agents.
 - **A mark is about the prayer and its day,** so it holds after a flight or a corrected time. What was asked is about the end, so the same prayer with another end, two hours away, is asked about again.
 - **Edges with a test:** a whole day, Done early and taken back, Later twice, a slow click, a sleep over the question, midnight before Isya's hour, a reminder in the same minute, a pause, WIB to WIT.
+
+**A meeting over a prayer** (21K, D-178, D-192): "Maghrib 18:14", "During Weekly sync, 17:30 to 18:30". Off until a prayer is picked in Settings, and offered there only while the calendar is on. It names both and suggests nothing.
+
+- **Which meetings.** One that has begun before the prayer and ends after it began. Not whole days, not over 4 hours, not cancelled or declined ones. All chosen prayers in it are in one message.
+- **When.** 10 minutes before it starts, or at once when it is put on the calendar later than that. Never after it has started. Once per meeting, also when it is on two calendars.
+- **Changes.** The calendar is read again right before the message, so a moved, shortened or deleted meeting is not announced as it was. One that was announced and then moves by less than 12 hours is not said again. A message held back by the open panel is dropped when the calendar says something else by then.
+- **When the calendar is read for this:** at start, after a wake, when macOS says it changed (every 10 seconds at most), when a choice or the times change, before a message, and every 11 hours, because 12 hours were read.
+- **What is kept:** the setting `prayer_meetings`, with the id and the start of what was announced, for about a day. No title. It goes when the choice or the calendar is turned off, and is not exported.
+- **On Home** the headline of a meeting has a second line with its prayers. It follows "Show on Home".
+- **Edges with a test:** begins or ends with the prayer, exactly 4 hours, moved before and after the message, shortened, made longer, deleted without a word from macOS, a repeating one and an occurrence changed apart, no id, a calendar that keeps changing.
 
 **Words.** Indonesian: Subuh, Dzuhur, Ashar, Maghrib, Isya, Terbit. English: Fajr, Dhuhr, Asr, Maghrib, Isha, Sunrise.
 

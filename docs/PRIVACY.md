@@ -57,10 +57,15 @@ last 7 days. They come from the counts Pewit already keeps (one summary read whi
 on the banner ("2 min 14 s") is worked out in memory from when Pewit first saw an agent working; nothing is stored.
 
 **Next up (off by default, D-121).** If you turn it on in Settings → Calendar, macOS asks once for access to your calendars. Pewit
-then reads, while Home is open, the title and time of events in the next 12 hours (and the event's link, location and notes to find a
-meeting link). It keeps none of it: nothing is written to disk or logs, and Pewit never creates, changes or deletes an event. The Join
+then reads the title and time of events in the next 12 hours (and the event's link, location and notes to find a meeting link, and
+whether you declined it). It reads about once a minute for as long as this is on, also while the notch is closed, when the panel opens, and
+when macOS says that a calendar changed. It keeps none of it: nothing is written to disk or logs, and Pewit never creates, changes or deletes an event. The Join
 button opens only an `https` link of a known video-call service. Turning it off stops all reading; you can also withdraw access in System
 Settings → Privacy & Security → Calendars.
+
+**Meetings over a prayer (off until you pick a prayer, D-178).** Offered in Settings → Prayer times while Next up is on. The same events are
+compared, on your Mac, with the times of the prayers. What is kept is the id macOS gives an event that was announced and when it starts, so it
+is not said twice: never its title, and deleted after about a day. It is not in an export, in a shared link or told to an AI agent.
 
 **Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder (one more file per Claude config folder). Turning it off, or turning Agent usage off, removes the entry again and deletes those files. If you edited the entry yourself, Pewit does not touch it: the switch stays on show and tells you to delete it. The copy of the settings file (`settings.json.pewit-backup`) stays beside it. Nothing is sent anywhere.
 
@@ -167,7 +172,7 @@ a note or doc (never a deletion, and never a whole text at once); each of these 
 | ---------------- | ---------------------------------- | ------------------------------------------------------------------------------ |
 | Screen Recording | The first time you read the screen | To read text or a QR code in the area you select. Nothing is recorded or kept. |
 | Notifications    | The first time you add a reminder  | To show the reminder when it is due                                            |
-| Calendars        | Only if you turn on Next up        | To show your next meeting on Home. Read while Home is open, never stored.      |
+| Calendars        | Only if you turn on Next up        | To show your next meeting on Home, and a prayer in it. Events are not stored.  |
 | Automation       | Only from "Fill in from …"         | To note the address of the page you found something on. Asked per browser.     |
 | Login item       | Only if you turn it on in Settings | To start Pewit when you log in                                                 |
 | Camera           | Only from the button in the mirror | To show you yourself. Nothing is recorded, kept or sent.                       |

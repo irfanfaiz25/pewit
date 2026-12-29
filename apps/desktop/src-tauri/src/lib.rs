@@ -60,7 +60,8 @@ fn open_data(
         .with_share_transport(std::sync::Arc::new(services::HttpTransport::new(
             domain::share::default_host(),
         )))
-        .with_prayer_source(std::sync::Arc::new(services::MyQuran::new())),
+        .with_prayer_source(std::sync::Arc::new(services::MyQuran::new()))
+        .with_calendar(std::sync::Arc::new(native::calendar::EventKit)),
     );
     // Before anything looks after the links: what the service has may be newer than this database.
     if restored {
@@ -108,6 +109,8 @@ fn open_data(
         std::sync::Arc::clone(&services),
     ));
     commands::prayer_soon(handle);
+    // A meeting that was moved, for Home and the message about a prayer in it.
+    handle.manage(commands::start_calendar_watch(handle));
     if restored {
         commands::draw_missing_pictures(handle);
     }

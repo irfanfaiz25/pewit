@@ -9,6 +9,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::domain::prayer::ask::PrayerAsk;
+use crate::domain::prayer::meeting::IslandMeeting;
 use crate::domain::prayer::remind::IslandPrayer;
 
 /// One line of text: white space (line breaks too) becomes single spaces, and a long text is cut
@@ -49,6 +50,8 @@ pub enum IslandKind {
     Prayer,
     /// Whether a prayer was prayed, before its time ends (D-177). It offers Done and, when it will ask again, Later.
     PrayerAsk,
+    /// A meeting that starts soon falls over a prayer (D-178); a click opens Home, where the meeting is.
+    PrayerMeeting,
     /// Another track started (D-143); a click opens the Music tab. The page draws the track itself.
     Track,
     /// Developers fixed findings (19H, D-164); a click opens the Findings tab on what is ready to check.
@@ -69,7 +72,7 @@ impl IslandKind {
             // Long enough for the bird's perk or hop and a read of two short lines (D-129).
             Self::AgentStarted | Self::AgentFinished => 2_800,
             Self::Track => 4_000,
-            Self::Reminder | Self::Timer | Self::Prayer => 8_000,
+            Self::Reminder | Self::Timer | Self::Prayer | Self::PrayerMeeting => 8_000,
             // A question: long enough to read and answer.
             Self::UpdateAsk | Self::PrayerAsk => 15_000,
             Self::FindingsReady | Self::FindingsAnswered | Self::Stopped => 8_000,
@@ -105,6 +108,8 @@ pub struct IslandMessage {
     pub prayer: Option<IslandPrayer>,
     /// The prayer a question is about, for its buttons and to word it anew.
     pub ask: Option<PrayerAsk>,
+    /// The meeting a message about one is about: held back by an open panel, it is dropped when it is no longer true.
+    pub meeting: Option<IslandMeeting>,
     /// Whether "Later" would ask again.
     pub later: bool,
     pub stay_ms: u32,
@@ -267,6 +272,7 @@ mod tests {
             finding_id: None,
             prayer: None,
             ask: None,
+            meeting: None,
             later: false,
             stay_ms: kind.stay_ms(),
         }

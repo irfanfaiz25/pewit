@@ -531,9 +531,33 @@ test.describe('prayers', () => {
         await expect(place.getByRole('button').first()).toBeVisible();
         expect(await faults(place)).toEqual([]);
         await open(page, { show: 'prayer-settings', width: '520', lang, ...what });
-        await expect(place.getByRole('checkbox')).toHaveCount(10);
+        await expect(place.getByRole('checkbox')).toHaveCount(15);
         expect(await faults(place)).toEqual([]);
       }
+    });
+  }
+
+  for (const lang of ['en', 'id']) {
+    test(`a meeting over two prayers is said whole (${lang})`, async ({ page }, info) => {
+      const place = page.getByTestId('place');
+      for (const [show, width] of [
+        ['meeting-message', '360'],
+        ['meeting-home', '560'],
+      ] as const) {
+        await open(page, { show, width, lang });
+        const words = place.getByText(show === 'meeting-home' ? /19:25/ : /17:30/);
+        await expect(words).toBeVisible();
+        const lines = show === 'meeting-home' ? words : place.locator('.truncate, .line-clamp-2');
+        const cut = await lines.evaluateAll((all) =>
+          all.filter(
+            (one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight + 1,
+          ),
+        );
+        expect(cut, show).toHaveLength(0);
+        await page.screenshot({ path: info.outputPath(`${show}.png`) });
+      }
+      await open(page, { show: 'prayer-settings', width: '520', lang });
+      await page.screenshot({ path: info.outputPath('settings.png'), fullPage: true });
     });
   }
 

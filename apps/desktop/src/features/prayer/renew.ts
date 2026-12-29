@@ -1,4 +1,5 @@
 import type { TFunction } from 'i18next';
+import type { Calendar } from '@/features/calendar/useCalendar';
 import type { IslandMessage } from '@/lib/ipc/island';
 import type { PrayerState } from '@/lib/ipc/prayer';
 import { askWords } from './ask';
@@ -44,4 +45,24 @@ export function renewAsk(
     ...askWords(ask, minutesUntil(ask.endsAt, now), t),
     later: later && ask.endsAt - now >= AGAIN,
   };
+}
+
+/** Rust sends no more events than this, as in `domain/calendar.rs`: one that is not among them may still be there. */
+const MOST_EVENTS = 3;
+
+/**
+ * The same for a meeting over a prayer. Null when it has started, and when the calendar says something else by now: it was moved
+ * (its id holds its start), deleted, or ends before a prayer it names.
+ */
+export function renewMeeting(
+  message: IslandMessage,
+  events: Calendar['events'],
+  now: number,
+): IslandMessage | null {
+  const { meeting } = message;
+  if (!meeting) return message;
+  if (meeting.startsAt <= now) return null;
+  const found = events.find((event) => event.id === meeting.id);
+  if (!found) return events.length < MOST_EVENTS ? null : message;
+  return found.endMs > meeting.lastAt ? message : null;
 }

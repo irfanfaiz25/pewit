@@ -2577,6 +2577,18 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **On Home it follows "Show on Home"** and is not counted: the number in the closed notch is about work.
 - **The detail may take two lines** in the island: in the real width, 360 points, "30 minutes" was cut off, and that is what the message is about.
 
+## D-192: A meeting over a prayer is read again before it is said (2026-12-30, accepted; carries out D-178)
+
+- **The words:** "Maghrib 18:14" with "During Weekly sync, 17:30 to 18:30" under it. The plan had one sentence; in the width of the island it was cut in the middle of the times. Title and times stay whole, a long name of the meeting gives way. With three prayers and no room, their names only.
+- **No event is kept in memory between reads,** only when to read next. Alternative: a list that is kept up to date. It could be old at the one moment that counts, and would hold what `PRIVACY.md` says is not held.
+- **macOS is asked to report changes,** and the read right before the message does not depend on it.
+- **A meeting is its id and a start within 12 hours.** So one that moves after it was announced is not said again, and tomorrow's of the same series is.
+- **Cancelled and declined ones do not count.** The person will not be there.
+- **It does not keep 5 minutes from other messages about prayers.** It is useful only before the meeting starts, and the queue shows one at a time. A question and the next prayer still keep their distance (D-191).
+- **Its own list of prayers,** apart from those that remind and are asked about: it is another wish. Turning the calendar off hides the list but keeps the choice.
+- **A click opens Home,** not the Prayer times tab: the meeting and its Join are there.
+- **Home uses the same rule,** worked out in Rust with the events, so the message and the headline cannot disagree.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

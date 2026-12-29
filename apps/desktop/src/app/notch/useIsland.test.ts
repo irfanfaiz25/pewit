@@ -12,6 +12,7 @@ const message = (id: number, kind: IslandKind = 'copied', stayMs = 2000): Island
   findingId: null,
   prayer: null,
   ask: null,
+  meeting: null,
   later: false,
   reminderId: kind === 'reminder' ? 'r1' : null,
   stayMs,

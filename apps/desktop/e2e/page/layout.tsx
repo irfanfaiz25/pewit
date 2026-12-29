@@ -6,6 +6,7 @@ import { Reveal } from '@/app/notch/Reveal';
 import { IslandView } from '@/app/notch/IslandView';
 import { PrayerSection } from '@/features/prayer/PrayerSection';
 import { PrayerTab } from '@/features/prayer/PrayerTab';
+import { HomeView } from '@/features/island/HomeView';
 import { askWords } from '@/features/prayer/ask';
 import { usePrayer } from '@/features/prayer/usePrayer';
 import type { Prayer, PrayerApi, PrayerAsk, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
@@ -271,7 +272,7 @@ const ALL: Prayer[] = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
 let prayerState: PrayerState = {
   prefs: {
     ...{ enabled: true, placeId: 'x', remind: ALL, leadMinutes: 10, atTime: true, onHome: true },
-    ...{ inNotch: true, ask: ALL, askMinutes: 30, isyaUntil: 1320 },
+    ...{ inNotch: true, ask: ALL, askMinutes: 30, isyaUntil: 1320, meetings: ALL },
   },
   place: { id: 'x', name: 'Kota Bandung', province: 'Jawa Barat', zone: 'WIB' },
   pending: null,
@@ -315,7 +316,7 @@ function PrayerPlace() {
 function PrayerSettings() {
   return (
     <div className="bg-surface p-5">
-      <PrayerSection prayer={usePrayer(prayerApi, { active: false })} api={prayerApi} />
+      <PrayerSection prayer={usePrayer(prayerApi, { active: false })} api={prayerApi} hasCalendar />
     </div>
   );
 }
@@ -327,7 +328,7 @@ function PrayerMessage() {
       <IslandView
         message={{
           ...{ id: 1, kind: 'prayer_ask', stayMs: 15_000, ask: about, later: !ask.has('last') },
-          ...{ reminderId: null, agent: null, findingId: null, prayer: null },
+          ...{ reminderId: null, agent: null, findingId: null, prayer: null, meeting: null },
           ...askWords(about, 30, i18n.t),
         }}
         shown
@@ -342,6 +343,70 @@ function PrayerMessage() {
   );
 }
 
+// The words come from Rust (`domain/prayer/meeting.rs`): here as long as they get.
+const MEETING: Record<'en' | 'id', { title: string; detail: string }> = {
+  en: {
+    title: 'Maghrib 18:14, Isha 19:25 (estimate)',
+    detail: 'During Quarterly review with the whole team…, 17:30 to 19:45',
+  },
+  id: {
+    title: 'Maghrib 18:14, Isya 19:25 (perkiraan)',
+    detail: 'Saat Rapat evaluasi triwulan bersama tim…, 17:30 sampai 19:45',
+  },
+};
+
+function MeetingMessage() {
+  const words = MEETING[ask.get('lang') === 'id' ? 'id' : 'en'];
+  return (
+    <div className="relative" style={{ height: 88 }}>
+      <IslandView
+        message={{
+          ...{ id: 1, kind: 'prayer_meeting', stayMs: 8_000, later: false, ...words },
+          ...{ reminderId: null, agent: null, findingId: null, prayer: null, ask: null },
+          meeting: { id: 'm', startsAt: MAGHRIB - 44 * 60_000, lastAt: MAGHRIB },
+        }}
+        shown
+        reducedMotion
+        top={32}
+        onOpen={nothing}
+        onDone={nothing}
+        api={{} as never}
+      />
+    </div>
+  );
+}
+
+/** Home with a meeting that starts in ten minutes, and both its buttons. */
+function MeetingHome() {
+  return (
+    <HomeView
+      now={{
+        list: { rows: [], urgent: 0, more: 0 },
+        ...{ loading: false, failed: false, reload: nothing },
+      }}
+      clock={{ date: '2026-12-31', time: '17:20' }}
+      moments={[
+        {
+          ...{ key: 'meeting-m', kind: 'meeting', id: 'm', at: 1050, ends: 1185, canJoin: true },
+          title: 'Rapat evaluasi triwulan bersama tim',
+          prayers: [
+            { prayer: 'maghrib', time: '18:14' },
+            { prayer: 'isya', time: '19:25' },
+          ],
+        },
+      ]}
+      api={{} as never}
+      onOpenTab={nothing}
+      onFindings={nothing}
+      onOpenAgents={nothing}
+      onJoin={nothing}
+      onCheckCamera={nothing}
+      onPrayed={() => Promise.resolve()}
+      focusable
+    />
+  );
+}
+
 const PARTS: Record<string, () => ReactNode> = {
   note: Notes,
   findings: Findings,
@@ -349,6 +414,8 @@ const PARTS: Record<string, () => ReactNode> = {
   prayer: PrayerPlace,
   'prayer-settings': PrayerSettings,
   'prayer-message': PrayerMessage,
+  'meeting-message': MeetingMessage,
+  'meeting-home': MeetingHome,
 };
 
 function MusicPlace() {

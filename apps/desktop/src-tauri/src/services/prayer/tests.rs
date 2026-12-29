@@ -1,12 +1,14 @@
 use std::sync::{Arc, Mutex};
 
 use super::*;
+use crate::domain::calendar::RawEvent;
 use crate::domain::civil::{at, date, minutes, parse_date};
 use crate::domain::clock::testing::FixedClock;
 use crate::domain::prayer::answer::testing::right;
 use crate::domain::prayer::ask;
 use crate::domain::prayer::testing::times_of;
 use crate::domain::prayer::{Prayer, PrayerTimes};
+use crate::services::CalendarSource;
 use crate::services::testing::SeqIds;
 use crate::store::docfiles::DocFiles;
 
@@ -55,7 +57,24 @@ impl PrayerSource for Fake {
     }
 }
 
+/// The calendars of a Mac, and how often they were read.
+#[derive(Default)]
+struct Calendars {
+    events: Mutex<Vec<RawEvent>>,
+    reads: Mutex<u32>,
+}
+
+impl CalendarSource for Calendars {
+    fn events(&self, from_ms: i64, to_ms: i64) -> Vec<RawEvent> {
+        *self.reads.lock().unwrap() += 1;
+        let events = self.events.lock().unwrap();
+        let there = |event: &&RawEvent| event.end_ms > from_ms && event.start_ms < to_ms;
+        events.iter().filter(there).cloned().collect()
+    }
+}
+
 struct World {
+    calendar: Arc<Calendars>,
     services: Arc<Services>,
     clock: Arc<FixedClock>,
     source: Arc<Fake>,
@@ -75,7 +94,10 @@ fn world(now: crate::domain::civil::DateTime) -> World {
         DocFiles::new(std::env::temp_dir().join("pewit-docs-unused")),
     )
     .with_prayer_source(source.clone());
+    let calendar = Arc::new(Calendars::default());
+    let services = services.with_calendar(calendar.clone());
     World {
+        calendar,
         services: Arc::new(services),
         clock,
         source,
@@ -1110,6 +1132,190 @@ fn the_scheduler_asks_once_and_a_reminder_goes_first() {
     run();
     run();
     assert_eq!(*heard.0.lock().unwrap(), ["maghrib", "ashar? 5"]);
+}
+
+/// A meeting at these minutes of a day in Bandung.
+fn meeting(id: &str, day: i64, from: u16, to: u16) -> RawEvent {
+    let midnight = crate::domain::civil::utc_millis(at(2026, 12, 30, 17, 0)) + day * 1440 * 60_000;
+    let ms = |minute: u16| midnight + i64::from(minute) * 60_000;
+    RawEvent {
+        id: format!("{id}|{}", ms(from)),
+        title: "Rapat mingguan".into(),
+        start_ms: ms(from),
+        end_ms: ms(to),
+        all_day: false,
+        off: false,
+        texts: vec![],
+    }
+}
+
+/// 13:00 in Bandung on the last day of the year, with the calendar on and these prayers chosen.
+fn meeting_world(chosen: &[Prayer]) -> World {
+    let world = world(at(2026, 12, 31, 6, 0));
+    world.services.calendar_enabled_set(true).unwrap();
+    world
+        .services
+        .prayer_prefs_set(PrayerPrefs {
+            enabled: true,
+            place_id: Some(named("Kota Bandung").id.clone()),
+            meetings: chosen.to_vec(),
+            ..PrayerPrefs::default()
+        })
+        .unwrap();
+    world.finish();
+    world
+}
+
+impl World {
+    fn plan(&self, events: Vec<RawEvent>) {
+        *self.calendar.events.lock().unwrap() = events;
+        self.services.calendar_changed();
+    }
+
+    fn reads(&self) -> u32 {
+        std::mem::take(&mut *self.calendar.reads.lock().unwrap())
+    }
+
+    /// Ticks every half minute as the scheduler does at most, and says what was announced at which minute of UTC.
+    fn meetings(&self, minutes_long: i64) -> Vec<(String, String, String)> {
+        let mut said = Vec::new();
+        for _ in 0..minutes_long * 2 {
+            for one in self.services.prayer_meetings_due().unwrap() {
+                let minute = self.clock.now_ms_for_test().div_euclid(60_000);
+                let minute = u16::try_from(minute.rem_euclid(1440)).unwrap();
+                let (title, detail) = one.words("id");
+                said.push((hm(minute), title, detail));
+            }
+            self.clock.advance(jiff::SignedDuration::from_secs(30));
+        }
+        said
+    }
+}
+
+#[test]
+fn a_meeting_over_a_prayer_is_said_once_and_the_calendar_is_hardly_read() {
+    let world = meeting_world(&ALL);
+    let maghrib = times_of(date(2026, 12, 31).unwrap()).maghrib;
+    world.plan(vec![meeting("a", 0, maghrib - 40, maghrib + 20)]);
+    let start = maghrib - 40;
+    let said = world.meetings(8 * 60);
+    assert_eq!(
+        said,
+        [(
+            hm(start - 10 - 7 * 60),
+            format!("Maghrib {} WIB", hm(maghrib)),
+            format!(
+                "Saat Rapat mingguan, {} sampai {}",
+                hm(start - 7 * 60),
+                hm(maghrib + 20 - 7 * 60)
+            )
+        )]
+    );
+    assert_eq!(world.reads(), 2, "at first, and before the message");
+    let stored = setting(&world, PRAYER_MEETINGS).unwrap();
+    assert!(!stored.contains("Rapat"), "{stored}");
+    // A restart does not say it again.
+    world.services.meetings_afresh();
+    assert_eq!(world.meetings(1), []);
+    // And it is forgotten after a day.
+    world.plan(vec![]);
+    assert_eq!(world.meetings(30 * 60), []);
+    assert_eq!(world.reads(), 4, "every eleven hours");
+    assert_eq!(setting(&world, PRAYER_MEETINGS), None);
+}
+
+#[test]
+fn a_change_of_the_calendar_counts_even_when_nobody_was_told() {
+    let world = meeting_world(&ALL);
+    let maghrib = times_of(date(2026, 12, 31).unwrap()).maghrib;
+    let first = meeting("a", 0, maghrib - 40, maghrib + 20);
+    let until = i64::from(maghrib - 40 - 13 * 60);
+    world.plan(vec![first.clone()]);
+    assert_eq!(world.meetings(60), []);
+    // Gone, without a word from macOS.
+    world.calendar.events.lock().unwrap().clear();
+    assert_eq!(world.meetings(until - 60 - 5), []);
+    // Put back five minutes before it starts, and macOS says so: at once. Then moved by an hour: not again.
+    world.plan(vec![first]);
+    assert_eq!(world.meetings(1).len(), 1);
+    world.plan(vec![meeting("a", 0, maghrib + 20, maghrib + 80)]);
+    assert_eq!(world.meetings(3 * 60), []);
+}
+
+#[test]
+fn a_calendar_that_keeps_changing_is_read_every_ten_seconds_at_most() {
+    let world = meeting_world(&ALL);
+    world.services.prayer_meetings_due().unwrap();
+    world.reads();
+    for _ in 0..60 {
+        world.services.calendar_changed();
+        world.services.prayer_meetings_due().unwrap();
+        world.clock.advance(jiff::SignedDuration::from_secs(1));
+    }
+    assert_eq!(world.reads(), 5);
+}
+
+#[test]
+fn nothing_is_read_until_it_is_chosen_and_the_calendar_is_on() {
+    let world = meeting_world(&[]);
+    let maghrib = times_of(date(2026, 12, 31).unwrap()).maghrib;
+    world.plan(vec![meeting("a", 0, maghrib - 40, maghrib + 20)]);
+    assert_eq!(world.meetings(6 * 60), []);
+    assert_eq!(world.services.prayer_meetings_next(), None);
+    assert_eq!(world.reads(), 0);
+
+    let world = meeting_world(&ALL);
+    world.plan(vec![meeting("a", 0, maghrib - 40, maghrib + 20)]);
+    world.services.calendar_enabled_set(false).unwrap();
+    assert_eq!(world.meetings(6 * 60), []);
+    assert_eq!(world.reads(), 0);
+}
+
+#[test]
+fn turning_it_off_forgets_what_was_announced() {
+    let maghrib = times_of(date(2026, 12, 31).unwrap()).maghrib;
+    let announced = || {
+        let world = meeting_world(&ALL);
+        world.plan(vec![meeting("a", 0, maghrib - 40, maghrib + 20)]);
+        assert_eq!(world.meetings(6 * 60).len(), 1);
+        assert!(setting(&world, PRAYER_MEETINGS).is_some());
+        world
+    };
+    let world = announced();
+    world.services.calendar_enabled_set(false).unwrap();
+    assert_eq!(setting(&world, PRAYER_MEETINGS), None);
+    let world = announced();
+    world.pick("Kota Bandung");
+    assert_eq!(setting(&world, PRAYER_MEETINGS), None);
+}
+
+#[test]
+fn home_names_the_prayers_in_a_meeting_when_it_shows_prayers() {
+    let world = meeting_world(&[Prayer::Maghrib]);
+    let times = times_of(date(2026, 12, 31).unwrap());
+    let events = [
+        meeting("a", 0, times.maghrib - 40, times.isya + 20),
+        meeting("b", 0, times.isya + 30, times.isya + 60),
+    ];
+    let now = world.clock.now_ms_for_test();
+    let shown = || {
+        let list = world.services.calendar_shown(&events, now).unwrap();
+        assert_eq!(list.len(), 2);
+        let prayers = list.into_iter().flat_map(|event| event.prayers);
+        prayers
+            .map(|one| (one.prayer, one.time))
+            .collect::<Vec<_>>()
+    };
+    let expected = (Prayer::Maghrib, format!("{} WIB", hm(times.maghrib)));
+    assert_eq!(shown(), [expected]);
+    world
+        .services
+        .prayer_prefs_set(PrayerPrefs {
+            on_home: false,
+            ..world.state().prefs
+        })
+        .unwrap();
+    assert_eq!(shown(), []);
 }
 
 #[test]

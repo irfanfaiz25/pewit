@@ -95,6 +95,17 @@ The rules have tests with a false clock. By hand, in the built app, with a praye
 - [ ] Pause until tomorrow, and "Resume now". VoiceOver: the message, the mark and both menus in Settings.
 - [ ] The author reads every sentence in both languages.
 
+## Prayer times: a meeting over a prayer (21K, D-192)
+
+The rules have tests with a false clock and a false calendar. EventKit needs a Mac. By hand, in the built app:
+
+- [ ] Calendar off: Settings, Prayer times does not offer it. On: it does, with nothing picked.
+- [ ] An event over the next prayer that starts in 12 minutes: one message, 10 minutes before. A click opens Home, where the meeting names the prayer.
+- [ ] Move, shorten or delete the event in Calendar at 11 minutes before: no message, or one with the new times. Home follows within a few seconds.
+- [ ] Move it after the message: no second one.
+- [ ] A declined invitation and a whole day: nothing.
+- [ ] Leave it on for an hour: macOS does not report changes because Pewit reads (Activity Monitor: Pewit and `calaccessd` stay at rest).
+
 ## Glass checklist (Phase 20B, D-167)
 
 - [ ] Every tab over a white window: all text is easy to read. Also the music looks other than Aura, and a dialog (Share, Repeat).

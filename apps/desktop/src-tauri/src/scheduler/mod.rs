@@ -23,7 +23,7 @@ use crate::domain::clock::Clock;
 use crate::domain::error::AppError;
 use crate::domain::model::FiredReminder;
 use crate::domain::timer::Timer;
-use crate::services::{PrayerNotice, PrayerQuestion, Services};
+use crate::services::{PrayerMeeting, PrayerNotice, PrayerQuestion, Services};
 
 /// How often to look while a reminder is waiting: bounds how late a reminder can be after the Mac
 /// wakes up or the clock or time zone changes.
@@ -48,6 +48,9 @@ pub trait Notifier: Send + Sync {
 
     /// The time of a prayer ends soon and it was not marked (D-177). Nothing to do by default.
     fn prayer_asked(&self, _question: &PrayerQuestion) {}
+
+    /// A meeting that starts soon falls over a prayer (D-178). Nothing to do by default.
+    fn prayer_in_meeting(&self, _meeting: &PrayerMeeting) {}
 
     /// Whether the card of a finding is open: a testing session does not end meanwhile (D-190).
     fn finding_open(&self) -> bool {
@@ -113,6 +116,15 @@ pub fn run_once(services: &Services, clock: &dyn Clock, notifier: &dyn Notifier)
             return ACTIVE_TICK;
         }
     }
+    match services.prayer_meetings_due() {
+        Ok(meetings) => meetings
+            .iter()
+            .for_each(|meeting| notifier.prayer_in_meeting(meeting)),
+        Err(error) => {
+            eprintln!("could not look for meetings over a prayer: {error}");
+            return ACTIVE_TICK;
+        }
+    }
     match services.testing_fire_due(notifier.finding_open()) {
         Ok(true) => notifier.testing_ended(),
         Ok(false) => {}
@@ -138,6 +150,7 @@ fn next_due(services: &Services) -> Result<Option<i64>, AppError> {
         services.timer_ends_at()?,
         services.prayer_next_due()?,
         services.prayer_ask_next()?,
+        services.prayer_meetings_next(),
         services.testing_next_due()?,
     ];
     Ok(waiting.into_iter().flatten().min())

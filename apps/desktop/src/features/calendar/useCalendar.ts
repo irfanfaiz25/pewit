@@ -18,7 +18,7 @@ export interface Calendar {
 
 /**
  * "Next up" as a screen needs it (D-121). While `active` it reads the switch and, when `withEvents` and the switch is
- * on, the next events, again every `pollMs`. A read that a newer one overtook is dropped. Nothing is read while the
+ * on, the next events, again every `pollMs` and when macOS says that they changed. A read that a newer one overtook is dropped. Nothing is read while the
  * switch is off.
  */
 export function useCalendar(
@@ -60,8 +60,14 @@ export function useCalendar(
     if (!active) return;
     reload();
     const timer = setInterval(reload, pollMs);
-    return () => clearInterval(timer);
-  }, [active, reload, pollMs]);
+    const listening = api.onChanged(reload);
+    // Without it the timer still reads.
+    listening.catch(() => {});
+    return () => {
+      clearInterval(timer);
+      void listening.then((stop) => stop()).catch(() => {});
+    };
+  }, [active, api, reload, pollMs]);
 
   const setEnabled = useCallback(
     async (enabled: boolean) => {

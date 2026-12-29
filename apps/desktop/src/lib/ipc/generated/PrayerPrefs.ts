@@ -37,4 +37,8 @@ askMinutes: number,
 /**
  * Isya is asked about before this hour, in minutes from midnight. The person sets it.
  */
-isyaUntil: number, };
+isyaUntil: number, 
+/**
+ * The prayers to name when a meeting falls over them (D-178). Only while the calendar is on.
+ */
+meetings: Array<Prayer>, };

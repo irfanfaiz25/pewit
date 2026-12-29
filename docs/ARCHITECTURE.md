@@ -318,6 +318,8 @@ Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open l
 (pure) picks the events to show and the one link a Join button may open; `commands/calendar.rs` is thin (`calendar_state`,
 `calendar_enabled_set`, `calendar_next`, `calendar_join`); the only stored thing is the `calendar_enabled` setting
 (`services/calendar.rs`). The page: `features/calendar` (`useCalendar`, `NextUpCard` on Home, `CalendarSection` in Settings).
+When macOS says that the calendar changed (`EKEventStoreChangedNotification`, followed only while the switch is on), a `Debouncer` waits 2 seconds, then
+emits `calendar:changed` and pokes the scheduler. The services read events through the trait `CalendarSource`: EventKit in the app, a list in tests.
 
 ## Prayer times (D-168, D-169)
 
@@ -334,6 +336,8 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   `places.ts` (the search). The arc is `components/ui/ticks/TickArc` over the pure `arc.ts`.
 - Reminders: `domain/prayer/remind.rs` is pure (what to say now, when to look next, the words). The one scheduler thread asks `prayer_fire_due` and `prayer_next_due` as it does for reminders, and hands what is due to `Notifier::prayers_near`.
   What was said is the setting `prayer_told`, written before the message goes out. `now_list` has the row `prayer`; the pins and the closed notch are worked out by the page (`near.ts`) from the state it has and its own minute.
+- A meeting over a prayer (D-192): `domain/prayer/meeting.rs` is pure (`over`, `take_due`, `next_look`, `Told`, the words), `services/prayer/meeting.rs` decides when to read. It keeps no events, only a `Look` (when it read, when to read next), and the setting
+  `prayer_meetings`. The calendar is read outside the database transaction. Home gets the prayers of an event from the same rule, in `CalendarEvent.prayers`.
 - The question before a time ends (D-191): `domain/prayer/ask.rs` is pure (the windows of the prayers, `Asked`, and `Rules` with `due`, `open`, `on` and `next_look`), `services/prayer/ask.rs` reads one moment and keeps `prayer_asked` and `prayer_pause`. The scheduler
   asks `prayer_ask_due` right after the reminders, because a question keeps away from them. The page gets facts (`PrayerAsk`) and words them in `ask.ts`, so a message that waited is worded anew (`renew.ts`). `now_list` has the row `prayer_ask`.
 - The mirror (D-170, D-172): `features/mirror/` has `webcam.ts` (the web view's cameras behind an interface), `session.ts` (one look, no React, at most one camera), `useMirror` (the door, held by the notch) and `MirrorView`.

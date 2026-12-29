@@ -1103,7 +1103,7 @@
       "label": "Berikutnya",
       "hint": "Tampilkan rapat berikutnya di Beranda, dengan tombol Gabung untuk video call. Mati secara bawaan.",
       "switch": "Tampilkan rapat berikutnya",
-      "privacy": "Pewit membaca acara di kalender Mac ini, hanya baca, saat Beranda terbuka. Pewit tidak pernah membuat, mengubah atau menyimpan acara, dan tombol Gabung hanya membuka tautan dari Zoom, Google Meet, Microsoft Teams, Webex dan layanan serupa. macOS meminta izin saat kamu menyalakan ini.",
+      "privacy": "Pewit membaca acara di kalender Mac ini, hanya baca: sekitar sekali semenit selama ini menyala, dan saat macOS memberi tahu ada perubahan. Pewit tidak pernah membuat, mengubah atau menyimpan acara, dan tombol Gabung hanya membuka tautan dari Zoom, Google Meet, Microsoft Teams, Webex dan layanan serupa. macOS meminta izin saat Anda menyalakan ini.",
       "denied": "macOS tidak mengizinkan akses kalender. Izinkan Pewit di Pengaturan Sistem → Privasi & Keamanan → Kalender, lalu nyalakan lagi.",
       "restricted": "Akses kalender dibatasi di Mac ini, jadi Pewit tidak bisa membacanya.",
       "failed": "Tidak bisa membaca kalender. Coba lagi sebentar."
@@ -1213,6 +1213,11 @@
         "pauseHint": "Paling lama 15 hari. Tidak perlu alasan.",
         "pauseUntil": "Jeda sampai…",
         "resume": "Lanjutkan sekarang"
+      },
+      "meetings": {
+        "label": "Rapat yang melewati sholat",
+        "hint": "Sepuluh menit sebelum rapat mulai, satu pesan menyebut sholat yang masuk waktunya saat rapat. Tidak ada pesan sampai Anda memilih sholatnya.",
+        "which": "Sholat yang dicari di dalam rapat"
       }
     }
   },
@@ -1540,7 +1545,8 @@
       "prayer": "Buka tab Sholat: {{title}}",
       "stopped": "Buka laporannya di Pengaturan",
       "findings_answered": "Buka yang ditulis developer: {{title}}",
-      "prayer_ask": "Buka tab Sholat: {{title}}"
+      "prayer_ask": "Buka tab Sholat: {{title}}",
+      "prayer_meeting": "Buka Beranda: {{title}}"
     },
     "action": {
       "checkin": "Buka",
@@ -1787,7 +1793,8 @@
       "join": "Gabung",
       "joinLabel": "Gabung {{title}}",
       "camera": "Cek kamera",
-      "cameraLabel": "Cek kamera sebelum {{title}}"
+      "cameraLabel": "Cek kamera sebelum {{title}}",
+      "over": "{{prayers}} saat rapat"
     },
     "usage": {
       "title": "Usage",

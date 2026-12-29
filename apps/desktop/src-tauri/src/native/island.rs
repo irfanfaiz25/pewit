@@ -17,6 +17,7 @@ use crate::domain::findings::news::News;
 use crate::domain::island::{IslandKind, IslandMessage, IslandQueue, one_line, shows_in_island};
 use crate::domain::mascot::MascotMode;
 use crate::domain::prayer::ask::PrayerAsk;
+use crate::domain::prayer::meeting::IslandMeeting;
 use crate::domain::prayer::remind::IslandPrayer;
 
 use super::island_panel::{self, Frame};
@@ -144,6 +145,20 @@ pub fn post_prayer_ask(
     queue_message(app, IslandKind::PrayerAsk, title, detail, about)
 }
 
+/// A meeting that starts soon falls over a prayer (D-178).
+pub fn post_prayer_meeting(
+    app: &AppHandle,
+    title: &str,
+    detail: &str,
+    meeting: IslandMeeting,
+) -> bool {
+    let about = About {
+        meeting: Some(meeting),
+        ..About::default()
+    };
+    queue_message(app, IslandKind::PrayerMeeting, title, detail, about)
+}
+
 /// What a message is about, for its buttons and its mark.
 #[derive(Default)]
 struct About {
@@ -152,6 +167,7 @@ struct About {
     finding: Option<String>,
     prayer: Option<IslandPrayer>,
     ask: Option<PrayerAsk>,
+    meeting: Option<IslandMeeting>,
     later: bool,
 }
 
@@ -187,6 +203,7 @@ fn queue_message(
         finding_id: about.finding,
         prayer: about.prayer,
         ask: about.ask,
+        meeting: about.meeting,
         later: about.later,
         agent: about.agent.map(|name| one_line(&name, TITLE_MAX)),
         stay_ms: kind.stay_ms(),
@@ -347,6 +364,7 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
         | IslandKind::Timer
         | IslandKind::Prayer
         | IslandKind::PrayerAsk
+        | IslandKind::PrayerMeeting
         | IslandKind::Track => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);

@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-30: A meeting over a prayer (21K, D-178, D-192)
+
+- Ten minutes before a meeting that falls over a chosen prayer, one message with both. The headline of the meeting on Home says it too. No migration, no new command and no new permission; one more feature of `objc2-event-kit` (`EKParticipant`, to leave out declined invitations).
+- Pewit now hears from macOS when the calendar changes, so Home follows a moved meeting within seconds.
+- `PRIVACY.md` and Settings said that the calendar is read "while Home is open". It was once a minute while Next up is on. Both say so now.
+- Not tried with a real calendar yet: see `TESTING.md`.
+
 ## 2026-12-30: "Prayed Asr yet?" (21J, D-177, D-191)
 
 - A question before the time of a prayer ends, for the prayers that were picked, with Done and Later; a mark in the tab, a row on Home, a pause in Settings. No migration: two settings. Commands `prayer_mark`, `prayer_later` and `prayer_pause`.

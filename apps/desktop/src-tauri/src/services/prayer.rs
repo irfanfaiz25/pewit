@@ -24,8 +24,11 @@ use crate::domain::prayer::view::{NextPrayer, PrayerProblem, PrayerState};
 use crate::store::{prayer as store, settings};
 
 mod ask;
+mod meeting;
 
 pub use ask::PrayerQuestion;
+pub(super) use meeting::forget_meetings;
+pub use meeting::{Look, PrayerMeeting};
 
 /// What the person chose, as JSON.
 pub(super) const PRAYER: &str = "prayer";
@@ -35,6 +38,8 @@ const PRAYER_TOLD: &str = "prayer_told";
 const PRAYER_ASKED: &str = "prayer_asked";
 /// The first day with questions again, `YYYY-MM-DD`. Not exported.
 const PRAYER_PAUSE: &str = "prayer_pause";
+/// The meetings that were announced, as ids and starts (D-178). Not exported.
+const PRAYER_MEETINGS: &str = "prayer_meetings";
 /// The place whose times are shown: the wanted one, or the one before it until the new one can take over.
 const PRAYER_SHOWN: &str = "prayer_shown";
 
@@ -414,15 +419,20 @@ impl Services {
         }
         let prefs = prefs.cleaned();
         let json = serde_json::to_string(&prefs).map_err(AppError::storage)?;
-        self.write(|tx, moment, _| {
+        let look = self.write(|tx, moment, _| {
             let before = prefs_of(tx)?;
             settings::set(tx, PRAYER, &json)?;
             if prefs.wanted().is_none() || prefs.ask.is_empty() {
                 ask::forget_all(tx)?;
             }
+            if prefs.wanted().is_none() || prefs.meetings.is_empty() {
+                forget_meetings(tx)?;
+            }
             pass_over_begun(tx, moment.now_ms)?;
             Ok(before.wanted() != prefs.wanted())
-        })
+        })?;
+        self.meetings_afresh();
+        Ok(look)
     }
 
     /// What to show now.
@@ -545,6 +555,7 @@ impl Services {
     /// The Mac woke: what failed before is worth another try.
     pub fn prayer_woke(&self) {
         self.run().afresh();
+        self.meetings_afresh();
     }
 
     /// "Try again": also for months that were not there or not right.
@@ -782,7 +793,9 @@ impl Services {
                 store::put_year(tx, &place.id, year, moment.now_ms, source)?;
             }
             settle(tx, place, today, &missing, moment.now_ms)
-        })
+        })?;
+        self.meetings_afresh();
+        Ok(())
     }
 
     fn prayer_settle(&self, place: &PrayerPlace, today: Date) -> Result<(), AppError> {
@@ -792,7 +805,9 @@ impl Services {
                 return Ok(());
             }
             settle(tx, place, today, &missing, moment.now_ms)
-        })
+        })?;
+        self.meetings_afresh();
+        Ok(())
     }
 
     fn prayer_missing(&self, place: &PrayerPlace) -> HashSet<Month> {

@@ -1103,7 +1103,7 @@
       "label": "Next up",
       "hint": "Show your next meetings on Home, with a Join button for video calls. Off by default.",
       "switch": "Show next meetings",
-      "privacy": "Pewit reads the events on this Mac's calendars, read-only, when Home is open. It never creates, changes or keeps an event, and the Join button only opens a link from Zoom, Google Meet, Microsoft Teams, Webex and similar services. macOS asks for permission when you turn this on.",
+      "privacy": "Pewit reads the events on this Mac's calendars, read-only: about once a minute while this is on, and when macOS says they changed. It never creates, changes or keeps an event, and the Join button only opens a link from Zoom, Google Meet, Microsoft Teams, Webex and similar services. macOS asks for permission when you turn this on.",
       "denied": "macOS did not allow calendar access. Allow Pewit in System Settings → Privacy & Security → Calendars, then turn this on again.",
       "restricted": "Calendar access is restricted on this Mac, so Pewit cannot read it.",
       "failed": "Could not read the calendar. Try again in a moment."
@@ -1213,6 +1213,11 @@
         "pauseHint": "Up to 15 days. No reason needed.",
         "pauseUntil": "Pause until…",
         "resume": "Resume now"
+      },
+      "meetings": {
+        "label": "Meetings over a prayer",
+        "hint": "Ten minutes before a meeting starts, one message names the prayers that begin during it. Nothing is said until you pick a prayer.",
+        "which": "Prayers to look for in meetings"
       }
     }
   },
@@ -1540,7 +1545,8 @@
       "prayer": "Open the Prayer times tab: {{title}}",
       "stopped": "Open the report in Settings",
       "findings_answered": "Open what a developer wrote: {{title}}",
-      "prayer_ask": "Open the Prayer times tab: {{title}}"
+      "prayer_ask": "Open the Prayer times tab: {{title}}",
+      "prayer_meeting": "Open Home: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -1787,7 +1793,8 @@
       "join": "Join",
       "joinLabel": "Join {{title}}",
       "camera": "Check camera",
-      "cameraLabel": "Check the camera before {{title}}"
+      "cameraLabel": "Check the camera before {{title}}",
+      "over": "{{prayers}} during it"
     },
     "usage": {
       "title": "Usage",

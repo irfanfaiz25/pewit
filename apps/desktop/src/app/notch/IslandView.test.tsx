@@ -21,6 +21,7 @@ const message = (patch: Partial<IslandMessage>): IslandMessage => ({
   findingId: null,
   prayer: null,
   ask: null,
+  meeting: null,
   later: false,
   reminderId: null,
   agent: null,

@@ -14,6 +14,7 @@ export function event(patch: Partial<CalendarEvent> = {}): CalendarEvent {
     startMs: NOW + 12 * MIN,
     endMs: NOW + 42 * MIN,
     canJoin: true,
+    prayers: [],
     ...patch,
   };
 }
@@ -38,6 +39,7 @@ export function api(patch: Partial<CalendarApi> = {}): CalendarApi {
     enabledSet: vi.fn(() => Promise.resolve(granted)),
     next: vi.fn(() => Promise.resolve([event()])),
     join: vi.fn(() => Promise.resolve(true)),
+    onChanged: vi.fn(() => Promise.resolve(() => {})),
     ...patch,
   };
 }

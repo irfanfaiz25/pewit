@@ -372,6 +372,7 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
   _waiting_ (clay dot, count), _working_ (a three-bar mark, 2 pt bars, only while an agent works), _error_ (`danger`
   dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. A prayer in its last ten minutes is a moon and the minutes in ember (D-171). The pill is a button;
   its name is the status line.
+- **A meeting over a prayer (D-192):** the island's message without buttons: the prayers and their times as the title, the meeting under it in up to two lines. On Home the prayers have a line of their own under the meeting.
 - **A question about a prayer (D-191):** the island's message with two buttons, Later (soft) and Done (ember). Its title is never cut and its detail takes up to two lines, so the gaps are 8 px and the sides 16. On Home it is a headline with Done only.
   In the tab a small soft button marks the prayer that is on; marked, it has a check mark. No red, no number, nothing for a prayer that was not marked.
 - **Mirror (D-172):** the camera's picture, turned as in a mirror, from under the header to the panel's corners, 16 by 9, over the tabs. No frame and no title. Two round 32 px buttons at the top right, `notch` at 70% so they read on any picture: which

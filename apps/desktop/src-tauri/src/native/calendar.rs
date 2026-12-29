@@ -6,18 +6,24 @@
 
 #![allow(unsafe_code)] // EventKit is an Objective-C API.
 
-use std::sync::mpsc;
+use std::sync::{OnceLock, mpsc};
 use std::time::Duration;
 
 use block2::RcBlock;
-use objc2::runtime::Bool;
+use objc2::rc::Retained;
+use objc2::runtime::{Bool, NSObject};
+use objc2::{AnyThread, define_class, msg_send, sel};
 use objc2_app_kit::NSWorkspace;
-use objc2_event_kit::{EKAuthorizationStatus, EKEntityType, EKEventStore};
-use objc2_foundation::{NSDate, NSError, NSString, NSURL};
+use objc2_event_kit::{
+    EKAuthorizationStatus, EKEntityType, EKEvent, EKEventStatus, EKEventStore,
+    EKEventStoreChangedNotification, EKParticipantStatus,
+};
+use objc2_foundation::{NSDate, NSError, NSNotification, NSNotificationCenter, NSString, NSURL};
 use serde::Serialize;
 use ts_rs::TS;
 
 use crate::domain::calendar::RawEvent;
+use crate::services::CalendarSource;
 
 /// How long to wait for the person to answer the system's permission dialog.
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(5 * 60);
@@ -84,6 +90,75 @@ fn date_ms(date: &NSDate) -> i64 {
     (date.timeIntervalSince1970() * 1000.0).round() as i64
 }
 
+/// Whether it was cancelled, or the person said no to it.
+///
+/// # Safety
+/// `event` belongs to a store that is still alive.
+unsafe fn is_off(event: &EKEvent) -> bool {
+    // SAFETY: plain getters; the caller keeps the store alive.
+    unsafe {
+        event.status() == EKEventStatus::Canceled
+            || event.attendees().is_some_and(|all| {
+                all.iter().any(|one| {
+                    one.isCurrentUser() && one.participantStatus() == EKParticipantStatus::Declined
+                })
+            })
+    }
+}
+
+/// What to do when the calendar changed. Set once, by `on_change`.
+static CHANGED: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
+define_class!(
+    // SAFETY: NSObject has no subclassing requirements, and the class has no ivars or Drop.
+    #[unsafe(super(NSObject))]
+    #[name = "PewitCalendarObserver"]
+    struct CalendarObserver;
+
+    impl CalendarObserver {
+        /// Comes on whichever thread EventKit is on.
+        #[unsafe(method(changed:))]
+        fn changed(&self, _note: &NSNotification) {
+            if let Some(changed) = CHANGED.get() {
+                changed();
+            }
+        }
+    }
+);
+
+/// Calls `changed` whenever macOS says that the calendar changed, until Pewit quits. Does nothing without the permission, and
+/// nothing the second time.
+pub fn on_change(changed: impl Fn() + Send + Sync + 'static) {
+    if access() != CalendarAccess::Granted || CHANGED.set(Box::new(changed)).is_err() {
+        return;
+    }
+    // SAFETY: `init` is NSObject's designated initializer, the selector exists on the observer with the `(&NSNotification)`
+    // signature, and both objects are kept alive for the rest of the run (below).
+    unsafe {
+        // macOS tells only an app that has a store.
+        let store = EKEventStore::new();
+        let observer: Retained<CalendarObserver> =
+            msg_send![super(CalendarObserver::alloc().set_ivars(())), init];
+        NSNotificationCenter::defaultCenter().addObserver_selector_name_object(
+            &observer,
+            sel!(changed:),
+            Some(EKEventStoreChangedNotification),
+            None,
+        );
+        std::mem::forget(observer);
+        std::mem::forget(store);
+    }
+}
+
+/// The calendars of this Mac, for the services.
+pub struct EventKit;
+
+impl CalendarSource for EventKit {
+    fn events(&self, from_ms: i64, to_ms: i64) -> Vec<RawEvent> {
+        events(from_ms, to_ms)
+    }
+}
+
 /// The events that overlap `[from_ms, to_ms)`, from every calendar. Empty unless access is granted.
 pub fn events(from_ms: i64, to_ms: i64) -> Vec<RawEvent> {
     if access() != CalendarAccess::Granted {
@@ -123,6 +198,7 @@ pub fn events(from_ms: i64, to_ms: i64) -> Vec<RawEvent> {
                     start_ms,
                     end_ms: date_ms(&event.endDate()),
                     all_day: event.isAllDay(),
+                    off: is_off(&event),
                     texts,
                 }
             })
@@ -135,4 +211,18 @@ pub fn events(from_ms: i64, to_ms: i64) -> Vec<RawEvent> {
 pub fn open_link(url: &str) -> bool {
     let url = NSURL::URLWithString(&NSString::from_str(url));
     url.is_some_and(|url| NSWorkspace::sharedWorkspace().openURL(&url))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use objc2::ClassType;
+
+    #[test]
+    fn the_observer_class_registers() {
+        assert_eq!(
+            CalendarObserver::class().name().to_str(),
+            Ok("PewitCalendarObserver")
+        );
+    }
 }

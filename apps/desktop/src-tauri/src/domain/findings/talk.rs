@@ -106,7 +106,7 @@ pub fn can_reply(state: FindingState, talk: &[Message]) -> bool {
 }
 
 /// What is never shown: control characters, and those that turn the text around them.
-fn is_unseen(c: char) -> bool {
+pub fn is_unseen(c: char) -> bool {
     c.is_control()
         || matches!(
             c,

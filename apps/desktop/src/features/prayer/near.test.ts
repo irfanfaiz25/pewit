@@ -4,7 +4,8 @@ import type { IslandMessage } from '@/lib/ipc/island';
 import type { PrayerAsk, PrayerState } from '@/lib/ipc/prayer';
 import { aPrayerState, ASHAR, inBandung, OFF, PREFS } from '@/test/prayer';
 import { isPast, nearPrayer, prayersAhead } from './near';
-import { renewAsk, renewPrayer } from './renew';
+import { event } from '@/features/calendar/fixtures';
+import { renewAsk, renewMeeting, renewPrayer } from './renew';
 
 const names = (now: number, state = aPrayerState()) =>
   prayersAhead(state, now).map((one) => one.prayer);
@@ -86,6 +87,7 @@ describe('a question that waited', () => {
   const message: IslandMessage = {
     ...{ id: 1, kind: 'prayer_ask', title: 'old', detail: 'old', stayMs: 15_000 },
     ...{ reminderId: null, agent: null, findingId: null, prayer: null, ask: ASHAR, later: true },
+    ...{ meeting: null },
   };
   const waiting = aPrayerState({ ask: ASHAR });
   const at = (time: string, state: PrayerState | null = waiting, ask: PrayerAsk = ASHAR) =>
@@ -120,5 +122,33 @@ describe('a question that waited', () => {
       title: 'Sudah sholat Isya?',
       detail: 'Sampai 22:00, 30 menit lagi, perkiraan',
     });
+  });
+});
+
+describe('a meeting over a prayer that waited', () => {
+  const [start, end] = [inBandung('17:30'), inBandung('18:30')];
+  const maghrib = inBandung('18:14');
+  const message = {
+    id: 1,
+    kind: 'prayer_meeting',
+    title: 'Maghrib 18:14',
+    detail: 'During Sync, 17:30 to 18:30',
+    meeting: { id: `m|${start}`, startsAt: start, lastAt: maghrib },
+  } as IslandMessage;
+  const sync = event({ id: `m|${start}`, startMs: start, endMs: end });
+  const other = (id: string) => event({ id });
+  const before = inBandung('17:25');
+
+  it('shows while the calendar still says so and it has not started', () => {
+    expect(renewMeeting(message, [sync], before)).toBe(message);
+    expect(renewMeeting(message, [sync], start)).toBeNull();
+  });
+
+  it('is dropped when the meeting was moved, deleted or made shorter', () => {
+    expect(renewMeeting(message, [{ ...sync, id: 'm|1' }], before)).toBeNull();
+    expect(renewMeeting(message, [], before)).toBeNull();
+    expect(renewMeeting(message, [{ ...sync, endMs: maghrib }], before)).toBeNull();
+    // Three others hide it, which says nothing about it.
+    expect(renewMeeting(message, ['a', 'b', 'c'].map(other), before)).toBe(message);
   });
 });

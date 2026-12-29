@@ -16,10 +16,11 @@ const PLACES = [
   place('bogor', 'Kota Bogor'),
 ];
 
-async function show(state: PrayerState) {
+async function show(state: PrayerState, hasCalendar = false) {
   const fake = fakePrayerApi(state, PLACES);
   function Section() {
-    return <PrayerSection prayer={usePrayer(fake.api, { active: false })} api={fake.api} />;
+    const prayer = usePrayer(fake.api, { active: false });
+    return <PrayerSection prayer={prayer} api={fake.api} hasCalendar={hasCalendar} />;
   }
   const view = render(<Section />);
   await act(async () => {});
@@ -171,6 +172,17 @@ describe('PrayerSection', () => {
     await user.click(within(wait).getByRole('button', { name: '45 min' }));
     expect(api.set).toHaveBeenLastCalledWith(expect.objectContaining({ askMinutes: 45 }));
     await expectAccessible(container);
+  });
+
+  it('looks for prayers in meetings only while the calendar is on', async () => {
+    const { api, container, unmount } = await show(aPrayerState(), true);
+    const which = screen.getByRole('group', { name: 'Prayers to look for in meetings' });
+    await userEvent.click(within(which).getByRole('checkbox', { name: 'Maghrib' }));
+    expect(api.set).toHaveBeenLastCalledWith({ ...PREFS, meetings: ['maghrib'] });
+    await expectAccessible(container);
+    unmount();
+    await show(aPrayerState());
+    expect(screen.queryByRole('group', { name: 'Prayers to look for in meetings' })).toBeNull();
   });
 
   it('pauses the questions for up to 15 days, and goes on when asked', async () => {

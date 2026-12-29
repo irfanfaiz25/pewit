@@ -61,6 +61,8 @@ interface HomeViewProps {
 interface Headline {
   title: string;
   detail: string;
+  /** A second line: the prayers in a meeting. */
+  also?: string;
   agent?: string | null;
   actions: ReactNode;
 }
@@ -209,6 +211,9 @@ export function HomeView({
     const on = moment.ends !== undefined && moment.at <= minute && minute < moment.ends;
     const when = [timeOf(moment), on ? t('home.day.happening') : away(moment.at)];
     if (moment.kind === 'usage') when.push(t('home.day.used', { percent: moment.percent ?? 0 }));
+    const prayers = moment.prayers
+      ?.map(({ prayer, time }) => `${t(`prayer.names.${prayer}`)} ${time}`)
+      .join(', ');
     const actions = {
       todo: () => open('todos', t('home.day.open')),
       usage: () => open('code', t('home.day.view')),
@@ -247,7 +252,12 @@ export function HomeView({
           </>
         ) : null,
     }[moment.kind]();
-    return { title, detail: when.join(', '), actions };
+    return {
+      title,
+      detail: when.join(', '),
+      also: prayers && t('home.day.over', { prayers }),
+      actions,
+    };
   };
 
   const ofRow = (row: NowRow): Headline => {
@@ -381,6 +391,9 @@ export function HomeView({
               )}
               <span className="truncate tabular-nums">{headline.detail}</span>
             </p>
+          )}
+          {headline.also && (
+            <p className="text-ink-2 truncate text-[13px] tabular-nums">{headline.also}</p>
           )}
         </div>
         {headline.actions}

@@ -70,7 +70,7 @@ tauri-plugin-notification = "2"
 jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system"] }
 tauri-plugin-updater = { version = "2", default-features = false, features = ["rustls-tls", "zip"] }
 qrcode = { version = "0.15.0", default-features = false }
-objc2-event-kit = { version = "0.3", default-features = false, features = ["std", "block2", "EKEventStore", "EKEvent", "EKCalendarItem", "EKObject", "EKTypes", "EKCalendar", "EKAlarm"] }
+objc2-event-kit = { version = "0.3", default-features = false, features = ["std", "block2", "EKEventStore", "EKEvent", "EKCalendarItem", "EKObject", "EKTypes", "EKCalendar", "EKAlarm", "EKParticipant"] }
 block2 = "0.6"
 
 [lints.rust]

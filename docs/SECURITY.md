@@ -165,7 +165,8 @@ shown as text), Settings gets `island_mascot_get`/`_set` and `island_mascot_prev
 (absolute paths that exist, 8 at most, unique names) before it is saved. "Add APX profiles" lists folder names only. Nothing is read until the list is
 saved.
 
-**Calendar (D-121):** EventKit is read only and used only after the person turns "Next up" on. Event text exists in memory for one call. The
+**Calendar (D-121):** EventKit is read only and used only after the person turns "Next up" on. Event text exists in memory for one call; a message under the notch (D-192) carries a title, cut to 36
+characters and without control characters or ones that turn the text around them, since anyone can send an invitation. The
 Join link is never taken from the page: the page sends an event id, Rust re-reads the event, extracts an `https` link and opens it only if the
 host is on the video-call list (no user info, no port, ASCII, 2048 characters at most). The app has two
 entitlements: Calendars, and Apple Events for the page of a finding (D-160).

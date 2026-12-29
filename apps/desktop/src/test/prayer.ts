@@ -39,6 +39,7 @@ export const PREFS: PrayerPrefs = {
   ask: [],
   askMinutes: 30,
   isyaUntil: 1320,
+  meetings: [],
 };
 
 /** The instant a clock in Bandung shows this on 27 December 2026. */

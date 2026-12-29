@@ -39,6 +39,8 @@ pub struct PrayerPrefs {
     pub ask_minutes: u8,
     /// Isya is asked about before this hour, in minutes from midnight. The person sets it.
     pub isya_until: Minute,
+    /// The prayers to name when a meeting falls over them (D-178). Only while the calendar is on.
+    pub meetings: Vec<Prayer>,
 }
 
 impl Default for PrayerPrefs {
@@ -54,6 +56,7 @@ impl Default for PrayerPrefs {
             ask: Vec::new(),
             ask_minutes: 30,
             isya_until: 1320,
+            meetings: Vec::new(),
         }
     }
 }
@@ -74,6 +77,8 @@ impl PrayerPrefs {
         self.remind.dedup();
         self.ask.sort_unstable();
         self.ask.dedup();
+        self.meetings.sort_unstable();
+        self.meetings.dedup();
         if !ASK_WAITS.contains(&self.ask_minutes) {
             self.ask_minutes = Self::default().ask_minutes;
         }
@@ -127,6 +132,7 @@ mod tests {
             ask: vec![Prayer::Ashar, Prayer::Isya],
             ask_minutes: 45,
             isya_until: 30,
+            meetings: vec![Prayer::Maghrib],
         };
         let text = serde_json::to_string(&prefs).unwrap();
         assert_eq!(PrayerPrefs::parse(Some(&text)), prefs);
@@ -142,12 +148,13 @@ mod tests {
     fn what_does_not_exist_is_dropped() {
         let prefs = PrayerPrefs::parse(Some(
             r#"{"enabled":true,"placeId":"gone","remind":["isya","subuh","isya"],"leadMinutes":7,
-                "ask":["isya","ashar","isya"],"askMinutes":5,"isyaUntil":1000}"#,
+                "ask":["isya","ashar","isya"],"askMinutes":5,"isyaUntil":1000,"meetings":["isya","ashar","isya"]}"#,
         ));
         assert_eq!(prefs.place_id, None);
         assert_eq!(prefs.remind, [Prayer::Subuh, Prayer::Isya]);
         assert_eq!(prefs.lead_minutes, 10);
         assert_eq!(prefs.ask, [Prayer::Ashar, Prayer::Isya]);
+        assert_eq!(prefs.meetings, [Prayer::Ashar, Prayer::Isya]);
         assert_eq!((prefs.ask_minutes, prefs.isya_until), (30, 1320));
         assert!(!prefs.at_time, "saved before there was such a choice");
         assert!(prefs.enabled);

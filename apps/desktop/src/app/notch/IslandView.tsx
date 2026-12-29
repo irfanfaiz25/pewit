@@ -65,6 +65,7 @@ function Toast({
   const [held, setHeld] = useState(false);
   const actions = actionsOf();
   const { tone } = LOOK[message.kind];
+  const isWhole = message.kind === 'prayer_ask' || message.kind === 'prayer_meeting';
   // The art waits until the island is open, so its motion is seen.
   const still = reducedMotion || !shown;
 
@@ -188,10 +189,8 @@ function Toast({
       >
         <span className="truncate text-[13px] font-semibold ">{message.title}</span>
         {message.detail && (
-          // A question has two buttons beside it and must be whole: how long there is still is its point.
-          <span
-            className={`text-ink-2 ${message.kind === 'prayer_ask' ? 'line-clamp-2 text-balance' : 'truncate'}`}
-          >
+          // Said whole: how long there is still, or when the meeting is, is its point.
+          <span className={`text-ink-2 ${isWhole ? 'line-clamp-2 text-balance' : 'truncate'}`}>
             {message.detail}
           </span>
         )}

@@ -2029,13 +2029,15 @@ The author read the words in the preview; the last check in a real build is left
 
 #### 21K: A meeting over a prayer
 
-- [ ] Off by default, offered only when the calendar is on (D-178). Ten minutes before a meeting starts: "Maghrib (18:14) falls in Rapat mingguan, 17:30 to 18:30". Once per meeting.
-- [ ] A meeting counts when it has begun before a prayer and ends after it began. Not: whole days, over 4 hours, an ended one. Two prayers are named in one message. Only the prayers the person chose.
-- [ ] On Home the headline of the meeting says it too.
-- [ ] Read by the scheduler for the next 12 hours: at start, after a wake, and when macOS says the calendar changed. No new timer that polls, no event stored but the id of the one that was announced.
-- [ ] `PRIVACY.md` says when the calendar is read. Today it says "while Home is open", but the notch looks once a minute while the calendar is on; that sentence is corrected in any case.
+- [x] Off by default, offered only when the calendar is on (D-178). Ten minutes before a meeting starts: "Maghrib (18:14) falls in Rapat mingguan, 17:30 to 18:30". Once per meeting.
+- [x] A meeting counts when it has begun before a prayer and ends after it began. Not: whole days, over 4 hours, an ended one. Two prayers are named in one message. Only the prayers the person chose.
+- [x] On Home the headline of the meeting says it too.
+- [x] Read by the scheduler for the next 12 hours: at start, after a wake, and when macOS says the calendar changed. No new timer that polls, no event stored but the id of the one that was announced.
+- [x] `PRIVACY.md` says when the calendar is read. Today it says "while Home is open", but the notch looks once a minute while the calendar is on; that sentence is corrected in any case.
 
 Exit: moved, shortened and deleted meetings give one message or none, never a wrong one.
+
+Done 2026-12-30 (D-192). The exit is tests in `domain/prayer/meeting.rs` and `services/prayer/tests.rs`. The words are in two lines instead of one sentence, because of the width. What needs a real calendar is in `TESTING.md`, for 21L.
 
 #### 21L: Hardening and release
 

@@ -33,7 +33,7 @@ import { MirrorView } from '@/features/mirror/MirrorView';
 import { useMirror } from '@/features/mirror/useMirror';
 import { pageWebcams } from '@/features/mirror/webcam';
 import { tauriCameraApi } from '@/lib/ipc/camera';
-import { renewAsk, renewPrayer } from '@/features/prayer/renew';
+import { renewAsk, renewMeeting, renewPrayer } from '@/features/prayer/renew';
 import { minutesUntil } from '@/features/prayer/times';
 import { usePrayer } from '@/features/prayer/usePrayer';
 import { isFindings, NEEDS_YOU } from '@/features/island/homeLead';
@@ -397,6 +397,9 @@ export function NotchPanel() {
         return nowList.list.rows.some(isFindings) ? message : null;
       }
       if (message.kind === 'prayer_ask') return renewAsk(message, prayer.state, Date.now(), t);
+      if (message.kind === 'prayer_meeting') {
+        return renewMeeting(message, calendar.events, Date.now());
+      }
       return message.kind === 'prayer' ? renewPrayer(message, Date.now(), t) : message;
     },
   });
@@ -498,6 +501,8 @@ export function NotchPanel() {
     if (shown.kind === 'timer') setOwn('timer');
     if (shown.kind === 'track') setOwn('music');
     if (shown.kind === 'prayer' || shown.kind === 'prayer_ask') setOwn('prayer');
+    // The meeting leads there, with Join.
+    if (shown.kind === 'prayer_meeting') openTab('home');
     if (shown.kind === 'finding') openTab('findings');
     if (shown.kind === 'findings_ready' || shown.kind === 'findings_answered') {
       showAnswered({ findingId: shown.findingId });

@@ -19,7 +19,7 @@ use crate::domain::prayer::ask::words as ask_words;
 use crate::domain::prayer::remind::{IslandPrayer, words as prayer_words};
 use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
-use crate::services::{PrayerNotice, PrayerQuestion};
+use crate::services::{PrayerMeeting, PrayerNotice, PrayerQuestion};
 
 use super::{finding_card, island, testing};
 
@@ -247,6 +247,23 @@ impl Notifier for SystemNotifier {
             .show();
         if let Err(error) = shown {
             eprintln!("could not show a question about a prayer: {error}");
+        }
+    }
+
+    fn prayer_in_meeting(&self, meeting: &PrayerMeeting) {
+        let (title, detail) = meeting.words(&super::locale::preferred_language());
+        if island::post_prayer_meeting(&self.app, &title, &detail, meeting.about()) {
+            return;
+        }
+        let shown = self
+            .app
+            .notification()
+            .builder()
+            .title(title)
+            .body(detail)
+            .show();
+        if let Err(error) = shown {
+            eprintln!("could not show a notification about a meeting: {error}");
         }
     }
 
