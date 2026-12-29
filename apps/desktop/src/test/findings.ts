@@ -28,7 +28,7 @@ export const aFinding = (patch: Partial<Finding> = {}): Finding => ({
   returnNote: '',
   talk: [],
   waiting: false,
-  picture: null,
+  pictures: [],
   createdAt: Date.UTC(2026, 11, 26),
   updatedAt: 0,
   doneAt: null,
@@ -48,6 +48,7 @@ export const aMessage = (patch: Partial<FindingMessage> = {}): FindingMessage =>
 });
 
 export const aPicture = (patch: Partial<FindingPicture> = {}): FindingPicture => ({
+  id: 'p1',
   width: 800,
   height: 400,
   marks: [],

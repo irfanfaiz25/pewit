@@ -443,11 +443,28 @@ describe('the page of a list of findings', () => {
     const text = writeText.mock.calls[0]?.[0] ?? '';
     expect(text).toContain('2 findings from testing Shop.');
     expect(text).toContain('1. [Issue] Wrong 2. fake\n   Expected: Right');
-    expect(text).toContain('Ask me for one');
+    expect(text).toMatch(/Pictures: 1\n[^]*Ask me for one/);
     expect(text).not.toContain('Title b');
     expect(text).not.toContain('/d/');
     expect(board.markdown()).toContain('## 1. Wrong 2. fake');
     expect(board.markdown()).toContain('- Done · Issue · Shop');
+  });
+
+  it('keeps the picture that is looked at, and the focus on it, when the card changes', async () => {
+    const shot = (file: string) => ({ file, width: 4, height: 2 });
+    const several = { picture: shot('f1'), more: [shot('f2'), shot('f3')] };
+    const service = new Service(listOf([finding(A, several)]));
+    const board = await open(service);
+    const small = () => [...document.querySelectorAll<HTMLButtonElement>('.strip button')];
+    small()[0]?.focus();
+    small()[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement).toBe(small()[1]);
+    service.put(A, { v: 1, round: 1, state: 'fixed', by: 'Budi', at: 1 } as Answer);
+    await board.start();
+    expect(document.querySelector('.state')?.textContent).toBe('Fixed by Budi');
+    expect(document.querySelector('.turn span')?.textContent).toBe('2 of 3');
+    expect(document.activeElement).toBe(small()[1]);
+    expect(board.markdown()).toContain('- Pictures: 3');
   });
 
   it('speaks Indonesian', async () => {

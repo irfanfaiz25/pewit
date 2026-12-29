@@ -3,7 +3,7 @@
 
 import { cleanName, cleanText, MAX_SAY, textLength, type SayKind } from './answers';
 import type { BoardStrings } from './board-strings';
-import { node } from './findings';
+import { node } from './dom';
 
 /** From here on it says how much is left, and from here on it warns. */
 const COUNT_FROM = 80;

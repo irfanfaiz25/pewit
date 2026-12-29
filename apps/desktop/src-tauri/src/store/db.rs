@@ -147,6 +147,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "finding_messages",
         sql: include_str!("migrations/0024_finding_messages.sql"),
     },
+    Migration {
+        version: 25,
+        name: "finding_pictures",
+        sql: include_str!("migrations/0025_finding_pictures.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -417,7 +422,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 24);
+        assert_eq!(schema_version(&conn).unwrap(), 25);
         for table in [
             "spaces",
             "todos",
@@ -736,7 +741,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 24);
+        assert_eq!(schema_version(&conn).unwrap(), 25);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -794,7 +799,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 24);
+        assert_eq!(schema_version(&conn).unwrap(), 25);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -974,7 +979,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 24);
+        assert_eq!(schema_version(&conn).unwrap(), 25);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",
@@ -1131,5 +1136,60 @@ mod tests {
         assert_eq!(purge_deleted(&conn, now).unwrap(), 2);
         assert_eq!(count(&conn, "todo_steps"), 0);
         assert_eq!(count(&conn, "todo_series"), 1);
+    }
+
+    /// The database of beta.20 with findings and a link, and every value of its pictures after the update (D-176).
+    #[test]
+    fn a_finding_keeps_its_picture_and_its_link_when_there_can_be_several() {
+        let conn = Connection::open_in_memory().unwrap();
+        configure(&conn).unwrap();
+        migrate(&conn, &MIGRATIONS[..22], 0, None).unwrap();
+        insert_space(&conn);
+        conn.execute_batch(
+            r#"INSERT INTO findings (id, space_id, title, created_at, updated_at)
+                 VALUES ('f1', 's1', 'One', 1, 1), ('f2', 's1', 'Without', 2, 2), ('f3', 's1', 'Done', 3, 3);
+               INSERT INTO finding_pictures (finding_id, role, original, shared, thumb, width, height, marks, created_at)
+                 VALUES ('f1', 'found', 'original.png', 'a.png', 'a-small.jpg', 600, 400, '{"v":1,"marks":[]}', 1);
+               INSERT INTO shares (id, item_kind, item_id, key, delete_token, expires_at, created_at, updated_at, mark_mode)
+                 VALUES ('l1', 'findings', 's1', 'k', 't', 9, 1, 1, 'fix');
+               INSERT INTO share_findings (share_id, finding_id, item, source, covers) VALUES
+                 ('l1', 'f1', '{"picture":{"file":"x1","width":600,"height":400}}', 'a.png', 'covers'),
+                 ('l1', 'f2', '{}', NULL, ''),
+                 ('l1', 'f3', '{}', 'gone.png', '');
+               INSERT INTO share_files (share_id, file_id, finding_id, source, sent_at) VALUES ('l1', 'x1', 'f1', 'a.png', 5);"#,
+        )
+        .unwrap();
+        migrate(&conn, MIGRATIONS, 0, None).unwrap();
+
+        let rows = |sql: &str| -> Vec<String> {
+            conn.prepare(sql)
+                .unwrap()
+                .query_map([], |row| row.get(0))
+                .unwrap()
+                .collect::<Result<_, _>>()
+                .unwrap()
+        };
+        assert_eq!(
+            rows(
+                "SELECT concat_ws('|', id, finding_id, position, original, shared, thumb, width, height, marks)
+                   FROM finding_pictures"
+            ),
+            [r#"f1|f1|1|original.png|a.png|a-small.jpg|600|400|{"v":1,"marks":[]}"#]
+        );
+        assert_eq!(
+            rows(
+                "SELECT concat_ws('|', share_id, finding_id, position, picture_id, source, covers, coalesce(file_id, '-'))
+                   FROM share_pictures ORDER BY finding_id"
+            ),
+            ["l1|f1|1|f1|a.png|covers|x1", "l1|f3|1|f3|gone.png||-"]
+        );
+        assert_eq!(count(&conn, "share_findings"), 3);
+        assert_eq!(count(&conn, "share_files"), 1);
+        // The pictures go with their finding, and with their link.
+        conn.execute("DELETE FROM findings WHERE id = 'f1'", [])
+            .unwrap();
+        conn.execute("DELETE FROM shares", []).unwrap();
+        assert_eq!(count(&conn, "finding_pictures"), 0);
+        assert_eq!(count(&conn, "share_pictures"), 0);
     }
 }

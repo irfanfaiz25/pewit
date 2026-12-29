@@ -192,6 +192,16 @@ impl SharedFinding {
         self.picture.iter().chain(&self.more)
     }
 
+    /// This finding with these pictures: the first one, and those after it.
+    pub fn with_pictures(self, pictures: Vec<SharedPicture>) -> Self {
+        let mut pictures = pictures.into_iter();
+        Self {
+            picture: pictures.next(),
+            more: pictures.collect(),
+            ..self
+        }
+    }
+
     /// This finding with what of `now` goes out at once: its state, round, the note it was returned with, who marked it,
     /// whether it is urgent, and the messages. The words and the pictures stay as they were published.
     pub fn with_state_of(&self, now: &Self) -> Self {

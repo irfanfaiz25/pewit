@@ -14,6 +14,7 @@ mod calendar;
 mod checkins;
 mod docs;
 mod docs_sync;
+pub mod finding_pictures;
 mod finding_talk;
 pub mod findings;
 mod http;
@@ -126,7 +127,7 @@ pub use agents::{Agent, NewAgentToken};
 pub use prayer::PrayerNotice;
 pub use prayer_http::MyQuran;
 pub use share::ShareTransport;
-pub use share_findings::{FindingsLink, FindingsOffer};
+pub use share_findings::{FindingsLink, FindingsOffer, StillShown};
 pub use share_http::HttpTransport;
 
 impl Services {

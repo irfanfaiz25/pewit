@@ -40,4 +40,8 @@ talk: Array<FindingMessage>,
 /**
  * A developer waits for a reply (`talk::waits`).
  */
-waiting: boolean, picture: FindingPicture | null, createdAt: number, updatedAt: number, doneAt: number | null, };
+waiting: boolean, 
+/**
+ * In their order; the list shows the first (D-176).
+ */
+pictures: Array<FindingPicture>, createdAt: number, updatedAt: number, doneAt: number | null, };

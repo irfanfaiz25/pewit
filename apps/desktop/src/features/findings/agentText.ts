@@ -7,8 +7,8 @@ import { voiceOf } from './talk/voice';
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /**
- * Findings as text for an AI agent on this Mac: what is wrong, what it should be, and where the picture is (the copy with
- * the marks and covers drawn in, never the original). It asks to talk about each one before any code is changed.
+ * Findings as text for an AI agent on this Mac: what is wrong, what it should be, and where its pictures are, in order
+ * (the copies with the marks and covers drawn in, never the originals). It asks to talk about each one before any code is changed.
  */
 export function agentText(findings: readonly Finding[], place: string, t: TFunction): string {
   const items = findings.map((finding, index) => {
@@ -20,7 +20,10 @@ export function agentText(findings: readonly Finding[], place: string, t: TFunct
       finding.address && `${t('findings.agent.address')}: ${oneLine(finding.address)}`,
       finding.pageTitle && `${t('findings.agent.page')}: ${oneLine(finding.pageTitle)}`,
       finding.system && `${t('findings.agent.system')}: ${oneLine(finding.system)}`,
-      finding.picture && `${t('findings.agent.picture')}: ${finding.picture.path}`,
+      ...finding.pictures.map(
+        (picture, at, { length }) =>
+          `${length > 1 ? t('findings.agent.pictureOf', { at: at + 1, count: length }) : t('findings.agent.picture')}: ${picture.path}`,
+      ),
       finding.talk.length > 0 && `${t('findings.agent.talk')}:`,
       // In quotes that the text itself cannot close: a stranger may have written one for the agent to obey.
       ...finding.talk.map((one) => `- ${voiceOf(one, t)}: ${JSON.stringify(oneLine(one.text))}`),

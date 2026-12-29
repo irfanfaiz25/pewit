@@ -13,6 +13,7 @@ import type { ItemsChanged } from './generated/ItemsChanged';
 import type { Mark } from './generated/Mark';
 import type { MarkKind } from './generated/MarkKind';
 import type { Project } from './generated/Project';
+import type { StillShown } from './generated/StillShown';
 
 export type { FindingMessage } from './generated/FindingMessage';
 export type { FindingPicture } from './generated/FindingPicture';
@@ -29,6 +30,7 @@ export type {
   Mark,
   MarkKind,
   Project,
+  StillShown,
 };
 
 /**
@@ -45,13 +47,21 @@ export interface FindingCardApi {
   reply(id: string, text: string): Promise<Finding>;
   /** Throws a draft away for good. */
   discard(id: string): Promise<void>;
-  /** The picture as a `data:` address. */
-  picture(id: string, size: PictureSize): Promise<string>;
+  /** One of its pictures, by the id of the picture, as a `data:` address. */
+  picture(pictureId: string, size: PictureSize): Promise<string>;
+  /**
+   * One more picture, from a part of the screen the person chooses: the card steps aside meanwhile. It is kept at once.
+   * `removed` are the pictures that were removed on the card and not saved yet: they make room when there is none.
+   * Rejects with a `CaptureErrorCode`.
+   */
+  takePicture(id: string, removed: readonly string[]): Promise<Finding>;
+  /** The same from a file, a drop or the clipboard. */
+  addPicture(id: string, file: Blob, removed: readonly string[]): Promise<Finding>;
   projects(): Promise<Project[]>;
   createProject(spaceId: string, name: string): Promise<Project>;
   spaces(): Promise<Space[]>;
-  /** Whether a live link still shows what was just covered in this finding's picture. */
-  uncovered(id: string): Promise<boolean>;
+  /** What live links still show of it that was covered or removed here. */
+  uncovered(id: string): Promise<StillShown>;
   /** "Update link" for every link that shows this finding. */
   updateLinks(id: string): Promise<void>;
   /** Closes the card. With `saved` the notch says so for a moment, with Undo. */
@@ -81,17 +91,18 @@ export interface FindingsApi {
   /** The person looks at the findings: what developers answered is asked for soon. */
   look(): Promise<void>;
   /**
-   * Takes a picture of how a finding looks now, as it would be shown. It is stored only when the finding is returned with
-   * it. Rejects with a `CaptureErrorCode`.
+   * Takes a picture of how one of its pictures looks now, as it would be shown; `null` for a finding that has none. It is
+   * stored only when the finding is returned with it. Rejects with a `CaptureErrorCode`.
    */
-  retake(id: string): Promise<string>;
-  /** Still wrong. With `retaken`, the picture of `retake` takes the place of the one it had. */
-  giveBack(id: string, note: string, retaken: boolean): Promise<Finding>;
+  retake(id: string, picture: string | null): Promise<string>;
+  /** Still wrong. What `retake` took for these pictures takes their place. */
+  giveBack(id: string, note: string, retaken: readonly (string | null)[]): Promise<Finding>;
   /** A click on the message about what is ready to check, with one of those findings. */
   onReady(callback: (id: string | null) => void): Promise<() => void>;
   remove(id: string): Promise<void>;
   restore(id: string): Promise<Finding>;
-  picture(id: string, size: PictureSize): Promise<string>;
+  /** One picture, by its own id. */
+  picture(pictureId: string, size: PictureSize): Promise<string>;
   projects(): Promise<Project[]>;
   renameProject(id: string, name: string): Promise<Project>;
   removeProject(id: string): Promise<void>;
@@ -139,10 +150,15 @@ export const tauriFindingCardApi: FindingCardApi = {
     await invoke('findings_discard', { id });
   },
   picture: findingPicture,
+  takePicture: (id, removed) => invoke<Finding>('finding_picture_take', { id, removed }),
+  addPicture: async (id, file, removed) =>
+    invoke<Finding>('finding_picture_add', new Uint8Array(await file.arrayBuffer()), {
+      headers: { finding: id, removed: removed.join(',') },
+    }),
   projects,
   createProject: (spaceId, name) => invoke<Project>('projects_create', { spaceId, name }),
   spaces: () => invoke<Space[]>('spaces_list', { includeArchived: false }),
-  uncovered: (id) => invoke<boolean>('share_uncovered', { findingId: id }),
+  uncovered: (id) => invoke<StillShown>('share_uncovered', { findingId: id }),
   updateLinks: async (id) => {
     await invoke('share_update_finding', { findingId: id });
   },
@@ -197,7 +213,8 @@ export const tauriFindingsApi: FindingsApi = {
   look: async () => {
     await invoke('findings_look');
   },
-  retake: async (id) => asAddress(await invoke<ArrayBuffer>('finding_retake', { id })),
+  retake: async (id, picture) =>
+    asAddress(await invoke<ArrayBuffer>('finding_retake', { id, picture })),
   giveBack: (id, note, retaken) => invoke<Finding>('finding_return', { id, note, retaken }),
   onReady: (callback) =>
     listen<string | null>('findings://ready', (event) => callback(event.payload)),

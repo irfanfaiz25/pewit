@@ -1,0 +1,151 @@
+// The pictures of a finding on its card (D-176): one large, and when there are more, all of them small under it in their
+// order. On paper every one of them is there.
+
+import { node, whenNear } from './dom';
+import type { FindingStrings, SharedPicture } from './findings';
+
+/** What a card shows of its pictures. `show` fetches all of them now, and settles when each is there or could not be opened. */
+export interface Shot {
+  figure: HTMLElement;
+  show: () => Promise<void>;
+}
+
+interface ShotOptions {
+  t: FindingStrings;
+  /** The address of a picture, by the name in the list. */
+  load: (file: string) => Promise<string>;
+}
+
+/** The pictures of a finding with this title, or null when it has none. */
+export function shotOf(
+  title: string,
+  pictures: readonly SharedPicture[],
+  options: ShotOptions,
+): Shot | null {
+  const [only, second] = pictures;
+  if (!only) return null;
+  return second
+    ? stepsShot(title, pictures, options)
+    : pictureShot(only, options.t.picture(title), options);
+}
+
+function stepsShot(title: string, pictures: readonly SharedPicture[], options: ShotOptions): Shot {
+  const { t } = options;
+  const count = pictures.length;
+  const figure = node('div', 'steps');
+  const strip = node('ul', 'strip');
+  strip.setAttribute('aria-label', t.pictures);
+  const place = node('span');
+  // Said after a click on either side, where the focus does not move to the picture.
+  place.setAttribute('aria-live', 'polite');
+  let now = 0;
+
+  const steps = pictures.map((picture, at) => {
+    const name = `${t.pictureAt(at + 1, count)}, ${title}`;
+    const small = node('button');
+    small.type = 'button';
+    small.setAttribute('aria-label', t.pictureAt(at + 1, count));
+    small.append(node('span', undefined, String(at + 1)));
+    small.addEventListener('click', () => {
+      choose(at);
+      // Safari does not focus what is clicked, and the arrow keys go on from here.
+      small.focus();
+    });
+    small.addEventListener('keydown', (event) => {
+      const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (by === undefined || event.altKey || event.metaKey || event.ctrlKey) return;
+      event.preventDefault();
+      choose(at + by);
+      steps[now]?.small.focus();
+    });
+    const line = node('li');
+    line.append(small);
+    strip.append(line);
+    const shot = pictureShot(picture, name, options, (address) => {
+      const image = node('img');
+      image.alt = '';
+      image.src = address;
+      small.querySelector('img')?.remove();
+      small.prepend(image);
+    });
+    const step = node('div', 'step');
+    // Said on paper, where all of them are.
+    step.append(shot.figure, node('p', 'at', t.at(at + 1, count)));
+    return { step, small, shot };
+  });
+
+  /** Shows another one; after the last comes the first. */
+  function choose(at: number): void {
+    now = (at + count) % count;
+    steps.forEach(({ step, small }, index) => {
+      step.classList.toggle('now', index === now);
+      if (index === now) small.setAttribute('aria-current', 'true');
+      else small.removeAttribute('aria-current');
+    });
+    place.textContent = t.at(now + 1, count);
+  }
+  const beside = (sign: string, name: string, by: number) => {
+    const button = node('button', undefined, sign);
+    button.type = 'button';
+    button.setAttribute('aria-label', name);
+    button.addEventListener('click', () => choose(now + by));
+    return button;
+  };
+  const turn = node('p', 'turn');
+  turn.append(beside('‹', t.previous, -1), place, beside('›', t.next, 1));
+  choose(0);
+  figure.append(...steps.map(({ step }) => step), turn, strip);
+
+  // The large one first, then the small ones in their order.
+  const show = async () => {
+    await Promise.all(steps.map(({ shot }) => shot.show()));
+  };
+  whenNear(figure, () => void show());
+  return { figure, show };
+}
+
+/** One picture. `name` says what it is of, and `ready` hears its address once it is there. */
+function pictureShot(
+  picture: SharedPicture,
+  name: string,
+  { t, load }: ShotOptions,
+  ready?: (address: string) => void,
+): Shot {
+  const figure = node('figure', 'shot');
+  const image = node('img');
+  image.alt = name;
+  // Its room is kept before it is there, so nothing jumps.
+  image.width = picture.width;
+  image.height = picture.height;
+  const later = node('p', 'later', t.pictureLater);
+  let shown: Promise<void> | null = null;
+
+  const fail = () => {
+    shown = null;
+    figure.classList.remove('ready');
+    const again = node('button', 'again', t.pictureAgain);
+    again.type = 'button';
+    again.addEventListener('click', () => void show());
+    figure.replaceChildren(node('p', 'gone', t.pictureGone), again);
+  };
+  const show = (): Promise<void> => {
+    shown ??= (async () => {
+      figure.replaceChildren(image, later);
+      try {
+        const address = await load(picture.file);
+        image.src = address;
+        figure.classList.add('ready');
+        ready?.(address);
+        // So that it is on the paper too; a browser that cannot say so has the `error` event.
+        await image.decode?.();
+      } catch {
+        fail();
+      }
+    })();
+    return shown;
+  };
+  image.addEventListener('error', fail);
+  figure.append(image, later);
+  whenNear(figure, () => void show());
+  return { figure, show };
+}

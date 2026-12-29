@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-29: Several pictures in a finding (21G, D-176, D-188)
+
+- Up to 6 pictures, each with its own marks: on the card, in the list of a link, in the check, on the page, on paper and in an export. Migration 0025, commands `finding_picture_take` and `finding_picture_add`; the test moves a filled beta.20 database.
+- The exit passed on dev: four steps with a cover on the third, returned with two new pictures; the old files are gone there, and no file shows what is under the cover.
+- Found on the way: Safari and the app's web view do not focus a button that is clicked, so the arrow keys did nothing after a click; the check cut off the bottom of its pictures, already before this; a full finding refused a new picture while one was removed but not saved.
+- Six pictures of 5120×2880: keeping the words takes 0.3 ms, one with new marks 0.18 s, off the main thread (debug build).
+- The page is on dev, not on production, where it has to be before the release. Not tried in a real build yet: the card stepping aside and growing, VoiceOver, see `TESTING.md`.
+
 ## 2026-12-29: Developers ask, and the tester replies (21F, D-179, D-187)
 
 - On the page: "Ask" and "It's meant to be like this" beside "Mark as fixed", with a draft that survives a closed tab. In Pewit: what waits is on top of Not done, with a reply on the row and on the card, one message under the notch, and a row on Home. Migration 0024, commands `findings_reply` and `share_set_writing`.

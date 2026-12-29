@@ -13,10 +13,46 @@ use crate::domain::share_findings::SharedFinding;
 pub struct Published {
     pub finding_id: String,
     pub item: SharedFinding,
-    /// The picture file it was made with; also when that file could not be read, and there is no picture.
-    pub source: Option<String>,
-    /// What the picture hides (`marks::covers_text`).
+    /// What its pictures were made from, in their order.
+    pub pictures: Vec<PublishedPicture>,
+}
+
+impl Published {
+    /// The name its picture `id` has at the service, when the list shows it.
+    pub fn file_of(&self, id: &str) -> Option<&str> {
+        self.pictures
+            .iter()
+            .find(|picture| picture.id == id)
+            .and_then(|picture| picture.file.as_deref())
+    }
+
+    /// This entry without the pictures whose file `goes`.
+    pub fn without(mut self, goes: impl Fn(&str) -> bool) -> Self {
+        let kept = self
+            .item
+            .pictures()
+            .filter(|picture| !goes(&picture.file))
+            .cloned()
+            .collect();
+        self.item = self.item.with_pictures(kept);
+        for picture in &mut self.pictures {
+            picture.file = picture.file.take().filter(|file| !goes(file));
+        }
+        self
+    }
+}
+
+/// Where a picture of the list comes from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PublishedPicture {
+    /// The picture of the finding (`PictureRow::id`).
+    pub id: String,
+    /// The drawn copy it was made with.
+    pub source: String,
+    /// What it hides (`marks::covers_text`).
     pub covers: String,
+    /// Its name at the service; none when the copy could not be read, and the list does not have it.
+    pub file: Option<String>,
 }
 
 /// A picture the service may hold.
@@ -40,19 +76,48 @@ fn published_row(row: &Row<'_>) -> rusqlite::Result<Published> {
                 Box::new(error),
             )
         })?,
-        source: row.get(2)?,
-        covers: row.get(3)?,
+        pictures: Vec::new(),
     })
+}
+
+/// The pictures of what a link shows, by finding.
+fn published_pictures(
+    conn: &Connection,
+    share_id: &str,
+) -> rusqlite::Result<HashMap<String, Vec<PublishedPicture>>> {
+    let mut statement = conn.prepare_cached(
+        "SELECT finding_id, picture_id, source, covers, file_id FROM share_pictures
+          WHERE share_id = ?1 ORDER BY finding_id, position",
+    )?;
+    let mut found: HashMap<String, Vec<PublishedPicture>> = HashMap::new();
+    for row in statement.query_map([share_id], |row| {
+        Ok((
+            row.get::<_, String>(0)?,
+            PublishedPicture {
+                id: row.get(1)?,
+                source: row.get(2)?,
+                covers: row.get(3)?,
+                file: row.get(4)?,
+            },
+        ))
+    })? {
+        let (finding, picture) = row?;
+        found.entry(finding).or_default().push(picture);
+    }
+    Ok(found)
 }
 
 /// The list of a link, the oldest finding first: a new one goes to the end, so the numbers on the page stay.
 pub fn published(conn: &Connection, share_id: &str) -> rusqlite::Result<Vec<Published>> {
-    let mut statement = conn.prepare(
-        "SELECT finding_id, item, source, covers FROM share_findings WHERE share_id = ?1",
-    )?;
+    let mut pictures = published_pictures(conn, share_id)?;
+    let mut statement =
+        conn.prepare("SELECT finding_id, item FROM share_findings WHERE share_id = ?1")?;
     let mut list: Vec<Published> = statement
         .query_map([share_id], published_row)?
         .collect::<rusqlite::Result<_>>()?;
+    for one in &mut list {
+        one.pictures = pictures.remove(&one.finding_id).unwrap_or_default();
+    }
     list.sort_by(|a, b| (a.item.found_at, &a.finding_id).cmp(&(b.item.found_at, &b.finding_id)));
     Ok(list)
 }
@@ -72,19 +137,25 @@ pub fn of_finding(
     now_ms: i64,
 ) -> rusqlite::Result<Vec<Showing>> {
     let mut statement = conn.prepare(
-        "SELECT f.finding_id, f.item, f.source, f.covers, s.id, s.pending = 1 AND s.sync_issue IN ('refused', 'too_large')
+        "SELECT f.finding_id, f.item, s.id, s.pending = 1 AND s.sync_issue IN ('refused', 'too_large')
            FROM share_findings f JOIN shares s ON s.id = f.share_id
           WHERE f.finding_id = ?1 AND s.state = 'active' AND s.expires_at > ?2 ORDER BY s.id",
     )?;
-    statement
+    let mut links: Vec<Showing> = statement
         .query_map(params![finding_id, now_ms], |row| {
             Ok(Showing {
-                share_id: row.get(4)?,
-                held: row.get::<_, Option<bool>>(5)?.unwrap_or(false),
+                share_id: row.get(2)?,
+                held: row.get::<_, Option<bool>>(3)?.unwrap_or(false),
                 shown: published_row(row)?,
             })
         })?
-        .collect()
+        .collect::<rusqlite::Result<_>>()?;
+    for link in &mut links {
+        link.shown.pictures = published_pictures(conn, &link.share_id)?
+            .remove(finding_id)
+            .unwrap_or_default();
+    }
+    Ok(links)
 }
 
 /// Replaces the list of a link. It counts as not sent until `set_list_sent`.
@@ -95,13 +166,29 @@ pub fn set_published(
     list: &[Published],
 ) -> rusqlite::Result<()> {
     conn.execute("DELETE FROM share_findings WHERE share_id = ?1", [share_id])?;
+    conn.execute("DELETE FROM share_pictures WHERE share_id = ?1", [share_id])?;
     for one in list {
         let item = serde_json::to_string(&one.item)
             .map_err(|error| rusqlite::Error::ToSqlConversionFailure(Box::new(error)))?;
         conn.execute(
-            "INSERT INTO share_findings (share_id, finding_id, item, source, covers) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![share_id, one.finding_id, item, one.source, one.covers],
+            "INSERT INTO share_findings (share_id, finding_id, item) VALUES (?1, ?2, ?3)",
+            params![share_id, one.finding_id, item],
         )?;
+        for (index, picture) in one.pictures.iter().enumerate() {
+            conn.execute(
+                "INSERT INTO share_pictures (share_id, finding_id, position, picture_id, source, covers, file_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                params![
+                    share_id,
+                    one.finding_id,
+                    index as i64 + 1,
+                    picture.id,
+                    picture.source,
+                    picture.covers,
+                    picture.file
+                ],
+            )?;
+        }
     }
     // The answers are read again too: some may be to findings that left.
     conn.execute(
@@ -136,8 +223,12 @@ pub fn hold_after_restore(conn: &Connection) -> rusqlite::Result<usize> {
         "SELECT id FROM shares WHERE item_kind IN ('findings', 'project') AND state = 'active'";
     conn.execute(
         &format!(
-            "UPDATE share_findings SET item = json_remove(item, '$.picture', '$.more'), source = NULL WHERE share_id IN ({HELD})"
+            "UPDATE share_findings SET item = json_remove(item, '$.picture', '$.more') WHERE share_id IN ({HELD})"
         ),
+        [],
+    )?;
+    conn.execute(
+        &format!("DELETE FROM share_pictures WHERE share_id IN ({HELD})"),
         [],
     )?;
     conn.execute(

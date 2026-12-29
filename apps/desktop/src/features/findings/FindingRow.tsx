@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
@@ -8,13 +7,14 @@ import type { Finding, FindingAction } from '@/lib/ipc/findings';
 import { isUrgent } from './groups';
 import { canOpen, shortAddress } from './page';
 import { Waiting } from './talk/Waiting';
+import { usePicture } from './usePicture';
 
 interface FindingRowProps {
   finding: Finding;
   /** Its project, where the heading does not say it. */
   project?: string | undefined;
   /** The small picture as a `data:` address. */
-  thumb: (finding: Finding) => Promise<string>;
+  thumb: (pictureId: string) => Promise<string>;
   onOpen: () => void;
   onAct: (action: FindingAction) => void;
   onUrgent: (urgent: boolean) => void;
@@ -24,27 +24,13 @@ interface FindingRowProps {
   onReply: (text: string) => Promise<boolean>;
 }
 
-/** The small picture of a finding, with its marks; an icon for one that has none, or whose file is gone. */
+/** The first picture of a finding, small and with its marks; an icon for one that has none, or whose file is gone. */
 function Thumb({ finding, load }: { finding: Finding; load: FindingRowProps['thumb'] }) {
   const { t } = useTranslation();
-  const [shown, setShown] = useState<{ key: string; src: string | null } | null>(null);
+  const first = finding.pictures[0];
   // The version changes with the marks, so an edited picture is read again and a list that reloads reads nothing.
-  const key = finding.picture ? `${finding.id}:${finding.picture.version}` : null;
-  useEffect(() => {
-    if (!key) return;
-    let gone = false;
-    load(finding).then(
-      (src) => !gone && setShown({ key, src }),
-      () => !gone && setShown({ key, src: null }),
-    );
-    return () => {
-      gone = true;
-    };
-    // Only another picture is a reason to read again, not every new copy of the same finding.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, load]);
-  const src = shown?.src ?? null;
-  const missing = key !== null && shown?.key === key && src === null;
+  const src = usePicture(load, first?.id, first?.version);
+  const missing = src === null;
   return (
     <span
       className="bg-card text-ink-2 grid h-11 w-16 shrink-0 place-items-center overflow-hidden rounded-md"
@@ -52,7 +38,7 @@ function Thumb({ finding, load }: { finding: Finding; load: FindingRowProps['thu
     >
       {src ? (
         <img src={src} alt="" draggable={false} className="h-full w-full object-cover" />
-      ) : key === null || missing ? (
+      ) : !first || missing ? (
         <Icon name={missing ? 'image' : 'message'} />
       ) : null}
     </span>

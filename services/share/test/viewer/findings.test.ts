@@ -142,6 +142,36 @@ describe('a shared list of findings', () => {
     );
   });
 
+  it('shows several pictures one at a time, all of them small, and goes round', async () => {
+    const shown = parseFindings(added.plaintext);
+    if (!shown) throw new Error('the vector must be readable');
+    const load = vi.fn((file: string) => Promise.resolve(`data:image/png;base64,${file}`));
+    const { article } = findingsView(shown, { language: 'en', load });
+    const [first] = shown.items;
+    const files = first ? picturesOf(first).map(({ file }) => file) : [];
+    const large = () => article.querySelector<HTMLImageElement>('.step.now img');
+    const small = [...article.querySelectorAll<HTMLButtonElement>('.strip button')];
+    const place = () => article.querySelector('.turn span')?.textContent;
+    const beside = (name: string) =>
+      article.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)?.click();
+    await vi.waitFor(() => expect(article.querySelectorAll('.strip img')).toHaveLength(3));
+    // In their order, the large one first.
+    expect(load.mock.calls.map(([file]) => file)).toEqual(files);
+    expect(large()?.src).toContain(files[0]);
+    expect(place()).toBe('1 of 3');
+    beside('Previous picture');
+    expect(place()).toBe('3 of 3');
+    expect(large()?.src).toContain(files[2]);
+    expect(small.map((one) => one.getAttribute('aria-current'))).toEqual([null, null, 'true']);
+    beside('Next picture');
+    expect(place()).toBe('1 of 3');
+    small[1]?.click();
+    expect(large()?.alt).toMatch(/^Picture 2 of 3, /);
+    // One picture has nothing of this.
+    const one = findingsView(list(), { language: 'en', load }).article;
+    expect(one.querySelector('.steps, .strip, .turn')).toBeNull();
+  });
+
   it('links to a web address, and lets a picture be tried again', async () => {
     const place = (address: string) => {
       const one = changed((data) => (first(data)['address'] = address));

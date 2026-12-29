@@ -210,6 +210,65 @@ test('has every picture ready before it prints, also the ones far down', async (
   await expect(page.locator('figure img').first()).toBeVisible();
 });
 
+const steps = (files: string[]) => {
+  const [first, ...more] = files.map((file, at) => ({
+    ...{ file, width: 800 - at * 100, height: 450 },
+  }));
+  return { picture: first, more };
+};
+for (const [width, colorScheme] of [
+  [320, 'dark'],
+  [390, 'light'],
+  [1280, 'light'],
+] as const)
+  test(`shows the steps of a finding at ${width} points, ${colorScheme}, and prints all of them`, async ({
+    page,
+    baseURL,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme });
+    const files = Array.from({ length: 6 }, (_, at) => `${'ABCDEF'[at]}${'A'.repeat(21)}`);
+    const shots = await Promise.all(files.map((_, at) => pngOf(page, 800 - at * 100, 450)));
+    const seen = watch(page);
+    const link = await makeFindingsLink(
+      baseURL ?? '',
+      'Shop',
+      [finding('a', steps(files)), finding('b', steps(files.slice(0, 1)))],
+      Object.fromEntries(files.map((file, at) => [file, shots[at] ?? new Uint8Array()])),
+    );
+    await page.goto(link.path);
+    const one = card(page, 'a');
+    await expect(one.locator('.strip img')).toHaveCount(6);
+    await expect(one.locator('figure:visible')).toHaveCount(1);
+    await expect(card(page, 'b').locator('.strip, .turn')).toHaveCount(0);
+    // By mouse, and by keyboard with the focus on what is shown.
+    await one.getByRole('button', { name: 'Previous picture' }).click();
+    await expect(one.locator('.turn')).toContainText('6 of 6');
+    await one.getByRole('button', { name: 'Picture 2 of 6' }).click();
+    await page.keyboard.press('ArrowRight');
+    await expect(one.getByRole('button', { name: 'Picture 3 of 6' })).toBeFocused();
+    await expect(one.getByRole('img', { name: 'Picture 3 of 6, Finding a' })).toBeVisible();
+    // Another state is no reason to lose the place.
+    await one.getByRole('button', { name: /^Mark as fixed/ }).click();
+    await page.getByLabel('Your name').fill('Dina');
+    await page.keyboard.press('Enter');
+    await expect(one.locator('.state')).toHaveText('Fixed by Dina');
+    await expect(one.locator('.turn')).toContainText('3 of 6');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+    // Before the first screenshot, which puts a style of its own in the page.
+    expect(seen.problems).toEqual([]);
+    await page.screenshot({ path: info.outputPath('steps.png'), fullPage: true });
+
+    await page.emulateMedia({ media: 'print' });
+    await expect(one.locator('figure img:visible')).toHaveCount(6);
+    await expect(one.locator('.strip')).toBeHidden();
+    await expect(one.locator('.turn')).toBeHidden();
+    await expect(one.getByText('4 of 6')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('steps-print.png'), fullPage: true });
+  });
+
 for (const width of [320, 390, 1280])
   test(`fits a window of ${width} points, also with long words and a name form`, async ({
     page,

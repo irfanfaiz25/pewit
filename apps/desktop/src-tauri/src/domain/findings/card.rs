@@ -17,6 +17,8 @@ const PICTURE_MAX: f64 = 340.0;
 const NOTICE: f64 = 80.0;
 /// What was written about the finding, with the field to reply (`CardTalk.tsx` has the same height).
 const TALK: f64 = 196.0;
+/// The other pictures, and the line that says which one is shown (`PictureStrip.tsx` has the same height).
+const STRIP: f64 = 76.0;
 /// How far from the pointer the card starts, so it does not open under it.
 const AWAY: f64 = 16.0;
 
@@ -29,6 +31,39 @@ pub struct Lines {
     pub details: bool,
     /// Messages about it.
     pub talk: bool,
+    /// More than one picture.
+    pub strip: bool,
+}
+
+/// How high the card is with this picture, which gives its width a height.
+fn height(picture: Option<(u32, u32)>, lines: Lines) -> f64 {
+    let shown = picture.map_or(0.0, |(width, height)| {
+        let ratio = f64::from(height) / f64::from(width.max(1));
+        ((WIDTH - 2.0 * SIDE) * ratio).clamp(PICTURE_MIN, PICTURE_MAX) + GAP
+    });
+    let line = |there: bool, height: f64| if there { height } else { 0.0 };
+    FORM + shown
+        + line(lines.notice, NOTICE)
+        + line(lines.details, DETAILS)
+        + line(lines.talk, TALK + GAP)
+        + line(lines.strip, STRIP + GAP)
+}
+
+/// An open card that got a picture: it stays where it is, and is moved only as far as it needs to be inside its screen.
+/// It never gets smaller, so nothing jumps under the pointer.
+pub fn grown(
+    now: Placement,
+    picture: Option<(u32, u32)>,
+    lines: Lines,
+    screens: &[ScreenRect],
+) -> Placement {
+    fit_within(
+        Placement {
+            height: now.height.max(height(picture, lines)),
+            ..now
+        },
+        screens,
+    )
 }
 
 /// The card beside the pointer, inside the screen the pointer is on. The size follows the picture, so a wide strip
@@ -39,10 +74,6 @@ pub fn frame(
     lines: Lines,
     screens: &[ScreenRect],
 ) -> Placement {
-    let shown = picture.map_or(0.0, |(width, height)| {
-        let ratio = f64::from(height) / f64::from(width.max(1));
-        ((WIDTH - 2.0 * SIDE) * ratio).clamp(PICTURE_MIN, PICTURE_MAX) + GAP
-    });
     let (x, y) = pointer;
     let here: Vec<ScreenRect> = screens
         .iter()
@@ -57,11 +88,7 @@ pub fn frame(
             x: x + AWAY,
             y: y + AWAY,
             width: WIDTH,
-            height: FORM
-                + shown
-                + if lines.notice { NOTICE } else { 0.0 }
-                + if lines.details { DETAILS } else { 0.0 }
-                + if lines.talk { TALK + GAP } else { 0.0 },
+            height: height(picture, lines),
         },
         if here.is_empty() { screens } else { &here },
     )
@@ -75,6 +102,7 @@ mod tests {
         notice: false,
         details: false,
         talk: false,
+        strip: false,
     };
     const MAIN: ScreenRect = ScreenRect {
         x: 0.0,
@@ -101,6 +129,23 @@ mod tests {
         let frame = frame((200.0, 100.0), Some((800, 400)), NONE, &[MAIN, LEFT]);
         assert_eq!((frame.x, frame.y), (216.0, 116.0));
         assert_eq!(frame.height, FORM + 264.0 + GAP);
+    }
+
+    #[test]
+    fn one_that_gets_a_second_picture_grows_where_it_is() {
+        let strip = Lines {
+            strip: true,
+            ..NONE
+        };
+        let picture = Some((800, 400));
+        let open = frame((200.0, 100.0), picture, NONE, &[MAIN]);
+        let more = grown(open, picture, strip, &[MAIN]);
+        assert_eq!((more.x, more.y), (open.x, open.y));
+        assert_eq!(more.height, open.height + STRIP + GAP);
+        assert_eq!(grown(more, picture, NONE, &[MAIN]), more, "never smaller");
+        let low = Placement { y: 320.0, ..open };
+        let more = grown(low, picture, strip, &[MAIN]);
+        assert!(more.y < low.y && inside(more, MAIN), "{more:?}");
     }
 
     #[test]
@@ -137,6 +182,7 @@ mod tests {
                     notice,
                     details,
                     talk,
+                    strip: false,
                 },
                 &[MAIN],
             )

@@ -13,7 +13,7 @@ use ts_rs::TS;
 use super::docpath::is_plain_component;
 use super::findings::state::FindingState;
 use super::findings::talk::{self, Message};
-use super::findings::{FindingKind, Project, marks};
+use super::findings::{FindingKind, MAX_PICTURES, Project, marks};
 use super::model::{Note, RepeatKind, Space, TargetKind, Todo, TodoSeries, TodoStep};
 use super::prayer::prefs::PrayerPrefs;
 use super::reminders::{parse_when, repeat_from_parts};
@@ -64,7 +64,7 @@ pub struct DocRecord {
     pub updated_at: i64,
 }
 
-/// The picture of a finding: the file as it was taken, and what is drawn on it. The copies with the marks are not in an
+/// A picture of a finding: the file as it was taken, and what is drawn on it. The copies with the marks are not in an
 /// export; they are made again.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -101,10 +101,28 @@ pub struct FindingRecord {
     pub created_at: i64,
     pub updated_at: i64,
     pub done_at: Option<i64>,
+    /// The first picture. It has a field of its own, as a Pewit up to beta.20 reads it.
     pub picture: Option<PictureRecord>,
+    /// Those after it, in their order (D-176).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<PictureRecord>,
     /// What was written about it (D-179).
     #[serde(default)]
     pub talk: Vec<Message>,
+}
+
+impl FindingRecord {
+    /// Its pictures, in their order.
+    pub fn pictures(&self) -> impl Iterator<Item = &PictureRecord> {
+        self.picture.iter().chain(&self.more)
+    }
+
+    /// Makes these its pictures.
+    pub fn set_pictures(&mut self, pictures: Vec<PictureRecord>) {
+        let mut pictures = pictures.into_iter();
+        self.picture = pictures.next();
+        self.more = pictures.collect();
+    }
 }
 
 /// What is written to `pewit-export.json`.
@@ -360,15 +378,20 @@ fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
         .and_then(|name| validation::finding_text(&name).ok())
         .filter(|name| !name.is_empty());
     // A list of marks that cannot be read may hold a cover: then the picture stays behind, not the words.
-    finding.picture = finding.picture.and_then(|picture| {
-        let list = marks::cleaned(marks::from_text(&picture.marks)?).ok()?;
-        (is_plain_component(&picture.file) && !picture.file.starts_with('.')).then(|| {
-            PictureRecord {
-                file: picture.file,
-                marks: marks::to_text(&list),
-            }
+    let pictures = finding
+        .pictures()
+        .filter_map(|picture| {
+            let list = marks::cleaned(marks::from_text(&picture.marks)?).ok()?;
+            (is_plain_component(&picture.file) && !picture.file.starts_with('.')).then(|| {
+                PictureRecord {
+                    file: picture.file.clone(),
+                    marks: marks::to_text(&list),
+                }
+            })
         })
-    });
+        .take(MAX_PICTURES)
+        .collect();
+    finding.set_pictures(pictures);
     finding.talk = finding.talk.into_iter().filter_map(talk::checked).collect();
     Some((finding.id.clone(), finding))
 }
@@ -477,7 +500,7 @@ pub struct ExportResult {
     /// Docs whose file could not be copied (gone, or not text): left out of the export, and the
     /// user is told.
     pub docs_failed: u32,
-    /// Findings that are in the export without their picture, because its file could not be read.
+    /// Pictures that are not in the export, because their file could not be read. Their findings are.
     pub pictures_failed: u32,
 }
 

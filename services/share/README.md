@@ -51,14 +51,14 @@ What came after beta.20 is only added, and left out when there is nothing to say
 | Field     | What                                                                                                                                                                                                                                                                                                 |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `replies` | `true` when this Pewit reads answer version 2. The page offers to write only then. Sent from 1.0.0-beta.21 on, while writing is on for the link                                                                                                                                                      |
-| `more`    | Up to 5 pictures after `picture`, in the same form. They count for the 200 of a link                                                                                                                                                                                                                 |
+| `more`    | Up to 5 pictures after `picture`, in the same form. They count for the 200 of a link. Sent from 1.0.0-beta.21 on                                                                                                                                                                                     |
 | `urgent`  | `true`                                                                                                                                                                                                                                                                                               |
 | `talk`    | The last 6 messages, the oldest first: `{ "id"?, "from": "developer" \| "tester", "kind": "question" \| "intended" \| "reply", "by"?, "text", "at" }`. `id` is the one of a developer's text, so the page shows it once when it is still in an answer too. The page skips a message it does not know |
 
 Over 1 MiB, Pewit leaves out the oldest messages of all findings first. Only when that is not enough the list cannot be sent.
 
 The page shows version 4 with a script of its own (`viewer/findings-page.ts`, built like the highlighter and loaded only for it, at most 16 KB gzip; D-163):
-`board.ts` runs the list, `findings.ts` draws a card (also in the app's preview), `link.ts` makes the requests, `answers.ts` has the rules for answers and names,
+`board.ts` runs the list, `findings.ts` draws a card and `shots.ts` its pictures (also in the app's preview), `dom.ts` makes elements, `link.ts` makes the requests, `answers.ts` has the rules for answers and names,
 `compose.ts` is the field for a text, `drafts.ts` keeps what was typed in this browser until it is sent, `pictures.ts` loads pictures, and `findings-text.ts` writes Markdown and the text for an AI agent.
 
 Its other parts are blobs under the same key, each with an AAD of its own, so two that were swapped do not open:

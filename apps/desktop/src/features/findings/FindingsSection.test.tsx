@@ -114,7 +114,7 @@ describe('the Findings tab', () => {
 
   it('groups by project and moves between the views', async () => {
     const { api } = makeApi([
-      aFinding({ id: '1', projectId: 'p1', title: 'Open one', picture: aPicture() }),
+      aFinding({ id: '1', projectId: 'p1', title: 'Open one', pictures: [aPicture()] }),
       aFinding({ id: '2', title: 'Fixed one', state: 'fixed' }),
       aFinding({ id: '3', title: 'Done one', state: 'done' }),
       aFinding({ id: '4', title: '', state: 'draft' }),

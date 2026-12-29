@@ -19,7 +19,7 @@ Pewit must be quicker than the deck at every step, and the developer must not ne
 | ------- | ------------------------------------------------------------------------------------------------------------------- |
 | Space   | The business unit or context, as everywhere in Pewit                                                                |
 | Project | A piece of work in a Space ("New checkout"). Only findings use it. Optional: a finding without one is "No project"  |
-| Finding | One sentence, a kind, and at most one picture with marks; "Expected" is optional                                    |
+| Finding | One sentence, a kind, and up to six pictures in an order; "Expected" is optional                                    |
 | Kind    | Issue, Idea or Question: one choice                                                                                 |
 | Mark    | A box, an arrow or a cover ("Blok") drawn on the picture. A cover hides what is under it                            |
 | Urgent  | One mark on a finding, not a scale. It counts while the finding is not done                                         |
@@ -59,7 +59,7 @@ Migration `0019_finding_page.sql` adds `address`, `page_title` and `system` to `
 Migration `0020_share_findings.sql` rebuilds `shares` for the new kinds, exactly as 0011 did: `share_docs` **and** `share_todos` are put
 aside first, because dropping `shares` would empty them. It adds `until_done`, `mark_mode`, `pending`, `last_checked_at` and the state `preparing`, and two tables:
 
-- `share_findings`: the list a link should show, one entry of the payload per finding, with the picture file it was made from and what that picture covers.
+- `share_findings`: the list a link should show, one entry of the payload per finding, and until 0025 the picture it was made from and what that covers.
 - `share_files`: every picture the service may hold for a link. A row is written before its picture is sent and `sent_at` after, so none is forgotten there.
 
 Migration `0021_finding_answers.sql` adds `share_answers` (which answer to which finding of a link was taken over), `answers_tag` to `shares` (what the service had when
@@ -70,9 +70,12 @@ Migration `0023_finding_urgent.sql` adds `urgent` to `findings`.
 Migration `0024_finding_messages.sql` adds `finding_messages` (finding, id, position, sender, kind, name, text, round, time; at most 50 per finding, the
 oldest goes) and `writing` to `shares`, which is off for the links that were there before.
 
+Migration `0025_finding_pictures.sql` rebuilds `finding_pictures` with an id and a position (D-176, D-188), and gives a link `share_pictures`: one row per picture of a finding in it,
+with the file, what it was made from and what it covers. A picture from before keeps its files; its id is the one of its finding.
+
 ### Pictures
 
-Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one folder per finding:
+Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one folder per finding, with three files for each of its pictures (every name starts with an id):
 
 | File             | What                                                                                       | Leaves the Mac |
 | ---------------- | ------------------------------------------------------------------------------------------ | -------------- |
@@ -87,6 +90,17 @@ Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one
 - Pictures never go into the database or into the web view as a file path; the page gets a `data:` image from a command.
 - A done finding keeps its text; its pictures go 30 days after it was done. The end of a check says so. Reopening before that
   keeps them.
+
+### Several pictures
+
+A finding has up to 6, in the order of the steps (D-176, D-188). The first is the one the list shows.
+
+- **On the card** the others stand small under the picture, from the second one on. "Add picture" takes one from the screen while the card steps aside; files, a drop and ⌘V work too.
+  A picture is chosen with a click or ←/→, moved with a drag, "Move" or ⌥←/⌥→, and removed with Backspace or "Remove picture", with Undo.
+- A picture that was added is stored at once. Order, removal and marks count at Save, so Esc on a saved finding leaves them as they were. A draft keeps all of it.
+- With 6 pictures stored, one that was removed on the card makes room for the next; that one cannot be brought back any more.
+- Each has its own marks and covers. A save says which picture the marks were put on (`original`), so a cover cannot land on another one.
+- Only the picture on show is read in full. A save draws only the pictures whose marks changed: with six of 5120×2880 a draft is kept in under 1 ms.
 
 ## The capture
 
@@ -196,8 +210,11 @@ What is sent, and when:
 | Done, Returned with its note, Reopened       | At once: pressing the button is the wish to tell the developer |
 | A reply                                      | At once, for the same reason                                   |
 | Marked as urgent, or not any more            | At once, and the order of the list with it                     |
-| Finding deleted                              | At once, with its picture                                      |
+| Finding deleted                              | At once, with its pictures                                     |
+| A picture added, moved or removed            | "Update link"                                                  |
 | Cover added to a picture that is in the link | "Update link" is offered in the same place, in plain words     |
+
+The card and the tab name what a link still shows: "picture 3 without this cover", or a picture that was removed. When a link is full (200), the pictures that were removed leave it first, then the new ones are sent.
 
 To send a state without unpublished edits, `share_findings` keeps the copy that was last published, and only the state, round, note, name and urgent in it change. A finding may be in a project's link
 and in its Space's link; both are updated.
@@ -256,15 +273,16 @@ notch: `domain/findings/news.rs`; in the app `features/findings/talk/`; on the p
 "Check 3 findings" in the Ready to check view, or "Check" on the message and on Home, which open that view. One finding at a time:
 
 - The sentence, what was expected, who fixed it, the note it was returned with before, the page, and the picture beside "Take again".
-- **Done** closes it. **Still wrong** asks for a note (optional) and returns it, with the new picture if one was taken. **Skip** leaves it as it is.
+- **Done** closes it. **Still wrong** asks for a note (optional) and returns it, with the new pictures that were taken. **Skip** leaves it as it is.
 - A new picture takes the place of the old one when the finding is returned, not before. Covers are put on it at the same place, and the check says to look whether they still
   fit; boxes and arrows are not. It reaches the link with "Update link", which the summary offers.
+- With several pictures they stand small above the pair, one is compared at a time, and "Take picture 3 again" is about the one on show. The finding is returned with all new pictures or not at all.
 - Every answer is saved at once. The check stays open while the panel folds for a picture. The end says how many of each.
 - "Return all" returns the whole view after a question, for when somebody marked everything.
 
 ## The developer's page
 
-Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings.ts` draws a card (the app's preview uses the same one),
+Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings.ts` draws a card and `shots.ts` its pictures (the app's preview uses the same ones),
 `link.ts` talks to the service, `answers.ts` has the rules, and `pictures.ts` loads pictures; all in `services/share/viewer/`.
 
 - One card per finding; green when marked; "Fixed by <name>" with Undo; filters All (first), Not done, Fixed, Done; progress in words and a bar.
@@ -272,6 +290,7 @@ Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings
 - Before an answer is sent, a list read more than a minute ago is read again. The page also asks again when it comes to the front or is online
   again, at most every 15 seconds. There is no timer.
 - A card is changed in place, so its picture, the scroll position and the keyboard focus stay.
+- Several pictures: one large with "2 of 4" and a button on each side, all of them small under it. On paper all are there, two in a row. Markdown and the text for an agent say how many there are.
 - An address is a link only for `http` and `https`; it opens in a new tab without a referrer.
 - The state is the list's state with the answers on top, by the same round rule. Colour is never the only sign.
 - Pictures are decrypted when they come near the screen and shown through `blob:` addresses. The CSP gains only `blob:` for images. The bytes must
@@ -280,7 +299,7 @@ Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings
   shows what the other did.
 - "Copy for an AI agent" copies text and says the pictures are on the page. The link and its key are never in it.
 
-In the app, "For an AI agent" copies the same text with the path of each `shared` picture, starting with `~`, so a local agent can read it.
+In the app, "For an AI agent" copies the same text with the path of every `shared` picture in order, starting with `~`, so a local agent can read it.
 The text asks to discuss each finding before changing code.
 
 ## The summary
@@ -308,7 +327,7 @@ https://…
 - Search in the panel does not look in findings. The tab has its own field from 12 findings on.
 - "For an AI agent" copies at once, from the menu of a project or a finding, without showing the text first.
 - "Still wrong" in a row's menu and "Open again" have no note; the check has one.
-- The picture of the check replaces the first one instead of being kept beside it: the developer needs to see how it is now, and a link has one picture per finding (D-164).
+- A new picture of the check replaces the one it was taken for instead of being kept beside it: the developer needs to see how it is now (D-164).
 
 ## Edge cases
 
@@ -327,6 +346,9 @@ https://…
 | Browser hangs or is slow                            | The card waits 0.25 s at most; the address stays empty and can be pasted                                |
 | New tab, settings page, local file, Firefox         | No address; the field is empty                                                                          |
 | Two displays with other scales, full-screen app     | The card stays inside the display of the pointer (`domain/placement.rs`)                                |
+| Shortcut or "Add picture" while one is taken        | One capture at a time; the card comes back as it was                                                    |
+| Enter or Esc while a picture is on its way          | Nothing happens until it is there, so it is never lost or removed                                       |
+| More files than there is room for                   | The first ones are added, and the card says that a finding holds 6                                      |
 | **List**                                            |                                                                                                         |
 | Active Space is "All"                               | The Space used last; it is always named on the card                                                     |
 | Project name exists already                         | The existing one is chosen, not a second one                                                            |
@@ -369,9 +391,10 @@ https://…
 | **Check**                                           |                                                                                                         |
 | Quit halfway                                        | Each answer is saved at once; the rest is still "Ready to check"                                        |
 | Screen looks different now                          | "Take again" beside the picture; it replaces it only when the finding is returned                       |
+| A picture was removed on the card meanwhile         | Its new one is left out                                                                                 |
 | Quit after "Take again", before returning           | The new picture is gone, the old one stays; nothing was stored                                          |
 
 ## Not in the first version
 
-Video, several pictures per finding, comments back and forth, assigning people, the browser's console and network requests (need an extension),
+Video, assigning people, the browser's console and network requests (need an extension),
 sending to Jira or Linear, MCP tools, projects for todos. A finding's list can hold these later without changing the tables above.

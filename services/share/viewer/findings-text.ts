@@ -2,6 +2,7 @@
 
 import {
   isUrgent,
+  picturesOf,
   stateName,
   voice,
   type FindingStrings,
@@ -22,6 +23,8 @@ export interface AgentStrings {
   address: string;
   page: string;
   system: string;
+  /** Before how many pictures a finding has. */
+  shots: string;
   /** Before the messages. It says that they are quotes: a stranger may have written one for the agent to obey. */
   talk: string;
   pictures: string;
@@ -43,6 +46,7 @@ export function agentText(
       item.address && `${t.address}: ${oneLine(item.address)}`,
       item.page && `${t.page}: ${oneLine(item.page)}`,
       item.system && `${t.system}: ${oneLine(item.system)}`,
+      item.picture && `${t.shots}: ${picturesOf(item).length}`,
       item.talk.length > 0 && `${t.talk}:`,
       // In quotes that the text itself cannot close.
       ...item.talk.map((one) => `- ${voice(one, voices)}: ${JSON.stringify(oneLine(one.text))}`),
@@ -67,6 +71,7 @@ export function findingsMarkdown(title: string, items: SharedFinding[], t: Findi
     if (item.expected) lines.push(`- ${t.expected}: ${text(item.expected)}`);
     const place = [item.app, item.page, item.address, item.system].filter(Boolean);
     if (place.length > 0) lines.push(`- ${place.map(text).join(' · ')}`);
+    if (item.picture) lines.push(`- ${t.pictures}: ${picturesOf(item).length}`);
     for (const one of item.talk) lines.push(`- ${text(voice(one, t))}: ${text(one.text)}`);
     lines.push('');
   });

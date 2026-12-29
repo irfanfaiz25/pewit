@@ -2,7 +2,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
-import type { BrowserPage, Finding, FindingCardApi, FindingInput } from '@/lib/ipc/findings';
+import type {
+  BrowserPage,
+  Finding,
+  FindingCardApi,
+  FindingInput,
+  StillShown,
+} from '@/lib/ipc/findings';
 import { expectAccessible } from '@/test/a11y';
 import { aMessage, aFinding, aPicture, aProject, aSpace } from '@/test/findings';
 import type { PageOffer } from '../page';
@@ -22,7 +28,9 @@ function makeApi(finding: Finding) {
         ? Promise.resolve({
             ...finding,
             ...input,
-            picture: finding.picture,
+            pictures: input.pictures.map(({ id, original, marks }) =>
+              aPicture({ id, original, marks }),
+            ),
             title: input.title.trim(),
             state: input.draft ? ('draft' as const) : ('open' as const),
           })
@@ -35,7 +43,9 @@ function makeApi(finding: Finding) {
       }),
     ),
     discard: vi.fn(() => Promise.resolve()),
-    picture: vi.fn(() => Promise.resolve('data:image/png;base64,AA')),
+    picture: vi.fn<FindingCardApi['picture']>(() => Promise.resolve('data:image/png;base64,AA')),
+    takePicture: vi.fn<FindingCardApi['takePicture']>(() => Promise.resolve(finding)),
+    addPicture: vi.fn<FindingCardApi['addPicture']>(() => Promise.resolve(finding)),
     projects: vi.fn(() =>
       Promise.resolve([
         aProject('p1', 'New checkout'),
@@ -47,7 +57,7 @@ function makeApi(finding: Finding) {
       Promise.resolve(aProject('p9', name, spaceId)),
     ),
     spaces: vi.fn(() => Promise.resolve([aSpace('work', 'Work'), aSpace('home', 'Home')])),
-    uncovered: vi.fn(() => Promise.resolve(false)),
+    uncovered: vi.fn(() => Promise.resolve<StillShown>({ uncovered: [], removed: false })),
     updateLinks: vi.fn(() => Promise.resolve()),
     close: vi.fn(() => Promise.resolve()),
     onLeave: vi.fn(() => Promise.resolve(() => {})),
@@ -73,7 +83,7 @@ function Harness({
 }
 
 const draft = (patch: Partial<Finding> = {}) =>
-  aFinding({ state: 'draft', title: '', picture: aPicture(), ...patch });
+  aFinding({ state: 'draft', title: '', pictures: [aPicture()], ...patch });
 const titleField = () => screen.findByRole('textbox', { name: 'What did you find?' });
 const last = (api: ReturnType<typeof makeApi>) => api.save.mock.lastCall?.[1];
 
@@ -113,7 +123,7 @@ describe('the card of a finding', () => {
     );
     expect(last(api)).toMatchObject({
       title: 'The total is wrong',
-      picture: 'original.png',
+      pictures: [{ id: 'p1', original: 'original.png', marks: [] }],
       draft: false,
     });
   });
@@ -142,9 +152,9 @@ describe('the card of a finding', () => {
   it('says that a link still shows what was covered, and updates it before closing', async () => {
     const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.4 };
     const api = makeApi(
-      draft({ title: 'The total is wrong', picture: aPicture({ marks: [cover] }) }),
+      draft({ title: 'The total is wrong', pictures: [aPicture({ marks: [cover] })] }),
     );
-    api.uncovered.mockResolvedValue(true);
+    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false });
     render(<Harness api={api} />);
     await userEvent.type(await titleField(), '{Enter}');
     expect(
@@ -159,9 +169,9 @@ describe('the card of a finding', () => {
   it('takes an edit after that as something to save again, and never as a draft', async () => {
     const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.4 };
     const api = makeApi(
-      draft({ title: 'The total is wrong', picture: aPicture({ marks: [cover] }) }),
+      draft({ title: 'The total is wrong', pictures: [aPicture({ marks: [cover] })] }),
     );
-    api.uncovered.mockResolvedValue(true);
+    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false });
     render(<Harness api={api} />);
     await userEvent.type(await titleField(), '{Enter}');
     await screen.findByRole('button', { name: 'Later' });
@@ -176,9 +186,9 @@ describe('the card of a finding', () => {
   it('stays open and says why when the link could not be updated', async () => {
     const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.4 };
     const api = makeApi(
-      draft({ title: 'The total is wrong', picture: aPicture({ marks: [cover] }) }),
+      draft({ title: 'The total is wrong', pictures: [aPicture({ marks: [cover] })] }),
     );
-    api.uncovered.mockResolvedValue(true);
+    api.uncovered.mockResolvedValue({ uncovered: [1], removed: false });
     api.updateLinks.mockRejectedValue({ code: 'offline' });
     render(<Harness api={api} />);
     await userEvent.type(await titleField(), '{Enter}');
@@ -285,7 +295,7 @@ describe('the card of a finding', () => {
 
     await userEvent.type(await titleField(), 'Drawn{Enter}');
     await waitFor(() => expect(api.close).toHaveBeenCalled());
-    expect(last(api)?.marks).toEqual([
+    expect(last(api)?.pictures[0]?.marks).toEqual([
       { kind: 'box', x1: 0.1, y1: 0.2, x2: 0.5, y2: 0.5 },
       { kind: 'cover', x1: 0.5, y1: 0.5, x2: 1, y2: 1 },
     ]);
@@ -293,13 +303,13 @@ describe('the card of a finding', () => {
 
   it('moves and resizes a mark with the pointer', async () => {
     const mark = { kind: 'box' as const, x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.3 };
-    const api = makeApi(draft({ picture: aPicture({ marks: [mark] }) }));
+    const api = makeApi(draft({ pictures: [aPicture({ marks: [mark] })] }));
     render(<Harness api={api} />);
     drag(await screen.findByRole('button', { name: 'Box 1' }), [50, 30], [90, 50]);
     drag(screen.getByTestId('handle-x2-y2'), [160, 80], [200, 100]);
     await userEvent.type(await titleField(), 'Moved{Enter}');
     await waitFor(() => expect(api.close).toHaveBeenCalled());
-    const saved = last(api)?.marks[0];
+    const saved = last(api)?.pictures[0]?.marks[0];
     expect(saved?.x1).toBeCloseTo(0.2);
     expect(saved?.y1).toBeCloseTo(0.2);
     expect(saved?.x2).toBeCloseTo(0.5);
@@ -320,13 +330,13 @@ describe('the card of a finding', () => {
     await waitFor(() => expect(api.close).toHaveBeenCalled());
     const saved = last(api);
     expect(saved?.title).toBe('Look here');
-    expect(saved?.marks[0]?.x1).toBeCloseTo(0.36);
-    expect(saved?.marks[0]?.y2).toBeCloseTo(0.66);
+    expect(saved?.pictures[0]?.marks[0]?.x1).toBeCloseTo(0.36);
+    expect(saved?.pictures[0]?.marks[0]?.y2).toBeCloseTo(0.66);
   });
 
   it('removes the mark that has the focus', async () => {
     const mark = { kind: 'box' as const, x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.3 };
-    const api = makeApi(draft({ picture: aPicture({ marks: [mark] }) }));
+    const api = makeApi(draft({ pictures: [aPicture({ marks: [mark] })] }));
     render(<Harness api={api} />);
     const box = await screen.findByRole('button', { name: 'Box 1' });
     act(() => box.focus());
@@ -367,7 +377,7 @@ describe('the card of a finding', () => {
   });
 
   it('can be written without a picture, and says why there is none', async () => {
-    const api = makeApi(draft({ picture: null }));
+    const api = makeApi(draft({ pictures: [] }));
     render(<Harness api={api} problem="permission" />);
     await titleField();
     expect(screen.getByRole('alert')).toHaveTextContent('macOS must allow Pewit');
@@ -377,7 +387,7 @@ describe('the card of a finding', () => {
   });
 
   it('still works when the file of the picture is gone, or the finding is', async () => {
-    const api = makeApi(aFinding({ picture: aPicture() }));
+    const api = makeApi(aFinding({ pictures: [aPicture()] }));
     api.picture.mockRejectedValue({ code: 'storage' });
     const view = render(<Harness api={api} />);
     expect(await screen.findByText('The picture is gone')).toBeInTheDocument();
@@ -393,7 +403,7 @@ describe('the card of a finding', () => {
 
   it('is accessible in both languages', async () => {
     const api = makeApi(
-      draft({ picture: aPicture({ marks: [{ kind: 'box', x1: 0, y1: 0, x2: 1, y2: 1 }] }) }),
+      draft({ pictures: [aPicture({ marks: [{ kind: 'box', x1: 0, y1: 0, x2: 1, y2: 1 }] })] }),
     );
     const { container } = render(<Harness api={api} problem="picture" />);
     await canvas();
@@ -516,5 +526,215 @@ describe('where a finding was seen', () => {
     expect(title).toHaveValue('Not saved yet');
     expect(api.save).not.toHaveBeenCalled();
     expect(api.close).not.toHaveBeenCalled();
+  });
+});
+
+describe('several pictures', () => {
+  const box = { kind: 'box' as const, x1: 0.1, y1: 0.1, x2: 0.3, y2: 0.3 };
+  const cover = { ...box, kind: 'cover' as const };
+  const step = (at: number, patch = {}) =>
+    aPicture({ id: `p${at}`, original: `o${at}`, version: `v${at}`, ...patch });
+  const steps = (count: number) => Array.from({ length: count }, (_, at) => step(at + 1));
+  const thumb = (at: number, count: number) =>
+    screen.findByRole('button', { name: `Picture ${at} of ${count}` });
+  const ids = (api: ReturnType<typeof makeApi>) => last(api)?.pictures.map((one) => one.id);
+  const save = async (api: ReturnType<typeof makeApi>) => {
+    await userEvent.type(await titleField(), 'Paying fails{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+  };
+
+  it('has no strip with one picture, only a way to add and to remove', async () => {
+    render(<Harness api={makeApi(draft())} />);
+    expect(await screen.findByRole('button', { name: 'Add picture' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove picture' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Pictures of this finding' })).toBeNull();
+  });
+
+  it('adds one from the screen, shows it, and goes on in the sentence', async () => {
+    const api = makeApi(draft());
+    api.takePicture.mockResolvedValue(draft({ pictures: [step(1), step(2)] }));
+    render(<Harness api={api} />);
+    await userEvent.type(await titleField(), 'Half');
+    await userEvent.click(screen.getByRole('button', { name: 'Add picture' }));
+    expect(await thumb(2, 2)).toHaveAttribute('aria-current', 'true');
+    expect(api.takePicture).toHaveBeenCalledWith('f1', []);
+    await waitFor(() => expect(screen.getByDisplayValue('Half')).toHaveFocus());
+    await save(api);
+    expect(ids(api)).toEqual(['p1', 'p2']);
+  });
+
+  it('never writes a draft without a picture that is on its way', async () => {
+    const api = makeApi(draft());
+    let arrive: (finding: Finding) => void = () => {};
+    api.takePicture.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    render(<Harness api={api} />);
+    await userEvent.type(await titleField(), 'Typing');
+    await userEvent.click(screen.getByRole('button', { name: 'Add picture' }));
+    // Neither by itself, nor with Enter or Esc.
+    await userEvent.type(await titleField(), '{Enter}{Escape}');
+    await new Promise((resolve) => setTimeout(resolve, KEEP_AFTER_MS + 100));
+    expect(api.save).not.toHaveBeenCalled();
+    expect(api.close).not.toHaveBeenCalled();
+    await act(async () => arrive(draft({ pictures: [step(1), step(2)] })));
+    await waitFor(() => expect(ids(api)).toEqual(['p1', 'p2']), { timeout: KEEP_AFTER_MS * 3 });
+  });
+
+  it('says why one was not taken, and nothing when the person let it go', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    const add = await screen.findByRole('button', { name: 'Add picture' });
+    api.takePicture.mockRejectedValueOnce('cancelled');
+    await userEvent.click(add);
+    await waitFor(() => expect(add).toBeEnabled());
+    expect(screen.queryByRole('alert')).toBeNull();
+    api.takePicture.mockRejectedValueOnce('permission_denied');
+    await userEvent.click(add);
+    expect(await screen.findByRole('alert')).toHaveTextContent('macOS must allow Pewit');
+  });
+
+  it('takes dropped and pasted files until there are six, and says what did not fit', async () => {
+    const api = makeApi(draft({ pictures: steps(4) }));
+    let stored = 4;
+    api.addPicture.mockImplementation(() => Promise.resolve(draft({ pictures: steps(++stored) })));
+    render(<Harness api={api} />);
+    await thumb(4, 4);
+    const png = (name: string) => new File(['x'], name, { type: 'image/png' });
+    fireEvent.drop(screen.getByRole('main'), {
+      dataTransfer: { types: ['Files'], files: [png('a')] },
+    });
+    await thumb(5, 5);
+    fireEvent.paste(document, { clipboardData: { files: [png('b'), png('c')] } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('up to 6 pictures');
+    expect(api.addPicture).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Picture 6 of 6, no room for more')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add picture' })).toBeNull();
+  });
+
+  it('keeps marks and their way back with each picture', async () => {
+    const api = makeApi(draft({ pictures: [step(1), step(2)] }));
+    render(<Harness api={api} />);
+    drag(await canvas(), [40, 40], [200, 100]);
+    await screen.findByRole('button', { name: 'Box 1' });
+    await userEvent.click(await thumb(2, 2));
+    expect(screen.queryByRole('button', { name: 'Box 1' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: /^Cover/ }));
+    drag(await canvas(), [0, 0], [400, 200]);
+    await save(api);
+    expect(last(api)?.pictures.map((one) => one.marks.map((mark) => mark.kind))).toEqual([
+      ['box'],
+      ['cover'],
+    ]);
+    // Only the one on show is read in full.
+    const full = api.picture.mock.calls.filter(([, size]) => size === 'plain');
+    expect(full.map(([id]) => id)).toEqual(['p1', 'p2']);
+  });
+
+  it('goes through, moves and removes them with the keyboard', async () => {
+    const api = makeApi(draft({ pictures: steps(3) }));
+    render(<Harness api={api} />);
+    (await thumb(1, 3)).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(await thumb(2, 3)).toHaveFocus();
+    expect(await thumb(2, 3)).toHaveAttribute('aria-current', 'true');
+    await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(await thumb(3, 3)).toHaveFocus();
+    expect(screen.getByText('The picture is now 3 of 3')).toBeInTheDocument();
+    await userEvent.keyboard('{Backspace}');
+    expect(screen.getByText('Picture 3 removed.')).toBeInTheDocument();
+    const undo = screen.getAllByRole('button', { name: 'Undo' }).at(-1);
+    expect(undo).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await thumb(3, 3);
+    await save(api);
+    expect(ids(api)).toEqual(['p1', 'p3', 'p2']);
+  });
+
+  it('moves one with a drag, or with the buttons', async () => {
+    const api = makeApi(draft({ pictures: steps(3) }));
+    render(<Harness api={api} />);
+    const item = async (at: number) => (await thumb(at, 3)).closest('li') as HTMLElement;
+    const dataTransfer = { setData: vi.fn(), effectAllowed: '', types: ['text/plain'], files: [] };
+    fireEvent.dragStart(await item(3), { dataTransfer });
+    fireEvent.dragOver(await item(1), { dataTransfer });
+    fireEvent.drop(await item(1), { dataTransfer });
+    expect(screen.getByRole('button', { name: 'Move left' })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Move right' }));
+    await save(api);
+    expect(ids(api)).toEqual(['p3', 'p2', 'p1']);
+  });
+
+  it('a draft keeps what can still be brought back; saving lets it go', async () => {
+    const api = makeApi(draft({ pictures: steps(2) }));
+    render(<Harness api={api} />);
+    await thumb(1, 2);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove picture' }));
+    await userEvent.type(await titleField(), 'x');
+    await waitFor(() => expect(last(api)).toMatchObject({ draft: true, title: 'x' }), {
+      timeout: KEEP_AFTER_MS * 3,
+    });
+    expect(ids(api)).toEqual(['p1', 'p2']);
+    await save(api);
+    expect(ids(api)).toEqual(['p2']);
+    expect(api.uncovered).toHaveBeenCalled();
+  });
+
+  it('makes room with one that was removed, which cannot be brought back then', async () => {
+    const api = makeApi(aFinding({ pictures: steps(6) }));
+    api.takePicture.mockResolvedValue(aFinding({ pictures: [...steps(6).slice(1), step(7)] }));
+    render(<Harness api={api} />);
+    await thumb(1, 6);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove picture' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add picture' }));
+    await thumb(6, 6);
+    expect(api.takePicture).toHaveBeenCalledWith('f1', ['p1']);
+    expect(screen.queryByText(/removed\./)).toBeNull();
+  });
+
+  it('Esc keeps a draft that got a picture here, and one with several', async () => {
+    const api = makeApi(draft({ pictures: [] }));
+    api.takePicture.mockResolvedValue(draft({ pictures: [step(1)] }));
+    const view = render(<Harness api={api} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add picture' }));
+    await canvas();
+    await userEvent.type(await titleField(), '{Escape}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(api.discard).not.toHaveBeenCalled();
+    view.unmount();
+
+    const two = makeApi(draft({ pictures: steps(2) }));
+    render(<Harness api={two} />);
+    await userEvent.type(await titleField(), '{Escape}');
+    await waitFor(() => expect(two.close).toHaveBeenCalled());
+    expect(two.discard).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      { uncovered: [2], removed: false },
+      'Saved. The link still shows picture 2 without this cover.',
+    ],
+    [
+      { uncovered: [1, 3], removed: true },
+      'Saved. The link still shows pictures 1 and 3 without these covers. It also shows a picture you removed.',
+    ],
+    [{ uncovered: [], removed: true }, 'Saved. The link still shows a picture you removed.'],
+  ])('says which picture a link still shows: %j', async (still, sentence) => {
+    const api = makeApi(aFinding({ pictures: [step(1), step(2, { marks: [cover] }), step(3)] }));
+    api.uncovered.mockResolvedValue(still);
+    render(<Harness api={api} />);
+    await userEvent.type(await titleField(), '!{Enter}');
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
+    expect(api.close).not.toHaveBeenCalled();
+  });
+
+  it('is accessible in both languages', async () => {
+    const { container } = render(<Harness api={makeApi(draft({ pictures: steps(6) }))} />);
+    await thumb(1, 6);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove picture' }));
+    await expectAccessible(container);
+    await act(() => i18n.changeLanguage('id'));
+    expect(screen.getByText('Gambar 1 dihapus.')).toBeInTheDocument();
+    await expectAccessible(container);
   });
 });

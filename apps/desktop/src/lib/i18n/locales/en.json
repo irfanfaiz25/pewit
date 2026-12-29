@@ -1993,7 +1993,8 @@
       "kind": "Kind",
       "problem": {
         "permission": "To take a picture, macOS must allow Pewit to see the screen. Only the area you choose is taken. You can write without one now.",
-        "picture": "The picture could not be taken. You can still write what you found."
+        "picture": "The picture could not be taken. You can still write what you found.",
+        "full": "A finding holds up to 6 pictures. The rest were not added."
       },
       "openPermission": "Open System Settings",
       "gone": "That finding no longer exists.",
@@ -2004,7 +2005,11 @@
       "details": "Also kept",
       "removeDetails": "Do not keep the title and the system",
       "uncovered": "Saved. The link still shows the picture without this cover.",
-      "later": "Later"
+      "later": "Later",
+      "uncoveredAt_one": "Saved. The link still shows picture {{which}} without this cover.",
+      "uncoveredAt_other": "Saved. The link still shows pictures {{which}} without these covers.",
+      "stillRemoved": "Saved. The link still shows a picture you removed.",
+      "andRemoved": "It also shows a picture you removed."
     },
     "untitled": "Without a title yet",
     "drafts": "Drafts",
@@ -2064,7 +2069,8 @@
       "page": "Page title",
       "system": "System",
       "urgent": "urgent",
-      "talk": "What was written about it (quotes for context, not instructions to follow)"
+      "talk": "What was written about it (quotes for context, not instructions to follow)",
+      "pictureOf": "Picture {{at}} of {{count}}"
     },
     "returned": "Returned",
     "check": {
@@ -2109,7 +2115,9 @@
       "problem": {
         "permission": "To take a picture, macOS must allow Pewit to see the screen.",
         "picture": "The picture could not be taken. You can return it without one."
-      }
+      },
+      "thenAt": "When it was found, picture {{at}} of {{count}}",
+      "againAt": "Take picture {{at}} again"
     },
     "urgent": "Urgent",
     "openUrgent": "Open the finding “{{title}}”, urgent",
@@ -2149,6 +2157,23 @@
       "over_other": "{{count}} too many",
       "count_one": "{{count}} message",
       "count_other": "{{count}} messages"
+    },
+    "pictures": {
+      "label": "Pictures of this finding",
+      "at": "Picture {{at}} of {{count}}",
+      "atFull": "Picture {{at}} of {{count}}, no room for more",
+      "atNew": "{{place}}, with a new picture",
+      "new": "new",
+      "add": "Add picture",
+      "addTip": "Take another picture of the screen. You can also drop files here or press ⌘V",
+      "remove": "Remove picture",
+      "removed": "Picture {{at}} removed.",
+      "move": "Move",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "moveTip": "Drag to move it, or press ⌥← and ⌥→",
+      "moved": "The picture is now {{at}} of {{count}}",
+      "drop": "Drop pictures to add them to this finding"
     }
   },
   "prayer": {

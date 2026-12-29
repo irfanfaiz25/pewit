@@ -88,7 +88,7 @@ answers of that link: an accepted risk, ended by turning answers off or removing
 
 **Sharing findings (D-162):** only the drawn copy of a picture can reach the service; a test looks for the original's bytes in everything sent. A cover that was put on after
 sharing is not in the link until it is updated: Pewit says so on the card and in the tab, and the update deletes the old picture. An interrupted link is
-taken back, and every picture is noted before it is sent, so none stays behind unknown. The preview reads only, and names pictures by finding.
+taken back, and every picture is noted before it is sent, so none stays behind unknown. All of this counts for each picture of a finding (D-188), and a picture that was removed here and is still in a link is told too. The preview reads only, and names pictures by their own id.
 
 **The summary (D-186):** the page hands its words to `share_copy_with_text`; Rust adds the link and writes the clipboard. The page never gets the link or its key, and only the panels may call it.
 

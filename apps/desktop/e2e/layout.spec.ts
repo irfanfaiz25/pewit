@@ -246,6 +246,92 @@ for (const lang of ['en', 'id']) {
     await page.screenshot({ path: info.outputPath('card.png') });
   });
 
+  test(`the card with several pictures, ${lang}: nothing touches, and a drag moves one`, async ({
+    page,
+  }, info) => {
+    const id = lang === 'id';
+    const name = (at: number, of: number) =>
+      id ? `Gambar ${at} dari ${of}` : `Picture ${at} of ${of}`;
+    const place = page.getByTestId('place');
+    const thumb = (at: number, of: number) =>
+      place.getByRole('button', { name: name(at, of), exact: true });
+    for (const count of [1, 6, 4]) {
+      await open(page, { show: 'card', width: '560', lang, pictures: String(count) });
+      await expect(place.locator('.mark-canvas image')).toBeVisible();
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`card-${count}.png`) });
+    }
+    // The pictures are where the window has room for them, all in one row.
+    const tops = await place
+      .locator('.strip-picture, .strip-add')
+      .evaluateAll((all) => [
+        ...new Set(all.map((one) => Math.round(one.getBoundingClientRect().top))),
+      ]);
+    expect(tops).toHaveLength(1);
+
+    await thumb(4, 4).dragTo(thumb(1, 4));
+    await thumb(2, 4).click();
+    await place.getByRole('button', { name: id ? 'Blok, menutup' : 'Cover, hides' }).click();
+    const canvas = (await place.locator('.mark-canvas').boundingBox()) ?? { x: 0, y: 0 };
+    await page.mouse.move(canvas.x + 60, canvas.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(canvas.x + 200, canvas.y + 120, { steps: 4 });
+    await page.mouse.up();
+    await expect(place.locator('.mark')).toHaveCount(1);
+    // The keys go on from a click, and letters go to the sentence.
+    await thumb(3, 4).click();
+    await page.keyboard.press('ArrowRight');
+    await expect(thumb(4, 4)).toBeFocused();
+    await page.keyboard.press('Backspace');
+    await expect(place.getByText(id ? 'Gambar 4 dihapus.' : 'Picture 4 removed.')).toBeVisible();
+    expect(await faults(place)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('card-removed.png') });
+
+    await thumb(3, 3).click();
+    await page.keyboard.type('Paying fails');
+    await expect(place.getByRole('textbox').first()).toHaveValue('Paying fails');
+    await page.keyboard.press('Enter');
+    await expect(place.getByText(id ? /gambar 3 tanpa blok/ : /picture 3 without/)).toBeVisible();
+    expect(await faults(place)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('card-uncovered.png') });
+    const saved = await page.evaluate(
+      () => (window as { saved?: { pictures: { id: string; marks: unknown[] }[] } }).saved,
+    );
+    expect(saved?.pictures.map((one) => [one.id, one.marks.length])).toEqual([
+      ['p4', 0],
+      ['p1', 1],
+      ['p2', 0],
+    ]);
+  });
+
+  for (const width of [320, 640]) {
+    test(`checking a finding with several pictures at ${width} px, ${lang}: nothing touches`, async ({
+      page,
+    }, info) => {
+      const id = lang === 'id';
+      await open(page, { show: 'findings', width: String(width), lang, pictures: '4' });
+      const place = page.getByTestId('place');
+      await place.getByRole('button', { name: id ? /^Siap dicek,/ : /^Ready to check,/ }).click();
+      await place.getByRole('button', { name: id ? 'Cek 1 temuan' : 'Check 1 finding' }).click();
+      await place.getByRole('button', { name: id ? 'Gambar 4 dari 4' : 'Picture 4 of 4' }).click();
+      await place
+        .getByRole('button', { name: id ? 'Ambil lagi gambar 4' : 'Take picture 4 again' })
+        .click();
+      await expect(place.locator('.strip-new')).toBeVisible();
+      await expect(place.locator('figure img')).toHaveCount(2);
+      // All of each picture is seen.
+      const cut = await place.locator('figure img').evaluateAll((all) =>
+        all.map((one) => {
+          const frame = one.parentElement?.getBoundingClientRect().height ?? 0;
+          return Math.round(one.getBoundingClientRect().height - frame);
+        }),
+      );
+      expect(cut).toEqual([0, 0]);
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('check.png') });
+    });
+  }
+
   test(`the card of a finding, ${lang}: nothing touches, and ⌘U makes it urgent`, async ({
     page,
   }) => {

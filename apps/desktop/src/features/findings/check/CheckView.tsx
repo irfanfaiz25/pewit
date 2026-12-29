@@ -1,20 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { usePanelSize } from '@/features/panel/panelSize';
 import { errorMessageKey } from '@/lib/ipc/data';
-import type { Finding } from '@/lib/ipc/findings';
+import type { Finding, FindingPicture } from '@/lib/ipc/findings';
+import { PictureStrip } from '../PictureStrip';
 import { isUrgent } from '../groups';
 import { canOpen, shortAddress } from '../page';
 import { Talk } from '../talk/Talk';
+import { usePicture } from '../usePicture';
 import type { Check, CheckStep, Outcome } from './useCheck';
 
 interface CheckViewProps {
   check: Check;
-  /** The picture with its marks, as a `data:` address. */
-  picture: (finding: Finding) => Promise<string>;
+  /** A picture with its marks as a `data:` address, by its id: in full, and small. */
+  picture: (pictureId: string) => Promise<string>;
+  thumb: (pictureId: string) => Promise<string>;
   onOpenPage: (finding: Finding) => void;
   onOpenPermission: () => void;
   /** Brings the links here up to date; none when no link needs it. */
@@ -46,36 +49,34 @@ function Head({ children, onStop }: { children: ReactNode; onStop: () => void })
   );
 }
 
-const FRAME = 'bg-card grid min-w-0 place-items-center overflow-hidden rounded-lg';
+/** Its one row is as high as it is, or a picture would be cut off at the bottom. */
+const FRAME =
+  'bg-card grid grid-cols-1 grid-rows-1 min-w-0 place-items-center overflow-hidden rounded-lg';
 /** Two pictures under each other must leave room for what is said about them. */
 const pictureHeight = (narrow: boolean) => (narrow ? 'h-28' : 'h-40');
 
-/** The picture of the finding. Its words are beside it, so it only says what it is. */
-function Before({ finding, load }: { finding: Finding; load: CheckViewProps['picture'] }) {
+interface BeforeProps {
+  title: string;
+  picture: FindingPicture;
+  /** Its place from 0, and how many there are. */
+  at: number;
+  count: number;
+  load: CheckViewProps['picture'];
+}
+
+/** One picture of the finding. Its words are beside it, so it only says what it is. */
+function Before({ title, picture, at, count, load }: BeforeProps) {
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
-  const [src, setSrc] = useState<string | null | undefined>();
-  const version = finding.picture?.version;
-  useEffect(() => {
-    if (!version) return;
-    let left = false;
-    load(finding).then(
-      (address) => !left && setSrc(address),
-      () => !left && setSrc(null),
-    );
-    return () => {
-      left = true;
-    };
-    // Read again only for another picture, not for every new copy of the same finding.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [version, load]);
+  // Read again only for another picture, not for every new copy of the same finding.
+  const src = usePicture(load, picture.id, picture.version);
   return (
     <figure className="flex min-w-0 flex-col gap-1">
       <div className={`${FRAME} ${pictureHeight(narrow)}`}>
         {src ? (
           <img
             src={src}
-            alt={t('findings.check.before', { title: finding.title })}
+            alt={t('findings.check.before', { title })}
             draggable={false}
             className="h-full w-full object-contain"
           />
@@ -85,7 +86,9 @@ function Before({ finding, load }: { finding: Finding; load: CheckViewProps['pic
           </span>
         ) : null}
       </div>
-      <figcaption className="text-ink-2 text-[12px]">{t('findings.check.then')}</figcaption>
+      <figcaption className="text-ink-2 text-[12px]">
+        {count > 1 ? t('findings.check.thenAt', { at: at + 1, count }) : t('findings.check.then')}
+      </figcaption>
     </figure>
   );
 }
@@ -96,7 +99,7 @@ function Now({ check, finding }: { check: Check; finding: Finding }) {
   const narrow = usePanelSize() === 'narrow';
   if (check.retaken === null) {
     // As high as the picture next to it; on its own it is only a button.
-    const height = finding.picture && !narrow ? pictureHeight(narrow) : 'h-11';
+    const height = check.picture && !narrow ? pictureHeight(narrow) : 'h-11';
     return (
       <button
         type="button"
@@ -106,7 +109,9 @@ function Now({ check, finding }: { check: Check; finding: Finding }) {
       >
         <span className="flex items-center gap-2">
           <Icon name="camera" />
-          {t(finding.picture ? 'findings.check.again' : 'findings.check.take')}
+          {finding.pictures.length > 1
+            ? t('findings.check.againAt', { at: check.pictureAt + 1 })
+            : t(check.picture ? 'findings.check.again' : 'findings.check.take')}
         </span>
       </button>
     );
@@ -150,6 +155,7 @@ function Step({
   check,
   step,
   picture,
+  thumb,
   onOpenPage,
   onOpenPermission,
 }: CheckViewProps & { step: CheckStep }) {
@@ -158,7 +164,9 @@ function Step({
   const heading = useFocusedHeading();
   const { finding, gone } = step;
   const { note, busy, problem } = check;
-  const covered = finding.picture?.marks.some((mark) => mark.kind === 'cover') ?? false;
+  const shown = check.picture;
+  const count = finding.pictures.length;
+  const covered = shown?.marks.some((mark) => mark.kind === 'cover') ?? false;
   const lines = [
     finding.expected && t('findings.check.expected', { text: finding.expected }),
     finding.returnNote &&
@@ -207,9 +215,26 @@ function Step({
           ))}
         </div>
         {finding.talk.length > 0 && <Talk talk={finding.talk} />}
+        {!gone && shown && count > 1 && (
+          <PictureStrip
+            pictures={finding.pictures}
+            shown={shown.id}
+            load={thumb}
+            onShow={check.showPicture}
+            isNew={check.isRetaken}
+          />
+        )}
         {!gone && (
-          <div className={`grid gap-3 ${narrow || !finding.picture ? '' : 'grid-cols-2'}`}>
-            {finding.picture && <Before finding={finding} load={picture} />}
+          <div className={`grid gap-3 ${narrow || !shown ? '' : 'grid-cols-2'}`}>
+            {shown && (
+              <Before
+                title={finding.title}
+                picture={shown}
+                at={check.pictureAt}
+                count={count}
+                load={picture}
+              />
+            )}
             <Now check={check} finding={finding} />
           </div>
         )}
@@ -266,14 +291,14 @@ function Step({
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <PillButton
-              tone={check.retaken === null ? 'ember' : 'soft'}
+              tone={check.anyRetaken ? 'soft' : 'ember'}
               disabled={busy}
               onClick={check.close}
             >
               {t('findings.action.close')}
             </PillButton>
             <PillButton
-              tone={check.retaken === null ? 'soft' : 'ember'}
+              tone={check.anyRetaken ? 'ember' : 'soft'}
               disabled={busy}
               onClick={() => check.setNote('')}
             >

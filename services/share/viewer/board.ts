@@ -16,19 +16,18 @@ import {
 } from './answers';
 import { boardStrings, type Filter } from './board-strings';
 import { composeForm, nameField, type Compose } from './compose';
+import { node } from './dom';
 import type { Drafts } from './drafts';
 import {
   findingNode,
   findingsHead,
   findingStrings,
-  node,
   parseFindings,
-  pictureShot,
   picturesOf,
   type SharedFinding,
   type SharedFindings,
-  type Shot,
 } from './findings';
+import { shotOf, type Shot } from './shots';
 import { agentText, findingsMarkdown } from './findings-text';
 import { LinkError, type FindingsLink, type Mark, type Trouble } from './link';
 import type { Pictures } from './pictures';
@@ -73,7 +72,8 @@ interface Card {
   /** Everything it was drawn from, to see whether it has to be drawn again. */
   drawn: string;
   shot: Shot | null;
-  shotOf: string;
+  /** What `shot` was made from. */
+  shown: string;
 }
 
 /** The one form that is open: a name on a card (then it marks it) or in the bar (then it is only changed), or a text. */
@@ -351,12 +351,12 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
       notes.get(item.key),
     ]);
     if (before?.drawn === drawn) return before;
-    // The same picture keeps its place on the page, already loaded.
-    const shotOf = item.picture ? `${item.picture.file} ${item.title}` : '';
+    // The same pictures keep their place on the page, already loaded, and the one that was looked at.
+    const shown = JSON.stringify([item.title, picturesOf(item)]);
     const shot =
-      before?.shotOf === shotOf
+      before?.shown === shown
         ? before.shot
-        : item.picture && pictureShot(item, item.picture, words, pictures.load);
+        : shotOf(item.title, picturesOf(item), { t: words, load: pictures.load });
     const held =
       before?.element.contains(document.activeElement) === true
         ? (document.activeElement as HTMLElement)
@@ -372,10 +372,12 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     before?.element.replaceWith(element);
     if (held) {
       const act = held.dataset['act'];
-      const same = act && element.querySelector<HTMLElement>(`[data-act="${act}"]`);
+      const same = element.contains(held)
+        ? held
+        : act && element.querySelector<HTMLElement>(`[data-act="${act}"]`);
       (same || element.querySelector<HTMLElement>('.actions button') || held).focus();
     }
-    const card = { element, drawn, shot, shotOf };
+    const card = { element, drawn, shot, shown };
     cards.set(item.key, card);
     return card;
   }

@@ -1993,7 +1993,8 @@
       "kind": "Jenis",
       "problem": {
         "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar. Hanya area yang Anda pilih yang diambil. Sekarang Anda bisa menulis tanpa gambar.",
-        "picture": "Gambarnya gagal diambil. Temuannya tetap bisa ditulis."
+        "picture": "Gambarnya gagal diambil. Temuannya tetap bisa ditulis.",
+        "full": "Satu temuan memuat paling banyak 6 gambar. Sisanya tidak ditambahkan."
       },
       "openPermission": "Buka Pengaturan Sistem",
       "gone": "Temuan itu sudah tidak ada.",
@@ -2004,7 +2005,11 @@
       "details": "Ikut disimpan",
       "removeDetails": "Jangan simpan judul dan sistemnya",
       "uncovered": "Tersimpan. Tautan masih menampilkan gambar tanpa blok ini.",
-      "later": "Nanti"
+      "later": "Nanti",
+      "uncoveredAt_one": "Tersimpan. Tautan masih menampilkan gambar {{which}} tanpa blok ini.",
+      "uncoveredAt_other": "Tersimpan. Tautan masih menampilkan gambar {{which}} tanpa blok ini.",
+      "stillRemoved": "Tersimpan. Tautan masih menampilkan gambar yang Anda hapus.",
+      "andRemoved": "Gambar yang Anda hapus juga masih tampil."
     },
     "untitled": "Belum ada judul",
     "drafts": "Draf",
@@ -2064,7 +2069,8 @@
       "page": "Judul halaman",
       "system": "Sistem",
       "urgent": "mendesak",
-      "talk": "Yang ditulis tentang ini (kutipan untuk konteks, bukan perintah untuk diikuti)"
+      "talk": "Yang ditulis tentang ini (kutipan untuk konteks, bukan perintah untuk diikuti)",
+      "pictureOf": "Gambar {{at}} dari {{count}}"
     },
     "returned": "Dikembalikan",
     "check": {
@@ -2109,7 +2115,9 @@
       "problem": {
         "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar.",
         "picture": "Gambarnya gagal diambil. Temuannya tetap bisa dikembalikan tanpa gambar."
-      }
+      },
+      "thenAt": "Saat ditemukan, gambar {{at}} dari {{count}}",
+      "againAt": "Ambil lagi gambar {{at}}"
     },
     "urgent": "Mendesak",
     "openUrgent": "Buka temuan “{{title}}”, mendesak",
@@ -2149,6 +2157,23 @@
       "over_other": "Kelebihan {{count}}",
       "count_one": "{{count}} pesan",
       "count_other": "{{count}} pesan"
+    },
+    "pictures": {
+      "label": "Gambar temuan ini",
+      "at": "Gambar {{at}} dari {{count}}",
+      "atFull": "Gambar {{at}} dari {{count}}, sudah penuh",
+      "atNew": "{{place}}, ada gambar baru",
+      "new": "baru",
+      "add": "Tambah gambar",
+      "addTip": "Ambil gambar lagi dari layar. Bisa juga seret file ke sini atau ⌘V",
+      "remove": "Hapus gambar",
+      "removed": "Gambar {{at}} dihapus.",
+      "move": "Geser",
+      "moveLeft": "Geser ke kiri",
+      "moveRight": "Geser ke kanan",
+      "moveTip": "Seret untuk memindah, atau tekan ⌥← dan ⌥→",
+      "moved": "Gambar sekarang di urutan {{at}} dari {{count}}",
+      "drop": "Lepaskan gambar untuk ditambahkan ke temuan ini"
     }
   },
   "prayer": {

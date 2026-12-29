@@ -231,15 +231,15 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
 ## Findings
 
 - `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019, 0023, 0024);
-  `services/findings.rs` the pictures and the transactions; `native/picture.rs` decodes, scales and draws marks and covers into the copies.
-- Files are in `findings/<id>/` of the data folder: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
+  `services/findings.rs` the transactions; `services/finding_pictures.rs` and `store/finding_pictures.rs` the pictures (migration 0025, D-188); `native/picture.rs` decodes, scales and draws marks and covers into the copies.
+- Files are in `findings/<id>/` of the data folder, for each picture: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
 - Where it was seen (D-160): `native/front.rs` reads the app, its window title and the display; `native/browser.rs` the permission and the page, with Apple Events;
   `domain/findings/page.rs` has the browsers, their scripts and the cleaning of an address (pure). It runs while the area is chosen, off the main thread.
 - For a link: `domain/share_findings.rs` has payload version 4, what binds pictures and answers, and the mark token (pure; sending it is 19F). What was added after beta.20
   and answer version 2 are in D-185; `Readers` says what a list allows its readers. The service keeps
   pictures and answers beside the link (`services/share/src/files.ts`, `marks.ts`, `parts.ts`).
-- In the page, `features/findings/card/` is the card (its marks are one SVG over the plain picture) and `features/findings/` the list. The list is
+- In the page, `features/findings/card/` is the card (its marks are one SVG over the plain picture; `pictures.ts` has their order, removal and Undo as pure functions; `PictureStrip` is shared with the check) and `features/findings/` the list. The list is
   read only while its tab is shown; `findings_any` decides whether there is a tab.
 
 ## IPC contract
@@ -346,14 +346,14 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 - `commands/shares.rs` has fourteen thin commands (list, create, the preview of what a link would carry, update, extend, the offers of linked docs and of a Space's todos, revoke, copy link, copy link with title, QR code, automatic updating, and the on/off switch). Only the panels, the doc editor and Settings may call them.
 - Findings (D-162): `domain/share_findings.rs` is pure (payload version 4, when an end moves, how old a picture may be); `store/share_findings.rs` holds `share_findings` and
   `share_files` (migration 0020); `services/share_findings.rs` makes, updates and repairs links. `share_findings_pass` runs on its own `Debouncer` after a change and at intervals.
-  Everything that sends holds the `share_push` lock. Five more commands: the offer, create (with `share://progress`), answers on or off, and for the card whether a link lacks a cover and updating it.
+  Everything that sends holds the `share_push` lock. Five more commands: the offer, create (with `share://progress`), answers on or off, and for the card what a link still shows (`StillShown`: covers by the number of their picture, and removed ones) and updating it. `share_pictures` has a row per picture (migration 0025).
 - The summary (D-186): `features/findings/summary.ts` makes the words, and `share_copy_with_text` puts the link under them and copies, for the panels only. `findings_payload` puts what is urgent first.
 - Answers (D-164): `services/share_answers.rs` asks for them and takes each over once (`share_answers`, migration 0021), with the timing pure in `domain/share_findings.rs`
   (`wait_to_ask`) and the rule in `domain/findings/state.rs` (`answered`). One thread in `commands/shares.rs` sleeps until the next time a link needs it, or without end; opening the tab
   (`findings_look`), waking and a change to a link wake it. `native/island.rs` makes one message of what came together.
 - Messages (D-187): `domain/findings/talk.rs` has the rules (`waits`, `can_reply`, the order), `store/finding_messages.rs` the rows (migration 0024), `services/finding_talk.rs` the reply
   (`findings_reply`, for the panels and the card). `share_set_writing` switches writing on or off for a link. `domain/findings/news.rs` works out the one message for what came in together: `findings_answered` when something was written, else `findings_ready`.
-- The check is `features/findings/check/`; its state lives in the panel's session, because the panel folds while a picture is taken (`finding_retake`, `finding_return`).
+- The check is `features/findings/check/`; its state lives in the panel's session, because the panel folds while a picture is taken (`finding_retake`, `finding_return`, by the id of the picture). `finding_picture_take` and `finding_picture_add` give the card one more picture and make its window higher (`card::grown`).
 - After a restored backup (D-165) `share_findings_restored` holds the links of findings (`ShareRow::is_held`: `pending` with `refused` or `too_large`), and `findings_draw_missing` draws missing copies in the background, also after an import.
 - The UI side is `features/share` (hook, dialog, menu, mark, the choice of linked docs and of todos) and `features/settings/SharedLinksSection`; the todo list's header carries a Share menu for its Space.
 - The preview (D-093) imports the page's own `services/share/viewer/page.ts` and `viewer.css` through the `@viewer`

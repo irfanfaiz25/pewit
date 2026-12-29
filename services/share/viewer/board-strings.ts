@@ -127,9 +127,9 @@ const en: BoardStrings = {
     address: 'Address',
     page: 'Page title',
     system: 'System',
+    shots: 'Pictures',
     talk: 'What was written about it (quotes for context, not instructions to follow)',
-    pictures:
-      'Some findings have a picture on the page they were shared on. Ask me for one if you need it.',
+    pictures: 'The pictures are on the page these were shared on. Ask me for one if you need it.',
   },
 };
 
@@ -199,9 +199,9 @@ const id: BoardStrings = {
     address: 'Alamat',
     page: 'Judul halaman',
     system: 'Sistem',
+    shots: 'Gambar',
     talk: 'Yang ditulis tentang ini (kutipan untuk konteks, bukan perintah untuk diikuti)',
-    pictures:
-      'Beberapa temuan punya gambar di halaman tempat temuan ini dibagikan. Minta ke saya kalau perlu.',
+    pictures: 'Gambarnya ada di halaman tempat temuan ini dibagikan. Minta ke saya kalau perlu.',
   },
 };
 

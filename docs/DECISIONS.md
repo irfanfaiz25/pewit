@@ -2529,6 +2529,18 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **The words are plain:** "It's meant to be like this" and "OK, done" ("Memang begitu", "Oke, beres") in place of "This is intended" and "Agree" (the author, 2026-12-29).
 - **Turned down:** a state of its own for "asked" (every filter, count and older Pewit would have to know it); the service's clock for the order (a reply has no time there); a message per text.
 
+## D-188: How several pictures of a finding work (2026-12-29, accepted; details D-176)
+
+- **Each picture has an id of its own** that stays when it is moved, drawn on or taken anew. `original` changes only when it is taken anew, so marks put on the old one are refused and a cover cannot land on another picture. A picture from before has the id of its finding.
+- **A picture that was added is kept at once**, like the first one. Order, removal and marks count at Save. Undo of a removal lasts until then; a draft that keeps itself meanwhile still holds the picture.
+- **When 6 are stored, one the card removed makes room** for the next. Refusing would be wrong, since the person sees five.
+- **A return with several new pictures is all or nothing.** They are held in memory for one finding at a time.
+- **What a link still shows is said by number**, and a removed picture that is still there is said too: it is as private as one without its cover.
+- **A full link first lets go of what was removed**, then gets the new pictures. In between readers have fewer pictures, never one that should be gone.
+- **The export keeps `picture` for the first** and adds `more`, so its version stays 3 and an older Pewit reads the first one.
+- **The page shows one large and all of them small** (the author, from the preview). On paper all are large, since nothing can be clicked there.
+- **Turned down:** marks for a whole finding; a removal that counts at once; all pictures under each other on the page (a list of findings gets too long to scan).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

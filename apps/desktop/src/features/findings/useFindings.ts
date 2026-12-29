@@ -42,9 +42,10 @@ export interface FindingsState {
   write: () => void;
   /** Makes a draft of each picture; the card of a single one opens. */
   addPictures: (files: readonly Blob[]) => Promise<void>;
-  thumb: (finding: Finding) => Promise<string>;
+  /** The small copy of a picture, by its id. */
+  thumb: (pictureId: string) => Promise<string>;
   /** The picture with its marks and covers, in full. */
-  picture: (finding: Finding) => Promise<string>;
+  picture: (pictureId: string) => Promise<string>;
   renameProject: (project: Project, name: string) => Promise<boolean>;
   removeProject: (project: Project) => void;
   copy: (text: string) => Promise<boolean>;
@@ -202,8 +203,8 @@ export function useFindings(
     capture: useCallback(() => void run(api.capture()), [api, run]),
     write: useCallback(() => void run(api.openCard()), [api, run]),
     addPictures,
-    thumb: useCallback((finding) => api.picture(finding.id, 'thumb'), [api]),
-    picture: useCallback((finding) => api.picture(finding.id, 'shared'), [api]),
+    thumb: useCallback((pictureId) => api.picture(pictureId, 'thumb'), [api]),
+    picture: useCallback((pictureId) => api.picture(pictureId, 'shared'), [api]),
     openPermission: useCallback(() => void run(api.openPermission()), [api, run]),
     renameProject: useCallback(
       (project, name) => run(api.renameProject(project.id, name)),

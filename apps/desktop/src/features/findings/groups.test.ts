@@ -82,7 +82,7 @@ describe('the text for an AI agent', () => {
     await i18n.changeLanguage('en');
     const text = agentText(
       [
-        aFinding({ title: 'Total is\nwrong', expected: 'With tax', picture: aPicture() }),
+        aFinding({ title: 'Total is\nwrong', expected: 'With tax', pictures: [aPicture()] }),
         aFinding({ kind: 'question', title: 'Why two buttons?', app: '', returnNote: 'Still two' }),
       ],
       'Work / New checkout',
@@ -101,6 +101,14 @@ describe('the text for an AI agent', () => {
         '   Checked again, still wrong: Still two',
         '',
       ].join('\n'),
+    );
+  });
+
+  it('names every picture in its order', async () => {
+    await i18n.changeLanguage('en');
+    const pictures = ['a.jpg', 'b.jpg'].map((path, at) => aPicture({ id: `p${at}`, path }));
+    expect(agentText([aFinding({ pictures })], 'Work', i18n.t)).toContain(
+      '   Picture 1 of 2: a.jpg\n   Picture 2 of 2: b.jpg\n',
     );
   });
 

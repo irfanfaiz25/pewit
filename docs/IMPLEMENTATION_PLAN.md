@@ -1973,13 +1973,13 @@ Built as planned, with the details in D-187. The words became plainer after the 
 
 #### 21G: Several pictures
 
-- [ ] Up to 6 pictures in a finding, in an order (D-176). Migration 0025 builds `finding_pictures` anew with an id and a place, and `share_findings` keeps a picture row per file. A test moves a filled beta.20 database and compares every row and file.
-- [ ] The card has a strip under the picture: "Add picture" (the card steps aside and comes back), a file, a drop, ⌘V; move, remove with Undo. All of it by keyboard.
-- [ ] Each picture has its own marks and covers. "The link still shows the picture without this cover" is told for each one.
-- [ ] The check shows the picture beside its new one, one at a time; "Take again" is about the picture on show.
-- [ ] The page shows the first one large and the others small under it, in order, "2 of 4"; print and Markdown have them all.
-- [ ] Budget: the card is as quick to open as before with one picture; 6 pictures of 5120×2880 do not hold up typing. The link's limits stay (200 pictures, 1 MiB each) and are said before anything is sent.
-- [ ] Export and import carry all of them; an import of an older export still works.
+- [x] Up to 6 pictures in a finding, in an order (D-176). Migration 0025 builds `finding_pictures` anew with an id and a place, and `share_findings` keeps a picture row per file. A test moves a filled beta.20 database and compares every row and file.
+- [x] The card has a strip under the picture: "Add picture" (the card steps aside and comes back), a file, a drop, ⌘V; move, remove with Undo. All of it by keyboard.
+- [x] Each picture has its own marks and covers. "The link still shows the picture without this cover" is told for each one.
+- [x] The check shows the picture beside its new one, one at a time; "Take again" is about the picture on show.
+- [x] The page shows the first one large and the others small under it, in order, "2 of 4"; print and Markdown have them all.
+- [x] Budget: the card is as quick to open as before with one picture; 6 pictures of 5120×2880 do not hold up typing. The link's limits stay (200 pictures, 1 MiB each) and are said before anything is sent.
+- [x] Export and import carry all of them; an import of an older export still works.
 
 Exit: a finding with 4 steps goes from capture to the page and back through a return, with a cover on the third that is in no file the service has.
 

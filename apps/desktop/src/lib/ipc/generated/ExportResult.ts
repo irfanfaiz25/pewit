@@ -14,6 +14,6 @@ path: string, spaces: number, todos: number, notes: number, reminders: number, d
  */
 docsFailed: number, 
 /**
- * Findings that are in the export without their picture, because its file could not be read.
+ * Pictures that are not in the export, because their file could not be read. Their findings are.
  */
 picturesFailed: number, };

@@ -87,7 +87,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, prayer times, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
-### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-179, D-186, D-187)
+### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-176, D-179, D-186 to D-188)
 
 - Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow and cover, one sentence, an
   optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.
@@ -96,7 +96,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - A list per Space, by project: Not done, Ready to check, Done. Drafts wait on top.
 - A finding can be marked urgent: it comes first in its project and on the developer's page until it is done.
 - "Copy summary" of a project or a Space: how many are done, ready, returned and urgent, the urgent ones by name, and the link when there is one.
-- Pictures also come from files, by dropping, and with paste. A finding can have none.
+- Up to 6 pictures in a finding, in the order of the steps, each with its own marks. They also come from files, by dropping, and with paste. A finding can have none.
 - "Copy for an AI agent" gives text with the path of each marked picture and asks to talk before code is changed.
 - Pictures go from this Mac 30 days after a finding is done.
 - A project or a whole Space can be shared as one encrypted link, until everything is done or for 1, 7 or 30 days, with a preview. States reach the link by themselves,
@@ -164,6 +164,9 @@ table copies it). The four global shortcuts are set in the same tab.
 | Cmd+U                     | A finding's card    | Urgent, or not any more                        |
 | Arrows, Shift+arrows      | A mark              | Move it, or resize it                          |
 | Backspace                 | A mark              | Remove it                                      |
+| Left, Right               | A small picture     | Show the one before or after                   |
+| Option+Left, Option+Right | A small picture     | Move it                                        |
+| Backspace                 | A small picture     | Remove it; Undo brings it back                 |
 | Up, Down, Home, End, Esc  | Menus               | Move through the items, close the menu         |
 | Cmd+F                     | Settings            | Search the settings                            |
 | Up, Down, Home, End       | Settings sections   | Switch between the sections                    |

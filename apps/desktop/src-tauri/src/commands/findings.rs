@@ -8,7 +8,7 @@ use super::{changed, run};
 use crate::domain::error::{AppError, Entity};
 use crate::domain::findings::state::FindingAction;
 use crate::domain::findings::{Finding, FindingInput, Project};
-use crate::services::findings::PictureSize;
+use crate::services::finding_pictures::PictureSize;
 
 #[tauri::command]
 pub async fn findings_list(app: AppHandle, space_id: String) -> Result<Vec<Finding>, AppError> {
@@ -117,7 +117,7 @@ pub async fn findings_restore(app: AppHandle, id: String) -> Result<Finding, App
     Ok(finding)
 }
 
-/// The bytes of a picture (PNG or JPEG), sent as they are: as text they would be a third bigger.
+/// The bytes of a picture (PNG or JPEG) by its own id, sent as they are: as text they would be a third bigger.
 #[tauri::command]
 pub async fn findings_picture(
     app: AppHandle,

@@ -32,7 +32,7 @@ export interface PreviewPage {
 export function previewPage(
   text: string,
   language: string,
-  /** The picture of a finding, by the name it has in the payload (its id, before a link exists). */
+  /** The picture of a finding, by the name it has in the payload (its own id, before a link exists). */
   picture: (name: string) => Promise<string>,
 ): PreviewPage | null {
   const t = stringsFor(language);

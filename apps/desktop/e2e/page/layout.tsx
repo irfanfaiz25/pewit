@@ -115,14 +115,38 @@ const finding = (id: string, title: string, over: Partial<Finding> = {}): Findin
   ...{ urgent: false, expected: '', app: 'Safari', address: 'https://shop.test/cart' },
   ...{ pageTitle: 'Cart', system: 'macOS 26.2', markedBy: null, markedAt: null, returnNote: '' },
   ...{ talk: [], waiting: false },
-  ...{ picture: null, createdAt: Date.UTC(2026, 11, 26), updatedAt: 0, doneAt: null },
+  ...{ pictures: [], createdAt: Date.UTC(2026, 11, 26), updatedAt: 0, doneAt: null },
   ...over,
 });
+/** A made-up screen with its number, as large as `ask` says. */
+function shot(at: number): string {
+  const canvas = document.createElement('canvas');
+  const [w, h] = [Number(ask.get('wide') ?? 1600), Number(ask.get('high') ?? 900)];
+  Object.assign(canvas, { width: w, height: h });
+  const pen = canvas.getContext('2d') as CanvasRenderingContext2D;
+  pen.fillStyle = '#ffffff';
+  pen.fillRect(0, 0, w, h);
+  pen.fillStyle = '#23395d';
+  pen.fillRect(0, 0, w, h / 8);
+  pen.fillRect(w / 10, (h * at) / 8, w / 2, h / 10);
+  pen.font = `${h / 5}px sans-serif`;
+  pen.fillText(`Step ${at}`, w / 10, h * 0.95);
+  return canvas.toDataURL('image/png');
+}
+/** With `pictures`: that many steps. */
+const STEPS = Array.from({ length: Number(ask.get('pictures') ?? 0) }, (_, at) => ({
+  ...{ id: `p${at + 1}`, original: `o${at + 1}`, version: 'v1', path: '', marks: [] },
+  width: Number(ask.get('wide') ?? 1600),
+  height: Number(ask.get('high') ?? 900),
+}));
+const picture = (id: string) => Promise.resolve(shot(Number(id.slice(1))));
 const FINDINGS = [
   finding('f1', 'The total leaves out the tax'),
   finding('f2', 'Nobody can pay with a card', { urgent: true, round: 2 }),
   finding('f3', 'The button is too small', { kind: 'idea', projectId: null }),
-  finding('f4', 'The logo is blurred', { state: 'fixed', urgent: true, markedBy: 'Budi' }),
+  finding('f4', 'The logo is blurred', {
+    ...{ state: 'fixed', urgent: true, markedBy: 'Budi', pictures: STEPS },
+  }),
   finding('f5', 'A typo in the title', { state: 'done' }),
 ];
 const said = (id: string, over: Partial<FindingMessage>): FindingMessage => ({
@@ -161,6 +185,8 @@ const findingsApi = {
   copy: yes,
   copyWithLink: yes,
   onChanged: never,
+  picture,
+  retake: () => picture('p7'),
 } as Partial<FindingsApi> as FindingsApi;
 const sharesApi = {
   list: () => Promise.resolve([]),
@@ -170,10 +196,20 @@ const sharesApi = {
 const cardApi = {
   get: () =>
     Promise.resolve(
-      ask.has('talk') ? WAITING[0] : finding('f2', '', { urgent: ask.has('urgent') }),
+      ask.has('talk')
+        ? WAITING[0]
+        : finding('f2', '', { urgent: ask.has('urgent'), pictures: STEPS }),
     ),
   projects: () => Promise.resolve(PROJECTS),
   spaces: () => Promise.resolve([]),
+  picture,
+  uncovered: () => Promise.resolve({ uncovered: [3], removed: false }),
+  save: (_id, input) => {
+    // What the card asked to store, for the test to read.
+    (window as { saved?: unknown }).saved = input;
+    return Promise.resolve(finding('f2', input.title, { pictures: STEPS }));
+  },
+  close: () => Promise.resolve(),
 } as Partial<FindingCardApi> as FindingCardApi;
 
 function Findings() {
@@ -190,8 +226,11 @@ const saved = (title: string) => ({ title, detail: '' });
 function Card() {
   const card = useFindingCard(cardApi, 'f2', saved);
   const view = <FindingCardView card={card} problem={null} offer={null} api={cardApi} />;
-  // As high as the window is made (`domain/findings/card.rs`): the form, the details and the messages.
-  return ask.has('talk') ? <div style={{ height: 284 + 28 + 206 }}>{view}</div> : view;
+  // As high as the window is made (`domain/findings/card.rs`): the form, the details, and the messages or the pictures.
+  const strip = STEPS.length > 1 ? 86 : 0;
+  const shown = STEPS.length > 0 ? 307 : 0;
+  const height = 284 + 28 + (ask.has('talk') ? 206 : 0) + shown + strip;
+  return ask.has('talk') || shown ? <div style={{ height }}>{view}</div> : view;
 }
 
 const PARTS: Record<string, () => ReactNode> = {

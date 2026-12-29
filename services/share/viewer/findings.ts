@@ -3,7 +3,9 @@
 // `textContent` only, never from HTML, so what a tester typed can hold nothing but text.
 
 import { cleanName, cleanText, type SayKind } from './answers';
+import { node } from './dom';
 import { metaLine, type MetaStrings } from './meta';
+import { shotOf, type Shot } from './shots';
 
 /** The most findings a list holds. Pewit stops at the same number. */
 export const MAX_FINDINGS = 500;
@@ -89,6 +91,13 @@ export interface FindingStrings extends MetaStrings, VoiceStrings {
   note: string;
   found: (date: string) => string;
   picture: (title: string) => string;
+  /** The name of the list of pictures, and before how many there are in a text. */
+  pictures: string;
+  /** Which of several: short, and as a name. */
+  at: (number: number, count: number) => string;
+  pictureAt: (number: number, count: number) => string;
+  previous: string;
+  next: string;
   pictureGone: string;
   pictureAgain: string;
   /** On paper, for a picture that had not been fetched. */
@@ -112,6 +121,11 @@ const en: FindingStrings = {
   note: 'Why it came back',
   found: (date) => `Found ${date}`,
   picture: (title) => `Picture of “${title}”`,
+  pictures: 'Pictures',
+  at: (number, count) => `${number} of ${count}`,
+  pictureAt: (number, count) => `Picture ${number} of ${count}`,
+  previous: 'Previous picture',
+  next: 'Next picture',
   pictureGone: 'The picture could not be opened.',
   pictureAgain: 'Try again',
   pictureLater: 'The picture was not loaded yet. Use Export, PDF on the page.',
@@ -135,6 +149,11 @@ const id: FindingStrings = {
   note: 'Alasan dikembalikan',
   found: (date) => `Ditemukan ${date}`,
   picture: (title) => `Gambar “${title}”`,
+  pictures: 'Gambar',
+  at: (number, count) => `${number} dari ${count}`,
+  pictureAt: (number, count) => `Gambar ${number} dari ${count}`,
+  previous: 'Gambar sebelumnya',
+  next: 'Gambar berikutnya',
   pictureGone: 'Gambar tidak dapat dibuka.',
   pictureAgain: 'Coba lagi',
   pictureLater: 'Gambar belum dimuat. Pakai Ekspor, PDF di halaman ini.',
@@ -250,34 +269,6 @@ export function parseFindings(text: string): SharedFindings | null {
   };
 }
 
-export function node<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-  text?: string,
-): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  if (className !== undefined) element.className = className;
-  if (text !== undefined) element.textContent = text;
-  return element;
-}
-
-/** Runs `then` once, when the element comes near the screen; at once where that cannot be told. */
-export function whenNear(element: Element, then: () => void): void {
-  if (typeof IntersectionObserver === 'undefined') {
-    then();
-    return;
-  }
-  const watcher = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      watcher.disconnect();
-      then();
-    },
-    { rootMargin: '600px' },
-  );
-  watcher.observe(element);
-}
-
 /** Whether it cannot wait. Once it is done the mark says nothing (D-175). Pewit sends these first. */
 export const isUrgent = (item: SharedFinding): boolean => item.urgent && item.state !== 'done';
 
@@ -292,55 +283,6 @@ function labelled(label: string, text: string): HTMLElement {
   const line = node('p', 'said');
   line.append(node('strong', undefined, label), ' ', text);
   return line;
-}
-
-/** The picture of a card. `show` fetches it now, and settles when it is there or could not be opened. */
-export interface Shot {
-  figure: HTMLElement;
-  show: () => Promise<void>;
-}
-
-export function pictureShot(
-  item: SharedFinding,
-  picture: SharedPicture,
-  t: FindingStrings,
-  load: (file: string) => Promise<string>,
-): Shot {
-  const figure = node('figure', 'shot');
-  const image = node('img');
-  image.alt = t.picture(item.title);
-  // Its room is kept before it is there, so nothing jumps.
-  image.width = picture.width;
-  image.height = picture.height;
-  const later = node('p', 'later', t.pictureLater);
-  let shown: Promise<void> | null = null;
-
-  const fail = () => {
-    shown = null;
-    figure.classList.remove('ready');
-    const again = node('button', 'again', t.pictureAgain);
-    again.type = 'button';
-    again.addEventListener('click', () => void show());
-    figure.replaceChildren(node('p', 'gone', t.pictureGone), again);
-  };
-  const show = (): Promise<void> => {
-    shown ??= (async () => {
-      figure.replaceChildren(image, later);
-      try {
-        image.src = await load(picture.file);
-        figure.classList.add('ready');
-        // So that it is on the paper too; a browser that cannot say so has the `error` event.
-        await image.decode?.();
-      } catch {
-        fail();
-      }
-    })();
-    return shown;
-  };
-  image.addEventListener('error', fail);
-  figure.append(image, later);
-  whenNear(figure, () => void show());
-  return { figure, show };
 }
 
 function isWebAddress(text: string): boolean {
@@ -446,7 +388,7 @@ export function findingsView(
   if (list.items.length === 0) article.append(node('p', undefined, t.empty));
   const cards = node('ol');
   list.items.forEach((item, index) => {
-    const shot = item.picture && pictureShot(item, item.picture, t, load);
+    const shot = shotOf(item.title, picturesOf(item), { t, load });
     cards.append(findingNode(item, index + 1, { t, language, shot }));
   });
   article.append(cards);

@@ -86,7 +86,7 @@ describe('checking what is ready', () => {
 
   it('goes through them one by one, saves each answer at once, and says what came of it', async () => {
     const { api, container } = setup([
-      fixed('a', { expected: 'Rp125.000', picture: aPicture() }),
+      fixed('a', { expected: 'Rp125.000', pictures: [aPicture()] }),
       fixed('b'),
       fixed('c'),
       aFinding({ id: 'd', title: 'Still open' }),
@@ -97,7 +97,7 @@ describe('checking what is ready', () => {
     expect(screen.getByText('Expected: Rp125.000')).toBeInTheDocument();
     expect(screen.getByText('Fixed by Budi')).toBeInTheDocument();
     expect(await screen.findByAltText(/when it was found/)).toBeInTheDocument();
-    expect(api.picture).toHaveBeenLastCalledWith('a', 'shared');
+    expect(api.picture).toHaveBeenLastCalledWith('p1', 'shared');
     await expectAccessible(container);
 
     await userEvent.click(button('Done'));
@@ -106,7 +106,7 @@ describe('checking what is ready', () => {
 
     await userEvent.click(button('Still wrong'));
     await userEvent.keyboard('On Safari only{Enter}');
-    expect(api.giveBack).toHaveBeenCalledWith('b', 'On Safari only', false);
+    expect(api.giveBack).toHaveBeenCalledWith('b', 'On Safari only', []);
     await heading('Finding c');
     await userEvent.click(button('Skip'));
 
@@ -136,7 +136,7 @@ describe('checking what is ready', () => {
   it('returns with a new picture, and offers to update the link that does not have it', async () => {
     const covered = aPicture({ marks: [{ kind: 'cover', x: 0, y: 0, w: 1, h: 1 } as never] });
     const { api, sharesApi } = setup(
-      [fixed('a', { picture: covered })],
+      [fixed('a', { pictures: [covered] })],
       [{ id: 's1', kind: 'findings', itemId: 'work', state: 'active', changed: true } as Share],
     );
     await begin(1);
@@ -145,10 +145,38 @@ describe('checking what is ready', () => {
     expect(screen.getByText(/What you covered is covered here too/)).toBeInTheDocument();
     await userEvent.click(button('Still wrong'));
     await userEvent.click(button('Return'));
-    expect(api.giveBack).toHaveBeenCalledWith('a', '', true);
+    expect(api.giveBack).toHaveBeenCalledWith('a', '', ['p1']);
     await userEvent.click(await screen.findByRole('button', { name: 'Update link' }));
     expect(sharesApi.update).toHaveBeenCalledWith('s1');
     expect(screen.queryByText('That was the last one')).toBeNull();
+  });
+
+  it('takes the picture on show again, each for itself, and returns with those only', async () => {
+    const steps = ['p1', 'p2', 'p3'].map((id) => aPicture({ id }));
+    const { api, container } = setup([fixed('a', { pictures: steps })]);
+    await begin(1);
+    expect(await screen.findByText('When it was found, picture 1 of 3')).toBeInTheDocument();
+    act(() => button('Picture 1 of 3').focus());
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(button('Picture 3 of 3')).toHaveFocus();
+    await userEvent.click(button('Take picture 3 again'));
+    expect(api.retake).toHaveBeenLastCalledWith('a', 'p3');
+    expect(await screen.findByAltText('Picture of “Finding a” now')).toBeInTheDocument();
+    await expectAccessible(container);
+
+    // Another one is still as it was, and the order is not changed here.
+    await userEvent.click(button('Picture 2 of 3'));
+    expect(screen.queryByAltText('Picture of “Finding a” now')).toBeNull();
+    await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}{Backspace}');
+    expect(button('Picture 3 of 3, with a new picture')).toBeInTheDocument();
+    await userEvent.click(button('Take picture 2 again'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+    await userEvent.click(button('Take picture 2 again'));
+    await screen.findByAltText('Picture of “Finding a” now');
+
+    await userEvent.click(button('Still wrong'));
+    await userEvent.click(button('Return'));
+    expect(api.giveBack).toHaveBeenCalledWith('a', '', ['p3', 'p2']);
   });
 
   it('a picture that was removed again does not go with it', async () => {
@@ -158,7 +186,7 @@ describe('checking what is ready', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Remove' }));
     await userEvent.click(button('Still wrong'));
     await userEvent.click(button('Return'));
-    expect(api.giveBack).toHaveBeenCalledWith('a', '', false);
+    expect(api.giveBack).toHaveBeenCalledWith('a', '', []);
   });
 
   it('says why a picture was not taken, and nothing when the person let it go', async () => {

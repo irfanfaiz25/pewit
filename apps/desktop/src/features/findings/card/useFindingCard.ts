@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Space, UiError } from '@/lib/ipc/data';
+import { toCaptureErrorCode } from '@/lib/ipc/capture';
 import { toUiError } from '@/lib/ipc/data';
 import type {
   BrowserPage,
@@ -9,8 +10,26 @@ import type {
   FindingKind,
   Mark,
   Project,
+  StillShown,
 } from '@/lib/ipc/findings';
-import { changed, redone, startHistory, undone, type History } from './marks';
+import { usePicture } from '../usePicture';
+import { changed, redone, undone } from './marks';
+import {
+  MAX_PICTURES,
+  NO_PICTURES,
+  broughtBack,
+  hasCover,
+  movedTo,
+  picturesToKeep,
+  picturesToSave,
+  show,
+  startPictures,
+  withMarks,
+  withStored,
+  without,
+  type CardPicture,
+  type Pictures,
+} from './pictures';
 
 /** A draft is kept this long after the last change, so typing does not draw the picture again for each letter. */
 export const KEEP_AFTER_MS = 800;
@@ -27,6 +46,9 @@ interface Form {
   system: string;
 }
 
+/** Why a picture was not added. */
+export type PictureProblem = 'permission' | 'picture' | 'full';
+
 export interface FindingCard {
   phase: 'loading' | 'ready' | 'gone';
   finding: Finding | null;
@@ -34,8 +56,28 @@ export interface FindingCard {
   edit: (fields: Partial<Omit<Form, 'spaceId' | 'projectId'>>) => void;
   /** Fills in what a browser said, unless the person wrote an address meanwhile. */
   fillPage: (page: BrowserPage) => void;
-  /** The picture as a `data:` address; null while it loads, `gone` when its file is missing. */
-  picture: string | 'gone' | null;
+  /** Its pictures in their order, each with its own marks. */
+  pictures: readonly CardPicture[];
+  /** The one on show, and its place from 0. */
+  picture: CardPicture | null;
+  at: number;
+  /** The one on show as a `data:` address: `undefined` while it loads, `null` when its file is gone. */
+  src: string | null | undefined;
+  /** The small copy of a picture. */
+  thumb: (pictureId: string) => Promise<string>;
+  showPicture: (id: string) => void;
+  movePicture: (id: string, to: number) => void;
+  removePicture: (id: string) => void;
+  /** The place, from 1, of the picture that was just removed and can be brought back. */
+  removedAt: number | null;
+  bringBack: () => void;
+  /** Another one from the screen. Resolves when the card is back. */
+  takePicture: () => Promise<void>;
+  /** Others from files, a drop or the clipboard. */
+  addPictures: (files: readonly Blob[]) => Promise<void>;
+  /** One is on its way. */
+  adding: boolean;
+  problem: PictureProblem | null;
   marks: Mark[];
   setMarks: (marks: Mark[]) => void;
   undo: () => void;
@@ -53,13 +95,14 @@ export interface FindingCard {
   error: UiError | null;
   /** Saves and closes. Stays open and says why when it cannot. */
   save: () => Promise<void>;
-  /** Saved, but a link still shows what was covered just now: update it, or leave it for later. */
-  uncovered: boolean;
+  /** Saved, but a link still shows what was covered or removed just now: update it, or leave it for later. */
+  uncovered: StillShown | null;
   updateLinks: () => Promise<void>;
   /** Closes without saving: a draft with anything in it stays one, an empty one goes. */
   leave: () => Promise<void>;
 }
 
+const NO_MARKS: Mark[] = [];
 const EMPTY: Form = {
   spaceId: '',
   projectId: null,
@@ -84,7 +127,7 @@ const formOf = (finding: Finding): Form => ({
   system: finding.system,
 });
 
-/** The card of one finding (D-155): its form and marks, kept as a draft while the person writes. */
+/** The card of one finding (D-155): its form and pictures, kept as a draft while the person writes. */
 export function useFindingCard(
   api: FindingCardApi,
   id: string,
@@ -94,13 +137,14 @@ export function useFindingCard(
   const [phase, setPhase] = useState<FindingCard['phase']>('loading');
   const [finding, setFinding] = useState<Finding | null>(null);
   const [form, setForm] = useState<Form>(EMPTY);
-  const [history, setHistory] = useState<History>(() => startHistory([]));
-  const [picture, setPicture] = useState<FindingCard['picture']>(null);
+  const [pictures, setPictures] = useState<Pictures>(NO_PICTURES);
+  const [adding, setAdding] = useState(false);
+  const [problem, setProblem] = useState<PictureProblem | null>(null);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [saving, setSaving] = useState(false);
   /** What was saved while a link still showed what it covers; an edit after that has to be saved first. */
-  const [behind, setBehind] = useState<string | null>(null);
+  const [behind, setBehind] = useState<{ input: string; still: StillShown } | null>(null);
   const [error, setError] = useState<UiError | null>(null);
   /** Saves run one after the other, so an older draft never lands on top of what was saved. */
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -110,17 +154,24 @@ export function useFindingCard(
   /** The address Pewit filled in by itself: alone it is no reason to keep a draft. */
   const noted = useRef('');
 
-  /** The picture the marks are put on. One taken anew meanwhile is another, and is not saved over. */
-  const original = finding?.picture?.original ?? null;
+  /** A picture was added here, so an otherwise empty draft is worth keeping. */
+  const added = useRef(false);
+
   const input = useMemo<FindingInput>(
-    () => ({ ...form, marks: history.now, picture: original, draft: true }),
-    [form, history.now, original],
+    () => ({ ...form, pictures: picturesToSave(pictures), draft: true }),
+    [form, pictures],
   );
-  const uncovered = behind !== null && behind === JSON.stringify(input);
-  const inputNow = useRef(input);
+  /** What a draft keeps meanwhile. */
+  const draft = useMemo<FindingInput>(
+    () => ({ ...form, pictures: picturesToKeep(pictures), draft: true }),
+    [form, pictures],
+  );
+  const uncovered = behind !== null && behind.input === JSON.stringify(input) ? behind.still : null;
+  /** What is on the card now, for what runs later. */
+  const now = useRef({ input, pictures, adding });
   useEffect(() => {
-    inputNow.current = input;
-  }, [input]);
+    now.current = { input, pictures, adding };
+  }, [input, pictures, adding]);
 
   useEffect(() => {
     let gone = false;
@@ -129,22 +180,17 @@ export function useFindingCard(
         const loaded = await api.get(id);
         if (gone) return;
         const start = formOf(loaded);
-        const marks = loaded.picture?.marks ?? [];
+        const stored = startPictures(loaded.pictures);
         kept.current = JSON.stringify({
           ...start,
-          marks,
-          picture: loaded.picture?.original ?? null,
+          pictures: picturesToSave(stored),
           draft: true,
         } satisfies FindingInput);
         noted.current = loaded.address;
         setFinding(loaded);
         setForm(start);
-        setHistory(startHistory(marks));
+        setPictures(stored);
         setPhase('ready');
-        if (loaded.picture) {
-          const src = await api.picture(id, 'plain').catch(() => 'gone' as const);
-          if (!gone) setPicture(src);
-        }
       } catch {
         if (!gone) setPhase('gone');
       }
@@ -161,6 +207,14 @@ export function useFindingCard(
       gone = true;
     };
   }, [api, id]);
+
+  const picture = pictures.list.find((one) => one.id === pictures.shown) ?? null;
+  // Only the one on show is held in full: a picture of a large screen takes many megabytes.
+  const src = usePicture(
+    useCallback((pictureId: string) => api.picture(pictureId, 'plain'), [api]),
+    picture?.id,
+    picture?.original,
+  );
 
   const isDraft = finding?.state === 'draft';
 
@@ -181,33 +235,39 @@ export function useFindingCard(
   );
 
   useEffect(() => {
-    if (!isDraft || phase !== 'ready' || JSON.stringify(input) === kept.current) return;
+    // Not while a picture is on its way: this list does not have it, and would remove it again.
+    if (!isDraft || phase !== 'ready' || adding || JSON.stringify(draft) === kept.current) return;
     const timer = setTimeout(() => {
-      if (closing.current) return;
-      write(input).then(
-        () => setError(null),
+      if (closing.current || now.current.adding) return;
+      write(draft).then(
+        (saved) => {
+          setFinding(saved);
+          setError(null);
+        },
         (failure: unknown) => setError(toUiError(failure)),
       );
     }, KEEP_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [input, isDraft, phase, write]);
+  }, [draft, isDraft, phase, adding, write]);
 
   const save = useCallback(async () => {
-    if (closing.current || phase !== 'ready') return;
-    const next = { ...inputNow.current, draft: false };
+    if (closing.current || phase !== 'ready' || now.current.adding) return;
+    const next = { ...now.current.input, draft: false };
     closing.current = true;
     setSaving(true);
     try {
       const saved = await write(next);
       // Not worth holding the card for when it cannot be told: the tab says it too.
-      if (
-        next.marks.some((mark) => mark.kind === 'cover') &&
-        (await api.uncovered(id).catch(() => false))
-      ) {
+      const hidden =
+        now.current.pictures.gone.length > 0 || next.pictures.some((one) => hasCover(one.marks));
+      const still = hidden ? await api.uncovered(id).catch(() => null) : null;
+      if (still && (still.uncovered.length > 0 || still.removed)) {
         // It stays open as what it is now, no longer a draft that keeps itself.
         closing.current = false;
         setFinding(saved);
-        setBehind(JSON.stringify(inputNow.current));
+        // Saved for good, so there is nothing to bring back.
+        setPictures((all) => ({ ...all, removed: null }));
+        setBehind({ input: JSON.stringify({ ...next, draft: true }), still });
         return;
       }
       const project = projects.find((one) => one.id === saved.projectId)?.name ?? null;
@@ -236,21 +296,23 @@ export function useFindingCard(
   }, [api, id]);
 
   const leave = useCallback(async () => {
-    if (closing.current) return;
+    if (closing.current || now.current.adding) return;
     closing.current = true;
-    const now = inputNow.current;
+    const last = now.current.input;
     try {
       if (isDraft) {
         const written =
-          now.title.trim() ||
-          now.expected.trim() ||
-          now.marks.length > 0 ||
-          (now.address.trim() && now.address !== noted.current);
+          last.title.trim() ||
+          last.expected.trim() ||
+          last.pictures.length > 1 ||
+          (added.current && last.pictures.length > 0) ||
+          last.pictures.some((one) => one.marks.length > 0) ||
+          (last.address.trim() && last.address !== noted.current);
         if (!written) {
           await queue.current.catch(() => undefined);
           await api.discard(id);
-        } else if (JSON.stringify(now) !== kept.current) {
-          await write(now);
+        } else if (JSON.stringify(last) !== kept.current) {
+          await write(last);
         }
       }
       await api.close(id);
@@ -260,6 +322,61 @@ export function useFindingCard(
       setError(toUiError(failure));
     }
   }, [api, id, isDraft, write]);
+
+  /**
+   * Adds pictures one after the other. Each is stored at once; what is on the card is not saved with it. A draft that is
+   * being written goes first, so it cannot land after the picture and remove it.
+   */
+  const add = useCallback(
+    async (each: readonly ((removed: readonly string[]) => Promise<Finding>)[]) => {
+      if (closing.current || now.current.adding) return;
+      now.current.adding = true;
+      setAdding(true);
+      setProblem(null);
+      let { pictures: latest } = now.current;
+      try {
+        await queue.current.catch(() => undefined);
+        for (const one of each) {
+          const stored = await one(latest.gone);
+          latest = withStored(latest, stored.pictures);
+          added.current = true;
+          setFinding(stored);
+          setPictures((all) => withStored(all, stored.pictures));
+        }
+      } finally {
+        setAdding(false);
+      }
+    },
+    [],
+  );
+
+  const takePicture = useCallback(async () => {
+    try {
+      await add([(removed) => api.takePicture(id, removed)]);
+    } catch (failure) {
+      const code = toCaptureErrorCode(failure);
+      if (code !== 'cancelled') {
+        setProblem(code === 'permission_denied' ? 'permission' : 'picture');
+      }
+    }
+  }, [add, api, id]);
+
+  const addPictures = useCallback(
+    async (files: readonly Blob[]) => {
+      const room = MAX_PICTURES - now.current.pictures.list.length;
+      try {
+        await add(
+          files.slice(0, room).map((file) => (removed) => api.addPicture(id, file, removed)),
+        );
+        if (files.length > room) setProblem('full');
+      } catch (failure) {
+        const error = toUiError(failure);
+        if (error.code === 'invalid' && error.reason === 'too_many') setProblem('full');
+        else setError(error);
+      }
+    },
+    [add, api, id],
+  );
 
   const reply = useCallback(
     async (text: string) => {
@@ -306,13 +423,29 @@ export function useFindingCard(
     form,
     edit: useCallback((fields) => setForm((current) => ({ ...current, ...fields })), []),
     fillPage,
+    pictures: pictures.list,
     picture,
-    marks: history.now,
-    setMarks: useCallback((marks) => setHistory((now) => changed(now, marks)), []),
-    undo: useCallback(() => setHistory(undone), []),
-    redo: useCallback(() => setHistory(redone), []),
-    canUndo: history.past.length > 0,
-    canRedo: history.next.length > 0,
+    at: picture ? pictures.list.indexOf(picture) : 0,
+    src,
+    thumb: useCallback((pictureId) => api.picture(pictureId, 'thumb'), [api]),
+    showPicture: useCallback((one) => setPictures((all) => show(all, one)), []),
+    movePicture: useCallback((one, to) => setPictures((all) => movedTo(all, one, to)), []),
+    removePicture: useCallback((one) => setPictures((all) => without(all, one)), []),
+    removedAt: pictures.removed ? pictures.removed.at + 1 : null,
+    bringBack: useCallback(() => setPictures(broughtBack), []),
+    takePicture,
+    addPictures,
+    adding,
+    problem,
+    marks: picture?.history.now ?? NO_MARKS,
+    setMarks: useCallback(
+      (marks) => setPictures((all) => withMarks(all, (history) => changed(history, marks))),
+      [],
+    ),
+    undo: useCallback(() => setPictures((all) => withMarks(all, undone)), []),
+    redo: useCallback(() => setPictures((all) => withMarks(all, redone)), []),
+    canUndo: (picture?.history.past.length ?? 0) > 0,
+    canRedo: (picture?.history.next.length ?? 0) > 0,
     spaces,
     projects,
     choose: useCallback(

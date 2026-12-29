@@ -1355,6 +1355,20 @@ Automated: `domain::findings::talk`, `news`, `store::finding_messages`, `service
 - [ ] Close the page while typing and open it again: the text is there.
 - [ ] VoiceOver and keyboard only, on the page and in the tab.
 
+### Several pictures (21G)
+
+Automated: `services::finding_pictures`, `store::finding_pictures`, `store::db` (a filled beta.20 database), `services::share_findings`, `services::archive`, `card/pictures`, `FindingCard`, `check`, the layout tests in WebKit (a real drag, keys after
+a click, Save inside the card), and for the page `findings.test.ts`, `board.test.ts` and `e2e/findings.spec.ts`. Against dev: `dev_service_carries_the_steps_of_a_finding` (passed 2026-12-29). The cost of six pictures of
+5120×2880: `cargo test --release six_large_pictures_cost -- --ignored --nocapture`. In a real build:
+
+- [ ] "Add picture" on a card: the card is not in the picture, it comes back with it, and typing goes on in the sentence. Esc on the crosshair brings it back unchanged.
+- [ ] Near the bottom of the screen: the card gets higher and stays inside the display.
+- [ ] Drag a small picture to another place; drop a file from Finder on the card; ⌘V a screenshot.
+- [ ] Four steps, a cover on the third, share, then a second cover: Save says "picture 3". After "Update link" the page has it.
+- [ ] Check it and take two again: the panel comes back to the same picture each time.
+- [ ] Print the page from Safari and Chrome: every picture is there, none cut in two.
+- [ ] VoiceOver says "Picture 2 of 4", and that one was moved or removed.
+
 ### Writing as in Notion (21C)
 
 Automated: `blockKeys`, `codeBlocks`, `blockLooks`, `htmlToMarkdown`, `pasteText` and `slashUses` tests, and in WebKit `e2e/editor.spec.ts`: 32 scripts of keys, Esc then Tab, the handle, a paste from Notion, the head of a block, and the time of a key in 5,000 lines.

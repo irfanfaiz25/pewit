@@ -263,7 +263,7 @@ The reply field is `bg.raised` with Send and Cancel under it. On the card the me
 
 **The check of findings (D-164):** in the tab, in place of the list. "2 of 5 to check" and close; the sentence (17 px, semibold) takes the focus; then who fixed it, the picture and beside it a dashed
 box "Take again" of the same height (a 44 px button below it in a narrow panel). Done, Still wrong and Skip stay in place at the bottom, above them only what must be read
-before returning. Ember is on Done, and moves to Still wrong once a new picture was taken. The message and Home's row are ember: somebody waits for the person.
+before returning. Ember is on Done, and moves to Still wrong once a new picture was taken. Several pictures stand small above the pair, and one with a new look says "new". The message and Home's row are ember: somebody waits for the person.
 
 **The developer's page of findings (D-163):** in the shared page's column and tokens. Above the list: "3 of 4 fixed or done" in words, an 8 px bar in `tip`, and filters with their numbers, `ink` when chosen.
 A card is a `card` box with a 12 px radius: number, kind and project in `ink-2`, the state at the right end, the sentence in the serif, the picture at most 34 rem high, and where it was seen. Fixed and
@@ -334,7 +334,8 @@ right · align left, centre, right (the column's one pressed) · delete row, del
 **The card of a finding (D-155):** always Ink on `bg.notch`, 560 pt wide with a 20 pt radius, as high as its picture asks. From the top: box, arrow, cover, undo and redo
 with the app's name and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
 may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; "Space / Project" and Save. Lines and
-handles keep their size whatever the picture's. A problem is said in the row of the kind, so nothing moves.
+handles keep their size whatever the picture's. From the second picture on, small ones of 72×42 with their number stand under the large one, the one on show with an ember ring, then a
+dashed "+", and one 12px `ink-2` line: "Picture 2 of 4", Move, Move, Remove picture. With one picture there is only "Remove picture" and "Add picture" as quiet words in the top row (D-188). A problem is said in the row of the kind, so nothing moves.
 
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title

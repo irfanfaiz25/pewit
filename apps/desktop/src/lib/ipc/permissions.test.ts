@@ -427,6 +427,8 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'findings_save',
       'findings_discard',
       'findings_picture',
+      'finding_picture_add',
+      'finding_picture_take',
       'share_uncovered',
       'share_update_finding',
       'finding_card_close',

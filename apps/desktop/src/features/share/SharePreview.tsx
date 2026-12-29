@@ -13,11 +13,11 @@ interface SharePreviewProps {
   /** Why it could not be made (over the size limit, a missing item). */
   error: UiError | null;
   onClose: () => void;
-  /** The picture a link would show for a finding. */
-  picture?: (findingId: string) => Promise<string>;
+  /** A picture as a link would show it, by its id. */
+  picture?: (pictureId: string) => Promise<string>;
 }
 
-const sharedPicture = (findingId: string) => findingPicture(findingId, 'shared');
+const sharedPicture = (pictureId: string) => findingPicture(pictureId, 'shared');
 
 /**
  * Shows what a reader will see before any link exists (13G, D-093): the payload Pewit would send, drawn by the

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionLine } from '@/components/ui/ActionLine';
 import { IconButton } from '@/components/ui/IconButton';
@@ -17,6 +17,7 @@ import { CheckView } from './check/CheckView';
 import { FindingRow } from './FindingRow';
 import { GroupHead } from './GroupHead';
 import { agentText } from './agentText';
+import { useDroppedPictures, usePastedPictures } from './filePictures';
 import { summaryText } from './summary';
 import { FILTERS, countsOf, firstOf, groupsOf, inFilter, matches } from './groups';
 import type { FindingsState } from './useFindings';
@@ -36,10 +37,6 @@ const SEARCH_FROM = 12;
 const COPIED_MS = 4000;
 const PICTURES = 'image/png,image/jpeg,image/heic,image/heif';
 
-/** The pictures among what was pasted or dropped. */
-const picturesIn = (data: DataTransfer | null): File[] =>
-  [...(data?.files ?? [])].filter((file) => file.type.startsWith('image/'));
-
 /**
  * The findings of the active Space by project (D-155), with what waits, what is ready to check and what is done, and the ways
  * to add one: a picture of the screen, a file, a drop, ⌘V, or words alone.
@@ -52,7 +49,6 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
     state;
   const [returning, setReturning] = useState(false);
   const [search, setSearch] = useState('');
-  const [dropping, setDropping] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Project | null>(null);
   const file = useRef<HTMLInputElement>(null);
@@ -72,24 +68,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
   const page = usePagedList(total, `${spaceName}:${filter}:${wanted}`);
   const sizes = new Map(groups.map((group) => [group.key, group.findings.length]));
 
-  useEffect(() => {
-    const onPaste = (event: ClipboardEvent) => {
-      const files = picturesIn(event.clipboardData);
-      if (files.length === 0) return;
-      event.preventDefault();
-      void addPictures(files);
-    };
-    // WebKit offers Paste outside a field only when the page says it wants it.
-    const onBeforePaste = (event: Event) => {
-      if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
-    };
-    document.addEventListener('paste', onPaste);
-    document.addEventListener('beforepaste', onBeforePaste);
-    return () => {
-      document.removeEventListener('paste', onPaste);
-      document.removeEventListener('beforepaste', onBeforePaste);
-    };
-  }, [addPictures]);
+  usePastedPictures(addPictures);
 
   // The person looks at the findings, also when the panel comes back with them on show.
   useEffect(() => {
@@ -146,11 +125,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
   const placeOf = (project: Project | null) =>
     project ? `${spaceName} / ${project.name}` : spaceName;
 
-  const onDrag = (event: DragEvent) => {
-    if (!event.dataTransfer.types.includes('Files')) return;
-    event.preventDefault();
-    setDropping(true);
-  };
+  const { dropping, on } = useDroppedPictures(addPictures);
 
   if (check.step || check.summary) {
     const outdated = links.filter((share) => share.state === 'active' && share.changed);
@@ -158,6 +133,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
       <CheckView
         check={check}
         picture={state.picture}
+        thumb={state.thumb}
         onOpenPage={state.openPage}
         onOpenPermission={state.openPermission}
         onUpdateLinks={
@@ -177,20 +153,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
   const ready = filter === 'fixed' ? groups.flatMap((group) => group.findings) : [];
 
   return (
-    <div
-      className="relative flex min-h-0 flex-1 flex-col"
-      onDragEnter={onDrag}
-      onDragOver={onDrag}
-      onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropping(false);
-      }}
-      onDrop={(event) => {
-        event.preventDefault();
-        setDropping(false);
-        const files = picturesIn(event.dataTransfer);
-        if (files.length > 0) void addPictures(files);
-      }}
-    >
+    <div className="relative flex min-h-0 flex-1 flex-col" {...on}>
       <h2 className="sr-only">{t('findings.title')}</h2>
       {findings.length > 0 && (
         <div className="mb-1 flex shrink-0 flex-wrap items-center gap-x-4">

@@ -57,6 +57,8 @@ const COMMANDS: &[&str] = &[
     "finding_capture",
     "finding_card_open",
     "finding_add_picture",
+    "finding_picture_add",
+    "finding_picture_take",
     "finding_card_close",
     "finding_retake",
     "finding_return",

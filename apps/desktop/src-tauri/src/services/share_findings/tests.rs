@@ -5,13 +5,14 @@ use crate::domain::clock::testing::FixedClock;
 use crate::domain::findings::marks::{Mark, MarkKind};
 use crate::domain::findings::page::Seen;
 use crate::domain::findings::state::FindingAction;
-use crate::domain::findings::{Finding, FindingInput, FindingKind, Project};
+use crate::domain::findings::{Finding, FindingInput, FindingKind, PictureInput, Project};
 use crate::domain::model::NewSpace;
 use crate::domain::share::{DAY_MS, parse_link};
 use crate::native::picture::Format;
 use crate::native::picture::testing::sample;
 use crate::services::share::testing::FakeService;
 use crate::services::testing::fixture;
+use crate::store::finding_pictures;
 use crate::store::pictures::testing::TempPictures;
 
 pub(in crate::services) const UNTIL_DONE: FindingsLink = FindingsLink {
@@ -64,7 +65,12 @@ pub(in crate::services) struct Seen4 {
 }
 
 impl World {
-    pub(in crate::services) fn input(&self, title: &str, marks: Vec<Mark>) -> FindingInput {
+    pub(in crate::services) fn input(
+        &self,
+        finding: &Finding,
+        title: &str,
+        marks: &[Mark],
+    ) -> FindingInput {
         FindingInput {
             space_id: self.space.clone(),
             project_id: Some(self.project.id.clone()),
@@ -75,8 +81,7 @@ impl World {
             address: "https://shop.test/cart".into(),
             page_title: String::new(),
             system: String::new(),
-            marks,
-            picture: Some("original.png".into()),
+            pictures: finding.pictures_with(marks),
             draft: false,
         }
     }
@@ -105,8 +110,9 @@ impl World {
     }
 
     pub(in crate::services) fn save(&self, id: &str, title: &str, marks: Vec<Mark>) -> Finding {
+        let now = self.services.findings_get(id).unwrap();
         self.services
-            .findings_save(id, self.input(title, marks))
+            .findings_save(id, self.input(&now, title, &marks))
             .unwrap()
     }
 
@@ -164,7 +170,11 @@ impl World {
         };
         let pictures = items
             .iter()
-            .filter_map(|item| item["picture"]["file"].as_str())
+            .flat_map(|item| {
+                let more = item["more"].as_array().into_iter().flatten();
+                std::iter::once(&item["picture"]).chain(more)
+            })
+            .filter_map(|picture| picture["file"].as_str())
             .map(|file| {
                 let blob = self
                     .service
@@ -185,7 +195,7 @@ impl World {
     /// The copy of a finding that may leave.
     pub(in crate::services) fn drawn(&self, id: &str) -> Vec<u8> {
         self.services
-            .findings_picture(id, crate::services::findings::PictureSize::Shared)
+            .findings_picture(id, crate::services::finding_pictures::PictureSize::Shared)
             .unwrap()
     }
 }
@@ -581,7 +591,7 @@ fn a_finding_that_is_deleted_or_moved_leaves_every_link_with_its_picture() {
     assert_eq!(space.title, "Office");
     w.services.findings_delete(&gone.id).unwrap();
     // Out of the project, still in the Space.
-    let mut input = w.input("Moved", vec![]);
+    let mut input = w.input(&moved, "Moved", &[]);
     input.project_id = None;
     w.services.findings_save(&moved.id, input).unwrap();
     w.pass();
@@ -716,23 +726,155 @@ fn a_picture_that_cannot_be_sent_again_leaves_the_list_before_it_is_gone() {
     assert_eq!(w.seen(&share.id).pictures, [w.drawn(&first.id)]);
 }
 
+fn uncovered(w: &World, id: &str) -> Vec<u32> {
+    w.services.share_uncovered(id).unwrap().uncovered
+}
+
 #[test]
 fn a_cover_put_on_a_shared_picture_is_noticed_until_the_link_is_updated() {
     let w = world();
     let first = w.finding("One");
-    assert!(!w.services.share_uncovered(&first.id).unwrap());
+    assert!(uncovered(&w, &first.id).is_empty());
     w.create().unwrap();
     w.save(&first.id, "One", vec![cover(0.1)]);
-    assert!(w.services.share_uncovered(&first.id).unwrap());
+    assert_eq!(uncovered(&w, &first.id), [1]);
     assert!(w.services.shares_list().unwrap()[0].uncovered);
     assert_eq!(w.services.share_update_finding(&first.id).unwrap().len(), 1);
-    assert!(!w.services.share_uncovered(&first.id).unwrap());
+    assert!(uncovered(&w, &first.id).is_empty());
 
     // Another mark or one cover less hides nothing more; a moved cover does.
     w.save(&first.id, "One", vec![]);
-    assert!(!w.services.share_uncovered(&first.id).unwrap());
+    assert!(uncovered(&w, &first.id).is_empty());
     w.save(&first.id, "One", vec![cover(0.5)]);
-    assert!(w.services.share_uncovered(&first.id).unwrap());
+    assert_eq!(uncovered(&w, &first.id), [1]);
+}
+
+impl World {
+    /// A finding with `count` pictures, each of another size.
+    fn steps(&self, title: &str, count: u32) -> Finding {
+        let finding = self.finding(title);
+        for step in 1..count {
+            let bytes = sample(60 + step, 40, Format::Png);
+            self.services
+                .findings_add_picture(&finding.id, bytes, &[])
+                .unwrap();
+        }
+        self.services.findings_get(&finding.id).unwrap()
+    }
+
+    /// Saves these pictures of a finding, in this order, without other changes.
+    fn arrange(&self, finding: &Finding, pictures: Vec<PictureInput>) -> Finding {
+        let input = FindingInput {
+            pictures,
+            ..self.input(finding, &finding.title, &[])
+        };
+        self.services.findings_save(&finding.id, input).unwrap()
+    }
+
+    /// The copies of a finding that may leave, in their order.
+    fn all_drawn(&self, id: &str) -> Vec<Vec<u8>> {
+        let finding = self.services.findings_get(id).unwrap();
+        finding
+            .pictures
+            .iter()
+            .map(|one| self.drawn(&one.id))
+            .collect()
+    }
+}
+
+#[test]
+fn every_picture_goes_in_its_order_and_a_cover_is_told_for_the_one_it_is_on() {
+    let w = world();
+    let one = w.steps("Four steps", 4);
+    let share = w.create().unwrap();
+    let before = w.seen(&share.id).pictures;
+    assert_eq!(before.len(), 4);
+    assert_eq!(before, w.all_drawn(&one.id));
+
+    // A cover on the third, and nothing else.
+    let mut pictures = one.pictures_with(&[]);
+    pictures[2].marks = vec![cover(0.1)];
+    let covered = w.arrange(&one, pictures);
+    assert_eq!(uncovered(&w, &one.id), [3]);
+    w.service.forget_calls();
+    w.services.share_update(&share.id).unwrap();
+    assert!(uncovered(&w, &one.id).is_empty());
+    let now = w.seen(&share.id).pictures;
+    assert_eq!(now, w.all_drawn(&one.id));
+    assert_ne!(now[2], before[2]);
+    assert_eq!(
+        w.service.file_ids(&share.id).len(),
+        4,
+        "the old one is gone"
+    );
+
+    // Moved: the same files under another order. The number says where it stands now.
+    let mut pictures = covered.pictures_with(&[]);
+    pictures[2].marks = vec![cover(0.1), cover(0.5)];
+    pictures.swap(0, 2);
+    let moved = w.arrange(&covered, pictures);
+    assert_eq!(uncovered(&w, &one.id), [1]);
+    assert!(w.services.shares_list().unwrap()[0].changed);
+    w.services.share_update(&share.id).unwrap();
+    assert_eq!(w.seen(&share.id).pictures, w.all_drawn(&moved.id));
+}
+
+#[test]
+fn a_removed_picture_is_told_until_the_link_is_updated_and_then_leaves_the_service() {
+    let w = world();
+    let one = w.steps("Three steps", 3);
+    let share = w.create().unwrap();
+    let mut pictures = one.pictures_with(&[]);
+    pictures.remove(1);
+    w.arrange(&one, pictures);
+    let still = w.services.share_uncovered(&one.id).unwrap();
+    assert_eq!((still.uncovered, still.removed), (vec![], true));
+    assert_eq!(
+        w.seen(&share.id).pictures.len(),
+        3,
+        "not before it is asked for"
+    );
+    w.services.share_update_finding(&one.id).unwrap();
+    let still = w.services.share_uncovered(&one.id).unwrap();
+    assert_eq!(still, StillShown::default());
+    assert_eq!(w.seen(&share.id).pictures, w.all_drawn(&one.id));
+    assert_eq!(w.service.file_ids(&share.id).len(), 2);
+}
+
+#[test]
+fn a_full_link_lets_removed_pictures_go_before_new_ones_come() {
+    let w = world();
+    let steps = w.steps("Two steps", 2);
+    w.bulk(MAX_PICTURES - 2);
+    let share = w.create().unwrap();
+    assert_eq!(w.service.file_ids(&share.id).len(), MAX_PICTURES);
+    let mut pictures = steps.pictures_with(&[]);
+    pictures.remove(0);
+    w.arrange(&steps, pictures);
+    let last = w.finding("The last one");
+    w.services.share_update(&share.id).unwrap();
+    let seen = w.seen(&share.id).pictures;
+    assert_eq!(seen.len(), MAX_PICTURES);
+    assert!(seen.contains(&w.drawn(&last.id)));
+}
+
+#[test]
+fn of_several_pictures_only_one_that_is_lost_leaves_the_list() {
+    let w = world();
+    let one = w.steps("Three steps", 3);
+    let share = w.create().unwrap();
+    let before = w.seen(&share.id).pictures;
+    // New marks that are not published: the copy the link has is not here any more.
+    let mut pictures = one.pictures_with(&[]);
+    pictures[0].marks = vec![cover(0.1)];
+    w.arrange(&one, pictures);
+    w.later(16);
+    w.pass();
+    w.later(13);
+    w.pass();
+    assert_eq!(w.seen(&share.id).pictures, before[1..]);
+    w.services.share_update(&share.id).unwrap();
+    assert_eq!(w.seen(&share.id).pictures, w.all_drawn(&one.id));
 }
 
 #[test]
@@ -800,9 +942,10 @@ impl World {
             .map(|index| {
                 let mut row = row.clone();
                 row.id = format!("bulk-{index:03}");
+                row.pictures[0].id.clone_from(&row.id);
                 self.temp
                     .files
-                    .write(&row.id, &row.picture.as_ref().unwrap().shared, b"first")
+                    .write(&row.id, &row.pictures[0].shared, b"first")
                     .unwrap();
                 self.services
                     .write(|tx, _, _| Ok(findings_store::insert(tx, &row)?))
@@ -816,15 +959,10 @@ impl World {
     fn redraw(&self, id: &str) {
         self.temp.files.write(id, "again.png", b"again").unwrap();
         self.services
-            .write(|tx, moment, _| {
-                let mut picture = findings_store::get(tx, id)?.unwrap().picture.unwrap();
-                picture.shared = "again.png".into();
-                Ok(findings_store::set_picture(
-                    tx,
-                    id,
-                    &picture,
-                    moment.now_ms,
-                )?)
+            .write(|tx, _, _| {
+                let mut row = findings_store::get(tx, id)?.unwrap();
+                row.pictures[0].shared = "again.png".into();
+                Ok(finding_pictures::set(tx, id, &row.pictures)?)
             })
             .unwrap();
     }
@@ -1072,7 +1210,7 @@ fn dev_service_carries_findings_with_their_pictures_and_states() {
     assert_eq!(get("/marks").status().as_u16(), 200);
 
     w.services
-        .findings_save(&first.id, w.input("One", vec![cover(0.1)]))
+        .findings_save(&first.id, w.input(&first, "One", &[cover(0.1)]))
         .unwrap();
     w.services.share_update_finding(&first.id).unwrap();
     let (new, shown) = picture(&list());
@@ -1090,6 +1228,102 @@ fn dev_service_carries_findings_with_their_pictures_and_states() {
     assert!(w.services.shares_list().unwrap().is_empty());
     assert_eq!(get("").status().as_u16(), 404);
     assert_eq!(get(&format!("/files/{new}")).status().as_u16(), 404);
+}
+
+/// The steps of a finding (21G), end to end against the dev service: four pictures with a cover on the third, a return with
+/// two of them taken again, and nothing the service has ever got shows what is under the cover.
+#[test]
+#[ignore = "talks to share-dev.pewit.my.id; run by hand"]
+fn dev_service_carries_the_steps_of_a_finding() {
+    use crate::domain::share::DEV_HOST;
+    use crate::native::picture::testing::pixels;
+    use crate::services::share_http::HttpTransport;
+
+    /// Whether the middle of the cover is one colour, as only a cover is in these noisy pictures.
+    fn is_covered(picture: &[u8]) -> bool {
+        let (all, width, height) = pixels(picture);
+        let at = |x: f64, y: f64| {
+            let (x, y) = (
+                (f64::from(width) * x) as usize,
+                (f64::from(height) * y) as usize,
+            );
+            all[(y * width as usize + x) * 4..][..3].to_vec()
+        };
+        [0.15, 0.2, 0.25]
+            .into_iter()
+            .flat_map(|x| [0.2, 0.35, 0.5].map(|y| at(x, y)))
+            .all(|colour| colour == at(0.2, 0.3))
+    }
+
+    let mut w = world();
+    w.services = w
+        .services
+        .with_share_transport(Arc::new(HttpTransport::new(DEV_HOST)));
+    let made = w.steps("Paying fails at the third step", 4);
+    let mut pictures = made.pictures_with(&[]);
+    pictures[2].marks = vec![cover(0.1)];
+    let one = w.arrange(&made, pictures);
+    let share = w
+        .services
+        .share_findings_create(ShareKind::Project, &w.project.id, UNTIL_DONE, &|_, _| {})
+        .unwrap();
+    let (id, key) = parse_link(&w.services.share_link(&share.id).unwrap()).unwrap();
+    let key = share_crypto::from_base64url(&key).unwrap();
+    let get = |path: &str| {
+        reqwest::blocking::get(format!("{DEV_HOST}/api/v1/shares/{id}{path}")).unwrap()
+    };
+    // The names in the list, in their order, and what a developer's browser makes of them.
+    let shown = || -> (Vec<String>, Vec<Vec<u8>>) {
+        let blob = get("").bytes().unwrap();
+        let list: serde_json::Value =
+            serde_json::from_slice(&share_crypto::open(&key, &blob).unwrap()).unwrap();
+        let item = &list["items"][0];
+        std::iter::once(&item["picture"])
+            .chain(item["more"].as_array().unwrap())
+            .map(|picture| {
+                let file = picture["file"].as_str().unwrap().to_owned();
+                let blob = get(&format!("/files/{file}")).bytes().unwrap();
+                let bytes = share_crypto::open_as(&key, &blob, &file_aad(&file)).unwrap();
+                (file, bytes)
+            })
+            .unzip()
+    };
+    let covers = |pictures: &[Vec<u8>]| {
+        pictures
+            .iter()
+            .map(|one| is_covered(one))
+            .collect::<Vec<_>>()
+    };
+
+    let (files, before) = shown();
+    assert_eq!(before, w.all_drawn(&one.id));
+    assert_eq!(covers(&before), [false, false, true, false]);
+
+    // Fixed, checked, still wrong: the second and the third as they look now. The cover stays where it was.
+    w.act(&one, FindingAction::Fix);
+    let anew = |at: usize, width| {
+        (
+            Some(one.pictures[at].id.clone()),
+            sample(width, 48, Format::Png),
+        )
+    };
+    w.services
+        .findings_return_with(&one.id, "Not on step 3", vec![anew(1, 71), anew(2, 72)])
+        .unwrap();
+    w.services.share_update(&share.id).unwrap();
+    let (again, after) = shown();
+    assert_eq!(after, w.all_drawn(&one.id));
+    assert_eq!(covers(&after), [false, false, true, false]);
+    assert_eq!((&again[0], &again[3]), (&files[0], &files[3]));
+    for old in &files[1..3] {
+        assert!(!again.contains(old));
+        assert_eq!(get(&format!("/files/{old}")).status().as_u16(), 404);
+    }
+
+    w.services.share_revoke(&share.id).unwrap();
+    for file in &again {
+        assert_eq!(get(&format!("/files/{file}")).status().as_u16(), 404);
+    }
 }
 
 #[test]
@@ -1139,10 +1373,10 @@ fn after_an_older_backup_a_link_waits_and_then_shows_what_is_here() {
     assert!(!switched.answers && switched.changed);
     assert_eq!(w.service.calls(), before);
     // What the readers see is not known, so a cover may be missing there.
-    assert!(!old.share_uncovered(&one.id).unwrap());
-    old.findings_save(&one.id, w.input("Shows a password", vec![cover(0.1)]))
+    assert!(old.share_uncovered(&one.id).unwrap().uncovered.is_empty());
+    old.findings_save(&one.id, w.input(&one, "Shows a password", &[cover(0.1)]))
         .unwrap();
-    assert!(old.share_uncovered(&one.id).unwrap());
+    assert_eq!(old.share_uncovered(&one.id).unwrap().uncovered, [1]);
     let shown = old.shares_list().unwrap().remove(0);
     assert!(shown.uncovered);
     assert!(shown.changed && !shown.waiting, "Update link is offered");
@@ -1161,6 +1395,6 @@ fn after_an_older_backup_a_link_waits_and_then_shows_what_is_here() {
     assert_eq!(seen.states, ["open", "done"]);
     assert_eq!(seen.pictures.len(), 2);
     assert_eq!(seen.raw["answers"], false);
-    assert!(!old.share_uncovered(&one.id).unwrap());
+    assert!(old.share_uncovered(&one.id).unwrap().uncovered.is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }

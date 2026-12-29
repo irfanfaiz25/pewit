@@ -31,9 +31,9 @@ use super::picture::MAX_FILE_BYTES;
 use crate::commands::{changed, run};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::page::{Browser, Page, Seen};
-use crate::domain::findings::state::FindingAction;
 use crate::domain::findings::{Finding, card};
 use crate::domain::placement::{Placement, ScreenRect};
+use crate::services::finding_pictures::Retaken;
 
 const PREFIX: &str = "finding-";
 /// Tells the notch to fold, so it is not in the picture.
@@ -159,22 +159,62 @@ impl Opening {
     }
 }
 
-/// Where the card goes now.
-fn frame_for(app: &AppHandle, finding: Option<&Finding>, opening: Opening) -> Placement {
-    let picture = finding
-        .and_then(|finding| finding.picture.as_ref())
-        .map(|picture| (picture.width, picture.height));
-    let screens: Vec<ScreenRect> = super::sticky::screens(app)
+fn screens(app: &AppHandle) -> Vec<ScreenRect> {
+    super::sticky::screens(app)
         .into_iter()
         .map(|(_, rect)| rect)
-        .collect();
+        .collect()
+}
+
+/// The size of the picture a card starts with, and the lines it has.
+fn content(finding: &Finding, notice: bool) -> (Option<(u32, u32)>, card::Lines) {
+    let first = finding.pictures.first();
     let lines = card::Lines {
-        notice: matches!(opening, Opening::Without(_)),
-        details: finding
-            .is_some_and(|finding| !finding.page_title.is_empty() || !finding.system.is_empty()),
-        talk: finding.is_some_and(|finding| !finding.talk.is_empty()),
+        notice,
+        details: !finding.page_title.is_empty() || !finding.system.is_empty(),
+        talk: !finding.talk.is_empty(),
+        strip: finding.pictures.len() > 1,
     };
-    card::frame(pointer(app), picture, lines, &screens)
+    (first.map(|picture| (picture.width, picture.height)), lines)
+}
+
+/// Where the card goes now.
+fn frame_for(app: &AppHandle, finding: Option<&Finding>, opening: Opening) -> Placement {
+    let notice = matches!(opening, Opening::Without(_));
+    let nothing = card::Lines {
+        notice,
+        ..card::Lines::default()
+    };
+    let (picture, lines) = finding.map_or((None, nothing), |finding| content(finding, notice));
+    card::frame(pointer(app), picture, lines, &screens(app))
+}
+
+fn set_frame(window: &tauri::WebviewWindow, frame: Placement) {
+    let _ = window.set_size(LogicalSize::new(frame.width, frame.height));
+    let _ = window.set_position(LogicalPosition::new(frame.x, frame.y));
+}
+
+/// Makes room in an open card for a picture that was added. On the main thread.
+fn grow(app: &AppHandle, finding: &Finding) {
+    let Some(window) = app.get_webview_window(&label_for(&finding.id)) else {
+        return;
+    };
+    let (Ok(scale), Ok(at), Ok(size)) = (
+        window.scale_factor(),
+        window.outer_position(),
+        window.inner_size(),
+    ) else {
+        return;
+    };
+    let (at, size) = (at.to_logical::<f64>(scale), size.to_logical::<f64>(scale));
+    let now = Placement {
+        x: at.x,
+        y: at.y,
+        width: size.width,
+        height: size.height,
+    };
+    let (picture, lines) = content(finding, false);
+    set_frame(&window, card::grown(now, picture, lines, &screens(app)));
 }
 
 /// Makes the panel of a card, not shown yet. On the main thread.
@@ -243,8 +283,7 @@ fn show(app: &AppHandle, finding: Finding, opening: Opening, offer: Option<Offer
         {
             // Its size follows the picture, and its place the pointer, which has moved since.
             let frame = frame_for(app, Some(&finding), opening);
-            let _ = window.set_size(LogicalSize::new(frame.width, frame.height));
-            let _ = window.set_position(LogicalPosition::new(frame.x, frame.y));
+            set_frame(&window, frame);
         }
         if let Ok(panel) = app.get_webview_panel(&label) {
             panel.show_and_make_key();
@@ -449,19 +488,22 @@ pub async fn finding_card_open(app: AppHandle, id: Option<String>) -> Result<(),
     Ok(())
 }
 
+/// The picture in the body of a request.
+fn picture_in(request: &Request<'_>) -> Result<Vec<u8>, AppError> {
+    match request.body() {
+        InvokeBody::Raw(bytes) if bytes.len() <= MAX_FILE_BYTES => Ok(bytes.clone()),
+        InvokeBody::Raw(_) => Err(AppError::invalid(Field::Picture, Reason::TooLong)),
+        InvokeBody::Json(_) => Err(AppError::invalid(Field::Picture, Reason::Invalid)),
+    }
+}
+
 /// A picture from a file, a drop or the clipboard, as a draft. The bytes are the body of the request.
 #[tauri::command]
 pub async fn finding_add_picture(
     app: AppHandle,
     request: Request<'_>,
 ) -> Result<Finding, AppError> {
-    let InvokeBody::Raw(bytes) = request.body() else {
-        return Err(AppError::invalid(Field::Picture, Reason::Invalid));
-    };
-    if bytes.len() > MAX_FILE_BYTES {
-        return Err(AppError::invalid(Field::Picture, Reason::TooLong));
-    }
-    let bytes = bytes.clone();
+    let bytes = picture_in(&request)?;
     let space = app.state::<ShownSpace>().get();
     let finding = run(&app, move |s| {
         s.findings_draft(space.as_deref(), Seen::default(), Some(bytes))
@@ -471,76 +513,162 @@ pub async fn finding_add_picture(
     Ok(finding)
 }
 
-/// The picture of how a finding looks now, until it is returned with it. In memory only, and one at a time: nothing is
-/// stored for a finding that turns out to be good.
+/// Keeps one more picture for the finding of the card that asked (D-176), and makes room for it there.
+async fn add_to(
+    app: &AppHandle,
+    id: String,
+    bytes: Vec<u8>,
+    removed: Vec<String>,
+) -> Result<Finding, AppError> {
+    let finding = run(app, move |s| s.findings_add_picture(&id, bytes, &removed)).await?;
+    changed(app, Entity::Finding, vec![finding.id.clone()]);
+    let shown = finding.clone();
+    on_main(app, move |app| grow(app, &shown));
+    Ok(finding)
+}
+
+/// As [`finding_add_picture`], for a finding that is there: its id is in the header `finding`, and in `removed` are the ids
+/// of the pictures its card has removed but not saved yet, with commas between them.
+#[tauri::command]
+pub async fn finding_picture_add(
+    app: AppHandle,
+    request: Request<'_>,
+) -> Result<Finding, AppError> {
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+    };
+    let id = header("finding")
+        .map(str::to_owned)
+        .ok_or_else(|| AppError::not_found(Entity::Finding))?;
+    let removed = header("removed")
+        .unwrap_or_default()
+        .split(',')
+        .map(str::to_owned)
+        .collect();
+    let bytes = picture_in(&request)?;
+    add_to(&app, id, bytes, removed).await
+}
+
+/// "Add picture" on the card: it steps aside while the person chooses a part of the screen, and comes back with it.
+/// `removed` is as for [`finding_picture_add`].
+#[tauri::command]
+pub async fn finding_picture_take(
+    app: AppHandle,
+    id: String,
+    removed: Vec<String>,
+) -> Result<Finding, CaptureError> {
+    let turn = capture::turn().ok_or(CaptureError::Cancelled)?;
+    let _ = app.emit_to("notch", FOLD_EVENT, ());
+    let taken = capture_aside(&app, turn).await;
+    let added = match taken {
+        Ok(bytes) => add_to(&app, id.clone(), bytes, removed)
+            .await
+            .map_err(|_| CaptureError::CaptureFailed),
+        Err(error) => Err(error),
+    };
+    // Typing goes on where it was.
+    on_main(&app, move |app| {
+        if let Ok(panel) = app.get_webview_panel(&label_for(&id)) {
+            panel.show_and_make_key();
+        }
+    });
+    added
+}
+
+/// Takes a picture with every open card out of its way.
+async fn capture_aside(app: &AppHandle, turn: capture::Turn) -> Result<Vec<u8>, CaptureError> {
+    let cards = open_cards(app);
+    set_shown(app, cards.clone(), false);
+    let taken = tauri::async_runtime::spawn_blocking(move || capture::picture(&turn))
+        .await
+        .unwrap_or(Err(CaptureError::CaptureFailed));
+    set_shown(app, cards, true);
+    taken
+}
+
+/// The pictures of how a finding looks now, until it is returned with them. In memory only, and for one finding at a time:
+/// nothing is stored for a finding that turns out to be good.
 #[derive(Default)]
-pub struct Retake(Mutex<Option<(String, Vec<u8>)>>);
+pub struct Retake(Mutex<Option<(String, Vec<Retaken>)>>);
 
 impl Retake {
-    fn keep(&self, taken: Option<(String, Vec<u8>)>) {
-        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = taken;
+    /// Keeps a picture in the place of `picture`. Those of another finding go.
+    fn keep(&self, finding: &str, picture: Option<String>, bytes: Vec<u8>) {
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut taken = match kept.take() {
+            Some((of, taken)) if of == finding => taken,
+            _ => Vec::new(),
+        };
+        taken.retain(|(place, _)| *place != picture);
+        taken.push((picture, bytes));
+        *kept = Some((finding.to_owned(), taken));
     }
 
-    /// The picture taken for this finding. Any other stays.
-    fn of(&self, id: &str) -> Option<Vec<u8>> {
+    fn clear(&self) {
+        *self.0.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    /// What was taken for these places of a finding. `None` when one of them is not there.
+    fn of(&self, finding: &str, places: &[Option<String>]) -> Option<Vec<Retaken>> {
         let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        kept.as_ref()
-            .filter(|(finding, _)| finding == id)
-            .map(|(_, bytes)| bytes.clone())
+        let taken = kept
+            .as_ref()
+            .filter(|(of, _)| of == finding)
+            .map_or(&[][..], |(_, taken)| taken);
+        places
+            .iter()
+            .map(|place| taken.iter().find(|(of, _)| of == place).cloned())
+            .collect()
     }
 }
 
-/// "Take again" in the check: the person chooses a part of the screen, and the panel comes back with the picture as it
-/// would be shown. The notch folds meanwhile, so it is not in the way.
+/// "Take again" in the check, for the picture on show, or none when the finding has none: the person chooses a part of
+/// the screen, and the panel comes back with the picture as it would be shown. The notch folds meanwhile, so it is not
+/// in the way.
 #[tauri::command]
 pub async fn finding_retake(
     app: AppHandle,
     window: tauri::Window,
     id: String,
+    picture: Option<String>,
 ) -> Result<tauri::ipc::Response, CaptureError> {
     let turn = capture::turn().ok_or(CaptureError::Cancelled)?;
     let from_notch = window.label() == "notch";
     if from_notch {
         let _ = app.emit_to("notch", FOLD_EVENT, ());
     }
-    let cards = open_cards(&app);
-    set_shown(&app, cards.clone(), false);
-    let taken = tauri::async_runtime::spawn_blocking(move || capture::picture(&turn))
-        .await
-        .unwrap_or(Err(CaptureError::CaptureFailed));
-    set_shown(&app, cards, true);
+    let taken = capture_aside(&app, turn).await;
     if from_notch {
         let _ = app.emit_to("notch", super::panels::NOTCH_OPEN_EVENT, ());
     }
     let bytes = taken?;
-    let (finding, picture) = (id.clone(), bytes.clone());
-    let shown = run(&app, move |s| s.findings_retake_shown(&finding, picture))
-        .await
-        .map_err(|_| CaptureError::CaptureFailed)?;
-    app.state::<Retake>().keep(Some((id, bytes)));
+    let (finding, place, taken) = (id.clone(), picture.clone(), bytes.clone());
+    let shown = run(&app, move |s| {
+        s.findings_retake_shown(&finding, place.as_deref(), taken)
+    })
+    .await
+    .map_err(|_| CaptureError::CaptureFailed)?;
+    app.state::<Retake>().keep(&id, picture, bytes);
     Ok(tauri::ipc::Response::new(shown))
 }
 
-/// "Still wrong": with `retaken`, the picture of [`finding_retake`] takes the place of the one it had.
+/// "Still wrong": the pictures of [`finding_retake`] for the places in `retaken` go in there.
 #[tauri::command]
 pub async fn finding_return(
     app: AppHandle,
     id: String,
     note: String,
-    retaken: bool,
+    retaken: Vec<Option<String>>,
 ) -> Result<Finding, AppError> {
-    let picture = if retaken {
-        let kept = app.state::<Retake>().of(&id);
-        Some(kept.ok_or_else(|| AppError::invalid(Field::Picture, Reason::Empty))?)
-    } else {
-        None
-    };
-    let finding = run(&app, move |s| match picture {
-        Some(bytes) => s.findings_return_with(&id, &note, bytes),
-        None => s.findings_act(&id, &FindingAction::Return { note }),
-    })
-    .await?;
-    app.state::<Retake>().keep(None);
+    let pictures = app
+        .state::<Retake>()
+        .of(&id, &retaken)
+        .ok_or_else(|| AppError::invalid(Field::Picture, Reason::Empty))?;
+    let finding = run(&app, move |s| s.findings_return_with(&id, &note, pictures)).await?;
+    app.state::<Retake>().clear();
     changed(&app, Entity::Finding, vec![finding.id.clone()]);
     Ok(finding)
 }
@@ -574,14 +702,23 @@ mod tests {
     }
 
     #[test]
-    fn a_new_look_belongs_to_one_finding() {
+    fn new_looks_belong_to_the_pictures_of_one_finding() {
         let retake = Retake::default();
-        assert_eq!(retake.of("a"), None);
-        retake.keep(Some(("a".into(), vec![1])));
-        assert_eq!(retake.of("b"), None);
-        assert_eq!(retake.of("a"), Some(vec![1]));
-        retake.keep(Some(("b".into(), vec![2])));
-        assert_eq!(retake.of("a"), None);
+        let place = |id: &str| Some(id.to_owned());
+        assert_eq!(retake.of("a", &[]), Some(vec![]), "returned without any");
+        assert_eq!(retake.of("a", &[None]), None);
+        retake.keep("a", place("1"), vec![1]);
+        retake.keep("a", place("2"), vec![2]);
+        retake.keep("a", place("1"), vec![3]);
+        assert_eq!(
+            retake.of("a", &[place("2"), place("1")]),
+            Some(vec![(place("2"), vec![2]), (place("1"), vec![3])])
+        );
+        assert_eq!(retake.of("a", &[place("2")]).unwrap().len(), 1);
+        assert_eq!(retake.of("b", &[place("1")]), None);
+        retake.keep("b", None, vec![4]);
+        assert_eq!(retake.of("a", &[place("1")]), None);
+        assert_eq!(retake.of("b", &[None]), Some(vec![(None, vec![4])]));
     }
 
     #[test]

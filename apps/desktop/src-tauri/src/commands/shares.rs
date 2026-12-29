@@ -15,7 +15,7 @@ use std::time::Duration;
 use tauri::Manager;
 
 use crate::scheduler::debounce::{Debouncer, Next};
-use crate::services::{FindingsLink, FindingsOffer, Services};
+use crate::services::{FindingsLink, FindingsOffer, Services, StillShown};
 
 /// How long saves must stop before linked items are brought up to date.
 const SYNC_QUIET: Duration = Duration::from_secs(15);
@@ -278,9 +278,9 @@ pub async fn share_set_writing(app: AppHandle, id: String, on: bool) -> Result<S
     Ok(share)
 }
 
-/// Whether a live link still shows what was just covered in the picture of this finding.
+/// What live links still show of this finding that was just covered or removed.
 #[tauri::command]
-pub async fn share_uncovered(app: AppHandle, finding_id: String) -> Result<bool, AppError> {
+pub async fn share_uncovered(app: AppHandle, finding_id: String) -> Result<StillShown, AppError> {
     run(&app, move |s| s.share_uncovered(&finding_id)).await
 }
 

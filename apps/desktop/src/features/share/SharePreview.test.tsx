@@ -102,6 +102,10 @@ describe('the preview of a link', () => {
       items: [
         item('a1b2c3d4e5f60718', { picture: { file: 'f1', width: 40, height: 20 } }),
         item('0f1e2d3c4b5a6978', { picture: { file: 'f2', width: 40, height: 20 } }),
+        item('1f1e2d3c4b5a6978', {
+          picture: { file: 'f1', width: 40, height: 20 },
+          more: [{ file: 'f3', width: 40, height: 20 }],
+        }),
       ],
     });
     const picture = vi.fn((id: string) =>
@@ -112,7 +116,10 @@ describe('the preview of a link', () => {
     await waitFor(() =>
       expect(page().querySelector('img')?.getAttribute('src')).toBe('data:image/jpeg;base64,AA'),
     );
-    expect(page().querySelectorAll('li.finding')).toHaveLength(2);
+    expect(page().querySelectorAll('li.finding')).toHaveLength(3);
+    // Several can be looked through, as a developer will.
+    page().querySelector<HTMLElement>('[aria-label="Next picture"]')?.click();
+    expect(page().querySelector('.turn')).toHaveTextContent('2 of 2');
     expect(page().textContent).toContain('The picture could not be opened.');
   });
 
