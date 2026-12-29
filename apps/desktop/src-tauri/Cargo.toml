@@ -23,6 +23,11 @@ members = ["mcp-helper"]
 name = "panel_observers"
 harness = false
 
+# It starts itself again to end in different ways.
+[[test]]
+name = "last_run"
+harness = false
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

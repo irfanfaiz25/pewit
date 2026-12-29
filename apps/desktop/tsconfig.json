@@ -26,5 +26,5 @@
       "@viewer/*": ["../../services/share/viewer/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "e2e"]
 }

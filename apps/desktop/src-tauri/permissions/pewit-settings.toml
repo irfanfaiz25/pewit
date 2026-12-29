@@ -63,6 +63,7 @@ permissions = [
   "allow-onboarding-done",
   "allow-onboarding-finish",
   "allow-app-about",
+  "allow-app-last-stop",
   "allow-app-restart",
   "allow-appearance-set",
   "allow-docs-folder-state",

@@ -154,6 +154,8 @@ describe('AboutSection', () => {
 
   it('shows the version, the folders and the privacy line', async () => {
     const api = {
+      lastStop: () => Promise.resolve(null),
+      copy: () => Promise.resolve(true),
       about: vi.fn(() =>
         Promise.resolve({
           name: 'Pewit',
@@ -181,6 +183,8 @@ describe('AboutSection', () => {
 
   it('says there are no crash reports, in the singular and in Indonesian', async () => {
     const about = (crashReports: number) => ({
+      lastStop: () => Promise.resolve(null),
+      copy: () => Promise.resolve(true),
       about: () =>
         Promise.resolve({
           name: 'Pewit',
@@ -204,7 +208,15 @@ describe('AboutSection', () => {
   });
 
   it('says when the details cannot be read', async () => {
-    render(<AboutSection api={{ about: () => Promise.reject(new Error('x')) }} />);
+    render(
+      <AboutSection
+        api={{
+          lastStop: () => Promise.reject(new Error('x')),
+          copy: () => Promise.resolve(true),
+          about: () => Promise.reject(new Error('x')),
+        }}
+      />,
+    );
     expect(await screen.findByRole('alert')).toHaveTextContent('could not read its details');
   });
 });

@@ -21,6 +21,7 @@ pub mod glass;
 pub mod instance;
 pub mod island;
 pub mod island_panel;
+pub mod last_run;
 pub mod locale;
 pub mod login;
 pub mod main_window;

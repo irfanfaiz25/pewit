@@ -1862,21 +1862,23 @@ Not in this phase: agents that read findings (R-042), a screen recording in a fi
 
 #### 21A: Repairs
 
-- [ ] **A crash is noticed, whatever caused it.** Today only a Rust panic leaves a report, so KI-062 left none. A mark in the data folder is there while Pewit runs and goes when it quits; found at start, Pewit ended by itself.
+- [x] **A crash is noticed, whatever caused it.** Today only a Rust panic leaves a report, so KI-062 left none. A mark in the data folder is there while Pewit runs and goes when it quits; found at start, Pewit ended by itself.
       Being killed or losing power looks the same, so the words are "Pewit stopped unexpectedly last time", not "crashed".
-- [ ] **What to copy:** the newest report of macOS about Pewit (`~/Library/Logs/DiagnosticReports`, only files of ours, only newer than the mark), cut to version, macOS, model, the kind of crash and the names of the calls, with our own report when there is one.
+- [x] **What to copy:** the newest report of macOS about Pewit (`~/Library/Logs/DiagnosticReports`, only files of ours, only newer than the mark), cut to version, macOS, model, the kind of crash and the names of the calls, with our own report when there is one.
       No user name, no path in the home folder, no id of the Mac. The person sees the text before "Copy". Nothing is sent.
-- [ ] An uncaught Objective-C exception writes its reason to our report: the reports of macOS for KI-062 did not have it.
-- [ ] One quiet message at the next start, once per stop, and the same in Settings, About. A development build does not show it.
-- [ ] **Prayer times on a slow connection:** 20 s to connect and 30 s in all (10 s today), and the first failure is tried again after 5 s before anything is said. Then "The connection is slow or away. Pewit tries again by itself."
-- [ ] **A menu may be longer than the panel** (KI-063). The window is as large as the open panel can get, but takes the pointer only as far down as the body. A menu hangs under it, so a click on "Colour" reaches the app behind, the panel loses the keyboard and folds.
+- [x] An uncaught Objective-C exception writes its reason to our report: the reports of macOS for KI-062 did not have it.
+- [x] One quiet message at the next start, once per stop, and the same in Settings, About. A development build does not show it. Only when there is a report: without one Pewit was most likely closed by force, which is no news; About says so (D-183).
+- [x] **Prayer times on a slow connection:** 20 s to connect and 30 s in all (10 s today), and the first failure is tried again after 5 s before anything is said. Then "The connection is slow or away. Pewit tries again by itself."
+- [x] **A menu may be longer than the panel** (KI-063). The window is as large as the open panel can get, but takes the pointer only as far down as the body. A menu hangs under it, so a click on "Colour" reaches the app behind, the panel loses the keyboard and folds.
       While any menu, picker or bar of the editor is open, the whole window takes the pointer; a click beside the menu closes the menu and not the panel. One place counts what is open (`DropdownMenu`, `SpaceMenu`, `/`, the bars over a selection and a table, the table size), so the next one cannot forget it.
 - [x] **The icons of the `/` menu were as wide as the menu** (KI-067): a class on `Icon` took the place of its size. The size stays now unless another one is given.
 - [x] **What is typed after a block command lands in front of its mark** (KI-068): a heading, list, task, quote or code block chosen from `/`, a button or a key left the cursor before the mark, so "Judul" gave `Judul## `. The cursor goes behind it. "Code" over several lines makes a block.
-- [ ] A small set of tests of the app's own page in a real browser (WebKit), since jsdom has no layout and no typing: every command from every place, then a word is typed; every icon in every menu has its size. The two scripts beside the prototype are the start.
-- [ ] KI-061: the names of the days in Settings, Check-in, west of UTC. The page tests run in UTC and in America too, so this kind is found.
+- [x] A small set of tests of the app's own page in a real browser (WebKit), since jsdom has no layout and no typing: every command from every place, then a word is typed; every icon in every menu has its size. The two scripts beside the prototype are the start.
+- [x] KI-061: the names of the days in Settings, Check-in, west of UTC. The page tests run in UTC and in America too, so this kind is found.
 
 Exit: every menu of the panel is used to its last item with the shortest body, by pointer, in the app; a test program that ends by an exception, by a panic and by a kill is noticed each time, and one that quits is not; a server that needs 15 s to answer fills a city without a message.
+
+Done 2026-12-29 (D-183). The four ways to end are a test program (`tests/last_run.rs`). Not done: the menus used by hand in the built app, and a server that needs 15 s, which would hold up every test run for as long; the two limits are constants.
 
 #### 21B: Room for notes and songs
 

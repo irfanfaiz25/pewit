@@ -159,6 +159,8 @@ pub fn run() {
             match native::instance::acquire(&data_dir) {
                 Ok(native::instance::Instance::Only(lock)) => {
                     app.manage(lock);
+                    // Whether the last run ended by itself, and a mark for this one.
+                    native::last_run::begin(&data_dir);
                 }
                 Ok(native::instance::Instance::Taken) => {
                     eprintln!("Pewit is already running; this copy quits.");
@@ -168,6 +170,7 @@ pub fn run() {
             }
             // From here on a panic leaves a report in the data folder (never sent anywhere).
             native::crashlog::install(data_dir.clone());
+            native::last_run::watch_exceptions();
             // The preferences live in the database, so it is opened first.
             let services = match open_data(handle, &data_dir) {
                 Ok(services) => services,
@@ -176,6 +179,7 @@ pub fn run() {
                     if native::startup_error::is_newer_database(error.as_ref()) {
                         let indonesian = native::locale::preferred_language().starts_with("id");
                         native::startup_error::show_newer_database(indonesian);
+                        native::last_run::leave();
                         std::process::exit(0);
                     }
                     return Err(error);
@@ -212,6 +216,7 @@ pub fn run() {
             // The notes that were popped out when Pewit quit open again (D-071).
             native::note_window::restore(handle);
             native::capture::sweep_on_start();
+            native::notify::last_stop_soon(handle);
             #[cfg(debug_assertions)]
             native::export::selftest(handle);
             native::tray::create(handle, &native::locale::preferred_language());
@@ -461,6 +466,7 @@ pub fn run() {
             native::onboarding::onboarding_done,
             native::onboarding::onboarding_finish,
             native::about::app_about,
+            native::about::app_last_stop,
             native::about::app_restart,
             native::updater::updater_state,
             native::updater::updater_set,
@@ -500,6 +506,7 @@ pub fn run() {
             }
             if matches!(event, tauri::RunEvent::Exit) {
                 native::music::stop(handle);
+                native::last_run::leave();
             }
             if matches!(event, tauri::RunEvent::Ready) {
                 // macOS ignores an activation made while the app is still finishing its launch, so

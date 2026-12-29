@@ -132,6 +132,7 @@ When you press **Create link** on a doc, a note, a list of todos or findings, an
 - **Not shared:** images in a doc, and anything else in Pewit.
 - **Cloudflare:** the service runs on Cloudflare, which, like any host, may keep its own network logs and sends its
   standard error-reporting header (NEL). Pewit adds nothing to them.
+- **When Pewit stops by itself** it looks for the report macOS wrote about it (only files of Pewit, in `~/Library/Logs/DiagnosticReports`) and makes a short text of it for Settings, About. No name, folder or id of your Mac is in it. You read it and copy it, or not; Pewit sends it nowhere.
 - **Debug builds** talk to a separate development service, never to the real one.
 
 ## Prayer times (D-168)

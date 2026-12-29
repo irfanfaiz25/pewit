@@ -119,6 +119,8 @@ function Toast({
         ];
       case 'agent':
         return [{ label: t('island.action.agent'), run: onOpen, primary: true }];
+      case 'stopped':
+        return [{ label: t('island.action.stopped'), run: onOpen, primary: true }];
       case 'findings_ready':
         return [{ label: t('island.action.findings_ready'), run: onOpen, primary: true }];
       case 'finding': {

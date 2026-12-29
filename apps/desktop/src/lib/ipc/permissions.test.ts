@@ -169,6 +169,7 @@ const SETTINGS = [
   'agents_list',
   'agents_set_enabled',
   'app_about',
+  'app_last_stop',
   'app_restart',
   'appearance_set',
   'archive_export',

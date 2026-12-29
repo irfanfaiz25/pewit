@@ -248,6 +248,7 @@ const COMMANDS: &[&str] = &[
     "onboarding_done",
     "onboarding_finish",
     "app_about",
+    "app_last_stop",
     "app_restart",
     "appearance_get",
     "appearance_set",

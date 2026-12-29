@@ -685,7 +685,18 @@
       "logs": "Crash reports",
       "reports_zero": "None. Pewit writes one here if it ever crashes; it never sends it anywhere.",
       "reports_one": "{{count}} report. It stays on this Mac; send it only if you choose to.",
-      "reports_other": "{{count}} reports. They stay on this Mac; send one only if you choose to."
+      "reports_other": "{{count}} reports. They stay on this Mac; send one only if you choose to.",
+      "stop": {
+        "title": "Pewit stopped unexpectedly on {{when}}",
+        "report": "This is what is known about it. It holds no name, folder or text of yours. Copy it and send it to whoever helps you; Pewit sends nothing.",
+        "none": "macOS has no report about it, so it was probably closed by force.",
+        "show": "Show the report",
+        "hide": "Hide the report",
+        "copy": "Copy the report",
+        "copied": "Copied",
+        "failed": "It could not be copied. Select the text instead.",
+        "label": "The report"
+      }
     },
     "keys": {
       "title": "Keyboard",
@@ -1486,7 +1497,8 @@
       "track": "Open the Music tab: {{title}}",
       "finding": "Open Findings: {{title}}",
       "findings_ready": "Open what is ready to check: {{title}}",
-      "prayer": "Open the Prayer times tab: {{title}}"
+      "prayer": "Open the Prayer times tab: {{title}}",
+      "stopped": "Open the report in Settings"
     },
     "action": {
       "checkin": "Open",
@@ -1494,7 +1506,8 @@
       "agent": "Review",
       "no": "No",
       "turnOn": "Turn on",
-      "findings_ready": "Check"
+      "findings_ready": "Check",
+      "stopped": "View"
     },
     "undo": "Undo",
     "prayer": {

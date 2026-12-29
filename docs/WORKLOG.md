@@ -20,6 +20,13 @@ Entry format:
 - Both are in the released app. Tried after the report: every block command from `/`, the buttons, the keys and the style menu, on an empty line, before, in and after words: 19 of the cases were wrong, and none is now, in WebKit and Chromium.
 - Why no test saw them: ours checked the text a command makes, not where the cursor is, and jsdom has no layout.
 
+## 2026-12-29: Repairs (21A, D-181, D-183)
+
+- A menu under a short panel takes its clicks (`lib/overlays.ts`); the menu of Spaces was also cut off by the panel, and is drawn over it now.
+- Pewit notices that the run before did not end by itself. A test program ends in four ways, and the text was tried on a real report of KI-062.
+- Prayer times wait 20 s for a connection and 30 s in all, and try once more before anything is said. The page tests also run in America, which found one test that was only right near Indonesia.
+- The editor has tests in WebKit (`apps/desktop/e2e`), in the job of the shared page. `@playwright/test` is a development dependency of the app now; it was one of the share service.
+
 ## 2026-12-29: Phase 21 planned: findings both ways, prayers that are not missed (D-174 to D-182)
 
 - The author asked for more from what is there: all six ideas for findings, "Ashar yet?" (their own) and meetings over a prayer; nothing more for the mirror. Repairs from the last betas come first.

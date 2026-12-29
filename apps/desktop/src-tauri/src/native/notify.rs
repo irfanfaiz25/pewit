@@ -6,13 +6,13 @@
 //! The notification plugin has no click callback on macOS (D-035): a click only brings Pewit to the
 //! front. The reminder itself waits in the panel until it is done or snoozed.
 
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
 use crate::commands::{TIMER_CHANGED, changed};
 use crate::domain::checkin::Checkin;
 use crate::domain::error::Entity;
-use crate::domain::island::{IslandKind, ready_notice};
+use crate::domain::island::{IslandKind, ready_notice, stopped_notice};
 use crate::domain::model::FiredReminder;
 use crate::domain::prayer::remind::{IslandPrayer, words as prayer_words};
 use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
@@ -176,6 +176,26 @@ pub fn findings_ready(app: &AppHandle, ready: &[Ready]) {
     if let Err(error) = shown {
         eprintln!("could not show a notification about findings: {error}");
     }
+}
+
+/// How long macOS may take to write its report about a run that ended.
+const REPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// Says once, a little after the start, that the run before ended by itself. Only when there is a report: without one it was
+/// most likely closed by force, which is no news. Settings, About has it either way. Not in a development build.
+pub fn last_stop_soon(app: &AppHandle) {
+    if cfg!(debug_assertions) || !super::last_run::noticed() {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(REPORT_WAIT);
+        let dir = app.state::<super::backup::DataDir>().0.clone();
+        if super::last_run::last_stop(&dir).is_some_and(|stop| stop.report.is_some()) {
+            let (title, detail) = stopped_notice(&super::locale::preferred_language());
+            island::post(&app, IslandKind::Stopped, &title, &detail, None);
+        }
+    });
 }
 
 impl Notifier for SystemNotifier {

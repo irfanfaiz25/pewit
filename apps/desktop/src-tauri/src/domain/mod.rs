@@ -38,6 +38,7 @@ pub mod share_bundle;
 pub mod share_crypto;
 pub mod share_findings;
 pub mod share_list;
+pub mod stop;
 pub mod textedit;
 pub mod timer;
 pub mod update;

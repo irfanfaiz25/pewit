@@ -498,6 +498,9 @@ export function NotchPanel() {
     } else if (shown.kind === 'update_ask' || shown.kind === 'agent') {
       island.done();
       void tauriSettingsWindowApi.open();
+    } else if (shown.kind === 'stopped') {
+      island.done();
+      void tauriSettingsWindowApi.open('about');
     } else if (shown.kind === 'copied') {
       island.done();
     } else {

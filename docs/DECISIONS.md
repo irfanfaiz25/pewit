@@ -2482,6 +2482,13 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - Esc in an open note threw the text away, while docs and popped-out notes save by themselves. Now every way out saves, and Undo is offered for a change.
 - **Turned down:** a question before leaving (one more step, each time).
 
+## D-183: Pewit notices that it stopped, and shows what it knows (2026-12-29, accepted)
+
+- A file in the data folder is there while Pewit runs. The panic hook alone missed KI-062, which happened inside macOS.
+- **The text is made from the report of macOS** for exactly that run (its process id), without names, folders or the id of the Mac, plus the reason of an exception, which macOS leaves out. The person reads it, then copies it. Nothing is sent, so rule 2 stands.
+- **A message only with a report.** Being closed by force, or a Mac without power, leaves the same mark and is known to the person.
+- **Turned down:** sending reports, also after a question (telemetry, and a server for it); offering the file of macOS as it is (it names the person's account and Mac).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

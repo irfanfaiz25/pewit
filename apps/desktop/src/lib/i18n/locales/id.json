@@ -685,7 +685,18 @@
       "logs": "Laporan crash",
       "reports_zero": "Tidak ada. Pewit menulis satu di sini jika pernah crash; tidak pernah dikirim ke mana pun.",
       "reports_one": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau.",
-      "reports_other": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau."
+      "reports_other": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau.",
+      "stop": {
+        "title": "Pewit sempat berhenti sendiri pada {{when}}",
+        "report": "Ini yang diketahui tentang kejadian itu, tanpa nama, folder, atau tulisan Anda. Salin dan kirim ke orang yang membantu Anda; Pewit tidak mengirim apa pun.",
+        "none": "macOS tidak punya laporan tentang itu, jadi kemungkinan ditutup paksa.",
+        "show": "Lihat laporan",
+        "hide": "Sembunyikan laporan",
+        "copy": "Salin laporan",
+        "copied": "Tersalin",
+        "failed": "Laporan tidak bisa disalin. Pilih teksnya saja.",
+        "label": "Laporan"
+      }
     },
     "keys": {
       "title": "Keyboard",
@@ -1486,7 +1497,8 @@
       "track": "Buka tab Musik: {{title}}",
       "finding": "Buka Temuan: {{title}}",
       "findings_ready": "Buka yang siap dicek: {{title}}",
-      "prayer": "Buka tab Sholat: {{title}}"
+      "prayer": "Buka tab Sholat: {{title}}",
+      "stopped": "Buka laporannya di Pengaturan"
     },
     "action": {
       "checkin": "Buka",
@@ -1494,7 +1506,8 @@
       "agent": "Tinjau",
       "no": "Tidak",
       "turnOn": "Nyalakan",
-      "findings_ready": "Cek"
+      "findings_ready": "Cek",
+      "stopped": "Lihat"
     },
     "undo": "Urungkan",
     "prayer": {

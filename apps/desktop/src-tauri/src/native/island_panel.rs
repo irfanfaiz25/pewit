@@ -239,6 +239,7 @@ fn symbol(kind: IslandKind) -> (&'static str, Retained<NSColor>) {
     match kind {
         IslandKind::Timer => ("timer", NSColor::systemOrangeColor()),
         IslandKind::Prayer => ("moon.stars.fill", NSColor::systemOrangeColor()),
+        IslandKind::Stopped => ("info.circle", NSColor::controlAccentColor()),
         IslandKind::Track => ("music.note", NSColor::controlAccentColor()),
         IslandKind::Finding => ("camera.viewfinder", NSColor::systemOrangeColor()),
         IslandKind::FindingsReady => ("checklist", NSColor::systemOrangeColor()),

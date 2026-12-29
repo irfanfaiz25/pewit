@@ -308,6 +308,7 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
         IslandKind::Update | IslandKind::UpdateAsk | IslandKind::Agent => {
             main_window::open(app);
         }
+        IslandKind::Stopped => main_window::open_at(app, Some("about")),
         IslandKind::FindingsReady => show_ready(app, message.finding_id.as_deref()),
         IslandKind::Finding
         | IslandKind::Reminder

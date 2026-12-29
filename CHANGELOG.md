@@ -6,8 +6,15 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- When Pewit stopped by itself, it says so at the next start and has a short report in Settings → About that you can read and copy. Pewit sends nothing.
+
 ### Fixed
 
+- A menu that is longer than the notch panel can be used to its last item: a note's colour, Spaces, and the menus of the editor no longer close the panel.
+- Prayer times on a slow connection: Pewit waits longer and tries once more before it says that something is wrong.
+- Check-in: the days in Settings have the right names in America.
 - Notes and docs: after you choose a heading, list, task, quote or code block, what you type goes into it, and no longer in front of its mark.
 - Notes and docs: the `/` menu shows its choices again, with small icons.
 

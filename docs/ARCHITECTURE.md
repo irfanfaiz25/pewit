@@ -328,6 +328,8 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
   What was said is the setting `prayer_told`, written before the message goes out. `now_list` has the row `prayer`; the pins and the closed notch are worked out by the page (`near.ts`) from the state it has and its own minute.
 - The mirror (D-170, D-172): `features/mirror/` has `webcam.ts` (the web view's cameras behind an interface), `session.ts` (one look, no React, at most one camera), `useMirror` (the door, held by the notch) and `MirrorView`.
   `native/camera.rs` reads and asks for the permission, opens System Settings, and stops the camera through WebKit (`setCameraCaptureState`) when `screen_watch::on_away` says nobody sees the screen. Pictures never reach Rust.
+- Menus, pickers and bars say that they are open through `lib/overlays.ts`; the notch then takes the pointer as far down as they reach (D-181). `components/ui/menuPlace.ts` places what is drawn over the page.
+- `native/last_run.rs` marks a run, notices one that did not end by itself, and finds its report; `domain/stop.rs` makes the text (D-183). Whatever ends Pewit on purpose calls `last_run::leave` first.
 - `settings_open` takes the name of a section, for "Remind me" in the tab.
 
 ## Share links (D-078)

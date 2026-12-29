@@ -50,6 +50,8 @@ pub enum IslandKind {
     Track,
     /// Developers fixed findings (19H, D-164); a click opens the Findings tab on what is ready to check.
     FindingsReady,
+    /// The run before ended by itself, and there is a report of it (21A); a click opens Settings, About.
+    Stopped,
     /// A finding was saved (D-155); it offers Undo, and a click opens the Findings tab.
     Finding,
 }
@@ -65,7 +67,7 @@ impl IslandKind {
             Self::Reminder | Self::Timer | Self::Prayer => 8_000,
             // A question: long enough to read and answer.
             Self::UpdateAsk => 15_000,
-            Self::FindingsReady => 8_000,
+            Self::FindingsReady | Self::Stopped => 8_000,
             Self::Checkin | Self::Update | Self::Agent | Self::Finding => 6_000,
         }
     }
@@ -125,6 +127,21 @@ pub fn share_ask_notice(language: &str, agent: &str, title: &str) -> (String, St
         (
             format!("{agent} asks to share “{title}”"),
             "Answer in Settings, AI access. No answer means no.".into(),
+        )
+    }
+}
+
+/// That the run before ended by itself. "Crashed" would be a claim: being closed by force looks the same.
+pub fn stopped_notice(language: &str) -> (String, String) {
+    if language.starts_with("id") {
+        (
+            "Pewit sempat berhenti sendiri".into(),
+            "Ada laporan yang bisa disalin.".into(),
+        )
+    } else {
+        (
+            "Pewit stopped unexpectedly".into(),
+            "There is a report you can copy.".into(),
         )
     }
 }
