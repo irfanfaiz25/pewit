@@ -13,6 +13,12 @@
     "plaintext": "{\"v\":1,\"round\":2,\"state\":\"fixed\",\"by\":\"Budi 🛠\"}",
     "blob": "AaChoqOkpaanqKmqq506Cg9_-i6dEAryvWNY-uxcjipk88MnTqYsQO8HzhEj_lQlho0YcX8q-G3o-eUYWWVmJitv8FMgNIvA6IqYynmEZg"
   },
+  "said": {
+    "share": "ICEiIyQlJicoKSorLC0uLw",
+    "finding": "a1b2c3d4e5f60718",
+    "plaintext": "{\"v\":2,\"round\":2,\"state\":\"open\",\"by\":\"Sari\",\"say\":{\"id\":\"MDEyMzQ1Njc4OTo7PD0-Pw\",\"kind\":\"question\",\"by\":\"Budi 🛠\",\"text\":\"Which city?\\nI tried Solo.\"}}",
+    "blob": "AaChoqOkpaanqKmqq506Cg9_-S6dEAryvWNY-uxcjipk88MnTqYsSfYaxVct8BQ-3ZUAAFwt9SbkKwnigGUhPWoLtDhEYxNPG909_-GF8u8MBOqwj8OyuyiinruY4SnAzaulu0DMBEv_wu4k--GmB4lh162hvJlzNOyoHbe_8EOC_EH-RFvt5IbjPZsurTHTFqc7v0tZEN7_YCP0sqiKwgfR_tjxgNEP1tJnzLmol-zCHJ6gKVg"
+  },
   "mark": {
     "token": "3WLdUO492iHKxFhx_g4IDc6FeNLqgll6L_H1r9beiek",
     "hash": "NcASx3J-2zX1DSW1k_u9O0mWBt-5jF1wYJWIG7-bwGs"

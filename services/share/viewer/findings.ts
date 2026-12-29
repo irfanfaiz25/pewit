@@ -2,10 +2,14 @@
 // (`board.ts`, 19G) draw the cards with this same code; the page adds marking. Built from DOM nodes and
 // `textContent` only, never from HTML, so what a tester typed can hold nothing but text.
 
+import { cleanName, cleanText, type SayKind } from './answers';
 import { metaLine, type MetaStrings } from './meta';
 
 /** The most findings a list holds. Pewit stops at the same number. */
 export const MAX_FINDINGS = 500;
+/** The most pictures of a finding beside its first, and the most messages it comes with (D-174). */
+export const MAX_MORE = 5;
+export const MAX_TALK = 6;
 
 export type FindingState = 'open' | 'fixed' | 'done';
 export type FindingKind = 'issue' | 'idea' | 'question';
@@ -14,6 +18,17 @@ export interface SharedPicture {
   file: string;
   width: number;
   height: number;
+}
+
+/** One message about a finding: a developer asked or objected, or the tester replied. */
+export interface Message {
+  /** The id of a developer's text (`Say.id`), so the page does not show one twice that is still in an answer too. */
+  id: string | null;
+  from: 'developer' | 'tester';
+  kind: SayKind | 'reply';
+  by: string;
+  text: string;
+  at: number;
 }
 
 export interface SharedFinding {
@@ -33,7 +48,12 @@ export interface SharedFinding {
   by: string;
   /** The answer that is in `state` already (D-164). It says nothing any more, whatever the tester did since. */
   seen: string | null;
+  /** The first picture, the only one an older page or app knows. */
   picture: SharedPicture | null;
+  more: SharedPicture[];
+  urgent: boolean;
+  /** The last messages, the oldest first. */
+  talk: Message[];
 }
 
 export interface SharedFindings {
@@ -42,6 +62,8 @@ export interface SharedFindings {
   title: string;
   sharedAt: number;
   answers: boolean;
+  /** Whether this Pewit reads texts (answer version 2). An older one does not say so, and is never sent one. */
+  replies: boolean;
   /** Its pictures are still on their way; there is nothing to show yet. */
   preparing: boolean;
   items: SharedFinding[];
@@ -123,6 +145,30 @@ function readPicture(value: unknown): SharedPicture | null | undefined {
 
 const TEXTS = ['expected', 'note', 'project', 'app', 'address', 'page', 'system', 'by'] as const;
 
+/** All pictures of a finding, in their order. */
+export const picturesOf = ({ picture, more }: SharedFinding): SharedPicture[] =>
+  picture ? [picture, ...more] : [];
+
+/** The pictures after the first, or null when they are not what Pewit makes. */
+function readMore(value: unknown, first: SharedPicture | null): SharedPicture[] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_MORE) return null;
+  if (first === null && value.length > 0) return null;
+  const more = value.map(readPicture);
+  return more.every((picture) => picture != null) ? more : null;
+}
+
+/** One message, or null for one this page does not know: the finding is shown without it. */
+function readMessage(value: unknown): Message | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { id = null, from, kind, by = '', text, at } = value as Record<string, unknown>;
+  const kinds = from === 'developer' ? (['question', 'intended'] as const) : (['reply'] as const);
+  if (!isOneOf(from, ['developer', 'tester']) || !isOneOf(kind, kinds)) return null;
+  if ((id !== null && typeof id !== 'string') || typeof by !== 'string') return null;
+  if (typeof text !== 'string' || typeof at !== 'number') return null;
+  return { id, from, kind, by: cleanName(by), text: cleanText(text), at };
+}
+
 /** One finding, or null when it is not what Pewit makes. */
 function readFinding(value: unknown): SharedFinding | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -134,6 +180,9 @@ function readFinding(value: unknown): SharedFinding | null {
   if (typeof foundAt !== 'number' || !isCount(round)) return null;
   const picture = readPicture(data['picture']);
   if (picture === undefined) return null;
+  const more = readMore(data['more'], picture);
+  const talk = data['talk'] ?? [];
+  if (more === null || !Array.isArray(talk)) return null;
   const texts: Record<(typeof TEXTS)[number], string> = {
     ...{ expected: '', note: '', project: '', app: '', address: '', page: '', system: '', by: '' },
   };
@@ -144,7 +193,11 @@ function readFinding(value: unknown): SharedFinding | null {
   }
   const seen = data['seen'] ?? null;
   if (seen !== null && typeof seen !== 'string') return null;
-  return { key, kind, title, foundAt, state, round, seen, picture, ...texts };
+  return {
+    ...{ key, kind, title, foundAt, state, round, seen, picture, more, ...texts },
+    urgent: data['urgent'] === true,
+    talk: talk.flatMap((one) => readMessage(one) ?? []).slice(-MAX_TALK),
+  };
 }
 
 /** A version 4 payload, or null when it is not one this page understands. */
@@ -156,7 +209,8 @@ export function parseFindings(text: string): SharedFindings | null {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { v, kind, title, sharedAt, answers, preparing, items } = data as Record<string, unknown>;
+  const fields = data as Record<string, unknown>;
+  const { v, kind, title, sharedAt, answers, preparing, items } = fields;
   if (v !== 4 || kind !== 'findings' || typeof title !== 'string') return null;
   if (typeof sharedAt !== 'number' || typeof answers !== 'boolean') return null;
   if (!Array.isArray(items) || items.length > MAX_FINDINGS) return null;
@@ -168,7 +222,11 @@ export function parseFindings(text: string): SharedFindings | null {
     keys.add(item.key);
     found.push(item);
   }
-  return { v, kind, title, sharedAt, answers, preparing: preparing === true, items: found };
+  return {
+    ...{ v, kind, title, sharedAt, answers, items: found },
+    replies: fields['replies'] === true,
+    preparing: preparing === true,
+  };
 }
 
 export function node<K extends keyof HTMLElementTagNameMap>(

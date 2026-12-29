@@ -136,7 +136,7 @@ pub fn hold_after_restore(conn: &Connection) -> rusqlite::Result<usize> {
         "SELECT id FROM shares WHERE item_kind IN ('findings', 'project') AND state = 'active'";
     conn.execute(
         &format!(
-            "UPDATE share_findings SET item = json_remove(item, '$.picture'), source = NULL WHERE share_id IN ({HELD})"
+            "UPDATE share_findings SET item = json_remove(item, '$.picture', '$.more'), source = NULL WHERE share_id IN ({HELD})"
         ),
         [],
     )?;

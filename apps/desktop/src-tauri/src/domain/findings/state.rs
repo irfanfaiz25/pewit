@@ -79,6 +79,27 @@ pub struct Answer {
     pub fixed: bool,
     /// The name somebody typed: a label, not proof.
     pub by: String,
+    /// What was written with it (D-179).
+    pub say: Option<Say>,
+}
+
+/// What a developer wrote. Only ever text: never a link, Markdown or something to do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Say {
+    /// Made by the page. The same text may come again with another answer, and is taken once.
+    pub id: String,
+    pub kind: SayKind,
+    /// Who wrote it, which may be somebody else than who sent the answer.
+    pub by: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SayKind {
+    Question,
+    /// "This is intended": an opinion, the finding stays open.
+    Intended,
 }
 
 /// The state after an answer, or `None` when it does not count: it is about another round, or the tester closed the
@@ -146,6 +167,7 @@ mod tests {
                 round,
                 fixed,
                 by: String::new(),
+                say: None,
             };
             assert_eq!(
                 answered(state, 2, &answer),

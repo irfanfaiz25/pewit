@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-29: The contract of answers with a text (21D, D-185)
+
+- The list has room for more pictures, urgent and messages, and an answer for a text, on both sides. Nothing of it shows yet: no list says `replies`, and Pewit fills none of the new fields.
+- A list without anything new is the same byte for byte as one of beta.20 (`v4.json`). The page and Pewit read the same 20-odd answers, right and wrong, from `answers.json`.
+- Deployed to dev, not to production. The smoke test sends the largest answer. The tests of the app and the smoke script of the tag beta.20 pass against the new service too.
+- Right after a deploy the smoke test failed once: an edge still had the old limit. The second and third run passed.
+
 ## 2026-12-29: Writing as in Notion, on plain Markdown (21C, KI-066, D-180, D-184)
 
 - The rules of the prototype, written anew in small files: `codeBlocks`, `lists`, `blockKinds`, `blockMove`, `blockKeys` (the keys), `blockLooks` (what is drawn), `pasteText` and `htmlToMarkdown`. No new dependency.

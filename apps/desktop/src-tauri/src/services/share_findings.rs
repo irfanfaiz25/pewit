@@ -30,9 +30,9 @@ use crate::domain::share::{
 };
 use crate::domain::share_crypto::{self, KEY_LENGTH, NONCE_LENGTH};
 use crate::domain::share_findings::{
-    FindingsError, MAX_DAYS, MAX_PICTURES, PictureAge, SharedFinding, SharedPicture, SharedState,
-    end_must_move, file_aad, finding_key, findings_payload, mark_hash, mark_token, picture_age,
-    preparing_payload,
+    FindingsError, MAX_DAYS, MAX_PICTURES, PictureAge, Readers, SharedFinding, SharedPicture,
+    SharedState, end_must_move, file_aad, finding_key, findings_payload, mark_hash, mark_token,
+    picture_age, preparing_payload,
 };
 use crate::store::findings::{self as findings_store, FindingRow};
 use crate::store::share_findings::{self as store, FileRow, Published};
@@ -158,6 +158,9 @@ fn candidate(row: FindingRow, projects: &HashMap<String, String>) -> Option<Cand
             by: row.marked_by.unwrap_or_default(),
             picture: None,
             seen: None,
+            more: Vec::new(),
+            urgent: false,
+            talk: Vec::new(),
         },
         id: row.id,
         picture: row
@@ -243,7 +246,7 @@ fn new_file_id() -> String {
 /// The ids of the pictures a list names.
 fn named(list: &[Published]) -> HashSet<&str> {
     list.iter()
-        .filter_map(|one| one.item.picture.as_ref())
+        .flat_map(|one| one.item.pictures())
         .map(|picture| picture.file.as_str())
         .collect()
 }
@@ -283,7 +286,7 @@ impl Services {
         let problem = if list.is_empty() {
             Some(FindingsProblem::Empty)
         } else {
-            findings_payload(&title, &list, true, self.moment().now_ms)
+            findings_payload(&title, &list, Readers::Answer, self.moment().now_ms)
                 .err()
                 .map(FindingsProblem::from)
         };
@@ -311,8 +314,8 @@ impl Services {
         if list.is_empty() {
             return Err(AppError::invalid(Field::Link, Reason::Empty));
         }
-        let bytes =
-            findings_payload(&title, &list, true, self.moment().now_ms).map_err(findings_error)?;
+        let bytes = findings_payload(&title, &list, Readers::Answer, self.moment().now_ms)
+            .map_err(findings_error)?;
         String::from_utf8(bytes).map_err(AppError::storage)
     }
 
@@ -407,7 +410,8 @@ impl Services {
         let (list, uploads) = self.planned(found, &[], &[]);
         // Said before anything is sent: too many, too many pictures, too large.
         let items: Vec<SharedFinding> = list.iter().map(|one| one.item.clone()).collect();
-        findings_payload(&title, &items, ask.answers, now_ms).map_err(findings_error)?;
+        findings_payload(&title, &items, Readers::of(ask.answers), now_ms)
+            .map_err(findings_error)?;
 
         let key = random::<KEY_LENGTH>();
         let hash = mark_hash(&mark_token(&key).map_err(crypto_error)?);
@@ -692,12 +696,10 @@ impl Services {
                 ..one.item
             })
             .collect();
-        let payload =
-            findings_payload(&row.title, &items, row.answers, now_ms).map_err(|error| {
-                UpdateFailed {
-                    why: Failure::TooLarge,
-                    error: findings_error(error),
-                }
+        let payload = findings_payload(&row.title, &items, Readers::of(row.answers), now_ms)
+            .map_err(|error| UpdateFailed {
+                why: Failure::TooLarge,
+                error: findings_error(error),
             })?;
         let terms = Terms {
             mark: Some(if row.answers { &hash } else { NO_ANSWERS }),
@@ -747,12 +749,12 @@ impl Services {
         })?;
         let (list, uploads) = self.planned(found, &before, &files);
         let items: Vec<SharedFinding> = list.iter().map(|one| one.item.clone()).collect();
-        findings_payload(&row.title, &items, row.answers, now_ms).map_err(|error| {
-            UpdateFailed {
+        findings_payload(&row.title, &items, Readers::of(row.answers), now_ms).map_err(
+            |error| UpdateFailed {
                 why: Failure::TooLarge,
                 error: findings_error(error),
-            }
-        })?;
+            },
+        )?;
         self.send_pictures(row, &uploads, &|_, _| {})?;
         self.publish(row, list)?;
         self.push_list(&row.id, None)?;

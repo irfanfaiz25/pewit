@@ -20,8 +20,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const TIMEOUT: Duration = Duration::from_secs(30);
 /// The service's answers are tiny; anything bigger is not from it.
 const MAX_ANSWER: u64 = 4096;
-/// All answers of a link: at most 500 of about 1.4 KB each.
-const MAX_MARKS_BODY: u64 = 1024 * 1024;
+/// All answers of a link: at most 500 of about 3.5 KB each (D-185).
+const MAX_MARKS_BODY: u64 = 2 * 1024 * 1024;
 /// Turns the answers of readers on (the hash of the mark token) or off (`none`), see D-157.
 const MARK_HEADER: &str = "x-pewit-mark-hash";
 

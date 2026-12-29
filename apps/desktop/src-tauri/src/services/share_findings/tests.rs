@@ -811,7 +811,26 @@ fn a_full_link_can_be_updated_after_an_older_backup() {
     let w = world();
     w.bulk(MAX_PICTURES);
     let share = w.create().unwrap();
+    // One was published with more pictures: the service may not have those any more either.
+    let names = |path: &str| {
+        w.services
+            .read(|conn, _| {
+                let sql =
+                    "SELECT count(*) FROM share_findings WHERE json_type(item, ?1) IS NOT NULL";
+                Ok(conn.query_row(sql, [path], |row| row.get::<_, i64>(0))?)
+            })
+            .unwrap()
+    };
+    w.services
+        .write(|tx, _, _| {
+            let sql = "UPDATE share_findings SET item = json_set(item, '$.more', json_array(json_extract(item, '$.picture')))
+                       WHERE rowid = (SELECT min(rowid) FROM share_findings)";
+            Ok(tx.execute(sql, [])?)
+        })
+        .unwrap();
+    assert_eq!((names("$.picture"), names("$.more")), (200, 1));
     w.services.share_findings_restored().unwrap();
+    assert_eq!((names("$.picture"), names("$.more")), (0, 0));
     w.services.share_update(&share.id).unwrap();
     assert_eq!(w.seen(&share.id).pictures.len(), MAX_PICTURES);
     assert_eq!(w.service.file_ids(&share.id).len(), MAX_PICTURES);

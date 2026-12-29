@@ -1,11 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { findingsView, parseFindings, stateName, findingStrings } from '../../viewer/findings';
+import {
+  findingsView,
+  findingStrings,
+  parseFindings,
+  picturesOf,
+  stateName,
+} from '../../viewer/findings';
 
-const vector = JSON.parse(readFileSync(resolve(__dirname, '../../vectors/v4.json'), 'utf8')) as {
-  plaintext: string;
-};
+const read = (name: string) =>
+  JSON.parse(readFileSync(resolve(__dirname, `../../vectors/${name}`), 'utf8')) as {
+    plaintext: string;
+  };
+const vector = read('v4.json');
+const added = read('v4-more.json');
 const list = () => {
   const read = parseFindings(vector.plaintext);
   if (!read) throw new Error('the vector must be readable');
@@ -30,6 +39,47 @@ describe('a shared list of findings', () => {
     });
     expect(items[0]?.picture).toEqual({ file: 'EBESExQVFhcYGRobHB0eHw', width: 1600, height: 900 });
     expect(items[1]).toMatchObject({ state: 'fixed', by: 'Budi', picture: null, note: '' });
+  });
+
+  it('reads what came after beta.20, and nothing of it in a list from before', () => {
+    const now = parseFindings(added.plaintext);
+    expect(now?.replies).toBe(true);
+    const item = now?.items[0];
+    expect(item?.urgent).toBe(true);
+    expect(item && picturesOf(item).map(({ width }) => width)).toEqual([1600, 800, 640]);
+    expect(item?.talk.map(({ from, kind, text }) => [from, kind, text])).toEqual([
+      ['developer', 'question', 'Which city?\nI tried Solo.'],
+      ['tester', 'reply', 'Any city.'],
+    ]);
+    expect(item?.talk.map(({ id }) => id)).toEqual(['MDEyMzQ1Njc4OTo7PD0-Pw', null]);
+    expect(list().replies).toBe(false);
+    for (const old of [...list().items, now?.items[1]])
+      expect(old).toMatchObject({ more: [], urgent: false, talk: [] });
+  });
+
+  it('refuses pictures Pewit does not make, and skips a message it does not know', () => {
+    const picture = { file: 'x', width: 1, height: 1 };
+    const more = (value: unknown, also: object = {}) =>
+      changed((data) => Object.assign(first(data), { more: value }, also));
+    expect(more([picture])?.items[0]?.more).toEqual([picture]);
+    for (const wrong of ['x', [null], [{ ...picture, file: '../x' }], Array(6).fill(picture)])
+      expect(more(wrong)).toBeNull();
+    // Without a first one there is nothing after it.
+    expect(more([picture], { picture: undefined })).toBeNull();
+
+    const message = { from: 'tester', kind: 'reply', text: 'a', at: 1 };
+    const talk = (value: unknown) => changed((data) => (first(data)['talk'] = value));
+    const kinds = [
+      { ...message, kind: 'praise' },
+      { ...message, kind: 'question' },
+      { ...message, from: 'robot' },
+      { ...message, text: 7 },
+      null,
+    ];
+    expect(talk([...kinds, message])?.items[0]?.talk).toHaveLength(1);
+    expect(talk('x')).toBeNull();
+    const many = Array.from({ length: 9 }, (_, at) => ({ ...message, at }));
+    expect(talk(many)?.items[0]?.talk.map(({ at }) => at)).toEqual([3, 4, 5, 6, 7, 8]);
   });
 
   it('refuses what it does not know instead of showing half of it', () => {

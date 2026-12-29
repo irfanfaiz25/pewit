@@ -2,14 +2,18 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { answerAad, fromBase64Url, markToken, open, seal } from '../../format.mjs';
-import { cleanName, readAnswer } from '../../viewer/answers';
+import { MAX_ANSWER_BLOB } from '../../src/limits';
+import { cleanName, MAX_SAY, readAnswer, writeAnswer, type Answer } from '../../viewer/answers';
 import { findingsLink } from '../../viewer/link';
 import { imageType, pictureStore } from '../../viewer/pictures';
 
+const read = (name: string): unknown =>
+  JSON.parse(readFileSync(resolve(__dirname, `../../vectors/${name}`), 'utf8'));
 const parts = JSON.parse(readFileSync(resolve(__dirname, '../../vectors/parts.json'), 'utf8')) as {
   key: string;
   file: { id: string; blob: string; plaintext: string };
   answer: { share: string; finding: string; blob: string };
+  said: { share: string; finding: string; blob: string; plaintext: string };
 };
 const key = fromBase64Url(parts.key);
 const { share, finding } = parts.answer;
@@ -138,6 +142,25 @@ describe('an answer and a name', () => {
       expect(readAnswer(JSON.stringify(wrong))).toBeNull();
   });
 
+  it('are read as Pewit reads them (answers.json)', () => {
+    const { cases } = read('answers.json') as { cases: { answer: string; read: unknown }[] };
+    expect(cases.length).toBeGreaterThan(20);
+    for (const { answer, read: expected } of cases)
+      expect(readAnswer(answer), answer).toEqual(expected);
+  });
+
+  it('are version 1 without a text, and name its writer only when that is somebody else', () => {
+    const { plaintext } = parts.said;
+    const said = readAnswer(plaintext) as Answer;
+    expect(writeAnswer(said)).toBe(plaintext);
+    const { say, ...answer } = said;
+    expect(JSON.parse(writeAnswer(answer))).toEqual({ v: 1, ...answer });
+    if (!say) throw new Error('the vector has a text');
+    const own = writeAnswer({ ...answer, say: { ...say, by: answer.by } });
+    expect((JSON.parse(own) as { say: object }).say).not.toHaveProperty('by');
+    expect(readAnswer(own)?.say?.by).toBe(answer.by);
+  });
+
   it('is one line of at most 60 characters that turns nothing around', () => {
     expect(cleanName(' a\n\u202eb\u0000 ')).toBe('a b');
     expect([...cleanName('🛠'.repeat(90))]).toHaveLength(60);
@@ -155,6 +178,22 @@ describe('an answer and a name', () => {
       answerAad(share, finding),
     );
     expect(blob.length).toBeLessThanOrEqual(1024);
+  });
+
+  it('fits with the longest text and two names, in characters of any size', async () => {
+    for (const character of ['🛠', '"', 'é', 'a\n']) {
+      const text = character.repeat(MAX_SAY).slice(0, MAX_SAY * character.length);
+      const say = { id: 'A'.repeat(22), kind: 'question', text } as const;
+      const answer = writeAnswer({
+        ...{ round: 99999, state: 'fixed', by: '🛠'.repeat(60) },
+        say: { ...say, by: '🌍'.repeat(60) },
+      });
+      const sent = readAnswer(answer) as Answer;
+      expect([...(sent.say?.text ?? '')].length).toBeGreaterThanOrEqual(MAX_SAY - 1);
+      const plain = new TextEncoder().encode(writeAnswer(sent));
+      const blob = await seal(key, plain, undefined, answerAad(share, finding));
+      expect(blob.length).toBeLessThanOrEqual(MAX_ANSWER_BLOB);
+    }
   });
 });
 

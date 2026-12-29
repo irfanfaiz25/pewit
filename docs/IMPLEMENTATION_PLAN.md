@@ -1925,15 +1925,15 @@ Everything is added, nothing changes its meaning, so the list stays payload vers
 | `more`                       | up to 5 more pictures, as `picture`; `picture` stays the first | shows the first                     |
 | `talk`                       | the last 6 messages: from whom, kind, name, text, when         | shows none                          |
 
-- [ ] The list says `replies: true` when this Pewit can read them. The page offers to write only then, so a link of beta.20 never gets an answer its Pewit cannot open.
-- [ ] Answer version 2: `{ v: 2, round, state, by, say?: { id, kind: "question" | "intended", text } }`. `state` keeps its meaning and its rule. Written only when there is something to say, so version 1 stays the usual one.
-- [ ] A finding has one answer at the service, and the next one replaces it. When Pewit has not read the last text yet (`seen`), the page sends it again with the new answer; the `id` keeps Pewit from taking it twice.
-- [ ] Text: at most 400 characters, cleaned like a name (no control or direction characters) but with line breaks. The service takes 2 KiB for an answer (1 KiB today).
-- [ ] Vectors for both sides (`v4.json`, `parts.json`), and tests of old against new in each direction: list of beta.20 on the new page, new list in the code of beta.20, answer 2 in the code of beta.20 (skipped, nothing lost).
-- [ ] The list over 1 MiB drops the oldest messages first, then says so as today.
-- [ ] Deployed to dev; the smoke test and beta.20 against it.
+- [x] The list says `replies: true` when this Pewit can read them. The page offers to write only then, so a link of beta.20 never gets an answer its Pewit cannot open. _The field is there; it is switched on in 21F, when Pewit keeps the texts._
+- [x] Answer version 2: `{ v: 2, round, state, by, say?: { id, kind: "question" | "intended", text } }`. `state` keeps its meaning and its rule. Written only when there is something to say, so version 1 stays the usual one.
+- [x] A finding has one answer at the service, and the next one replaces it. When Pewit has not read the last text yet (`seen`), the page sends it again with the new answer; the `id` keeps Pewit from taking it twice. _`say.by` names the writer when somebody else sends it along, and a message in `talk` has the same `id`._
+- [x] Text: at most 400 characters, cleaned like a name (no control or direction characters) but with line breaks. The service takes 2.5 KiB for an answer (1 KiB before). _Planned as 2 KiB: 400 characters of four bytes and two names need more._
+- [x] Vectors for both sides (`v4-more.json`, `parts.json`, `answers.json`; `v4.json` stays as beta.20 makes it), and tests of old against new in each direction: list of beta.20 on the new page, new list in the code of beta.20, answer 2 in the code of beta.20 (skipped, nothing lost).
+- [x] The list over 1 MiB drops the oldest messages first, then says so as today.
+- [x] Deployed to dev; the smoke test and beta.20 against it.
 
-Exit: beta.20 and the new code share and answer through the same service without a difference a person can see.
+Exit: beta.20 and the new code share and answer through the same service without a difference a person can see. _Done on dev: the smoke test, and the tests of the app and the script of the tag `v1.0.0-beta.20` against the same service._
 
 #### 21E: Urgent, and a summary to send
 

@@ -13,11 +13,12 @@ const finding = (key: string, over: Partial<SharedFinding> = {}): SharedFinding 
   ...{ key, kind: 'issue', title: `Title ${key[0]}`, expected: '', note: '', project: 'Shop' },
   ...{ app: '', address: '', page: '', system: '', foundAt: 1797400000000 },
   ...{ state: 'open', round: 1, by: '', seen: null, picture: null },
+  ...{ more: [], urgent: false, talk: [] },
   ...over,
 });
 const listOf = (items: SharedFinding[], over: Partial<SharedFindings> = {}): SharedFindings => ({
   ...{ v: 4, kind: 'findings', title: 'Shop', sharedAt: 1797400000000 },
-  ...{ answers: true, preparing: false, items },
+  ...{ answers: true, replies: false, preparing: false, items },
   ...over,
 });
 /** As Pewit sends it: what is empty is left out. */
@@ -138,6 +139,29 @@ describe('the page of a list of findings', () => {
     await settled(A);
     expect(service.answer).toHaveBeenLastCalledWith(A, expect.anything(), '1');
     expect(state(A)).toBe('Fixed by Budi');
+  });
+
+  it('sends a text Pewit has not read again with the answer that takes its place, and lets go of one it has', async () => {
+    const say = { id: 'MDEyMzQ1Njc4OTo7PD0-Pw', kind: 'question', by: 'Dina', text: 'Which?' };
+    const asked = { round: 1, state: 'open', by: 'Dina', say } as const as Answer;
+    const service = new Service(listOf([finding(A), finding(B, { seen: '2' })]));
+    service.put(A, asked);
+    service.put(B, asked);
+    await open(service);
+    act(A)?.click();
+    await settled(A);
+    expect(service.answer).toHaveBeenLastCalledWith(
+      A,
+      { round: 1, state: 'fixed', by: 'Budi', say },
+      '1',
+    );
+    // Also when that one is taken back: the text is still nowhere else.
+    act(A)?.click();
+    await settled(A);
+    expect(service.answer.mock.lastCall?.[1]).toMatchObject({ state: 'open', say });
+    act(B)?.click();
+    await settled(B);
+    expect(service.answer.mock.lastCall?.[1]).toEqual({ round: 1, state: 'fixed', by: 'Budi' });
   });
 
   it('marks as fixed and takes it back, saying which answer it saw', async () => {

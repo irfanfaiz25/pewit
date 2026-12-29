@@ -2497,6 +2497,16 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **⇧⌘V asks macOS to paste** (`paste_plain` sends `pasteAsPlainText:` to what has the focus), since a web view has no key for it. The text arrives as an ordinary paste; Rust does not see it, and no permission is needed. **Turned down:** reading the clipboard in Rust and handing the text over (a command that gives any page the clipboard).
 - What is used most in `/` is counted in the page's own storage, on this Mac only.
 
+## D-185: What the additions to a shared list look like (2026-12-29, accepted; details D-174 and D-179)
+
+- **An answer may have 2.5 KiB**, not the 2 KiB of the plan: 400 characters of four bytes, two names of 60 and the rest are about 2.2 KB. Fewer characters for somebody who writes with emoji or in another script would be hard to explain.
+- **An unread text travels with the next answer**, also with one of another person, so a text names its writer (`say.by`) when that is not the one who sends it. While it is unread there is no room for a second text.
+- **A developer's message in the list has the `id` of its text.** The page then shows a text once that is both in the list and in an answer. The tester's messages have no id, because ids of the app never leave Pewit.
+- **A text that cannot be read makes the whole answer invalid**, on both sides: taking half of it would mark something as fixed and lose the words. A message in the list of a kind the page does not know is only left out, since the finding is still right.
+- **`v4.json` is frozen** as beta.20 makes it, and what is new has a vector of its own. The reading code of beta.20 is kept as a copy in the tests until nobody uses it.
+- **Pewit reads up to 2 MiB of answers** (1 MiB before). Beta.20 would give up on a link with over 300 answers of the largest size. Only somebody filling a link on purpose gets there, and the page never sends a text to a beta.20.
+- **Turned down:** compressing an answer (its length would tell about its content, for a few hundred bytes); a limit in bytes on the page.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

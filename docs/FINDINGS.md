@@ -118,11 +118,11 @@ The same promises as D-078: encrypted on the Mac, the key only after the `#`, no
 
 ### What the service stores
 
-| Object           | Content                                                                                  | Written by           |
-| ---------------- | ---------------------------------------------------------------------------------------- | -------------------- |
-| `s/<id>` (today) | The list as payload version 4, encrypted; at most 1 MiB                                  | Pewit, delete token  |
-| `f/<id>/<file>`  | One picture, encrypted; at most 1 MiB; a new picture has a new id                        | Pewit, delete token  |
-| `m/<id>/<key>`   | A developer's answer for one finding, encrypted, at most 1 KiB, in the object's metadata | The page, mark token |
+| Object           | Content                                                                                    | Written by           |
+| ---------------- | ------------------------------------------------------------------------------------------ | -------------------- |
+| `s/<id>` (today) | The list as payload version 4, encrypted; at most 1 MiB                                    | Pewit, delete token  |
+| `f/<id>/<file>`  | One picture, encrypted; at most 1 MiB; a new picture has a new id                          | Pewit, delete token  |
+| `m/<id>/<key>`   | A developer's answer for one finding, encrypted, at most 2.5 KiB, in the object's metadata | The page, mark token |
 
 `f/` and `m/` are separate prefixes on purpose: today's daily clean-up treats every object under `s/` whose metadata it cannot read as
 expired and deletes it.
@@ -138,6 +138,10 @@ anything. "Developers can mark as fixed" is a switch per link; off means the ser
 
 An answer is `{ v, round, state: "fixed" | "open", by }`. Its time is the service's, not the reader's clock. The name is typed by the reader
 (1 to 60 characters, kept in their browser): it is a label, not proof, and the app shows it as text.
+
+Version 2 of an answer also carries a text of at most 400 characters, a question or "this is intended" (D-179, D-185). The format is there since 21D; the page
+offers to write, and Pewit keeps the texts, from 21F on. Until then no list says `replies`, and Pewit takes over the state of such an answer without its text.
+A finding has one answer, so the page sends a text that Pewit has not read yet again with the next answer.
 
 ### API
 

@@ -2,7 +2,7 @@
 // one as fixed. The page never decides alone: before it sends it makes sure that what it shows is recent, it says which
 // answer it saw, and when somebody else was quicker it shows what they did.
 
-import { cleanName, readName, saveName, withAnswer, type AnswerState } from './answers';
+import { cleanName, readName, saveName, withAnswer, withUnread, type AnswerState } from './answers';
 import { boardStrings, type Filter } from './board-strings';
 import {
   findingNode,
@@ -11,6 +11,7 @@ import {
   node,
   parseFindings,
   pictureShot,
+  picturesOf,
   type SharedFinding,
   type SharedFindings,
   type Shot,
@@ -334,7 +335,9 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     // A list this page cannot read, or one in the middle of being made, does not replace one it can.
     if (newer === null || newer.preparing) return;
     list = newer;
-    pictures.keep(new Set(list.items.flatMap((item) => item.picture?.file ?? [])));
+    pictures.keep(
+      new Set(list.items.flatMap((item) => picturesOf(item).map((picture) => picture.file))),
+    );
     // The row of page options that `main.ts` put in the header is not touched: the focus may be in it.
     for (const part of [...head.children]) if (!part.classList.contains('tools')) part.remove();
     head.prepend(...findingsHead(list, language).childNodes);
@@ -404,7 +407,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
       else {
         const mark = await link.answer(
           key,
-          { round, state: wanted, by: name },
+          withUnread(item, marks.get(key), { round, state: wanted, by: name }),
           marks.get(key)?.rev ?? null,
         );
         answered += 1;

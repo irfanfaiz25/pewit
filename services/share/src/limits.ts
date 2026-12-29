@@ -19,8 +19,11 @@ export const TOKEN_BYTES = KEY_LENGTH;
 export const MAX_FILES = 200;
 /** The answers of one link; a list has at most as many findings. */
 export const MAX_MARKS = 500;
-/** An encrypted answer. It is kept in an object's metadata, where R2 allows 8 KiB. */
-export const MAX_ANSWER_BLOB = 1024;
+/**
+ * An encrypted answer: 400 characters of text and two names, whatever the script (D-185). It is kept in an object's metadata,
+ * where R2 allows 8 KiB.
+ */
+export const MAX_ANSWER_BLOB = 2560;
 
 /**
  * R2 holds links, pictures and answers under a prefix each. Pictures and answers are not under `s/`, because everything
