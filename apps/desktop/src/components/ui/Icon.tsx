@@ -95,14 +95,17 @@ export type IconName = keyof typeof PATHS;
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName;
-  /** `md` is 16px (lists), `sm` is 14px (dense meta). */
+  /** `md` is 16px (lists), `sm` is 14px (dense meta). A `className` with a height (`h-6 w-6`) takes its place. */
   size?: 'sm' | 'md';
 }
 
 const SIZE = { sm: 'h-3.5 w-3.5', md: 'h-4 w-4' } as const;
 
+/** Whether the classes say how large it is. */
+const sized = (className: string) => /(^|\s)(h|size)-/.test(className);
+
 /** A decorative icon. The control that holds it carries the accessible name. */
-export function Icon({ name, size = 'md', className, ...rest }: IconProps) {
+export function Icon({ name, size = 'md', className = '', ...rest }: IconProps) {
   return (
     <svg
       aria-hidden="true"
@@ -112,7 +115,8 @@ export function Icon({ name, size = 'md', className, ...rest }: IconProps) {
       strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className ?? SIZE[size]}
+      // Without a size an SVG is as wide as its box (KI-067).
+      className={sized(className) ? className : `${SIZE[size]} ${className}`.trim()}
       {...rest}
     >
       <path d={PATHS[name]} />

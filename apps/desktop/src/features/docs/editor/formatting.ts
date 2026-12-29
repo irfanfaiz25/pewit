@@ -70,6 +70,15 @@ export function insertLink(state: EditorState): TransactionSpec {
   });
 }
 
+/**
+ * Changes at the start of lines, with the cursor after what was put there. Without it a cursor at the very start stays before
+ * the new mark, and what is typed next lands in front of it (`Judul## `).
+ */
+function behindMarks(state: EditorState, changes: ChangeSpec): TransactionSpec {
+  const set = state.changes(changes);
+  return { changes: set, selection: state.selection.map(set, 1) };
+}
+
 export type ListKind = 'bullet' | 'ordered' | 'task';
 
 /** Any list marker at the start of a line, after its indent: `- `, `* `, `1. `, `- [ ] `. */
@@ -118,7 +127,7 @@ export function toggleList(state: EditorState, kind: ListKind): TransactionSpec 
       insert: marker,
     };
   });
-  return { changes };
+  return behindMarks(state, changes);
 }
 
 type TreeNode = ReturnType<ReturnType<typeof syntaxTree>['resolveInner']>;
@@ -150,12 +159,13 @@ export function setHeading(state: EditorState, level: number): TransactionSpec {
   );
   const same = level > 0 && lines.every((line) => headingLevel(line.text) === level);
   const prefix = level > 0 && !same ? `${'#'.repeat(level)} ` : '';
-  return {
-    changes: lines.map((line) => {
+  return behindMarks(
+    state,
+    lines.map((line) => {
       const current = HEADING.exec(line.text)?.[0] ?? '';
       return { from: line.from, to: line.from + current.length, insert: prefix };
     }),
-  };
+  );
 }
 
 const QUOTED = /^ {0,3}> ?/;
@@ -165,16 +175,18 @@ export function toggleQuote(state: EditorState): TransactionSpec {
   const lines = selectedLines(state);
   const filled = lines.filter((line, _i, all) => all.length === 1 || line.text.trim());
   const quoted = filled.length > 0 && filled.every((line) => QUOTED.test(line.text));
-  return {
-    changes: lines.flatMap((line): ChangeSpec[] => {
+  return behindMarks(
+    state,
+    lines.flatMap((line): ChangeSpec[] => {
       if (quoted) {
         const mark = QUOTED.exec(line.text)?.[0] ?? '';
         return mark ? [{ from: line.from, to: line.from + mark.length }] : [];
       }
-      // A blank line inside the selection keeps the quote in one piece.
-      return [{ from: line.from, insert: line.text.trim() ? '> ' : '>' }];
+      // A blank line inside the selection keeps the quote in one piece; one of its own is about to be written on.
+      const blank = lines.length > 1 && !line.text.trim();
+      return [{ from: line.from, insert: blank ? '>' : '> ' }];
     }),
-  };
+  );
 }
 
 /** The fenced code block around `pos`, if there is one. */
@@ -214,11 +226,19 @@ export function toggleCodeBlock(state: EditorState): TransactionSpec {
       selection: EditorSelection.cursor(first.from + FENCE.length + 1),
     };
   }
+  // Everything selected moves down by the line above it, and stays inside.
+  const down = FENCE.length + 1;
   return {
     changes: [
       { from: first.from, insert: `${FENCE}\n` },
       { from: last.to, insert: `\n${FENCE}` },
     ],
+    selection: EditorSelection.create(
+      state.selection.ranges.map((range) =>
+        EditorSelection.range(range.anchor + down, range.head + down),
+      ),
+      state.selection.mainIndex,
+    ),
   };
 }
 
@@ -322,7 +342,13 @@ export function command(spec: (state: EditorState) => TransactionSpec): Command 
 export const toggleBold = command((state) => toggleInline(state, '**'));
 export const toggleItalic = command((state) => toggleInline(state, '_'));
 export const toggleStrike = command((state) => toggleInline(state, '~~'));
-export const toggleCode = command((state) => toggleInline(state, '`'));
+/** Code on one line; over several lines a block, since one pair of marks cannot span them. */
+export const toggleCode = command((state) => {
+  const { from, to } = state.selection.main;
+  return state.sliceDoc(from, to).includes('\n')
+    ? toggleCodeBlock(state)
+    : toggleInline(state, '`');
+});
 export const makeLink = command(insertLink);
 export const bulletList = command((state) => toggleList(state, 'bullet'));
 export const orderedList = command((state) => toggleList(state, 'ordered'));

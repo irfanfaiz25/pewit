@@ -6,6 +6,11 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Notes and docs: after you choose a heading, list, task, quote or code block, what you type goes into it, and no longer in front of its mark.
+- Notes and docs: the `/` menu shows its choices again, with small icons.
+
 ## [1.0.0-beta.20] - 2026-12-28
 
 ### Fixed

@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-29: Two faults of the editor, found by the author in the prototype (KI-067, KI-068)
+
+- Both are in the released app. Tried after the report: every block command from `/`, the buttons, the keys and the style menu, on an empty line, before, in and after words: 19 of the cases were wrong, and none is now, in WebKit and Chromium.
+- Why no test saw them: ours checked the text a command makes, not where the cursor is, and jsdom has no layout.
+
 ## 2026-12-29: Phase 21 planned: findings both ways, prayers that are not missed (D-174 to D-182)
 
 - The author asked for more from what is there: all six ideas for findings, "Ashar yet?" (their own) and meetings over a prayer; nothing more for the mirror. Repairs from the last betas come first.
