@@ -1905,6 +1905,7 @@ What it does today, tried with a test: Tab leaves the editor, in a list and in c
 - [ ] **Lists and quotes.** Tab and Shift+Tab move an item, with what is under it, one step in and out. Enter on an empty item goes one step out and then ends the list. Backspace at its start makes it plain text. Numbers count again by themselves. `[]` and a space make a task.
 - [ ] **Leaving with the keyboard:** since Tab is taken now, Esc and then Tab goes to the next control; said in the label of the field and in Settings, Shortcuts.
 - [ ] **An empty line says what it can do:** "Type / for blocks", only where the cursor is. `/` also has what is used most first.
+- [ ] **A block has one kind.** Making a list item a heading takes its dash away; today it becomes `# - text`, and "Text" leaves a list a list. The same for `/`, the toolbars, the keys and the handle: every kind to every other one, as a table in a test.
 - [ ] **Turn into and move:** the menu over a selection and `/` change a block to another kind; ⌥⇧↑ and ⌥⇧↓ move it with what belongs to it. In a doc window a handle beside the block does both, by drag and by menu.
 - [ ] **Paste:** an address over selected words makes a link; text from a web page, Notion or Google Docs keeps its headings, lists, links, bold, code and tables as Markdown. It is read with `DOMParser` and written as text, never put on the page. ⌘⇧V pastes plain.
 - [ ] ⌘Z takes one thing back at a time: the block that closed itself, a list that counted again and a paste are each one step.
