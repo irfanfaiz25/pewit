@@ -1871,6 +1871,7 @@ Not in this phase: agents that read findings (R-042), a screen recording in a fi
 - [ ] **Prayer times on a slow connection:** 20 s to connect and 30 s in all (10 s today), and the first failure is tried again after 5 s before anything is said. Then "The connection is slow or away. Pewit tries again by itself."
 - [ ] **A menu may be longer than the panel** (KI-063). The window is as large as the open panel can get, but takes the pointer only as far down as the body. A menu hangs under it, so a click on "Colour" reaches the app behind, the panel loses the keyboard and folds.
       While any menu, picker or bar of the editor is open, the whole window takes the pointer; a click beside the menu closes the menu and not the panel. One place counts what is open (`DropdownMenu`, `SpaceMenu`, `/`, the bars over a selection and a table, the table size), so the next one cannot forget it.
+- [ ] **The icons of the `/` menu are as wide as the menu** (KI-067): a class on `Icon` takes the place of its size. The size stays unless another one is given, and a test looks at every icon in every menu in a real browser, since jsdom has no layout.
 - [ ] KI-061: the names of the days in Settings, Check-in, west of UTC. The page tests run in UTC and in America too, so this kind is found.
 
 Exit: every menu of the panel is used to its last item with the shortest body, by pointer, in the app; a test program that ends by an exception, by a panic and by a kill is noticed each time, and one that quits is not; a server that needs 15 s to answer fills a city without a message.
