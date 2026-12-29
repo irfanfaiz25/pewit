@@ -112,6 +112,27 @@ describe('the card of a finding', () => {
     });
   });
 
+  it('is urgent with the switch or ⌘U, also while typing, and keeps that in the draft', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    const title = await titleField();
+    const urgent = screen.getByRole('switch', { name: 'Urgent' });
+    expect(urgent).toHaveAttribute('aria-checked', 'false');
+    await userEvent.type(title, 'Cannot pay');
+    await userEvent.keyboard('{Meta>}u{/Meta}');
+    expect(urgent).toHaveAttribute('aria-checked', 'true');
+    expect(title).toHaveValue('Cannot pay');
+    await waitFor(() => expect(last(api)).toMatchObject({ urgent: true, draft: true }), {
+      timeout: KEEP_AFTER_MS * 3,
+    });
+    await userEvent.click(urgent);
+    expect(urgent).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(urgent);
+    await userEvent.type(title, '{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(last(api)).toMatchObject({ title: 'Cannot pay', urgent: true, draft: false });
+  });
+
   it('says that a link still shows what was covered, and updates it before closing', async () => {
     const cover = { kind: 'cover' as const, x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.4 };
     const api = makeApi(

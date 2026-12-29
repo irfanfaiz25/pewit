@@ -761,6 +761,11 @@ impl Services {
         Ok(share::link_with_title(&title, &link))
     }
 
+    /// A text with the link on a line of its own under it, for a chat. The page never holds a link, so it is put in here.
+    pub fn share_text_with_link(&self, id: &str, text: &str) -> Result<String, AppError> {
+        Ok(format!("{}\n\n{}", text.trim_end(), self.share_link(id)?))
+    }
+
     /// Called by the delete of a doc or note, inside its transaction: its live links start being taken back.
     pub(super) fn shares_take_back_item(
         &self,

@@ -276,12 +276,16 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
         notes.delete(key);
         stay.delete(key);
       }
-    // Only when the order changed: moving a card would drop the focus inside it.
+    // Only when the order changed, as when one became urgent: moving a card drops the focus inside it, so it is given back.
     if (
       elements.length !== listNode.children.length ||
       elements.some((element, index) => listNode.children[index] !== element)
-    )
+    ) {
+      const held = document.activeElement;
       listNode.replaceChildren(...elements);
+      if (held instanceof HTMLElement && held !== document.activeElement && listNode.contains(held))
+        held.focus({ preventScroll: true });
+    }
     nothing.textContent = all.length === 0 ? words.empty : t.nothing;
     nothing.hidden = elements.some((element) => !element.hidden);
 

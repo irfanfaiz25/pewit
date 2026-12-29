@@ -4,6 +4,7 @@ import type { IconName } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { PillButton } from '@/components/ui/PillButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Switch } from '@/components/ui/Switch';
 import { errorMessageKey } from '@/lib/ipc/data';
 import type { FindingCardApi, FindingKind, MarkKind } from '@/lib/ipc/findings';
 import { MarkCanvas } from './MarkCanvas';
@@ -42,7 +43,8 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
   const title = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLElement>(null);
   const ready = card.phase === 'ready';
-  const { undo, redo, save, leave, setMarks } = card;
+  const { undo, redo, save, leave, setMarks, edit } = card;
+  const { urgent } = card.form;
 
   useEffect(() => {
     if (ready) title.current?.focus();
@@ -63,6 +65,9 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
       } else if (event.key === 'Enter' && (event.metaKey || inField)) {
         event.preventDefault();
         void save();
+      } else if (event.metaKey && !event.shiftKey && event.key.toLowerCase() === 'u') {
+        event.preventDefault();
+        edit({ urgent: !urgent });
       } else if (event.metaKey && event.key.toLowerCase() === 'z' && !inField) {
         // In a field the keys undo the typing, as everywhere.
         event.preventDefault();
@@ -83,7 +88,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     };
     node.addEventListener('keydown', onKey);
     return () => node.removeEventListener('keydown', onKey);
-  }, [leave, save, undo, redo]);
+  }, [leave, save, undo, redo, edit, urgent]);
 
   if (card.phase !== 'ready' || !card.finding) {
     return (
@@ -255,6 +260,16 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
         >
           {words}
         </p>
+        <span className="flex shrink-0 items-center gap-2 text-[12px]" title="⌘U">
+          <span aria-hidden="true" className={urgent ? 'text-warning font-semibold' : 'text-ink-2'}>
+            {t('findings.urgent')}
+          </span>
+          <Switch
+            checked={urgent}
+            onChange={(next) => edit({ urgent: next })}
+            label={t('findings.urgent')}
+          />
+        </span>
       </div>
       {card.uncovered && (
         <div role="alert" className="bg-card flex shrink-0 items-center gap-2 rounded-lg px-3 py-2">

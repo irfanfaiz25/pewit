@@ -83,6 +83,7 @@ const en: BoardStrings = {
     intro: (title, count) =>
       `${count === 1 ? '1 finding' : `${count} findings`} from testing ${title}. Please discuss ${count === 1 ? 'it' : 'each one'} with me before you change any code.`,
     kinds: { issue: 'Issue', idea: 'Idea', question: 'Question' },
+    urgent: 'urgent',
     expected: 'Expected',
     returned: 'Checked again, still wrong',
     app: 'Seen in',
@@ -137,6 +138,7 @@ const id: BoardStrings = {
     intro: (title, count) =>
       `${count} temuan dari pengujian ${title}. Tolong diskusikan ${count === 1 ? 'dulu' : 'satu per satu'} dengan saya sebelum mengubah kode.`,
     kinds: { issue: 'Masalah', idea: 'Ide', question: 'Pertanyaan' },
+    urgent: 'mendesak',
     expected: 'Seharusnya',
     returned: 'Sudah dicek lagi, masih salah',
     app: 'Terlihat di',

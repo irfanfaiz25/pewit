@@ -92,6 +92,8 @@ pub struct FindingRecord {
     pub system: String,
     pub state: FindingState,
     pub round: u32,
+    #[serde(default)]
+    pub urgent: bool,
     pub marked_by: Option<String>,
     pub marked_at: Option<i64>,
     pub return_note: String,

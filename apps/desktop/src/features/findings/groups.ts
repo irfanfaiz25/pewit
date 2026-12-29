@@ -13,6 +13,9 @@ export function countsOf(findings: readonly Finding[]): Record<Filter, number> {
   return counts;
 }
 
+/** Whether it cannot wait. Once it is done the mark says nothing (D-175). */
+export const isUrgent = (finding: Finding) => finding.urgent && finding.state !== 'done';
+
 /** Whether every word of the search is somewhere in the finding. */
 export function matches(finding: Finding, search: string): boolean {
   const text =
@@ -30,7 +33,10 @@ export interface Group {
   findings: Finding[];
 }
 
-/** The findings under their headings: drafts, then each project by name, then those without one. The order inside stays. */
+/**
+ * The findings under their headings: drafts, then each project by name, then those without one. In each, what is urgent comes
+ * first; otherwise the order stays.
+ */
 export function groupsOf(findings: readonly Finding[], projects: readonly Project[]): Group[] {
   const known = new Map(projects.map((project) => [project.id, project]));
   const groups = new Map<string, Group>();
@@ -49,6 +55,8 @@ export function groupsOf(findings: readonly Finding[], projects: readonly Projec
       });
     }
   }
+  for (const group of groups.values())
+    group.findings.sort((a, b) => Number(isUrgent(b)) - Number(isUrgent(a)));
   const place = { drafts: 0, project: 1, none: 2 };
   return [...groups.values()].sort(
     (a, b) =>

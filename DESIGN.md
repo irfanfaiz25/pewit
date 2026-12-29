@@ -254,6 +254,9 @@ the Share menu of a doc window says what it did in a line under it. Panels say i
 in plain words what readers see. While pictures are sent it says "Sending pictures: 2 of 9". The link icon stands at the right end of a project's
 heading and of the tab's top line; beside it only the state ("Shared", "Changed since shared"), so the name keeps its room, and the rest is in the tooltip.
 
+**Urgent (D-186):** the word, semibold in `warning`, first in the small line of a row and beside the kind in the check and on the page. No icon, no colour on the row or the card: ember stays for what
+waits for the person. It is gone once the finding is done. "Copy summary" of a Space is an icon left of the link icon.
+
 **The check of findings (D-164):** in the tab, in place of the list. "2 of 5 to check" and close; the sentence (17 px, semibold) takes the focus; then who fixed it, the picture and beside it a dashed
 box "Take again" of the same height (a 44 px button below it in a narrow panel). Done, Still wrong and Skip stay in place at the bottom, above them only what must be read
 before returning. Ember is on Done, and moves to Still wrong once a new picture was taken. The message and Home's row are ember: somebody waits for the person.
@@ -326,7 +329,7 @@ right · align left, centre, right (the column's one pressed) · delete row, del
 
 **The card of a finding (D-155):** always Ink on `bg.notch`, 560 pt wide with a 20 pt radius, as high as its picture asks. From the top: box, arrow, cover, undo and redo
 with the app's name and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
-may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words; "Space / Project" and Save. Lines and
+may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; "Space / Project" and Save. Lines and
 handles keep their size whatever the picture's. A problem is said in the row of the kind, so nothing moves.
 
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour

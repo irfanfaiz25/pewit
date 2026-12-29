@@ -22,6 +22,7 @@ Pewit must be quicker than the deck at every step, and the developer must not ne
 | Finding | One sentence, a kind, and at most one picture with marks; "Expected" is optional                                   |
 | Kind    | Issue, Idea or Question: one choice                                                                                |
 | Mark    | A box, an arrow or a cover ("Blok") drawn on the picture. A cover hides what is under it                           |
+| Urgent  | One mark on a finding, not a scale. It counts while the finding is not done                                        |
 | Round   | Starts at 1 and goes up by one each time a finding is returned; it says which fix a developer's answer is about    |
 
 ## States
@@ -32,6 +33,9 @@ Pewit must be quicker than the deck at every step, and the developer must not ne
 | `open`  | Not done, or Returned | Save; "Still wrong"; a developer's undo        | `fixed`; `done` (the tester may close it directly) |
 | `fixed` | Ready to check        | A developer on the page, or the tester by hand | `done`; `open` with round + 1; `open` on undo      |
 | `done`  | Done                  | The tester only                                | `open` with round + 1 (Reopen)                     |
+
+Urgent is not a state (D-186). What is urgent and not done comes first in its project, in the check and on the page, with the word. The mark stays when
+a finding is done, and counts again when it is returned.
 
 Rules, all in one pure function `domain/findings/state.rs`:
 
@@ -59,6 +63,8 @@ aside first, because dropping `shares` would empty them. It adds `until_done`, `
 
 Migration `0021_finding_answers.sql` adds `share_answers` (which answer to which finding of a link was taken over), `answers_tag` to `shares` (what the service had when
 Pewit last asked), and `told_round` to `findings` (the round the person was told about).
+
+Migration `0023_finding_urgent.sql` adds `urgent` to `findings`.
 
 ### Pictures
 
@@ -184,10 +190,11 @@ What is sent, and when:
 | -------------------------------------------- | -------------------------------------------------------------- |
 | New finding, edited text, picture or marks   | When the person clicks "Update link" (or D-089's switch is on) |
 | Done, Returned with its note, Reopened       | At once: pressing the button is the wish to tell the developer |
+| Marked as urgent, or not any more            | At once, and the order of the list with it                     |
 | Finding deleted                              | At once, with its picture                                      |
 | Cover added to a picture that is in the link | "Update link" is offered in the same place, in plain words     |
 
-To send a state without unpublished edits, `share_findings` keeps the copy that was last published, and only the state, round, note and name in it change. A finding may be in a project's link
+To send a state without unpublished edits, `share_findings` keeps the copy that was last published, and only the state, round, note, name and urgent in it change. A finding may be in a project's link
 and in its Space's link; both are updated.
 
 ### How long
@@ -246,6 +253,24 @@ Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings
 
 In the app, "For an AI agent" copies the same text with the path of each `shared` picture, starting with `~`, so a local agent can read it.
 The text asks to discuss each finding before changing code.
+
+## The summary
+
+"Copy summary" in the menu of a project, and for the whole Space the icon beside Share (D-186). Plain text for a chat, in the app's language:
+
+```
+New checkout: 8 of 12 done, 3 ready to check, 1 returned, 2 urgent
+
+Urgent:
+- Nobody can pay with a card
+- The total leaves out the tax
+
+https://…
+```
+
+- `summary.ts` makes the words from the same rows and rules as the list. Drafts are not counted, what is 0 is left out, and at most 10 titles are named.
+  For a Space each title says its project.
+- Rust puts the link under them when this project, or this Space, has one that works. The message says whether the link went along.
 
 ## What was built differently from the preview
 

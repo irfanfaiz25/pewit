@@ -32,6 +32,7 @@ export interface FindingsState {
   undoDelete: () => void;
   remove: (finding: Finding) => void;
   act: (finding: Finding, action: FindingAction) => void;
+  setUrgent: (finding: Finding, urgent: boolean) => void;
   open: (finding: Finding) => void;
   /** Takes a picture of a part of the screen for a new finding. */
   capture: () => void;
@@ -45,6 +46,8 @@ export interface FindingsState {
   renameProject: (project: Project, name: string) => Promise<boolean>;
   removeProject: (project: Project) => void;
   copy: (text: string) => Promise<boolean>;
+  /** Copies a text with a live link under it. */
+  copyWithLink: (shareId: string, text: string) => Promise<boolean>;
   /** Opens the page a finding was seen on. */
   openPage: (finding: Finding) => void;
   /** System Settings, where macOS allows Pewit to take pictures. */
@@ -188,6 +191,10 @@ export function useFindings(
     undoDelete,
     remove,
     act: useCallback((finding, action) => void run(api.act(finding.id, action)), [api, run]),
+    setUrgent: useCallback(
+      (finding, urgent) => void run(api.setUrgent(finding.id, urgent)),
+      [api, run],
+    ),
     open: useCallback((finding) => void run(api.openCard(finding.id)), [api, run]),
     capture: useCallback(() => void run(api.capture()), [api, run]),
     write: useCallback(() => void run(api.openCard()), [api, run]),
@@ -201,6 +208,10 @@ export function useFindings(
     ),
     removeProject: useCallback((project) => void run(api.removeProject(project.id)), [api, run]),
     copy: useCallback((text) => api.copy(text).catch(() => false), [api]),
+    copyWithLink: useCallback(
+      (shareId, text) => api.copyWithLink(shareId, text).catch(() => false),
+      [api],
+    ),
     openPage: useCallback(
       (finding) => {
         api.openPage(finding.address).catch((failure: unknown) => setError(toUiError(failure)));

@@ -766,7 +766,8 @@
         "undo": "Undo or redo a mark",
         "move": "Move the chosen mark",
         "resize": "Resize the chosen mark",
-        "remove": "Remove the chosen mark"
+        "remove": "Remove the chosen mark",
+        "urgent": "Urgent, or not any more"
       }
     },
     "todoReminder": {
@@ -2049,7 +2050,8 @@
       "picture": "Picture",
       "address": "Address",
       "page": "Page title",
-      "system": "System"
+      "system": "System",
+      "urgent": "urgent"
     },
     "returned": "Returned",
     "check": {
@@ -2095,6 +2097,25 @@
         "permission": "To take a picture, macOS must allow Pewit to see the screen.",
         "picture": "The picture could not be taken. You can return it without one."
       }
+    },
+    "urgent": "Urgent",
+    "openUrgent": "Open the finding “{{title}}”, urgent",
+    "summary": {
+      "copy": "Copy summary",
+      "copyOf": "Copy summary of {{name}}",
+      "copied": "Summary copied",
+      "copiedLink": "Summary copied, with the link",
+      "none": "{{place}}: no findings yet",
+      "done_one": "{{done}} of {{count}} done",
+      "done_other": "{{done}} of {{count}} done",
+      "ready_one": "{{count}} ready to check",
+      "ready_other": "{{count}} ready to check",
+      "returned_one": "{{count}} returned",
+      "returned_other": "{{count}} returned",
+      "urgent_one": "{{count}} urgent",
+      "urgent_other": "{{count}} urgent",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
     }
   },
   "prayer": {

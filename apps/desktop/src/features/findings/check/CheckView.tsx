@@ -6,6 +6,7 @@ import { PillButton } from '@/components/ui/PillButton';
 import { usePanelSize } from '@/features/panel/panelSize';
 import { errorMessageKey } from '@/lib/ipc/data';
 import type { Finding } from '@/lib/ipc/findings';
+import { isUrgent } from '../groups';
 import { canOpen, shortAddress } from '../page';
 import type { Check, CheckStep, Outcome } from './useCheck';
 
@@ -179,6 +180,9 @@ function Step({
             {finding.title}
           </h3>
           <p className="text-ink-2 mt-0.5 flex min-w-0 flex-wrap items-center gap-x-3 text-[12px]">
+            {isUrgent(finding) && (
+              <span className="text-warning font-semibold">{t('findings.urgent')}</span>
+            )}
             <span className="break-words">
               {finding.markedBy
                 ? t('findings.check.by', { name: finding.markedBy })

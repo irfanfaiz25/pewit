@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
 import { usePanelSize } from '@/features/panel/panelSize';
 import type { Finding, FindingAction } from '@/lib/ipc/findings';
+import { isUrgent } from './groups';
 import { canOpen, shortAddress } from './page';
 
 interface FindingRowProps {
@@ -13,6 +14,7 @@ interface FindingRowProps {
   thumb: (finding: Finding) => Promise<string>;
   onOpen: () => void;
   onAct: (action: FindingAction) => void;
+  onUrgent: (urgent: boolean) => void;
   onDelete: () => void;
   onCopy: () => void;
   onOpenPage: () => void;
@@ -61,6 +63,7 @@ export function FindingRow({
   thumb,
   onOpen,
   onAct,
+  onUrgent,
   onDelete,
   onCopy,
   onOpenPage,
@@ -69,6 +72,7 @@ export function FindingRow({
   const narrow = usePanelSize() === 'narrow';
   const { state } = finding;
   const title = finding.title || t('findings.untitled');
+  const urgent = isUrgent(finding);
   const returned = state === 'open' && finding.round > 1;
   const details = [
     returned && t('findings.returned'),
@@ -100,7 +104,7 @@ export function FindingRow({
       <button
         type="button"
         onClick={onOpen}
-        aria-label={t('findings.open', { title })}
+        aria-label={t(urgent ? 'findings.openUrgent' : 'findings.open', { title })}
         className="flex min-w-0 flex-1 items-center gap-3 py-1.5 text-left"
       >
         <Thumb finding={finding} load={thumb} />
@@ -113,7 +117,15 @@ export function FindingRow({
           >
             {title}
           </span>
-          <span className="text-ink-2 block truncate text-[12px]">{details.join(' · ')}</span>
+          <span className="text-ink-2 block truncate text-[12px]">
+            {urgent && (
+              <>
+                <span className="text-warning font-semibold">{t('findings.urgent')}</span>
+                {' · '}
+              </>
+            )}
+            {details.join(' · ')}
+          </span>
         </span>
       </button>
       {(state === 'open' || state === 'fixed') && !narrow && (
@@ -132,6 +144,17 @@ export function FindingRow({
         items={[
           { key: 'edit', label: t('findings.action.edit'), onSelect: onOpen },
           ...steps[state],
+          ...(state === 'done'
+            ? []
+            : [
+                {
+                  key: 'urgent',
+                  label: t('findings.urgent'),
+                  checkbox: true,
+                  checked: finding.urgent,
+                  onSelect: () => onUrgent(!finding.urgent),
+                },
+              ]),
           ...(canOpen(finding.address)
             ? [{ key: 'page', label: t('findings.action.page'), onSelect: onOpenPage }]
             : []),

@@ -31,6 +31,19 @@ describe('the groups of findings', () => {
     ]);
   });
 
+  it('puts what is urgent first in its group, until it is done', () => {
+    const list = [
+      aFinding({ id: 'a', projectId: 'p1' }),
+      aFinding({ id: 'b', projectId: 'p1', urgent: true, state: 'done' }),
+      aFinding({ id: 'c', projectId: 'p1', urgent: true, state: 'fixed' }),
+      aFinding({ id: 'd', projectId: 'p1', urgent: true }),
+      aFinding({ id: 'e', projectId: 'p2' }),
+    ];
+    const order = groupsOf(list, projects).map((group) => group.findings.map((one) => one.id));
+    expect(order).toEqual([['c', 'd', 'a', 'b'], ['e']]);
+    expect(list.map((one) => one.id).join('')).toBe('abcde');
+  });
+
   it('counts drafts with what is not done', () => {
     expect(countsOf(findings)).toEqual({ open: 4, fixed: 1, done: 1 });
     expect(findings.filter((one) => inFilter(one, 'open'))).toHaveLength(4);
@@ -44,6 +57,14 @@ describe('the groups of findings', () => {
 });
 
 describe('the text for an AI agent', () => {
+  it('says what is urgent, unless it is done', async () => {
+    await i18n.changeLanguage('en');
+    const text = (state: 'open' | 'done') =>
+      agentText([aFinding({ urgent: true, state })], 'Work', i18n.t);
+    expect(text('open')).toContain('1. [Issue, urgent] The total is wrong');
+    expect(text('done')).toContain('1. [Issue] The total is wrong');
+  });
+
   it('has each finding with its picture, and asks to talk first', async () => {
     await i18n.changeLanguage('en');
     const text = agentText(

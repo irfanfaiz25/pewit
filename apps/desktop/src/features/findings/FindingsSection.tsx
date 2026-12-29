@@ -17,6 +17,7 @@ import { CheckView } from './check/CheckView';
 import { FindingRow } from './FindingRow';
 import { GroupHead } from './GroupHead';
 import { agentText } from './agentText';
+import { summaryText } from './summary';
 import { FILTERS, countsOf, firstOf, groupsOf, inFilter, matches } from './groups';
 import type { FindingsState } from './useFindings';
 
@@ -52,7 +53,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
   const [returning, setReturning] = useState(false);
   const [search, setSearch] = useState('');
   const [dropping, setDropping] = useState(false);
-  const [copied, setCopied] = useState<number | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Project | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -104,7 +105,26 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
   }, [copied]);
 
   const copy = async (items: Finding[], place: string) => {
-    if (await state.copy(agentText(items, place, t))) setCopied(items.length);
+    if (await state.copy(agentText(items, place, t)))
+      setCopied(t('findings.copied', { count: items.length }));
+  };
+  /** How a project stands, or the whole Space, with its link when that works. */
+  const copySummary = async (project: Project | null) => {
+    if (!space) return;
+    const text = project
+      ? summaryText(
+          findings.filter((one) => one.projectId === project.id),
+          project.name,
+          t,
+        )
+      : summaryText(findings, space.name, t, projects);
+    const link = shares.enabled
+      ? shares.forItem(project ? 'project' : 'findings', project?.id ?? space.id)
+      : undefined;
+    if (link?.state === 'active' && (await state.copyWithLink(link.id, text)))
+      setCopied(t('findings.summary.copiedLink'));
+    // A link that ended just now is no reason to copy nothing.
+    else if (await state.copy(text)) setCopied(t('findings.summary.copied'));
   };
   // A link of this Space that still shows what was covered after it was made (D-162).
   const links = shares.shares.filter(
@@ -118,7 +138,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
     : shares.error
       ? t(shareErrorKey(shares.error), { defaultValue: t('errors.unknown') })
       : copied !== null
-        ? t('findings.copied', { count: copied })
+        ? copied
         : shares.notice
           ? t(`share.notice.${shares.notice.kind}`)
           : '';
@@ -200,6 +220,12 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
           )}
           {space && (
             <div className={`flex min-w-0 items-center gap-1 ${searchable ? '' : 'ml-auto'}`}>
+              <IconButton
+                icon="message"
+                label={t('findings.summary.copyOf', { name: space.name })}
+                tip={t('findings.summary.copy')}
+                onClick={() => void copySummary(null)}
+              />
               <ShareMenu
                 kind="findings"
                 itemId={space.id}
@@ -247,6 +273,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
                 const all = groups.find((one) => one.key === group.key)?.findings ?? [];
                 void copy(all, placeOf(group.project));
               }}
+              onCopySummary={() => void copySummary(group.project)}
               onRename={async (name) =>
                 group.project ? state.renameProject(group.project, name) : true
               }
@@ -276,6 +303,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
                     thumb={state.thumb}
                     onOpen={() => state.open(finding)}
                     onAct={(action) => state.act(finding, action)}
+                    onUrgent={(urgent) => state.setUrgent(finding, urgent)}
                     onDelete={() => state.remove(finding)}
                     onOpenPage={() => state.openPage(finding)}
                     onCopy={() => void copy([finding], placeOf(group.project))}

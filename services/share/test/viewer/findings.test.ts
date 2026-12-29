@@ -57,6 +57,20 @@ describe('a shared list of findings', () => {
       expect(old).toMatchObject({ more: [], urgent: false, talk: [] });
   });
 
+  it('says urgent in words, until it is done', () => {
+    const view = (state: string, language: string) => {
+      const shown = changed((data) => Object.assign(first(data), { urgent: true, state }));
+      if (!shown) throw new Error('it is a valid list');
+      const load = () => new Promise<string>(() => {});
+      return findingsView(shown, { language, load }).article.querySelector('.urgent')?.textContent;
+    };
+    expect([view('open', 'en'), view('fixed', 'id'), view('done', 'en')]).toEqual([
+      'Urgent',
+      'Mendesak',
+      undefined,
+    ]);
+  });
+
   it('refuses pictures Pewit does not make, and skips a message it does not know', () => {
     const picture = { file: 'x', width: 1, height: 1 };
     const more = (value: unknown, also: object = {}) =>

@@ -87,6 +87,7 @@ export const KEYBOARD_MAP: ReadonlyArray<{ group: KeyGroup; rows: KeyRow[] }> = 
     rows: [
       { id: 'save', keys: ['↵', '⌘↵'] },
       { id: 'leave', keys: ['Esc'] },
+      { id: 'urgent', keys: ['⌘U'] },
       { id: 'undo', keys: ['⌘Z', '⇧⌘Z'] },
       { id: 'move', keys: ['←', '→', '↑', '↓'] },
       { id: 'resize', keys: ['⇧←', '⇧→', '⇧↑', '⇧↓'] },

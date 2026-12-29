@@ -1319,7 +1319,7 @@ Automated: a restored backup, a full and a too large list, several links with on
 
 ## Findings (D-155, D-156, D-160, Phase 19)
 
-Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `services::findings`, `native::picture`, `services::archive`, `marks`, `FindingCard`, `FindingsSection`, `groups`,
+Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `services::findings`, `native::picture`, `services::archive`, `marks`, `FindingCard`, `FindingsSection`, `groups`, `summary`,
 `ipc/findings`, `NotchPanel`, `IslandView`, the permissions and token tests. By hand, in a real build:
 
 - [ ] ⌃⌥B in another app: select an area, type, Enter. The keyboard is back in that app, and the notch says "Saved in …"; Undo there removes it.
@@ -1335,6 +1335,9 @@ Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `se
 - [ ] In Finder, Firefox and a new tab: no address and no question. "Open the page" in the list opens the browser.
 - [ ] Add a photo from an iPhone (HEIC): with the file button, by dropping it on the sticky panel, and with ⌘V.
 - [ ] A project: new, rename, delete (its findings stay). Move a finding to another Space on its card.
+- [ ] ⌘U on a card, Save: "Urgent" is first in its project. With a live link it is first on the page within a few seconds, without "Update link".
+- [ ] "Copy summary" of a project and of a Space, pasted in WhatsApp or Slack: the numbers are those of the list, and the link opens. Without a link there is none.
+- [ ] VoiceOver says "urgent" with the name of a finding and reads the switch.
 - [ ] Export, then import in an empty Pewit: findings, projects and pictures are there.
 - [ ] Settings → Shortcuts: another key, a key that is taken, and off. Settings → Docs and data: the size of the pictures.
 - [ ] Quit Pewit, let a reminder come due, start it: "Missed reminder" shows once in the notch with its buttons, and goes by itself or with Done.

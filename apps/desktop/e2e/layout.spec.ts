@@ -7,19 +7,30 @@ const open = (page: Page, what: Record<string, string>) =>
 const faults = (inside: Locator) =>
   inside.evaluate((root) => {
     const edge = root.getBoundingClientRect();
+    /** Whether one run of words stands on more than one line; a button may well hold two runs. */
+    const broken = (button: Element) => {
+      const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const words = document.createRange();
+        words.selectNodeContents(texts.currentNode);
+        const lines = [...words.getClientRects()].filter(({ width }) => width > 1);
+        if (lines.some(({ top }) => top > (lines[0]?.bottom ?? top) - 1)) return true;
+      }
+      return false;
+    };
     const all = [...root.querySelectorAll('button, input, select, .cm-editor')]
       // What stands in the text belongs to the text.
       .filter((node) => !node.parentElement?.closest('.cm-editor'))
       .map((node) => ({
         name: node.getAttribute('aria-label') ?? (node.textContent || node.className),
         box: node.getBoundingClientRect(),
-        text: node.tagName === 'BUTTON' ? (node.textContent ?? '') : '',
+        breaks: node.tagName === 'BUTTON' && broken(node),
       }))
       .filter(({ box }) => box.width > 0 && box.height > 0);
     const found: string[] = [];
     all.forEach((a, index) => {
       if (a.box.left < edge.left || a.box.right > edge.right) found.push(`${a.name} sticks out`);
-      if (a.text && a.box.height > 32) found.push(`${a.name} breaks`);
+      if (a.breaks) found.push(`${a.name} breaks`);
       for (const b of all.slice(index + 1)) {
         const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
         const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
@@ -28,6 +39,17 @@ const faults = (inside: Locator) =>
     });
     return found;
   });
+
+test('words that break into two lines are found', async ({ page }) => {
+  await open(page, { show: 'card', width: '560', lang: 'en' });
+  const place = page.getByTestId('place');
+  const save = place.getByRole('button', { name: 'Save', exact: true });
+  await save.evaluate((node) => {
+    node.textContent = 'Save this';
+    node.style.cssText = 'width: 60px; white-space: normal';
+  });
+  expect(await faults(place)).toContain('Save this breaks');
+});
 
 for (const width of [260, 320, 640]) {
   for (const lang of ['en', 'id']) {
@@ -172,3 +194,30 @@ test('a title glides by itself only when its song starts, and never while it may
     await expect(line).not.toHaveAttribute('data-gliding');
   }
 });
+
+for (const lang of ['en', 'id']) {
+  for (const width of [320, 640]) {
+    test(`the findings at ${width} px, ${lang}: nothing touches, urgent is first`, async ({
+      page,
+    }) => {
+      await open(page, { show: 'findings', width: String(width), lang });
+      const place = page.getByTestId('place');
+      await expect(place.getByRole('heading', { name: 'New checkout' })).toBeVisible();
+      await expect(place.getByRole('listitem').getByRole('listitem').first()).toContainText(
+        lang === 'id' ? 'Mendesak · Dikembalikan' : 'Urgent · Returned',
+      );
+      expect(await faults(place)).toEqual([]);
+    });
+  }
+
+  test(`the card of a finding, ${lang}: nothing touches, and ⌘U makes it urgent`, async ({
+    page,
+  }) => {
+    await open(page, { show: 'card', width: '560', lang });
+    const urgent = page.getByRole('switch', { name: lang === 'id' ? 'Mendesak' : 'Urgent' });
+    await expect(page.getByRole('textbox').first()).toBeFocused();
+    await page.keyboard.press('Meta+u');
+    await expect(urgent).toBeChecked();
+    expect(await faults(page.getByTestId('place'))).toEqual([]);
+  });
+}

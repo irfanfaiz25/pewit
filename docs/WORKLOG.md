@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-29: Urgent, and a summary to send (21E, D-186)
+
+- "Urgent" is a switch on the card (⌘U) and in the menu of a finding, migration 0023. What is urgent and not done is first in its project, in the check and on the page; Pewit orders the list of a link, so the page needs no rule for it.
+- "Copy summary" for a project (its menu) and a Space (the icon beside Share). The words are a pure function in the page; Rust adds the link, so its key stays there.
+- The page moved the keyboard focus away when cards changed places while somebody typed their name; it keeps it now.
+- The layout tests cover the list and the card. Their helper took every button over 32 px for one with broken words; it measures the lines of the words now, and has a test of its own.
+- Not tried in a real build yet: VoiceOver, and the copied text in a chat, see `TESTING.md`.
+
 ## 2026-12-29: The contract of answers with a text (21D, D-185)
 
 - The list has room for more pictures, urgent and messages, and an answer for a text, on both sides. Nothing of it shows yet: no list says `replies`, and Pewit fills none of the new fields.

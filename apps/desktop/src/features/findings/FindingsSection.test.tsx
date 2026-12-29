@@ -162,6 +162,71 @@ describe('the Findings tab', () => {
     expect(screen.queryByRole('menuitem', { name: 'Open the page' })).toBeNull();
   });
 
+  it('marks as urgent from the menu, and says so in words', async () => {
+    const { api } = makeApi([
+      aFinding({ id: '1', title: 'One' }),
+      aFinding({ id: '2', title: 'Two', urgent: true }),
+      aFinding({ id: '3', title: 'Three', urgent: true, state: 'done' }),
+    ]);
+    const { container } = render(<Harness api={api} />);
+    expect(await screen.findByRole('button', { name: 'Open the finding “Two”, urgent' })).toBe(
+      screen.getAllByRole('button', { name: /^Open the finding/ })[0],
+    );
+    expect(screen.getByText('Urgent')).toBeInTheDocument();
+    await expectAccessible(container);
+    const toggle = async (title: string) => {
+      await userEvent.click(screen.getByRole('button', { name: `More for “${title}”` }));
+      await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Urgent' }));
+    };
+    await toggle('One');
+    expect(api.setUrgent).toHaveBeenLastCalledWith('1', true);
+    await toggle('Two');
+    expect(api.setUrgent).toHaveBeenLastCalledWith('2', false);
+    await userEvent.click(screen.getByRole('button', { name: 'Done, 1' }));
+    expect(screen.queryByText('Urgent')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'More for “Three”' }));
+    expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
+  });
+
+  it('copies the summary of a project with its live link, whatever the list shows', async () => {
+    const { api } = makeApi([
+      aFinding({ id: '1', projectId: 'p1' }),
+      aFinding({ id: '2', projectId: 'p1', state: 'done' }),
+      aFinding({ id: '3', state: 'done' }),
+    ]);
+    render(<Harness api={api} links={sharesApi([aLink()])} />);
+    await screen.findByText('Shared');
+    const summary = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'More for New checkout' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Copy summary' }));
+    };
+    await summary();
+    expect(await screen.findByText('Summary copied, with the link')).toBeInTheDocument();
+    expect(api.copyWithLink).toHaveBeenCalledWith('s1', 'New checkout: 1 of 2 done');
+    expect(api.copy).not.toHaveBeenCalled();
+    // The link ended a moment ago: the words are still worth having.
+    api.copyWithLink.mockRejectedValueOnce({ code: 'not_found', entity: 'share' });
+    await summary();
+    expect(await screen.findByText('Summary copied')).toBeInTheDocument();
+    expect(api.copy).toHaveBeenCalledWith('New checkout: 1 of 2 done');
+  });
+
+  it('copies the summary of the Space, without a link that ended or is a project’s', async () => {
+    const { api } = makeApi([aFinding({ id: '1', projectId: 'p1', urgent: true })]);
+    const links = sharesApi([
+      aLink(),
+      aLink({ id: 's2', kind: 'findings', itemId: 'work', state: 'expired' }),
+    ]);
+    render(<Harness api={api} links={links} />);
+    await screen.findByText('Shared');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy summary of Work' }));
+    expect(await screen.findByText('Summary copied')).toBeInTheDocument();
+    expect(api.copyWithLink).not.toHaveBeenCalled();
+    expect(api.copy).toHaveBeenCalledWith(
+      'Work: 0 of 1 done, 1 urgent\n\nUrgent:\n- The total is wrong (New checkout)',
+    );
+  });
+
   it('deletes with a way back', async () => {
     const { api } = makeApi([aFinding({ title: 'One' })]);
     render(<Harness api={api} />);

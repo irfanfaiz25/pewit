@@ -32,6 +32,13 @@
   font-family: var(--font-mono);
 }
 
+/* A word, not only a colour. */
+.finding .urgent {
+  flex: none;
+  font-weight: 600;
+  color: var(--warning);
+}
+
 .finding .state {
   flex: none;
   max-width: 60%;

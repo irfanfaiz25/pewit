@@ -230,7 +230,7 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
 
 ## Findings
 
-- `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019);
+- `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019, 0023);
   `services/findings.rs` the pictures and the transactions; `native/picture.rs` decodes, scales and draws marks and covers into the copies.
 - Files are in `findings/<id>/` of the data folder: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
@@ -347,6 +347,7 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 - Findings (D-162): `domain/share_findings.rs` is pure (payload version 4, when an end moves, how old a picture may be); `store/share_findings.rs` holds `share_findings` and
   `share_files` (migration 0020); `services/share_findings.rs` makes, updates and repairs links. `share_findings_pass` runs on its own `Debouncer` after a change and at intervals.
   Everything that sends holds the `share_push` lock. Five more commands: the offer, create (with `share://progress`), answers on or off, and for the card whether a link lacks a cover and updating it.
+- The summary (D-186): `features/findings/summary.ts` makes the words, and `share_copy_with_text` puts the link under them and copies, for the panels only. `findings_payload` puts what is urgent first.
 - Answers (D-164): `services/share_answers.rs` asks for them and takes each over once (`share_answers`, migration 0021), with the timing pure in `domain/share_findings.rs`
   (`wait_to_ask`) and the rule in `domain/findings/state.rs` (`answered`). One thread in `commands/shares.rs` sleeps until the next time a link needs it, or without end; opening the tab
   (`findings_look`), waking and a change to a link wake it. `native/island.rs` makes one message of what came together.

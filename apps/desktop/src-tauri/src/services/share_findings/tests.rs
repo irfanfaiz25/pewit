@@ -68,6 +68,7 @@ impl World {
             space_id: self.space.clone(),
             project_id: Some(self.project.id.clone()),
             kind: FindingKind::Issue,
+            urgent: false,
             title: title.into(),
             expected: String::new(),
             address: "https://shop.test/cart".into(),
@@ -504,6 +505,48 @@ fn a_state_goes_out_by_itself_but_an_edit_waits_for_update_link() {
     let seen = w.seen(&share.id);
     assert_eq!(seen.titles, ["One, edited", "Two"]);
     assert_eq!(seen.pictures[0], w.drawn(&first.id));
+}
+
+#[test]
+fn urgent_goes_out_by_itself_and_comes_first_until_it_is_done() {
+    let w = world();
+    let (_, two, three) = (w.finding("One"), w.finding("Two"), w.finding("Three"));
+    let share = w.create().unwrap();
+    let urgent = |finding: &Finding, on| {
+        w.services.findings_set_urgent(&finding.id, on).unwrap();
+        w.pass();
+        w.seen(&share.id)
+    };
+    assert_eq!(urgent(&three, true).titles, ["Three", "One", "Two"]);
+    let seen = urgent(&two, true);
+    assert_eq!(seen.titles, ["Two", "Three", "One"], "oldest first in each");
+    assert_eq!(seen.raw["items"][0]["urgent"], true);
+    assert_eq!(seen.raw["items"][2].get("urgent"), None);
+    let link = w.services.shares_list().unwrap().remove(0);
+    assert!(!link.changed && !link.waiting, "nothing is left to update");
+
+    w.act(&two, FindingAction::Fix);
+    w.pass();
+    assert_eq!(w.seen(&share.id).titles, ["Two", "Three", "One"]);
+    w.act(&two, FindingAction::Close);
+    w.pass();
+    assert_eq!(w.seen(&share.id).titles, ["Three", "One", "Two"]);
+    assert_eq!(urgent(&three, false).titles, ["One", "Two", "Three"]);
+}
+
+#[test]
+fn a_summary_gets_the_link_under_it_only_while_that_works() {
+    let w = world();
+    w.finding("One");
+    let share = w.create().unwrap();
+    let with_link = |text| w.services.share_text_with_link(&share.id, text);
+    let link = w.services.share_link(&share.id).unwrap();
+    assert_eq!(
+        with_link("Checkout: 0 of 1 done\n").unwrap(),
+        format!("Checkout: 0 of 1 done\n\n{link}")
+    );
+    w.services.share_revoke(&share.id).unwrap();
+    assert!(with_link("Checkout").is_err());
 }
 
 #[test]

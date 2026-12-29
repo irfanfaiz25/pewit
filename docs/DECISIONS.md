@@ -2507,6 +2507,16 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Pewit reads up to 2 MiB of answers** (1 MiB before). Beta.20 would give up on a link with over 300 answers of the largest size. Only somebody filling a link on purpose gets there, and the page never sends a text to a beta.20.
 - **Turned down:** compressing an answer (its length would tell about its content, for a few hundred bytes); a limit in bytes on the page.
 
+## D-186: What "Urgent" does, and what a summary says (2026-12-29, accepted; details D-175)
+
+- **Urgent is a mark beside the state, not a state.** It stays on a finding that is done and says nothing there: no word, no place at the top. A finding that is returned is urgent again without a second click.
+- **Pewit puts the list of a link in order, not the page.** Urgent and not done comes first, the rest keeps its order. A page that was open before an update shows the right order too.
+- **The mark goes to a link at once**, like a state, and other unpublished edits stay behind.
+- **The page asks Rust to copy a summary with its link.** The words are made in the page, and Rust puts the address under them, so the link's key does not reach the page. When the link has just ended, the words are copied without it and the message says so.
+- **Only the link of the project itself is used**, never the one of its Space: that would show the reader more than the summary is about.
+- A summary leaves out what is 0, except "x of y done", and names at most 10 urgent findings. "No project" has none, since it is not a piece of work.
+- **Turned down:** a scale of priorities (D-175); findings of a project copied in full (that is the link, or "For an AI agent"); Markdown (chats show its marks).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

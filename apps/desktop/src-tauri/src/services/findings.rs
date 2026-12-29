@@ -148,6 +148,7 @@ impl Services {
             system: row.system,
             state: row.state,
             round: row.round,
+            urgent: row.urgent,
             marked_by: row.marked_by,
             marked_at: row.marked_at,
             return_note: row.return_note,
@@ -268,6 +269,7 @@ impl Services {
                 system,
                 state: FindingState::Draft,
                 round: 1,
+                urgent: false,
                 marked_by: None,
                 marked_at: None,
                 return_note: String::new(),
@@ -352,6 +354,7 @@ impl Services {
             row.space_id = input.space_id;
             row.project_id = input.project_id;
             row.kind = input.kind;
+            row.urgent = input.urgent;
             row.title = title;
             row.expected = expected;
             row.address = address;
@@ -409,7 +412,21 @@ impl Services {
         Ok(self.finding_of(row))
     }
 
-    /// The same for several at once ("Return all"): all or, on a failure, none. Those that are gone or that it makes no
+    /// Marks a finding as one that cannot wait, or not any more (D-175), whatever its state.
+    pub fn findings_set_urgent(&self, id: &str, urgent: bool) -> Result<Finding, AppError> {
+        let row = self.write(|tx, moment, _| {
+            let mut row = existing(tx, id)?;
+            if row.urgent != urgent {
+                row.urgent = urgent;
+                row.updated_at = moment.now_ms;
+                store::update(tx, &row)?;
+            }
+            Ok(row)
+        })?;
+        Ok(self.finding_of(row))
+    }
+
+    /// An action for several at once ("Return all"): all or, on a failure, none. Those that are gone or that it makes no
     /// sense for any more are left out. Returns the ones that changed.
     pub fn findings_act_all(
         &self,
@@ -897,6 +914,7 @@ mod tests {
                 space_id: self.space.clone(),
                 project_id: None,
                 kind: FindingKind::Issue,
+                urgent: false,
                 title: title.into(),
                 expected: String::new(),
                 address: String::new(),
@@ -943,6 +961,33 @@ mod tests {
         assert_eq!(saved.state, FindingState::Open);
         assert_eq!(saved.title, "Total is wrong");
         assert_eq!(w.services.findings_list(Some(&w.space)).unwrap(), [saved]);
+    }
+
+    #[test]
+    fn urgent_is_set_on_the_card_or_alone_and_stays_through_the_states() {
+        let w = world();
+        let draft = w.draft();
+        assert!(!draft.urgent);
+        let on_the_card = FindingInput {
+            urgent: true,
+            ..w.input("Cannot pay")
+        };
+        let saved = w.services.findings_save(&draft.id, on_the_card).unwrap();
+        assert!(saved.urgent);
+        for action in [FindingAction::Fix, FindingAction::Close] {
+            assert!(w.services.findings_act(&saved.id, &action).unwrap().urgent);
+        }
+        let off = w.services.findings_set_urgent(&saved.id, false).unwrap();
+        assert_eq!((off.urgent, off.state), (false, FindingState::Done));
+        // The same again changes nothing, not even the time.
+        assert_eq!(
+            w.services.findings_set_urgent(&saved.id, false).unwrap(),
+            off
+        );
+        assert!(matches!(
+            w.services.findings_set_urgent("nobody", true),
+            Err(AppError::NotFound { .. })
+        ));
     }
 
     #[test]

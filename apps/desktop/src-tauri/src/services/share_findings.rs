@@ -159,7 +159,7 @@ fn candidate(row: FindingRow, projects: &HashMap<String, String>) -> Option<Cand
             picture: None,
             seen: None,
             more: Vec::new(),
-            urgent: false,
+            urgent: row.urgent,
             talk: Vec::new(),
         },
         id: row.id,

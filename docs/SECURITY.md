@@ -90,6 +90,8 @@ answers of that link: an accepted risk, ended by turning answers off or removing
 sharing is not in the link until it is updated: Pewit says so on the card and in the tab, and the update deletes the old picture. An interrupted link is
 taken back, and every picture is noted before it is sent, so none stays behind unknown. The preview reads only, and names pictures by finding.
 
+**The summary (D-186):** the page hands its words to `share_copy_with_text`; Rust adds the link and writes the clipboard. The page never gets the link or its key, and only the panels may call it.
+
 **The developer's page (D-163):** `blob:` in `img-src` is the only thing its CSP gained, for pictures decrypted in the page; scripts, styles and connections stay
 `'self'`. The bytes must start like a PNG or JPEG, so an SVG or HTML is never shown, and the type is set by the page, not by the sender. Every
 text (title, note, name, address) becomes a text node. Only `http` and `https` addresses become links, with `noopener noreferrer`. Names lose control and direction characters and end

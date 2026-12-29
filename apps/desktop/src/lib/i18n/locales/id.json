@@ -766,7 +766,8 @@
         "undo": "Urungkan atau ulangi tanda",
         "move": "Geser tanda yang dipilih",
         "resize": "Ubah ukuran tanda yang dipilih",
-        "remove": "Hapus tanda yang dipilih"
+        "remove": "Hapus tanda yang dipilih",
+        "urgent": "Mendesak, atau tidak lagi"
       }
     },
     "todoReminder": {
@@ -2049,7 +2050,8 @@
       "picture": "Gambar",
       "address": "Alamat",
       "page": "Judul halaman",
-      "system": "Sistem"
+      "system": "Sistem",
+      "urgent": "mendesak"
     },
     "returned": "Dikembalikan",
     "check": {
@@ -2095,6 +2097,25 @@
         "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar.",
         "picture": "Gambarnya gagal diambil. Temuannya tetap bisa dikembalikan tanpa gambar."
       }
+    },
+    "urgent": "Mendesak",
+    "openUrgent": "Buka temuan “{{title}}”, mendesak",
+    "summary": {
+      "copy": "Salin ringkasan",
+      "copyOf": "Salin ringkasan {{name}}",
+      "copied": "Ringkasan disalin",
+      "copiedLink": "Ringkasan disalin, beserta tautannya",
+      "none": "{{place}}: belum ada temuan",
+      "done_one": "{{done}} dari {{count}} beres",
+      "done_other": "{{done}} dari {{count}} beres",
+      "ready_one": "{{count}} siap dicek",
+      "ready_other": "{{count}} siap dicek",
+      "returned_one": "{{count}} dikembalikan",
+      "returned_other": "{{count}} dikembalikan",
+      "urgent_one": "{{count}} mendesak",
+      "urgent_other": "{{count}} mendesak",
+      "more_one": "dan {{count}} lagi",
+      "more_other": "dan {{count}} lagi"
     }
   },
   "prayer": {

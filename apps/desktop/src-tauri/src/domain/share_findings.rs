@@ -430,7 +430,7 @@ fn drop_oldest(items: &mut [SharedFinding], over: usize) -> Result<bool, Finding
 }
 
 /// The payload of a list of findings as JSON bytes. A list may become empty after it was shared; a new link never is
-/// (checked where it is made). When it is too large, the oldest messages stay out of it: they are still in Pewit.
+/// (checked where it is made). What is urgent and not done comes first (D-175). When it is too large, the oldest messages stay out of it: they are still in Pewit.
 pub fn findings_payload(
     title: &str,
     items: &[SharedFinding],
@@ -444,6 +444,8 @@ pub fn findings_payload(
         return Err(FindingsError::TooManyPictures);
     }
     let mut items = items.to_vec();
+    // Those that cannot wait first; both parts keep their order.
+    items.sort_by_key(|item| !(item.urgent && item.state != SharedState::Done));
     for item in &mut items {
         item.talk.sort_by_key(|message| message.at);
         let old = item.talk.len().saturating_sub(MAX_TALK);

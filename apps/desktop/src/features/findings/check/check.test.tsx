@@ -74,6 +74,16 @@ async function begin(count: number) {
 describe('checking what is ready', () => {
   beforeEach(() => i18n.changeLanguage('en'));
 
+  it('starts with what is urgent, and says so', async () => {
+    setup([fixed('a'), fixed('b', { urgent: true })]);
+    await begin(2);
+    await heading('Finding b');
+    expect(screen.getByText('Urgent')).toBeInTheDocument();
+    await userEvent.click(button('Skip'));
+    await heading('Finding a');
+    expect(screen.queryByText('Urgent')).toBeNull();
+  });
+
   it('goes through them one by one, saves each answer at once, and says what came of it', async () => {
     const { api, container } = setup([
       fixed('a', { expected: 'Rp125.000', picture: aPicture() }),

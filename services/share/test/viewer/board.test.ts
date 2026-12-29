@@ -141,6 +141,22 @@ describe('the page of a list of findings', () => {
     expect(state(A)).toBe('Fixed by Budi');
   });
 
+  it('keeps the name that is being typed when a card moves up because it became urgent', async () => {
+    const service = new Service(listOf([finding(A), finding(B)]));
+    const board = await open(service, storage(''));
+    act(B)?.click();
+    const input = card(B).querySelector('input') as HTMLInputElement;
+    input.value = 'Sa';
+    service.shown = listOf([finding(B, { urgent: true }), finding(A)]);
+    clock += 60_000;
+    board.lookedAt();
+    await vi.waitFor(() => expect(document.querySelector('li')).toBe(card(B)));
+    expect(card(B).querySelector('.urgent')?.textContent).toBe('Urgent');
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe('Sa');
+    expect(board.markdown()).toContain('- Urgent · Not done · Issue · Shop');
+  });
+
   it('sends a text Pewit has not read again with the answer that takes its place, and lets go of one it has', async () => {
     const say = { id: 'MDEyMzQ1Njc4OTo7PD0-Pw', kind: 'question', by: 'Dina', text: 'Which?' };
     const asked = { round: 1, state: 'open', by: 'Dina', say } as const as Answer;

@@ -19,6 +19,7 @@ interface Form {
   spaceId: string;
   projectId: string | null;
   kind: FindingKind;
+  urgent: boolean;
   title: string;
   expected: string;
   address: string;
@@ -61,6 +62,7 @@ const EMPTY: Form = {
   spaceId: '',
   projectId: null,
   kind: 'issue',
+  urgent: false,
   title: '',
   expected: '',
   address: '',
@@ -72,6 +74,7 @@ const formOf = (finding: Finding): Form => ({
   spaceId: finding.spaceId,
   projectId: finding.projectId,
   kind: finding.kind,
+  urgent: finding.urgent,
   title: finding.title,
   expected: finding.expected,
   address: finding.address,

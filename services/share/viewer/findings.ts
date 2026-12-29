@@ -75,6 +75,7 @@ export interface FindingStrings extends MetaStrings {
   kinds: Record<FindingKind, string>;
   states: Record<FindingState, string>;
   returned: string;
+  urgent: string;
   fixedBy: (name: string) => string;
   expected: string;
   note: string;
@@ -95,6 +96,7 @@ const en: FindingStrings = {
   kinds: { issue: 'Issue', idea: 'Idea', question: 'Question' },
   states: { open: 'Not done', fixed: 'Fixed', done: 'Done' },
   returned: 'Returned',
+  urgent: 'Urgent',
   fixedBy: (name) => `Fixed by ${name}`,
   expected: 'Expected',
   note: 'Why it came back',
@@ -113,6 +115,7 @@ const id: FindingStrings = {
   kinds: { issue: 'Masalah', idea: 'Ide', question: 'Pertanyaan' },
   states: { open: 'Belum selesai', fixed: 'Diperbaiki', done: 'Selesai' },
   returned: 'Dikembalikan',
+  urgent: 'Mendesak',
   fixedBy: (name) => `Diperbaiki oleh ${name}`,
   expected: 'Seharusnya',
   note: 'Alasan dikembalikan',
@@ -257,6 +260,9 @@ export function whenNear(element: Element, then: () => void): void {
   watcher.observe(element);
 }
 
+/** Whether it cannot wait. Once it is done the mark says nothing (D-175). Pewit sends these first. */
+export const isUrgent = (item: SharedFinding): boolean => item.urgent && item.state !== 'done';
+
 /** What its state is called: a finding that is open again was returned. */
 export function stateName(item: SharedFinding, t: FindingStrings): string {
   if (item.state === 'open' && item.round > 1) return t.returned;
@@ -361,6 +367,7 @@ export function findingNode(
   const card = node('li', `finding is-${item.state}`);
   const top = node('p', 'top');
   top.append(node('span', 'number', String(number)));
+  if (isUrgent(item)) top.append(node('span', 'urgent', t.urgent));
   top.append(node('span', 'about', [t.kinds[item.kind], item.project].filter(Boolean).join(' · ')));
   top.append(node('span', 'state', stateName(item, t)));
   card.append(top, node('h2', undefined, item.title));

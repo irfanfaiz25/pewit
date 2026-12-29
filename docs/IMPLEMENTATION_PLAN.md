@@ -1937,10 +1937,12 @@ Exit: beta.20 and the new code share and answer through the same service without
 
 #### 21E: Urgent, and a summary to send
 
-- [ ] One mark, "Urgent", not a scale (D-175). A switch on the card and in the menu of a finding; ⌘U on the card. Migration 0023.
-- [ ] Urgent and not done comes first in its project, in the list, the check and on the page, with the word and not only a colour. Changing it goes to the link at once, like a state.
-- [ ] "Copy summary" on a project and a Space: "Checkout baru: 8 of 12 done, 3 ready to check, 1 returned, 2 urgent", the titles of what is urgent, and the link when there is a live one. In the app's language, plain text for a chat.
-- [ ] The words are made by a pure function and tested with none, one and many, in both languages. Drafts are never counted.
+- [x] One mark, "Urgent", not a scale (D-175). A switch on the card and in the menu of a finding; ⌘U on the card. Migration 0023.
+- [x] Urgent and not done comes first in its project, in the list, the check and on the page, with the word and not only a colour. Changing it goes to the link at once, like a state.
+- [x] "Copy summary" on a project and a Space: "Checkout baru: 8 of 12 done, 3 ready to check, 1 returned, 2 urgent", the titles of what is urgent, and the link when there is a live one. In the app's language, plain text for a chat.
+- [x] The words are made by a pure function and tested with none, one and many, in both languages. Drafts are never counted.
+
+Built as planned, with the details in D-186: the mark stays on a finding that is done but says nothing there, and "No project" has no summary.
 
 Exit: a finding marked urgent is first on the page within a few seconds; the summary's numbers equal the list's for every filter.
 

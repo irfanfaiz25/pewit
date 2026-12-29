@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { Finding } from '@/lib/ipc/findings';
+import { isUrgent } from './groups';
 
 /** One line of a list: a line break inside would look like the next finding. */
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -11,7 +12,7 @@ const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 export function agentText(findings: readonly Finding[], place: string, t: TFunction): string {
   const items = findings.map((finding, index) => {
     const lines = [
-      `${index + 1}. [${t(`findings.kind.${finding.kind}`)}] ${oneLine(finding.title)}`,
+      `${index + 1}. [${t(`findings.kind.${finding.kind}`)}${isUrgent(finding) ? `, ${t('findings.agent.urgent')}` : ''}] ${oneLine(finding.title)}`,
       finding.expected && `${t('findings.agent.expected')}: ${oneLine(finding.expected)}`,
       finding.returnNote && `${t('findings.agent.returned')}: ${oneLine(finding.returnNote)}`,
       finding.app && `${t('findings.agent.app')}: ${oneLine(finding.app)}`,

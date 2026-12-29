@@ -10,6 +10,8 @@ All notable changes to Pewit are documented here. The format follows
 
 - When Pewit stopped by itself, it says so at the next start and has a short report in Settings → About that you can read and copy. Pewit sends nothing.
 
+- Findings: mark one as urgent, with the switch on its card, ⌘U or its menu. It comes first in its project and on the developer's page until it is done.
+- Findings: "Copy summary" for a project or a Space, to paste in a chat: how many are done, ready to check, returned and urgent, and the link when there is one.
 - Notes and docs: blocks of code with a language and a "Copy" button. Three backticks make one, and Enter on its empty last line leads out.
 - Notes and docs: ⌥⇧↑ and ⌥⇧↓ move a block. In a doc window a handle beside it does the same by dragging, and turns, copies or deletes it.
 - Notes and docs: paste from a web page, Notion or Google Docs keeps headings, lists, links, bold, code and tables. An address pasted over words makes a link. ⇧⌘V pastes plain text.

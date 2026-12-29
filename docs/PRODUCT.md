@@ -87,13 +87,15 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, prayer times, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
-### F10. Findings (D-155, D-156, D-160, D-162 to D-165)
+### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-186)
 
 - Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow and cover, one sentence, an
   optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.
 - The card notes where it was seen: the app, the address and title of the page (Chrome, Edge, Brave, Arc, Dia, Safari; macOS asks once per browser), the
   macOS version and the display. All but the app's name can be changed or removed. "Open the page" in the list goes back there.
 - A list per Space, by project: Not done, Ready to check, Done. Drafts wait on top.
+- A finding can be marked urgent: it comes first in its project and on the developer's page until it is done.
+- "Copy summary" of a project or a Space: how many are done, ready, returned and urgent, the urgent ones by name, and the link when there is one.
 - Pictures also come from files, by dropping, and with paste. A finding can have none.
 - "Copy for an AI agent" gives text with the path of each marked picture and asks to talk before code is changed.
 - Pictures go from this Mac 30 days after a finding is done.
@@ -157,6 +159,7 @@ table copies it). The four global shortcuts are set in the same tab.
 | Enter, Cmd+Enter          | A finding's card    | Save                                           |
 | Esc                       | A finding's card    | Close; what was written stays as a draft       |
 | Cmd+Z, Shift+Cmd+Z        | A finding's card    | Undo or redo a mark                            |
+| Cmd+U                     | A finding's card    | Urgent, or not any more                        |
 | Arrows, Shift+arrows      | A mark              | Move it, or resize it                          |
 | Backspace                 | A mark              | Remove it                                      |
 | Up, Down, Home, End, Esc  | Menus               | Move through the items, close the menu         |

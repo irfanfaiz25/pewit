@@ -9,6 +9,7 @@ interface GroupHeadProps {
   /** How many there are, also those that are not mounted yet. */
   count: number;
   onCopy: () => void;
+  onCopySummary: () => void;
   onRename: (name: string) => Promise<boolean>;
   onDelete: () => void;
   /** What can be done with the link of this project. */
@@ -16,7 +17,15 @@ interface GroupHeadProps {
 }
 
 /** The heading of a project in the list, with its menu. Renaming happens in place. */
-export function GroupHead({ group, count, onCopy, onRename, onDelete, share }: GroupHeadProps) {
+export function GroupHead({
+  group,
+  count,
+  onCopy,
+  onCopySummary,
+  onRename,
+  onDelete,
+  share,
+}: GroupHeadProps) {
   const { t } = useTranslation();
   const [name, setName] = useState<string | null>(null);
   const { project } = group;
@@ -63,6 +72,11 @@ export function GroupHead({ group, count, onCopy, onRename, onDelete, share }: G
             { key: 'copy', label: t('findings.action.copy'), onSelect: onCopy },
             ...(project
               ? [
+                  {
+                    key: 'summary',
+                    label: t('findings.summary.copy'),
+                    onSelect: onCopySummary,
+                  },
                   {
                     key: 'rename',
                     label: t('findings.renameProject'),

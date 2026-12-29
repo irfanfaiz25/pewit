@@ -253,3 +253,32 @@ for (const colorScheme of ['light', 'dark'] as const)
     await page.getByRole('button', { name: 'Dark', exact: true }).click();
     expect(await colours()).toEqual({ small: true, line: true });
   });
+
+for (const colorScheme of ['light', 'dark'] as const)
+  test(`says what is urgent, readable in ${colorScheme}, and only while it is not done`, async ({
+    page,
+    baseURL,
+  }) => {
+    await page.emulateMedia({ colorScheme });
+    const link = await makeFindingsLink(baseURL ?? '', 'Shop', [
+      finding('a', { urgent: true }),
+      finding('b'),
+      finding('c', { urgent: true, state: 'done' }),
+    ]);
+    await page.goto(link.path);
+    await expect(card(page, 'a').locator('.urgent')).toHaveText('Urgent');
+    await expect(page.locator('.urgent')).toHaveCount(1);
+    const contrast = await card(page, 'a').evaluate((node) => {
+      const light = (colour: string) =>
+        (colour.match(/[\d.]+/g) ?? [])
+          .slice(0, 3)
+          .map((part) => Number(part) / 255)
+          .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
+          .reduce((sum, part, index) => sum + part * ([0.2126, 0.7152, 0.0722][index] ?? 0), 0);
+      const word = node.querySelector('.urgent') ?? node;
+      const pair = [getComputedStyle(word).color, getComputedStyle(node).backgroundColor];
+      const [low = 0, high = 0] = pair.map(light).sort((a, b) => a - b);
+      return (high + 0.05) / (low + 0.05);
+    });
+    expect(contrast).toBeGreaterThan(4.5);
+  });

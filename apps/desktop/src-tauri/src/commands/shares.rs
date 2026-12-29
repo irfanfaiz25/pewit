@@ -365,6 +365,17 @@ pub async fn share_copy_link_text(app: AppHandle, id: String) -> Result<bool, Ap
     Ok(crate::native::capture::copy_to_clipboard(&text))
 }
 
+/// Puts a text with the link under it on the clipboard: the summary of a project or Space (D-186).
+#[tauri::command]
+pub async fn share_copy_with_text(
+    app: AppHandle,
+    id: String,
+    text: String,
+) -> Result<bool, AppError> {
+    let text = run(&app, move |s| s.share_text_with_link(&id, &text)).await?;
+    Ok(crate::native::capture::copy_to_clipboard(&text))
+}
+
 /// The QR code of a live link, for the window to draw. It holds the key: it is shown, never stored or logged.
 #[tauri::command]
 pub async fn share_qr(app: AppHandle, id: String) -> Result<ShareQr, AppError> {

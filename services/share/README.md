@@ -43,6 +43,7 @@ page groups the items by due date in the reader's own calendar and builds them f
 "by"?, "picture"?: { "file", "width", "height" }, "seen"?, "more"?, "urgent"?, "talk"? }] }`. `key` is 16 lowercase hex digits; at most 500 items and 200 pictures. `answers` says whether
 the page offers "Mark as fixed". `seen` is the `rev` of the answer Pewit has taken over for that finding (D-164): the page ignores that answer, because `state` has it already. With `preparing` the list is empty and its pictures are still being sent. A version the page does not know says that the page is
 out of date.
+`urgent` is `true` or absent. Pewit sends the items in the order to show them: urgent and not done first (D-186).
 
 What came after beta.20 is only added, and left out when there is nothing to say, so older pages and apps read the same list (D-174, D-185):
 

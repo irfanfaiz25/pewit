@@ -75,6 +75,8 @@ permissions = [
   "allow-findings-any",
   "allow-findings-act",
   "allow-findings-act-all",
+  "allow-findings-set-urgent",
+  "allow-share-copy-with-text",
   "allow-findings-look",
   "allow-findings-delete",
   "allow-findings-restore",

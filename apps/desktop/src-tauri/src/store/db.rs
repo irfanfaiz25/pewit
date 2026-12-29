@@ -137,6 +137,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "prayer",
         sql: include_str!("migrations/0022_prayer.sql"),
     },
+    Migration {
+        version: 23,
+        name: "finding_urgent",
+        sql: include_str!("migrations/0023_finding_urgent.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -407,7 +412,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 22);
+        assert_eq!(schema_version(&conn).unwrap(), 23);
         for table in [
             "spaces",
             "todos",
@@ -726,7 +731,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 22);
+        assert_eq!(schema_version(&conn).unwrap(), 23);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -784,7 +789,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 22);
+        assert_eq!(schema_version(&conn).unwrap(), 23);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -964,7 +969,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 22);
+        assert_eq!(schema_version(&conn).unwrap(), 23);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",

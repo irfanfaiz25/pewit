@@ -23,7 +23,11 @@ pageTitle: string,
 /**
  * The macOS version and the size of the display; may be empty.
  */
-system: string, state: FindingState, round: number, markedBy: string | null, markedAt: number | null, 
+system: string, state: FindingState, round: number, 
+/**
+ * It cannot wait (D-175). Says nothing while the finding is done.
+ */
+urgent: boolean, markedBy: string | null, markedAt: number | null, 
 /**
  * Why it was returned the last time; may be empty.
  */

@@ -68,7 +68,18 @@ pub async fn findings_act(
     Ok(finding)
 }
 
-/// The same for several ("Return all"). Returns those that changed.
+#[tauri::command]
+pub async fn findings_set_urgent(
+    app: AppHandle,
+    id: String,
+    urgent: bool,
+) -> Result<Finding, AppError> {
+    let finding = run(&app, move |s| s.findings_set_urgent(&id, urgent)).await?;
+    changed(&app, Entity::Finding, vec![finding.id.clone()]);
+    Ok(finding)
+}
+
+/// An action for several ("Return all"). Returns those that changed.
 #[tauri::command]
 pub async fn findings_act_all(
     app: AppHandle,

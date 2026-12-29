@@ -71,6 +71,8 @@ export interface FindingsApi {
   act(id: string, action: FindingAction): Promise<Finding>;
   /** The same for several; those that moved on meanwhile are left out. Resolves with the ones that changed. */
   actAll(ids: string[], action: FindingAction): Promise<string[]>;
+  /** Marks one as urgent, or not any more. */
+  setUrgent(id: string, urgent: boolean): Promise<Finding>;
   /** The person looks at the findings: what developers answered is asked for soon. */
   look(): Promise<void>;
   /**
@@ -95,6 +97,8 @@ export interface FindingsApi {
   /** Makes a draft with a picture from a file, a drop or the clipboard. */
   addPicture(file: Blob): Promise<Finding>;
   copy(text: string): Promise<boolean>;
+  /** Copies a text with a live link under it. The page never sees the link. */
+  copyWithLink(shareId: string, text: string): Promise<boolean>;
   /** Opens a web address in the browser. */
   openPage(address: string): Promise<void>;
   /** System Settings, where macOS allows Pewit to take pictures. */
@@ -180,6 +184,7 @@ export const tauriFindingsApi: FindingsApi = {
   list: (spaceId) => invoke<Finding[]>('findings_list', { spaceId }),
   act: (id, action) => invoke<Finding>('findings_act', { id, action }),
   actAll: (ids, action) => invoke<string[]>('findings_act_all', { ids, action }),
+  setUrgent: (id, urgent) => invoke<Finding>('findings_set_urgent', { id, urgent }),
   look: async () => {
     await invoke('findings_look');
   },
@@ -206,6 +211,7 @@ export const tauriFindingsApi: FindingsApi = {
   addPicture: async (file) =>
     invoke<Finding>('finding_add_picture', new Uint8Array(await file.arrayBuffer())),
   copy: (value) => invoke<boolean>('copy_text', { value }),
+  copyWithLink: (id, text) => invoke<boolean>('share_copy_with_text', { id, text }),
   openPage: async (link) => {
     await invoke('open_link', { link });
   },

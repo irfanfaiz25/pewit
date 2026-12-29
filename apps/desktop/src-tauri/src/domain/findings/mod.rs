@@ -81,6 +81,8 @@ pub struct Finding {
     pub system: String,
     pub state: FindingState,
     pub round: u32,
+    /// It cannot wait (D-175). Says nothing while the finding is done.
+    pub urgent: bool,
     pub marked_by: Option<String>,
     #[ts(type = "number | null")]
     pub marked_at: Option<i64>,
@@ -103,6 +105,7 @@ pub struct FindingInput {
     pub space_id: String,
     pub project_id: Option<String>,
     pub kind: FindingKind,
+    pub urgent: bool,
     pub title: String,
     pub expected: String,
     pub address: String,

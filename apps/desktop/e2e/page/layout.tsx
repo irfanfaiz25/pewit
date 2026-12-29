@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import i18n from '@/lib/i18n';
 import '@/styles/index.css';
@@ -7,10 +7,17 @@ import { MusicMessage, MusicStrip, MusicTab } from '@/features/music/MusicViews'
 import type { Music } from '@/features/music/useMusic';
 import { NotesSection } from '@/features/notes/NotesSection';
 import type { NotesState } from '@/features/notes/useNotes';
+import { FindingsSection } from '@/features/findings/FindingsSection';
+import { FindingCardView } from '@/features/findings/card/FindingCardView';
+import { useFindingCard } from '@/features/findings/card/useFindingCard';
+import { useFindings } from '@/features/findings/useFindings';
+import { useShares } from '@/features/share/useShares';
 import { PanelSizeContext, sizeFor } from '@/features/panel/panelSize';
 import type { RemindersState } from '@/features/reminders/useReminders';
 import type { Note } from '@/lib/ipc/data';
+import type { Finding, FindingCardApi, FindingsApi, Project } from '@/lib/ipc/findings';
 import type { MusicStyle, Track } from '@/lib/ipc/music';
+import type { ShareApi } from '@/lib/ipc/share';
 
 // One part of the app at a given width and language, for the tests of how things are laid out (21B). What it shows is in
 // the address: `show`, `width`, `lang`, and for music `style`, `title`, `at` (ms) and `paused`.
@@ -97,6 +104,67 @@ function Notes() {
   );
 }
 
+const finding = (id: string, title: string, over: Partial<Finding> = {}): Finding => ({
+  ...{ id, title, spaceId: 's1', projectId: 'p1', kind: 'issue', state: 'open', round: 1 },
+  ...{ urgent: false, expected: '', app: 'Safari', address: 'https://shop.test/cart' },
+  ...{ pageTitle: 'Cart', system: 'macOS 26.2', markedBy: null, markedAt: null, returnNote: '' },
+  ...{ picture: null, createdAt: Date.UTC(2026, 11, 26), updatedAt: 0, doneAt: null },
+  ...over,
+});
+const FINDINGS = [
+  finding('f1', 'The total leaves out the tax'),
+  finding('f2', 'Nobody can pay with a card', { urgent: true, round: 2 }),
+  finding('f3', 'The button is too small', { kind: 'idea', projectId: null }),
+  finding('f4', 'The logo is blurred', { state: 'fixed', urgent: true, markedBy: 'Budi' }),
+  finding('f5', 'A typo in the title', { state: 'done' }),
+];
+const PROJECTS: Project[] = [
+  { id: 'p1', spaceId: 's1', name: 'New checkout', createdAt: 0, updatedAt: 0 },
+];
+const never = () => Promise.resolve(nothing);
+/** Only what is asked for while the parts are looked at. */
+const findingsApi = {
+  any: yes,
+  list: () => Promise.resolve(FINDINGS),
+  projects: () => Promise.resolve(PROJECTS),
+  look: () => Promise.resolve(),
+  copy: yes,
+  copyWithLink: yes,
+  onChanged: never,
+} as Partial<FindingsApi> as FindingsApi;
+const sharesApi = {
+  list: () => Promise.resolve([]),
+  enabled: yes,
+  onChanged: never,
+} as Partial<ShareApi> as ShareApi;
+const cardApi = {
+  get: () => Promise.resolve(finding('f2', '', { urgent: ask.has('urgent') })),
+  projects: () => Promise.resolve(PROJECTS),
+  spaces: () => Promise.resolve([]),
+} as Partial<FindingCardApi> as FindingCardApi;
+
+function Findings() {
+  const shares = useShares(sharesApi);
+  const state = useFindings(findingsApi, 's1', true);
+  return (
+    <PanelSizeContext value={sizeFor(width)}>
+      <FindingsSection state={state} space={{ id: 's1', name: 'Office' }} shares={shares} />
+    </PanelSizeContext>
+  );
+}
+
+const saved = (title: string) => ({ title, detail: '' });
+function Card() {
+  const card = useFindingCard(cardApi, 'f2', saved);
+  return <FindingCardView card={card} problem={null} offer={null} api={cardApi} />;
+}
+
+const PARTS: Record<string, () => ReactNode> = {
+  note: Notes,
+  findings: Findings,
+  card: Card,
+};
+
 function MusicPlace() {
   const [startedAt] = useState(() => Date.now());
   const style = (ask.get('style') ?? 'aura') as MusicStyle;
@@ -147,10 +215,11 @@ function MusicPlace() {
 
 void i18n.changeLanguage(ask.get('lang') ?? 'en').then(() => {
   const root = document.getElementById('root');
+  const Part = PARTS[ask.get('show') ?? ''] ?? MusicPlace;
   if (!root) return;
   createRoot(root).render(
     <div className="bg-notch" data-testid="place" style={{ width, margin: 24 }}>
-      {ask.get('show') === 'note' ? <Notes /> : <MusicPlace />}
+      <Part />
     </div>,
   );
 });

@@ -5,7 +5,7 @@ import type { Mark } from "./Mark";
 /**
  * What the card saves: the whole form at once.
  */
-export type FindingInput = { spaceId: string, projectId: string | null, kind: FindingKind, title: string, expected: string, address: string, pageTitle: string, system: string, marks: Array<Mark>, 
+export type FindingInput = { spaceId: string, projectId: string | null, kind: FindingKind, urgent: boolean, title: string, expected: string, address: string, pageTitle: string, system: string, marks: Array<Mark>, 
 /**
  * The picture the marks were put on (`FindingPicture::original`).
  */
