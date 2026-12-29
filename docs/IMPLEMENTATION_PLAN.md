@@ -1834,7 +1834,7 @@ Exit: the author used it for two days with prayer reminders on and compared them
 | The camera permission is asked again after an update | Known from Screen Recording (KI-026) until the app has a Developer ID (R-008); said in the notes |
 | The top row and the closed notch get crowded         | An order of what comes first, tested; prayer only in its last 10 minutes; the mirror is one icon |
 
-### Phase 21: Findings both ways, prayers that are not missed, and writing that flows (R-037 to R-045) (planned 2026-12-29, D-174 to D-181, `1.0.0-beta.21`)
+### Phase 21: Findings both ways, prayers that are not missed, and writing that flows (R-037 to R-045) (planned 2026-12-29, D-174 to D-182, `1.0.0-beta.21`)
 
 Goal: a developer can answer a finding without leaving the page, a finding can show the steps to it, and Pewit asks in time whether a prayer was done. First it mends what the last betas and the author's use showed, and makes writing in notes and docs as easy as in Notion.
 
@@ -1879,6 +1879,7 @@ Exit: every menu of the panel is used to its last item with the shortest body, b
 
 - [ ] **An open note has the whole width of the panel** (KI-064). `NotesSection` asks for it, but in the notch `reveal` puts a box around each note, so the grid never sees the wish and the editor gets one column of three. The box becomes the list item, which also makes the list right for VoiceOver.
 - [ ] The foot of an open note, in two rows that never touch: the tools for writing; then reminder, colour, "Make tasks" and "Done" as a button. The keys move from a line of text to the tips of the buttons.
+- [ ] **Leaving a note always keeps it** (D-182): Esc, a click elsewhere, the panel folding and quitting save, as in a popped-out note and in docs. "Saved" with Undo brings the text from before back. A note left without a word is not made. If it cannot be saved it stays open and says why.
 - [ ] The toolbar folds into "More" by the room it has, also under its first two groups, so it cannot lie over the button beside it. One look for the notch, the sticky panel at its narrowest, and a popped-out note.
 - [ ] Tests at 260, 320, 640 px in both languages: no two controls overlap and no label breaks into two lines (in a real browser, since jsdom has no layout).
 - [ ] **Titles of songs** (KI-065). In Aura the title has 230 px in one line of 20 px, so "Kota Ini Tak Sama Tanpamu" (296 px) is cut. On the tab: up to two lines, with the size chosen by the measured width, not by the number of letters.
@@ -1894,7 +1895,8 @@ Notes and docs share one editor, so all of this is for both. The text on disk st
 
 What it does today, tried with a test: Tab leaves the editor, in a list and in code. Three backticks and Enter make no end, so everything below turns into code. Nothing leads out of a code block. Enter on an empty list item puts a blank line before it instead of ending the list, and the same for a quote. "Code" over two lines makes one broken span.
 
-- [ ] **Code blocks.** Three backticks and Enter, or a pasted piece of code from `/`, give a closed block with the cursor inside. The backticks are not shown: the block has a head with the language (typed or chosen) and "Copy". Tab and Shift+Tab indent, Enter keeps the indent.
+- [ ] The prototype of 2026-12-29 is `tmp/editor-preview.html` (the source beside it, not in Git): the real editor with the new keys, 35 cases tried in WebKit. The rules are taken over from it, the code is written anew with tests.
+- [ ] **Code blocks.** The third backtick, or a pasted piece of code from `/`, give a closed block with the cursor inside, so nothing below is ever code for a moment. A known language and Enter right after (`js`) goes to the head. The backticks are not shown: the block has a head with the language (typed or chosen) and "Copy". Tab and Shift+Tab indent, Enter keeps the indent.
 - [ ] **Out of a block:** Enter on an empty last line, or Down at the end, goes under it, also when it is the last thing in the text. Backspace in an empty block takes it away. ⌘A selects the block first, then everything.
 - [ ] "Code" over several lines makes a block. What is pasted into a block stays as it is: no tables, no links, no lists.
 - [ ] **Lists and quotes.** Tab and Shift+Tab move an item, with what is under it, one step in and out. Enter on an empty item goes one step out and then ends the list. Backspace at its start makes it plain text. Numbers count again by themselves. `[]` and a space make a task.

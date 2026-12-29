@@ -2477,6 +2477,11 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - D-110 lets clicks under a short panel through. That stays, but not while a menu is open: a click beside a menu closes the menu, as everywhere on a Mac.
 - **Turned down:** menus that never leave the panel (a short panel has room for two items); a zone per menu (two shapes to keep in step with every move).
 
+## D-182: Esc keeps what was written in a note (2026-12-29, accepted)
+
+- Esc in an open note threw the text away, while docs and popped-out notes save by themselves. Now every way out saves, and Undo is offered for a change.
+- **Turned down:** a question before leaving (one more step, each time).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
