@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useOverlay } from '@/lib/overlays';
 import { useReducedMotion } from '@/lib/motion';
+import { KINDS } from './BlockHandle';
 import { bubbleWanted, placeBubble } from './bubble';
 import { COMMANDS, type CommandId, type EditorCommand } from './commands';
 import { applyLink, linkAround, normalizeLink, removeLink } from './linkEdit';
@@ -21,10 +22,9 @@ import { useRovingFocus } from './roving';
 /** How long a selection must rest before the toolbar shows. */
 export const SHOW_DELAY_MS = 150;
 
-type Mode = 'tools' | 'heading' | 'link';
+type Mode = 'tools' | 'kinds' | 'link';
 
 const TOOLS: readonly CommandId[] = ['bold', 'italic', 'strike', 'code', 'link'];
-const HEADINGS: readonly CommandId[] = ['text', 'h1', 'h2', 'h3'];
 
 interface FloatingToolbarProps {
   view: EditorView;
@@ -34,7 +34,7 @@ interface FloatingToolbarProps {
 
 /**
  * The toolbar over a selection (15B, D-099): bold, italic, strikethrough, code, a link field in
- * place, a text style row (text, headings) and quote. It shows once a selection rests, never while
+ * place, a row of blocks to turn it into, and quote. It shows once a selection rests, never while
  * typing, composing or dragging, and keeps inside the editor and the window. The text keeps the
  * focus; `⌥F10` moves it into the bar, Esc gives it back; `⌘K` with a selection opens the link field.
  */
@@ -196,7 +196,7 @@ export function FloatingToolbar({ view, subscribe }: FloatingToolbarProps) {
     );
   }, [open, mode, tick, view]);
 
-  const roving = useRovingFocus(mode === 'heading' ? HEADINGS.length + 1 : TOOLS.length + 2);
+  const roving = useRovingFocus(mode === 'kinds' ? KINDS.length + 1 : TOOLS.length + 2);
   const { focusFirst } = roving;
   useEffect(() => {
     if (open && place && focusOnOpen.current) {
@@ -228,7 +228,7 @@ export function FloatingToolbar({ view, subscribe }: FloatingToolbarProps) {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (mode === 'heading') setMode('tools');
+      if (mode === 'kinds') setMode('tools');
       else view.focus();
       return;
     }
@@ -322,21 +322,17 @@ export function FloatingToolbar({ view, subscribe }: FloatingToolbarProps) {
         top: place?.top ?? 0,
         visibility: place ? 'visible' : 'hidden',
       }}
-      className={`bg-raised text-ink border-line fixed z-50 flex items-center gap-0.5 rounded-lg border p-1 shadow-lg ${
+      className={`bg-raised text-ink border-line fixed z-50 flex items-center gap-0.5 rounded-lg border p-1 shadow-lg max-w-[calc(100vw-8px)] flex-wrap ${
         reduced ? '' : 'float-in'
       }`}
     >
       {mode === 'tools' && [
         ...TOOLS.map((id, index) => command(index, id)),
         separator('s1'),
-        button(
-          TOOLS.length,
-          'style',
-          'text',
-          t('editor.floating.style'),
-          () => setMode('heading'),
-          { pressed: false, expanded: false },
-        ),
+        button(TOOLS.length, 'style', 'text', t('editor.block.turn'), () => setMode('kinds'), {
+          pressed: false,
+          expanded: false,
+        }),
         button(
           TOOLS.length + 1,
           'quote',
@@ -350,10 +346,10 @@ export function FloatingToolbar({ view, subscribe }: FloatingToolbarProps) {
           },
         ),
       ]}
-      {mode === 'heading' && [
+      {mode === 'kinds' && [
         button(0, 'back', 'chevronLeft', t('editor.floating.back'), () => setMode('tools')),
         separator('s2'),
-        ...HEADINGS.map((id, index) => command(index + 1, id)),
+        ...KINDS.map((id, index) => command(index + 1, id)),
       ]}
       {mode === 'link' && (
         <form

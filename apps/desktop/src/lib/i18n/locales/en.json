@@ -729,12 +729,15 @@
       },
       "notes": {
         "save": "Save the note",
-        "cancel": "Give up the edit",
+        "cancel": "Save the note and close it",
         "link": "Open a link in a note",
         "format": "Bold, italic, strikethrough, code, link",
         "blocks": "Text, headings 1 to 3; numbered, bulleted and task list; quote, code block",
         "popOut": "Pop the note out into its own window",
-        "new": "In a popped-out note: a new note beside it"
+        "new": "In a popped-out note: a new note beside it",
+        "indent": "Move a list item or code in and out",
+        "move": "Move the block up or down",
+        "plain": "Paste as plain text"
       },
       "docs": {
         "task": "Tick or untick the task on the line",
@@ -743,7 +746,11 @@
         "titleCancel": "Give up the title",
         "format": "Bold, italic, strikethrough, code, link",
         "blocks": "Text, headings 1 to 3; numbered, bulleted and task list; quote, code block",
-        "find": "Find in the doc; next and previous match"
+        "find": "Find in the doc; next and previous match",
+        "indent": "Move a list item or code in and out",
+        "move": "Move the block up or down",
+        "plain": "Paste as plain text",
+        "leave": "Leave the text with the keyboard: Esc, then Tab"
       },
       "menus": {
         "move": "Move through the items",
@@ -1296,6 +1303,23 @@
       "rowDelete": "Delete row",
       "colDelete": "Delete column",
       "delete": "Delete table"
+    },
+    "code": {
+      "language": "Language of the code",
+      "plain": "Plain text",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "hint": {
+      "slash": "Type / for blocks",
+      "heading": "Heading {{level}}",
+      "leave": "Tab indents. Press Esc and then Tab to leave the text."
+    },
+    "block": {
+      "label": "Block: drag to move, click for more",
+      "turn": "Turn into",
+      "copy": "Duplicate",
+      "remove": "Delete"
     }
   },
   "export": {

@@ -1,6 +1,10 @@
 //! The windows of a doc: its editor, and its reading view (the page that is printed or saved as a
-//! PDF). Normal windows, at most one of each kind per doc.
+//! PDF). Normal windows, at most one of each kind per doc. Also the plain paste of the editor.
 
+#![allow(unsafe_code)] // sending an Objective-C action.
+
+use objc2::{MainThreadMarker, sel};
+use objc2_app_kit::NSApplication;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::commands::run;
@@ -79,6 +83,26 @@ pub async fn editor_open(app: AppHandle, id: String) -> Result<(), AppError> {
 #[tauri::command]
 pub async fn reader_open(app: AppHandle, id: String) -> Result<(), AppError> {
     open(app, id, Kind::Reader).await
+}
+
+/// Pastes the clipboard as plain text into what has the focus, as "Paste and Match Style" does in other apps. The text
+/// goes from macOS to the web view as an ordinary paste: it never passes through here.
+#[tauri::command]
+pub fn paste_plain(app: AppHandle) -> bool {
+    app.run_on_main_thread(|| {
+        let Some(mtm) = MainThreadMarker::new() else {
+            return;
+        };
+        // SAFETY: a standard action of the responder chain, on the main thread, without a target or a sender.
+        unsafe {
+            NSApplication::sharedApplication(mtm).sendAction_to_from(
+                sel!(pasteAsPlainText:),
+                None,
+                None,
+            );
+        }
+    })
+    .is_ok()
 }
 
 #[cfg(test)]

@@ -9,7 +9,13 @@ import { MarkdownEditor, type EditorControl } from '@/features/docs/editor/Markd
 // The real editor with its toolbar, and nothing of the app around it. The tests set and read the text through `editor`.
 declare global {
   interface Window {
-    editor?: { set(text: string, from: number, to: number): void; text(): string; at(): number };
+    editor?: {
+      set(text: string, from: number, to: number): void;
+      text(): string;
+      at(): number;
+      /** Types at the cursor and draws it at once. */
+      type(text: string): void;
+    };
   }
 }
 
@@ -26,6 +32,10 @@ function Page() {
       },
       text: () => view.state.doc.toString(),
       at: () => view.state.selection.main.head,
+      type: (text) => {
+        view.dispatch(view.state.replaceSelection(text), { userEvent: 'input.type' });
+        void view.dom.offsetHeight;
+      },
     };
     return true;
   };

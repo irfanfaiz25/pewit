@@ -2489,6 +2489,14 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **A message only with a report.** Being closed by force, or a Mac without power, leaves the same mark and is known to the person.
 - **Turned down:** sending reports, also after a question (telemetry, and a server for it); offering the file of macOS as it is (it names the person's account and Mac).
 
+## D-184: Where writing differs from Notion, and how plain paste works (2026-12-29, accepted)
+
+- **A list or a quote that ends gets one blank line after it** (Enter on an empty item, Backspace at the start of one, "Text"). Markdown would otherwise read the plain words as a part of the last item, which shows in the reading view and on a shared page. Amends the prototype, which left it out.
+- **Leaving a block of code onto a line that has text** makes a line of its own first.
+- **Fences behind the mark of a quote or a list stay on show.** Hiding them would hide the mark too.
+- **⇧⌘V asks macOS to paste** (`paste_plain` sends `pasteAsPlainText:` to what has the focus), since a web view has no key for it. The text arrives as an ordinary paste; Rust does not see it, and no permission is needed. **Turned down:** reading the clipboard in Rust and handing the text over (a command that gives any page the clipboard).
+- What is used most in `/` is counted in the page's own storage, on this Mac only.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

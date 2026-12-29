@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-29: Writing as in Notion, on plain Markdown (21C, KI-066, D-180, D-184)
+
+- The rules of the prototype, written anew in small files: `codeBlocks`, `lists`, `blockKinds`, `blockMove`, `blockKeys` (the keys), `blockLooks` (what is drawn), `pasteText` and `htmlToMarkdown`. No new dependency.
+- Moving any block to any place loses no line, and every kind turns into every other one; both are tests over all pairs.
+- 32 scripts of keys, the handle, a paste from Notion and typing in 5,000 lines run in WebKit. A key takes 2 ms there. The editor chunk grew by 30.6 kB, a little over the 30 that were planned.
+- Line breaks of Windows files are now put back when the text is handed over, and not kept in the editor, where a typed line break was not seen as one.
+- Looking at the pictures: the bar of a quote stood outside the column of a doc; it stands at the text now.
+- Not tried in the app yet: ⇧⌘V (it needs macOS) and VoiceOver, see `TESTING.md`.
+
 ## 2026-12-29: Room for notes and songs (21B, KI-064, KI-065)
 
 - An open note is a component of its own (`NoteEditor`) with its saving in `useNoteDraft`: after 0.8 s, when the keyboard leaves it, when ⌘ goes down (before ⌘Q), and however it is closed. Only a change offers Undo. A note emptied on purpose is deleted with its old words, so Undo has something to bring back.

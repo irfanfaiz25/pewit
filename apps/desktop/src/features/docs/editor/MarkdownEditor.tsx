@@ -13,6 +13,10 @@ import {
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useMarkdownMarks } from '@/lib/editorPrefs';
 import { useTranslation } from 'react-i18next';
+import { askPlainPaste } from '@/lib/pastePlain';
+import { BlockHandle } from './BlockHandle';
+import { blockKeys } from './blockKeys';
+import { blockLooks } from './blockLooks';
 import { caretFocus } from './caretFocus';
 import { EditorFind } from './EditorFind';
 import { findSupport, openSearchPanel } from './find';
@@ -27,14 +31,10 @@ import { markdownSupport } from './markdownSupport';
 import { detectLineSeparator } from './lineBreaks';
 import { liveMarkdown, marksMode } from './liveMarkdown';
 import { tableGrids } from './tableGrid';
+import { pasteText } from './pasteText';
 import { toggleTask } from './taskList';
 
 const THEMES = { page: editorTheme, compact: compactEditorTheme, pane: paneEditorTheme };
-
-function lineSeparator(text: string) {
-  const separator = detectLineSeparator(text);
-  return separator ? [EditorState.lineSeparator.of(separator)] : [];
-}
 
 /** What a toolbar or the owner of the editor can do with it, through its `ref`. */
 export interface EditorControl {
@@ -171,13 +171,13 @@ export function MarkdownEditor({
         return true;
       },
     };
+    // A file with Windows (or old Mac) line breaks keeps them when it is saved. In the editor every line break is `\n`.
+    const separator = detectLineSeparator(initialText) ?? '\n';
     const view = new EditorView({
       parent,
       state: EditorState.create({
         doc: initialText,
         extensions: [
-          // A file with Windows (or old Mac) line breaks keeps them when it is saved.
-          ...lineSeparator(initialText),
           history(),
           // Draws the cursor itself, so it is always seen (the system one can be hidden by the
           // hidden markup of a heading, or while the window is not yet the active one), and keeps
@@ -185,7 +185,10 @@ export function MarkdownEditor({
           drawSelection(),
           caretFocus(),
           // Table keys (Tab, Enter, Esc) come before the editor's own (15D).
+          pasteText(askPlainPaste),
           tableEditing(),
+          // Then those of lists, quotes and code (21C).
+          blockKeys,
           // Before the default keymap, where Esc would only drop the selection.
           ...(hasFind
             ? [
@@ -210,14 +213,31 @@ export function MarkdownEditor({
           EditorView.lineWrapping,
           marksSlot.current.of(marksMode.of(marksAtStart.current)),
           liveMarkdown({ taskLabel, linkHint }),
+          blockLooks(
+            {
+              language: t('editor.code.language'),
+              plain: t('editor.code.plain'),
+              copy: t('editor.code.copy'),
+              copied: t('editor.code.copied'),
+              slash: slashMenu ? t('editor.hint.slash') : '',
+              heading: (level) => t('editor.hint.heading', { level }),
+            },
+            !placeholder,
+          ),
           tableGrids,
           linkOpener((url) => openLink.current(url)),
           THEMES[variant],
           ...(placeholder ? [placeholderText(placeholder)] : []),
-          EditorView.contentAttributes.of({ 'aria-label': label, 'aria-multiline': 'true' }),
+          EditorView.contentAttributes.of({
+            'aria-label': label,
+            'aria-multiline': 'true',
+            // Tab belongs to the text, so it says how to leave. In a note card Esc is said by the note.
+            ...(variant === 'compact' ? {} : { 'aria-description': t('editor.hint.leave') }),
+          }),
           EditorView.updateListener.of((update) => {
-            // `sliceDoc` joins the lines with the file's own line break; `doc.toString()` would not.
-            if (update.docChanged) latest.current(update.state.sliceDoc());
+            if (update.docChanged) {
+              latest.current(update.state.doc.sliceString(0, undefined, separator));
+            }
             for (const listener of listeners.current) listener(update);
           }),
         ],
@@ -263,6 +283,7 @@ export function MarkdownEditor({
       <div ref={host} className={variant === 'compact' ? 'min-h-0' : 'h-full min-h-0'} />
       {floatingToolbar && shownView && <FloatingToolbar view={shownView} subscribe={subscribe} />}
       {slashMenu && shownView && <SlashMenu view={shownView} subscribe={subscribe} />}
+      {variant === 'page' && shownView && <BlockHandle view={shownView} subscribe={subscribe} />}
       {findHost && shownView && (
         <EditorFind view={shownView} host={findHost} subscribe={subscribe} />
       )}

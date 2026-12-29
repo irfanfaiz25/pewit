@@ -13,6 +13,7 @@
     "allow-docs-rename",
     "pewit-doc-export",
     "pewit-links",
+    "allow-paste-plain",
     "allow-reader-open",
     "pewit-look",
     "pewit-share"

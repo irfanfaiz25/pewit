@@ -1339,6 +1339,19 @@ Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `se
 - [ ] Settings → Shortcuts: another key, a key that is taken, and off. Settings → Docs and data: the size of the pictures.
 - [ ] Quit Pewit, let a reminder come due, start it: "Missed reminder" shows once in the notch with its buttons, and goes by itself or with Done.
 
+### Writing as in Notion (21C)
+
+Automated: `blockKeys`, `codeBlocks`, `blockLooks`, `htmlToMarkdown`, `pasteText` and `slashUses` tests, and in WebKit `e2e/editor.spec.ts`: 32 scripts of keys, Esc then Tab, the handle, a paste from Notion, the head of a block, and the time of a key in 5,000 lines.
+
+By hand, in the built app:
+
+- [ ] ⇧⌘V in a note in the notch, a popped-out note and a doc, with text copied from a web page: plain words, no question from macOS.
+- [ ] Copy a page from Notion and one from Google Docs with a list in a list, a task, code and a table; paste each in a doc.
+- [ ] In a note: three backticks, some code, Enter twice, go on writing; Tab in a list; Esc saves and closes the note.
+- [ ] In a doc: drag a block by its handle over the edge of the window (the text scrolls), and Esc while dragging.
+- [ ] "Copy" on a block of code, then paste in Terminal. Choose a language with the keyboard.
+- [ ] VoiceOver in a doc: the field says that Esc and then Tab leaves it.
+
 ### Room for notes and songs (21B)
 
 Automated: `NotesSection.test.tsx`, `title.test.ts`, and in WebKit `e2e/layout.spec.ts` (`pnpm --filter desktop test:e2e`): an open note at 260, 320 and 640 px in both languages, and twenty titles in the three looks.

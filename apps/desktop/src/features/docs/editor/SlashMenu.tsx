@@ -8,6 +8,7 @@ import { useReducedMotion } from '@/lib/motion';
 import { COMMANDS } from './commands';
 import { insertTable } from './formatting';
 import { TablePicker } from './TablePicker';
+import { countSlashUse, mostUsedFirst, slashUses } from './slashUses';
 import { filterSlash, SLASH_ITEMS, slashQuery, slashStart, type SlashItem } from './slash';
 
 interface SlashMenuProps {
@@ -53,10 +54,12 @@ export function SlashMenu({ view, subscribe }: SlashMenuProps) {
   const [active, setActive] = useState(0);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const [picker, setPicker] = useState<{ left: number; top: number; bottom: number } | null>(null);
+  // The order of this opening: it does not change under the person's hand.
+  const [order, setOrder] = useState<readonly SlashItem[]>(SLASH_ITEMS);
   const list = useRef<HTMLDivElement>(null);
   useOverlay(start !== null);
   const labelOf = useCallback((id: SlashItem['id']) => t(`editor.command.${id}`), [t]);
-  const items = start === null ? [] : filterSlash(SLASH_ITEMS, query, labelOf);
+  const items = start === null ? [] : filterSlash(query ? SLASH_ITEMS : order, query, labelOf);
   // The latest values, for the editor's listeners, which are made once.
   const live = useRef({ start, items, active });
   useLayoutEffect(() => {
@@ -79,6 +82,7 @@ export function SlashMenu({ view, subscribe }: SlashMenuProps) {
           if (!update.docChanged || !typed || update.view.composing) return;
           const at = slashStart(update.state);
           if (at === null) return;
+          setOrder(mostUsedFirst(SLASH_ITEMS, slashUses()));
           setStart(at);
           setQuery('');
           setActive(0);
@@ -103,6 +107,7 @@ export function SlashMenu({ view, subscribe }: SlashMenuProps) {
       if (at === null) return;
       const head = view.state.selection.main.head;
       close();
+      countSlashUse(item.id);
       // The `/` and what was typed after it go; then the block is made on that line.
       view.dispatch({ changes: { from: at, to: head }, selection: { anchor: at } });
       if (item.id === 'table') {

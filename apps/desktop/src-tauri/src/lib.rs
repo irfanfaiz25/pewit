@@ -305,6 +305,7 @@ pub fn run() {
             native::panel_mode::panel_mode_set,
             native::editor::editor_open,
             native::editor::reader_open,
+            native::editor::paste_plain,
             native::export::export_markdown,
             native::export::copy_rich_text,
             native::export::reader_print,

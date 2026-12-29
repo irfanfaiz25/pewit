@@ -729,12 +729,15 @@
       },
       "notes": {
         "save": "Simpan catatan",
-        "cancel": "Batalkan perubahan",
+        "cancel": "Simpan dan tutup catatan",
         "link": "Buka tautan di catatan",
         "format": "Tebal, miring, coret, kode, tautan",
         "blocks": "Teks, judul 1 sampai 3; daftar bernomor, berpoin dan tugas; kutipan, blok kode",
         "popOut": "Keluarkan catatan ke jendelanya sendiri",
-        "new": "Di catatan yang dikeluarkan: catatan baru di sebelahnya"
+        "new": "Di catatan yang dikeluarkan: catatan baru di sebelahnya",
+        "indent": "Masukkan atau keluarkan satu tingkat butir daftar atau kode",
+        "move": "Pindahkan blok ke atas atau ke bawah",
+        "plain": "Tempel sebagai teks biasa"
       },
       "docs": {
         "task": "Centang atau lepas centang tugas di baris itu",
@@ -743,7 +746,11 @@
         "titleCancel": "Batalkan judul",
         "format": "Tebal, miring, coret, kode, tautan",
         "blocks": "Teks, judul 1 sampai 3; daftar bernomor, berpoin dan tugas; kutipan, blok kode",
-        "find": "Cari di dokumen; hasil berikutnya dan sebelumnya"
+        "find": "Cari di dokumen; hasil berikutnya dan sebelumnya",
+        "indent": "Masukkan atau keluarkan satu tingkat butir daftar atau kode",
+        "move": "Pindahkan blok ke atas atau ke bawah",
+        "plain": "Tempel sebagai teks biasa",
+        "leave": "Keluar dari teks dengan keyboard: Esc, lalu Tab"
       },
       "menus": {
         "move": "Pindah antar item",
@@ -1296,6 +1303,23 @@
       "rowDelete": "Hapus baris",
       "colDelete": "Hapus kolom",
       "delete": "Hapus tabel"
+    },
+    "code": {
+      "language": "Bahasa kode",
+      "plain": "Teks biasa",
+      "copy": "Salin",
+      "copied": "Tersalin"
+    },
+    "hint": {
+      "slash": "Ketik / untuk pilihan blok",
+      "heading": "Judul {{level}}",
+      "leave": "Tab memberi indentasi. Tekan Esc lalu Tab untuk keluar dari teks."
+    },
+    "block": {
+      "label": "Blok: seret untuk memindah, klik untuk pilihan",
+      "turn": "Ubah jadi",
+      "copy": "Gandakan",
+      "remove": "Hapus"
     }
   },
   "export": {

@@ -1,15 +1,13 @@
 import { syntaxTree } from '@codemirror/language';
-import {
-  EditorSelection,
-  type ChangeSpec,
-  type EditorState,
-  type TransactionSpec,
-} from '@codemirror/state';
+import { EditorSelection, type EditorState, type TransactionSpec } from '@codemirror/state';
 import type { Command } from '@codemirror/view';
+import { kindOfLine, turnInto, type LineKind } from './blockKinds';
+import { HEADING, QUOTED } from './lines';
 
 /**
  * Formatting for the markdown editor (D-070, D-099): bold, italic, strikethrough, inline code, a
- * link, headings, quotes, code blocks, a divider, and bullet, numbered and task lists. Each works on
+ * link, headings, quotes, code blocks, a divider, and bullet, numbered and task lists (the kinds of a block are in
+ * `blockKinds.ts`). Each works on
  * the Markdown text itself (notes and docs stay plain Markdown) and toggles, so pressing it again
  * takes the format off. The functions are pure: state in, change out. `commands.ts` names them.
  */
@@ -70,65 +68,11 @@ export function insertLink(state: EditorState): TransactionSpec {
   });
 }
 
-/**
- * Changes at the start of lines, with the cursor after what was put there. Without it a cursor at the very start stays before
- * the new mark, and what is typed next lands in front of it (`Judul## `).
- */
-function behindMarks(state: EditorState, changes: ChangeSpec): TransactionSpec {
-  const set = state.changes(changes);
-  return { changes: set, selection: state.selection.map(set, 1) };
-}
-
 export type ListKind = 'bullet' | 'ordered' | 'task';
 
-/** Any list marker at the start of a line, after its indent: `- `, `* `, `1. `, `- [ ] `. */
-const MARKER = /^(\s*)(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d{1,9}[.)]\s+)?/;
-const OF_KIND: Record<ListKind, RegExp> = {
-  bullet: /^\s*[-*+]\s+(?!\[[ xX]\]\s)/,
-  ordered: /^\s*\d{1,9}[.)]\s+/,
-  task: /^\s*[-*+]\s+\[[ xX]\]\s+/,
-};
-
-/**
- * Makes the lines of the selection a list of one kind, or plain lines when they all already are.
- * Another kind of marker is replaced; indents stay; numbered lines count from 1; blank lines in a
- * selection of several are left alone.
- */
-export function toggleList(state: EditorState, kind: ListKind): TransactionSpec {
-  const lines = new Map<number, { from: number; text: string }>();
-  for (const range of state.selection.ranges) {
-    const first = state.doc.lineAt(range.from).number;
-    const last = state.doc.lineAt(range.to).number;
-    for (let number = first; number <= last; number += 1) {
-      const line = state.doc.line(number);
-      lines.set(number, { from: line.from, text: line.text });
-    }
-  }
-  const touched = [...lines.values()].filter(
-    (line, _index, all) => all.length === 1 || line.text.trim() !== '',
-  );
-  const allOfKind = touched.length > 0 && touched.every((line) => OF_KIND[kind].test(line.text));
-  let count = 0;
-  const changes = touched.map((line) => {
-    const match = MARKER.exec(line.text);
-    const indent = match?.[1] ?? '';
-    const current = match?.[0] ?? '';
-    count += 1;
-    const marker = allOfKind
-      ? ''
-      : kind === 'bullet'
-        ? '- '
-        : kind === 'task'
-          ? '- [ ] '
-          : `${count}. `;
-    return {
-      from: line.from + indent.length,
-      to: line.from + current.length,
-      insert: marker,
-    };
-  });
-  return behindMarks(state, changes);
-}
+/** Makes the selected lines a list of one kind, or plain lines when they all already are (`turnInto`). */
+export const toggleList = (state: EditorState, kind: ListKind): TransactionSpec =>
+  turnInto(state, kind);
 
 type TreeNode = ReturnType<ReturnType<typeof syntaxTree>['resolveInner']>;
 
@@ -142,105 +86,26 @@ function selectedLines(state: EditorState) {
   return [...numbers].sort((a, b) => a - b).map((n) => state.doc.line(n));
 }
 
-const HEADING = /^ {0,3}(#{1,6})(?:[ \t]+|$)/;
-
 /** The heading level of a line's text, 0 for none. */
 export function headingLevel(text: string): number {
   return HEADING.exec(text)?.[1]?.length ?? 0;
 }
 
-/**
- * Makes the selected lines headings of `level` (1 to 3), or plain text with `level` 0 or when
- * they all already are that level. Any other heading level is replaced.
- */
-export function setHeading(state: EditorState, level: number): TransactionSpec {
-  const lines = selectedLines(state).filter(
-    (line, _i, all) => all.length === 1 || line.text.trim(),
-  );
-  const same = level > 0 && lines.every((line) => headingLevel(line.text) === level);
-  const prefix = level > 0 && !same ? `${'#'.repeat(level)} ` : '';
-  return behindMarks(
-    state,
-    lines.map((line) => {
-      const current = HEADING.exec(line.text)?.[0] ?? '';
-      return { from: line.from, to: line.from + current.length, insert: prefix };
-    }),
-  );
-}
+const LEVELS: readonly LineKind[] = ['text', 'h1', 'h2', 'h3'];
 
-const QUOTED = /^ {0,3}> ?/;
+/** Makes the selected lines headings of `level` (1 to 3), or plain text with 0 or when they all already are. */
+export const setHeading = (state: EditorState, level: number): TransactionSpec =>
+  turnInto(state, LEVELS[level] ?? 'text');
 
 /** Quotes the selected lines with `> `, or unquotes them when they all already are quoted. */
-export function toggleQuote(state: EditorState): TransactionSpec {
-  const lines = selectedLines(state);
-  const filled = lines.filter((line, _i, all) => all.length === 1 || line.text.trim());
-  const quoted = filled.length > 0 && filled.every((line) => QUOTED.test(line.text));
-  return behindMarks(
-    state,
-    lines.flatMap((line): ChangeSpec[] => {
-      if (quoted) {
-        const mark = QUOTED.exec(line.text)?.[0] ?? '';
-        return mark ? [{ from: line.from, to: line.from + mark.length }] : [];
-      }
-      // A blank line inside the selection keeps the quote in one piece; one of its own is about to be written on.
-      const blank = lines.length > 1 && !line.text.trim();
-      return [{ from: line.from, insert: blank ? '>' : '> ' }];
-    }),
-  );
-}
-
-/** The fenced code block around `pos`, if there is one. */
-function fencedCodeAt(state: EditorState, pos: number) {
-  for (
-    let node: TreeNode | null = syntaxTree(state).resolveInner(pos, -1);
-    node;
-    node = node.parent
-  ) {
-    if (node.name === 'FencedCode') return node;
-  }
-  return null;
-}
-
-const FENCE = '```';
+export const toggleQuote = (state: EditorState): TransactionSpec => turnInto(state, 'quote');
 
 /**
  * Puts the selected lines in a fenced code block, or takes the fences away when the cursor is in
  * one. On an empty line it makes an empty block with the cursor inside.
  */
-export function toggleCodeBlock(state: EditorState): TransactionSpec {
-  const { main } = state.selection;
-  const block = fencedCodeAt(state, main.head);
-  if (block) {
-    const open = state.doc.lineAt(block.from);
-    const close = state.doc.lineAt(block.to);
-    const closed = close.number > open.number && /^\s*(`{3,}|~{3,})\s*$/.test(close.text);
-    const changes = [{ from: open.from, to: Math.min(open.to + 1, state.doc.length) }];
-    if (closed) changes.push({ from: Math.max(close.from - 1, open.to), to: close.to });
-    return { changes };
-  }
-  const first = state.doc.lineAt(main.from);
-  const last = state.doc.lineAt(main.to);
-  if (first.number === last.number && !first.text.trim()) {
-    return {
-      changes: { from: first.from, to: first.to, insert: `${FENCE}\n\n${FENCE}` },
-      selection: EditorSelection.cursor(first.from + FENCE.length + 1),
-    };
-  }
-  // Everything selected moves down by the line above it, and stays inside.
-  const down = FENCE.length + 1;
-  return {
-    changes: [
-      { from: first.from, insert: `${FENCE}\n` },
-      { from: last.to, insert: `\n${FENCE}` },
-    ],
-    selection: EditorSelection.create(
-      state.selection.ranges.map((range) =>
-        EditorSelection.range(range.anchor + down, range.head + down),
-      ),
-      state.selection.mainIndex,
-    ),
-  };
-}
+export const toggleCodeBlock = (state: EditorState): TransactionSpec =>
+  turnInto(state, 'codeBlock');
 
 /**
  * Puts a divider (`---`) after the cursor's line, with the blank line before it that keeps it from
@@ -313,7 +178,7 @@ export function isList(state: EditorState, kind: ListKind): boolean {
   const lines = selectedLines(state).filter(
     (line, _i, all) => all.length === 1 || line.text.trim(),
   );
-  return lines.length > 0 && lines.every((line) => OF_KIND[kind].test(line.text));
+  return lines.length > 0 && lines.every((line) => kindOfLine(line.text) === kind);
 }
 
 /** True when every non-blank selected line is quoted. */
@@ -323,6 +188,11 @@ export function isQuote(state: EditorState): boolean {
   );
   return lines.length > 0 && lines.every((line) => QUOTED.test(line.text));
 }
+
+/** True when the cursor's line is plain text, with the mark of no kind. */
+export const isText = (state: EditorState): boolean =>
+  kindOfLine(state.doc.lineAt(state.selection.main.head).text) === 'text' &&
+  !insideNode(state, 'FencedCode');
 
 /** The heading level of the cursor's line. */
 export function cursorHeading(state: EditorState): number {
@@ -339,15 +209,21 @@ export function command(spec: (state: EditorState) => TransactionSpec): Command 
   };
 }
 
-export const toggleBold = command((state) => toggleInline(state, '**'));
-export const toggleItalic = command((state) => toggleInline(state, '_'));
-export const toggleStrike = command((state) => toggleInline(state, '~~'));
+/** Marks mean nothing in a block of code, so there they would only spoil it. */
+const inline = (mark: string) =>
+  command((state) => (insideNode(state, 'FencedCode') ? {} : toggleInline(state, mark)));
+
+export const toggleBold = inline('**');
+export const toggleItalic = inline('_');
+export const toggleStrike = inline('~~');
 /** Code on one line; over several lines a block, since one pair of marks cannot span them. */
 export const toggleCode = command((state) => {
   const { from, to } = state.selection.main;
   return state.sliceDoc(from, to).includes('\n')
     ? toggleCodeBlock(state)
-    : toggleInline(state, '`');
+    : insideNode(state, 'FencedCode')
+      ? {}
+      : toggleInline(state, '`');
 });
 export const makeLink = command(insertLink);
 export const bulletList = command((state) => toggleList(state, 'bullet'));

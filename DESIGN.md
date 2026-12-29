@@ -301,8 +301,8 @@ mark. A selection never shows them. With "Markdown marks: Never" they stay hidde
 
 **Floating toolbar (D-099):** over a selection that rests 150 ms, 8 pt above it (below when there is no room),
 inside the editor and the window. `bg.raised`, `line` border, radius 8, the menu shadow, 28 pt buttons with
-16 pt icons: Bold, Italic, Strikethrough, Code, Link · Text style, Quote. A style that is on shows `bg.sunken`
-and `ink`. Text style swaps the row for ‹ Back, Text, H1, H2, H3; Link swaps it for a 192 pt address field with
+16 pt icons: Bold, Italic, Strikethrough, Code, Link · Turn into, Quote. A style that is on shows `bg.sunken`
+and `ink`. Turn into swaps the row for ‹ Back and the nine kinds of a block; Link swaps it for a 192 pt address field with
 Apply (and Remove on a link). It fades in over 120 ms (nothing with Reduce Motion) and never shows while typing.
 
 **Top toolbar (D-099):** groups split by a 1 pt `line` rule: Text style (a menu showing the current style's icon) ·
@@ -311,7 +311,12 @@ Bold, Italic, Strikethrough, Code · Link · three lists · Quote, Code block, D
 bold to code always show.
 
 **`/` menu (D-099):** a 240 pt list under the `/` (over it when there is no room), the floating bar's surface, one
-row per block with its icon, name and keys in mono `ink-3`; the active row is `bg.sunken`. "No matches" in `ink-3`.
+row per block with its icon, name and keys in mono `ink-3`; the active row is `bg.sunken`. The three used most come first. "No matches" in `ink-3`.
+
+**Blocks (D-180):** a block of code is one box, `ink-1` at 7% so a selection shows through, radius 8, with a low head: the language (a plain select) and
+"Copy", 11 px in `ink-2`. Its fences are never shown. Bullets are •, and ◦ one step in; a task shows its box only. The bar of a quote is 3 px in
+`line.strong`, where the text starts. An empty line with the cursor says "Type / for blocks" in `ink-3`. In a doc window the block under the pointer has a
+20 pt handle in the margin (`ink-2`); while it is dragged a 2 px `clay` line shows where the block goes.
 
 **Tables (D-099):** the size picker is an 8×8 grid of 16 pt cells (2 pt apart) on the floating bar's surface, under
 the button or the `/`; the chosen cells are `clay-soft` with a `clay-text` border, the others `bg.sunken` with a

@@ -268,6 +268,7 @@ const COMMANDS: &[&str] = &[
     "capture_auto_copy_get",
     "capture_auto_copy_set",
     "copy_text",
+    "paste_plain",
     "open_link",
     "open_screen_recording_settings",
 ];

@@ -72,7 +72,7 @@ const tidyOnLeave = ViewPlugin.fromClass(
 );
 
 /** Blank lines that keep a block apart from the text around the range it replaces. */
-function blockAround(state: EditorState, from: number, to: number) {
+export function blockAround(state: EditorState, from: number, to: number) {
   const startLine = state.doc.lineAt(from);
   const endLine = state.doc.lineAt(to);
   const textBefore = state.sliceDoc(startLine.from, from).trim();

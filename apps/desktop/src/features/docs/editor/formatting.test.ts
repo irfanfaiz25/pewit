@@ -1,15 +1,20 @@
 import { EditorSelection, EditorState } from '@codemirror/state';
+import { EditorView } from '@codemirror/view';
 import { describe, expect, it } from 'vitest';
 import {
   insertLink,
   setHeading,
+  toggleBold,
   toggleCode,
   toggleCodeBlock,
   toggleInline,
+  toggleItalic,
   toggleList,
   toggleQuote,
+  toggleStrike,
   type ListKind,
 } from './formatting';
+import { markdownSupport } from './markdownSupport';
 
 /** A state with `|` as the cursor, or `[` `]` around the selection. */
 function at(text: string): EditorState {
@@ -57,6 +62,20 @@ describe('toggleInline', () => {
     expect(after(inside, toggleInline(inside, '**'))).toBe('a [word] b');
   });
 
+  it('puts no marks in a block of code', () => {
+    const doc = '```\nlet a\n```';
+    const view = new EditorView({
+      state: EditorState.create({
+        doc,
+        selection: { anchor: 4, head: 7 },
+        extensions: [markdownSupport()],
+      }),
+    });
+    for (const run of [toggleBold, toggleItalic, toggleStrike, toggleCode]) run(view);
+    expect(view.state.doc.toString()).toBe(doc);
+    view.destroy();
+  });
+
   it('puts the cursor between new marks when nothing is selected', () => {
     const empty = at('a | b');
     expect(after(empty, toggleInline(empty, '_'))).toBe('a _|_ b');
@@ -88,7 +107,7 @@ describe('toggleList', () => {
   });
 
   it('replaces another kind of marker and keeps indents', () => {
-    expect(list('- one\n  - two', 'ordered')).toBe('1. one\n  2. two');
+    expect(list('- one\n  - two', 'ordered')).toBe('1. one\n   1. two');
     expect(list('1. one\n2. two', 'task')).toBe('- [ ] one\n- [ ] two');
     expect(list('- [ ] one', 'bullet')).toBe('- one');
   });

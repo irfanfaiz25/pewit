@@ -134,7 +134,8 @@ table copies it). The four global shortcuts are set in the same tab.
 | Tab, Shift+Tab            | Everywhere          | Move through controls in reading order         |
 | Enter                     | Quick add, a title  | Add the todo, or save the title                |
 | Cmd+Enter                 | Todo or note editor | Save the edit                                  |
-| Esc                       | Todo or note editor | Give up the edit                               |
+| Esc                       | Todo editor         | Give up the edit                               |
+| Esc                       | Note editor         | Save the note and close it                     |
 | Option+Up, Option+Down    | A todo              | Move the todo up or down (All Tasks only)      |
 | Cmd+Shift+H               | Todos               | Show or hide completed todos in this view      |
 | Enter, Esc                | A pasted list       | Add the tasks, or paste it as one line         |
@@ -148,6 +149,10 @@ table copies it). The four global shortcuts are set in the same tab.
 | Cmd+F, Cmd+G, Shift+Cmd+G | Doc window          | Find in the doc, next and previous match       |
 | Cmd+B / Cmd+I / Cmd+K     | Note or doc editor  | Bold, italic, link (also on the toolbar)       |
 | Cmd+Shift+7 / 8 / 9       | Note or doc editor  | Numbered, bulleted or task list                |
+| Tab, Shift+Tab            | Note or doc editor  | Move a list item or code in and out            |
+| Option+Shift+Up/Down      | Note or doc editor  | Move the block up or down                      |
+| Shift+Cmd+V               | Note or doc editor  | Paste as plain text                            |
+| Esc, then Tab             | Doc editor          | Leave the text                                 |
 | Enter, Esc                | Doc title           | Save the title, or give it up                  |
 | Enter, Cmd+Enter          | A finding's card    | Save                                           |
 | Esc                       | A finding's card    | Close; what was written stays as a draft       |

@@ -10,6 +10,7 @@ import {
   heading,
   insideNode,
   isList,
+  isText,
   isQuote,
   makeLink,
   orderedList,
@@ -81,7 +82,7 @@ const SPECS: readonly Spec[] = [
     id: 'text',
     icon: 'text',
     run: heading(0),
-    isActive: (state) => cursorHeading(state) === 0,
+    isActive: isText,
   },
   {
     id: 'h1',

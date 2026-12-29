@@ -58,6 +58,10 @@ file system directly; it calls commands.
   Tables (15D): `tables.ts` reads the table around the cursor into cells and writes it back padded (pure);
   `tableEditing.ts` adds the table keys, `|` escaping, tidying when the cursor leaves and the paste conversion;
   `TableBar` (same pattern as the floating toolbar) and `TablePicker` (from the toolbar and the `/` menu) act on it.
+  Blocks (21C, D-180): `codeBlocks.ts`, `lists.ts`, `blockKinds.ts` and `blockMove.ts` hold the rules (a state in, a change out),
+  `blockKeys.ts` the keys after those of tables, `blockLooks.ts` what is drawn for what is on screen, `BlockHandle` the handle of a doc window.
+  `pasteText.ts` comes before the paste of tables; `htmlToMarkdown.ts` reads formatted text with `DOMParser`. The text in the editor has `\n` only;
+  the file's own line breaks are put back in `onChange`.
 - `src/components/ui`: design-system primitives only; `src/lib`: IPC clients, i18n, small hooks.
 
 Events flow back to the UI with Tauri events (`items:changed`, `reminder:fired`) so every
