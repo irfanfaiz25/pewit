@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-29: Phase 21 planned: findings both ways, prayers that are not missed (D-174 to D-179)
+
+- The author asked for more from what is there: all six ideas for findings, "Ashar yet?" (their own) and meetings over a prayer; nothing more for the mirror. Repairs from the last betas come first.
+- Read for the plan: beta.20 skips an answer version it does not know, so texts can be added without breaking links. The crash of KI-062 left no report of our own, so 21A does not rely on it.
+- Waiting for the author: one release or two, Isya's hour, how many pictures, and whether developers may write on links that exist.
+
 ## 2026-12-28: Release 1.0.0-beta.20
 
 - Only the fix of KI-062 (#167), and its follow-up: the test crashed at times on CI because the class of before was kept in one place for all panels; each panel now has its own. Quickly, since every Mac with a Touch Bar has it. Still to hear: whether the Mac that reported it is well now.
