@@ -21,7 +21,7 @@ Pewit must be quicker than the deck at every step, and the developer must not ne
 | Project | A piece of work in a Space ("New checkout"). Only findings use it. Optional: a finding without one is "No project"  |
 | Finding | One sentence, a kind, and up to six pictures in an order; "Expected" is optional                                    |
 | Kind    | Issue, Idea or Question: one choice                                                                                 |
-| Mark    | A box, an arrow or a cover ("Blok") drawn on the picture. A cover hides what is under it                            |
+| Mark    | A box, an arrow, a number, a short text or a cover ("Blok") on the picture. A cover hides what is under it          |
 | Urgent  | One mark on a finding, not a scale. It counts while the finding is not done                                         |
 | Message | Up to 400 characters about a finding: a developer's question or "It's meant to be like this", or the tester's reply |
 | Round   | Starts at 1 and goes up by one each time a finding is returned; it says which fix a developer's answer is about     |
@@ -52,7 +52,7 @@ Migration `0018_findings.sql` (append-only, like all):
 - `projects`: id, space, name, times. A name is unique in its Space, ignoring case and outer spaces.
 - `findings`: id, space, project (may be null), kind, title, expected, app name, state, round, who marked it and when, return note,
   times, `done_at`, `deleted_at`. A project always belongs to the same Space as its finding (checked in the domain).
-- `finding_pictures`: id, finding, role (`found`; `recheck` is not used, D-164), pixel size, bytes, marks as JSON with a version.
+- `finding_pictures`: id, finding, role (`found`; `recheck` is not used, D-164), pixel size, bytes, marks as JSON with a version (2 when a number or a text is in it, else 1; D-189).
 
 Migration `0019_finding_page.sql` adds `address`, `page_title` and `system` to `findings` (D-160).
 
@@ -90,6 +90,16 @@ Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one
 - Pictures never go into the database or into the web view as a file path; the page gets a `data:` image from a command.
 - A done finding keeps its text; its pictures go 30 days after it was done. The end of a check says so. Reopening before that
   keeps them.
+
+### Numbers and texts
+
+Both sit at one point and are as large as the picture makes them (D-189).
+
+- **A number** goes where you click and is the one after the highest. One that is taken away leaves a gap; "Number again from 1" shows while there is one.
+- **A text** is written where you click: Enter or a click elsewhere keeps it, Esc gives it up, left empty it is none. Enter, a double click, or a click with the text tool changes it.
+- From the keyboard a tool puts its mark in the middle, and the arrows move it.
+- Covers are drawn first, on the card and in the file, so a number or a text over one is seen and nothing under it is.
+- A return keeps only the covers for the new picture, as before.
 
 ### Several pictures
 

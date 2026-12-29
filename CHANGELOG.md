@@ -12,6 +12,7 @@ All notable changes to Pewit are documented here. The format follows
 
 - Findings: mark one as urgent, with the switch on its card, ⌘U or its menu. It comes first in its project and on the developer's page until it is done.
 - Findings: up to 6 pictures in one finding, in the order of the steps, each with its own marks and covers. "Add picture" on the card takes the next one; drag to change the order. Developers see one large and the others small under it.
+- Findings: put numbers and short texts on a picture. A number counts by itself; "Number again from 1" closes a gap. Both read on any picture, and look the same on the card, in the list and on the developer's page.
 - Findings: "Copy summary" for a project or a Space, to paste in a chat: how many are done, ready to check, returned and urgent, and the link when there is one.
 - Findings: a developer can ask something, or say that it is meant to be like this, on the shared page. It comes first in Not done, with one message and a row on Home, and you reply on its row or card. Only you close a finding.
 - Sharing: "Developers can ask and write" for each link of findings. It is on for new links and off for those you already have.

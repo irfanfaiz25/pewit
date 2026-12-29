@@ -96,6 +96,8 @@ beforeEach(async () => {
     ...{ left: 0, top: 0, right: 400, bottom: 200, width: 400, height: 200, x: 0, y: 0 },
     toJSON: () => ({}),
   });
+  // jsdom has none: texts on a picture are measured without one.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -332,6 +334,127 @@ describe('the card of a finding', () => {
     expect(saved?.title).toBe('Look here');
     expect(saved?.pictures[0]?.marks[0]?.x1).toBeCloseTo(0.36);
     expect(saved?.pictures[0]?.marks[0]?.y2).toBeCloseTo(0.66);
+  });
+
+  const at = (kind: 'number' | 'text', x: number, y: number) => ({
+    kind,
+    x1: x,
+    y1: y,
+    x2: x,
+    y2: y,
+  });
+  const marksOf = (api: ReturnType<typeof makeApi>) => last(api)?.pictures[0]?.marks;
+  const field = () => screen.queryByRole('textbox', { name: 'Text on the picture' });
+
+  it('puts numbers with a click, each the next one, and counts again when asked', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    const picture = await canvas();
+    await userEvent.click(screen.getByRole('button', { name: /^Number, counts/ }));
+    for (const x of [100, 200, 300]) drag(picture, [x, 100], [x, 100]);
+    const again = () => screen.queryByRole('button', { name: 'Number again from 1' });
+    expect(again()).toBeNull();
+    act(() => screen.getByRole('button', { name: 'Number 2' }).focus());
+    await userEvent.keyboard('{Backspace}');
+    // The others keep their numbers until it is asked for.
+    expect(screen.getByRole('button', { name: 'Number 3' })).toBeInTheDocument();
+    await userEvent.click(again() as HTMLElement);
+    expect(screen.queryByRole('button', { name: 'Number 3' })).toBeNull();
+    expect(again()).toBeNull();
+
+    await userEvent.type(await titleField(), 'Counted{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(marksOf(api)).toEqual([
+      { ...at('number', 0.25, 0.5), number: 1 },
+      { ...at('number', 0.75, 0.5), number: 2 },
+    ]);
+  });
+
+  it('writes a text where the picture is clicked; its Enter and Esc are not those of the card', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    const picture = await canvas();
+    await userEvent.click(screen.getByRole('button', { name: 'Text' }));
+    drag(picture, [40, 40], [40, 40]);
+    expect(field()).toHaveFocus();
+    await userEvent.keyboard('Should be 10%{Enter}');
+    const mark = await screen.findByRole('button', { name: 'Text: Should be 10%' });
+    await waitFor(() => expect(mark).toHaveFocus());
+    expect(api.close).not.toHaveBeenCalled();
+
+    // Enter opens it again, and Esc leaves it as it was.
+    await userEvent.keyboard('{Enter}');
+    expect(field()).toHaveValue('Should be 10%');
+    await userEvent.keyboard(' or not{Escape}');
+    expect(field()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Text: Should be 10%' })).toBeInTheDocument();
+
+    // Going somewhere else keeps what was written, as one step to undo.
+    fireEvent.doubleClick(screen.getByRole('button', { name: /^Text: / }));
+    await userEvent.clear(field() as HTMLElement);
+    await userEvent.type(field() as HTMLElement, 'Other');
+    await userEvent.click(await titleField());
+    expect(screen.getByRole('button', { name: 'Text: Other' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByRole('button', { name: 'Text: Should be 10%' })).toBeInTheDocument();
+
+    await userEvent.type(await titleField(), 'Written{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(marksOf(api)).toEqual([{ ...at('text', 0.1, 0.2), text: 'Should be 10%' }]);
+  });
+
+  it('puts no text when nothing is written, and keeps what is written when the card is saved', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    const picture = await canvas();
+    await userEvent.type(await titleField(), 'Half written');
+    await userEvent.click(screen.getByRole('button', { name: 'Text' }));
+    drag(picture, [40, 40], [40, 40]);
+    await userEvent.keyboard('{Enter}');
+    expect(field()).toBeNull();
+    expect(await titleField()).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled();
+
+    drag(picture, [40, 40], [40, 40]);
+    await userEvent.keyboard('Here');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(marksOf(api)).toEqual([{ ...at('text', 0.1, 0.2), text: 'Here' }]);
+  });
+
+  it('puts numbers and texts with the keyboard, and moves them', async () => {
+    const api = makeApi(draft());
+    const { container } = render(<Harness api={api} />);
+    await canvas();
+    screen.getByRole('button', { name: /^Number, counts/ }).focus();
+    await userEvent.keyboard('{Enter}');
+    const number = await screen.findByRole('button', { name: 'Number 1' });
+    await waitFor(() => expect(number).toHaveFocus());
+    // Shift has nothing to resize, so it moves too.
+    await userEvent.keyboard('{ArrowRight}{Shift>}{ArrowDown}{/Shift}');
+    screen.getByRole('button', { name: 'Text' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('Here{Enter}');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Text: Here' })).toHaveFocus());
+    await expectAccessible(container);
+    await userEvent.keyboard('Pointed{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    const [one, two] = marksOf(api) ?? [];
+    expect(one?.x1).toBeCloseTo(0.51);
+    expect(one?.y1).toBeCloseTo(0.51);
+    expect(two?.text).toBe('Here');
+  });
+
+  it('draws a cover under everything else, as in the file', async () => {
+    const box = { x1: 0.1, y1: 0.1, x2: 0.4, y2: 0.4 };
+    const marks = [
+      { ...at('number', 0.2, 0.2), number: 1 },
+      { ...box, kind: 'cover' as const },
+    ];
+    render(<Harness api={makeApi(draft({ pictures: [aPicture({ marks })] }))} />);
+    const picture = await canvas();
+    const kinds = [...picture.querySelectorAll<SVGElement>('.mark')].map((one) => one.dataset.kind);
+    expect(kinds).toEqual(['cover', 'number']);
   });
 
   it('removes the mark that has the focus', async () => {

@@ -1968,14 +1968,23 @@
       "tool": {
         "box": "Kotak",
         "arrow": "Panah",
+        "number": "Nomor, urut sendiri",
+        "text": "Teks",
         "cover": "Blok, menutup yang di bawahnya"
       },
       "mark": {
         "box": "Kotak {{number}}",
         "arrow": "Panah {{number}}",
+        "number": "Nomor {{number}}",
+        "text": "Teks: {{text}}",
         "cover": "Blok {{number}}"
       },
       "markKeys": "Tombol panah menggeser tanda, Shift dan tombol panah mengubah ukurannya, Delete menghapusnya.",
+      "pinKeys": "Tombol panah menggeser tanda, Delete menghapusnya, Enter mengubah teks.",
+      "numberAgain": "Nomori ulang dari 1",
+      "numberedAgain": "Nomornya urut lagi dari 1.",
+      "text": "Teks di gambar",
+      "textHint": "Ketik, lalu Enter",
       "undo": "Urungkan",
       "redo": "Ulangi",
       "removeMark": "Hapus tanda",

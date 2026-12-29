@@ -1355,6 +1355,16 @@ Automated: `domain::findings::talk`, `news`, `store::finding_messages`, `service
 - [ ] Close the page while typing and open it again: the text is there.
 - [ ] VoiceOver and keyboard only, on the page and in the tab.
 
+### Numbers and text on a picture (21H)
+
+Automated: `marks`, `pins` (Rust and Vitest, the same `pins.cases.json`), `native::draw_marks` (white, black and red pictures, emoji, over a cover, eight threads), `services::archive`, `FindingCard`, `contrast.test.ts`, and in WebKit the layout tests: put, write, move,
+and the card measured against the file (only on a Mac: it needs the system font). To look at them: `PEWIT_LOOK=<folder> cargo test --lib look_at_marks -- --ignored`. In a real build:
+
+- [ ] 1, 2, 3 and a text with an emoji on a real screenshot: the same on the card, in the list and on the page of a link.
+- [ ] Take 2 away: 1 and 3 stay. "Number again from 1", then ⌘Z.
+- [ ] Write a text near the right edge; a click elsewhere keeps it. Esc while writing leaves the card open.
+- [ ] Keyboard only and VoiceOver: "Number 2", "Text: …", and Enter opens a text.
+
 ### Several pictures (21G)
 
 Automated: `services::finding_pictures`, `store::finding_pictures`, `store::db` (a filled beta.20 database), `services::share_findings`, `services::archive`, `card/pictures`, `FindingCard`, `check`, the layout tests in WebKit (a real drag, keys after

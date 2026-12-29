@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-30: Numbers and text on a picture (21H, D-176, D-189)
+
+- Two more tools on the card: a number that counts by itself, and a text of up to 40 characters written on the picture. The file, the small picture and the card follow one rule, tested against the same ten cases on both sides.
+- The spike held: AppKit draws letters, accents and emoji into the bitmap from any thread (8 at once in a test), with no new dependency. Found by it: the system font spaces small letters further apart, so a text that is made smaller has to be measured again.
+- Found on the way: the card showed a cover over an arrow that is over it in the file; after a message made the picture smaller, a mark landed beside the pointer until the window changed. Both are mended.
+- Not tried in a real build yet: see `TESTING.md`.
+
 ## 2026-12-29: Several pictures in a finding (21G, D-176, D-188)
 
 - Up to 6 pictures, each with its own marks: on the card, in the list of a link, in the check, on the page, on paper and in an export. Migration 0025, commands `finding_picture_take` and `finding_picture_add`; the test moves a filled beta.20 database.

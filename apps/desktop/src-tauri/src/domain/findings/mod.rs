@@ -5,6 +5,7 @@ pub mod card;
 pub mod marks;
 pub mod news;
 pub mod page;
+pub mod pins;
 pub mod state;
 pub mod talk;
 

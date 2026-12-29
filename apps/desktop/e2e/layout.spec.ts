@@ -1,4 +1,18 @@
+import { readFileSync } from 'node:fs';
+import process from 'node:process';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Mark } from '@/lib/ipc/findings';
+
+/** What the card and the drawn file must both answer (D-189). */
+const cases = JSON.parse(
+  readFileSync(new URL('../src/features/findings/card/pins.cases.json', import.meta.url), 'utf8'),
+) as {
+  picture: number[];
+  mark: Mark;
+  widths: number[];
+  box: number[];
+  lines: [string, number, number][];
+}[];
 
 const open = (page: Page, what: Record<string, string>) =>
   page.goto(`/e2e/page/layout.html?${new URLSearchParams(what).toString()}`);
@@ -304,6 +318,70 @@ for (const lang of ['en', 'id']) {
     ]);
   });
 
+  test(`numbers and texts on a picture, ${lang}: put, written, moved, and nothing touches`, async ({
+    page,
+  }, info) => {
+    const id = lang === 'id';
+    await open(page, { show: 'card', width: '560', lang, pictures: '1' });
+    const place = page.getByTestId('place');
+    const button = (name: string | RegExp) => place.getByRole('button', { name });
+    const canvas = (await place.locator('.mark-canvas').boundingBox()) ?? { x: 0, y: 0, width: 0 };
+    const field = place.getByRole('textbox', {
+      name: id ? 'Teks di gambar' : 'Text on the picture',
+    });
+
+    await button(id ? /^Nomor, urut/ : /^Number, counts/).click();
+    for (const x of [90, 180, 270]) await page.mouse.click(canvas.x + x, canvas.y + 50);
+    /** The row of tools at its fullest ends where the picture does. */
+    const fits = async () => {
+      const close = (await button(id ? /^Tutup/ : /^Close/).boundingBox()) ?? { x: 0, width: 0 };
+      expect(close.x + close.width).toBeLessThanOrEqual(canvas.x + canvas.width + 0.5);
+      expect(await faults(place)).toEqual([]);
+    };
+    await button(id ? 'Nomor 2' : 'Number 2').click();
+    await page.keyboard.press('Backspace');
+    await fits();
+    await button(id ? 'Nomor 3' : 'Number 3').click();
+    await fits();
+    await page.screenshot({ path: info.outputPath('numbers.png') });
+    await button(id ? /^Nomori ulang/ : /^Number again/).click();
+    await expect(button(id ? 'Nomor 2' : 'Number 2')).toBeVisible();
+
+    await button(id ? 'Teks' : 'Text')
+      .first()
+      .click();
+    await page.mouse.click(canvas.x + canvas.width - 60, canvas.y + 110);
+    await expect(field).toBeFocused();
+    await page.screenshot({ path: info.outputPath('writing.png') });
+    const box = (await field.boundingBox()) ?? { x: 0, width: 0 };
+    expect(box.x + box.width).toBeLessThanOrEqual(canvas.x + canvas.width + 1);
+    await page.keyboard.type('Harusnya diskon 10% di sini');
+    // A press beside it ends the writing and does not begin another one.
+    await page.mouse.click(canvas.x + 120, canvas.y + 150);
+    await expect(field).toHaveCount(0);
+    const text = place.locator('.mark[data-kind=text]');
+    await expect(text).toHaveCount(1);
+    await expect(text.locator('text')).toHaveText(['Harusnya diskon 10%', 'di sini']);
+
+    // Put too near the edge it is shown further in, and it follows the pointer from there at once.
+    const before = (await text.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 40, y + 10, { steps: 4 });
+    await page.mouse.up();
+    const after = (await text.boundingBox()) ?? { x: 0, y: 0 };
+    expect(Math.abs(before.x - 40 - after.x)).toBeLessThan(4);
+    expect(Math.abs(before.y + 10 - after.y)).toBeLessThan(4);
+
+    await text.dblclick();
+    await expect(field).toHaveValue('Harusnya diskon 10% di sini');
+    await page.keyboard.press('Escape');
+    await expect(text).toHaveCount(1);
+    expect(await faults(place)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('card.png') });
+  });
+
   for (const width of [320, 640]) {
     test(`checking a finding with several pictures at ${width} px, ${lang}: nothing touches`, async ({
       page,
@@ -343,3 +421,44 @@ for (const lang of ['en', 'id']) {
     expect(await faults(page.getByTestId('place'))).toEqual([]);
   });
 }
+
+test('a number and a text are as large on the card as in the file (D-189)', async ({
+  page,
+}, info) => {
+  // The letters are those of the Mac; `native/draw_marks.rs` checks the same file against AppKit.
+  test.skip(process.platform !== 'darwin', 'needs the system font of a Mac');
+  for (const [at, { picture, mark, widths, box, lines }] of cases.entries()) {
+    const [wide = 0, high = 0] = picture;
+    await open(page, {
+      ...{ show: 'card', width: '560', lang: 'en', pictures: '1' },
+      ...{ wide: String(wide), high: String(high), marks: JSON.stringify([mark]) },
+    });
+    const pin = page.locator('.mark-pin');
+    await expect(pin).toBeVisible();
+    const seen = await pin.evaluate((node) => {
+      const edge = node.querySelector('.mark-edge');
+      const number = (one: Element | null, name: string) => Number(one?.getAttribute(name));
+      return {
+        box: ['x', 'y', 'width', 'height'].map((name) => number(edge, name)),
+        lines: [...node.querySelectorAll('text')].map((one) => ({
+          text: one.textContent,
+          part: number(one, 'textLength') / number(one, 'font-size'),
+        })),
+      };
+    });
+    const what = JSON.stringify(mark);
+    expect(
+      seen.lines.map((line) => line.text),
+      what,
+    ).toEqual(lines.map(([text]) => text));
+    for (const [row, line] of seen.lines.entries()) {
+      const file = widths[row] ?? 0;
+      expect(Math.abs(line.part - file) / file, `${what}: ${line.part}`).toBeLessThan(0.03);
+    }
+    // At most a hundredth of the picture apart.
+    seen.box.forEach((value, side) =>
+      expect(Math.abs(value - (box[side] ?? NaN)), what).toBeLessThan(Math.max(wide, high) / 100),
+    );
+    await page.screenshot({ path: info.outputPath(`case-${at}.png`) });
+  }
+});

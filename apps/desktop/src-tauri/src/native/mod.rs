@@ -13,6 +13,7 @@ pub mod claude_link;
 pub mod crashlog;
 pub mod docs_folder;
 pub mod docs_watch;
+mod draw_marks;
 pub mod editor;
 pub mod export;
 pub mod finding_card;

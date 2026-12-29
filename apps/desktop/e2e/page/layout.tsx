@@ -20,6 +20,7 @@ import type {
   FindingMessage,
   FindingCardApi,
   FindingsApi,
+  Mark,
   Project,
 } from '@/lib/ipc/findings';
 import type { MusicStyle, Track } from '@/lib/ipc/music';
@@ -133,9 +134,11 @@ function shot(at: number): string {
   pen.fillText(`Step ${at}`, w / 10, h * 0.95);
   return canvas.toDataURL('image/png');
 }
+/** With `marks`: what is drawn on each of them, as JSON. */
+const MARKS = JSON.parse(ask.get('marks') ?? '[]') as Mark[];
 /** With `pictures`: that many steps. */
 const STEPS = Array.from({ length: Number(ask.get('pictures') ?? 0) }, (_, at) => ({
-  ...{ id: `p${at + 1}`, original: `o${at + 1}`, version: 'v1', path: '', marks: [] },
+  ...{ id: `p${at + 1}`, original: `o${at + 1}`, version: 'v1', path: '', marks: MARKS },
   width: Number(ask.get('wide') ?? 1600),
   height: Number(ask.get('high') ?? 900),
 }));

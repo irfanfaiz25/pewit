@@ -87,9 +87,9 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, prayer times, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
-### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-176, D-179, D-186 to D-188)
+### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-176, D-179, D-186 to D-189)
 
-- Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow and cover, one sentence, an
+- Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow, number, text and cover, one sentence, an
   optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.
 - The card notes where it was seen: the app, the address and title of the page (Chrome, Edge, Brave, Arc, Dia, Safari; macOS asks once per browser), the
   macOS version and the display. All but the app's name can be changed or removed. "Open the page" in the list goes back there.
@@ -97,6 +97,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - A finding can be marked urgent: it comes first in its project and on the developer's page until it is done.
 - "Copy summary" of a project or a Space: how many are done, ready, returned and urgent, the urgent ones by name, and the link when there is one.
 - Up to 6 pictures in a finding, in the order of the steps, each with its own marks. They also come from files, by dropping, and with paste. A finding can have none.
+- A number on a picture counts by itself (1 to 99), and a text has up to 40 characters. Both read on any picture and look the same on the card, in the list and on the page.
 - "Copy for an AI agent" gives text with the path of each marked picture and asks to talk before code is changed.
 - Pictures go from this Mac 30 days after a finding is done.
 - A project or a whole Space can be shared as one encrypted link, until everything is done or for 1, 7 or 30 days, with a preview. States reach the link by themselves,
@@ -163,6 +164,7 @@ table copies it). The four global shortcuts are set in the same tab.
 | Cmd+Z, Shift+Cmd+Z        | A finding's card    | Undo or redo a mark                            |
 | Cmd+U                     | A finding's card    | Urgent, or not any more                        |
 | Arrows, Shift+arrows      | A mark              | Move it, or resize it                          |
+| Enter, double click       | A text on a picture | Change it; Enter keeps it, Esc gives it up     |
 | Backspace                 | A mark              | Remove it                                      |
 | Left, Right               | A small picture     | Show the one before or after                   |
 | Option+Left, Option+Right | A small picture     | Move it                                        |

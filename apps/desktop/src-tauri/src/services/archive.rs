@@ -901,13 +901,11 @@ mod tests {
             address: "https://shop.test/#/cart".into(),
             page_title: "Cart".into(),
             system: "macOS 26.2".into(),
-            pictures: draft.pictures_with(&[Mark {
-                kind: MarkKind::Cover,
-                x1: 0.0,
-                y1: 0.0,
-                x2: 1.0,
-                y2: 1.0,
-            }]),
+            pictures: draft.pictures_with(&[
+                Mark::shape(MarkKind::Cover, [0.0, 0.0, 1.0, 1.0]),
+                Mark::number(1, 0.2, 0.2),
+                Mark::text("With tax 👍", 0.4, 0.5),
+            ]),
             draft: false,
         };
         source.findings_save(&draft.id, input).unwrap()
@@ -1023,7 +1021,7 @@ mod tests {
             .iter()
             .map(|one| (one.width, one.marks.len()))
             .collect();
-        assert_eq!(sizes, [(400, 1), (402, 0), (403, 0)]);
+        assert_eq!(sizes, [(400, 3), (402, 0), (403, 0)]);
         for one in &back.pictures {
             let shared = target
                 .services

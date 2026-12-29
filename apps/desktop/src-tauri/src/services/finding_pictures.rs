@@ -467,6 +467,8 @@ mod tests {
         y1: 0.4,
         x2: 0.6,
         y2: 0.6,
+        number: None,
+        text: None,
     };
 
     /// A picture that can be told by its width.

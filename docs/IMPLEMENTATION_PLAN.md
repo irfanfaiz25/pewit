@@ -1985,11 +1985,11 @@ Exit: a finding with 4 steps goes from capture to the page and back through a re
 
 #### 21H: Numbers and text on a picture
 
-- [ ] Spike first: text drawn into the pixels with AppKit, which is there already, at any size of picture and with Indonesian and Latin letters and emoji. No new dependency.
-- [ ] Two more tools: a number (the next one by itself, 1 to 99) and a short text (40 characters). Readable on white, black and a photo by their own ground, tested by contrast.
-- [ ] The marks are stored as version 2 only when one of the new kinds is used. A list that cannot be read is still never "no marks" (a cover may be in it).
-- [ ] The same place, size and line breaks on the card and in the file: a test compares both.
-- [ ] Taking away a number does not renumber the others by itself; "Number again" does.
+- [x] Spike first: text drawn into the pixels with AppKit, which is there already, at any size of picture and with Indonesian and Latin letters and emoji. No new dependency.
+- [x] Two more tools: a number (the next one by itself, 1 to 99) and a short text (40 characters). Readable on white, black and a photo by their own ground, tested by contrast.
+- [x] The marks are stored as version 2 only when one of the new kinds is used. A list that cannot be read is still never "no marks" (a cover may be in it).
+- [x] The same place, size and line breaks on the card and in the file: a test compares both.
+- [x] Taking away a number does not renumber the others by itself; "Number again" does.
 
 Exit: a picture with 1, 2, 3 and a text looks the same on the card, in the list and on the page.
 

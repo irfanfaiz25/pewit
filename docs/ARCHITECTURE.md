@@ -231,7 +231,8 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
 ## Findings
 
 - `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019, 0023, 0024);
-  `services/findings.rs` the transactions; `services/finding_pictures.rs` and `store/finding_pictures.rs` the pictures (migration 0025, D-188); `native/picture.rs` decodes, scales and draws marks and covers into the copies.
+  `services/findings.rs` the transactions; `services/finding_pictures.rs` and `store/finding_pictures.rs` the pictures (migration 0025, D-188); `native/picture.rs` decodes, scales and writes the copies, and `native/draw_marks.rs` draws the marks into them.
+- A number and a text are laid out by one rule in two languages (D-189): `domain/findings/pins.rs` for the file, `card/pins.ts` for the card. Change both, then write the cases again with `PEWIT_WRITE_PINS=1 cargo test --lib the_shared_cases_have`.
 - Files are in `findings/<id>/` of the data folder, for each picture: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
 - Where it was seen (D-160): `native/front.rs` reads the app, its window title and the display; `native/browser.rs` the permission and the page, with Apple Events;

@@ -2541,6 +2541,18 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **The page shows one large and all of them small** (the author, from the preview). On paper all are large, since nothing can be clicked there.
 - **Turned down:** marks for a whole finding; a removal that counts at once; all pictures under each other on the page (a list of findings gets too long to scan).
 
+## D-189: Numbers and texts on a picture (2026-12-30, accepted)
+
+- **One rule for size, place and line breaks, written twice:** `domain/findings/pins.rs` draws the file and `card/pins.ts` the card. `pins.cases.json` holds what both must answer, with the widths of AppKit; a WebKit test measures the card against the same file. Alternative: the card shows a picture drawn in Rust after each change. That is exact, but a drag would wait for it.
+- **Letters are 2.8% of the copy's longest side**, at least 14 points. A line takes up to 20 letters and breaks between words only. What would stick out is moved in, and what is larger than the picture gets smaller. There is no size to choose.
+- **White letters on a red ground (`mark-fill`) with a white edge**, 4.97:1, so the picture under them has no say. The red of the boxes would give 4.3:1.
+- **AppKit's string drawing**, off the main thread: the system font, every accent and emoji. Only features of `objc2-app-kit` and `objc2-foundation` that were not on yet; no new dependency.
+- **Version 2 of the stored marks only when a number or a text is in it.** Lists of boxes, arrows and covers stay version 1, byte for byte. An older Pewit cannot read version 2: it makes no copy of that picture, and an import there leaves the picture behind, because a cover may be in the list.
+- **A number that is taken away leaves a gap.** The sentence may already say "see 3". "Number again from 1" is one step that can be undone.
+- **Covers go under everything else on the card too**, as they always did in the file.
+- **The words on a picture are only in the picture.** The page, the Markdown and the text for an agent do not repeat them; what matters belongs in the sentence.
+- **The app's name moved** from the head of the card to its foot, to make room for the two tools. With a mark chosen, "Remove picture" is away, so there is one thing to remove at a time.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

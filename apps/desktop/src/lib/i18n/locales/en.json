@@ -1968,14 +1968,23 @@
       "tool": {
         "box": "Box",
         "arrow": "Arrow",
+        "number": "Number, counts by itself",
+        "text": "Text",
         "cover": "Cover, hides what is under it"
       },
       "mark": {
         "box": "Box {{number}}",
         "arrow": "Arrow {{number}}",
+        "number": "Number {{number}}",
+        "text": "Text: {{text}}",
         "cover": "Cover {{number}}"
       },
       "markKeys": "The arrow keys move the mark, Shift and the arrow keys resize it, Delete removes it.",
+      "pinKeys": "The arrow keys move the mark, Delete removes it, Enter changes a text.",
+      "numberAgain": "Number again from 1",
+      "numberedAgain": "The numbers count from 1 again.",
+      "text": "Text on the picture",
+      "textHint": "Type, then Enter",
       "undo": "Undo",
       "redo": "Redo",
       "removeMark": "Remove the mark",

@@ -207,6 +207,8 @@ fn cover(x: f64) -> Mark {
         y1: 0.1,
         x2: x + 0.2,
         y2: 0.6,
+        number: None,
+        text: None,
     }
 }
 

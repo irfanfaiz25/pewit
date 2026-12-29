@@ -244,6 +244,48 @@ html[data-window='finding'] body {
 .mark:focus-visible {
   filter: drop-shadow(0 0 2px var(--mark-handle));
 }
+/* A number or a text: white letters on their own ground with a white edge, so they read on any picture. */
+.mark-pin {
+  stroke: none;
+}
+.mark-edge {
+  fill: var(--mark-ink);
+}
+.mark-ground {
+  fill: var(--mark-fill);
+}
+.mark-pin text {
+  fill: var(--mark-ink);
+  font-weight: 600;
+  white-space: pre;
+}
+.mark-chosen {
+  fill: none;
+  stroke: var(--mark-fill);
+}
+/* Where a text on it is written. MarkCanvas knows its size. Its outline is the focus ring. */
+.mark-field {
+  position: absolute;
+  width: 240px;
+  height: 30px;
+  border: 2px solid var(--mark-ink);
+  border-radius: 8px;
+  padding: 0 8px;
+  background: var(--mark-fill);
+  color: var(--mark-ink);
+  font-size: 14px;
+  font-weight: 600;
+  user-select: text;
+}
+.mark-field:focus-visible {
+  outline: 2px solid var(--mark-fill);
+  outline-offset: 0;
+}
+.mark-field::placeholder {
+  color: var(--mark-ink);
+  font-weight: 400;
+  opacity: 1;
+}
 .mark-handle {
   cursor: grab;
   fill: var(--mark-handle);

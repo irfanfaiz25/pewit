@@ -93,6 +93,12 @@ describe.each(Object.entries(themes))('%s contrast', (_name, theme) => {
     }
   });
 
+  it('reads a number and a text on a picture, whatever is under them', () => {
+    // The letters stand on their own ground, and its white edge sets that off, so the picture has no say.
+    const solid = (name: string) => over(parse(themes.Paper.get(name) ?? 'missing'), [0, 0, 0]);
+    expect(ratio(solid('--mark-ink'), solid('--mark-fill'))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('reads the ink of a note on every paper colour', () => {
     const paper = themes.Paper;
     for (const color of ['none', ...PILLS]) {

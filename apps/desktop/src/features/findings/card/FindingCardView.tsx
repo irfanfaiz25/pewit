@@ -16,12 +16,14 @@ import type { PageOffer } from '../page';
 import { PlaceFields } from './PlaceFields';
 import { ProjectChoice } from './ProjectChoice';
 import { QuietButton } from './QuietButton';
-import { middleMark } from './marks';
+import { MAX_MARKS, countedAgain, middleMark, numberMark, written, type Writing } from './marks';
 import type { FindingCard } from './useFindingCard';
 
 const TOOLS: readonly { kind: MarkKind; icon: IconName }[] = [
   { kind: 'box', icon: 'square' },
   { kind: 'arrow', icon: 'arrowUp' },
+  { kind: 'number', icon: 'number' },
+  { kind: 'text', icon: 'text' },
   { kind: 'cover', icon: 'cover' },
 ];
 const KINDS: readonly FindingKind[] = ['issue', 'idea', 'question'];
@@ -63,6 +65,9 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     (mark: number | null) => setChoice(mark === null || !on ? null : { on, mark }),
     [on],
   );
+  /** The text that is being written on that picture. */
+  const [draftText, setDraftText] = useState<(Writing & { on: string }) | null>(null);
+  const writing = draftText && draftText.on === on ? draftText : null;
   /** What was just done with a picture, for VoiceOver. */
   const [told, setTold] = useState('');
   const title = useRef<HTMLInputElement>(null);
@@ -164,6 +169,38 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     card.movePicture(id, to);
     setTold(t('findings.pictures.moved', { at: to + 1, count }));
   };
+  const write = (next: Writing | null) =>
+    setDraftText(next && picture ? { ...next, on: picture.id } : null);
+  const focusMark = (index: number) =>
+    requestAnimationFrame(() =>
+      root.current?.querySelector<SVGGElement>(`.mark[data-index="${index}"]`)?.focus(),
+    );
+  /** The end of writing a text: with Enter the keys go on at the mark, or at the sentence when there is none. */
+  const finish = (done: Writing, how: 'enter' | 'left') => {
+    const next = written(marks, done);
+    write(null);
+    if (next !== marks) setMarks(next);
+    const index = done.index ?? next.length - 1;
+    const there =
+      next.length > marks.length || (done.index !== null && next.length === marks.length);
+    setSelected(there ? index : null);
+    if (how !== 'enter') return;
+    if (there) focusMark(index);
+    else title.current?.focus();
+  };
+  /** Without a drag, as from the keyboard, a tool puts its mark in the middle to move from there. */
+  const addInMiddle = (kind: MarkKind) => {
+    if (marks.length >= MAX_MARKS) return;
+    const middle = { x: 0.5, y: 0.5 };
+    if (kind === 'text') {
+      write({ index: null, at: middle, text: '' });
+      return;
+    }
+    setMarks([...marks, kind === 'number' ? numberMark(marks, middle) : middleMark(kind)]);
+    setSelected(marks.length);
+    focusMark(marks.length);
+  };
+  const counted = countedAgain(marks);
   const words = card.error
     ? t(errorMessageKey(card.error), { defaultValue: t('errors.unknown') })
     : '';
@@ -178,7 +215,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
     >
       <header data-tauri-drag-region className="flex h-7 shrink-0 items-center gap-1">
         {picture ? (
-          <div role="toolbar" aria-label={t('findings.card.tools')} className="flex gap-1">
+          <div role="toolbar" aria-label={t('findings.card.tools')} className="flex gap-0.5">
             {TOOLS.map(({ kind, icon }) => (
               <IconButton
                 key={kind}
@@ -188,13 +225,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
                 disabled={!drawable}
                 onClick={(event) => {
                   setTool(kind);
-                  // From the keyboard there is no drag, so the tool puts a mark in the middle to move from there.
-                  if (event.detail !== 0) return;
-                  setMarks([...marks, middleMark(kind)]);
-                  setSelected(marks.length);
-                  requestAnimationFrame(() =>
-                    root.current?.querySelectorAll<SVGGElement>('.mark')[marks.length]?.focus(),
-                  );
+                  if (event.detail === 0) addInMiddle(kind);
                 }}
                 className={`rounded-full ${tool === kind ? 'bg-raised text-ink' : ''}`}
               />
@@ -221,6 +252,16 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
               }}
               className="disabled:opacity-40"
             />
+            {counted !== marks && (
+              <IconButton
+                icon="listOrdered"
+                label={t('findings.card.numberAgain')}
+                onClick={() => {
+                  setMarks(counted);
+                  setTold(t('findings.card.numberedAgain'));
+                }}
+              />
+            )}
             {selected !== null && (
               <IconButton
                 icon="trash"
@@ -238,15 +279,8 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
           </p>
         )}
         <span data-tauri-drag-region className="min-w-3 flex-1 self-stretch" />
-        {finding.app && (
-          <span
-            data-tauri-drag-region
-            className="text-ink-2 max-w-[160px] min-w-0 truncate text-[12px]"
-          >
-            {finding.app}
-          </span>
-        )}
-        {count === 1 && picture && (
+        {/* With a mark chosen the bin beside the tools is for the mark: one thing to remove at a time. */}
+        {count === 1 && picture && selected === null && (
           <QuietButton onClick={() => remove(picture.id)}>
             {t('findings.pictures.remove')}
           </QuietButton>
@@ -297,12 +331,18 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
                 selected={selected}
                 onSelect={setSelected}
                 onChange={setMarks}
+                writing={writing}
+                onWriting={write}
+                onWritten={finish}
                 onRemoved={() => title.current?.focus()}
               />
             )
           )}
           <p id="mark-keys" className="sr-only">
             {t('findings.card.markKeys')}
+          </p>
+          <p id="pin-keys" className="sr-only">
+            {t('findings.card.pinKeys')}
           </p>
         </div>
       )}
@@ -404,6 +444,11 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
           onChoose={card.choose}
           onCreate={card.createProject}
         />
+        {finding.app && (
+          <span className="text-ink-2 max-w-[160px] min-w-0 truncate text-[12px]">
+            {finding.app}
+          </span>
+        )}
         {!card.uncovered && (
           <PillButton
             tone="ember"

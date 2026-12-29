@@ -152,7 +152,8 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 ring has no colour (white) because there is nothing to measure against.
 
 **Marks on a finding's picture (D-156).** `mark` `#E03D24` for boxes and arrows, `mark-cover` `#1C1B19` for covers and `mark-handle` white for the corners, the same in
-Paper and Ink because they lie on somebody else's picture. The copies drawn in Rust use the same two colours (a test compares them).
+Paper and Ink because they lie on somebody else's picture. The copies drawn in Rust use the same colours (a test compares them).
+A number and a text (D-189) are white semibold letters (`mark-ink`) on `mark-fill` `#D0361D` with a white edge, 4.97:1 on any picture; a number is round, a text has soft corners. A chosen one has a second ring in `mark-fill`.
 
 **Find in a doc (D-151). `find-match` (the watch yellow at 38%) is under every match and `find-current` (the same yellow, solid, with
 `find-ink` text in both themes) under the one that is shown. The bar is one row under the toolbar: field, count, previous, next, close.
@@ -331,9 +332,9 @@ the button or the `/`; the chosen cells are `clay-soft` with a `clay-text` borde
 6 pt above the table (below the cursor line when the top is out of view): rows above and below, columns left and
 right · align left, centre, right (the column's one pressed) · delete row, delete column, delete table.
 
-**The card of a finding (D-155):** always Ink on `bg.notch`, 560 pt wide with a 20 pt radius, as high as its picture asks. From the top: box, arrow, cover, undo and redo
-with the app's name and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
-may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; "Space / Project" and Save. Lines and
+**The card of a finding (D-155):** always Ink on `bg.notch`, 560 pt wide with a 20 pt radius, as high as its picture asks. From the top: box, arrow, number, text, cover, undo and redo
+(then "Number again" and the bin, only when they have something to do) and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
+may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; "Space / Project", the app's name in `ink-2`, and Save. Lines and
 handles keep their size whatever the picture's. From the second picture on, small ones of 72×42 with their number stand under the large one, the one on show with an ember ring, then a
 dashed "+", and one 12px `ink-2` line: "Picture 2 of 4", Move, Move, Remove picture. With one picture there is only "Remove picture" and "Add picture" as quiet words in the top row (D-188). A problem is said in the row of the kind, so nothing moves.
 
