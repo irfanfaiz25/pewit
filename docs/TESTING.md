@@ -1355,6 +1355,16 @@ Automated: `domain::findings::talk`, `news`, `store::finding_messages`, `service
 - [ ] Close the page while typing and open it again: the text is there.
 - [ ] VoiceOver and keyboard only, on the page and in the tab.
 
+### A testing session (21I)
+
+Automated: `domain::findings::session`, `services::finding_session` (ten findings in a row, a quiet end, a lost project), the scheduler, `testing.test.tsx`, `FindingCard`, `usePanelSession`, and in WebKit the layout tests in both languages and widths. In a real build:
+
+- [ ] Start from the menu bar with the notch closed: the panel opens on Findings with "Start" in focus, also when there is no finding yet and when Home was open. The menu bar then says "Finish testing".
+- [ ] Ten findings in a row with the keyboard only, with the panel on another Space: all are in the project, and the numbers and "Copy summary" are right.
+- [ ] Change the project on one card: only that one goes there.
+- [ ] Quit Pewit and open it: the session is still on, in the tab and in the menu bar.
+- [ ] VoiceOver says the line when it starts, counts and ends.
+
 ### Numbers and text on a picture (21H)
 
 Automated: `marks`, `pins` (Rust and Vitest, the same `pins.cases.json`), `native::draw_marks` (white, black and red pictures, emoji, over a cover, eight threads), `services::archive`, `FindingCard`, `contrast.test.ts`, and in WebKit the layout tests: put, write, move,

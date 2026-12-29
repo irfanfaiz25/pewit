@@ -2147,6 +2147,20 @@
       "more_one": "dan {{count}} lagi",
       "more_other": "dan {{count}} lagi"
     },
+    "testing": {
+      "start": "Mulai menguji",
+      "where": "Temuan berikutnya masuk ke mana?",
+      "go": "Mulai",
+      "on": "Menguji {{place}}",
+      "onWith": "Menguji {{place}}, {{found}}",
+      "finish": "Akhiri",
+      "over": "Selesai menguji {{place}}: {{parts}}",
+      "found_one": "{{count}} temuan",
+      "found_other": "{{count}} temuan",
+      "drafts_one": "{{count}} draf belum selesai",
+      "drafts_other": "{{count}} draf belum selesai",
+      "close": "Tutup"
+    },
     "talk": {
       "label": "Pesan",
       "waiting": "Menunggu jawaban Anda",

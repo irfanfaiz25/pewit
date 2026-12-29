@@ -259,9 +259,11 @@ export function NotchPanel() {
   const elapsedMs = useWorkRuns(nowList.list.rows, !nowList.loading, home && visual === 'expanded');
   const homeUsage = useHomeUsage(tauriUsageApi, home && visual === 'expanded');
   const [lastTab, setLastTab] = useState(tab);
-  if (tab !== lastTab) {
+  const [lastCalled, setLastCalled] = useState(session.called);
+  if (tab !== lastTab || session.called !== lastCalled) {
     // Something else chose a tab (smart paste, a search result): leave Home for it.
     setLastTab(tab);
+    setLastCalled(session.called);
     setHome(false);
     mirror.setOpen(false);
   }

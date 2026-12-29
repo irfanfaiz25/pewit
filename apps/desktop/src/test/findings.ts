@@ -7,6 +7,7 @@ import type {
   FindingPicture,
   FindingsApi,
   Project,
+  TestingSession,
 } from '@/lib/ipc/findings';
 
 export const aFinding = (patch: Partial<Finding> = {}): Finding => ({
@@ -66,6 +67,20 @@ export const aProject = (id: string, name: string, spaceId = 'work'): Project =>
   updatedAt: 0,
 });
 
+/** A testing session that is on. */
+export const aSession = (patch: Partial<TestingSession> = {}): TestingSession => ({
+  spaceId: 'work',
+  spaceName: 'Work',
+  projectId: 'p1',
+  projectName: 'New checkout',
+  startedAt: Date.UTC(2026, 11, 30),
+  endedAt: null,
+  findings: 7,
+  urgent: 2,
+  drafts: 1,
+  ...patch,
+});
+
 export const aSpace = (id: string, name: string): Space => ({
   id,
   name,
@@ -94,6 +109,16 @@ export const aFindingsApi = <T extends Partial<FindingsApi>>(over: T) => ({
   restore: vi.fn(() => Promise.resolve(aFinding())),
   picture: vi.fn(() => Promise.resolve('data:image/jpeg;base64,AA')),
   projects: vi.fn(() => Promise.resolve<Project[]>([])),
+  createProject: vi.fn((spaceId: string, name: string) =>
+    Promise.resolve(aProject('p9', name, spaceId)),
+  ),
+  testing: vi.fn(() => Promise.resolve<TestingSession | null>(null)),
+  startTesting: vi.fn<FindingsApi['startTesting']>(() =>
+    Promise.resolve(aSession({ findings: 0, urgent: 0, drafts: 0 })),
+  ),
+  finishTesting: vi.fn<FindingsApi['finishTesting']>(() => Promise.resolve(null)),
+  closeTesting: vi.fn(() => Promise.resolve()),
+  onTesting: vi.fn<FindingsApi['onTesting']>(() => Promise.resolve(() => {})),
   renameProject: vi.fn((id: string, name: string) => Promise.resolve(aProject(id, name))),
   removeProject: vi.fn(() => Promise.resolve()),
   capture: vi.fn(() => Promise.resolve()),

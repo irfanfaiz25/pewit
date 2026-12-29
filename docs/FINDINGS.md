@@ -24,6 +24,7 @@ Pewit must be quicker than the deck at every step, and the developer must not ne
 | Mark    | A box, an arrow, a number, a short text or a cover ("Blok") on the picture. A cover hides what is under it          |
 | Urgent  | One mark on a finding, not a scale. It counts while the finding is not done                                         |
 | Message | Up to 400 characters about a finding: a developer's question or "It's meant to be like this", or the tester's reply |
+| Testing | A session: the Space and project the next findings go to, chosen once (D-190). It is not a record of work           |
 | Round   | Starts at 1 and goes up by one each time a finding is returned; it says which fix a developer's answer is about     |
 
 ## States
@@ -329,6 +330,18 @@ https://…
 - `summary.ts` makes the words from the same rows and rules as the list. Drafts are not counted, what is 0 is left out, and at most 10 titles are named.
   For a Space each title says its project.
 - Rust puts the link under them when this project, or this Space, has one that works. The message says whether the link went along.
+
+## A testing session
+
+"Start testing" in the tab or the menu bar asks once where the next findings go (D-190). The project of the newest finding is chosen already, so Enter starts.
+
+- While it is on, every new finding goes there, whichever Space the panel shows: from the shortcut, "Write", a file, a drop or ⌘V. The tab says "Testing New checkout, 7" and so does the card, in place of
+  the project; one click there changes that finding only. Nothing shows in the closed notch.
+- The number is what was saved since the start and is still in that Space and project. A finding moved elsewhere or deleted does not count, and drafts are counted apart.
+- It ends with "Finish" in the tab or "Finish testing" in the menu bar, or by itself after 4 hours without a finding. An open card keeps it on, and the 4 hours start when it closes. Quitting Pewit does not end it.
+- The end says how many, how many urgent and which drafts are left, with Share and "Copy summary" of that project (or Space). It stays until it is closed, a new one starts, or a day has passed. One that found nothing just ends.
+- When its Space is archived or its project is deleted, the session goes without an end.
+- It is one setting (`testing_session`), so there are no hours and no history to look back on.
 
 ## What was built differently from the preview
 

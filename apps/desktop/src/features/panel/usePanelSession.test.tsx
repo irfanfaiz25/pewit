@@ -126,6 +126,29 @@ describe('usePanelSession', () => {
     expect(api.docsOpen).not.toHaveBeenCalled();
   });
 
+  it('the menu bar opens the Findings tab, to choose where to test or for the end of it', async () => {
+    let asked: (choose: boolean) => void = () => {};
+    const findings: FindingsApi = aFindingsApi({
+      any: vi.fn(() => Promise.resolve(false)),
+      onTesting: vi.fn<FindingsApi['onTesting']>((callback) => {
+        asked = callback;
+        return Promise.resolve(() => {});
+      }),
+    });
+    const { result } = renderHook(() => usePanelSession(fakeApi(), findings));
+    await waitFor(() => expect(result.current.workspace.loading).toBe(false));
+    act(() => result.current.setSearching(true));
+    act(() => asked(false));
+    expect(result.current.tab).toBe('findings');
+    expect(result.current.searching).toBe(false);
+    expect(result.current.findings.testing.choosing).toBe(false);
+    expect(result.current.called).toBe(1);
+    act(() => asked(true));
+    expect(result.current.findings.testing.choosing).toBe(true);
+    expect(result.current.findings.any).toBe(true); // the first finding is still to come
+    expect(result.current.called).toBe(2);
+  });
+
   it('a click on the message about what is ready shows it, in the Space of that finding', async () => {
     const api = fakeApi();
     let ready: (id: string | null) => void = () => {};

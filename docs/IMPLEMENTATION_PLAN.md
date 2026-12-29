@@ -1995,11 +1995,11 @@ Exit: a picture with 1, 2, 3 and a text looks the same on the card, in the list 
 
 #### 21I: A testing session
 
-- [ ] "Start testing" in the tab and the menu bar: a Space and a project, once. While it is on, each new finding goes there and the card only says so; one click still changes it.
-- [ ] A chip in the tab and on the card: "Testing Checkout baru, 7". Nothing in the closed notch.
-- [ ] It ends with "Finish", or by itself after 4 hours without a finding, and never while a card is open. A restart does not end it. If its project or Space goes away, it ends.
-- [ ] The end: how many, how many urgent, drafts still to finish, "Share" (the window that exists) and "Copy summary".
-- [ ] Kept as one setting, not a table: it is a choice for the next findings, not a record of work.
+- [x] "Start testing" in the tab and the menu bar: a Space and a project, once. While it is on, each new finding goes there and the card only says so; one click still changes it.
+- [x] A chip in the tab and on the card: "Testing Checkout baru, 7". Nothing in the closed notch.
+- [x] It ends with "Finish", or by itself after 4 hours without a finding, and never while a card is open. A restart does not end it. If its project or Space goes away, it ends.
+- [x] The end: how many, how many urgent, drafts still to finish, "Share" (the window that exists) and "Copy summary".
+- [x] Kept as one setting, not a table: it is a choice for the next findings, not a record of work.
 
 Exit: ten findings in a row with the keyboard only, all in the right project, and the summary right.
 

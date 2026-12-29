@@ -8,9 +8,10 @@ import type {
   FindingCardApi,
   FindingInput,
   StillShown,
+  TestingSession,
 } from '@/lib/ipc/findings';
 import { expectAccessible } from '@/test/a11y';
-import { aMessage, aFinding, aPicture, aProject, aSpace } from '@/test/findings';
+import { aMessage, aFinding, aPicture, aProject, aSession, aSpace } from '@/test/findings';
 import type { PageOffer } from '../page';
 import { FindingCardView } from './FindingCardView';
 import { KEEP_AFTER_MS, useFindingCard } from './useFindingCard';
@@ -61,6 +62,7 @@ function makeApi(finding: Finding) {
     updateLinks: vi.fn(() => Promise.resolve()),
     close: vi.fn(() => Promise.resolve()),
     onLeave: vi.fn(() => Promise.resolve(() => {})),
+    testing: vi.fn(() => Promise.resolve<TestingSession | null>(null)),
     openPermission: vi.fn(() => Promise.resolve()),
     browserPage: vi.fn((): Promise<BrowserPage> =>
       Promise.resolve({ access: 'allowed', address: 'https://shop.test/cart', title: 'Cart' }),
@@ -110,6 +112,33 @@ function drag(from: Element, start: [number, number], end: [number, number]) {
 }
 
 describe('the card of a finding', () => {
+  it('says that it goes where testing is, and one choice changes only this one', async () => {
+    const api = makeApi(draft({ projectId: 'p1' }));
+    api.testing.mockResolvedValue(aSession());
+    const { container } = render(<Harness api={api} />);
+    const goes = await screen.findByRole('button', {
+      name: 'Testing New checkout, 7. Where it goes: Work, New checkout',
+    });
+    expect(goes).toHaveTextContent('Testing New checkout, 7');
+    await expectAccessible(container);
+    await userEvent.click(goes);
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Search' }));
+    expect(
+      await screen.findByRole('button', { name: 'Where it goes: Work, Search' }),
+    ).toHaveTextContent('Search');
+  });
+
+  it('says nothing of a session that is over, or of another place', async () => {
+    for (const session of [aSession({ endedAt: 5 }), aSession({ projectId: 'p2' })]) {
+      const api = makeApi(draft({ projectId: 'p1' }));
+      api.testing.mockResolvedValue(session);
+      const { unmount } = render(<Harness api={api} />);
+      await screen.findByRole('button', { name: 'Where it goes: Work, New checkout' });
+      expect(screen.queryByText(/^Testing/)).toBeNull();
+      unmount();
+    }
+  });
+
   it('starts in the sentence, and Enter saves, closes and says where it went', async () => {
     const api = makeApi(draft({ projectId: 'p1' }));
     render(<Harness api={api} />);

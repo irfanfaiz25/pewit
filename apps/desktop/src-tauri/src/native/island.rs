@@ -337,12 +337,17 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
 
 /// Opens the panel on the findings developers answered.
 fn show_answered(app: &AppHandle, finding: Option<&str>) {
+    open_panel(app, READY_EVENT, finding);
+}
+
+/// Opens the panel there is, and tells its page with `event` what to show in it.
+pub fn open_panel(app: &AppHandle, event: &str, what: impl serde::Serialize + Clone) {
     if app.get_webview_window(sticky::LABEL).is_some() {
         sticky::reopen(app);
-        let _ = app.emit_to(sticky::LABEL, READY_EVENT, finding);
+        let _ = app.emit_to(sticky::LABEL, event, what);
     } else {
         panels::reopen(app);
-        let _ = app.emit_to(NOTCH, READY_EVENT, finding);
+        let _ = app.emit_to(NOTCH, event, what);
     }
 }
 

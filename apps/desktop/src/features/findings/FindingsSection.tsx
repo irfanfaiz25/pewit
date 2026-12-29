@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionLine } from '@/components/ui/ActionLine';
 import { IconButton } from '@/components/ui/IconButton';
@@ -7,18 +7,20 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { usePanelSize } from '@/features/panel/panelSize';
 import { MoreRows } from '@/features/todos/MoreRows';
 import { usePagedList } from '@/features/todos/pagedList';
-import { errorMessageKey } from '@/lib/ipc/data';
+import { errorMessageKey, type Space } from '@/lib/ipc/data';
 import { shareErrorKey } from '@/features/share/shareErrors';
 import { ShareMenu } from '@/features/share/ShareMenu';
 import type { SharesControl } from '@/features/share/useShares';
 import { showsFindings } from '@/lib/ipc/share';
-import type { Finding, Project } from '@/lib/ipc/findings';
+import type { Finding, Project, TestingSession } from '@/lib/ipc/findings';
 import { CheckView } from './check/CheckView';
 import { FindingRow } from './FindingRow';
 import { GroupHead } from './GroupHead';
 import { agentText } from './agentText';
 import { useDroppedPictures, usePastedPictures } from './filePictures';
 import { summaryText } from './summary';
+import { TestingLine } from './testing/TestingLine';
+import { isOn, nameOf } from './testing/testing';
 import { FILTERS, countsOf, firstOf, groupsOf, inFilter, matches } from './groups';
 import type { FindingsState } from './useFindings';
 
@@ -26,6 +28,8 @@ interface FindingsSectionProps {
   state: FindingsState;
   /** The active Space. */
   space: { id: string; name: string } | null;
+  /** All of them, to choose from. */
+  spaces: Space[];
   shares: SharesControl;
   /** Lets a panel animate each part in; the default shows the part as it is. */
   reveal?: (index: number, node: ReactNode) => ReactNode;
@@ -41,17 +45,25 @@ const PICTURES = 'image/png,image/jpeg,image/heic,image/heif';
  * The findings of the active Space by project (D-155), with what waits, what is ready to check and what is done, and the ways
  * to add one: a picture of the screen, a file, a drop, ⌘V, or words alone.
  */
-export function FindingsSection({ state, space, shares, reveal = plain }: FindingsSectionProps) {
+export function FindingsSection({
+  state,
+  space,
+  spaces,
+  shares,
+  reveal = plain,
+}: FindingsSectionProps) {
   const spaceName = space?.name ?? '';
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
   const { findings, projects, error, lastDeleted, addPictures, filter, setFilter, check, look } =
     state;
+  const { testing } = state;
   const [returning, setReturning] = useState(false);
   const [search, setSearch] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Project | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const newFinding = useRef<HTMLButtonElement>(null);
 
   const counts = useMemo(() => countsOf(findings), [findings]);
   const searchable = findings.length >= SEARCH_FROM;
@@ -88,23 +100,64 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
       setCopied(t('findings.copied', { count: items.length }));
   };
   /** How a project stands, or the whole Space, with its link when that works. */
-  const copySummary = async (project: Project | null) => {
-    if (!space) return;
+  const copySummary = async (
+    all: readonly Finding[],
+    of: { id: string; name: string },
+    project: { id: string; name: string } | null,
+  ) => {
     const text = project
       ? summaryText(
-          findings.filter((one) => one.projectId === project.id),
+          all.filter((one) => one.projectId === project.id),
           project.name,
           t,
         )
-      : summaryText(findings, space.name, t, projects);
+      : summaryText(all, of.name, t, state.allProjects);
     const link = shares.enabled
-      ? shares.forItem(project ? 'project' : 'findings', project?.id ?? space.id)
+      ? shares.forItem(project ? 'project' : 'findings', project?.id ?? of.id)
       : undefined;
     if (link?.state === 'active' && (await state.copyWithLink(link.id, text)))
       setCopied(t('findings.summary.copiedLink'));
     // A link that ended just now is no reason to copy nothing.
     else if (await state.copy(text)) setCopied(t('findings.summary.copied'));
   };
+  const copyHere = (project: Project | null) => space && void copySummary(findings, space, project);
+  /** The place of a testing session, which can be in another Space, as it stands now. */
+  const copyTested = async (session: TestingSession) => {
+    const all = await state.listOf(session.spaceId).catch(() => null);
+    if (!all) return;
+    await copySummary(
+      all,
+      { id: session.spaceId, name: session.spaceName },
+      session.projectId ? { id: session.projectId, name: nameOf(session) } : null,
+    );
+  };
+  const startable = space !== null && !testing.choosing && !isOn(testing.session);
+  const focusNew = useCallback(() => newFinding.current?.focus(), []);
+  const testingLine = (
+    <TestingLine
+      testing={testing}
+      spaces={spaces}
+      projects={state.allProjects}
+      usual={space && { spaceId: space.id, projectId: findings[0]?.projectId ?? null }}
+      spaceId={space?.id ?? null}
+      shareOf={(session) => (
+        <ShareMenu
+          kind={session.projectId ? 'project' : 'findings'}
+          itemId={session.projectId ?? session.spaceId}
+          title={nameOf(session)}
+          shares={shares}
+          createLabel={t(
+            session.projectId ? 'share.findings.createProject' : 'share.findings.createSpace',
+          )}
+          label={t('share.findings.menu', { name: nameOf(session) })}
+          compact
+          quiet
+        />
+      )}
+      onCopySummary={(session) => void copyTested(session)}
+      onLeft={focusNew}
+    />
+  );
   // A link of this Space that still shows what was covered after it was made (D-162).
   const links = shares.shares.filter(
     (share) =>
@@ -130,24 +183,28 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
   if (check.step || check.summary) {
     const outdated = links.filter((share) => share.state === 'active' && share.changed);
     return (
-      <CheckView
-        check={check}
-        picture={state.picture}
-        thumb={state.thumb}
-        onOpenPage={state.openPage}
-        onOpenPermission={state.openPermission}
-        onUpdateLinks={
-          outdated.length > 0
-            ? () => {
-                // One after the other: each says what became of it.
-                void outdated.reduce<Promise<unknown>>(
-                  (before, share) => before.then(() => shares.update(share)),
-                  Promise.resolve(),
-                );
-              }
-            : null
-        }
-      />
+      <>
+        {/* Asked for in the menu bar meanwhile. */}
+        {(testing.choosing || testing.session?.endedAt) && testingLine}
+        <CheckView
+          check={check}
+          picture={state.picture}
+          thumb={state.thumb}
+          onOpenPage={state.openPage}
+          onOpenPermission={state.openPermission}
+          onUpdateLinks={
+            outdated.length > 0
+              ? () => {
+                  // One after the other: each says what became of it.
+                  void outdated.reduce<Promise<unknown>>(
+                    (before, share) => before.then(() => shares.update(share)),
+                    Promise.resolve(),
+                  );
+                }
+              : null
+          }
+        />
+      </>
     );
   }
   const ready = filter === 'fixed' ? groups.flatMap((group) => group.findings) : [];
@@ -155,6 +212,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
   return (
     <div className="relative flex min-h-0 flex-1 flex-col" {...on}>
       <h2 className="sr-only">{t('findings.title')}</h2>
+      {testingLine}
       {findings.length > 0 && (
         <div className="mb-1 flex shrink-0 flex-wrap items-center gap-x-4">
           <SegmentedControl
@@ -187,7 +245,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
                 icon="message"
                 label={t('findings.summary.copyOf', { name: space.name })}
                 tip={t('findings.summary.copy')}
-                onClick={() => void copySummary(null)}
+                onClick={() => copyHere(null)}
               />
               <ShareMenu
                 kind="findings"
@@ -236,7 +294,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
                 const all = groups.find((one) => one.key === group.key)?.findings ?? [];
                 void copy(all, placeOf(group.project));
               }}
-              onCopySummary={() => void copySummary(group.project)}
+              onCopySummary={() => copyHere(group.project)}
               onRename={async (name) =>
                 group.project ? state.renameProject(group.project, name) : true
               }
@@ -342,7 +400,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
         {reveal(
           7,
           <div className="flex flex-wrap items-center gap-2">
-            <PillButton tone="ember" onClick={state.capture}>
+            <PillButton ref={newFinding} tone="ember" onClick={state.capture}>
               {t('findings.new')}
             </PillButton>
             {narrow ? (
@@ -350,6 +408,16 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
             ) : (
               <PillButton onClick={state.write}>{t('findings.write')}</PillButton>
             )}
+            {startable &&
+              (narrow ? (
+                <IconButton
+                  icon="flag"
+                  label={t('findings.testing.start')}
+                  onClick={testing.choose}
+                />
+              ) : (
+                <PillButton onClick={testing.choose}>{t('findings.testing.start')}</PillButton>
+              ))}
             <IconButton
               icon="image"
               label={t('findings.addPictures')}

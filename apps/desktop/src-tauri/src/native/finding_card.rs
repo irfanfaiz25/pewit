@@ -28,6 +28,7 @@ use super::island;
 use super::note_window::ShownSpace;
 use super::panel_observers;
 use super::picture::MAX_FILE_BYTES;
+use super::testing;
 use crate::commands::{changed, run};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::page::{Browser, Page, Seen};
@@ -86,6 +87,11 @@ fn open_cards(app: &AppHandle) -> Vec<String> {
         .into_keys()
         .filter(|label| label.starts_with(PREFIX))
         .collect()
+}
+
+/// Whether a card is open, or made ready for a picture that is being taken.
+pub fn any_open(app: &AppHandle) -> bool {
+    !open_cards(app).is_empty()
 }
 
 /// Runs AppKit work on the main thread, where panels must be used.
@@ -432,6 +438,8 @@ pub fn start(app: &AppHandle) {
             let _ = app.emit_to(label.as_str(), LEAVE_EVENT, ());
         }
         set_shown(&app, others.clone(), false);
+        // Before the card that is made ready below counts as an open one.
+        testing::settle(&app).await;
 
         let (scene, reading) = look(front).await;
         let next = run(&app, |s| Ok(s.findings_new_id())).await;
@@ -480,6 +488,7 @@ pub fn finding_capture(app: AppHandle) {
 /// Opens the card of a finding, or of a new one without a picture.
 #[tauri::command]
 pub async fn finding_card_open(app: AppHandle, id: Option<String>) -> Result<(), AppError> {
+    testing::settle(&app).await;
     let Some(id) = id else {
         return open_without(&app, Scene::default(), None, Opening::Stored).await;
     };
@@ -504,6 +513,7 @@ pub async fn finding_add_picture(
     request: Request<'_>,
 ) -> Result<Finding, AppError> {
     let bytes = picture_in(&request)?;
+    testing::settle(&app).await;
     let space = app.state::<ShownSpace>().get();
     let finding = run(&app, move |s| {
         s.findings_draft(space.as_deref(), Seen::default(), Some(bytes))
@@ -682,6 +692,8 @@ pub async fn finding_card_close(
     title: Option<String>,
     detail: Option<String>,
 ) {
+    // The quiet time of a testing session starts when the last card is gone.
+    testing::settle(&app).await;
     close(&app, &id);
     if let Some(title) = title {
         island::post_finding(&app, &title, &detail.unwrap_or_default(), id);

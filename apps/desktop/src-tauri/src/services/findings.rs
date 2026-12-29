@@ -5,6 +5,7 @@
 use rusqlite::Connection;
 
 use super::finding_pictures::{arranged, picture_error, same_pictures, wanted_pictures};
+use super::finding_session::place_for_new;
 use super::{Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::page::Seen;
@@ -29,6 +30,22 @@ fn require_space(conn: &Connection, id: &str) -> Result<(), AppError> {
     spaces::get(conn, id)?
         .map(|_| ())
         .ok_or_else(|| AppError::not_found(Entity::Space))
+}
+
+/// Where a new finding goes when no testing session says so.
+fn usual_place(
+    conn: &Connection,
+    space: Option<&str>,
+) -> Result<(String, Option<String>), AppError> {
+    let live = spaces::list(conn, false)?;
+    let space_id = live
+        .iter()
+        .find(|one| Some(one.id.as_str()) == space)
+        .or_else(|| live.first())
+        .map(|one| one.id.clone())
+        .ok_or_else(|| AppError::not_found(Entity::Space))?;
+    let project_id = store::last_project(conn, &space_id)?;
+    Ok((space_id, project_id))
 }
 
 /// An action with its note checked.
@@ -112,8 +129,9 @@ impl Services {
         Ok(rows.into_iter().map(|row| self.finding_of(row)).collect())
     }
 
+    /// Whether there is any finding, or a testing session: both show the tab.
     pub fn findings_any(&self) -> Result<bool, AppError> {
-        self.read(|conn, _| Ok(store::any(conn)?))
+        Ok(self.read(|conn, _| Ok(store::any(conn)?))? || self.testing_shows()?)
     }
 
     pub fn findings_get(&self, id: &str) -> Result<Finding, AppError> {
@@ -122,8 +140,8 @@ impl Services {
     }
 
     /// A new draft, with the picture just taken or without one. It is stored before the person is asked anything, so
-    /// nothing is lost if Pewit stops now. It goes in `space` (the one the panel shows) or the first Space, with the
-    /// project of the newest finding there.
+    /// nothing is lost if Pewit stops now. It goes where the testing session says (D-190), or else in `space` (the one the
+    /// panel shows) or the first Space, with the project of the newest finding there.
     pub fn findings_draft(
         &self,
         space: Option<&str>,
@@ -161,15 +179,12 @@ impl Services {
             (line(&seen.app), line(&seen.page_title), line(&seen.system));
         let address = validation::finding_address(&seen.address).unwrap_or_default();
         let made = self.write(|tx, moment, _| {
-            let live = spaces::list(tx, false)?;
-            let space_id = live
-                .iter()
-                .find(|one| Some(one.id.as_str()) == space)
-                .or_else(|| live.first())
-                .map(|one| one.id.clone())
-                .ok_or_else(|| AppError::not_found(Entity::Space))?;
+            let (space_id, project_id) = match place_for_new(tx, moment)? {
+                Some(place) => place,
+                None => usual_place(tx, space)?,
+            };
             let row = FindingRow {
-                project_id: store::last_project(tx, &space_id)?,
+                project_id,
                 id: id.clone(),
                 space_id,
                 kind: FindingKind::Issue,

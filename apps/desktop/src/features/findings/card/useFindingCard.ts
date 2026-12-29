@@ -11,6 +11,7 @@ import type {
   Mark,
   Project,
   StillShown,
+  TestingSession,
 } from '@/lib/ipc/findings';
 import { usePicture } from '../usePicture';
 import { changed, redone, undone } from './marks';
@@ -86,6 +87,8 @@ export interface FindingCard {
   canRedo: boolean;
   spaces: Space[];
   projects: Project[];
+  /** The testing session when the card opened. */
+  testing: TestingSession | null;
   choose: (spaceId: string, projectId: string | null) => void;
   /** Makes (or finds) the project of this name in the Space, and chooses it. */
   createProject: (spaceId: string, name: string) => Promise<boolean>;
@@ -142,6 +145,7 @@ export function useFindingCard(
   const [problem, setProblem] = useState<PictureProblem | null>(null);
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [testing, setTesting] = useState<TestingSession | null>(null);
   const [saving, setSaving] = useState(false);
   /** What was saved while a link still showed what it covers; an edit after that has to be saved first. */
   const [behind, setBehind] = useState<{ input: string; still: StillShown } | null>(null);
@@ -203,6 +207,11 @@ export function useFindingCard(
         setProjects(allProjects);
       })
       .catch((failure: unknown) => !gone && setError(toUiError(failure)));
+    // Without it the card says the project, as it always does.
+    api.testing().then(
+      (session) => !gone && setTesting(session),
+      () => undefined,
+    );
     return () => {
       gone = true;
     };
@@ -448,6 +457,7 @@ export function useFindingCard(
     canRedo: (picture?.history.next.length ?? 0) > 0,
     spaces,
     projects,
+    testing,
     choose: useCallback(
       (spaceId, projectId) => setForm((current) => ({ ...current, spaceId, projectId })),
       [],

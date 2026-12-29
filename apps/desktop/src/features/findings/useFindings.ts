@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUndoOffer } from '@/features/data/useUndoOffer';
 import { toUiError, type UiError } from '@/lib/ipc/data';
-import type { Finding, FindingAction, FindingsApi, Project } from '@/lib/ipc/findings';
+import type {
+  Finding,
+  FindingAction,
+  FindingsApi,
+  Project,
+  TestingSession,
+} from '@/lib/ipc/findings';
 import { useCheck, type Check } from './check/useCheck';
+import { useTesting, type Testing } from './testing/useTesting';
 import type { Filter } from './groups';
 
 /** Events that arrive together cause one reload. */
@@ -11,11 +18,16 @@ const RELOAD_AFTER_MS = 30;
 export const MAX_FILES = 20;
 
 export interface FindingsState {
-  /** Whether there is any finding in any Space; the tab shows from the first one on. */
+  /** Whether there is any finding in any Space, or testing: the tab shows from the first one on. */
   any: boolean;
   findings: Finding[];
   /** The projects of this Space. */
   projects: Project[];
+  /** Those of every Space. */
+  allProjects: Project[];
+  /** The findings of any Space, read now. */
+  listOf: (spaceId: string) => Promise<Finding[]>;
+  testing: Testing;
   loading: boolean;
   /** Which of them the list shows. */
   filter: Filter;
@@ -72,6 +84,7 @@ export function useFindings(
     findings: Finding[];
     projects: Project[];
   } | null>(null);
+  const [session, setSession] = useState<TestingSession | null>(null);
   const [error, setError] = useState<UiError | null>(null);
   const [filter, setFilter] = useState<Filter>('open');
   const undo = useUndoOffer<Finding>();
@@ -86,13 +99,15 @@ export function useFindings(
     );
     if (!active || !spaceId) return;
     try {
-      const [findings, projects] = await Promise.all([api.list(spaceId), api.projects()]);
+      const [findings, projects, testing] = await Promise.all([
+        api.list(spaceId),
+        api.projects(),
+        // The list matters more than what is said about testing.
+        api.testing().catch(() => null),
+      ]);
       if (mine !== request.current) return; // a newer load is on its way
-      setList({
-        spaceId,
-        findings,
-        projects: projects.filter((project) => project.spaceId === spaceId),
-      });
+      setList({ spaceId, findings, projects });
+      setSession(testing);
     } catch (failure) {
       if (mine === request.current) setError(toUiError(failure));
     }
@@ -105,7 +120,8 @@ export function useFindings(
     let gone = false;
     api
       .onChanged((change) => {
-        if (change.entity !== 'finding' && change.entity !== 'project') return;
+        // A testing session goes with its Space.
+        if (!['finding', 'project', 'space'].includes(change.entity)) return;
         clearTimeout(timer);
         timer = setTimeout(() => void load(), RELOAD_AFTER_MS);
       })
@@ -169,11 +185,18 @@ export function useFindings(
   );
 
   const here = list && list.spaceId === spaceId ? list : null;
+  const testing = useTesting(api, session, setSession, run);
   const check = useCheck(api, spaceId, here?.findings ?? null);
   return {
-    any,
+    any: any || testing.choosing,
     findings: here?.findings ?? [],
-    projects: here?.projects ?? [],
+    projects: useMemo(
+      () => (here?.projects ?? []).filter((project) => project.spaceId === spaceId),
+      [here, spaceId],
+    ),
+    allProjects: list?.projects ?? [],
+    listOf: api.list,
+    testing,
     loading: here === null,
     filter,
     setFilter,

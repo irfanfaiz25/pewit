@@ -22,6 +22,7 @@ import type {
   FindingsApi,
   Mark,
   Project,
+  TestingSession,
 } from '@/lib/ipc/findings';
 import type { MusicStyle, Track } from '@/lib/ipc/music';
 import type { ShareApi } from '@/lib/ipc/share';
@@ -178,6 +179,12 @@ const WAITING = [
 const PROJECTS: Project[] = [
   { id: 'p1', spaceId: 's1', name: 'New checkout', createdAt: 0, updatedAt: 0 },
 ];
+/** `testing=on` or `testing=over`. */
+const ON: TestingSession = {
+  ...{ spaceId: 's1', spaceName: 'Office', projectId: 'p1', projectName: 'New checkout' },
+  ...{ startedAt: 0, endedAt: null, findings: 12, urgent: 2, drafts: 3 },
+};
+const SESSION = { on: ON, over: { ...ON, endedAt: 1 } }[ask.get('testing') ?? ''] ?? null;
 const never = () => Promise.resolve(nothing);
 /** Only what is asked for while the parts are looked at. */
 const findingsApi = {
@@ -188,6 +195,8 @@ const findingsApi = {
   copy: yes,
   copyWithLink: yes,
   onChanged: never,
+  testing: () => Promise.resolve(SESSION),
+  startTesting: () => Promise.resolve({ ...ON, findings: 0 }),
   picture,
   retake: () => picture('p7'),
 } as Partial<FindingsApi> as FindingsApi;
@@ -197,6 +206,7 @@ const sharesApi = {
   onChanged: never,
 } as Partial<ShareApi> as ShareApi;
 const cardApi = {
+  testing: () => Promise.resolve(SESSION),
   get: () =>
     Promise.resolve(
       ask.has('talk')
@@ -204,7 +214,7 @@ const cardApi = {
         : finding('f2', '', { urgent: ask.has('urgent'), pictures: STEPS }),
     ),
   projects: () => Promise.resolve(PROJECTS),
-  spaces: () => Promise.resolve([]),
+  spaces: () => Promise.resolve(ask.has('testing') ? SPACES : []),
   picture,
   uncovered: () => Promise.resolve({ uncovered: [3], removed: false }),
   save: (_id, input) => {
@@ -215,12 +225,22 @@ const cardApi = {
   close: () => Promise.resolve(),
 } as Partial<FindingCardApi> as FindingCardApi;
 
+const SPACES = ['Office', 'Personal'].map((name, index) => ({
+  ...{ id: `s${index + 1}`, name, color: 'sage' as const, position: index },
+  ...{ archived: false, createdAt: 0, updatedAt: 0 },
+}));
+
 function Findings() {
   const shares = useShares(sharesApi);
   const state = useFindings(findingsApi, 's1', true);
   return (
     <PanelSizeContext value={sizeFor(width)}>
-      <FindingsSection state={state} space={{ id: 's1', name: 'Office' }} shares={shares} />
+      <FindingsSection
+        state={state}
+        space={{ id: 's1', name: 'Office' }}
+        spaces={SPACES}
+        shares={shares}
+      />
     </PanelSizeContext>
   );
 }

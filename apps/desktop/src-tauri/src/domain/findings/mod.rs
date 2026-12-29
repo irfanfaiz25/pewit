@@ -6,6 +6,7 @@ pub mod marks;
 pub mod news;
 pub mod page;
 pub mod pins;
+pub mod session;
 pub mod state;
 pub mod talk;
 

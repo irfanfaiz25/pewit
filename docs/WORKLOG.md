@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-30: A testing session (21I, D-175, D-190)
+
+- "Start testing" in the tab and the menu bar chooses the Space and project once; the tab and the card say so while it is on, and the end has the numbers, the link and the summary. One setting, no migration. Commands `testing_get`, `testing_start`, `testing_finish` and `testing_close`.
+- Found on the way: a click on the message about findings left Home on show when Findings was the tab before it. The session of a panel now counts those calls. Esc in the name of a new project gives the focus back to the menu.
+- The WebKit tests that click failed for a few minutes, on the last commit too: the mouse arrived at a place outside the window. They passed again without a change; if it comes back, run them again before looking for a cause in the code.
+- Not tried in a real build yet: the menu bar item, ten findings on real screens, VoiceOver, see `TESTING.md`.
+
 ## 2026-12-30: Numbers and text on a picture (21H, D-176, D-189)
 
 - Two more tools on the card: a number that counts by itself, and a text of up to 40 characters written on the picture. The file, the small picture and the card follow one rule, tested against the same ten cases on both sides.

@@ -48,7 +48,12 @@ function setup(start: Finding[], links: Partial<Share>[] = []) {
     const shares = useShares(sharesApi as unknown as ShareApi);
     const state = useFindings(api, space, open);
     return open ? (
-      <FindingsSection state={state} space={{ id: space, name: 'Work' }} shares={shares} />
+      <FindingsSection
+        state={state}
+        space={{ id: space, name: 'Work' }}
+        spaces={[]}
+        shares={shares}
+      />
     ) : null;
   }
   return {

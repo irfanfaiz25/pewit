@@ -87,7 +87,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, prayer times, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
-### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-176, D-179, D-186 to D-189)
+### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-176, D-179, D-186 to D-190)
 
 - Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow, number, text and cover, one sentence, an
   optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.
@@ -95,6 +95,7 @@ part of life they belong to. Light enough to never think about, private enough t
   macOS version and the display. All but the app's name can be changed or removed. "Open the page" in the list goes back there.
 - A list per Space, by project: Not done, Ready to check, Done. Drafts wait on top.
 - A finding can be marked urgent: it comes first in its project and on the developer's page until it is done.
+- "Start testing" chooses the Space and project once: every new finding goes there until "Finish", or 4 hours without one. The end says how many, with the link and the summary at hand.
 - "Copy summary" of a project or a Space: how many are done, ready, returned and urgent, the urgent ones by name, and the link when there is one.
 - Up to 6 pictures in a finding, in the order of the steps, each with its own marks. They also come from files, by dropping, and with paste. A finding can have none.
 - A number on a picture counts by itself (1 to 99), and a text has up to 40 characters. Both read on any picture and look the same on the card, in the list and on the page.

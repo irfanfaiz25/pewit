@@ -4,6 +4,7 @@ use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use super::finding_messages as messages;
 use super::finding_pictures::{self as pictures, PictureRow};
+use crate::domain::findings::session::Tally;
 use crate::domain::findings::state::FindingState;
 use crate::domain::findings::talk::Message;
 use crate::domain::findings::{FindingKind, KEEP_DONE_PICTURES_MS};
@@ -150,6 +151,32 @@ pub fn any(conn: &Connection) -> rusqlite::Result<bool> {
                          WHERE f.deleted_at IS NULL AND s.archived_at IS NULL)",
         [],
         |row| row.get(0),
+    )
+}
+
+/// What a testing session found in its Space and project (`None`: those without one), from `from` until `to` or now.
+pub fn tally(
+    conn: &Connection,
+    space_id: &str,
+    project_id: Option<&str>,
+    from: i64,
+    to: Option<i64>,
+) -> rusqlite::Result<Tally> {
+    conn.query_row(
+        "SELECT COUNT(*) FILTER (WHERE state <> 'draft'),
+                COUNT(*) FILTER (WHERE urgent AND state NOT IN ('draft', 'done')),
+                COUNT(*) FILTER (WHERE state = 'draft')
+           FROM findings
+          WHERE space_id = ?1 AND project_id IS ?2 AND deleted_at IS NULL
+            AND created_at >= ?3 AND (?4 IS NULL OR created_at < ?4)",
+        params![space_id, project_id, from, to],
+        |row| {
+            Ok(Tally {
+                findings: row.get(0)?,
+                urgent: row.get(1)?,
+                drafts: row.get(2)?,
+            })
+        },
     )
 }
 

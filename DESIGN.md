@@ -258,6 +258,10 @@ heading and of the tab's top line; beside it only the state ("Shared", "Changed 
 **Urgent (D-186):** the word, semibold in `warning`, first in the small line of a row and beside the kind in the check and on the page. No icon, no colour on the row or the card: ember stays for what
 waits for the person. It is gone once the finding is done. "Copy summary" of a Space is an icon left of the link icon.
 
+**Testing (D-190):** one `bg-card` line above the list, never two. To start: the question, the Space and project, "Start" (which has the focus) and "Cancel". While on: "Testing New checkout, 7" and "Finish". At the end:
+the numbers in words, the link icon, "Copy summary" and close; at 320 px the buttons go under the words. "Start testing" is a soft pill beside "Write without a picture", a flag in the narrow panel. On the card the words
+take the place of the project's name. After each of its buttons the focus is on "New finding".
+
 **Talk about a finding (D-187):** who and when in small type, the name semibold; the text under it at the size of the list; no bubbles, no pictures of people. In the tab only the last message shows, on the row that waits.
 The reply field is `bg.raised` with Send and Cancel under it. On the card the messages have a fixed room above the sentence and scroll inside it, the newest in view. On the page they stand under the picture, and "Ask" and
 "It's meant to be like this" are quiet beside the one `accent` button. Words are those of a chat between colleagues, not of a form.

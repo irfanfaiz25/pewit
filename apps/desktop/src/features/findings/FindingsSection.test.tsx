@@ -5,7 +5,7 @@ import i18n from '@/lib/i18n';
 import type { ItemsChanged } from '@/lib/ipc/data';
 import type { Finding, FindingsApi, Project } from '@/lib/ipc/findings';
 import { expectAccessible } from '@/test/a11y';
-import { aMessage, aFinding, aFindingsApi, aPicture, aProject } from '@/test/findings';
+import { aMessage, aFinding, aFindingsApi, aPicture, aProject, aSpace } from '@/test/findings';
 import { markExplainerSeen } from '@/features/share/explainer';
 import { FindingsSection } from './FindingsSection';
 import { useShares } from '@/features/share/useShares';
@@ -71,7 +71,12 @@ function Harness({
     <>
       <output data-testid="any">{String(state.any)}</output>
       {active && (
-        <FindingsSection state={state} space={{ id: 'work', name: 'Work' }} shares={shares} />
+        <FindingsSection
+          state={state}
+          space={{ id: 'work', name: 'Work' }}
+          spaces={[aSpace('work', 'Work'), aSpace('home', 'Home')]}
+          shares={shares}
+        />
       )}
     </>
   );

@@ -1,28 +1,38 @@
-//! The menu bar icon and its menu: show or hide the panel, a new note or finding, open the Pewit window, quit.
+//! The menu bar icon and its menu: show or hide the panel, a new note or finding, start or end testing, open the Pewit window, quit.
 //!
 //! The icon is a template image (black with transparency), so macOS tints it for light and dark
 //! menu bars.
 
-use tauri::AppHandle;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
+use tauri::{AppHandle, Manager, Wry};
 
-use crate::native::{finding_card, main_window, note_window, shortcut};
+use crate::native::{finding_card, main_window, note_window, shortcut, testing};
 
 const ICON: &[u8] = include_bytes!("../../icons/tray.png");
 const TOGGLE: &str = "toggle";
 const NEW_NOTE: &str = "new-note";
 const NEW_FINDING: &str = "new-finding";
+const TESTING: &str = "testing";
 const OPEN: &str = "open";
 
+/// The item that starts or ends a testing session, with its words for both.
+struct TestingItem {
+    item: MenuItem<Wry>,
+    start: &'static str,
+    finish: &'static str,
+}
+
 /// The menu labels for a language code (`id` or anything else for English).
-fn labels(language: &str) -> [&'static str; 5] {
+fn labels(language: &str) -> [&'static str; 7] {
     if language.starts_with("id") {
         [
             "Tampilkan atau sembunyikan panel",
             "Catatan baru",
             "Temuan baru",
+            "Mulai menguji…",
+            "Akhiri pengujian",
             "Buka jendela Pewit",
             "Keluar dari Pewit",
         ]
@@ -31,6 +41,8 @@ fn labels(language: &str) -> [&'static str; 5] {
             "Show or hide the panel",
             "New note",
             "New finding",
+            "Start testing…",
+            "Finish testing",
             "Open the Pewit window",
             "Quit Pewit",
         ]
@@ -45,13 +57,15 @@ pub fn create(app: &AppHandle, language: &str) {
 }
 
 fn build(app: &AppHandle, language: &str) -> tauri::Result<()> {
-    let [toggle, new_note, new_finding, open, quit] = labels(language);
+    let [toggle, new_note, new_finding, start, finish, open, quit] = labels(language);
+    let testing_item = MenuItem::with_id(app, TESTING, start, true, None::<&str>)?;
     let menu = Menu::with_items(
         app,
         &[
             &MenuItem::with_id(app, TOGGLE, toggle, true, None::<&str>)?,
             &MenuItem::with_id(app, NEW_NOTE, new_note, true, None::<&str>)?,
             &MenuItem::with_id(app, NEW_FINDING, new_finding, true, None::<&str>)?,
+            &testing_item,
             &MenuItem::with_id(app, OPEN, open, true, None::<&str>)?,
             &PredefinedMenuItem::separator(app)?,
             &PredefinedMenuItem::quit(app, Some(quit))?,
@@ -67,11 +81,30 @@ fn build(app: &AppHandle, language: &str) -> tauri::Result<()> {
             TOGGLE => shortcut::toggle_panel(app),
             NEW_NOTE => note_window::new_out(app),
             NEW_FINDING => finding_card::start(app),
+            TESTING => testing::from_menu(app),
             OPEN => main_window::open(app),
             _ => {}
         })
         .build(app)?;
+    app.manage(TestingItem {
+        item: testing_item,
+        start,
+        finish,
+    });
+    // One may have been on when Pewit quit.
+    testing::tray_soon(app);
     Ok(())
+}
+
+/// Makes the item say what a click does now.
+pub fn show_testing(app: &AppHandle, on: bool) {
+    let Some(testing) = app.try_state::<TestingItem>() else {
+        return;
+    };
+    let words = if on { testing.finish } else { testing.start };
+    if let Err(error) = testing.item.set_text(words) {
+        eprintln!("could not change the menu bar item: {error}");
+    }
 }
 
 #[cfg(test)]
@@ -80,9 +113,10 @@ mod tests {
 
     #[test]
     fn labels_follow_the_language() {
-        assert_eq!(labels("id")[4], "Keluar dari Pewit");
+        assert_eq!(labels("id")[6], "Keluar dari Pewit");
         assert_eq!(labels("id-ID")[0], "Tampilkan atau sembunyikan panel");
-        assert_eq!(labels("en")[4], "Quit Pewit");
+        assert_eq!(labels("en")[6], "Quit Pewit");
+        assert_eq!(labels("id")[4], "Akhiri pengujian");
         assert_eq!(labels("fr")[1], "New note");
     }
 

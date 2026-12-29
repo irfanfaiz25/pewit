@@ -43,6 +43,7 @@ pub mod screen_watch;
 pub mod shortcut;
 pub mod startup_error;
 pub mod sticky;
+pub mod testing;
 pub mod tray;
 pub mod updater;
 pub mod usage_watch;

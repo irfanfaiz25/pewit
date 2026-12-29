@@ -244,6 +244,47 @@ for (const lang of ['en', 'id']) {
     });
   }
 
+  for (const width of [320, 640]) {
+    test(`testing at ${width} px, ${lang}: nothing touches, and the keyboard starts it`, async ({
+      page,
+    }, info) => {
+      const say = (en: string, id: string) => (lang === 'id' ? id : en);
+      const place = page.getByTestId('place');
+      const what = { show: 'findings', width: String(width), lang };
+      await open(page, what);
+      await place.getByRole('button', { name: say('Start testing', 'Mulai menguji') }).focus();
+      await page.keyboard.press('Enter');
+      const go = place.getByRole('button', { name: say('Start', 'Mulai'), exact: true });
+      await expect(go).toBeFocused();
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('start.png') });
+      await page.keyboard.press('Enter');
+      await expect(
+        place.getByText(say('Testing New checkout', 'Menguji New checkout')),
+      ).toBeVisible();
+
+      await open(page, { ...what, testing: 'on' });
+      await expect(place.getByText(/New checkout, 12/)).toBeVisible();
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('on.png') });
+
+      await open(page, { ...what, testing: 'over' });
+      await expect(
+        place.getByText(say('12 findings, 2 urgent, 3 drafts', '12 temuan, 2 mendesak, 3 draf')),
+      ).toBeVisible();
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('over.png') });
+    });
+  }
+
+  test(`the card while testing, ${lang}: nothing touches`, async ({ page }, info) => {
+    await open(page, { show: 'card', width: '560', lang, testing: 'on' });
+    const place = page.getByTestId('place');
+    await expect(place.getByRole('button', { name: /New checkout, 12\. / })).toBeVisible();
+    expect(await faults(place)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('card.png') });
+  });
+
   test(`the card of a finding with messages, ${lang}: nothing touches`, async ({ page }, info) => {
     await open(page, { show: 'card', width: '560', lang, talk: '1' });
     const place = page.getByTestId('place');

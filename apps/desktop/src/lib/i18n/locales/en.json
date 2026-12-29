@@ -2147,6 +2147,20 @@
       "more_one": "and {{count}} more",
       "more_other": "and {{count}} more"
     },
+    "testing": {
+      "start": "Start testing",
+      "where": "Where do the next findings go?",
+      "go": "Start",
+      "on": "Testing {{place}}",
+      "onWith": "Testing {{place}}, {{found}}",
+      "finish": "Finish",
+      "over": "Finished testing {{place}}: {{parts}}",
+      "found_one": "{{count}} finding",
+      "found_other": "{{count}} findings",
+      "drafts_one": "{{count}} draft to finish",
+      "drafts_other": "{{count}} drafts to finish",
+      "close": "Close"
+    },
     "talk": {
       "label": "Messages",
       "waiting": "Waiting for your answer",

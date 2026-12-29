@@ -27,6 +27,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::domain::error::{AppError, Entity};
 use crate::domain::model::ItemsChanged;
+use crate::native::testing;
 use crate::services::Services;
 
 /// The use cases, shared by all commands. Managed by Tauri.
@@ -59,6 +60,7 @@ pub(crate) fn changed(app: &AppHandle, entity: Entity, ids: Vec<String>) {
     }
     if findings {
         shares::findings_soon(app);
+        testing::tray_soon(app);
     }
 }
 

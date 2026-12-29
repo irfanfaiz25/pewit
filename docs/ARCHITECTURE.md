@@ -232,6 +232,8 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
 
 - `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019, 0023, 0024);
   `services/findings.rs` the transactions; `services/finding_pictures.rs` and `store/finding_pictures.rs` the pictures (migration 0025, D-188); `native/picture.rs` decodes, scales and writes the copies, and `native/draw_marks.rs` draws the marks into them.
+- The testing session (D-190): `domain/findings/session.rs` says what has become of it by now (pure), `services/finding_session.rs` keeps it in the setting `testing_session` and places new drafts,
+  `native/testing.rs` has the commands, the menu bar item and what needs to know whether a card is open. The scheduler ends a quiet one; every read and every new draft checks as well, so none goes there late.
 - A number and a text are laid out by one rule in two languages (D-189): `domain/findings/pins.rs` for the file, `card/pins.ts` for the card. Change both, then write the cases again with `PEWIT_WRITE_PINS=1 cargo test --lib the_shared_cases_have`.
 - Files are in `findings/<id>/` of the data folder, for each picture: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.

@@ -38,6 +38,8 @@ export interface PanelSession {
   openHit: (hit: SearchHit) => void;
   /** Shows findings that wait for the person: those of a Space, or the list a finding is in. */
   showAnswered: (where: Answered) => void;
+  /** Goes up each time something outside the panel opened a tab of it, which may be the one it had. */
+  called: number;
   /** Text waiting to be turned into tasks ("Make tasks" on a note or a scan). */
   incomingTasks: string | null;
   /** Shows the Todos tab with a preview of the tasks `text` would make (smart paste). */
@@ -73,6 +75,7 @@ export function usePanelSession(
   const [tab, setTab] = useState<PanelTab>('todos');
   const findings = useFindings(findingsApi, workspace.activeSpace?.id ?? null, tab === 'findings');
   const [searching, setSearching] = useState(false);
+  const [called, setCalled] = useState(0);
   const [incomingTasks, setIncomingTasks] = useState<string | null>(null);
   useSpaceHotkeys(workspace.spaces, workspace.selectSpace);
 
@@ -108,23 +111,36 @@ export function usePanelSession(
     },
     [findingsApi, selectSpace, setFilter],
   );
+  const { choose } = findings.testing;
   useEffect(() => {
     let gone = false;
-    let off: (() => void) | undefined;
-    findingsApi
-      .onReady((findingId) => showAnswered({ findingId }))
-      .then(
+    const offs: (() => void)[] = [];
+    const heard = [
+      findingsApi.onReady((findingId) => {
+        setCalled((count) => count + 1);
+        showAnswered({ findingId });
+      }),
+      findingsApi.onTesting((start) => {
+        setCalled((count) => count + 1);
+        setTab('findings');
+        setSearching(false);
+        if (start) choose();
+      }),
+    ];
+    for (const one of heard) {
+      one.then(
         (stop) => {
           if (gone) stop();
-          else off = stop;
+          else offs.push(stop);
         },
         () => undefined,
       );
+    }
     return () => {
       gone = true;
-      off?.();
+      offs.forEach((stop) => stop());
     };
-  }, [findingsApi, showAnswered]);
+  }, [findingsApi, showAnswered, choose]);
 
   const makeTasks = useCallback((text: string) => {
     if (!text.trim()) return;
@@ -148,6 +164,7 @@ export function usePanelSession(
     setSearching,
     openHit,
     showAnswered,
+    called,
     incomingTasks,
     makeTasks,
     takeIncomingTasks,

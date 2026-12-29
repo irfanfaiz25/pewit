@@ -20,7 +20,7 @@ use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
 use crate::services::PrayerNotice;
 
-use super::island;
+use super::{finding_card, island, testing};
 
 /// Sent to every window when reminders fire (the payload is a list of `FiredReminder`).
 const REMINDERS_FIRED: &str = "reminders:fired";
@@ -224,6 +224,15 @@ impl Notifier for SystemNotifier {
                 eprintln!("could not show a prayer notification: {error}");
             }
         }
+    }
+
+    fn finding_open(&self) -> bool {
+        finding_card::any_open(&self.app)
+    }
+
+    fn testing_ended(&self) {
+        // Said in the tab only: nobody was testing any more.
+        testing::tell(&self.app);
     }
 
     fn timer_ended(&self, timer: &Timer) {

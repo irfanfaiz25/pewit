@@ -1,6 +1,6 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ComponentPropsWithRef } from 'react';
 
-interface PillButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface PillButtonProps extends ComponentPropsWithRef<'button'> {
   /** `ember` is the one thing to do; `soft` is any other. */
   tone?: 'ember' | 'soft';
   size?: 'sm' | 'md';

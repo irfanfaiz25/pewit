@@ -443,6 +443,7 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
           projectId={form.projectId}
           onChoose={card.choose}
           onCreate={card.createProject}
+          testing={card.testing}
         />
         {finding.app && (
           <span className="text-ink-2 max-w-[160px] min-w-0 truncate text-[12px]">

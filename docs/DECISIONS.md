@@ -2553,6 +2553,17 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **The words on a picture are only in the picture.** The page, the Markdown and the text for an agent do not repeat them; what matters belongs in the sentence.
 - **The app's name moved** from the head of the card to its foot, to make room for the two tools. With a mark chosen, "Remove picture" is away, so there is one thing to remove at a time.
 
+## D-190: A testing session is one setting (2026-12-30, accepted)
+
+- **Kept as one JSON value in `settings`,** with its place, its start, the last finding and its end. Alternative: a table of sessions. That would be a record of hours, which D-175 rules out.
+- **It wins over the Space the panel shows.** A tester looks at todos of another Space in between, and the next finding must still go to the right project.
+- **"By now" is worked out by one pure function,** on every read, every new draft and in the scheduler. So a session that was quiet for 4 hours takes no finding, even when nobody looked and the Mac slept.
+- **An open card counts as activity,** and the 4 hours start again when it closes. A long card would otherwise end the session under the person's hands.
+- **The numbers are counted, not kept:** saved findings made between start and end that are still in that place. Drafts are counted apart, because they are nobody else's business yet.
+- **"Copy summary" and Share are those of the project,** not of the session. The link shows the whole project, and two numbers for one place would confuse who reads them.
+- **The end is quiet and stays a day at most.** After 4 hours nobody is testing, so there is no message for it. A session that found nothing, or lost its place, leaves no end.
+- **The tab shows while a session is on or being started,** though there is no finding yet. Otherwise the menu bar would have nowhere to ask.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
