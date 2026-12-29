@@ -1197,9 +1197,22 @@
         "atTime": "Also say when it begins",
         "atTimeHint": "A second message at the time of the prayer.",
         "home": "Show on Home",
-        "homeHint": "A mark on the day line for each prayer still to come.",
+        "homeHint": "A mark on the day line for each prayer still to come, and a question that waits for an answer.",
         "notch": "Show in the closed notch",
         "notchHint": "The last 10 minutes before a prayer."
+      },
+      "ask": {
+        "label": "Ask whether you have prayed",
+        "hint": "Asked before its time ends. Not counted, and forgotten at the next Fajr. Nothing is asked until you pick a prayer.",
+        "which": "Prayers to ask about",
+        "lead": "How long before it ends",
+        "isya": "Isha: ask before",
+        "isyaHint": "You decide. Pewit does not say when its time is over.",
+        "pause": "Pause",
+        "paused": "Paused until {{date}}",
+        "pauseHint": "Up to 15 days. No reason needed.",
+        "pauseUntil": "Pause until…",
+        "resume": "Resume now"
       }
     }
   },
@@ -1526,7 +1539,8 @@
       "findings_ready": "Open what is ready to check: {{title}}",
       "prayer": "Open the Prayer times tab: {{title}}",
       "stopped": "Open the report in Settings",
-      "findings_answered": "Open what a developer wrote: {{title}}"
+      "findings_answered": "Open what a developer wrote: {{title}}",
+      "prayer_ask": "Open the Prayer times tab: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -2231,7 +2245,23 @@
     },
     "pill": "Open Pewit: {{name}} in {{left}}",
     "remind": "Remind me",
-    "reminds": "Reminds: {{names}}"
+    "reminds": "Reminds: {{names}}",
+    "ask": {
+      "title": "Prayed {{name}} yet?",
+      "before_one": "{{end}} at {{time}}, in {{count}} minute",
+      "before_other": "{{end}} at {{time}}, in {{count}} minutes",
+      "until_one": "Until {{time}}, {{count}} minute left",
+      "until_other": "Until {{time}}, {{count}} minutes left",
+      "estimate": "estimate",
+      "done": "Done",
+      "doneLabel": "Done: {{name}}",
+      "later": "Later",
+      "close": "Close",
+      "mark": "Mark {{name}} as prayed",
+      "marked": "Prayed {{name}}",
+      "unmark": "Prayed {{name}}, undo",
+      "paused": "Questions paused until {{date}}."
+    }
   },
   "mirror": {
     "title": "Mirror",

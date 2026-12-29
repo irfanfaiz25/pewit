@@ -6,6 +6,7 @@ import type { HomeUsage } from '@/features/usage/homeUsage';
 import i18n from '@/lib/i18n';
 import type { NowList, NowRow } from '@/lib/ipc/now';
 import { expectAccessible } from '@/test/a11y';
+import { ASHAR } from '@/test/prayer';
 import { HomeView } from './HomeView';
 import type { Moment } from './moments';
 import type { Now } from './useNow';
@@ -46,6 +47,7 @@ function setup(list: Partial<NowList>, extra: Partial<Now> = {}, props: Partial<
     onOpenAgents: vi.fn(),
     onJoin: vi.fn(),
     onCheckCamera: vi.fn(),
+    onPrayed: vi.fn(() => Promise.resolve()),
   };
   const now: Now = {
     list: { rows: [], more: 0, urgent: 0, ...list },
@@ -139,6 +141,31 @@ describe('HomeView', () => {
     expect(headline(asked.container)).toHaveTextContent('Plan');
     expect(screen.getByRole('list')).toHaveTextContent('Asr14:08, in 8 min');
     await expectAccessible(asked.container);
+  });
+
+  it('leads with a question about a prayer and answers it, also from the list', async () => {
+    const rows = [
+      row({}),
+      row({ kind: 'prayer_ask', id: 'ashar', title: '', time: '18:14', spaceId: null }),
+      row({ kind: 'prayer', id: 'maghrib', title: '', time: '18:14', spaceId: null }),
+    ];
+    const prayerAsk = { ask: ASHAR, minutes: 9 };
+    const { container, onPrayed, reload, unmount } = setup({ rows }, {}, { prayerAsk });
+    expect(headline(container)).toHaveTextContent(
+      'Prayed Asr yet?Maghrib at 18:14, in 9 minutesDone',
+    );
+    await expectAccessible(container);
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Asr' }));
+    expect(onPrayed).toHaveBeenCalledWith('ashar');
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    unmount();
+    const request = row({ kind: 'approval', id: 'a', title: 'Plan', agent: 'APX' });
+    const listed = setup({ rows: [request, ...rows] }, {}, { prayerAsk });
+    expect(headline(listed.container)).toHaveTextContent('Plan');
+    await userEvent.click(
+      within(screen.getByRole('list')).getByRole('button', { name: 'Done: Asr' }),
+    );
+    expect(listed.onPrayed).toHaveBeenCalledTimes(1);
   });
 
   it('says a prayer as what comes next, and in its own words when its pin is chosen', async () => {

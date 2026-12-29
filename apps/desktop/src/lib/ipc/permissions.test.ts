@@ -270,6 +270,7 @@ const SETTINGS = [
   'prayer_places',
   'prayer_update',
   'prayer_retry',
+  'prayer_pause',
 ];
 const SHARE = [
   'shares_list',
@@ -360,9 +361,11 @@ const EXPECTED: Record<string, { commands: string[]; core: string[] }> = {
       'usage_status',
       'timer_get',
       'timer_act',
-      // Prayer times: read, and another try. What is chosen is chosen in Settings.
+      // Prayer times: read, another try, and the answer to a question. What is chosen is chosen in Settings.
       'prayer_get',
       'prayer_retry',
+      'prayer_mark',
+      'prayer_later',
       'music_get',
       'music_art',
       'music_act',

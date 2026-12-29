@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::domain::prayer::ask::PrayerAsk;
 use crate::domain::prayer::remind::IslandPrayer;
 
 /// One line of text: white space (line breaks too) becomes single spaces, and a long text is cut
@@ -46,6 +47,8 @@ pub enum IslandKind {
     Timer,
     /// A prayer is near or has begun (D-169); a click opens the Prayer times tab.
     Prayer,
+    /// Whether a prayer was prayed, before its time ends (D-177). It offers Done and, when it will ask again, Later.
+    PrayerAsk,
     /// Another track started (D-143); a click opens the Music tab. The page draws the track itself.
     Track,
     /// Developers fixed findings (19H, D-164); a click opens the Findings tab on what is ready to check.
@@ -68,7 +71,7 @@ impl IslandKind {
             Self::Track => 4_000,
             Self::Reminder | Self::Timer | Self::Prayer => 8_000,
             // A question: long enough to read and answer.
-            Self::UpdateAsk => 15_000,
+            Self::UpdateAsk | Self::PrayerAsk => 15_000,
             Self::FindingsReady | Self::FindingsAnswered | Self::Stopped => 8_000,
             Self::Checkin | Self::Update | Self::Agent | Self::Finding => 6_000,
         }
@@ -100,6 +103,10 @@ pub struct IslandMessage {
     pub finding_id: Option<String>,
     /// The prayer a prayer message is about: held back by an open panel, it is worded anew or dropped.
     pub prayer: Option<IslandPrayer>,
+    /// The prayer a question is about, for its buttons and to word it anew.
+    pub ask: Option<PrayerAsk>,
+    /// Whether "Later" would ask again.
+    pub later: bool,
     pub stay_ms: u32,
 }
 
@@ -259,6 +266,8 @@ mod tests {
             agent: None,
             finding_id: None,
             prayer: None,
+            ask: None,
+            later: false,
             stay_ms: kind.stay_ms(),
         }
     }

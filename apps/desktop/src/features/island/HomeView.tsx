@@ -8,6 +8,8 @@ import { formatDuration, formatElapsed } from '@/features/usage/format';
 import type { HomeUsage } from '@/features/usage/homeUsage';
 import type { DataApi } from '@/lib/ipc/data';
 import type { NowRow } from '@/lib/ipc/now';
+import type { Prayer, PrayerAsk } from '@/lib/ipc/prayer';
+import { askWords } from '@/features/prayer/ask';
 import { useReducedMotion } from '@/lib/motion';
 import { DayLine } from './DayLine';
 import { isMeetingNow, meetingNow, minutesOf, nextMoment, type Moment } from './moments';
@@ -35,6 +37,10 @@ interface HomeViewProps {
   onJoin: (eventId: string) => void;
   /** Opens the mirror, beside Join while a meeting is on or about to start (D-170). */
   onCheckCamera: () => void;
+  /** The prayer that is asked about, and how many minutes its time has left. */
+  prayerAsk?: { ask: PrayerAsk; minutes: number } | null;
+  /** Marks a prayer as prayed (D-177). */
+  onPrayed: (prayer: Prayer) => Promise<unknown>;
   /** Keeps the buttons out of the tab order while the panel is closed. */
   focusable: boolean;
   /** Agent usage; null while the reader is off. */
@@ -75,6 +81,8 @@ export function HomeView({
   onOpenAgents,
   onJoin,
   onCheckCamera,
+  prayerAsk = null,
+  onPrayed,
   focusable,
   usage = null,
   banner,
@@ -132,12 +140,15 @@ export function HomeView({
   const several = (row: NowRow) => (row.count ?? 1) > 1;
   const showFindings = (row: NowRow) =>
     onFindings(row.spaceId, row.kind === 'findings_ready' ? 'fixed' : 'open');
+  const prayed = (row: NowRow) => act(row.id, onPrayed(row.id as Prayer));
   const titleOf = (row: NowRow): string =>
-    row.kind === 'prayer'
-      ? t(`prayer.names.${row.id}`)
-      : isFindings(row) && several(row)
-        ? t(`home.now.${row.kind}.title`, { count: row.count ?? 1 })
-        : row.title;
+    row.kind === 'prayer_ask'
+      ? t('prayer.ask.title', { name: t(`prayer.names.${row.id}`) })
+      : row.kind === 'prayer'
+        ? t(`prayer.names.${row.id}`)
+        : isFindings(row) && several(row)
+          ? t(`home.now.${row.kind}.title`, { count: row.count ?? 1 })
+          : row.title;
   const detailOf = (row: NowRow): string => {
     switch (row.kind) {
       case 'findings_ready':
@@ -158,6 +169,11 @@ export function HomeView({
         const moment = moments.find((one) => one.kind === 'prayer' && one.id === row.id);
         return moment ? `${timeOf(moment)}, ${away(moment.at)}` : (row.time ?? '');
       }
+      case 'prayer_ask':
+        // Known a moment later than the row, at most.
+        return prayerAsk?.ask.prayer === row.id
+          ? askWords(prayerAsk.ask, prayerAsk.minutes, t).detail
+          : '';
       case 'due_today':
         return row.time ? formatTime(row.time, language) : t('home.now.today');
       default:
@@ -264,6 +280,18 @@ export function HomeView({
       );
     } else if (row.kind === 'reminder') {
       actions = done(() => api.remindersDone(row.id), 'soft');
+    } else if (row.kind === 'prayer_ask') {
+      actions = (
+        <PillButton
+          tone="ember"
+          tabIndex={tab}
+          disabled={busy === row.id}
+          aria-label={t('prayer.ask.doneLabel', { name: t(`prayer.names.${row.id}`) })}
+          onClick={() => prayed(row)}
+        >
+          {t('prayer.ask.done')}
+        </PillButton>
+      );
     } else if (isFindings(row)) {
       actions = (
         <PillButton
@@ -379,6 +407,7 @@ export function HomeView({
                 onTomorrow={(row) => act(row.id, api.todosPostpone(row.id, 'tomorrow'))}
                 onReview={onOpenAgents}
                 onFindings={showFindings}
+                onPrayed={prayed}
               />
             ) : (
               <p className="text-ink-2 py-2 text-[13px]">{t('home.now.nothingElse')}</p>

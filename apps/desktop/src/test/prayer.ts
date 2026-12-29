@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 import type {
+  Prayer,
   PrayerApi,
+  PrayerAsk,
   PrayerPlace,
   PrayerPrefs,
   PrayerState,
@@ -34,11 +36,23 @@ export const PREFS: PrayerPrefs = {
   atTime: false,
   onHome: true,
   inNotch: true,
+  ask: [],
+  askMinutes: 30,
+  isyaUntil: 1320,
 };
 
 /** The instant a clock in Bandung shows this on 27 December 2026. */
 export const inBandung = (time: string, day = '2026-12-27') =>
   Date.parse(`${day}T${time}:00+07:00`);
+
+/** Ashar, while it is on and asked about: Maghrib at 18:14 ends it. */
+export const ASHAR: PrayerAsk = {
+  prayer: 'ashar',
+  end: 'maghrib',
+  endsAt: inBandung('18:14'),
+  time: '18:14',
+  estimate: false,
+};
 
 /** At 14:00 in Bandung: Ashar at 15:20 is next. */
 export function aPrayerState(part: Partial<PrayerState> = {}): PrayerState {
@@ -49,6 +63,9 @@ export function aPrayerState(part: Partial<PrayerState> = {}): PrayerState {
     date: '2026-12-27',
     today: { times: TIMES, estimate: false },
     next: { prayer: 'ashar', at: inBandung('15:20'), estimate: false },
+    ask: null,
+    prayed: false,
+    pausedUntil: null,
     storedUntil: '2027-12-31',
     updatedAt: inBandung('09:00'),
     downloading: false,
@@ -82,6 +99,15 @@ export function fakePrayerApi(first: PrayerState, places: PrayerPlace[] = [BANDU
     places: vi.fn(() => Promise.resolve(places)),
     update: vi.fn(answer),
     retry: vi.fn(answer),
+    mark: vi.fn((_: Prayer, prayed: boolean) => {
+      current = { ...current, prayed };
+      return answer();
+    }),
+    later: vi.fn(() => Promise.resolve()),
+    pause: vi.fn((pausedUntil: string | null) => {
+      current = { ...current, pausedUntil };
+      return answer();
+    }),
     onChanged: vi.fn((callback: () => void) => {
       tell = callback;
       return Promise.resolve(() => {

@@ -2564,6 +2564,19 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **The end is quiet and stays a day at most.** After 4 hours nobody is testing, so there is no message for it. A session that found nothing, or lost its place, leaves no end.
 - **The tab shows while a session is on or being started,** though there is no finding yet. Otherwise the menu bar would have nowhere to ask.
 
+## D-191: A question about a prayer is asked once, and keeps its distance (2026-12-30, accepted)
+
+- **The words** (the author, from the preview): "Sudah sholat Ashar?" and "Prayed Asr yet?". "Ashar sudah?" is shorter, but reads as if Ashar were over.
+- **Only the prayer that is on can be marked,** in the tab. All five side by side look like a list of marks to fill, which D-177 rules out.
+- **Later is offered only when it will ask again;** otherwise the button says Close. A button that promises and does nothing is worse than none. A click a little too late still gets its question, a few minutes sooner.
+- **A question and a reminder are 5 minutes apart.** When both fall in one minute the question comes 5 minutes earlier: moved later it would leave less time. Alternative: one message for both. It would need two answers in one line.
+- **A message nobody answered is not repeated.** It waits on Home. Asking until there is an answer would be a scold.
+- **A mark is about the prayer and its day, a question about the end.** An instant alone would ask again about an Ashar that was prayed before a flight; a day alone would never ask in the new city.
+- **The day is the one that began with the last Subuh.** Isya after midnight is still yesterday's, and the marks go at Subuh, also when Pewit was asleep then.
+- **The marks and the pause are settings of their own,** not part of the choices, so an export cannot take them along. Both go when nothing is asked about any more.
+- **On Home it follows "Show on Home"** and is not counted: the number in the closed notch is about work.
+- **The detail may take two lines** in the island: in the real width, 360 points, "30 minutes" was cut off, and that is what the message is about.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

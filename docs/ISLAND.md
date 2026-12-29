@@ -91,7 +91,7 @@ A module is a tab or a card with an id, a title, an icon, a size and a loader. R
 
 The day as a line of ticks with the bird at now and a pin for what has a time, one headline with the thing that needs the
 person most, the other rows, and a dial for the agents' limits (D-148). Ranking is a pure function in Rust (`domain/now.rs`) so it
-is testable: waiting agent requests first, then reminders due within the hour (or late), then a prayer from its reminder until it begins (D-171), then overdue (oldest first), then due today
+is testable: waiting agent requests first, then reminders due within the hour (or late), then a question about a prayer whose time ends soon (D-177), then a prayer from its reminder until it begins (D-171), then overdue (oldest first), then due today
 (timed first); errors and finished things join later (D-103). A reminder in minutes outranks an old overdue todo, which
 the first plan had the other way round, because a cut list must never hide it. While the person is in a focus (macOS Focus or a running timer), non-urgent items wait
 and arrive as one summary.
@@ -111,7 +111,7 @@ while nothing shows it.
 ## Prayer times (D-169, D-171)
 
 Off until a city is picked in Settings → Prayer times. Pins on the day line, a headline from the reminder until the prayer begins, a moon and the minutes in the pill for the last ten, and
-messages for the prayers that were picked. The rules are in `PRAYER_TIMES.md`.
+messages for the prayers that were picked. "Prayed Asr yet?" (D-177) has Later, or Close when it would not ask again, and Done; it stays 15 seconds, and its detail may take two lines. The rules are in `PRAYER_TIMES.md`.
 
 ## The mirror (D-170, D-172)
 

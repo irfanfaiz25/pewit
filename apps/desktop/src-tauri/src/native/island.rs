@@ -16,6 +16,7 @@ use crate::domain::error::AppError;
 use crate::domain::findings::news::News;
 use crate::domain::island::{IslandKind, IslandMessage, IslandQueue, one_line, shows_in_island};
 use crate::domain::mascot::MascotMode;
+use crate::domain::prayer::ask::PrayerAsk;
 use crate::domain::prayer::remind::IslandPrayer;
 
 use super::island_panel::{self, Frame};
@@ -127,6 +128,22 @@ pub fn post_prayer(app: &AppHandle, title: &str, detail: &str, prayer: IslandPra
     queue_message(app, IslandKind::Prayer, title, detail, about)
 }
 
+/// Whether a prayer was prayed (D-177).
+pub fn post_prayer_ask(
+    app: &AppHandle,
+    title: &str,
+    detail: &str,
+    ask: PrayerAsk,
+    later: bool,
+) -> bool {
+    let about = About {
+        ask: Some(ask),
+        later,
+        ..About::default()
+    };
+    queue_message(app, IslandKind::PrayerAsk, title, detail, about)
+}
+
 /// What a message is about, for its buttons and its mark.
 #[derive(Default)]
 struct About {
@@ -134,6 +151,8 @@ struct About {
     agent: Option<String>,
     finding: Option<String>,
     prayer: Option<IslandPrayer>,
+    ask: Option<PrayerAsk>,
+    later: bool,
 }
 
 impl About {
@@ -167,6 +186,8 @@ fn queue_message(
         reminder_id: about.reminder,
         finding_id: about.finding,
         prayer: about.prayer,
+        ask: about.ask,
+        later: about.later,
         agent: about.agent.map(|name| one_line(&name, TITLE_MAX)),
         stay_ms: kind.stay_ms(),
     };
@@ -325,6 +346,7 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
         | IslandKind::AgentFinished
         | IslandKind::Timer
         | IslandKind::Prayer
+        | IslandKind::PrayerAsk
         | IslandKind::Track => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);

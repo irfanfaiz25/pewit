@@ -52,10 +52,12 @@ export function nearPrayer(state: PrayerState | null, now: number): Near | null 
   return minutes <= NEAR_MINUTES ? { ...first, minutes } : null;
 }
 
-/** Whether what was read is about a moment that has passed: the next prayer began, or the city has another day. */
+/** Whether what was read is about a moment that has passed: a prayer began or its time ended, or the city has another day. */
 export function isPast(state: PrayerState | null, now: number): boolean {
   if (!state?.place) return false;
   return (
-    (state.next !== null && state.next.at <= now) || dateThere(now, state.place.zone) !== state.date
+    (state.next !== null && state.next.at <= now) ||
+    (state.ask !== null && state.ask.endsAt <= now) ||
+    dateThere(now, state.place.zone) !== state.date
   );
 }

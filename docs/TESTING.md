@@ -84,6 +84,17 @@ By hand, in the built app, near a prayer (or with a city whose next prayer is so
 - [ ] The last ten minutes in the closed notch: with a camera housing, attached and floating; a timer takes its place.
 - [ ] "Remind me" in the tab opens Settings on Prayer times, with the window closed and with it open on another section.
 
+## Prayer times: the question (21J, D-191)
+
+The rules have tests with a false clock. By hand, in the built app, with a prayer whose time ends within the hour:
+
+- [ ] The question comes at its minute, without a sound. Later asks again ten minutes on; Done ends it, and Home has no question any more.
+- [ ] With the panel open at that minute: it shows after closing, with the minutes that are left, or not at all once it was marked in the tab.
+- [ ] With the screen locked: a notification, and the question on Home afterwards.
+- [ ] Mark in the tab, close and open Pewit: still marked. The next morning after Subuh: nothing is.
+- [ ] Pause until tomorrow, and "Resume now". VoiceOver: the message, the mark and both menus in Settings.
+- [ ] The author reads every sentence in both languages.
+
 ## Glass checklist (Phase 20B, D-167)
 
 - [ ] Every tab over a white window: all text is easy to read. Also the music looks other than Aura, and a dialog (Share, Repeat).

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/Switch';
 import type { PrayerApi, PrayerPlace, PrayerState } from '@/lib/ipc/prayer';
 import { CityPicker } from './CityPicker';
+import { PrayerAsks } from './PrayerAsks';
 import { PrayerReminders } from './PrayerReminders';
 import type { PrayerView } from './usePrayer';
 
@@ -20,7 +21,7 @@ const BUTTON =
  */
 export function PrayerSection({ prayer, api }: PrayerSectionProps) {
   const { t } = useTranslation();
-  const { state, failed, setPrefs } = prayer;
+  const { state, failed, setPrefs, pause } = prayer;
   const enabled = state?.prefs.enabled ?? false;
   const [places, setPlaces] = useState<readonly PrayerPlace[]>([]);
   useEffect(() => {
@@ -61,6 +62,7 @@ export function PrayerSection({ prayer, api }: PrayerSectionProps) {
           />
           {state.place && <Stored prayer={prayer} state={state} place={state.place} />}
           {state.place && <PrayerReminders prefs={state.prefs} setPrefs={setPrefs} />}
+          {state.place && <PrayerAsks state={state} setPrefs={setPrefs} pause={pause} />}
         </>
       )}
       {failed && (

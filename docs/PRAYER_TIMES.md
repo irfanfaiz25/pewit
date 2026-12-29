@@ -4,7 +4,7 @@ How "Prayer times" (Indonesian: "Sholat") works: the official times of the perso
 The tasks are in [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md), Phase 20 (20C to 20E); the choices and their reasons are D-168 and D-169 in
 [`DECISIONS.md`](DECISIONS.md).
 
-> Status (2026-12-27): built: the data (20C), Settings and the tab (20D), Home, the closed notch and the messages (20E).
+> Status (2026-12-30): built: the data (20C), Settings and the tab (20D), Home, the closed notch and the messages (20E), the question before a time ends (21J).
 
 ## What it promises
 
@@ -114,6 +114,26 @@ It goes where reminders go: the island, or a macOS notification while the screen
 - **Never twice.** What was said is stored (`prayer_told`, the last 20). The same prayer less than 30 minutes from one that was said is that one, so a corrected time, a restart, a clock set back or a city nearby does not repeat it.
 - **Never late.** After a sleep it says the minutes that are left. Slept over the first message, it says once that the prayer has begun, up to 10 minutes after. A choice or a city picked after a prayer began does not announce it.
 - **True when it shows.** A message that waited for the open panel to close is worded anew, or dropped.
+
+**The question** (21J, D-177, D-191): "Prayed Asr yet?", "Maghrib at 18:14, in 30 minutes". Off until a prayer is picked in Settings. It helps to remember and keeps no score: no count, no streak, no history, no red.
+
+| Prayer  | Its time ends at                                                                       |
+| ------- | -------------------------------------------------------------------------------------- |
+| Subuh   | Sunrise (Terbit)                                                                       |
+| Dzuhur  | Ashar                                                                                  |
+| Ashar   | Maghrib                                                                                |
+| Maghrib | Isya                                                                                   |
+| Isya    | An hour the person sets, 20:30 to 03:00, 22:00 at first. Pewit does not say it is over |
+
+- **When.** 15, 30 or 45 minutes before the end, once. After a sleep with the minutes that are left, when there are 5 or more. Never before a prayer has been on for 5 minutes.
+- **Later** asks again after 10 minutes, twice at most and never in the last 5. The button is there only when it will ask again; otherwise it says Close. A message that is not answered is not repeated.
+- **Done** ends it for the day. The tab has the same mark from the moment the prayer begins, for the prayer that is on, and takes it back. A late click never marks the next prayer.
+- **Never beside a reminder.** A question and a message about a prayer are at least 5 minutes apart: it comes 5 minutes earlier when both fall together, waits 5 minutes after one that went out, and Later is not offered when it would land on one.
+- **On Home** it leads from its minute until it is answered or over, before the prayer that is near, and is not counted as something that needs the person. It follows "Show on Home". A notification of macOS has no buttons, so there it waits.
+- **Pause** rests all questions until a day, 15 days at most, without asking why. That day starts with its Subuh, so Isya of the evening before is still quiet after midnight.
+- **What is kept:** two settings, `prayer_asked` and `prayer_pause`. The first is about the day that began with the last Subuh and is emptied at the next one; both go when nothing is asked about any more. Neither is exported or told to agents.
+- **A mark is about the prayer and its day,** so it holds after a flight or a corrected time. What was asked is about the end, so the same prayer with another end, two hours away, is asked about again.
+- **Edges with a test:** a whole day, Done early and taken back, Later twice, a slow click, a sleep over the question, midnight before Isya's hour, a reminder in the same minute, a pause, WIB to WIT.
 
 **Words.** Indonesian: Subuh, Dzuhur, Ashar, Maghrib, Isya, Terbit. English: Fajr, Dhuhr, Asr, Maghrib, Isha, Sunrise.
 

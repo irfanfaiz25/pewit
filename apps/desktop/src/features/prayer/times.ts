@@ -4,6 +4,11 @@ import type { Prayer, PrayerTimes, PrayerZone } from '@/lib/ipc/prayer';
 /** The five prayers in the order of the day. */
 export const PRAYERS: readonly Prayer[] = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
 
+/** The chosen prayers with this one added or taken out, in the order of the day. */
+export function toggled(chosen: readonly Prayer[], prayer: Prayer): Prayer[] {
+  return PRAYERS.filter((one) => (one === prayer) !== chosen.includes(one));
+}
+
 const MINUTE = 60_000;
 /** Minutes ahead of UTC. Indonesia has no summer time. */
 const OFFSET: Record<PrayerZone, number> = { WIB: 420, WITA: 480, WIT: 540 };
@@ -51,4 +56,11 @@ export function leftText(minutes: number): { key: string; values: { h: number; m
   const values = { h: Math.floor(minutes / 60), m: minutes % 60 };
   if (values.h === 0) return { key: 'prayer.left.minutes', values };
   return { key: values.m === 0 ? 'prayer.left.hours' : 'prayer.left.both', values };
+}
+
+/** The day this many days after another one, both `YYYY-MM-DD`. */
+export function daysAfter(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 1440 * MINUTE)
+    .toISOString()
+    .slice(0, 10);
 }

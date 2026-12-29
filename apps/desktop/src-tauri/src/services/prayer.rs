@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use rusqlite::Connection;
 
-use super::Services;
+use super::{Moment, Services};
 use crate::domain::civil::{Date, DateTime, Shift, format_date};
 use crate::domain::error::{AppError, Field, Reason};
 use crate::domain::prayer::answer::{self, Answer, Days, Wrong};
@@ -23,10 +23,18 @@ use crate::domain::prayer::remind::{self, Notice, Slot, Stage, Told};
 use crate::domain::prayer::view::{NextPrayer, PrayerProblem, PrayerState};
 use crate::store::{prayer as store, settings};
 
+mod ask;
+
+pub use ask::PrayerQuestion;
+
 /// What the person chose, as JSON.
 pub(super) const PRAYER: &str = "prayer";
 /// What was already said about the prayers of the last days, as JSON.
 const PRAYER_TOLD: &str = "prayer_told";
+/// What was asked and marked since the last Subuh, as JSON (D-177). Not exported.
+const PRAYER_ASKED: &str = "prayer_asked";
+/// The first day with questions again, `YYYY-MM-DD`. Not exported.
+const PRAYER_PAUSE: &str = "prayer_pause";
 /// The place whose times are shown: the wanted one, or the one before it until the new one can take over.
 const PRAYER_SHOWN: &str = "prayer_shown";
 
@@ -255,6 +263,9 @@ fn off(prefs: PrayerPrefs) -> PrayerState {
         date: None,
         today: None,
         next: None,
+        ask: None,
+        prayed: false,
+        paused_until: None,
         stored_until: None,
         updated_at: None,
         downloading: false,
@@ -262,10 +273,12 @@ fn off(prefs: PrayerPrefs) -> PrayerState {
     }
 }
 
-/// The place whose times count now, its clock, and its today and tomorrow. None while it is off or without a city.
+/// The place whose times count now, its clock, and the days around now. None while it is off or without a city.
 struct Shown {
     place: &'static PrayerPlace,
     local: DateTime,
+    /// For Isya, which is still on after midnight.
+    yesterday: Option<PrayerDay>,
     today: Option<PrayerDay>,
     tomorrow: Option<PrayerDay>,
 }
@@ -280,9 +293,18 @@ impl Shown {
         Ok(Some(Self {
             place,
             local,
+            yesterday: day_of(conn, place, local.date().plus_days(-1))?,
             today: day_of(conn, place, local.date())?,
             tomorrow: day_of(conn, place, local.date().plus_days(1))?,
         }))
+    }
+
+    /// The clock of the place, when this Mac shows another one.
+    fn zone_text(&self, moment: &Moment) -> Option<&'static str> {
+        self.place
+            .zone
+            .differs(moment.local, moment.now_ms)
+            .then(|| self.place.zone.text())
     }
 
     /// The prayers of today and tomorrow, as far as they are known.
@@ -314,8 +336,9 @@ fn remember<'a>(
     conn: &Connection,
     mut told: Told,
     notices: impl Iterator<Item = &'a Notice>,
+    said_at: Option<i64>,
 ) -> Result<(), AppError> {
-    notices.for_each(|notice| told.add(notice));
+    notices.for_each(|notice| told.add(notice, said_at));
     let text = serde_json::to_string(&told).map_err(AppError::storage)?;
     Ok(settings::set(conn, PRAYER_TOLD, &text)?)
 }
@@ -326,7 +349,7 @@ fn pass_over_begun(conn: &Connection, now_ms: i64) -> Result<(), AppError> {
         return Ok(());
     };
     let begun = notices.iter().filter(|notice| notice.stage == Stage::Begun);
-    remember(conn, told, begun)
+    remember(conn, told, begun, None)
 }
 
 /// Something to say about a prayer, and what its words need.
@@ -394,6 +417,9 @@ impl Services {
         self.write(|tx, moment, _| {
             let before = prefs_of(tx)?;
             settings::set(tx, PRAYER, &json)?;
+            if prefs.wanted().is_none() || prefs.ask.is_empty() {
+                ask::forget_all(tx)?;
+            }
             pass_over_begun(tx, moment.now_ms)?;
             Ok(before.wanted() != prefs.wanted())
         })
@@ -406,15 +432,17 @@ impl Services {
             let Some(wanted) = prefs.wanted() else {
                 return Ok(off(prefs));
             };
-            let Some(Shown {
+            let Some(shown) = Shown::read(conn, &prefs, moment.now_ms)? else {
+                return Ok(off(prefs));
+            };
+            let asking = ask::AskView::read(conn, &prefs, &shown, moment)?;
+            let Shown {
                 place,
                 local,
                 today,
                 tomorrow,
-            }) = Shown::read(conn, &prefs, moment.now_ms)?
-            else {
-                return Ok(off(prefs));
-            };
+                ..
+            } = shown;
             let date = local.date();
             let next = day::next(local, today, tomorrow);
 
@@ -444,6 +472,9 @@ impl Services {
                     at: place.zone.instant_of(next.at),
                     estimate: next.estimate,
                 }),
+                ask: asking.ask,
+                prayed: asking.prayed,
+                paused_until: asking.paused_until,
                 stored_until: plan::stored_until(date, &stored).map(format_date),
                 updated_at: store::years(conn, &place.id)?.get(&date.year()).copied(),
                 downloading,
@@ -462,12 +493,9 @@ impl Services {
             let Some((shown, notices, told)) = due(tx, moment.now_ms)? else {
                 return Ok(Vec::new());
             };
-            remember(tx, told, notices.iter())?;
-            let Shown { place, .. } = shown;
-            let zone = place
-                .zone
-                .differs(moment.local, moment.now_ms)
-                .then(|| place.zone.text());
+            remember(tx, told, notices.iter(), Some(moment.now_ms))?;
+            let zone = shown.zone_text(moment);
+            let place = shown.place;
             Ok(notices
                 .into_iter()
                 .map(|notice| PrayerNotice {

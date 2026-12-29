@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-30: "Prayed Asr yet?" (21J, D-177, D-191)
+
+- A question before the time of a prayer ends, for the prayers that were picked, with Done and Later; a mark in the tab, a row on Home, a pause in Settings. No migration: two settings. Commands `prayer_mark`, `prayer_later` and `prayer_pause`.
+- The author saw a preview with a false clock first, and chose the words and the tab with one prayer.
+- Found on the way: in the island's real width the minutes were cut off, and "Sudah sholat Maghrib?" too. A test in WebKit now reads all five prayers in both languages at that width.
+- Not tried in a real build yet: see `TESTING.md`. The words are read once more before the release.
+
 ## 2026-12-30: A testing session (21I, D-175, D-190)
 
 - "Start testing" in the tab and the menu bar chooses the Space and project once; the tab and the card say so while it is on, and the end has the numbers, the link and the summary. One setting, no migration. Commands `testing_get`, `testing_start`, `testing_finish` and `testing_close`.

@@ -57,6 +57,9 @@ struct Said {
     prayer: Prayer,
     stage: Stage,
     at: i64,
+    /// When it was said; 0 when it was only passed over.
+    #[serde(default)]
+    told: i64,
 }
 
 /// What was already said, the last few. Kept in the settings, so a restart does not say it again.
@@ -80,14 +83,25 @@ impl Told {
         })
     }
 
-    pub fn add(&mut self, notice: &Notice) {
+    /// Remembers it, and when it was said: not at all when it is passed over in silence.
+    pub fn add(&mut self, notice: &Notice, told: Option<i64>) {
         self.0.push(Said {
             prayer: notice.slot.prayer,
             stage: notice.stage,
             at: notice.slot.at,
+            told: told.unwrap_or_default(),
         });
         let over = self.0.len().saturating_sub(KEPT);
         self.0.drain(..over);
+    }
+
+    /// When the last message went out.
+    pub fn last(&self) -> Option<i64> {
+        self.0
+            .iter()
+            .map(|said| said.told)
+            .filter(|told| *told > 0)
+            .max()
     }
 }
 
@@ -100,7 +114,8 @@ fn says_begun(prefs: &PrayerPrefs) -> bool {
     prefs.at_time || prefs.lead_minutes == 0
 }
 
-fn minutes_until(at: i64, now_ms: i64) -> i64 {
+/// Whole minutes until an instant, rounded up.
+pub(super) fn minutes_until(at: i64, now_ms: i64) -> i64 {
     at.saturating_sub(now_ms)
         .max(0)
         .saturating_add(MINUTE_MS - 1)
@@ -138,6 +153,19 @@ pub fn due(slots: &[Slot], now_ms: i64, prefs: &PrayerPrefs, told: &Told) -> Vec
         .collect()
 }
 
+/// When messages come, said or not: a question about a prayer keeps away from them (`ask.rs`).
+pub fn planned(slots: &[Slot], prefs: &PrayerPrefs) -> Vec<i64> {
+    slots
+        .iter()
+        .filter(|slot| prefs.remind.contains(&slot.prayer))
+        .flat_map(|slot| {
+            let before = (prefs.lead_minutes > 0).then(|| slot.at.saturating_sub(lead_ms(prefs)));
+            [before, says_begun(prefs).then_some(slot.at)]
+        })
+        .flatten()
+        .collect()
+}
+
 /// When there may be something to say next.
 pub fn next_look(slots: &[Slot], now_ms: i64, prefs: &PrayerPrefs, told: &Told) -> Option<i64> {
     slots
@@ -162,7 +190,8 @@ pub fn near(slots: &[Slot], now_ms: i64, prefs: &PrayerPrefs) -> Option<Slot> {
     })
 }
 
-const fn name(prayer: Prayer, indonesian: bool) -> &'static str {
+/// What a message calls it.
+pub(super) const fn name(prayer: Prayer, indonesian: bool) -> &'static str {
     match (prayer, indonesian) {
         (Prayer::Subuh, true) => "Subuh",
         (Prayer::Subuh, false) => "Fajr",
@@ -244,7 +273,7 @@ mod tests {
         let mut said = Vec::new();
         for now in looks {
             for notice in due(&day(), *now, prefs, &told) {
-                told.add(&notice);
+                told.add(&notice, Some(*now));
                 said.push(((*now - ASHAR) / MINUTE_MS, notice.stage, notice.minutes));
             }
         }
@@ -262,7 +291,7 @@ mod tests {
             let notices = due(&day(), now, prefs, &told);
             assert!(!notices.is_empty(), "it never wakes for nothing");
             for notice in notices {
-                told.add(&notice);
+                told.add(&notice, Some(now));
                 said.push(((now - ASHAR) / MINUTE_MS, notice.stage, notice.minutes));
             }
         }
@@ -321,7 +350,7 @@ mod tests {
         let mut told = Told::default();
         for now in [ASHAR - 10 * MINUTE_MS, ASHAR] {
             for notice in due(&day(), now, &prefs, &told) {
-                told.add(&notice);
+                told.add(&notice, Some(now));
             }
         }
         // An hour back, over the same minutes again.
@@ -346,21 +375,35 @@ mod tests {
     fn what_was_said_is_remembered_and_does_not_grow() {
         let mut told = Told::default();
         for day in 0..30_i64 {
-            told.add(&Notice {
-                slot: Slot {
-                    at: day * 1440 * MINUTE_MS,
-                    ..slot(Prayer::Isya, 0)
+            told.add(
+                &Notice {
+                    slot: Slot {
+                        at: day * 1440 * MINUTE_MS,
+                        ..slot(Prayer::Isya, 0)
+                    },
+                    stage: Stage::Begun,
+                    minutes: 0,
                 },
-                stage: Stage::Begun,
-                minutes: 0,
-            });
+                None,
+            );
         }
         assert_eq!(told.0.len(), KEPT);
+        assert_eq!(told.last(), None, "passed over in silence");
+        let before = r#"[{"prayer":"ashar","stage":"begun","at":5}]"#;
+        assert_eq!(Told::parse(Some(before)).0.len(), 1, "from beta.20");
         let text = serde_json::to_string(&told).unwrap();
         assert_eq!(Told::parse(Some(&text)), told);
         for broken in [None, Some(""), Some("{}"), Some("[1]")] {
             assert_eq!(Told::parse(broken), Told::default());
         }
+    }
+
+    #[test]
+    fn it_says_when_messages_come() {
+        let ten = ASHAR - 10 * MINUTE_MS;
+        assert_eq!(planned(&day(), &prefs(10, false)), [ten]);
+        assert_eq!(planned(&day(), &prefs(10, true)), [ten, ASHAR]);
+        assert_eq!(planned(&day(), &prefs(0, false)), [ASHAR]);
     }
 
     #[test]

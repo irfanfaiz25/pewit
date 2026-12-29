@@ -3,6 +3,12 @@ import { createRoot } from 'react-dom/client';
 import i18n from '@/lib/i18n';
 import '@/styles/index.css';
 import { Reveal } from '@/app/notch/Reveal';
+import { IslandView } from '@/app/notch/IslandView';
+import { PrayerSection } from '@/features/prayer/PrayerSection';
+import { PrayerTab } from '@/features/prayer/PrayerTab';
+import { askWords } from '@/features/prayer/ask';
+import { usePrayer } from '@/features/prayer/usePrayer';
+import type { Prayer, PrayerApi, PrayerAsk, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
 import { MusicMessage, MusicStrip, MusicTab } from '@/features/music/MusicViews';
 import type { Music } from '@/features/music/useMusic';
 import { NotesSection } from '@/features/notes/NotesSection';
@@ -256,10 +262,93 @@ function Card() {
   return ask.has('talk') || shown ? <div style={{ height }}>{view}</div> : view;
 }
 
+// Ashar in Bandung, half an hour before Maghrib. With `prayed` it is marked, with `paused` nothing is asked.
+const MAGHRIB = Date.parse('2026-12-31T18:14:00+07:00');
+const ASHAR: PrayerAsk = {
+  ...{ prayer: 'ashar', end: 'maghrib', endsAt: MAGHRIB, time: '18:14', estimate: false },
+};
+const ALL: Prayer[] = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+let prayerState: PrayerState = {
+  prefs: {
+    ...{ enabled: true, placeId: 'x', remind: ALL, leadMinutes: 10, atTime: true, onHome: true },
+    ...{ inNotch: true, ask: ALL, askMinutes: 30, isyaUntil: 1320 },
+  },
+  place: { id: 'x', name: 'Kota Bandung', province: 'Jawa Barat', zone: 'WIB' },
+  pending: null,
+  date: '2026-12-31',
+  today: {
+    times: {
+      ...{ imsak: 246, subuh: 256, terbit: 336, dhuha: 364 },
+      ...{ dzuhur: 716, ashar: 921, maghrib: 1094, isya: 1169 },
+    },
+    estimate: false,
+  },
+  next: { prayer: 'maghrib', at: MAGHRIB, estimate: false },
+  ask: ask.has('paused') ? null : ASHAR,
+  prayed: ask.has('prayed'),
+  pausedUntil: ask.has('paused') ? '2027-01-02' : null,
+  ...{ storedUntil: '2027-12-31', updatedAt: MAGHRIB, downloading: false, problem: null },
+};
+const becomes = (part: Partial<PrayerState>) => {
+  prayerState = { ...prayerState, ...part };
+  return Promise.resolve(prayerState);
+};
+const prayerApi: PrayerApi = {
+  get: () => becomes({}),
+  set: (prefs: PrayerPrefs) => becomes({ prefs }),
+  places: () => Promise.resolve([]),
+  update: () => becomes({}),
+  retry: () => becomes({}),
+  mark: (_, prayed) => becomes({ prayed }),
+  later: () => Promise.resolve(),
+  pause: (pausedUntil) => becomes({ pausedUntil }),
+  onChanged: () => Promise.resolve(nothing),
+};
+
+function PrayerPlace() {
+  const prayer = usePrayer(prayerApi, { active: false });
+  return (
+    <PrayerTab prayer={{ ...prayer, now: MAGHRIB - 30 * 60_000 }} focusable onRemind={nothing} />
+  );
+}
+
+function PrayerSettings() {
+  return (
+    <div className="bg-surface p-5">
+      <PrayerSection prayer={usePrayer(prayerApi, { active: false })} api={prayerApi} />
+    </div>
+  );
+}
+
+function PrayerMessage() {
+  const about = { ...ASHAR, prayer: (ask.get('prayer') ?? 'ashar') as Prayer };
+  return (
+    <div className="relative" style={{ height: 88 }}>
+      <IslandView
+        message={{
+          ...{ id: 1, kind: 'prayer_ask', stayMs: 15_000, ask: about, later: !ask.has('last') },
+          ...{ reminderId: null, agent: null, findingId: null, prayer: null },
+          ...askWords(about, 30, i18n.t),
+        }}
+        shown
+        reducedMotion
+        top={32}
+        onOpen={nothing}
+        onDone={nothing}
+        api={{} as never}
+        prayer={prayerApi}
+      />
+    </div>
+  );
+}
+
 const PARTS: Record<string, () => ReactNode> = {
   note: Notes,
   findings: Findings,
   card: Card,
+  prayer: PrayerPlace,
+  'prayer-settings': PrayerSettings,
+  'prayer-message': PrayerMessage,
 };
 
 function MusicPlace() {

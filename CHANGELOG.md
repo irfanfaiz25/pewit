@@ -20,6 +20,7 @@ All notable changes to Pewit are documented here. The format follows
 - Notes and docs: blocks of code with a language and a "Copy" button. Three backticks make one, and Enter on its empty last line leads out.
 - Notes and docs: ⌥⇧↑ and ⌥⇧↓ move a block. In a doc window a handle beside it does the same by dragging, and turns, copies or deletes it.
 - Notes and docs: paste from a web page, Notion or Google Docs keeps headings, lists, links, bold, code and tables. An address pasted over words makes a link. ⇧⌘V pastes plain text.
+- Prayer times: "Prayed Asr yet?" before the time of a prayer ends, for the prayers you pick in Settings, with Done and Later. You can mark a prayer in the tab before, and pause the questions for up to 15 days. Nothing is counted, and marks are deleted at the next Fajr.
 
 ### Changed
 

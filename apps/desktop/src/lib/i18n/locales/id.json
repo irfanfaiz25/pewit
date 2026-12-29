@@ -1197,9 +1197,22 @@
         "atTime": "Beri tahu juga saat masuk waktu",
         "atTimeHint": "Pesan kedua tepat di waktu sholat.",
         "home": "Tampilkan di Beranda",
-        "homeHint": "Tanda di garis hari untuk tiap sholat yang belum lewat.",
+        "homeHint": "Tanda di garis hari untuk tiap sholat yang belum lewat, dan pertanyaan yang belum dijawab.",
         "notch": "Tampilkan di notch tertutup",
         "notchHint": "10 menit terakhir sebelum sholat."
+      },
+      "ask": {
+        "label": "Tanya apakah sudah sholat",
+        "hint": "Ditanya sebelum waktunya habis. Tidak dihitung, dan dilupakan saat Subuh berikutnya. Tidak ada pertanyaan sampai Anda memilih sholatnya.",
+        "which": "Sholat yang ditanyakan",
+        "lead": "Berapa lama sebelum habis",
+        "isya": "Isya ditanya sebelum jam",
+        "isyaHint": "Anda yang menentukan. Pewit tidak menyatakan kapan waktunya habis.",
+        "pause": "Jeda",
+        "paused": "Dijeda sampai {{date}}",
+        "pauseHint": "Paling lama 15 hari. Tidak perlu alasan.",
+        "pauseUntil": "Jeda sampai…",
+        "resume": "Lanjutkan sekarang"
       }
     }
   },
@@ -1526,7 +1539,8 @@
       "findings_ready": "Buka yang siap dicek: {{title}}",
       "prayer": "Buka tab Sholat: {{title}}",
       "stopped": "Buka laporannya di Pengaturan",
-      "findings_answered": "Buka yang ditulis developer: {{title}}"
+      "findings_answered": "Buka yang ditulis developer: {{title}}",
+      "prayer_ask": "Buka tab Sholat: {{title}}"
     },
     "action": {
       "checkin": "Buka",
@@ -2231,7 +2245,23 @@
     },
     "pill": "Buka Pewit: {{name}} {{left}} lagi",
     "remind": "Ingatkan saya",
-    "reminds": "Pengingat: {{names}}"
+    "reminds": "Pengingat: {{names}}",
+    "ask": {
+      "title": "Sudah sholat {{name}}?",
+      "before_one": "{{end}} {{time}}, {{count}} menit lagi",
+      "before_other": "{{end}} {{time}}, {{count}} menit lagi",
+      "until_one": "Sampai {{time}}, {{count}} menit lagi",
+      "until_other": "Sampai {{time}}, {{count}} menit lagi",
+      "estimate": "perkiraan",
+      "done": "Sudah",
+      "doneLabel": "Sudah sholat {{name}}",
+      "later": "Nanti",
+      "close": "Tutup",
+      "mark": "Tandai sudah {{name}}",
+      "marked": "Sudah {{name}}",
+      "unmark": "Sudah {{name}}, batalkan tandanya",
+      "paused": "Pertanyaan dijeda sampai {{date}}."
+    }
   },
   "mirror": {
     "title": "Cermin",

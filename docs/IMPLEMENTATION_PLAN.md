@@ -2005,7 +2005,7 @@ Exit: ten findings in a row with the keyboard only, all in the right project, an
 
 #### 21J: "Ashar yet?"
 
-- [ ] Off by default, per prayer, in Settings, Prayer times (D-177). 15, 30 (default) or 45 minutes before its time ends.
+- [x] Off by default, per prayer, in Settings, Prayer times (D-177). 15, 30 (default) or 45 minutes before its time ends.
 
 | Prayer  | Asked before                                                                       |
 | ------- | ---------------------------------------------------------------------------------- |
@@ -2015,14 +2015,17 @@ Exit: ten findings in a row with the keyboard only, all in the right project, an
 | Maghrib | Isya                                                                               |
 | Isya    | An hour the person sets (22:00 at first): Pewit does not say when its time is over |
 
-- [ ] The message: "Ashar yet?", "Maghrib at 18:14, in 30 minutes", with **Done** and **Later**. Later asks again after 10 minutes, twice at most, and never in the last 5 minutes.
-- [ ] Marked as done: nothing more about it today. It can be marked, and unmarked, in the tab from the moment the prayer begins, so a person who prayed at once is never asked.
-- [ ] The rules of D-171 hold: never twice, never late, true when it shows. After a sleep it is asked with the minutes that are left, when there are 5 or more. A macOS notification (locked, asleep) has no buttons; the question stays on Home until it is answered or over.
-- [ ] **No count, no streak, no history, no red.** What was marked goes at the next Subuh, is not in an export and not told to agents. (A daily backup of the database may hold that day's marks; `PRIVACY.md` says so.)
-- [ ] "Pause until …" stops the questions for up to 15 days, without asking why.
+- [x] The message: "Ashar yet?", "Maghrib at 18:14, in 30 minutes", with **Done** and **Later**. Later asks again after 10 minutes, twice at most, and never in the last 5 minutes.
+- [x] Marked as done: nothing more about it today. It can be marked, and unmarked, in the tab from the moment the prayer begins, so a person who prayed at once is never asked.
+- [x] The rules of D-171 hold: never twice, never late, true when it shows. After a sleep it is asked with the minutes that are left, when there are 5 or more. A macOS notification (locked, asleep) has no buttons; the question stays on Home until it is answered or over.
+- [x] **No count, no streak, no history, no red.** What was marked goes at the next Subuh, is not in an export and not told to agents. (A daily backup of the database may hold that day's marks; `PRIVACY.md` says so.)
+- [x] "Pause until …" stops the questions for up to 15 days, without asking why.
 - [ ] The words are checked by the author, in both languages, before the release.
 
 Exit: a day with a false clock gives exactly the expected questions; so does one with Done early, one with Later twice, a sleep over the question, midnight before Isya's hour, and a flight from WIB to WIT.
+
+Done 2026-12-30 (D-191), after the preview the author saw and agreed to: "Sudah sholat Ashar?" and "Prayed Asr yet?", and in the tab only the prayer that is on. The exit is tests in `domain/prayer/ask.rs` and `services/prayer/tests.rs`.
+The author read the words in the preview; the last check in a real build is left for 21L.
 
 #### 21K: A meeting over a prayer
 

@@ -54,6 +54,7 @@ impl Services {
         };
         let prayer: Option<NowPrayer> =
             self.prayer_near()?.map(|(id, time)| NowPrayer { id, time });
+        let ask: Option<NowPrayer> = self.prayer_open()?.map(|(id, time)| NowPrayer { id, time });
         self.read(|conn, moment| {
             let today = moment.today();
             let todos: Vec<NowTodo> =
@@ -91,6 +92,7 @@ impl Services {
                     todos: &todos,
                     findings: &findings,
                     agents: &agents,
+                    ask: ask.as_ref(),
                     prayer: prayer.as_ref(),
                 },
                 limit,

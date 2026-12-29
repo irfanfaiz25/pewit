@@ -62,6 +62,8 @@ pub enum Field {
     Project,
     /// The city for prayer times (D-168).
     Place,
+    /// How long the questions about prayers rest (D-177).
+    Pause,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]

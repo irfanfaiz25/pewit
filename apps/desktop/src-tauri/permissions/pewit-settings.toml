@@ -117,4 +117,5 @@ permissions = [
   "allow-prayer-places",
   "allow-prayer-update",
   "allow-prayer-retry",
+  "allow-prayer-pause",
 ]

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
 import { aState, aTrack } from '@/test/music';
-import { aPrayerState, OFF } from '@/test/prayer';
+import { aPrayerState, ASHAR, OFF } from '@/test/prayer';
 import type { PrayerState } from '@/lib/ipc/prayer';
 import { dateThere } from '@/features/prayer/times';
 import type { MusicState } from '@/lib/ipc/music';
@@ -353,6 +353,28 @@ describe('NotchPanel (the open panel)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Remind me' }));
     expect(invoke).toHaveBeenCalledWith('settings_open', { section: 'prayer' });
+  });
+
+  it('answers a question about a prayer from the message, and reads Home again', async () => {
+    const asking = aPrayerState({ ask: { ...ASHAR, endsAt: Date.now() + 30 * 60_000 } });
+    prayer = asking;
+    render(<NotchPanel />);
+    await act(async () => {});
+    await act(async () =>
+      handlers.get('island://show')?.({
+        payload: {
+          ...{ id: 12, kind: 'prayer_ask', title: 'Prayed Asr yet?', detail: 'Maghrib at 18:14' },
+          ...{ ask: asking.ask, later: true, stayMs: 15_000 },
+        },
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
+    expect(invoke).toHaveBeenCalledWith('prayer_mark', { prayer: 'ashar', done: true });
+    const reads = () => invoke.mock.calls.filter(([command]) => command === 'now_list').length;
+    const before = reads();
+    prayer = { ...asking, prayed: true };
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 
   it('lets what waits for the person, and the timer, win over music in the pill', async () => {

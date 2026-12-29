@@ -33,7 +33,8 @@ import { MirrorView } from '@/features/mirror/MirrorView';
 import { useMirror } from '@/features/mirror/useMirror';
 import { pageWebcams } from '@/features/mirror/webcam';
 import { tauriCameraApi } from '@/lib/ipc/camera';
-import { renewPrayer } from '@/features/prayer/renew';
+import { renewAsk, renewPrayer } from '@/features/prayer/renew';
+import { minutesUntil } from '@/features/prayer/times';
 import { usePrayer } from '@/features/prayer/usePrayer';
 import { isFindings, NEEDS_YOU } from '@/features/island/homeLead';
 import { tauriPrayerApi } from '@/lib/ipc/prayer';
@@ -199,6 +200,8 @@ export function NotchPanel() {
   const [prayerSeen, setPrayerSeen] = useState(false);
   const prayer = usePrayer(tauriPrayerApi, { active: prayerSeen, clock: nowMs });
   const near = nearPrayer(prayer.state, nowMs);
+  const asked = prayer.state?.ask ?? null;
+  const prayerAsk = asked && { ask: asked, minutes: minutesUntil(asked.endsAt, nowMs) };
   // The mirror (D-170) lies over the body of the open panel until it is closed.
   const mirror = useMirror(tauriCameraApi);
   const notch = useNotch(tauriNotchApi, {
@@ -299,6 +302,9 @@ export function NotchPanel() {
   useEffect(() => {
     if (isOpen) reloadNow();
   }, [isOpen, reloadNow]);
+  // A prayer marked in the tab or in a message: the list has its question, and does not hear of it by itself.
+  const answered = asked ? `${asked.prayer} ${prayer.state?.prayed}` : '';
+  useEffect(() => reloadNow(), [answered, reloadNow]);
   // The first opening after an update says what is new, once.
   const [greeted, setGreeted] = useState(false);
   if (isOpen && !greeted && updater.state?.whatsNew) {
@@ -390,6 +396,7 @@ export function NotchPanel() {
       if (message.kind === 'findings_ready' || message.kind === 'findings_answered') {
         return nowList.list.rows.some(isFindings) ? message : null;
       }
+      if (message.kind === 'prayer_ask') return renewAsk(message, prayer.state, Date.now(), t);
       return message.kind === 'prayer' ? renewPrayer(message, Date.now(), t) : message;
     },
   });
@@ -490,7 +497,7 @@ export function NotchPanel() {
     if (!shown) return;
     if (shown.kind === 'timer') setOwn('timer');
     if (shown.kind === 'track') setOwn('music');
-    if (shown.kind === 'prayer') setOwn('prayer');
+    if (shown.kind === 'prayer' || shown.kind === 'prayer_ask') setOwn('prayer');
     if (shown.kind === 'finding') openTab('findings');
     if (shown.kind === 'findings_ready' || shown.kind === 'findings_answered') {
       showAnswered({ findingId: shown.findingId });
@@ -854,6 +861,7 @@ export function NotchPanel() {
             timer={timerState}
             onDailyCheck={updater.turnOnDaily}
             onUndoFinding={(id) => tauriFindingsApi.remove(id)}
+            prayer={tauriPrayerApi}
           />
         </div>
 
@@ -1026,6 +1034,8 @@ export function NotchPanel() {
                         onOpenAgents={() => void tauriSettingsWindowApi.open()}
                         onJoin={(id) => void calendar.join(id)}
                         onCheckCamera={openMirror}
+                        prayerAsk={prayerAsk}
+                        onPrayed={(asked) => prayer.mark(asked, true)}
                         bird={mascot.on}
                         elapsedMs={elapsedMs}
                         usage={homeUsage}

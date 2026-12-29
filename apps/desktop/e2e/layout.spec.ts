@@ -503,3 +503,49 @@ test('a number and a text are as large on the card as in the file (D-189)', asyn
     await page.screenshot({ path: info.outputPath(`case-${at}.png`) });
   }
 });
+
+test.describe('prayers', () => {
+  for (const lang of ['en', 'id']) {
+    test(`the question, the mark and the choices have room (${lang})`, async ({ page }) => {
+      const place = page.getByTestId('place');
+      // As wide as the island is (`ISLAND_WIDTH`), with either button beside "Done".
+      for (const prayer of ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya']) {
+        for (const what of [{}, { last: '' }] as Record<string, string>[]) {
+          await open(page, { show: 'prayer-message', width: '360', lang, prayer, ...what });
+          await expect(place.getByRole('button')).toHaveCount(3);
+          const cut = await place
+            .locator('.truncate, .line-clamp-2')
+            .evaluateAll((all) =>
+              all
+                .filter(
+                  (one) =>
+                    one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight + 1,
+                )
+                .map((one) => `${one.textContent} ${one.scrollWidth} > ${one.clientWidth}`),
+            );
+          expect.soft(cut).toEqual([]);
+        }
+      }
+      for (const what of [{}, { prayed: '' }, { paused: '' }] as Record<string, string>[]) {
+        await open(page, { show: 'prayer', width: '600', lang, ...what });
+        await expect(place.getByRole('button').first()).toBeVisible();
+        expect(await faults(place)).toEqual([]);
+        await open(page, { show: 'prayer-settings', width: '520', lang, ...what });
+        await expect(place.getByRole('checkbox')).toHaveCount(10);
+        expect(await faults(place)).toEqual([]);
+      }
+    });
+  }
+
+  test('a prayer is marked and taken back with the keyboard, and the focus stays', async ({
+    page,
+  }) => {
+    await open(page, { show: 'prayer', width: '600', lang: 'en' });
+    const mark = page.getByRole('button', { name: 'Mark Asr as prayed' });
+    await mark.focus();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('button', { name: 'Prayed Asr, undo' })).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(mark).toBeFocused();
+  });
+});

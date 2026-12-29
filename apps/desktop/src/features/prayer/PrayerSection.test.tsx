@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import i18n from '@/lib/i18n';
@@ -125,10 +125,11 @@ describe('PrayerSection', () => {
   it('reminds of nothing until a prayer is picked, then asks how long before', async () => {
     const { api, container } = await show(aPrayerState());
     const user = userEvent.setup();
+    const reminds = screen.getByRole('group', { name: 'Prayers that remind' });
     expect(screen.queryByRole('group', { name: 'How long before' })).toBeNull();
     expect(screen.queryByRole('switch', { name: 'Also say when it begins' })).toBeNull();
-    await user.click(screen.getByRole('checkbox', { name: 'Maghrib' }));
-    await user.click(screen.getByRole('checkbox', { name: 'Fajr' }));
+    await user.click(within(reminds).getByRole('checkbox', { name: 'Maghrib' }));
+    await user.click(within(reminds).getByRole('checkbox', { name: 'Fajr' }));
     // In the order of the day, not of the clicks.
     expect(api.set).toHaveBeenLastCalledWith({ ...PREFS, remind: ['subuh', 'maghrib'] });
     expect(screen.getByRole('button', { name: '10 min' })).toHaveAttribute('aria-pressed', 'true');
@@ -138,8 +139,53 @@ describe('PrayerSection', () => {
     await user.click(screen.getByRole('button', { name: 'At its time' }));
     expect(api.set).toHaveBeenLastCalledWith(expect.objectContaining({ leadMinutes: 0 }));
     expect(screen.queryByRole('switch', { name: 'Also say when it begins' })).toBeNull();
-    await user.click(screen.getByRole('checkbox', { name: 'Maghrib' }));
+    await user.click(within(reminds).getByRole('checkbox', { name: 'Maghrib' }));
     expect(api.set).toHaveBeenLastCalledWith(expect.objectContaining({ remind: ['subuh'] }));
+  });
+
+  it('asks about nothing until a prayer is picked, then how long before', async () => {
+    const { api, container } = await show(aPrayerState());
+    const user = userEvent.setup();
+    const which = screen.getByRole('group', { name: 'Prayers to ask about' });
+    expect(screen.queryByRole('group', { name: 'How long before it ends' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Pause until…' })).toBeNull();
+    await user.click(within(which).getByRole('checkbox', { name: 'Asr' }));
+    expect(api.set).toHaveBeenLastCalledWith({ ...PREFS, ask: ['ashar'] });
+    // The hour is for Isya only.
+    expect(screen.queryByRole('combobox', { name: 'Isha: ask before' })).toBeNull();
+    await user.click(within(which).getByRole('checkbox', { name: 'Isha' }));
+    const hour = screen.getByRole('combobox', { name: 'Isha: ask before' });
+    expect(hour).toHaveDisplayValue('22:00');
+    expect([...hour.children].map((one) => one.textContent)).toEqual(
+      '20:30 21:00 21:30 22:00 22:30 23:00 23:30 00:00 00:30 01:00 01:30 02:00 02:30 03:00'.split(
+        ' ',
+      ),
+    );
+    await user.selectOptions(hour, '00:30');
+    expect(api.set).toHaveBeenLastCalledWith(expect.objectContaining({ isyaUntil: 30 }));
+    const wait = screen.getByRole('group', { name: 'How long before it ends' });
+    expect(within(wait).getByRole('button', { name: '30 min' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(within(wait).getByRole('button', { name: '45 min' }));
+    expect(api.set).toHaveBeenLastCalledWith(expect.objectContaining({ askMinutes: 45 }));
+    await expectAccessible(container);
+  });
+
+  it('pauses the questions for up to 15 days, and goes on when asked', async () => {
+    const { api } = await show(aPrayerState({ prefs: { ...PREFS, ask: ['ashar'] } }));
+    const field = screen.getByRole('combobox', { name: 'Pause until…' });
+    const days = [...field.children].slice(1);
+    expect(days).toHaveLength(15);
+    expect(days[0]).toHaveTextContent('Monday, December 28');
+    expect(days[14]).toHaveTextContent('Monday, January 11');
+    await userEvent.selectOptions(field, '2027-01-02');
+    expect(api.pause).toHaveBeenLastCalledWith('2027-01-02');
+    expect(await screen.findByText('Paused until Saturday, January 2')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Resume now' }));
+    expect(api.pause).toHaveBeenLastCalledWith(null);
+    expect(await screen.findByRole('combobox', { name: 'Pause until…' })).toBeInTheDocument();
   });
 
   it('shows on Home and in the closed notch unless told not to', async () => {

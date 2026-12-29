@@ -3,4 +3,4 @@
 /**
  * What a message is about. Decides its icon, how long it stays and what a click does.
  */
-export type IslandKind = "copied" | "reminder" | "checkin" | "update" | "update_ask" | "agent" | "agent_started" | "agent_finished" | "timer" | "prayer" | "track" | "findings_ready" | "findings_answered" | "stopped" | "finding";
+export type IslandKind = "copied" | "reminder" | "checkin" | "update" | "update_ask" | "agent" | "agent_started" | "agent_finished" | "timer" | "prayer" | "prayer_ask" | "track" | "findings_ready" | "findings_answered" | "stopped" | "finding";

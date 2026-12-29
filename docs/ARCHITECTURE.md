@@ -328,12 +328,14 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 - `store/prayer.rs` holds `prayer_days` and `prayer_years` (migration 0022). The choice is the setting `prayer`; `prayer_shown` names the city whose times are shown until a new one can take over.
 - `services/prayer.rs` runs the use cases against a `PrayerSource` trait (`prayer_http.rs` is the real one, a fake serves the tests; `http.rs` makes the client it shares with share links).
   `prayer_step` makes at most one request, never holds the database meanwhile, and works out what is left from what is stored. How the download is doing is in memory only.
-- `commands/prayer.rs` has five thin commands (get, set, places, update, retry), all for the Settings window; the notch may only read and retry. It also has the one thread (`Debouncer`) that runs the steps after a start, a wake and a
+- `commands/prayer.rs` has eight thin commands. Settings has get, set, places, update, retry and pause; the notch may read, retry, mark and later. It also has the one thread (`Debouncer`) that runs the steps after a start, a wake and a
   change. It sends `prayer:changed`. While off or without a city there is no request and no timer.
 - `features/prayer/` is the page side: `usePrayer` (reads on `prayer:changed`, and at each new minute only while the tab is seen), `PrayerTab`, `PrayerSection` with `CityPicker`, and the pure `times.ts` and
   `places.ts` (the search). The arc is `components/ui/ticks/TickArc` over the pure `arc.ts`.
 - Reminders: `domain/prayer/remind.rs` is pure (what to say now, when to look next, the words). The one scheduler thread asks `prayer_fire_due` and `prayer_next_due` as it does for reminders, and hands what is due to `Notifier::prayers_near`.
   What was said is the setting `prayer_told`, written before the message goes out. `now_list` has the row `prayer`; the pins and the closed notch are worked out by the page (`near.ts`) from the state it has and its own minute.
+- The question before a time ends (D-191): `domain/prayer/ask.rs` is pure (the windows of the prayers, `Asked`, and `Rules` with `due`, `open`, `on` and `next_look`), `services/prayer/ask.rs` reads one moment and keeps `prayer_asked` and `prayer_pause`. The scheduler
+  asks `prayer_ask_due` right after the reminders, because a question keeps away from them. The page gets facts (`PrayerAsk`) and words them in `ask.ts`, so a message that waited is worded anew (`renew.ts`). `now_list` has the row `prayer_ask`.
 - The mirror (D-170, D-172): `features/mirror/` has `webcam.ts` (the web view's cameras behind an interface), `session.ts` (one look, no React, at most one camera), `useMirror` (the door, held by the notch) and `MirrorView`.
   `native/camera.rs` reads and asks for the permission, opens System Settings, and stops the camera through WebKit (`setCameraCaptureState`) when `screen_watch::on_away` says nobody sees the screen. Pictures never reach Rust.
 - Menus, pickers and bars say that they are open through `lib/overlays.ts`; the notch then takes the pointer as far down as they reach (D-181). `components/ui/menuPlace.ts` places what is drawn over the page.

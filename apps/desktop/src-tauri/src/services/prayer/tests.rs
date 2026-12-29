@@ -4,6 +4,7 @@ use super::*;
 use crate::domain::civil::{at, date, minutes, parse_date};
 use crate::domain::clock::testing::FixedClock;
 use crate::domain::prayer::answer::testing::right;
+use crate::domain::prayer::ask;
 use crate::domain::prayer::testing::times_of;
 use crate::domain::prayer::{Prayer, PrayerTimes};
 use crate::services::testing::SeqIds;
@@ -873,6 +874,242 @@ fn a_prayer_leads_home_only_when_it_reminds_and_home_shows_it() {
         })
         .unwrap();
     assert_eq!(prayers(), []);
+}
+
+fn asking(world: &World, name: &str, ask: &[Prayer], remind: &[Prayer]) {
+    world
+        .services
+        .prayer_prefs_set(PrayerPrefs {
+            enabled: true,
+            place_id: Some(named(name).id.clone()),
+            remind: remind.to_vec(),
+            ask: ask.to_vec(),
+            ..PrayerPrefs::default()
+        })
+        .unwrap();
+}
+
+/// Runs from now for this many minutes as the scheduler does, and says what was asked at which minute of UTC.
+fn questions(world: &World, minutes_long: i64) -> Vec<(String, String)> {
+    let services = &world.services;
+    let end = world.clock.now_ms_for_test() + minutes_long * 60_000;
+    let mut asked = Vec::new();
+    loop {
+        let now = world.clock.now_ms_for_test();
+        services.prayer_fire_due().unwrap();
+        if let Some(question) = services.prayer_ask_due().unwrap() {
+            let (title, _) = ask::words("id", &question.ask, question.minutes);
+            let minute = u16::try_from(now.div_euclid(60_000).rem_euclid(1440)).unwrap();
+            asked.push((hm(minute), title));
+            assert_eq!(services.prayer_ask_due().unwrap(), None, "never twice");
+        }
+        let next = [
+            services.prayer_next_due().unwrap(),
+            services.prayer_ask_next().unwrap(),
+        ];
+        match next.into_iter().flatten().min() {
+            Some(next) if next <= end => {
+                assert!(next > now, "it moves on");
+                world.clock.advance(minutes((next - now) / 60_000));
+            }
+            _ => {
+                world.clock.advance(minutes((end - now) / 60_000));
+                return asked;
+            }
+        }
+    }
+}
+
+fn setting(world: &World, key: &str) -> Option<String> {
+    world
+        .services
+        .read(|conn, _| Ok(settings::get(conn, key)?))
+        .unwrap()
+}
+
+/// A minute of a clock in Bandung as the clock of the tests reads it.
+fn in_utc(minute: u16) -> String {
+    hm(minute + 1440 - 7 * 60)
+}
+
+#[test]
+fn a_day_asks_before_each_end_and_nothing_until_it_is_chosen() {
+    // Midnight in Bandung on the last day of the year.
+    let world = world(at(2026, 12, 30, 17, 0));
+    world.pick("Kota Bandung");
+    world.finish();
+    assert_eq!(world.services.prayer_ask_next().unwrap(), None);
+    assert_eq!(questions(&world, 4 * 60), [], "off");
+    asking(&world, "Kota Bandung", &ALL, &ALL);
+    let times = times_of(date(2026, 12, 31).unwrap());
+    let title = |name: &str| format!("Sudah sholat {name}?");
+    let expected = [
+        (in_utc(times.terbit - 30), title("Subuh")),
+        (in_utc(times.ashar - 30), title("Dzuhur")),
+        (in_utc(times.maghrib - 30), title("Ashar")),
+        (in_utc(times.isya - 30), title("Maghrib")),
+        (in_utc(1290), title("Isya")),
+    ];
+    assert_eq!(questions(&world, 24 * 60), expected);
+}
+
+#[test]
+fn what_was_prayed_is_not_asked_and_is_gone_at_the_next_subuh() {
+    let world = world(at(2026, 12, 31, 6, 0));
+    asking(&world, "Kota Bandung", &ALL, &[]);
+    world.finish();
+    let times = times_of(date(2026, 12, 31).unwrap());
+    assert_eq!(world.state().ask.unwrap().prayer, Prayer::Dzuhur);
+    world.services.prayer_mark(Prayer::Dzuhur, true).unwrap();
+    assert!(world.state().prayed);
+    // Not the one that is on: nothing happens.
+    world.services.prayer_mark(Prayer::Ashar, true).unwrap();
+    assert_eq!(questions(&world, i64::from(times.ashar) - 13 * 60), []);
+    assert_eq!(world.state().ask.unwrap().prayer, Prayer::Ashar);
+    assert!(!world.state().prayed);
+    world.services.prayer_mark(Prayer::Ashar, true).unwrap();
+    world.services.prayer_mark(Prayer::Ashar, false).unwrap();
+    assert!(!world.state().prayed);
+    assert_eq!(questions(&world, 8 * 60).len(), 3);
+    assert!(setting(&world, PRAYER_ASKED).is_some());
+    // Until 04:00, and then past Subuh.
+    assert_eq!(questions(&world, 4 * 60), []);
+    assert!(setting(&world, PRAYER_ASKED).unwrap().contains("12-31"));
+    questions(&world, 90);
+    assert!(!setting(&world, PRAYER_ASKED).is_some_and(|text| text.contains("12-31")));
+}
+
+#[test]
+fn a_question_waits_on_home_until_it_is_answered_or_over() {
+    use crate::domain::now::NowKind;
+    let world = world(at(2026, 12, 31, 6, 0));
+    asking(&world, "Kota Bandung", &[Prayer::Ashar], &[Prayer::Maghrib]);
+    world.finish();
+    let times = times_of(date(2026, 12, 31).unwrap());
+    let rows = || {
+        let list = world.services.now_list(9).unwrap();
+        assert_eq!(list.urgent, 0, "it is not counted");
+        let kinds = [NowKind::PrayerAsk, NowKind::Prayer];
+        list.rows
+            .into_iter()
+            .filter(|row| kinds.contains(&row.kind))
+            .map(|row| (row.kind, row.id))
+            .collect::<Vec<_>>()
+    };
+    let maghrib = i64::from(times.maghrib) - 13 * 60;
+    assert_eq!(questions(&world, maghrib - 31), []);
+    assert_eq!(rows(), []);
+    assert_eq!(questions(&world, 1).len(), 1);
+    let ashar = (NowKind::PrayerAsk, "ashar".to_owned());
+    assert_eq!(rows(), std::slice::from_ref(&ashar));
+    world.services.prayer_later(Prayer::Ashar).unwrap();
+    assert_eq!(rows(), std::slice::from_ref(&ashar));
+    assert_eq!(questions(&world, 10).len(), 1, "asked again");
+    assert_eq!(questions(&world, 10), []);
+    let near = (NowKind::Prayer, "maghrib".to_owned());
+    assert_eq!(rows(), [ashar, near.clone()], "the question comes first");
+    world.services.prayer_mark(Prayer::Ashar, true).unwrap();
+    assert_eq!(rows(), std::slice::from_ref(&near));
+    world.services.prayer_mark(Prayer::Ashar, false).unwrap();
+    world.clock.advance(minutes(10));
+    assert_eq!(rows(), [], "over");
+}
+
+#[test]
+fn a_pause_rests_the_questions_and_leaves_nothing_behind() {
+    // 13:00 in Bandung.
+    let world = world(at(2026, 12, 31, 6, 0));
+    asking(&world, "Kota Bandung", &ALL, &[]);
+    world.finish();
+    for wrong in ["2026-12-31", "2027-01-16", "", "tomorrow"] {
+        assert_eq!(
+            world.services.prayer_pause(Some(wrong)),
+            Err(AppError::invalid(Field::Pause, Reason::Invalid)),
+            "{wrong}"
+        );
+    }
+    world.services.prayer_pause(Some("2027-01-15")).unwrap();
+    world.services.prayer_pause(Some("2027-01-02")).unwrap();
+    let state = world.state();
+    assert_eq!(state.paused_until.as_deref(), Some("2027-01-02"));
+    assert_eq!(state.ask, None);
+    // Until 04:00 on the day it ends.
+    assert_eq!(questions(&world, 39 * 60), []);
+    assert_eq!(questions(&world, 3 * 60).len(), 1, "Subuh of that day");
+    assert_eq!(world.state().paused_until, None);
+    assert_eq!(setting(&world, PRAYER_PAUSE), None);
+
+    world.services.prayer_pause(Some("2027-01-05")).unwrap();
+    world.services.prayer_pause(None).unwrap();
+    assert_eq!(world.state().paused_until, None);
+    world.services.prayer_pause(Some("2027-01-05")).unwrap();
+    // Nothing asked any more: neither the pause nor a mark stays.
+    asking(&world, "Kota Bandung", &[], &[]);
+    assert_eq!(setting(&world, PRAYER_PAUSE), None);
+    assert_eq!(setting(&world, PRAYER_ASKED), None);
+}
+
+#[test]
+fn a_flight_from_wib_to_wit_does_not_ask_what_was_prayed_and_asks_the_rest() {
+    // 16:00 in Bandung, 18:00 in Jayapura.
+    let world = world(at(2026, 12, 31, 9, 0));
+    asking(&world, "Kota Bandung", &ALL, &[]);
+    world.finish();
+    let times = times_of(date(2026, 12, 31).unwrap());
+    assert_eq!(world.state().ask.unwrap().prayer, Prayer::Ashar);
+    world.services.prayer_mark(Prayer::Ashar, true).unwrap();
+    asking(&world, "Kota Jayapura", &ALL, &[]);
+    world.finish();
+    let state = world.state();
+    assert_eq!(state.place.unwrap().name, "Kota Jayapura");
+    assert!(state.ask.unwrap().time.ends_with("WIT"));
+    assert!(state.prayed, "the same Ashar");
+    let utc = |minute: u16| hm(minute - 9 * 60);
+    assert_eq!(
+        questions(&world, 6 * 60),
+        [
+            (utc(times.isya - 30), "Sudah sholat Maghrib?".to_owned()),
+            (utc(1290), "Sudah sholat Isya?".to_owned()),
+        ]
+    );
+}
+
+#[test]
+fn the_scheduler_asks_once_and_a_reminder_goes_first() {
+    use crate::scheduler::{Notifier, run_once};
+    #[derive(Default)]
+    struct Heard(Mutex<Vec<String>>);
+    impl Notifier for Heard {
+        fn deliver(&self, _: &[crate::domain::model::FiredReminder]) {}
+        fn prayers_near(&self, notices: &[PrayerNotice]) {
+            let mut heard = self.0.lock().unwrap();
+            heard.extend(
+                notices
+                    .iter()
+                    .map(|said| said.notice.slot.prayer.id().into()),
+            );
+        }
+        fn prayer_asked(&self, question: &PrayerQuestion) {
+            let text = format!("{}? {}", question.ask.prayer.id(), question.minutes);
+            self.0.lock().unwrap().push(text);
+        }
+    }
+    let world = world(at(2026, 12, 31, 6, 0));
+    asking(&world, "Kota Bandung", &ALL, &ALL);
+    world.finish();
+    let heard = Heard::default();
+    let run = || run_once(&world.services, world.clock.as_ref(), &heard);
+    assert_eq!(run(), Duration::from_secs(30), "it waits for a question");
+    // Awake again 10 minutes before Maghrib: its reminder now, and the question when that has been read.
+    let maghrib = i64::from(times_of(date(2026, 12, 31).unwrap()).maghrib) - 13 * 60;
+    world.clock.advance(minutes(maghrib - 10));
+    run();
+    run();
+    assert_eq!(*heard.0.lock().unwrap(), ["maghrib"]);
+    world.clock.advance(minutes(5));
+    run();
+    run();
+    assert_eq!(*heard.0.lock().unwrap(), ["maghrib", "ashar? 5"]);
 }
 
 #[test]

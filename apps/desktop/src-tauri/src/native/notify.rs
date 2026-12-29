@@ -15,10 +15,11 @@ use crate::domain::error::Entity;
 use crate::domain::findings::news::{News, Ready, Wrote, news};
 use crate::domain::island::{IslandKind, stopped_notice};
 use crate::domain::model::FiredReminder;
+use crate::domain::prayer::ask::words as ask_words;
 use crate::domain::prayer::remind::{IslandPrayer, words as prayer_words};
 use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
-use crate::services::PrayerNotice;
+use crate::services::{PrayerNotice, PrayerQuestion};
 
 use super::{finding_card, island, testing};
 
@@ -223,6 +224,29 @@ impl Notifier for SystemNotifier {
             if let Err(error) = shown {
                 eprintln!("could not show a prayer notification: {error}");
             }
+        }
+    }
+
+    fn prayer_asked(&self, question: &PrayerQuestion) {
+        let PrayerQuestion {
+            ask,
+            minutes,
+            later,
+        } = question;
+        let (title, detail) = ask_words(&super::locale::preferred_language(), ask, *minutes);
+        if island::post_prayer_ask(&self.app, &title, &detail, ask.clone(), *later) {
+            return;
+        }
+        // Without buttons: the question waits on Home. No sound here either.
+        let shown = self
+            .app
+            .notification()
+            .builder()
+            .title(title)
+            .body(detail)
+            .show();
+        if let Err(error) = shown {
+            eprintln!("could not show a question about a prayer: {error}");
         }
     }
 

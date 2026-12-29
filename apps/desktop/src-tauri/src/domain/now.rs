@@ -4,7 +4,7 @@
 //! facts (a kind, a title, a date), never words, so the page translates them.
 //!
 //! Order, most urgent first: a request an agent is waiting on, a reminder due within the hour (or late),
-//! a prayer from its reminder until it begins (D-169), an overdue todo (oldest first), a todo due today (timed ones first). Within a group the order is fixed
+//! a question about a prayer whose time ends soon (D-177), a prayer from its reminder until it begins (D-169), an overdue todo (oldest first), a todo due today (timed ones first). Within a group the order is fixed
 //! by the date and then the id, so the list never reshuffles between two reads of the same data.
 
 use serde::Serialize;
@@ -24,6 +24,8 @@ pub enum NowKind {
     AgentWaiting,
     /// A reminder is due within the hour, or already late.
     Reminder,
+    /// The time of a prayer ends soon and it was not marked as prayed (D-177). It ends when the next one begins, so it comes first.
+    PrayerAsk,
     /// A prayer is near: from its reminder until it begins (D-169). After what needs an answer, before what can wait.
     Prayer,
     /// Findings a developer fixed: one row per Space, to be checked (D-164).
@@ -68,7 +70,7 @@ pub struct NowList {
     pub rows: Vec<NowRow>,
     /// Rows beyond the limit ("1 more").
     pub more: u32,
-    /// How many of all the rows, cut or not, are urgent (not "due today", a prayer or an agent at work): what the closed notch counts.
+    /// How many of all the rows, cut or not, are urgent (not "due today", a prayer, a question about one or an agent at work): what the closed notch counts.
     pub urgent: u32,
 }
 
@@ -157,6 +159,8 @@ pub struct NowInput<'a> {
     pub findings: &'a [NowFindings],
     /// Sessions of the usage reader that are not idle; empty while the reader is off.
     pub agents: &'a [NowAgent],
+    /// The prayer that was asked about and not marked yet, with the end of its time.
+    pub ask: Option<&'a NowPrayer>,
     /// The prayer that is near, if one reminds and prayers show on Home.
     pub prayer: Option<&'a NowPrayer>,
 }
@@ -202,13 +206,18 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
             },
         ));
     }
-    if let Some(prayer) = input.prayer {
+    let prayers = [
+        (NowKind::PrayerAsk, input.ask),
+        (NowKind::Prayer, input.prayer),
+    ];
+    for (kind, prayer) in prayers {
+        let Some(prayer) = prayer else { continue };
         keyed.push((
-            NowKind::Prayer,
+            kind,
             prayer.time.clone(),
             prayer.id.clone(),
             NowRow {
-                kind: NowKind::Prayer,
+                kind,
                 id: prayer.id.clone(),
                 title: String::new(),
                 space_id: None,
@@ -309,7 +318,11 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
         .filter(|(kind, ..)| {
             !matches!(
                 kind,
-                NowKind::DueToday | NowKind::AgentDone | NowKind::AgentWorking | NowKind::Prayer
+                NowKind::DueToday
+                    | NowKind::AgentDone
+                    | NowKind::AgentWorking
+                    | NowKind::Prayer
+                    | NowKind::PrayerAsk
             )
         })
         // Each finding is a thing to do, also when they share a row.
@@ -364,6 +377,7 @@ mod tests {
                 todos: &[],
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             5,
@@ -399,6 +413,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             10,
@@ -424,6 +439,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             10,
@@ -445,6 +461,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             3,
@@ -467,6 +484,7 @@ mod tests {
                     todos,
                     findings: &[],
                     agents: &[],
+                    ask: None,
                     prayer: None,
                 },
                 5,
@@ -495,6 +513,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             1,
@@ -514,6 +533,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             0,
@@ -547,6 +567,7 @@ mod tests {
                 todos: &[],
                 findings: &[],
                 agents: &agents,
+                ask: None,
                 prayer: None,
             },
             10,
@@ -573,6 +594,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &agents,
+                ask: None,
                 prayer: None,
             },
             10,
@@ -597,6 +619,7 @@ mod tests {
                 todos: &[],
                 findings: &[],
                 agents: &agents,
+                ask: None,
                 prayer: None,
             },
             10,
@@ -630,6 +653,7 @@ mod tests {
                     ready(FindingsWait::Check, "b", 1, 5),
                 ],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             5,
@@ -656,6 +680,10 @@ mod tests {
             id: "ashar".into(),
             time: "15:20".into(),
         };
+        let asked = NowPrayer {
+            id: "dzuhur".into(),
+            time: "15:20".into(),
+        };
         let list = rank(
             &NowInput {
                 today: "2026-12-19",
@@ -673,12 +701,16 @@ mod tests {
                 ],
                 findings: &[],
                 agents: &[],
+                ask: Some(&asked),
                 prayer: Some(&prayer),
             },
             9,
         );
-        assert_eq!(ids(&list), ["ask", "soon", "ashar", "late", "today"]);
+        assert_eq!(
+            ids(&list),
+            ["ask", "soon", "dzuhur", "ashar", "late", "today"]
+        );
         assert_eq!(list.urgent, 3);
-        assert_eq!(list.rows[2].time.as_deref(), Some("15:20"));
+        assert_eq!(list.rows[2].kind, NowKind::PrayerAsk);
     }
 }

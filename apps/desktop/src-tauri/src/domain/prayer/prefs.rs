@@ -3,10 +3,18 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use super::{Prayer, place};
+use super::{Minute, Prayer, place};
 
 /// The waits offered before a prayer, in minutes; 0 is "at the time".
 pub const LEADS: [u8; 5] = [0, 5, 10, 15, 30];
+
+/// How long before the time of a prayer ends it can be asked about, in minutes.
+pub const ASK_WAITS: [u8; 3] = [15, 30, 45];
+
+/// The hours offered for Isya: every half hour from 20:30 to 03:00.
+fn is_isya_hour(minute: Minute) -> bool {
+    minute.is_multiple_of(30) && (minute <= 180 || (1230..1440).contains(&minute))
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", default)]
@@ -25,6 +33,12 @@ pub struct PrayerPrefs {
     pub on_home: bool,
     /// The last 10 minutes before a prayer in the closed notch.
     pub in_notch: bool,
+    /// The prayers to ask about before their time ends (D-177).
+    pub ask: Vec<Prayer>,
+    /// How many minutes before that (15, 30 or 45).
+    pub ask_minutes: u8,
+    /// Isya is asked about before this hour, in minutes from midnight. The person sets it.
+    pub isya_until: Minute,
 }
 
 impl Default for PrayerPrefs {
@@ -37,6 +51,9 @@ impl Default for PrayerPrefs {
             at_time: false,
             on_home: true,
             in_notch: true,
+            ask: Vec::new(),
+            ask_minutes: 30,
+            isya_until: 1320,
         }
     }
 }
@@ -55,6 +72,14 @@ impl PrayerPrefs {
         self.place_id = self.place_id.filter(|id| place::find(id).is_some());
         self.remind.sort_unstable();
         self.remind.dedup();
+        self.ask.sort_unstable();
+        self.ask.dedup();
+        if !ASK_WAITS.contains(&self.ask_minutes) {
+            self.ask_minutes = Self::default().ask_minutes;
+        }
+        if !is_isya_hour(self.isya_until) {
+            self.isya_until = Self::default().isya_until;
+        }
         if !LEADS.contains(&self.lead_minutes) {
             self.lead_minutes = Self::default().lead_minutes;
         }
@@ -99,6 +124,9 @@ mod tests {
             at_time: true,
             on_home: false,
             in_notch: true,
+            ask: vec![Prayer::Ashar, Prayer::Isya],
+            ask_minutes: 45,
+            isya_until: 30,
         };
         let text = serde_json::to_string(&prefs).unwrap();
         assert_eq!(PrayerPrefs::parse(Some(&text)), prefs);
@@ -113,11 +141,14 @@ mod tests {
     #[test]
     fn what_does_not_exist_is_dropped() {
         let prefs = PrayerPrefs::parse(Some(
-            r#"{"enabled":true,"placeId":"gone","remind":["isya","subuh","isya"],"leadMinutes":7}"#,
+            r#"{"enabled":true,"placeId":"gone","remind":["isya","subuh","isya"],"leadMinutes":7,
+                "ask":["isya","ashar","isya"],"askMinutes":5,"isyaUntil":1000}"#,
         ));
         assert_eq!(prefs.place_id, None);
         assert_eq!(prefs.remind, [Prayer::Subuh, Prayer::Isya]);
         assert_eq!(prefs.lead_minutes, 10);
+        assert_eq!(prefs.ask, [Prayer::Ashar, Prayer::Isya]);
+        assert_eq!((prefs.ask_minutes, prefs.isya_until), (30, 1320));
         assert!(!prefs.at_time, "saved before there was such a choice");
         assert!(prefs.enabled);
     }

@@ -3,4 +3,4 @@
 /**
  * What a row is, and so what its one action is.
  */
-export type NowKind = "approval" | "agent_waiting" | "reminder" | "prayer" | "findings_ready" | "findings_waiting" | "overdue" | "agent_done" | "due_today" | "agent_working";
+export type NowKind = "approval" | "agent_waiting" | "reminder" | "prayer_ask" | "prayer" | "findings_ready" | "findings_waiting" | "overdue" | "agent_done" | "due_today" | "agent_working";

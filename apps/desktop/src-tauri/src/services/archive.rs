@@ -1126,13 +1126,21 @@ mod tests {
             enabled: true,
             place_id: Some(city.clone()),
             lead_minutes: 15,
+            ask: vec![crate::domain::prayer::Prayer::Isya],
             ..PrayerPrefs::default()
         };
         a.services.prayer_prefs_set(chosen.clone()).unwrap();
+        a.services.prayer_pause(Some("2026-12-24")).unwrap();
         let parent = temp_parent("prayer");
         fs::create_dir_all(&parent).unwrap();
         a.services.export_all(&parent).unwrap();
         let export = find_export(&parent);
+        let data = fs::read_to_string(export.join("pewit-export.json")).unwrap();
+        assert!(data.contains("\"isyaUntil\""), "the choice");
+        assert!(
+            !data.contains("2026-12-24"),
+            "the pause is nobody's business"
+        );
 
         let b = side("b");
         b.services.import_from(&export, false).unwrap();

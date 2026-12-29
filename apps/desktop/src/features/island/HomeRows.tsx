@@ -20,6 +20,7 @@ interface HomeRowsProps {
   onTomorrow: (row: NowRow) => void;
   onReview: () => void;
   onFindings: (row: NowRow) => void;
+  onPrayed: (row: NowRow) => void;
 }
 
 /** The rows under Home's headline (D-148): one line each. A todo is ticked off here, or moved to tomorrow. */
@@ -34,6 +35,7 @@ export function HomeRows({
   onTomorrow,
   onReview,
   onFindings,
+  onPrayed,
 }: HomeRowsProps) {
   const { t } = useTranslation();
   const tab = focusable ? 0 : -1;
@@ -56,7 +58,7 @@ export function HomeRows({
                   tabIndex={tab}
                   onChange={() => onDone(row)}
                 />
-              ) : row.kind === 'prayer' ? (
+              ) : row.kind === 'prayer' || row.kind === 'prayer_ask' ? (
                 <Icon name="moon" size="sm" />
               ) : row.kind === 'agent_working' ? (
                 <WorkBars still={still} />
@@ -90,6 +92,18 @@ export function HomeRows({
                 onClick={() => onFindings(row)}
               >
                 {t(`home.now.${row.kind}.do`)}
+              </PillButton>
+            )}
+            {row.kind === 'prayer_ask' && (
+              <PillButton
+                size="sm"
+                tone="ember"
+                tabIndex={tab}
+                disabled={busy === row.id}
+                aria-label={t('prayer.ask.doneLabel', { name: t(`prayer.names.${row.id}`) })}
+                onClick={() => onPrayed(row)}
+              >
+                {t('prayer.ask.done')}
               </PillButton>
             )}
             {todo && (
