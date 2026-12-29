@@ -427,7 +427,6 @@
     "moved": "Moved “{{title}}” to {{space}}",
     "roomyOn": "Make the writing area taller",
     "roomyOff": "Back to the normal height",
-    "saveHint": "⌘↵ to save, Esc to cancel",
     "done": "Done",
     "edit": "Edit {{title}}",
     "pin": "Pin {{title}}",
@@ -468,7 +467,9 @@
       "teal": "Teal",
       "stone": "Stone"
     },
-    "showPopped": "Show {{title}} (in its own window)"
+    "showPopped": "Show {{title}} (in its own window)",
+    "saved": "Saved “{{title}}”",
+    "doneTip": "Save and close (⌘↵ or Esc)"
   },
   "search": {
     "open": "Search",
@@ -1356,7 +1357,8 @@
       "time": "Reminder time",
       "repeat": "Repeat",
       "days": "Repeat on",
-      "label": "Reminder"
+      "label": "Reminder",
+      "unfinished": "The reminder needs a day and a time. Fill them in, or remove the reminder."
     },
     "repeat": {
       "none": "Does not repeat",

@@ -136,10 +136,11 @@ describe('folding groups when the editor is narrow', () => {
     expect(groupsThatFit(TOOL_GROUPS, 1000, 28)).toBe(TOOL_GROUPS.length);
   });
 
-  it('folds groups from the end, keeping text style and bold to code', () => {
+  it('folds groups from the end, down to the text style alone', () => {
     const fewer = groupsThatFit(TOOL_GROUPS, 300, 24);
     expect(fewer).toBeLessThan(TOOL_GROUPS.length);
     expect(fewer).toBeGreaterThanOrEqual(2);
-    expect(groupsThatFit(TOOL_GROUPS, 50, 24)).toBe(2);
+    expect(groupsThatFit(TOOL_GROUPS, 180, 24)).toBe(2);
+    expect(groupsThatFit(TOOL_GROUPS, 100, 24)).toBe(1);
   });
 });

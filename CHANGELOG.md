@@ -10,6 +10,12 @@ All notable changes to Pewit are documented here. The format follows
 
 - When Pewit stopped by itself, it says so at the next start and has a short report in Settings → About that you can read and copy. Pewit sends nothing.
 
+### Changed
+
+- Notes save by themselves while you write, and Esc keeps what you wrote. "Saved" has Undo, which brings the text from before back.
+- An open note uses the whole width of the panel, with its buttons in two tidy rows and a real "Done" button.
+- Song titles are shown whole: on up to two lines on the Music tab, with "Remastered", "feat." or "Live" smaller below. A longer one glides to its end when the song starts and when you point at it.
+
 ### Fixed
 
 - A menu that is longer than the notch panel can be used to its last item: a note's colour, Spaces, and the menus of the editor no longer close the panel.

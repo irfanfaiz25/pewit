@@ -1882,15 +1882,15 @@ Done 2026-12-29 (D-183). The four ways to end are a test program (`tests/last_ru
 
 #### 21B: Room for notes and songs
 
-- [ ] **An open note has the whole width of the panel** (KI-064). `NotesSection` asks for it, but in the notch `reveal` puts a box around each note, so the grid never sees the wish and the editor gets one column of three. The box becomes the list item, which also makes the list right for VoiceOver.
-- [ ] The foot of an open note, in two rows that never touch: the tools for writing; then reminder, colour, "Make tasks" and "Done" as a button. The keys move from a line of text to the tips of the buttons.
-- [ ] **Leaving a note always keeps it** (D-182): Esc, a click elsewhere, the panel folding and quitting save, as in a popped-out note and in docs. "Saved" with Undo brings the text from before back. A note left without a word is not made. If it cannot be saved it stays open and says why.
-- [ ] The toolbar folds into "More" by the room it has, also under its first two groups, so it cannot lie over the button beside it. One look for the notch, the sticky panel at its narrowest, and a popped-out note.
-- [ ] Tests at 260, 320, 640 px in both languages: no two controls overlap and no label breaks into two lines (in a real browser, since jsdom has no layout).
-- [ ] **Titles of songs** (KI-065). In Aura the title has 230 px in one line of 20 px, so "Kota Ini Tak Sama Tanpamu" (296 px) is cut. On the tab: up to two lines, with the size chosen by the measured width, not by the number of letters.
-- [ ] What is in brackets or after a dash at the end ("Remastered 2011", "feat. …", "Live") goes to the second line, smaller, as its own part. Nothing is thrown away: the whole title is the tip and what VoiceOver says.
-- [ ] Still too long, and on Home and in the message, where there is one line: it glides to its end and back once when the song starts and when the pointer is on it. Never on its own after that, not while paused, hidden or with Reduce Motion (then it ends in "…").
-- [ ] All three looks, Home alone and beside a timer, and the closed notch, with titles of 5 to 120 letters, Indonesian, Japanese and Arabic.
+- [x] **An open note has the whole width of the panel** (KI-064). `NotesSection` asks for it, but in the notch `reveal` puts a box around each note, so the grid never sees the wish and the editor gets one column of three. The box becomes the list item, which also makes the list right for VoiceOver.
+- [x] The foot of an open note, in two rows that never touch: the tools for writing; then reminder, colour, "Make tasks" and "Done" as a button. The keys move from a line of text to the tips of the buttons.
+- [x] **Leaving a note always keeps it** (D-182): Esc, a click elsewhere, the panel folding and quitting save, as in a popped-out note and in docs. "Saved" with Undo brings the text from before back. A note left without a word is not made. If it cannot be saved it stays open and says why.
+- [x] The toolbar folds into "More" by the room it has, also under its first two groups, so it cannot lie over the button beside it. One look for the notch, the sticky panel at its narrowest, and a popped-out note.
+- [x] Tests at 260, 320, 640 px in both languages: no two controls overlap and no label breaks into two lines (in a real browser, since jsdom has no layout).
+- [x] **Titles of songs** (KI-065). In Aura the title has 230 px in one line of 20 px, so "Kota Ini Tak Sama Tanpamu" (296 px) is cut. On the tab: up to two lines, with the size chosen by the measured width, not by the number of letters.
+- [x] What is in brackets or after a dash at the end ("Remastered 2011", "feat. …", "Live") goes to the second line, smaller, as its own part. Nothing is thrown away: the whole title is the tip and what VoiceOver says.
+- [x] Still too long, and on Home and in the message, where there is one line: it glides to its end and back once when the song starts and when the pointer is on it. Never on its own after that, not while paused, hidden or with Reduce Motion (then it ends in "…").
+- [x] All three looks, Home alone and beside a timer, and the closed notch, with titles of 5 to 120 letters, Indonesian, Japanese and Arabic.
 
 Exit: the note of the author's screenshot has nothing that touches; twenty real titles can all be read to their end on the tab.
 

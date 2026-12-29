@@ -15,7 +15,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
   projects: [{ name: 'webkit', use: { ...devices['Desktop Safari'] } }],
   webServer: {
-    command: `pnpm exec vite --port ${PORT} --strictPort`,
+    command: `pnpm exec vite --config e2e/vite.config.ts --port ${PORT} --strictPort`,
     cwd: '..',
     url: `http://localhost:${PORT}/e2e/page/index.html`,
     reuseExistingServer: !process.env['CI'],

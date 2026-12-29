@@ -196,6 +196,8 @@ html[data-window='finding'] body {
   display: grid;
   min-height: 0;
   align-content: start;
+  /* An open note takes a whole row; the sheets after it fill the gap it leaves. */
+  grid-auto-flow: row dense;
   gap: 8px;
   overflow-y: auto;
 }

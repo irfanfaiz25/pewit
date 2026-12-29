@@ -15,6 +15,13 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-29: Room for notes and songs (21B, KI-064, KI-065)
+
+- An open note is a component of its own (`NoteEditor`) with its saving in `useNoteDraft`: after 0.8 s, when the keyboard leaves it, when ⌘ goes down (before ⌘Q), and however it is closed. Only a change offers Undo. A note emptied on purpose is deleted with its old words, so Undo has something to bring back.
+- One note is open at a time. The sheets after it fill the gap in the row it leaves.
+- Titles of songs are measured in the page (`title.ts`, `SongTitle.tsx`). An ending behind a dash is taken off only when it names a version ("Remastered", "Live"), since "Artist - Song" is common in browsers. The title in the closed notch on a Mac without a notch still ends in "…", and glides once the pointer is on it.
+- Layout tests in WebKit (`e2e/layout.spec.ts`). Looking at the pictures found what they did not: "Done" was black on black; there is a test for it now. The tests have their own Vite cache, so they run next to `pnpm dev`.
+
 ## 2026-12-29: Two faults of the editor, found by the author in the prototype (KI-067, KI-068)
 
 - Both are in the released app. Tried after the report: every block command from `/`, the buttons, the keys and the style menu, on an empty line, before, in and after words: 19 of the cases were wrong, and none is now, in WebKit and Chromium.

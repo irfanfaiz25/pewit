@@ -287,7 +287,7 @@ only once the list scrolls. **Sticky header:** the Space and close always show; 
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
 **Notes (D-069, D-148):** a note is a sheet of paper, 128 px high, three, two or one beside each other by the width of the
-panel: `sheet-<colour>` with `sheet-ink-1` and `sheet-ink-2` in both themes (AA, in a test). An open note takes the whole width. The note row's hover actions are the link button, the pin and a
+panel: `sheet-<colour>` with `sheet-ink-1` and `sheet-ink-2` in both themes (AA, in a test). An open note takes the whole width. Its foot has two rows: the tools for writing; then reminder, colour, "Make tasks" (icons alone when narrow) and "Done" as a pill in ink. It saves by itself, and Esc keeps it (D-182). The note row's hover actions are the link button, the pin and a
 "⋯" menu (Colour with swatches, Turn into a doc, Delete).
 
 **Editor toolbar (D-070):** six quiet icon buttons (bold, italic, link, bulleted, numbered, task
@@ -389,7 +389,7 @@ links are under "Open link" in its row menu.
 Loading: content comes from local data and shows instantly; if something takes more than 300ms
 show a small inline spinner. No skeleton shimmer.
 
-**Music (D-143, D-148):** three looks (Aura, Sticker, Tape) share the title lettering, `font-serif` italic 700. The album gives one
+**Music (D-143, D-148):** three looks (Aura, Sticker, Tape) share the title lettering, `font-serif` italic 700. A title is set by its measured width: one large line, two smaller ones, or its ending ("Remastered", "Live") smaller below. A line that is still too long ends in "…" and glides to its end and back once, when the song starts and under the pointer. The album gives one
 colour, `--music-c`, taken from the artwork (or the name) and light enough to carry `--music-ink` at a contrast of 7. The place in
 the track is a run of ticks to press or drag: along the panel's edge (Aura), as a wave (Sticker), on a tape under a fixed needle
 (Tape). A real slider lies over it for the keyboard and VoiceOver. Everything else is a `--music-*` token, the same in both

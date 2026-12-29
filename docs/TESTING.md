@@ -1338,3 +1338,13 @@ Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `se
 - [ ] Export, then import in an empty Pewit: findings, projects and pictures are there.
 - [ ] Settings → Shortcuts: another key, a key that is taken, and off. Settings → Docs and data: the size of the pictures.
 - [ ] Quit Pewit, let a reminder come due, start it: "Missed reminder" shows once in the notch with its buttons, and goes by itself or with Done.
+
+### Room for notes and songs (21B)
+
+Automated: `NotesSection.test.tsx`, `title.test.ts`, and in WebKit `e2e/layout.spec.ts` (`pnpm --filter desktop test:e2e`): an open note at 260, 320 and 640 px in both languages, and twenty titles in the three looks.
+
+By hand, in the built app:
+
+- [ ] Write in a note, then: Esc; a click outside the panel; another tab; ⌘Q right after the last key. The words are there each time, and Undo brings the old ones back after Esc.
+- [ ] Change the colour and add a reminder while the note is open, in the notch and in the sticky panel at its narrowest.
+- [ ] A song with a long title: it glides once when it starts, and again under the pointer, on Home and on the tab; not while paused and not with Reduce Motion.

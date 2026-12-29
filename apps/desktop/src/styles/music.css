@@ -33,19 +33,68 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.12;
+  position: relative;
+  /* Arabic is read from the right, and stands on the same side as the artist under it. */
+  text-align: match-parent;
+}
+.music-title .glide-line,
+.music-title-wrap,
+.music-title-ghost {
   /* The slanted letters and the printed shadow need a little room at both ends. */
   padding: 0 5px 3px 1px;
+}
+.music-title-wrap {
+  display: block;
   overflow: hidden;
-  overflow-wrap: anywhere;
+  text-align: match-parent;
 }
-.music-title[data-lines='1'] {
+.music-title .music-title-ending {
+  font-size: max(12px, 0.62em);
+  opacity: 0.85;
+}
+/* What a title is measured with (`measureIn`). */
+.music-title-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+.music-title-ghost[data-lines='1'] {
+  width: max-content;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
-.music-title[data-lines='2'] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.music-title-ghost[data-lines='2'] {
+  width: 100%;
+}
+/* A line that is longer than its place: "…" while it rests, and once to its end and back. */
+.glide-line {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-align: match-parent;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glide-line[data-gliding] {
+  text-overflow: clip;
+}
+.glide-line[data-gliding] > span {
+  display: inline-block;
+  animation: music-glide var(--glide-ms) ease-in-out 1;
+}
+@keyframes music-glide {
+  0%,
+  7% {
+    transform: none;
+  }
+  45%,
+  55% {
+    transform: translateX(var(--glide));
+  }
+  93%,
+  100% {
+    transform: none;
+  }
 }
 .music-artist {
   font-size: 12px;

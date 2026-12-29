@@ -12,6 +12,7 @@ import { Album } from './parts';
 import { clock, positionAt, progressOf, trackTicks } from './progress';
 import type { Frame, Scene } from './scene';
 import type { Music } from './useMusic';
+import { GlideLine } from './SongTitle';
 import { usePlayhead } from './usePlayhead';
 
 /** How often a large view reads the place in the track: often enough to look smooth. */
@@ -184,7 +185,10 @@ export function MusicPeek({
         className="grid h-8 items-center px-3.5"
         style={{ gridTemplateColumns: `minmax(0,1fr) ${gap}px minmax(0,1fr)` }}
       >
-        <span className="truncate font-semibold">{track.title}</span>
+        <span title={track.title} className="min-w-0 font-semibold">
+          {/* The strip is there because the pointer is on the notch. */}
+          <GlideLine key={track.title} text={track.title} still={reducedMotion || !moving} fresh />
+        </span>
         <span />
         <span className="justify-self-end">{bars}</span>
       </div>

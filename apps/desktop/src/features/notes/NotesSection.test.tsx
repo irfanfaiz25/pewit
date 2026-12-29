@@ -103,10 +103,11 @@ function Harness({ api, onMakeTasks }: { api: DataApi; onMakeTasks?: (text: stri
 }
 
 async function renderNotes(api: DataApi, onMakeTasks?: (text: string) => void) {
-  render(<Harness api={api} onMakeTasks={onMakeTasks} />);
+  const view = render(<Harness api={api} onMakeTasks={onMakeTasks} />);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
   });
+  return view;
 }
 
 describe('NotesSection', () => {
@@ -150,14 +151,86 @@ describe('NotesSection', () => {
     await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Note' })).toBeNull());
   });
 
-  it('cancels an edit with Escape without saving', async () => {
+  it('keeps what was written on Escape, says so, and gives the old words back (D-182)', async () => {
     const api = makeApi([note({})]);
     const user = userEvent.setup();
     await renderNotes(api);
     await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
     await user.type(await screen.findByRole('textbox', { name: 'Note' }), 'x{Escape}');
+    expect(api.notesUpdate).toHaveBeenLastCalledWith('n1', {
+      title: 'Groceries',
+      body: 'milk\neggsx',
+    });
+    expect(await screen.findByRole('button', { name: 'Edit Groceries' })).toHaveFocus();
+    expect(screen.getByText('Saved “Groceries”')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(api.notesUpdate).toHaveBeenLastCalledWith('n1', {
+      title: 'Groceries',
+      body: 'milk\neggs',
+    });
+    expect(screen.queryByText('Saved “Groceries”')).toBeNull();
+  });
+
+  it('saves nothing and offers nothing when nothing was written', async () => {
+    const api = makeApi([note({})]);
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Note' }), '{Escape}');
+    expect(await screen.findByRole('button', { name: 'Edit Groceries' })).toBeInTheDocument();
     expect(api.notesUpdate).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Edit Groceries' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+
+  it('keeps the note when another one is opened, and when the list goes away', async () => {
+    const api = makeApi([note({}), note({ id: 'n2', title: 'Plan', body: 'one' })]);
+    const user = userEvent.setup();
+    const { unmount } = await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
+    await user.type(await screen.findByRole('textbox', { name: 'Note' }), 'x');
+    await user.click(screen.getByRole('button', { name: 'Edit Plan' }));
+    await waitFor(() =>
+      expect(api.notesUpdate).toHaveBeenLastCalledWith('n1', {
+        title: 'Groceries',
+        body: 'milk\neggsx',
+      }),
+    );
+    expect(screen.getAllByRole('textbox', { name: 'Note' })).toHaveLength(1);
+    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'y');
+    unmount();
+    await waitFor(() =>
+      expect(api.notesUpdate).toHaveBeenLastCalledWith('n2', { title: 'Plan', body: 'oney' }),
+    );
+  });
+
+  it('deletes a note that is left without a word, with its old words behind Undo', async () => {
+    const api = makeApi([note({})]);
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
+    await user.clear(await screen.findByRole('textbox', { name: 'Note' }));
+    await user.clear(screen.getByRole('textbox', { name: 'Title' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(api.notesDelete).toHaveBeenCalledWith('n1'));
+    expect(api.notesUpdate).toHaveBeenLastCalledWith('n1', {
+      title: 'Groceries',
+      body: 'milk\neggs',
+    });
+    expect(api.notesUpdate).not.toHaveBeenCalledWith('n1', { title: '', body: '' });
+  });
+
+  it('stays open and says why while its reminder misses a day', async () => {
+    const api = makeApi([note({})]);
+    const user = userEvent.setup();
+    await renderNotes(api);
+    await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
+    await user.click(screen.getByRole('button', { name: 'Add a reminder' }));
+    await user.clear(screen.getByLabelText('Reminder date'));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('needs a day and a time');
+    await user.click(screen.getByRole('button', { name: 'Remove reminder' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(await screen.findByRole('button', { name: 'Edit Groceries' })).toBeInTheDocument();
   });
 
   it('pins a note', async () => {
@@ -341,7 +414,7 @@ describe('NotesSection colours', () => {
     );
     await user.click(screen.getByRole('menuitemradio', { name: 'Sage' }));
     expect(api.notesSetColor).toHaveBeenCalledWith('n1', 'sage');
-    const card = screen.getByRole('button', { name: 'Edit Groceries' }).closest('li');
+    const card = screen.getByRole('button', { name: 'Edit Groceries' }).closest('.sheet');
     expect(card).toHaveAttribute('data-color', 'sage');
   });
 });
