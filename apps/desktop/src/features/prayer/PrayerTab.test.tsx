@@ -109,7 +109,7 @@ describe('PrayerTab', () => {
     expect(screen.queryByRole('button')).toBeNull();
     unmount();
     for (const [problem, words] of [
-      ['offline', /No connection/],
+      ['offline', /slow or away/],
       ['service', /does not answer/],
       ['wrong', /cannot be right/],
       [null, /not downloaded yet/],

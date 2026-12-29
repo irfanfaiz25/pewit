@@ -133,8 +133,9 @@ describe('prayers on the line', () => {
 
   it('has a pin for each one still to come, and none when Home should not show them', () => {
     const found = day('14:00');
-    // On a Mac far from Indonesia some are on another day of its own.
-    expect(found.length).toBeGreaterThan(0);
+    // On a Mac far from Indonesia some are on another day of its own: at 14:00 in Bandung it is 23:00 in Los Angeles.
+    const here = new Date(inBandung('14:00')).getDate() === new Date(inBandung('15:20')).getDate();
+    if (!here) return expect(found).toEqual([]);
     expect(found.every((item) => item.kind === 'prayer' && item.title === '')).toBe(true);
     expect(found[0]).toMatchObject({ key: 'prayer-ashar', id: 'ashar' });
     expect(found[0]?.time).toMatch(/^15:20/);

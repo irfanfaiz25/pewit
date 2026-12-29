@@ -17,7 +17,9 @@ use crate::domain::prayer::month::Month;
 use crate::domain::prayer::place::PrayerPlace;
 
 const HOST: &str = "https://api.myquran.com";
-const TIMEOUT: Duration = Duration::from_secs(10);
+/// Generous, since nobody waits for one month: on the author's slow line a connection alone took 7 seconds.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+const TIMEOUT: Duration = Duration::from_secs(30);
 /// A month is about 6 KB; anything much bigger is not one.
 const MAX_ANSWER: u64 = 64 * 1024;
 
@@ -82,7 +84,8 @@ impl MyQuran {
         if let Some(client) = slot.as_ref() {
             return Ok(client.clone());
         }
-        let client = http::client(TIMEOUT, self.allow_http).ok_or(SourceError::Offline)?;
+        let client =
+            http::client(CONNECT_TIMEOUT, TIMEOUT, self.allow_http).ok_or(SourceError::Offline)?;
         *slot = Some(client.clone());
         Ok(client)
     }

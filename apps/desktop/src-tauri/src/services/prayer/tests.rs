@@ -289,6 +289,12 @@ fn without_a_connection_the_waits_grow_and_a_wake_or_the_person_starts_over() {
     let world = december();
     world.pick("Kota Bandung");
     world.source.answers(|_, _| Err(SourceError::Offline));
+    // The first time is not said, and tried again at once.
+    let first = world.step();
+    assert_eq!(first, Step::new(false, AGAIN_SOON));
+    let state = world.state();
+    assert_eq!((state.problem, state.downloading), (None, true));
+
     let waits: Vec<_> = (0..5).map(|_| world.step().next.unwrap()).collect();
     let wait = |minutes: u64| Duration::from_secs(minutes * 60);
     assert_eq!(waits, [wait(1), wait(5), wait(30), LOOK, LOOK]);
@@ -299,12 +305,30 @@ fn without_a_connection_the_waits_grow_and_a_wake_or_the_person_starts_over() {
     assert_eq!(state.next, None, "no time is made up");
 
     world.services.prayer_woke();
+    assert_eq!(world.step().next, Some(AGAIN_SOON));
     assert_eq!(world.step().next, Some(wait(1)));
     world.services.prayer_retry();
     world.source.right();
     world.source.months();
     world.step();
     assert_eq!(world.source.months(), ["2026-12"]);
+    assert_eq!(world.state().problem, None);
+}
+
+#[test]
+fn one_answer_that_does_not_come_is_never_mentioned() {
+    let world = december();
+    world.pick("Kota Bandung");
+    world.step();
+    world.source.answers(|_, _| Err(SourceError::Offline));
+    world.step();
+    world.source.right();
+    assert_eq!(world.finish(), Some(LOOK));
+    assert_eq!(world.years(), [2026, 2027]);
+    // Later once again: not said either, since answers came in between.
+    world.services.prayer_update().unwrap();
+    world.source.answers(|_, _| Err(SourceError::Offline));
+    assert!(!world.step().changed);
     assert_eq!(world.state().problem, None);
 }
 
@@ -477,6 +501,7 @@ fn a_new_city_takes_over_only_when_it_is_usable() {
     let waiting = ("Kota Bandung".to_owned(), Some("Kota Makassar".to_owned()));
     assert_eq!(names(&world.state()), waiting);
     world.source.answers(|_, _| Err(SourceError::Offline));
+    world.step();
     world.step();
     let state = world.state();
     assert_eq!(names(&state), waiting);

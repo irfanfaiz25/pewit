@@ -21,9 +21,10 @@ function TemplateEditor({
   checkins: CheckinTemplates;
 }) {
   const { t, i18n } = useTranslation();
-  // 2024-01-01 is a Monday; format the seven days of that week in the language of the app.
+  // 2024-01-01 is a Monday; format the seven days of that week in the language of the app. Both in UTC: west of it the local
+  // day of that instant is still the one before (KI-061).
   const dayName = (day: number) =>
-    new Intl.DateTimeFormat(i18n.language, { weekday: 'short' }).format(
+    new Intl.DateTimeFormat(i18n.language, { weekday: 'short', timeZone: 'UTC' }).format(
       new Date(Date.UTC(2024, 0, 1 + day)),
     );
   const toggleDay = (day: number) => {

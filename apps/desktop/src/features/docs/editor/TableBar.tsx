@@ -5,6 +5,7 @@ import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { useOverlay } from '@/lib/overlays';
 import { useReducedMotion } from '@/lib/motion';
 import { useRovingFocus } from './roving';
 import type { Align } from './tableGrid';
@@ -165,6 +166,7 @@ export function TableBar({ view, subscribe }: TableBarProps) {
   }, [open, place, focusFirst]);
 
   const table = open ? tableAt(view.state) : null;
+  useOverlay(table !== null, bar);
   if (!table) return null;
   const column = table.align[cellAt(view.state, table).col] ?? null;
 

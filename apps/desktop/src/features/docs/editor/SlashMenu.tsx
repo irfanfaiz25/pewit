@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
+import { useOverlay } from '@/lib/overlays';
 import { useReducedMotion } from '@/lib/motion';
 import { COMMANDS } from './commands';
 import { insertTable } from './formatting';
@@ -53,6 +54,7 @@ export function SlashMenu({ view, subscribe }: SlashMenuProps) {
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const [picker, setPicker] = useState<{ left: number; top: number; bottom: number } | null>(null);
   const list = useRef<HTMLDivElement>(null);
+  useOverlay(start !== null);
   const labelOf = useCallback((id: SlashItem['id']) => t(`editor.command.${id}`), [t]);
   const items = start === null ? [] : filterSlash(SLASH_ITEMS, query, labelOf);
   // The latest values, for the editor's listeners, which are made once.

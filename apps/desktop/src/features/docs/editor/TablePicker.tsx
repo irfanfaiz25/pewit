@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '@/lib/overlays';
 import { useReducedMotion } from '@/lib/motion';
 
 /** The largest table the picker offers; bigger ones grow with Tab and the table bar. */
@@ -26,6 +27,7 @@ export function TablePicker({ anchor, onPick, onClose }: TablePickerProps) {
   const [size, setSize] = useState({ rows: 3, cols: 3 });
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  useOverlay(true);
 
   useLayoutEffect(() => {
     const element = box.current;

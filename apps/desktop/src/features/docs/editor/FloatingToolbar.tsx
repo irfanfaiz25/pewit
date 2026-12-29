@@ -11,6 +11,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Icon, type IconName } from '@/components/ui/Icon';
+import { useOverlay } from '@/lib/overlays';
 import { useReducedMotion } from '@/lib/motion';
 import { bubbleWanted, placeBubble } from './bubble';
 import { COMMANDS, type CommandId, type EditorCommand } from './commands';
@@ -204,6 +205,7 @@ export function FloatingToolbar({ view, subscribe }: FloatingToolbarProps) {
     }
   }, [open, place, focusFirst]);
 
+  useOverlay(open, bar);
   if (!open) return null;
 
   const run = (command: EditorCommand) => {

@@ -72,6 +72,7 @@ import { tauriIslandModulesApi } from '@/lib/ipc/islandModules';
 import { tauriNotchGlassApi, type GlassMotion } from '@/lib/ipc/notchGlass';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { useReducedMotion } from '@/lib/motion';
+import { useOverlayReach } from '@/lib/overlays';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { isIsland, useNotch } from './useNotch';
@@ -346,7 +347,10 @@ export function NotchPanel() {
     if (isOpen) reloadCalendar();
   }, [isOpen, reloadCalendar]);
   // The empty part of the window under the body lets clicks through (D-110).
-  useBodyZone(tauriNotchApi, visual === 'expanded', layout ? panelBody : null);
+  // While a menu is open that is longer than the panel, it does not: a click on it is meant for it (D-181).
+  const overlayReach = useOverlayReach();
+  const reach = layout ? Math.min(fullBody, Math.max(panelBody, overlayReach - layout.gap)) : null;
+  useBodyZone(tauriNotchApi, visual === 'expanded', reach);
   // A Mac without a hardware notch has a floating pill that can be slid along the top (D-112), unless the person
   // attached it to the top edge (D-137): then it is glued and has ears like a notch, and is not dragged.
   const floating = layout !== null && !layout.hasNotch && !layout.attached;

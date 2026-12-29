@@ -2084,7 +2084,7 @@
     "notYet": "Jadwal belum diunduh.",
     "retry": "Coba lagi",
     "problem": {
-      "offline": "Tidak ada koneksi ke myQuran. Pewit akan mencoba lagi sendiri.",
+      "offline": "Koneksi ke myQuran lambat atau terputus. Pewit akan mencoba lagi sendiri.",
       "service": "myQuran tidak menjawab semestinya. Pewit akan mencoba lagi nanti.",
       "wrong": "myQuran mengirim jadwal yang tidak mungkin benar, jadi Pewit tidak memakainya. Nanti diminta lagi."
     },

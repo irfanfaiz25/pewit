@@ -16,6 +16,7 @@ use super::http;
 use super::share::{Created, Mark, Marks, ShareTransport, Terms, TransportError};
 use crate::domain::share_crypto::from_base64url;
 
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const TIMEOUT: Duration = Duration::from_secs(30);
 /// The service's answers are tiny; anything bigger is not from it.
 const MAX_ANSWER: u64 = 4096;
@@ -95,7 +96,8 @@ impl HttpTransport {
         if let Some(client) = slot.as_ref() {
             return Ok(client.clone());
         }
-        let client = http::client(TIMEOUT, self.allow_http).ok_or(TransportError::Offline)?;
+        let client = http::client(CONNECT_TIMEOUT, TIMEOUT, self.allow_http)
+            .ok_or(TransportError::Offline)?;
         *slot = Some(client.clone());
         Ok(client)
     }

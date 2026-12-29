@@ -5,11 +5,9 @@ use std::time::Duration;
 use reqwest::blocking::Client;
 use reqwest::redirect::Policy;
 
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-
 /// A client that speaks HTTPS only, follows no redirect, and sends no cookie and no referrer. `None` when the system does not
-/// let it be made.
-pub fn client(timeout: Duration, allow_http: bool) -> Option<Client> {
+/// let it be made. `connect` is how long making the connection may take, `timeout` everything.
+pub fn client(connect: Duration, timeout: Duration, allow_http: bool) -> Option<Client> {
     // The provider the updater also uses; `reqwest` is built without one. Failing only means one is set.
     if rustls::crypto::CryptoProvider::get_default().is_none() {
         // The same call the updater makes. The note says the provider has no post-quantum key exchange,
@@ -20,7 +18,7 @@ pub fn client(timeout: Duration, allow_http: bool) -> Option<Client> {
     }
     Client::builder()
         .user_agent(concat!("Pewit/", env!("CARGO_PKG_VERSION")))
-        .connect_timeout(CONNECT_TIMEOUT)
+        .connect_timeout(connect)
         .timeout(timeout)
         .https_only(!allow_http)
         // The services never redirect; a redirect would be someone else answering.

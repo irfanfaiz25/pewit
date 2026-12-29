@@ -1,16 +1,16 @@
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '@/lib/overlays';
 import { useEscape } from '@/lib/useEscape';
+import { useMenuPlace } from './menuPlace';
 
 export interface DropdownItem {
   key: string;
@@ -68,33 +68,6 @@ interface DropdownMenuProps {
 const DEFAULT_BUTTON =
   'text-ink-2 hover:text-ink h-7 rounded-md px-2 text-[12px] font-medium disabled:opacity-40';
 
-/** Room kept between the menu and the window's edges, and between the menu and its button. */
-const EDGE = 8;
-const GAP = 4;
-/** The tallest a menu grows before it scrolls. */
-const MAX_HEIGHT = 320;
-
-/**
- * Where the menu goes, in window coordinates: under the button, or above it when there is more
- * room there and not enough below; lined up with the button's chosen edge and kept on screen.
- */
-export function menuPlacement(
-  button: { top: number; bottom: number; left: number; right: number },
-  menu: { width: number; height: number },
-  window: { width: number; height: number },
-  align: 'start' | 'end',
-): CSSProperties {
-  const below = window.height - button.bottom - GAP - EDGE;
-  const above = button.top - GAP - EDGE;
-  const up = menu.height > below && above > below;
-  const wanted = align === 'end' ? button.right - menu.width : button.left;
-  const left = Math.max(EDGE, Math.min(wanted, window.width - menu.width - EDGE));
-  const maxHeight = Math.max(0, Math.min(MAX_HEIGHT, up ? above : below));
-  return up
-    ? { left, bottom: window.height - button.top + GAP, maxHeight }
-    : { left, top: button.bottom + GAP, maxHeight };
-}
-
 function roleOf(item: DropdownItem) {
   if (item.checked === undefined) return 'menuitem';
   return item.checkbox ? 'menuitemcheckbox' : 'menuitemradio';
@@ -130,7 +103,6 @@ export function DropdownMenu({
   const trigger = useRef<HTMLButtonElement | null>(null);
   const entries = useRef<(HTMLButtonElement | null)[]>([]);
   const menu = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<CSSProperties | null>(null);
 
   const parent = level === null ? undefined : items.find((item) => item.key === level);
   const back: DropdownItem | undefined = parent
@@ -143,35 +115,18 @@ export function DropdownMenu({
   const close = (returnFocus: boolean) => {
     setOpen(false);
     setLevel(null);
-    setPlace(null);
     if (returnFocus) trigger.current?.focus();
   };
 
-  // Placed before it is painted, and again when the window or a list around it moves.
-  useLayoutEffect(() => {
-    if (!open) return;
-    const update = () => {
-      const button = trigger.current?.getBoundingClientRect();
-      const node = menu.current;
-      if (!button || !node) return;
-      setPlace(
-        menuPlacement(
-          button,
-          { width: node.offsetWidth, height: node.scrollHeight },
-          { width: window.innerWidth, height: window.innerHeight },
-          align,
-        ),
-      );
-    };
-    update();
-    window.addEventListener('resize', update);
-    window.addEventListener('scroll', update, true);
-    return () => {
-      window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update, true);
-    };
-  }, [open, level, align, items.length]);
+  const place = useMenuPlace({
+    open,
+    button: trigger,
+    menu,
+    align,
+    size: `${level}/${items.length}`,
+  });
   useEscape(root, () => close(true), open);
+  useOverlay(open);
 
   useEffect(() => {
     if (!controlRef) return;
@@ -206,7 +161,6 @@ export function DropdownMenu({
       if (!root.current?.contains(target) && !menu.current?.contains(target)) {
         setOpen(false);
         setLevel(null);
-        setPlace(null);
       }
     };
     document.addEventListener('pointerdown', onPointerDown);

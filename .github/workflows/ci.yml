@@ -48,6 +48,12 @@ jobs:
       - name: Tests (Vitest)
         run: pnpm --filter desktop test:web
 
+      # Dates that are right in UTC and in Jakarta can be a day off west of it (KI-061).
+      - name: Tests in America
+        env:
+          TZ: America/Los_Angeles
+        run: pnpm --filter desktop test:web
+
       # The page as it ships. `tauri build` runs the same build, but only when native code changes (D-145).
       - name: Production build of the page
         run: pnpm --filter desktop exec vite build

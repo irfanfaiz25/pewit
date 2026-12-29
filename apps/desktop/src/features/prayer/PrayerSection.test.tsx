@@ -117,7 +117,7 @@ describe('PrayerSection', () => {
 
   it('says what went wrong and tries again', async () => {
     const { api } = await show(aPrayerState({ problem: 'offline' }));
-    expect(screen.getByText(/No connection to myQuran/)).toBeInTheDocument();
+    expect(screen.getByText(/connection to myQuran is slow or away/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(api.retry).toHaveBeenCalledTimes(1);
   });

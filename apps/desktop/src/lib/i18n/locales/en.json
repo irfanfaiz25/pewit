@@ -2084,7 +2084,7 @@
     "notYet": "The times are not downloaded yet.",
     "retry": "Try again",
     "problem": {
-      "offline": "No connection to myQuran. Pewit tries again by itself.",
+      "offline": "The connection to myQuran is slow or away. Pewit tries again by itself.",
       "service": "myQuran does not answer as it should. Pewit tries again later.",
       "wrong": "myQuran sent times that cannot be right, so Pewit did not take them. It asks again later."
     },

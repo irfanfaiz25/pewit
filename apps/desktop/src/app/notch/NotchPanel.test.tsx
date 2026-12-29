@@ -206,6 +206,26 @@ describe('NotchPanel (the open panel)', () => {
     );
   });
 
+  it('takes the pointer in the whole window while a menu is open, which may hang under it (KI-063)', async () => {
+    // A short tab: 40 of the header and 200 of content.
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200);
+    const user = userEvent.setup();
+    await openPanel();
+    const zone = () => {
+      const last = invoke.mock.calls.filter(([command]) => command === 'notch_set_body').at(-1);
+      return (last?.[1] as { body: number | null }).body;
+    };
+    await waitFor(() => expect(zone()).toBe(240));
+    await user.click(screen.getByRole('button', { name: /Space: Work/ }));
+    await waitFor(() => expect(zone()).toBe(530));
+    // Beside the menu: it closes, and the panel stays.
+    await user.click(document.body);
+    expect(screen.queryByRole('group', { name: 'Spaces' })).toBeNull();
+    expect(document.querySelector('[data-panel-open]')).not.toBeNull();
+    await waitFor(() => expect(zone()).toBe(240));
+    height.mockRestore();
+  });
+
   it('puts the Space on the left of the header and the tools on the right', async () => {
     await openPanel();
     expect(screen.getByRole('button', { name: /Work/ })).toBeInTheDocument();

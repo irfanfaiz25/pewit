@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { DropdownMenu, menuPlacement } from './DropdownMenu';
+import { DropdownMenu } from './DropdownMenu';
+import { menuPlacement } from './menuPlace';
 
 function setup(checked?: string) {
   const picks: string[] = [];

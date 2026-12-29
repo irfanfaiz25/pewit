@@ -36,6 +36,8 @@ const PAUSE: Duration = Duration::from_millis(250);
 const LOOK: Duration = Duration::from_secs(6 * 60 * 60);
 /// How long a month that was not there, or not right, is not asked for again.
 const SKIP_MS: i64 = 24 * 60 * 60 * 1000;
+/// The first time it cannot be reached is tried again this soon, before anything is said: a slow line, a Wi-Fi that changes.
+const AGAIN_SOON: Duration = Duration::from_secs(5);
 /// This many "too many requests" in a row are a failure like any other.
 const MOST_LIMITED: u32 = 10;
 
@@ -87,6 +89,8 @@ pub struct Run {
     skip: HashMap<Month, Skip>,
     skipped_at: i64,
     failures: u32,
+    /// It could not be reached once, which was not counted.
+    missed: bool,
     limited: u32,
     /// The last failure, until an answer comes again.
     problem: Option<PrayerProblem>,
@@ -139,6 +143,7 @@ impl Run {
     /// The person or a wake asks for another try now.
     fn afresh(&mut self) {
         self.failures = 0;
+        self.missed = false;
         self.limited = 0;
     }
 
@@ -174,14 +179,19 @@ impl Run {
 
     /// Counts a failure and says how long to wait.
     fn failed(&mut self, problem: PrayerProblem) -> Duration {
-        self.failures = self.failures.saturating_add(1);
         self.limited = 0;
+        if problem == PrayerProblem::Offline && self.failures == 0 && !self.missed {
+            self.missed = true;
+            return AGAIN_SOON;
+        }
+        self.failures = self.failures.saturating_add(1);
         self.problem = Some(problem);
         plan::retry_after(self.failures).unwrap_or(LOOK)
     }
 
     fn answered(&mut self) {
         self.failures = 0;
+        self.missed = false;
         self.limited = 0;
         self.problem = None;
     }
@@ -621,10 +631,11 @@ impl Services {
     }
 
     fn prayer_failed(&self, place: &PrayerPlace, problem: PrayerProblem) -> Step {
-        let wait = self
-            .run_of(place)
-            .map_or(PAUSE, |mut run| run.failed(problem));
-        Step::new(true, wait)
+        let Some(mut run) = self.run_of(place) else {
+            return Step::new(true, PAUSE);
+        };
+        let wait = run.failed(problem);
+        Step::new(run.failures > 0, wait)
     }
 
     /// Checks an answer and keeps it, or not.
