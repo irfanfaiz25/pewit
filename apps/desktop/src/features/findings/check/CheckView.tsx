@@ -8,6 +8,7 @@ import { errorMessageKey } from '@/lib/ipc/data';
 import type { Finding } from '@/lib/ipc/findings';
 import { isUrgent } from '../groups';
 import { canOpen, shortAddress } from '../page';
+import { Talk } from '../talk/Talk';
 import type { Check, CheckStep, Outcome } from './useCheck';
 
 interface CheckViewProps {
@@ -205,6 +206,7 @@ function Step({
             </p>
           ))}
         </div>
+        {finding.talk.length > 0 && <Talk talk={finding.talk} />}
         {!gone && (
           <div className={`grid gap-3 ${narrow || !finding.picture ? '' : 'grid-cols-2'}`}>
             {finding.picture && <Before finding={finding} load={picture} />}

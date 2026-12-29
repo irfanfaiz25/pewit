@@ -10,25 +10,21 @@ use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+use rusqlite::Connection;
+
 use super::Services;
+use super::finding_talk::keep;
 use super::share::{Failure, Mark, Marks, UpdateFailed, existing};
 use super::share_findings::key_of;
 use crate::domain::error::AppError;
-use crate::domain::findings::state::{Answer, FindingState, answered};
+use crate::domain::findings::news::{Ready, Wrote};
+use crate::domain::findings::state::{Answer, FindingState, Say, answered};
+use crate::domain::findings::talk::{Message, Sender};
 use crate::domain::share::Stored;
 use crate::domain::share_crypto;
-use crate::domain::share_findings::{answer_aad, read_answer, wait_to_ask};
-use crate::store::findings as findings_store;
+use crate::domain::share_findings::{Readers, answer_aad, read_answer, wait_to_ask};
+use crate::store::findings::{self as findings_store, FindingRow};
 use crate::store::share_findings as store;
-
-/// A finding a developer marked as fixed, to be announced.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Ready {
-    pub id: String,
-    pub title: String,
-    /// May be empty.
-    pub by: String,
-}
 
 /// What a check did.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -41,6 +37,8 @@ pub struct AnswersReport {
     pub gone: Vec<String>,
     /// Those to announce, each once per round.
     pub ready: Vec<Ready>,
+    /// What was written, each text once.
+    pub wrote: Vec<Wrote>,
     /// When to come back; `None` while no link needs it.
     pub next: Option<Duration>,
 }
@@ -171,13 +169,11 @@ impl Services {
         read: &[(Mark, Option<Answer>)],
         report: &mut AnswersReport,
     ) -> Result<Option<Vec<String>>, AppError> {
-        let (leftover, findings, ready, owed) = self.write(|tx, moment, _| {
+        let (leftover, taken) = self.write(|tx, moment, _| {
             let row = existing(tx, id)?;
-            let mut findings = Vec::new();
-            let mut ready = Vec::new();
-            let mut owed = false;
+            let mut taken = AnswersReport::default();
             if row.stored != Stored::Active {
-                return Ok((None, findings, ready, false));
+                return Ok((None, taken));
             }
             let listed: HashMap<String, String> = store::published(tx, id)?
                 .into_iter()
@@ -197,42 +193,100 @@ impl Services {
                 let Some(mut finding) = findings_store::get(tx, finding_id)? else {
                     continue;
                 };
-                if answer.round == finding.round {
-                    store::set_answer_seen(tx, id, finding_id, &mark.rev)?;
-                    owed = true;
-                }
-                let Some(state) = answered(finding.state, finding.round, answer) else {
-                    continue;
-                };
-                let fixed = state == FindingState::Fixed;
-                let by = (fixed && !answer.by.is_empty()).then(|| answer.by.clone());
-                if (state, &by) == (finding.state, &finding.marked_by) {
+                let say = answer
+                    .say
+                    .as_ref()
+                    .filter(|_| row.readers() == Readers::Write);
+                // A text to a finding that was closed meanwhile waits at the service: it is read when the finding is opened again.
+                if say.is_some() && finding.state == FindingState::Done {
                     continue;
                 }
-                if fixed
-                    && finding.state == FindingState::Open
-                    && findings_store::announce(tx, finding_id)?
+                // A text counts in a later round too, since nobody has read it. A state does not.
+                if answer.round == finding.round || (say.is_some() && answer.round < finding.round)
                 {
-                    ready.push(Ready {
-                        id: finding.id.clone(),
-                        title: finding.title.clone(),
-                        by: answer.by.clone(),
-                    });
+                    store::set_answer_seen(tx, id, finding_id, &mark.rev)?;
+                    taken.owed = true;
+                } else {
+                    continue;
                 }
-                finding.state = state;
-                finding.marked_by = by;
-                finding.marked_at = fixed.then_some(mark.at);
-                finding.updated_at = moment.now_ms;
-                findings_store::update(tx, &finding)?;
-                findings.push(finding.id);
+                let fixed = take_state(tx, &mut finding, answer, mark.at, &mut taken)?;
+                let said = match say {
+                    Some(say) => take_text(tx, &mut finding, say, mark.at, &mut taken)?,
+                    None => false,
+                };
+                if fixed || said {
+                    finding.updated_at = moment.now_ms;
+                    findings_store::update(tx, &finding)?;
+                    taken.findings.push(finding.id);
+                }
             }
-            Ok(((!row.pending).then_some(leftover), findings, ready, owed))
+            Ok(((!row.pending).then_some(leftover), taken))
         })?;
-        report.findings.extend(findings);
-        report.ready.extend(ready);
-        report.owed |= owed;
+        report.findings.extend(taken.findings);
+        report.ready.extend(taken.ready);
+        report.wrote.extend(taken.wrote);
+        report.owed |= taken.owed;
         Ok(leftover)
     }
+}
+
+/// Puts the state of an answer into the finding. False when it changes nothing.
+fn take_state(
+    tx: &Connection,
+    finding: &mut FindingRow,
+    answer: &Answer,
+    at: i64,
+    taken: &mut AnswersReport,
+) -> Result<bool, AppError> {
+    let Some(state) = answered(finding.state, finding.round, answer) else {
+        return Ok(false);
+    };
+    let fixed = state == FindingState::Fixed;
+    let by = (fixed && !answer.by.is_empty()).then(|| answer.by.clone());
+    if (state, &by) == (finding.state, &finding.marked_by) {
+        return Ok(false);
+    }
+    if fixed && finding.state == FindingState::Open && findings_store::announce(tx, &finding.id)? {
+        taken.ready.push(Ready {
+            id: finding.id.clone(),
+            title: finding.title.clone(),
+            by: answer.by.clone(),
+        });
+    }
+    finding.state = state;
+    finding.marked_by = by;
+    finding.marked_at = fixed.then_some(at);
+    Ok(true)
+}
+
+/// Keeps the text of an answer with the finding. False when it is there already: the page sends one that Pewit has not
+/// read again with the next answer.
+fn take_text(
+    tx: &Connection,
+    finding: &mut FindingRow,
+    say: &Say,
+    at: i64,
+    taken: &mut AnswersReport,
+) -> Result<bool, AppError> {
+    let message = Message {
+        id: say.id.clone(),
+        from: Sender::Developer,
+        kind: say.kind.into(),
+        by: say.by.clone(),
+        text: say.text.clone(),
+        round: finding.round,
+        at,
+    };
+    if !keep(tx, finding, message)? {
+        return Ok(false);
+    }
+    taken.wrote.push(Wrote {
+        id: finding.id.clone(),
+        title: finding.title.clone(),
+        by: say.by.clone(),
+        kind: say.kind,
+    });
+    Ok(true)
 }
 
 #[cfg(test)]

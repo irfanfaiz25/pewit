@@ -30,7 +30,11 @@ export function GroupHead({
   const [name, setName] = useState<string | null>(null);
   const { project } = group;
   const title =
-    group.kind === 'drafts' ? t('findings.drafts') : (project?.name ?? t('findings.noProject'));
+    group.kind === 'waiting'
+      ? t('findings.talk.waiting')
+      : group.kind === 'drafts'
+        ? t('findings.drafts')
+        : (project?.name ?? t('findings.noProject'));
 
   if (project && name !== null) {
     const save = async () => {

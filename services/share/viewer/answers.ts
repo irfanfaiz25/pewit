@@ -1,7 +1,7 @@
 // What developers answered to a list of findings (D-157), and what that makes of the list. Pure: the page draws the
 // result, and the rule is the same one Pewit uses.
 
-import type { SharedFinding } from './findings';
+import type { Message, SharedFinding } from './findings';
 
 export type AnswerState = 'fixed' | 'open';
 
@@ -46,19 +46,28 @@ export function cleanName(raw: string): string {
 }
 
 /** A text of a few lines: cleaned like a name, but its line breaks stay, with at most one empty line between two others. */
-export function cleanText(raw: string): string {
-  const lines = raw
+const tidy = (raw: string): string =>
+  raw
     .normalize('NFC')
     .replace(/\r\n?|[\u2028\u2029]/gu, '\n')
     .split('\n')
-    .map((line) => line.replace(UNSEEN, ' ').trimEnd());
-  return cut(
-    lines
-      .join('\n')
-      .replace(/\n{3,}/gu, '\n\n')
-      .trim(),
-    MAX_SAY,
-  );
+    .map((line) => line.replace(UNSEEN, ' ').trimEnd())
+    .join('\n')
+    .replace(/\n{3,}/gu, '\n\n')
+    .trim();
+
+export const cleanText = (raw: string): string => cut(tidy(raw), MAX_SAY);
+
+/** How long a text is once it is clean, also when that is too long to be sent. */
+export const textLength = (raw: string): number => [...tidy(raw)].length;
+
+/** An id for a text: 16 random bytes in base64url, which is what Pewit takes. */
+export function sayId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 const SAY_ID = /^[A-Za-z0-9_-]{22}$/;
@@ -103,12 +112,27 @@ export function writeAnswer({ round, state, by, say }: Answer): string {
 type SeenMark = { rev: string; answer: Answer | null } | undefined;
 
 /**
- * An answer that takes the place of `mark`, with the text in that one when Pewit has not read it yet: the service keeps one answer
- * per finding, so the text would be lost. Until it is read there is no room for another.
+ * The text in an answer that Pewit has not read yet. The service keeps one answer per finding, so until it is read there is no room
+ * for another. One that is among the messages of the list was read, also when somebody sent it along once more.
  */
+export function unreadSay(item: SharedFinding, mark: SeenMark): Say | undefined {
+  const say = mark && mark.rev !== item.seen ? mark.answer?.say : undefined;
+  // The last message of `withTalk` has no time: that one is the unread text itself.
+  return say && !item.talk.some(({ id, at }) => at !== null && id === say.id) ? say : undefined;
+}
+
+/** An answer that takes the place of `mark`, with the unread text in that one, which would be lost otherwise. */
 export function withUnread(item: SharedFinding, mark: SeenMark, next: Answer): Answer {
-  const unread = mark && mark.rev !== item.seen ? mark.answer?.say : undefined;
+  const unread = unreadSay(item, mark);
   return unread ? { ...next, say: unread } : next;
+}
+
+/** The finding with an unread text as its last message. It has no time: only Pewit says when it got one. */
+export function withTalk(item: SharedFinding, mark: SeenMark): SharedFinding {
+  const say = unreadSay(item, mark);
+  if (!say) return item;
+  const message: Message = { ...say, from: 'developer', at: null };
+  return { ...item, talk: [...item.talk, message] };
 }
 
 /**

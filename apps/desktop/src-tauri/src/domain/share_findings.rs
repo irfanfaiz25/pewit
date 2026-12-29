@@ -11,6 +11,7 @@ use sha2::{Digest, Sha256};
 
 use super::findings::FindingKind;
 use super::findings::state::{Answer, Say, SayKind};
+use super::findings::talk::{Message, MessageKind, Sender, clean_name, clean_text};
 use super::share::{DAY_MS, is_valid_id};
 use super::share_crypto::{KEY_LENGTH, MAX_PLAINTEXT, ShareCryptoError, to_base64url};
 use super::share_list::public_key;
@@ -104,35 +105,40 @@ pub struct SharedPicture {
     pub height: u32,
 }
 
-/// Who wrote a message.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum From {
-    Developer,
-    Tester,
-}
-
-/// What a message is: a developer's text, or the tester's reply to one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum MessageKind {
-    Question,
-    Intended,
-    Reply,
-}
-
 /// One message about a finding.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SharedMessage {
     /// The id the page gave a developer's text (`Say::id`): the page may still have it in an answer, and shows it once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
-    pub from: From,
+    pub from: Sender,
     pub kind: MessageKind,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub by: String,
     pub text: String,
     pub at: i64,
+}
+
+impl SharedMessage {
+    /// What readers see of a message. The id of a reply is Pewit's own and stays here.
+    pub fn of(message: &Message) -> Self {
+        Self {
+            id: (message.from == Sender::Developer).then(|| message.id.clone()),
+            from: message.from,
+            kind: message.kind,
+            by: message.by.clone(),
+            text: message.text.clone(),
+            at: message.at,
+        }
+    }
+
+    /// The messages a list carries: the last ones.
+    pub fn last_of(talk: &[Message]) -> Vec<Self> {
+        talk[talk.len().saturating_sub(MAX_TALK)..]
+            .iter()
+            .map(Self::of)
+            .collect()
+    }
 }
 
 /// One finding as the page sees it. What is empty is left out. The app keeps the published one in the same form.
@@ -225,56 +231,6 @@ pub fn file_aad(file: &str) -> Vec<u8> {
 /// Binds an answer to its link and its finding.
 pub fn answer_aad(share: &str, finding: &str) -> Vec<u8> {
     format!("pewit-share-answer-v1:{share}:{finding}").into_bytes()
-}
-
-/// The most characters of a developer's name and of a text.
-const MAX_NAME: usize = 60;
-const MAX_SAY: usize = 400;
-
-/// What is never shown: control characters, and those that turn the text around them.
-fn is_unseen(c: char) -> bool {
-    c.is_control()
-        || matches!(
-            c,
-            '\u{200e}'
-                | '\u{200f}'
-                | '\u{202a}'..='\u{202e}'
-                | '\u{2066}'..='\u{2069}'
-                | '\u{feff}'
-        )
-}
-
-fn cut(text: &str, most: usize) -> String {
-    let cut: String = text.trim().chars().take(most).collect();
-    cut.trim_end().to_owned()
-}
-
-/// A name as one line of visible text: no control characters, and none that turn the text around them. It was typed on a
-/// page anybody with the link can open.
-fn clean_name(raw: &str) -> String {
-    let visible = raw.replace(is_unseen, " ");
-    let line = visible.split_whitespace().collect::<Vec<_>>().join(" ");
-    cut(&line, MAX_NAME)
-}
-
-/// A text of a few lines: cleaned like a name, but its line breaks stay, with at most one empty line between two others.
-/// The page has the same rule (`cleanText`).
-fn clean_text(raw: &str) -> String {
-    let raw = raw
-        .replace("\r\n", "\n")
-        .replace(['\r', '\u{2028}', '\u{2029}'], "\n");
-    let mut clean = String::new();
-    let mut empty = 0;
-    for line in raw.split('\n') {
-        let line = line.replace(is_unseen, " ");
-        let line = line.trim_end();
-        empty = if line.is_empty() { empty + 1 } else { 0 };
-        if empty < 2 {
-            clean.push_str(line);
-            clean.push('\n');
-        }
-    }
-    cut(&clean, MAX_SAY)
 }
 
 /// An answer as it was decrypted, or `None` when it is not one this Pewit knows. Version 2 is one with a text.
@@ -386,9 +342,13 @@ pub enum Readers {
 }
 
 impl Readers {
-    /// Pewit does not keep texts yet, so no list says that it does (21F).
-    pub fn of(answers: bool) -> Self {
-        if answers { Self::Answer } else { Self::Look }
+    /// Whoever may not answer may not write either.
+    pub fn of(answers: bool, writing: bool) -> Self {
+        match (answers, writing) {
+            (false, _) => Self::Look,
+            (true, false) => Self::Answer,
+            (true, true) => Self::Write,
+        }
     }
 }
 
@@ -490,6 +450,7 @@ pub fn preparing_payload(title: &str, now_ms: i64) -> Result<Vec<u8>, FindingsEr
 mod tests {
     use super::super::share_crypto::{from_base64url, open_as, seal_as};
     use super::*;
+    use crate::domain::findings::talk::MAX_TEXT;
 
     fn vector(text: &str) -> serde_json::Value {
         serde_json::from_str(text).unwrap()
@@ -540,7 +501,7 @@ mod tests {
     fn message(text: &str, at: i64) -> SharedMessage {
         SharedMessage {
             id: None,
-            from: From::Tester,
+            from: Sender::Tester,
             kind: MessageKind::Reply,
             by: String::new(),
             text: text.into(),
@@ -616,7 +577,7 @@ mod tests {
             talk: vec![
                 SharedMessage {
                     id: Some("MDEyMzQ1Njc4OTo7PD0-Pw".into()),
-                    from: From::Developer,
+                    from: Sender::Developer,
                     kind: MessageKind::Question,
                     by: "Budi 🛠".into(),
                     text: "Which city?\nI tried Solo.".into(),
@@ -653,7 +614,7 @@ mod tests {
     #[test]
     fn a_list_that_is_too_large_loses_its_oldest_messages_and_only_those() {
         // 500 findings with six messages of 400 four-byte characters: about 4.8 MB.
-        let text = "🛠".repeat(MAX_SAY);
+        let text = "🛠".repeat(MAX_TEXT);
         let mut items = vec![item("a"); MAX_ITEMS];
         for (index, item) in items.iter_mut().enumerate() {
             let at = |n: usize| i64::try_from(n * MAX_ITEMS + index).unwrap();

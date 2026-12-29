@@ -282,3 +282,104 @@ for (const colorScheme of ['light', 'dark'] as const)
     });
     expect(contrast).toBeGreaterThan(4.5);
   });
+
+const TALK = [
+  {
+    ...{ id: 'MDEyMzQ1Njc4OTo7PD0-Pw', from: 'developer', kind: 'question', by: 'Raka' },
+    ...{ text: 'Which card?\n\nVisa works here.', at: 1797400000000 },
+  },
+  { from: 'tester', kind: 'reply', text: 'Mastercard. Visa does work.', at: 1797400600000 },
+];
+
+test('asks with the keyboard, keeps the text over a reload, and another developer has to wait', async ({
+  page,
+  baseURL,
+  browser,
+}) => {
+  const seen = watch(page);
+  const link = await makeFindingsLink(baseURL ?? '', 'Shop', [finding('a')], {}, true);
+  await page.goto(link.path);
+  await page.getByRole('button', { name: 'Ask: Finding a' }).focus();
+  await page.keyboard.press('Enter');
+  const field = page.getByLabel('What do you want to ask?');
+  await expect(field).toBeFocused();
+  await page.keyboard.type('Which');
+  await page.reload();
+  await expect(card(page, 'a').locator('.hint')).toContainText('not sent yet');
+  await page.getByRole('button', { name: 'Ask: Finding a' }).click();
+  await expect(field).toHaveValue('Which');
+  await page.keyboard.type(' card?');
+
+  // Another developer is on the page with a text of their own.
+  const other = await browser.newPage();
+  await other.goto(`${baseURL}${link.path}`);
+  await other.getByRole('button', { name: /^It’s meant to be like this/ }).click();
+  await other.getByLabel('Why is it meant to be like this?').fill('By design');
+  await other.getByLabel('Your name').fill('Budi');
+
+  await page.getByLabel('Your name').fill('Dina');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(card(page, 'a').locator('.talk li')).toHaveText(['Dina asksWhich card?']);
+  await expect(card(page, 'a').locator('.hint')).toContainText('Sent.');
+  await expect(card(page, 'a').locator('.state')).toHaveText('Not done');
+
+  await other.getByRole('button', { name: 'Send' }).click();
+  await expect(card(other, 'a').locator('.note')).toContainText('Somebody else just wrote too');
+  await expect(card(other, 'a').locator('textarea')).toHaveValue('By design');
+  await expect(card(other, 'a').locator('.talk li')).toHaveText(['Dina asksWhich card?']);
+
+  // Pewit reads it and the tester replies: both see it once, and the other text can go.
+  const answers = await fetch(`${baseURL}/api/v1/shares/${link.id}/marks`);
+  const { marks } = (await answers.json()) as { marks: { rev: string }[] };
+  await link.update([finding('a', { seen: marks[0]?.rev, talk: TALK })]);
+  await page.reload();
+  await expect(card(page, 'a').locator('.talk li')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Ask: Finding a' })).toBeVisible();
+  await other.reload();
+  await other.getByRole('button', { name: /^It’s meant to be like this/ }).click();
+  await other.getByRole('button', { name: 'Send' }).click();
+  await expect(card(other, 'a').locator('.talk li')).toHaveCount(3);
+  await other.close();
+  expect(seen.problems).toEqual([]);
+});
+
+test('sends a text that had no connection, once', async ({ page, baseURL, context }) => {
+  const link = await makeFindingsLink(baseURL ?? '', 'Shop', [finding('a')], {}, true);
+  await page.addInitScript(() => localStorage.setItem('pewit.share.name', 'Dina'));
+  await page.goto(link.path);
+  await page.getByRole('button', { name: /^Ask/ }).click();
+  await page.keyboard.type('Still there?');
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(card(page, 'a').locator('.note')).toContainText('No connection');
+  await expect(card(page, 'a').locator('textarea')).toHaveValue('Still there?');
+  await context.setOffline(false);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect(card(page, 'a').locator('.talk li')).toHaveText(['Dina asksStill there?']);
+});
+
+for (const colorScheme of ['light', 'dark'] as const)
+  for (const width of [320, 900])
+    test(`messages and the form fit ${width} points, in ${colorScheme}`, async ({
+      page,
+      baseURL,
+    }, info) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme });
+      const long = { ...TALK[0], by: 'n'.repeat(60), kind: 'intended', text: 'x'.repeat(300) };
+      const link = await makeFindingsLink(
+        baseURL ?? '',
+        'Shop',
+        [finding('a', { talk: [...TALK, long] }), finding('b'), finding('c', { talk: TALK })],
+        {},
+        true,
+      );
+      await page.goto(link.path);
+      await page.getByRole('button', { name: 'Ask: Finding a' }).click();
+      await page.keyboard.type('Why '.repeat(97));
+      await expect(card(page, 'a').locator('.left')).toHaveText('13 left');
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+      await page.screenshot({ path: info.outputPath('messages.png'), fullPage: true });
+    });

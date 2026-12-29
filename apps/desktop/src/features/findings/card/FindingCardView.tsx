@@ -7,6 +7,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Switch } from '@/components/ui/Switch';
 import { errorMessageKey } from '@/lib/ipc/data';
 import type { FindingCardApi, FindingKind, MarkKind } from '@/lib/ipc/findings';
+import { CardTalk } from './CardTalk';
 import { MarkCanvas } from './MarkCanvas';
 import type { PageOffer } from '../page';
 import { PlaceFields } from './PlaceFields';
@@ -223,6 +224,8 @@ export function FindingCardView({ card, problem, offer, api }: FindingCardViewPr
           </p>
         </div>
       )}
+
+      {finding.talk.length > 0 && <CardTalk finding={finding} onReply={card.reply} />}
 
       <input
         ref={title}

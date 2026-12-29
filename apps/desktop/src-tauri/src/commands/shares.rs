@@ -139,7 +139,7 @@ pub fn start_answers_watch(app: &AppHandle, services: Arc<Services>) -> AnswersW
                 if !report.gone.is_empty() {
                     share_changed(&app, report.gone);
                 }
-                crate::native::notify::findings_ready(&app, &report.ready);
+                crate::native::notify::findings_answered(&app, &report.ready, &report.wrote);
                 report.next.map_or(Next::Done, Next::After)
             }
             Err(error) => {
@@ -264,6 +264,15 @@ pub async fn share_findings_create(
 #[tauri::command]
 pub async fn share_set_answers(app: AppHandle, id: String, on: bool) -> Result<Share, AppError> {
     let share = run(&app, move |s| s.share_set_answers(&id, on)).await?;
+    share_changed(&app, vec![share.id.clone()]);
+    findings_soon(&app);
+    Ok(share)
+}
+
+/// Lets readers of a link write about findings, or stops that (D-179).
+#[tauri::command]
+pub async fn share_set_writing(app: AppHandle, id: String, on: bool) -> Result<Share, AppError> {
+    let share = run(&app, move |s| s.share_set_writing(&id, on)).await?;
     share_changed(&app, vec![share.id.clone()]);
     findings_soon(&app);
     Ok(share)

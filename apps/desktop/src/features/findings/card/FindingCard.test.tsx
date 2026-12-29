@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { BrowserPage, Finding, FindingCardApi, FindingInput } from '@/lib/ipc/findings';
 import { expectAccessible } from '@/test/a11y';
-import { aFinding, aPicture, aProject, aSpace } from '@/test/findings';
+import { aMessage, aFinding, aPicture, aProject, aSpace } from '@/test/findings';
 import type { PageOffer } from '../page';
 import { FindingCardView } from './FindingCardView';
 import { KEEP_AFTER_MS, useFindingCard } from './useFindingCard';
@@ -27,6 +27,12 @@ function makeApi(finding: Finding) {
             state: input.draft ? ('draft' as const) : ('open' as const),
           })
         : Promise.reject({ code: 'invalid', field: 'title', reason: 'empty' }),
+    ),
+    reply: vi.fn((_id: string, text: string) =>
+      Promise.resolve({
+        ...finding,
+        talk: [...finding.talk, aMessage({ id: 'r', from: 'tester', kind: 'reply', by: '', text })],
+      }),
     ),
     discard: vi.fn(() => Promise.resolve()),
     picture: vi.fn(() => Promise.resolve('data:image/png;base64,AA')),
@@ -481,5 +487,34 @@ describe('where a finding was seen', () => {
     await userEvent.click(await fill());
     await waitFor(() => expect(screen.queryByRole('button', { name: /Fill in/ })).toBeNull());
     expect(await address()).toHaveValue('');
+  });
+
+  it('shows what was written and replies at once, without saving or closing the card', async () => {
+    const asked = aMessage({ text: 'Which card?\n<b>Visa</b> https://shop.test' });
+    const api = makeApi(aFinding({ talk: [asked], waiting: true }));
+    const { container } = render(<Harness api={api} />);
+    const title = await titleField();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Dina asks');
+    // Only ever text, whatever it says.
+    expect(container.querySelector('li b, li a')).toBeNull();
+    await userEvent.clear(title);
+    await userEvent.type(title, 'Not saved yet');
+    await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    const field = screen.getByRole('textbox', { name: 'Your reply' });
+    expect(field).toHaveFocus();
+    // Its keys are its own: Esc closes the field and not the card.
+    await userEvent.type(field, 'x{Escape}');
+    expect(screen.queryByRole('textbox', { name: 'Your reply' })).toBeNull();
+    expect(api.close).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Your reply' }),
+      'Mastercard{Shift>}{Enter}{/Shift}only{Enter}',
+    );
+    await waitFor(() => expect(api.reply).toHaveBeenCalledWith('f1', 'Mastercard\nonly'));
+    expect(await screen.findByText('You replied')).toBeInTheDocument();
+    expect(title).toHaveValue('Not saved yet');
+    expect(api.save).not.toHaveBeenCalled();
+    expect(api.close).not.toHaveBeenCalled();
   });
 });

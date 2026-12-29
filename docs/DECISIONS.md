@@ -2517,6 +2517,18 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - A summary leaves out what is 0, except "x of y done", and names at most 10 urgent findings. "No project" has none, since it is not a piece of work.
 - **Turned down:** a scale of priorities (D-175); findings of a project copied in full (that is the link, or "For an AI agent"); Markdown (chats show its marks).
 
+## D-187: How the talk about a finding works (2026-12-29, accepted; details D-179)
+
+- **Messages stand in the order Pewit got to know them**, and none is dated before the one above it. The clocks of two browsers and a Mac do not agree; one order that everybody sees does.
+- **"Waits for an answer" is worked out, not stored:** the finding is not done or fixed, its last message is a developer's, and it is from this round.
+- **A text the page sent and Pewit has not read is shown there without a time**, and there is no room for a second one until it is read. This is what keeps a link from being flooded.
+- **Nothing typed is lost.** The page keeps a draft per finding in that browser, with its id from before it is sent, so a text whose confirmation got lost is recognised. When the finding moved meanwhile, nothing is sent, the card says what changed, and a second press sends. A text that is too long is refused, never cut.
+- **A text for a finding that is done stays unread** and arrives if the finding is reopened. With writing switched off, the state of an answer still counts and its text does not.
+- **A reply carries no name**, and its id does not leave Pewit.
+- **One message for all that came in together** says who and about which finding, never what: a stranger wrote it. "Open" leads to the list the finding is in now. The number in the notch counts a finding once.
+- **The words are plain:** "It's meant to be like this" and "OK, done" ("Memang begitu", "Oke, beres") in place of "This is intended" and "Agree" (the author, 2026-12-29).
+- **Turned down:** a state of its own for "asked" (every filter, count and older Pewit would have to know it); the service's clock for the order (a reply has no time there); a message per text.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

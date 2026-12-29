@@ -250,12 +250,16 @@ selected), and the result ("Link copied", "Ends Dec 24"). Focus is trapped, Esca
 each step is focused. The **Shared mark** is quiet mono text, "Shared · ends in 6 days", on the row of a doc or note;
 the Share menu of a doc window says what it did in a line under it. Panels say it in the island.
 
-**Sharing findings (D-162):** the same dialog in one step: what goes in ("12 findings, 9 pictures"), how long ("Until done" first), the switch "Developers can mark as fixed", and
+**Sharing findings (D-162):** the same dialog in one step: what goes in ("12 findings, 9 pictures"), how long ("Until done" first), the switches "Developers can mark as fixed" and "Developers can ask and write", and
 in plain words what readers see. While pictures are sent it says "Sending pictures: 2 of 9". The link icon stands at the right end of a project's
 heading and of the tab's top line; beside it only the state ("Shared", "Changed since shared"), so the name keeps its room, and the rest is in the tooltip.
 
 **Urgent (D-186):** the word, semibold in `warning`, first in the small line of a row and beside the kind in the check and on the page. No icon, no colour on the row or the card: ember stays for what
 waits for the person. It is gone once the finding is done. "Copy summary" of a Space is an icon left of the link icon.
+
+**Talk about a finding (D-187):** who and when in small type, the name semibold; the text under it at the size of the list; no bubbles, no pictures of people. In the tab only the last message shows, on the row that waits.
+The reply field is `bg.raised` with Send and Cancel under it. On the card the messages have a fixed room above the sentence and scroll inside it, the newest in view. On the page they stand under the picture, and "Ask" and
+"It's meant to be like this" are quiet beside the one `accent` button. Words are those of a chat between colleagues, not of a form.
 
 **The check of findings (D-164):** in the tab, in place of the list. "2 of 5 to check" and close; the sentence (17 px, semibold) takes the focus; then who fixed it, the picture and beside it a dashed
 box "Take again" of the same height (a 44 px button below it in a narrow panel). Done, Still wrong and Skip stay in place at the bottom, above them only what must be read

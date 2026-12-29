@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 import type { Space } from '@/lib/ipc/data';
 import type {
   Finding,
+  FindingMessage,
   FindingAction,
   FindingPicture,
   FindingsApi,
@@ -25,10 +26,24 @@ export const aFinding = (patch: Partial<Finding> = {}): Finding => ({
   markedBy: null,
   markedAt: null,
   returnNote: '',
+  talk: [],
+  waiting: false,
   picture: null,
   createdAt: Date.UTC(2026, 11, 26),
   updatedAt: 0,
   doneAt: null,
+  ...patch,
+});
+
+/** What a developer asked, or with `kind` something else. */
+export const aMessage = (patch: Partial<FindingMessage> = {}): FindingMessage => ({
+  id: 'm1',
+  from: 'developer',
+  kind: 'question',
+  by: 'Dina',
+  text: 'Which card?',
+  round: 1,
+  at: Date.UTC(2026, 11, 27, 3, 0),
   ...patch,
 });
 
@@ -83,6 +98,7 @@ export const aFindingsApi = <T extends Partial<FindingsApi>>(over: T) => ({
   capture: vi.fn(() => Promise.resolve()),
   openCard: vi.fn(() => Promise.resolve()),
   addPicture: vi.fn(() => Promise.resolve(aFinding({ id: 'new', state: 'draft' }))),
+  reply: vi.fn(() => Promise.resolve(aFinding())),
   copy: vi.fn<FindingsApi['copy']>(() => Promise.resolve(true)),
   copyWithLink: vi.fn<FindingsApi['copyWithLink']>(() => Promise.resolve(true)),
   openPage: vi.fn(() => Promise.resolve()),

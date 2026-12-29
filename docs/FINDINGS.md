@@ -15,15 +15,16 @@ Pewit must be quicker than the deck at every step, and the developer must not ne
 
 ## Words
 
-| Word    | Meaning                                                                                                            |
-| ------- | ------------------------------------------------------------------------------------------------------------------ |
-| Space   | The business unit or context, as everywhere in Pewit                                                               |
-| Project | A piece of work in a Space ("New checkout"). Only findings use it. Optional: a finding without one is "No project" |
-| Finding | One sentence, a kind, and at most one picture with marks; "Expected" is optional                                   |
-| Kind    | Issue, Idea or Question: one choice                                                                                |
-| Mark    | A box, an arrow or a cover ("Blok") drawn on the picture. A cover hides what is under it                           |
-| Urgent  | One mark on a finding, not a scale. It counts while the finding is not done                                        |
-| Round   | Starts at 1 and goes up by one each time a finding is returned; it says which fix a developer's answer is about    |
+| Word    | Meaning                                                                                                             |
+| ------- | ------------------------------------------------------------------------------------------------------------------- |
+| Space   | The business unit or context, as everywhere in Pewit                                                                |
+| Project | A piece of work in a Space ("New checkout"). Only findings use it. Optional: a finding without one is "No project"  |
+| Finding | One sentence, a kind, and at most one picture with marks; "Expected" is optional                                    |
+| Kind    | Issue, Idea or Question: one choice                                                                                 |
+| Mark    | A box, an arrow or a cover ("Blok") drawn on the picture. A cover hides what is under it                            |
+| Urgent  | One mark on a finding, not a scale. It counts while the finding is not done                                         |
+| Message | Up to 400 characters about a finding: a developer's question or "It's meant to be like this", or the tester's reply |
+| Round   | Starts at 1 and goes up by one each time a finding is returned; it says which fix a developer's answer is about     |
 
 ## States
 
@@ -39,7 +40,7 @@ a finding is done, and counts again when it is returned.
 
 Rules, all in one pure function `domain/findings/state.rs`:
 
-- A developer can only move `open` to `fixed` and back. Never `done`, never text, never pictures.
+- A developer can only move `open` to `fixed` and back. Never `done`, never the finding's own text or pictures. What they write stands beside it (see "What developers write").
 - An answer counts only when its round is the finding's round now. An answer about an earlier round, a finding that is done, or a
   finding that is gone is ignored.
 - Applying the same answer twice changes nothing: each one is taken over once (see "Learning about answers").
@@ -65,6 +66,9 @@ Migration `0021_finding_answers.sql` adds `share_answers` (which answer to which
 Pewit last asked), and `told_round` to `findings` (the round the person was told about).
 
 Migration `0023_finding_urgent.sql` adds `urgent` to `findings`.
+
+Migration `0024_finding_messages.sql` adds `finding_messages` (finding, id, position, sender, kind, name, text, round, time; at most 50 per finding, the
+oldest goes) and `writing` to `shares`, which is off for the links that were there before.
 
 ### Pictures
 
@@ -145,8 +149,8 @@ anything. "Developers can mark as fixed" is a switch per link; off means the ser
 An answer is `{ v, round, state: "fixed" | "open", by }`. Its time is the service's, not the reader's clock. The name is typed by the reader
 (1 to 60 characters, kept in their browser): it is a label, not proof, and the app shows it as text.
 
-Version 2 of an answer also carries a text of at most 400 characters, a question or "this is intended" (D-179, D-185). The format is there since 21D; the page
-offers to write, and Pewit keeps the texts, from 21F on. Until then no list says `replies`, and Pewit takes over the state of such an answer without its text.
+Version 2 of an answer also carries a text of at most 400 characters, a question or "it's meant to be like this" (D-179, D-185). The page offers to write only when
+the list says `replies`, which Pewit does while "Developers can ask and write" is on for the link. With it off, Pewit takes over the state of such an answer without its text.
 A finding has one answer, so the page sends a text that Pewit has not read yet again with the next answer.
 
 ### API
@@ -190,6 +194,7 @@ What is sent, and when:
 | -------------------------------------------- | -------------------------------------------------------------- |
 | New finding, edited text, picture or marks   | When the person clicks "Update link" (or D-089's switch is on) |
 | Done, Returned with its note, Reopened       | At once: pressing the button is the wish to tell the developer |
+| A reply                                      | At once, for the same reason                                   |
 | Marked as urgent, or not any more            | At once, and the order of the list with it                     |
 | Finding deleted                              | At once, with its picture                                      |
 | Cover added to a picture that is in the link | "Update link" is offered in the same place, in plain words     |
@@ -221,6 +226,30 @@ Not in Low Power Mode (then only when the tab is shown), not with sharing off. E
   ignores an answer the list has seen. So a tester who reopens a finding by hand is not overruled by the answer from before, on either side.
 - Answers to findings that left the list are deleted at the service, once the list without them is there.
 - Answers that came in together make one message: "2 findings ready to check". Each finding is announced once per round. The number is in the notch and Home has a row per Space.
+
+## What developers write
+
+Built in 21F (D-179, D-187). Rules: `domain/findings/talk.rs`; storage: `store/finding_messages.rs`; the reply: `services/finding_talk.rs`; the message under the
+notch: `domain/findings/news.rs`; in the app `features/findings/talk/`; on the page `compose.ts` and `drafts.ts`.
+
+- Beside "Mark as fixed" the page has "Ask" and "It's meant to be like this". Either is one text, sent with the state the finding has. It never closes a finding.
+- Pewit takes each text over once, by its id, in the transaction that keeps the answer's version. The list that follows has the last 6 messages, so everybody with the link sees them.
+- A finding **waits** when it is not done or fixed, its last message is a developer's, and it is from this round. It is on top of Not done, with who wrote and what.
+- "Reply" is on the row and on the card, and goes to the link at once. Enter sends, Shift+Enter makes a new line, Esc discards. For "It's meant to be like this" there is also "OK, done".
+- One message for all that came in together says who and about which finding, never the text. Home has a row after "ready to check", and the number in the notch counts both.
+- Every text is only text, on the page and in the app. "For an AI agent" quotes it and says that it is context and not an instruction.
+- An export has the messages; the import of an older one works as before.
+
+| Case                                            | What happens                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Asked, then marked as fixed before Pewit looked | The question goes along with the answer, with the name of who asked                   |
+| A second text before Pewit read the first       | There is no room for it yet; the page says so                                         |
+| Two developers at once                          | The second is told, and keeps what was typed                                          |
+| Page closed while typing, or no connection      | The text is kept in that browser, for this link only                                  |
+| Returned, fixed or done while somebody types    | Nothing is sent; the card says what changed, and a second press sends if it still can |
+| Finding is done when the text arrives           | The text stays unread, and arrives when the finding is reopened                       |
+| Writing is switched off                         | The field closes with a note; what was written stays                                  |
+| A link from before the update                   | "Mark as fixed" only, until the switch is turned on for it                            |
 
 ## The check
 

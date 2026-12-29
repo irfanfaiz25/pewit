@@ -12,6 +12,7 @@ const LEAD_ORDER: NowKind[] = [
   'reminder',
   'prayer',
   'findings_ready',
+  'findings_waiting',
   'agent_working',
   'agent_done',
   'overdue',
@@ -26,6 +27,13 @@ export const NEEDS_YOU: readonly NowKind[] = ['approval', 'agent_waiting'];
 
 export function isAgentState(row: NowRow): boolean {
   return row.kind.startsWith('agent_');
+}
+
+/** One row stands for the findings of a Space that wait for the same thing: to be checked, or for a reply. */
+export function isFindings(
+  row: NowRow,
+): row is NowRow & { kind: 'findings_ready' | 'findings_waiting' } {
+  return row.kind === 'findings_ready' || row.kind === 'findings_waiting';
 }
 
 export interface Split {
@@ -73,6 +81,7 @@ const SHOW_ORDER: NowKind[] = [
   'reminder',
   'prayer',
   'findings_ready',
+  'findings_waiting',
   'overdue',
   'agent_working',
   'agent_done',

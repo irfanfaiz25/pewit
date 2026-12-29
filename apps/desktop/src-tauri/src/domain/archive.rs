@@ -12,6 +12,7 @@ use ts_rs::TS;
 
 use super::docpath::is_plain_component;
 use super::findings::state::FindingState;
+use super::findings::talk::{self, Message};
 use super::findings::{FindingKind, Project, marks};
 use super::model::{Note, RepeatKind, Space, TargetKind, Todo, TodoSeries, TodoStep};
 use super::prayer::prefs::PrayerPrefs;
@@ -101,6 +102,9 @@ pub struct FindingRecord {
     pub updated_at: i64,
     pub done_at: Option<i64>,
     pub picture: Option<PictureRecord>,
+    /// What was written about it (D-179).
+    #[serde(default)]
+    pub talk: Vec<Message>,
 }
 
 /// What is written to `pewit-export.json`.
@@ -365,6 +369,7 @@ fn finding(mut finding: FindingRecord) -> Option<(String, FindingRecord)> {
             }
         })
     });
+    finding.talk = finding.talk.into_iter().filter_map(talk::checked).collect();
     Some((finding.id.clone(), finding))
 }
 

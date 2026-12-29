@@ -133,7 +133,9 @@ describe('usePanelSession', () => {
       get: vi.fn((id: string) =>
         id === 'gone'
           ? Promise.reject(new Error('not found'))
-          : Promise.resolve(aFinding({ id, spaceId: 'b' })),
+          : Promise.resolve(
+              aFinding({ id, spaceId: 'b', state: id === 'asked' ? 'open' : 'fixed' }),
+            ),
       ),
       onReady: vi.fn((callback: (id: string | null) => void) => {
         ready = callback;
@@ -146,12 +148,17 @@ describe('usePanelSession', () => {
     expect(result.current.tab).toBe('findings');
     expect(result.current.findings.filter).toBe('fixed');
     await waitFor(() => expect(result.current.workspace.activeSpace?.id).toBe('b'));
+    // One that waits for an answer is not among those to check.
+    act(() => ready('asked'));
+    await waitFor(() => expect(result.current.findings.filter).toBe('open'));
     // One that is gone by now changes nothing about where the person is.
     act(() => ready('gone'));
     await waitFor(() => expect(findings.get).toHaveBeenCalledWith('gone'));
     expect(result.current.workspace.activeSpace?.id).toBe('b');
     // From Home the Space is known.
-    act(() => result.current.showReady({ spaceId: 'a' }));
+    act(() => result.current.showAnswered({ spaceId: 'a' }));
     expect(result.current.workspace.activeSpace?.id).toBe('a');
+    act(() => result.current.showAnswered({ spaceId: 'b', filter: 'open' }));
+    expect(result.current.findings.filter).toBe('open');
   });
 });

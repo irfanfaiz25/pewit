@@ -5,6 +5,7 @@ import { PillButton } from '@/components/ui/PillButton';
 import { WorkBars } from '@/components/ui/WorkBars';
 import { AgentLogo } from '@/features/mascot/AgentLogo';
 import type { NowRow } from '@/lib/ipc/now';
+import { isFindings } from './homeLead';
 
 interface HomeRowsProps {
   rows: readonly NowRow[];
@@ -18,7 +19,7 @@ interface HomeRowsProps {
   onDone: (row: NowRow) => void;
   onTomorrow: (row: NowRow) => void;
   onReview: () => void;
-  onCheck: (row: NowRow) => void;
+  onFindings: (row: NowRow) => void;
 }
 
 /** The rows under Home's headline (D-148): one line each. A todo is ticked off here, or moved to tomorrow. */
@@ -32,7 +33,7 @@ export function HomeRows({
   onDone,
   onTomorrow,
   onReview,
-  onCheck,
+  onFindings,
 }: HomeRowsProps) {
   const { t } = useTranslation();
   const tab = focusable ? 0 : -1;
@@ -80,15 +81,15 @@ export function HomeRows({
                 {t('home.now.review')}
               </PillButton>
             )}
-            {row.kind === 'findings_ready' && (
+            {isFindings(row) && (
               <PillButton
                 size="sm"
                 tone="ember"
                 tabIndex={tab}
-                aria-label={t('home.now.checkLabel', { title: titleOf(row) })}
-                onClick={() => onCheck(row)}
+                aria-label={t(`home.now.${row.kind}.label`, { title: titleOf(row) })}
+                onClick={() => onFindings(row)}
               >
-                {t('home.now.check')}
+                {t(`home.now.${row.kind}.do`)}
               </PillButton>
             )}
             {todo && (

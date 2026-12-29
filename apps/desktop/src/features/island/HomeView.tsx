@@ -13,7 +13,8 @@ import { DayLine } from './DayLine';
 import { isMeetingNow, meetingNow, minutesOf, nextMoment, type Moment } from './moments';
 import { HomeDial } from './HomeDial';
 import { HomeRows } from './HomeRows';
-import { NEEDS_YOU, poseOf, shownRows, splitLead } from './homeLead';
+import type { Filter } from '@/features/findings/groups';
+import { isFindings, NEEDS_YOU, poseOf, shownRows, splitLead } from './homeLead';
 import type { NotchTab } from './NotchTabs';
 import type { Now } from './useNow';
 
@@ -28,7 +29,7 @@ interface HomeViewProps {
   api: Pick<DataApi, 'todosSetDone' | 'todosPostpone' | 'remindersDone'>;
   onOpenTab: (tab: NotchTab) => void;
   /** Shows what is ready to check in a Space. */
-  onCheck: (spaceId: string | null) => void;
+  onFindings: (spaceId: string | null, filter: Filter) => void;
   /** Opens Settings → AI access (a request's "Review"). */
   onOpenAgents: () => void;
   onJoin: (eventId: string) => void;
@@ -70,7 +71,7 @@ export function HomeView({
   runsUntil,
   api,
   onOpenTab,
-  onCheck,
+  onFindings,
   onOpenAgents,
   onJoin,
   onCheckCamera,
@@ -128,17 +129,20 @@ export function HomeView({
   const timeOf = (moment: Moment) => moment.time ?? clockText(moment.at);
 
   /** One row stands for the findings of a Space; its own title is the finding, or the Space when there are more. */
-  const several = (row: NowRow) => row.kind === 'findings_ready' && (row.count ?? 1) > 1;
+  const several = (row: NowRow) => (row.count ?? 1) > 1;
+  const showFindings = (row: NowRow) =>
+    onFindings(row.spaceId, row.kind === 'findings_ready' ? 'fixed' : 'open');
   const titleOf = (row: NowRow): string =>
     row.kind === 'prayer'
       ? t(`prayer.names.${row.id}`)
-      : several(row)
-        ? t('home.now.findings', { count: row.count ?? 1 })
+      : isFindings(row) && several(row)
+        ? t(`home.now.${row.kind}.title`, { count: row.count ?? 1 })
         : row.title;
   const detailOf = (row: NowRow): string => {
     switch (row.kind) {
       case 'findings_ready':
-        return several(row) ? row.title : t('home.now.finding');
+      case 'findings_waiting':
+        return several(row) ? row.title : t(`home.now.${row.kind}.one`);
       // An agent row carries `claude`, `codex` or the name of the log folder it came from (an APX profile).
       case 'agent_waiting':
         return t('home.now.agentWaiting', { name: agentName(row.agent) });
@@ -260,15 +264,15 @@ export function HomeView({
       );
     } else if (row.kind === 'reminder') {
       actions = done(() => api.remindersDone(row.id), 'soft');
-    } else if (row.kind === 'findings_ready') {
+    } else if (isFindings(row)) {
       actions = (
         <PillButton
           tone="ember"
           tabIndex={tab}
-          aria-label={t('home.now.checkLabel', { title: titleOf(row) })}
-          onClick={() => onCheck(row.spaceId)}
+          aria-label={t(`home.now.${row.kind}.label`, { title: titleOf(row) })}
+          onClick={() => showFindings(row)}
         >
-          {t('home.now.check')}
+          {t(`home.now.${row.kind}.do`)}
         </PillButton>
       );
     } else if (row.kind === 'overdue' || row.kind === 'due_today') {
@@ -374,7 +378,7 @@ export function HomeView({
                 }
                 onTomorrow={(row) => act(row.id, api.todosPostpone(row.id, 'tomorrow'))}
                 onReview={onOpenAgents}
-                onCheck={(row) => onCheck(row.spaceId)}
+                onFindings={showFindings}
               />
             ) : (
               <p className="text-ink-2 py-2 text-[13px]">{t('home.now.nothingElse')}</p>

@@ -35,7 +35,7 @@ import { pageWebcams } from '@/features/mirror/webcam';
 import { tauriCameraApi } from '@/lib/ipc/camera';
 import { renewPrayer } from '@/features/prayer/renew';
 import { usePrayer } from '@/features/prayer/usePrayer';
-import { NEEDS_YOU } from '@/features/island/homeLead';
+import { isFindings, NEEDS_YOU } from '@/features/island/homeLead';
 import { tauriPrayerApi } from '@/lib/ipc/prayer';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
@@ -382,11 +382,11 @@ export function NotchPanel() {
     panelOpen: visual === 'expanded',
     show: (kind) => notch.showIsland(kind === 'track' ? 'track' : 'island'),
     hide: notch.hideIsland,
-    // Checked while the panel was open: nothing is ready any more.
+    // Checked or answered while the panel was open: nothing waits any more.
     // And "in 10 minutes" is counted again.
     renew: (message) => {
-      if (message.kind === 'findings_ready') {
-        return nowList.list.rows.some((row) => row.kind === 'findings_ready') ? message : null;
+      if (message.kind === 'findings_ready' || message.kind === 'findings_answered') {
+        return nowList.list.rows.some(isFindings) ? message : null;
       }
       return message.kind === 'prayer' ? renewPrayer(message, Date.now(), t) : message;
     },
@@ -476,10 +476,10 @@ export function NotchPanel() {
   });
 
   if (!layout) return null;
-  /** The Findings tab on what is ready to check. */
-  const showReady: typeof session.showReady = (where) => {
+  /** The Findings tab on what developers answered. */
+  const showAnswered: typeof session.showAnswered = (where) => {
     openTab('findings');
-    session.showReady(where);
+    session.showAnswered(where);
   };
   // A click on the island opens what it is about: the panel for a reminder or a check-in (they
   // wait there), Settings for an update or an agent's change.
@@ -490,7 +490,9 @@ export function NotchPanel() {
     if (shown.kind === 'track') setOwn('music');
     if (shown.kind === 'prayer') setOwn('prayer');
     if (shown.kind === 'finding') openTab('findings');
-    if (shown.kind === 'findings_ready') showReady({ findingId: shown.findingId });
+    if (shown.kind === 'findings_ready' || shown.kind === 'findings_answered') {
+      showAnswered({ findingId: shown.findingId });
+    }
     if (shown.kind === 'update') {
       island.done({ keepShape: true });
       openUpdateCard();
@@ -1018,7 +1020,7 @@ export function NotchPanel() {
                         api={tauriDataApi}
                         focusable={expanded}
                         onOpenTab={openTab}
-                        onCheck={(spaceId) => showReady({ spaceId })}
+                        onFindings={(spaceId, filter) => showAnswered({ spaceId, filter })}
                         onOpenAgents={() => void tauriSettingsWindowApi.open()}
                         onJoin={(id) => void calendar.join(id)}
                         onCheckCamera={openMirror}

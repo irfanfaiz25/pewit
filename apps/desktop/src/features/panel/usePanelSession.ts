@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCheckins, type CheckinsState } from '@/features/checkin/useCheckins';
 import { useDocs, type DocsState } from '@/features/docs/useDocs';
+import type { Filter } from '@/features/findings/groups';
 import { useFindings, type FindingsState } from '@/features/findings/useFindings';
 import { useNotes, type NotesState } from '@/features/notes/useNotes';
 import { useReminders, type RemindersState } from '@/features/reminders/useReminders';
@@ -35,14 +36,22 @@ export interface PanelSession {
   setSearching: (searching: boolean) => void;
   /** Opens a search result: its Space and its tab, and leaves the search. A doc opens in the editor. */
   openHit: (hit: SearchHit) => void;
-  /** Shows what is ready to check, in this Space or in the one of this finding. */
-  showReady: (where: { spaceId?: string | null; findingId?: string | null }) => void;
+  /** Shows findings that wait for the person: those of a Space, or the list a finding is in. */
+  showAnswered: (where: Answered) => void;
   /** Text waiting to be turned into tasks ("Make tasks" on a note or a scan). */
   incomingTasks: string | null;
   /** Shows the Todos tab with a preview of the tasks `text` would make (smart paste). */
   makeTasks: (text: string) => void;
   /** Quick add took `incomingTasks`. */
   takeIncomingTasks: () => void;
+}
+
+/** Where the findings are that wait for the person. */
+export interface Answered {
+  spaceId?: string | null;
+  findingId?: string | null;
+  /** What is shown; ready to check unless given, or what the finding is by now. */
+  filter?: Filter;
 }
 
 /** The state of one panel window. Each window has its own session, so tabs are not shared. */
@@ -81,16 +90,19 @@ export function usePanelSession(
   );
 
   const { setFilter } = findings;
-  const showReady = useCallback(
-    ({ spaceId, findingId }: { spaceId?: string | null; findingId?: string | null }) => {
+  const showAnswered = useCallback(
+    ({ spaceId, findingId, filter = 'fixed' }: Answered) => {
       setTab('findings');
       setSearching(false);
-      setFilter('fixed');
+      setFilter(filter);
       if (spaceId) selectSpace(spaceId);
       if (!findingId) return;
       // It may be gone by now; then the Space stays.
       findingsApi.get(findingId).then(
-        (finding) => selectSpace(finding.spaceId),
+        (finding) => {
+          selectSpace(finding.spaceId);
+          if (finding.state === 'open') setFilter('open');
+        },
         () => undefined,
       );
     },
@@ -100,7 +112,7 @@ export function usePanelSession(
     let gone = false;
     let off: (() => void) | undefined;
     findingsApi
-      .onReady((findingId) => showReady({ findingId }))
+      .onReady((findingId) => showAnswered({ findingId }))
       .then(
         (stop) => {
           if (gone) stop();
@@ -112,7 +124,7 @@ export function usePanelSession(
       gone = true;
       off?.();
     };
-  }, [findingsApi, showReady]);
+  }, [findingsApi, showAnswered]);
 
   const makeTasks = useCallback((text: string) => {
     if (!text.trim()) return;
@@ -135,7 +147,7 @@ export function usePanelSession(
     searching,
     setSearching,
     openHit,
-    showReady,
+    showAnswered,
     incomingTasks,
     makeTasks,
     takeIncomingTasks,

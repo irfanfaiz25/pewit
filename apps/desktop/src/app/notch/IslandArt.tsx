@@ -23,6 +23,7 @@ export const LOOK: Record<IslandKind, { tone: 'ember' | 'paper'; icon: IconName;
     stopped: { tone: 'paper', icon: 'info', motion: 'bloom' },
     finding: { tone: 'paper', icon: 'camera', motion: 'stamp' },
     findings_ready: { tone: 'ember', icon: 'check', motion: 'stamp' },
+    findings_answered: { tone: 'ember', icon: 'message', motion: 'hop' },
     track: { tone: 'paper', icon: 'music', motion: 'bloom' },
   };
 

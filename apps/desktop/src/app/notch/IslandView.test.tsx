@@ -174,6 +174,12 @@ describe('IslandView', () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
+  it('opens what a developer wrote', async () => {
+    const { onOpen } = setup({ kind: 'findings_answered', title: 'Total', detail: 'Dina asks' });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Open' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
   it('takes back a finding that was just saved', async () => {
     const undo = vi.fn(() => Promise.resolve());
     const { onDone } = setup(

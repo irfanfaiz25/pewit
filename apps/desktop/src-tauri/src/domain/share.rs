@@ -248,6 +248,8 @@ pub struct Share {
     pub sync: SyncState,
     /// Whether readers can mark a finding as fixed (D-157).
     pub answers: bool,
+    /// Whether they may also write (D-179). Says nothing while `answers` is off.
+    pub writing: bool,
     /// Whether Pewit keeps moving the end while a finding is not done.
     pub until_done: bool,
     /// The service does not have the newest states yet; they are sent again by themselves.

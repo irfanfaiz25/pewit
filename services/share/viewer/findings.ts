@@ -28,7 +28,8 @@ export interface Message {
   kind: SayKind | 'reply';
   by: string;
   text: string;
-  at: number;
+  /** Null while Pewit has not read it. */
+  at: number | null;
 }
 
 export interface SharedFinding {
@@ -69,7 +70,14 @@ export interface SharedFindings {
   items: SharedFinding[];
 }
 
-export interface FindingStrings extends MetaStrings {
+/** Who says what in a message, the name first. */
+export interface VoiceStrings {
+  asked: (name: string) => string;
+  intended: (name: string) => string;
+  replied: string;
+}
+
+export interface FindingStrings extends MetaStrings, VoiceStrings {
   count: (total: number, done: number) => string;
   empty: string;
   kinds: Record<FindingKind, string>;
@@ -85,6 +93,8 @@ export interface FindingStrings extends MetaStrings {
   pictureAgain: string;
   /** On paper, for a picture that had not been fetched. */
   pictureLater: string;
+  /** The name of the list of messages. */
+  talk: string;
 }
 
 const en: FindingStrings = {
@@ -105,6 +115,10 @@ const en: FindingStrings = {
   pictureGone: 'The picture could not be opened.',
   pictureAgain: 'Try again',
   pictureLater: 'The picture was not loaded yet. Use Export, PDF on the page.',
+  talk: 'Messages',
+  asked: (name) => `${name || 'Somebody'} asks`,
+  intended: (name) => `${name || 'Somebody'} says it’s meant to be like this`,
+  replied: 'Replied',
 };
 
 const id: FindingStrings = {
@@ -124,6 +138,10 @@ const id: FindingStrings = {
   pictureGone: 'Gambar tidak dapat dibuka.',
   pictureAgain: 'Coba lagi',
   pictureLater: 'Gambar belum dimuat. Pakai Ekspor, PDF di halaman ini.',
+  talk: 'Pesan',
+  asked: (name) => `${name || 'Seseorang'} bertanya`,
+  intended: (name) => `${name || 'Seseorang'} bilang memang begitu`,
+  replied: 'Dibalas',
 };
 
 export const findingStrings = (language: string | undefined): FindingStrings =>
@@ -357,6 +375,29 @@ function placeNode(item: SharedFinding, t: FindingStrings, language: string): HT
   return place;
 }
 
+/** What a message is, with who wrote it. The tester's own have no name, on the page as in what Pewit sends. */
+export function voice({ kind, by }: Message, t: VoiceStrings): string {
+  if (kind === 'reply') return t.replied;
+  return kind === 'question' ? t.asked(by) : t.intended(by);
+}
+
+/** The messages, the oldest first. What was written is only ever text: no links, no Markdown. */
+function talkNode(talk: Message[], t: FindingStrings, language: string): HTMLElement {
+  const list = node('ul', 'talk');
+  list.setAttribute('aria-label', t.talk);
+  const time = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
+  for (const message of talk) {
+    const line = node('li', `from-${message.from}`);
+    const head = node('p', 'voice');
+    head.append(node('strong', undefined, voice(message, t)));
+    const at = new Date(message.at ?? NaN);
+    if (!Number.isNaN(at.getTime())) head.append(` · ${time.format(at)}`);
+    line.append(head, node('p', 'words', message.text));
+    list.append(line);
+  }
+  return list;
+}
+
 /** One card. `actions` is what a reader can do with it, on the page only. */
 export function findingNode(
   item: SharedFinding,
@@ -376,6 +417,7 @@ export function findingNode(
   if (shot) card.append(shot.figure);
   const place = placeNode(item, t, options.language);
   if (place) card.append(place);
+  if (item.talk.length > 0) card.append(talkNode(item.talk, t, options.language));
   if (actions) card.append(actions);
   return card;
 }

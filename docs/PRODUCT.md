@@ -87,7 +87,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, prayer times, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
-### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-186)
+### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-179, D-186, D-187)
 
 - Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow and cover, one sentence, an
   optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.
@@ -105,6 +105,8 @@ part of life they belong to. Light enough to never think about, private enough t
   an AI agent".
 - What they fixed comes back by itself: one message for all that came together, a number in the notch and a row on Home. The check goes through them one by one: Done, Still wrong with
   a note and a new picture, or Skip.
+- A developer can also ask, or say that it is meant to be like this, in up to 400 characters. The finding comes first in Not done, and the tester replies on its row or card. Only the
+  tester closes a finding. A switch per link turns writing off; links from before the update have it off.
 
 ### F11. Prayer times (D-168, D-169, D-171)
 

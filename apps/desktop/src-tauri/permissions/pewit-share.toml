@@ -7,6 +7,7 @@ permissions = [
   "allow-share-findings-offer",
   "allow-share-findings-create",
   "allow-share-set-answers",
+  "allow-share-set-writing",
   "allow-share-update",
   "allow-share-extend",
   "allow-share-bundle-offer",

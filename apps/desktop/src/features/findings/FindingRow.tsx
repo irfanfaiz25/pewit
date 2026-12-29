@@ -7,9 +7,12 @@ import { usePanelSize } from '@/features/panel/panelSize';
 import type { Finding, FindingAction } from '@/lib/ipc/findings';
 import { isUrgent } from './groups';
 import { canOpen, shortAddress } from './page';
+import { Waiting } from './talk/Waiting';
 
 interface FindingRowProps {
   finding: Finding;
+  /** Its project, where the heading does not say it. */
+  project?: string | undefined;
   /** The small picture as a `data:` address. */
   thumb: (finding: Finding) => Promise<string>;
   onOpen: () => void;
@@ -18,6 +21,7 @@ interface FindingRowProps {
   onDelete: () => void;
   onCopy: () => void;
   onOpenPage: () => void;
+  onReply: (text: string) => Promise<boolean>;
 }
 
 /** The small picture of a finding, with its marks; an icon for one that has none, or whose file is gone. */
@@ -60,6 +64,7 @@ const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 /** One finding in the list: its picture, its sentence, and what can be done with it. */
 export function FindingRow({
   finding,
+  project,
   thumb,
   onOpen,
   onAct,
@@ -67,6 +72,7 @@ export function FindingRow({
   onDelete,
   onCopy,
   onOpenPage,
+  onReply,
 }: FindingRowProps) {
   const { t, i18n } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
@@ -75,10 +81,14 @@ export function FindingRow({
   const urgent = isUrgent(finding);
   const returned = state === 'open' && finding.round > 1;
   const details = [
+    project,
     returned && t('findings.returned'),
     t(`findings.kind.${finding.kind}`),
     new Intl.DateTimeFormat(i18n.language, DAY).format(finding.createdAt),
     finding.app,
+    !finding.waiting &&
+      finding.talk.length > 0 &&
+      t('findings.talk.count', { count: finding.talk.length }),
     // Last, because it can be long and is cut off.
     shortAddress(finding.address),
   ].filter(Boolean);
@@ -100,77 +110,91 @@ export function FindingRow({
   };
 
   return (
-    <li className="group focus-within:bg-card hover:bg-card relative flex min-h-[58px] shrink-0 items-center gap-3 rounded-lg px-2 transition-colors">
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={t(urgent ? 'findings.openUrgent' : 'findings.open', { title })}
-        className="flex min-w-0 flex-1 items-center gap-3 py-1.5 text-left"
-      >
-        <Thumb finding={finding} load={thumb} />
-        <span className="min-w-0 flex-1">
-          <span
-            title={title}
-            className={`block truncate text-[14px] ${finding.title ? 'font-semibold' : 'text-ink-2'} ${
-              state === 'done' ? 'text-ink-2' : ''
-            }`}
-          >
-            {title}
+    <li
+      className={`group focus-within:bg-card hover:bg-card relative shrink-0 rounded-lg px-2 transition-colors ${finding.waiting ? 'bg-card mb-1' : ''}`}
+    >
+      <div className="flex min-h-[58px] items-center gap-3">
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={t(urgent ? 'findings.openUrgent' : 'findings.open', { title })}
+          className="flex min-w-0 flex-1 items-center gap-3 py-1.5 text-left"
+        >
+          <Thumb finding={finding} load={thumb} />
+          <span className="min-w-0 flex-1">
+            <span
+              title={title}
+              className={`block truncate text-[14px] ${finding.title ? 'font-semibold' : 'text-ink-2'} ${
+                state === 'done' ? 'text-ink-2' : ''
+              }`}
+            >
+              {title}
+            </span>
+            <span className="text-ink-2 block truncate text-[12px]">
+              {urgent && (
+                <>
+                  <span className="text-warning font-semibold">{t('findings.urgent')}</span>
+                  {' · '}
+                </>
+              )}
+              {details.join(' · ')}
+            </span>
           </span>
-          <span className="text-ink-2 block truncate text-[12px]">
-            {urgent && (
-              <>
-                <span className="text-warning font-semibold">{t('findings.urgent')}</span>
-                {' · '}
-              </>
-            )}
-            {details.join(' · ')}
-          </span>
-        </span>
-      </button>
-      {(state === 'open' || state === 'fixed') && !narrow && (
-        <IconButton
-          icon="check"
-          label={t('findings.closeNamed', { title })}
-          tip={t('findings.action.close')}
-          revealOnHover={state === 'open'}
-          onClick={() => onAct({ do: 'close' })}
+        </button>
+        {(state === 'open' || state === 'fixed') && !narrow && (
+          <IconButton
+            icon="check"
+            label={t('findings.closeNamed', { title })}
+            tip={t('findings.action.close')}
+            revealOnHover={state === 'open'}
+            onClick={() => onAct({ do: 'close' })}
+          />
+        )}
+        <DropdownMenu
+          label={t('findings.more', { title })}
+          title={t('findings.moreTip')}
+          className="text-ink-2 hover:text-ink grid h-7 w-7 shrink-0 place-items-center rounded-md"
+          items={[
+            { key: 'edit', label: t('findings.action.edit'), onSelect: onOpen },
+            ...steps[state],
+            ...(state === 'done'
+              ? []
+              : [
+                  {
+                    key: 'urgent',
+                    label: t('findings.urgent'),
+                    checkbox: true,
+                    checked: finding.urgent,
+                    onSelect: () => onUrgent(!finding.urgent),
+                  },
+                ]),
+            ...(canOpen(finding.address)
+              ? [{ key: 'page', label: t('findings.action.page'), onSelect: onOpenPage }]
+              : []),
+            ...(state === 'draft'
+              ? []
+              : [{ key: 'copy', label: t('findings.action.copy'), onSelect: onCopy }]),
+            {
+              key: 'delete',
+              label: t('findings.action.delete'),
+              separatorBefore: true,
+              onSelect: onDelete,
+            },
+          ]}
+        >
+          <Icon name="more" />
+        </DropdownMenu>
+      </div>
+      {finding.waiting && (
+        // The next message is another one to answer.
+        <Waiting
+          key={finding.talk.at(-1)?.id}
+          finding={finding}
+          title={title}
+          onReply={onReply}
+          onAgree={() => onAct({ do: 'close' })}
         />
       )}
-      <DropdownMenu
-        label={t('findings.more', { title })}
-        title={t('findings.moreTip')}
-        className="text-ink-2 hover:text-ink grid h-7 w-7 shrink-0 place-items-center rounded-md"
-        items={[
-          { key: 'edit', label: t('findings.action.edit'), onSelect: onOpen },
-          ...steps[state],
-          ...(state === 'done'
-            ? []
-            : [
-                {
-                  key: 'urgent',
-                  label: t('findings.urgent'),
-                  checkbox: true,
-                  checked: finding.urgent,
-                  onSelect: () => onUrgent(!finding.urgent),
-                },
-              ]),
-          ...(canOpen(finding.address)
-            ? [{ key: 'page', label: t('findings.action.page'), onSelect: onOpenPage }]
-            : []),
-          ...(state === 'draft'
-            ? []
-            : [{ key: 'copy', label: t('findings.action.copy'), onSelect: onCopy }]),
-          {
-            key: 'delete',
-            label: t('findings.action.delete'),
-            separatorBefore: true,
-            onSelect: onDelete,
-          },
-        ]}
-      >
-        <Icon name="more" />
-      </DropdownMenu>
     </li>
   );
 }

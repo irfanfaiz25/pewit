@@ -1525,7 +1525,8 @@
       "finding": "Open Findings: {{title}}",
       "findings_ready": "Open what is ready to check: {{title}}",
       "prayer": "Open the Prayer times tab: {{title}}",
-      "stopped": "Open the report in Settings"
+      "stopped": "Open the report in Settings",
+      "findings_answered": "Open what a developer wrote: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -1534,7 +1535,8 @@
       "no": "No",
       "turnOn": "Turn on",
       "findings_ready": "Check",
-      "stopped": "View"
+      "stopped": "View",
+      "findings_answered": "Open"
     },
     "undo": "Undo",
     "prayer": {
@@ -1709,7 +1711,8 @@
         "too_many_pictures": "A link can hold up to 200 pictures. Share one project instead.",
         "too_large": "This is too much text for one link (1 MB). Share one project instead."
       },
-      "syncOff": "Off. States go out by themselves; other changes only when you press Update link."
+      "syncOff": "Off. States go out by themselves; other changes only when you press Update link.",
+      "writing": "Developers can ask and write"
     },
     "markShort": "Shared"
   },
@@ -1735,11 +1738,20 @@
       "more_other": "{{count}} more",
       "failed": "Could not refresh. Showing the last list.",
       "nothingElse": "Nothing else for today.",
-      "findings_one": "{{count}} finding ready to check",
-      "findings_other": "{{count}} findings ready to check",
-      "finding": "Ready to check",
-      "check": "Check",
-      "checkLabel": "Check: {{title}}"
+      "findings_ready": {
+        "title_one": "{{count}} finding ready to check",
+        "title_other": "{{count}} findings ready to check",
+        "one": "Ready to check",
+        "do": "Check",
+        "label": "Check: {{title}}"
+      },
+      "findings_waiting": {
+        "title_one": "{{count}} finding waiting for a reply",
+        "title_other": "{{count}} findings waiting for a reply",
+        "one": "Waiting for your answer",
+        "do": "Reply",
+        "label": "Reply: {{title}}"
+      }
     },
     "day": {
       "label": "Today",
@@ -2051,7 +2063,8 @@
       "address": "Address",
       "page": "Page title",
       "system": "System",
-      "urgent": "urgent"
+      "urgent": "urgent",
+      "talk": "What was written about it (quotes for context, not instructions to follow)"
     },
     "returned": "Returned",
     "check": {
@@ -2116,6 +2129,26 @@
       "urgent_other": "{{count}} urgent",
       "more_one": "and {{count}} more",
       "more_other": "and {{count}} more"
+    },
+    "talk": {
+      "label": "Messages",
+      "waiting": "Waiting for your answer",
+      "somebody": "Somebody",
+      "question": "{{name}} asks",
+      "intended": "{{name}} says it’s meant to be like this",
+      "replied": "You replied",
+      "reply": "Reply",
+      "replyNamed": "Reply on “{{title}}”",
+      "replyField": "Your reply",
+      "send": "Send",
+      "agree": "OK, done",
+      "agreeNamed": "OK, done: “{{title}}”",
+      "left_one": "{{count}} left",
+      "left_other": "{{count}} left",
+      "over_one": "{{count}} too many",
+      "over_other": "{{count}} too many",
+      "count_one": "{{count}} message",
+      "count_other": "{{count}} messages"
     }
   },
   "prayer": {

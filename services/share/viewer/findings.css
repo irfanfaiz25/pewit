@@ -172,7 +172,7 @@
 }
 
 .board :is(button, input):focus-visible,
-.finding :is(button, input, a):focus-visible {
+.finding :is(button, input, textarea, a):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -207,6 +207,71 @@
   font-size: 0.875rem;
 }
 
+/* What was written about it: the tester's own have an edge, and say so in words too. */
+.finding .talk {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.finding .talk p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.finding .talk .voice {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.finding .talk .voice strong {
+  color: var(--ink);
+}
+
+.finding .talk .words {
+  white-space: pre-wrap;
+}
+
+.finding .talk .from-tester {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--accent);
+}
+
+.finding .actions .hint {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+}
+
+form.say {
+  display: grid;
+  flex: 1 1 100%;
+  gap: 0.6rem;
+}
+
+form.say .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+form.say .left {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+form.say .left.low {
+  color: var(--warning);
+  font-weight: 600;
+}
+
 form.name {
   display: flex;
   flex: 1 1 100%;
@@ -215,7 +280,7 @@ form.name {
   gap: 0.5rem;
 }
 
-form.name label {
+form:is(.name, .say) label {
   display: grid;
   flex: 1 1 12rem;
   gap: 0.2rem;
@@ -224,7 +289,7 @@ form.name label {
 }
 
 /* 16px or more: iOS zooms into anything smaller. */
-form.name input {
+form:is(.name, .say) :is(input, textarea) {
   width: 100%;
   min-height: 2.25rem;
   padding: 0.25rem 0.6rem;
@@ -235,7 +300,11 @@ form.name input {
   font: max(1rem, 16px) / 1.3 var(--font-sans);
 }
 
-form.name button {
+form.say textarea {
+  resize: vertical;
+}
+
+form:is(.name, .say) button {
   min-height: 2.25rem;
 }
 

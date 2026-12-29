@@ -28,6 +28,8 @@ pub enum NowKind {
     Prayer,
     /// Findings a developer fixed: one row per Space, to be checked (D-164).
     FindingsReady,
+    /// Findings a developer wrote about: one row per Space, waiting for a reply (D-187).
+    FindingsWaiting,
     /// An open todo due before today.
     Overdue,
     /// An agent finished its turn a moment ago: it waits for the person's next message.
@@ -114,9 +116,19 @@ pub struct NowAgent {
     pub last_at: i64,
 }
 
-/// What the ranking needs of the findings of a Space that are ready to check.
+/// What findings wait for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FindingsWait {
+    /// A developer fixed them.
+    Check,
+    /// A developer wrote about them.
+    Reply,
+}
+
+/// What the ranking needs of the findings of a Space that wait for the same thing.
 #[derive(Debug, Clone)]
 pub struct NowFindings {
+    pub kind: FindingsWait,
     pub space_id: String,
     pub space: String,
     pub count: u32,
@@ -208,13 +220,18 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
         ));
     }
     for ready in input.findings {
+        let kind = match ready.kind {
+            FindingsWait::Check => NowKind::FindingsReady,
+            FindingsWait::Reply => NowKind::FindingsWaiting,
+        };
+        // The kind is part of what names a row on the page, so both rows of a Space can have this id.
         let id = format!("findings-{}", ready.space_id);
         keyed.push((
-            NowKind::FindingsReady,
+            kind,
             format!("{:020}", ready.since.max(0)),
             id.clone(),
             NowRow {
-                kind: NowKind::FindingsReady,
+                kind,
                 id,
                 title: if ready.count == 1 {
                     ready.title.clone()
@@ -590,7 +607,8 @@ mod tests {
 
     #[test]
     fn findings_come_before_todos_and_each_counts() {
-        let ready = |space: &str, count, since| NowFindings {
+        let ready = |kind, space: &str, count, since| NowFindings {
+            kind,
             space_id: space.into(),
             space: format!("Space {space}"),
             count,
@@ -606,13 +624,21 @@ mod tests {
                 approvals: &[],
                 reminders: &reminders,
                 todos: &todos,
-                findings: &[ready("a", 3, 9), ready("b", 1, 5)],
+                findings: &[
+                    ready(FindingsWait::Reply, "b", 2, 1),
+                    ready(FindingsWait::Check, "a", 3, 9),
+                    ready(FindingsWait::Check, "b", 1, 5),
+                ],
                 agents: &[],
                 prayer: None,
             },
             5,
         );
-        assert_eq!(ids(&list), ["soon", "findings-b", "findings-a", "overdue"]);
+        assert_eq!(
+            ids(&list),
+            ["soon", "findings-b", "findings-a", "findings-b", "overdue"]
+        );
+        assert_eq!(list.rows[3].kind, NowKind::FindingsWaiting);
         assert_eq!(
             (&list.rows[1].title[..], list.rows[1].count),
             ("Total is wrong", Some(1))
@@ -621,7 +647,7 @@ mod tests {
             (&list.rows[2].title[..], list.rows[2].count),
             ("Space a", Some(3))
         );
-        assert_eq!(list.urgent, 6);
+        assert_eq!(list.urgent, 8);
     }
 
     #[test]

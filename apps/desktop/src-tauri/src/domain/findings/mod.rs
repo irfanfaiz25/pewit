@@ -3,14 +3,17 @@
 
 pub mod card;
 pub mod marks;
+pub mod news;
 pub mod page;
 pub mod state;
+pub mod talk;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use self::marks::Mark;
 use self::state::FindingState;
+use self::talk::Message;
 
 /// Pictures of a finding that is done are kept this long.
 pub const KEEP_DONE_PICTURES_MS: i64 = 30 * 24 * 60 * 60 * 1000;
@@ -88,6 +91,10 @@ pub struct Finding {
     pub marked_at: Option<i64>,
     /// Why it was returned the last time; may be empty.
     pub return_note: String,
+    /// What developers wrote and the tester replied, the oldest first (D-179).
+    pub talk: Vec<Message>,
+    /// A developer waits for a reply (`talk::waits`).
+    pub waiting: bool,
     pub picture: Option<FindingPicture>,
     #[ts(type = "number")]
     pub created_at: i64,

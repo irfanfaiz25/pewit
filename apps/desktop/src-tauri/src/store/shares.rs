@@ -5,6 +5,7 @@
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
 use crate::domain::share::{ENDED_KEPT_MS, ShareKind, Stored, SyncIssue};
+use crate::domain::share_findings::Readers;
 
 /// One row of `shares`, secrets included.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +34,8 @@ pub struct ShareRow {
     pub items: u32,
     /// Whether readers can mark a finding as fixed (D-157).
     pub answers: bool,
+    /// Whether they may also write (D-179). Kept while `answers` is off.
+    pub writing: bool,
     /// Whether the end moves while a finding is not done.
     pub until_done: bool,
     /// The service may not have the list of `share_findings` yet.
@@ -40,6 +43,10 @@ pub struct ShareRow {
 }
 
 impl ShareRow {
+    pub fn readers(&self) -> Readers {
+        Readers::of(self.answers, self.writing)
+    }
+
     /// The list is not sent by itself any more: the service refused it, it is too large, or a backup was restored. It waits
     /// for the person, not for the internet.
     pub fn is_held(&self) -> bool {
@@ -53,9 +60,9 @@ impl ShareRow {
 
 /// What a read returns: the stored columns and, last, how many docs travel with the link and how many todos it
 /// shows.
-const SELECT: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, (SELECT COUNT(*) FROM share_docs WHERE share_id = shares.id), (SELECT COUNT(*) FROM share_todos WHERE share_id = shares.id) + (SELECT COUNT(*) FROM share_findings WHERE share_id = shares.id), mark_mode = 'fix', until_done, pending";
+const SELECT: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, (SELECT COUNT(*) FROM share_docs WHERE share_id = shares.id), (SELECT COUNT(*) FROM share_todos WHERE share_id = shares.id) + (SELECT COUNT(*) FROM share_findings WHERE share_id = shares.id), mark_mode = 'fix', until_done, pending, writing";
 
-const COLUMNS: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, mark_mode, until_done, pending";
+const COLUMNS: &str = "id, item_kind, item_id, title, key, delete_token, expires_at, created_at, updated_at, state, shared_hash, auto_sync, sync_issue, mark_mode, until_done, pending, writing";
 
 fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
     let unknown = |index: usize, what: &str| {
@@ -89,6 +96,7 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<ShareRow> {
         answers: row.get(15)?,
         until_done: row.get(16)?,
         pending: row.get(17)?,
+        writing: row.get(18)?,
     })
 }
 
@@ -99,7 +107,7 @@ pub(super) fn mark_mode(answers: bool) -> &'static str {
 pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
     conn.execute(
         &format!(
-            "INSERT INTO shares ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)"
+            "INSERT INTO shares ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)"
         ),
         params![
             share.id,
@@ -118,6 +126,7 @@ pub fn insert(conn: &Connection, share: &ShareRow) -> rusqlite::Result<()> {
             mark_mode(share.answers),
             i64::from(share.until_done),
             i64::from(share.pending),
+            i64::from(share.writing),
         ],
     )?;
     Ok(())
@@ -349,6 +358,7 @@ mod tests {
             docs: 0,
             items: 0,
             answers: false,
+            writing: false,
             until_done: false,
             pending: false,
         }

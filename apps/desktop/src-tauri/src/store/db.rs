@@ -142,6 +142,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "finding_urgent",
         sql: include_str!("migrations/0023_finding_urgent.sql"),
     },
+    Migration {
+        version: 24,
+        name: "finding_messages",
+        sql: include_str!("migrations/0024_finding_messages.sql"),
+    },
 ];
 
 /// The newest schema version this app knows.
@@ -412,7 +417,7 @@ mod tests {
     #[test]
     fn a_new_database_gets_every_migration() {
         let conn = open_in_memory().unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 23);
+        assert_eq!(schema_version(&conn).unwrap(), 24);
         for table in [
             "spaces",
             "todos",
@@ -731,7 +736,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 23);
+        assert_eq!(schema_version(&conn).unwrap(), 24);
 
         let todo: (String, String, i64, i64, Option<String>) = conn
             .query_row(
@@ -789,7 +794,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 23);
+        assert_eq!(schema_version(&conn).unwrap(), 24);
 
         let todo: (String, i64) = conn
             .query_row(
@@ -969,7 +974,7 @@ mod tests {
         .unwrap();
 
         migrate(&conn, MIGRATIONS, 30, None).unwrap();
-        assert_eq!(schema_version(&conn).unwrap(), 23);
+        assert_eq!(schema_version(&conn).unwrap(), 24);
         let kept: (String, String, i64, String, i64, String) = conn
             .query_row(
                 "SELECT item_kind, title, updated_at, shared_hash, auto_sync, sync_issue FROM shares WHERE id = 's1'",
@@ -1048,9 +1053,9 @@ mod tests {
         assert_eq!(
             rows(
                 &conn,
-                "SELECT DISTINCT mark_mode || until_done || pending FROM shares"
+                "SELECT DISTINCT mark_mode || until_done || pending || writing FROM shares"
             ),
-            ["off00"]
+            ["off000"]
         );
 
         // One link per item, also while it is being prepared; and everything of a link goes with it.

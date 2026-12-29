@@ -210,6 +210,42 @@ for (const lang of ['en', 'id']) {
     });
   }
 
+  for (const width of [320, 640]) {
+    test(`what developers wrote at ${width} px, ${lang}: nothing touches, also while replying`, async ({
+      page,
+    }, info) => {
+      await open(page, { show: 'findings', width: String(width), lang, talk: '1' });
+      const place = page.getByTestId('place');
+      await expect(place.getByRole('heading', { level: 3 }).first()).toHaveText(
+        lang === 'id' ? 'Menunggu jawaban Anda' : 'Waiting for your answer',
+      );
+      expect(await faults(place)).toEqual([]);
+      await place
+        .getByRole('button', { name: lang === 'id' ? /^Balas di/ : /^Reply on/ })
+        .first()
+        .click();
+      await page.keyboard.type('Visa '.repeat(75));
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('talk.png') });
+    });
+  }
+
+  test(`the card of a finding with messages, ${lang}: nothing touches`, async ({ page }, info) => {
+    await open(page, { show: 'card', width: '560', lang, talk: '1' });
+    const place = page.getByTestId('place');
+    await place
+      .getByRole('button', { name: lang === 'id' ? 'Balas' : 'Reply', exact: true })
+      .click();
+    expect(await faults(place)).toEqual([]);
+    const box = async (one: Locator) => (await one.boundingBox()) ?? { y: 0, height: 0 };
+    const window = await box(place);
+    const save = await box(
+      place.getByRole('button', { name: lang === 'id' ? 'Simpan' : 'Save', exact: true }),
+    );
+    expect(save.y + save.height).toBeLessThanOrEqual(window.y + window.height - 14);
+    await page.screenshot({ path: info.outputPath('card.png') });
+  });
+
   test(`the card of a finding, ${lang}: nothing touches, and ⌘U makes it urgent`, async ({
     page,
   }) => {

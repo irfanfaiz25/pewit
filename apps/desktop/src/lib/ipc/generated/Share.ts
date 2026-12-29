@@ -33,6 +33,10 @@ autoSync: boolean, sync: SyncState,
  */
 answers: boolean, 
 /**
+ * Whether they may also write (D-179). Says nothing while `answers` is off.
+ */
+writing: boolean, 
+/**
  * Whether Pewit keeps moving the end while a finding is not done.
  */
 untilDone: boolean, 

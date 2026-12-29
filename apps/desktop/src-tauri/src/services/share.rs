@@ -285,6 +285,7 @@ pub(super) fn view_of(row: &ShareRow, now_ms: i64, drift: Drift) -> Share {
             SyncState::Off
         },
         answers: row.answers,
+        writing: row.writing,
         until_done: row.until_done,
         waiting: row.pending && !held,
         uncovered,
@@ -453,6 +454,7 @@ impl Services {
             docs,
             items,
             answers: false,
+            writing: false,
             until_done: false,
             pending: false,
         };
@@ -1468,6 +1470,7 @@ mod tests {
             docs: 0,
             items: 0,
             answers: false,
+            writing: false,
             until_done: false,
             pending: false,
         };

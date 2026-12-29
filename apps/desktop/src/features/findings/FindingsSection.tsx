@@ -300,6 +300,11 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
                   <FindingRow
                     key={finding.id}
                     finding={finding}
+                    project={
+                      group.kind === 'waiting'
+                        ? projects.find((one) => one.id === finding.projectId)?.name
+                        : undefined
+                    }
                     thumb={state.thumb}
                     onOpen={() => state.open(finding)}
                     onAct={(action) => state.act(finding, action)}
@@ -307,6 +312,7 @@ export function FindingsSection({ state, space, shares, reveal = plain }: Findin
                     onDelete={() => state.remove(finding)}
                     onOpenPage={() => state.openPage(finding)}
                     onCopy={() => void copy([finding], placeOf(group.project))}
+                    onReply={(text) => state.reply(finding, text)}
                   />
                 ))}
               </ul>,

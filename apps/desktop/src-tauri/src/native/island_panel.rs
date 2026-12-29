@@ -243,6 +243,10 @@ fn symbol(kind: IslandKind) -> (&'static str, Retained<NSColor>) {
         IslandKind::Track => ("music.note", NSColor::controlAccentColor()),
         IslandKind::Finding => ("camera.viewfinder", NSColor::systemOrangeColor()),
         IslandKind::FindingsReady => ("checklist", NSColor::systemOrangeColor()),
+        IslandKind::FindingsAnswered => (
+            "bubble.left.and.bubble.right.fill",
+            NSColor::systemOrangeColor(),
+        ),
         IslandKind::Copied => ("checkmark.circle.fill", NSColor::systemGreenColor()),
         IslandKind::Reminder => ("bell.fill", NSColor::systemOrangeColor()),
         IslandKind::Checkin => ("text.bubble.fill", NSColor::systemOrangeColor()),

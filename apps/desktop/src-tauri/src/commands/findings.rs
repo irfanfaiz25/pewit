@@ -79,6 +79,14 @@ pub async fn findings_set_urgent(
     Ok(finding)
 }
 
+/// Replies to what developers wrote about a finding (D-179).
+#[tauri::command]
+pub async fn findings_reply(app: AppHandle, id: String, text: String) -> Result<Finding, AppError> {
+    let finding = run(&app, move |s| s.findings_reply(&id, &text)).await?;
+    changed(&app, Entity::Finding, vec![finding.id.clone()]);
+    Ok(finding)
+}
+
 /// An action for several ("Return all"). Returns those that changed.
 #[tauri::command]
 pub async fn findings_act_all(

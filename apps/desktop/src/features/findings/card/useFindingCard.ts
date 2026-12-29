@@ -47,6 +47,8 @@ export interface FindingCard {
   choose: (spaceId: string, projectId: string | null) => void;
   /** Makes (or finds) the project of this name in the Space, and chooses it. */
   createProject: (spaceId: string, name: string) => Promise<boolean>;
+  /** Replies to what a developer wrote, at once and whatever becomes of the rest. Resolves with whether it was stored. */
+  reply: (text: string) => Promise<boolean>;
   saving: boolean;
   error: UiError | null;
   /** Saves and closes. Stays open and says why when it cannot. */
@@ -259,6 +261,20 @@ export function useFindingCard(
     }
   }, [api, id, isDraft, write]);
 
+  const reply = useCallback(
+    async (text: string) => {
+      try {
+        setFinding(await api.reply(id, text));
+        setError(null);
+        return true;
+      } catch (failure) {
+        setError(toUiError(failure));
+        return false;
+      }
+    },
+    [api, id],
+  );
+
   const fillPage = useCallback((page: BrowserPage) => {
     noted.current = page.address;
     setForm((current) =>
@@ -304,6 +320,7 @@ export function useFindingCard(
       [],
     ),
     createProject,
+    reply,
     saving,
     error,
     save,

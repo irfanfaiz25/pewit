@@ -14,6 +14,7 @@ mod calendar;
 mod checkins;
 mod docs;
 mod docs_sync;
+mod finding_talk;
 pub mod findings;
 mod http;
 #[cfg(test)]
@@ -125,7 +126,6 @@ pub use agents::{Agent, NewAgentToken};
 pub use prayer::PrayerNotice;
 pub use prayer_http::MyQuran;
 pub use share::ShareTransport;
-pub use share_answers::Ready;
 pub use share_findings::{FindingsLink, FindingsOffer};
 pub use share_http::HttpTransport;
 

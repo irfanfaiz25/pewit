@@ -30,9 +30,9 @@ use crate::domain::share::{
 };
 use crate::domain::share_crypto::{self, KEY_LENGTH, NONCE_LENGTH};
 use crate::domain::share_findings::{
-    FindingsError, MAX_DAYS, MAX_PICTURES, PictureAge, Readers, SharedFinding, SharedPicture,
-    SharedState, end_must_move, file_aad, finding_key, findings_payload, mark_hash, mark_token,
-    picture_age, preparing_payload,
+    FindingsError, MAX_DAYS, MAX_PICTURES, PictureAge, Readers, SharedFinding, SharedMessage,
+    SharedPicture, SharedState, end_must_move, file_aad, finding_key, findings_payload, mark_hash,
+    mark_token, picture_age, preparing_payload,
 };
 use crate::store::findings::{self as findings_store, FindingRow};
 use crate::store::share_findings::{self as store, FileRow, Published};
@@ -54,6 +54,8 @@ pub struct FindingsLink {
     pub days: Option<u32>,
     /// Whether developers can mark a finding as fixed.
     pub answers: bool,
+    /// Whether they may also ask, or say that it is intended.
+    pub writing: bool,
 }
 
 /// What a new link would show, for the dialog. Nothing is sent for it.
@@ -160,7 +162,7 @@ fn candidate(row: FindingRow, projects: &HashMap<String, String>) -> Option<Cand
             seen: None,
             more: Vec::new(),
             urgent: row.urgent,
-            talk: Vec::new(),
+            talk: SharedMessage::last_of(&row.talk),
         },
         id: row.id,
         picture: row
@@ -410,8 +412,13 @@ impl Services {
         let (list, uploads) = self.planned(found, &[], &[]);
         // Said before anything is sent: too many, too many pictures, too large.
         let items: Vec<SharedFinding> = list.iter().map(|one| one.item.clone()).collect();
-        findings_payload(&title, &items, Readers::of(ask.answers), now_ms)
-            .map_err(findings_error)?;
+        findings_payload(
+            &title,
+            &items,
+            Readers::of(ask.answers, ask.writing),
+            now_ms,
+        )
+        .map_err(findings_error)?;
 
         let key = random::<KEY_LENGTH>();
         let hash = mark_hash(&mark_token(&key).map_err(crypto_error)?);
@@ -444,6 +451,7 @@ impl Services {
             docs: 0,
             items: 0,
             answers: ask.answers,
+            writing: ask.writing,
             until_done: ask.days.is_none(),
             pending: true,
         };
@@ -696,10 +704,12 @@ impl Services {
                 ..one.item
             })
             .collect();
-        let payload = findings_payload(&row.title, &items, Readers::of(row.answers), now_ms)
-            .map_err(|error| UpdateFailed {
-                why: Failure::TooLarge,
-                error: findings_error(error),
+        let payload =
+            findings_payload(&row.title, &items, row.readers(), now_ms).map_err(|error| {
+                UpdateFailed {
+                    why: Failure::TooLarge,
+                    error: findings_error(error),
+                }
             })?;
         let terms = Terms {
             mark: Some(if row.answers { &hash } else { NO_ANSWERS }),
@@ -749,12 +759,12 @@ impl Services {
         })?;
         let (list, uploads) = self.planned(found, &before, &files);
         let items: Vec<SharedFinding> = list.iter().map(|one| one.item.clone()).collect();
-        findings_payload(&row.title, &items, Readers::of(row.answers), now_ms).map_err(
-            |error| UpdateFailed {
+        findings_payload(&row.title, &items, row.readers(), now_ms).map_err(|error| {
+            UpdateFailed {
                 why: Failure::TooLarge,
                 error: findings_error(error),
-            },
-        )?;
+            }
+        })?;
         self.send_pictures(row, &uploads, &|_, _| {})?;
         self.publish(row, list)?;
         self.push_list(&row.id, None)?;
@@ -832,6 +842,19 @@ impl Services {
     /// Lets readers mark findings as fixed, or stops that. Kept here at once; when the service cannot be reached the link
     /// says it is waiting, and it is told later.
     pub fn share_set_answers(&self, id: &str, on: bool) -> Result<Share, AppError> {
+        self.set_for_readers(id, |tx| Ok(store::set_answers(tx, id, on)?))
+    }
+
+    /// Lets readers write, or stops that (D-179). What they wrote stays.
+    pub fn share_set_writing(&self, id: &str, on: bool) -> Result<Share, AppError> {
+        self.set_for_readers(id, |tx| Ok(store::set_writing(tx, id, on)?))
+    }
+
+    fn set_for_readers(
+        &self,
+        id: &str,
+        set: impl Fn(&Connection) -> Result<bool, AppError>,
+    ) -> Result<Share, AppError> {
         self.require_sharing_on()?;
         let _one_at_a_time = self.share_lock();
         let held = self.write(|tx, moment, _| {
@@ -843,7 +866,7 @@ impl Services {
                 ShareState::Removing => Err(AppError::not_found(Entity::Share)),
                 ShareState::Expired => Err(AppError::invalid(Field::Expiry, Reason::Expired)),
                 ShareState::Active => {
-                    store::set_answers(tx, id, on)?;
+                    set(tx)?;
                     Ok(row.is_held())
                 }
             }

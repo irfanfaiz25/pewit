@@ -28,13 +28,13 @@ export function matches(finding: Finding, search: string): boolean {
 
 export interface Group {
   key: string;
-  kind: 'drafts' | 'project' | 'none';
+  kind: 'waiting' | 'drafts' | 'project' | 'none';
   project: Project | null;
   findings: Finding[];
 }
 
 /**
- * The findings under their headings: drafts, then each project by name, then those without one. In each, what is urgent comes
+ * The findings under their headings: those a developer waits for an answer about (D-187), drafts, then each project by name, then those without one. In each, what is urgent comes
  * first; otherwise the order stays.
  */
 export function groupsOf(findings: readonly Finding[], projects: readonly Project[]): Group[] {
@@ -42,7 +42,13 @@ export function groupsOf(findings: readonly Finding[], projects: readonly Projec
   const groups = new Map<string, Group>();
   for (const finding of findings) {
     const project = (finding.projectId && known.get(finding.projectId)) || null;
-    const kind = finding.state === 'draft' ? 'drafts' : project ? 'project' : 'none';
+    const kind = finding.waiting
+      ? 'waiting'
+      : finding.state === 'draft'
+        ? 'drafts'
+        : project
+          ? 'project'
+          : 'none';
     const key = kind === 'project' && project ? project.id : kind;
     const group = groups.get(key);
     if (group) group.findings.push(finding);
@@ -57,7 +63,7 @@ export function groupsOf(findings: readonly Finding[], projects: readonly Projec
   }
   for (const group of groups.values())
     group.findings.sort((a, b) => Number(isUrgent(b)) - Number(isUrgent(a)));
-  const place = { drafts: 0, project: 1, none: 2 };
+  const place = { waiting: 0, drafts: 1, project: 2, none: 3 };
   return [...groups.values()].sort(
     (a, b) =>
       place[a.kind] - place[b.kind] ||

@@ -15,6 +15,15 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-29: Developers ask, and the tester replies (21F, D-179, D-187)
+
+- On the page: "Ask" and "It's meant to be like this" beside "Mark as fixed", with a draft that survives a closed tab. In Pewit: what waits is on top of Not done, with a reply on the row and on the card, one message under the notch, and a row on Home. Migration 0024, commands `findings_reply` and `share_set_writing`.
+- Old links stay without writing until it is switched on for them (Settings → Sharing); new ones have it on.
+- The author found the first words stiff, so they are plainer now.
+- The card's window is as high as its content, so messages would have cut off Save. They have a fixed room now, and a layout test looks for Save inside the card. Opening the reply hid the newest message; it stays in view.
+- `services/share/scripts/two-developers.mjs` drives Chromium and WebKit for an ignored Rust test. The whole talk passed on dev. The page is on dev, not on production, where it has to be before the release.
+- Not tried in a real build yet: the message under the notch, two Macs, VoiceOver, see `TESTING.md`.
+
 ## 2026-12-29: Urgent, and a summary to send (21E, D-186)
 
 - "Urgent" is a switch on the card (⌘U) and in the menu of a finding, migration 0023. What is urgent and not done is first in its project, in the check and on the page; Pewit orders the list of a link, so the page needs no rule for it.

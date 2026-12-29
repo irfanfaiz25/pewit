@@ -1948,13 +1948,13 @@ Exit: a finding marked urgent is first on the page within a few seconds; the sum
 
 #### 21F: The developer answers
 
-- [ ] On the page, beside "Mark as fixed": "Ask" and "This is intended". One field, a counter near the end, Send. The name is asked as today.
-- [ ] Migration 0024: `finding_messages` (id, finding, from developer or tester, kind, name, text, round, when), at most 50 per finding. The state of a finding gets no new value: "waits for an answer" is worked out from the last message.
-- [ ] Taken over once, in the transaction that keeps the answer's version, by the id of the text. A finding that is done takes none.
-- [ ] In the tab a finding that waits is on top of Not done, with who asked and what. "Reply" on the row and on the card. The reply goes out at once, like "Still wrong". For "This is intended" also "Agree", which makes it done. **Only the tester closes a finding** (D-155 stays).
-- [ ] One message for all that came in together, with the name and the finding and never the text: a stranger wrote it, and a Mac may be locked. A row on Home after "ready to check"; the number in the notch counts both.
-- [ ] The text is only ever text: no links, no Markdown, `textContent` in the page and React in the app. "For an AI agent" quotes it as what the developer wrote, not as something to do.
-- [ ] A switch per link, "Developers can write", on for new links. A link that was shared before the update stays as it was, with "Mark as fixed" only, until the person turns the switch on for it: whoever has that link was not meant to write.
+- [x] On the page, beside "Mark as fixed": "Ask" and "This is intended". One field, a counter near the end, Send. The name is asked as today.
+- [x] Migration 0024: `finding_messages` (id, finding, from developer or tester, kind, name, text, round, when), at most 50 per finding. The state of a finding gets no new value: "waits for an answer" is worked out from the last message.
+- [x] Taken over once, in the transaction that keeps the answer's version, by the id of the text. A finding that is done takes none.
+- [x] In the tab a finding that waits is on top of Not done, with who asked and what. "Reply" on the row and on the card. The reply goes out at once, like "Still wrong". For "This is intended" also "Agree", which makes it done. **Only the tester closes a finding** (D-155 stays).
+- [x] One message for all that came in together, with the name and the finding and never the text: a stranger wrote it, and a Mac may be locked. A row on Home after "ready to check"; the number in the notch counts both.
+- [x] The text is only ever text: no links, no Markdown, `textContent` in the page and React in the app. "For an AI agent" quotes it as what the developer wrote, not as something to do.
+- [x] A switch per link, "Developers can write", on for new links. A link that was shared before the update stays as it was, with "Mark as fixed" only, until the person turns the switch on for it: whoever has that link was not meant to write.
 
 | Case                                              | What happens                                                                        |
 | ------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -1962,12 +1962,14 @@ Exit: a finding marked urgent is first on the page within a few seconds; the sum
 | Two developers at once                            | The second is told, as today, and keeps what was typed                              |
 | Page closed while typing                          | The text is kept in this browser until it is sent, for this link only               |
 | Returned or done while somebody types             | Nothing is sent; the text stays and the card says what changed                      |
-| The tester answers while the developer asks again | Both are there in the order of the service's clock                                  |
+| The tester answers while the developer asks again | Both are there in the order Pewit got to know them                                  |
 | The switch is turned off                          | What was written stays; the page shows no field                                     |
 | Someone floods a link                             | One text per finding until Pewit reads it; 50 per finding; the switch, or remove it |
 | Pewit goes back to beta.20                        | It does not open the newer database, as with every migration                        |
 
-Exit: a question, a reply, "fixed", "still wrong" and "done" on one finding, between two browsers and the app against dev, each seen on the other side once.
+Exit: a question, a reply, "fixed", "still wrong" and "done" on one finding, between two browsers and the app against dev, each seen on the other side once. _Done on dev with Chromium, WebKit and the services of the app (`dev_service_talks_with_two_developers`)._
+
+Built as planned, with the details in D-187. The words became plainer after the preview: "It's meant to be like this" and "OK, done".
 
 #### 21G: Several pictures
 

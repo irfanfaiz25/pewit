@@ -10,6 +10,7 @@ use super::{Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::page::Seen;
 use crate::domain::findings::state::{FindingAction, FindingState, apply};
+use crate::domain::findings::talk::waits;
 use crate::domain::findings::{Finding, FindingInput, FindingKind, FindingPicture, Project, marks};
 use crate::domain::share::ShareKind;
 use crate::domain::validation;
@@ -122,7 +123,7 @@ fn short_path(path: &std::path::Path) -> String {
 }
 
 impl Services {
-    fn finding_of(&self, row: FindingRow) -> Finding {
+    pub(super) fn finding_of(&self, row: FindingRow) -> Finding {
         let picture = row.picture.map(|picture| FindingPicture {
             width: picture.width,
             height: picture.height,
@@ -136,6 +137,8 @@ impl Services {
             version: picture.shared,
         });
         Finding {
+            waiting: waits(row.state, row.round, &row.talk),
+            talk: row.talk,
             id: row.id,
             space_id: row.space_id,
             project_id: row.project_id,
@@ -277,6 +280,7 @@ impl Services {
                 updated_at: moment.now_ms,
                 done_at: None,
                 picture,
+                talk: Vec::new(),
             };
             store::insert(tx, &row)?;
             Ok(row)

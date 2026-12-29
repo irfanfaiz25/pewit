@@ -172,6 +172,7 @@ fn frame_for(app: &AppHandle, finding: Option<&Finding>, opening: Opening) -> Pl
         notice: matches!(opening, Opening::Without(_)),
         details: finding
             .is_some_and(|finding| !finding.page_title.is_empty() || !finding.system.is_empty()),
+        talk: finding.is_some_and(|finding| !finding.talk.is_empty()),
     };
     card::frame(pointer(app), picture, lines, &screens)
 }

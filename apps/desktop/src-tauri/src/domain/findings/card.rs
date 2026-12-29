@@ -15,6 +15,8 @@ const PICTURE_MIN: f64 = 110.0;
 const PICTURE_MAX: f64 = 340.0;
 /// A line that says why there is no picture, with its button.
 const NOTICE: f64 = 80.0;
+/// What was written about the finding, with the field to reply (`CardTalk.tsx` has the same height).
+const TALK: f64 = 196.0;
 /// How far from the pointer the card starts, so it does not open under it.
 const AWAY: f64 = 16.0;
 
@@ -25,6 +27,8 @@ pub struct Lines {
     pub notice: bool,
     /// The title of the page and the system.
     pub details: bool,
+    /// Messages about it.
+    pub talk: bool,
 }
 
 /// The card beside the pointer, inside the screen the pointer is on. The size follows the picture, so a wide strip
@@ -56,7 +60,8 @@ pub fn frame(
             height: FORM
                 + shown
                 + if lines.notice { NOTICE } else { 0.0 }
-                + if lines.details { DETAILS } else { 0.0 },
+                + if lines.details { DETAILS } else { 0.0 }
+                + if lines.talk { TALK + GAP } else { 0.0 },
         },
         if here.is_empty() { screens } else { &here },
     )
@@ -69,6 +74,7 @@ mod tests {
     const NONE: Lines = Lines {
         notice: false,
         details: false,
+        talk: false,
     };
     const MAIN: ScreenRect = ScreenRect {
         x: 0.0,
@@ -123,10 +129,22 @@ mod tests {
         let height = |picture| frame((10.0, 40.0), Some(picture), NONE, &[MAIN]).height;
         assert_eq!(height((2000, 40)), FORM + PICTURE_MIN + GAP);
         assert_eq!(height((1000, 3000)), FORM + PICTURE_MAX + GAP);
-        let without =
-            |notice, details| frame((10.0, 40.0), None, Lines { notice, details }, &[MAIN]).height;
-        assert_eq!(without(false, false), FORM);
-        assert_eq!(without(true, false), FORM + NOTICE);
-        assert_eq!(without(true, true), FORM + NOTICE + DETAILS);
+        let without = |notice, details, talk| {
+            frame(
+                (10.0, 40.0),
+                None,
+                Lines {
+                    notice,
+                    details,
+                    talk,
+                },
+                &[MAIN],
+            )
+            .height
+        };
+        assert_eq!(without(false, false, false), FORM);
+        assert_eq!(without(true, false, false), FORM + NOTICE);
+        assert_eq!(without(true, true, false), FORM + NOTICE + DETAILS);
+        assert_eq!(without(false, false, true), FORM + TALK + GAP);
     }
 }

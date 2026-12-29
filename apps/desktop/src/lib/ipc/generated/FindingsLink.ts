@@ -11,4 +11,8 @@ days: number | null,
 /**
  * Whether developers can mark a finding as fixed.
  */
-answers: boolean, };
+answers: boolean, 
+/**
+ * Whether they may also ask, or say that it is intended.
+ */
+writing: boolean, };

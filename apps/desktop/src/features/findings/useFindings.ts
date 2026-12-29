@@ -33,6 +33,8 @@ export interface FindingsState {
   remove: (finding: Finding) => void;
   act: (finding: Finding, action: FindingAction) => void;
   setUrgent: (finding: Finding, urgent: boolean) => void;
+  /** Replies to what a developer wrote. Resolves with whether it was stored. */
+  reply: (finding: Finding, text: string) => Promise<boolean>;
   open: (finding: Finding) => void;
   /** Takes a picture of a part of the screen for a new finding. */
   capture: () => void;
@@ -195,6 +197,7 @@ export function useFindings(
       (finding, urgent) => void run(api.setUrgent(finding.id, urgent)),
       [api, run],
     ),
+    reply: useCallback((finding, text) => run(api.reply(finding.id, text)), [api, run]),
     open: useCallback((finding) => void run(api.openCard(finding.id)), [api, run]),
     capture: useCallback(() => void run(api.capture()), [api, run]),
     write: useCallback(() => void run(api.openCard()), [api, run]),

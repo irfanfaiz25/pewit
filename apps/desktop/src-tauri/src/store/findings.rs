@@ -2,7 +2,9 @@
 
 use rusqlite::{Connection, OptionalExtension, Row, params};
 
+use super::finding_messages as messages;
 use crate::domain::findings::state::FindingState;
+use crate::domain::findings::talk::Message;
 use crate::domain::findings::{FindingKind, KEEP_DONE_PICTURES_MS};
 
 /// A finding as stored.
@@ -28,6 +30,8 @@ pub struct FindingRow {
     pub updated_at: i64,
     pub done_at: Option<i64>,
     pub picture: Option<PictureRow>,
+    /// Read and inserted with the finding; `update` leaves them alone (`store::finding_messages`).
+    pub talk: Vec<Message>,
 }
 
 /// The files of a picture, in the finding's folder. `marks` is the stored text (`domain::findings::marks`).
@@ -80,10 +84,11 @@ fn from_row(row: &Row<'_>) -> rusqlite::Result<FindingRow> {
         updated_at: row.get(13)?,
         done_at: row.get(14)?,
         picture,
+        talk: Vec::new(),
     })
 }
 
-/// Adds a finding and, when it has one, its picture.
+/// Adds a finding with its messages and, when it has one, its picture.
 pub fn insert(conn: &Connection, finding: &FindingRow) -> rusqlite::Result<()> {
     conn.execute(
         "INSERT INTO findings (id, space_id, project_id, kind, title, expected, app, state, round, marked_by, marked_at,
@@ -114,6 +119,9 @@ pub fn insert(conn: &Connection, finding: &FindingRow) -> rusqlite::Result<()> {
     if let Some(picture) = &finding.picture {
         set_picture(conn, &finding.id, picture, finding.created_at)?;
     }
+    for message in &finding.talk {
+        messages::add(conn, &finding.id, message)?;
+    }
     Ok(())
 }
 
@@ -143,12 +151,21 @@ pub fn set_picture(
 }
 
 pub fn get(conn: &Connection, id: &str) -> rusqlite::Result<Option<FindingRow>> {
-    conn.query_row(
-        &format!("{SELECT} WHERE f.id = ?1 AND f.deleted_at IS NULL"),
-        [id],
-        from_row,
-    )
-    .optional()
+    let found = conn
+        .query_row(
+            &format!("{SELECT} WHERE f.id = ?1 AND f.deleted_at IS NULL"),
+            [id],
+            from_row,
+        )
+        .optional()?;
+    found
+        .map(|row| {
+            Ok(FindingRow {
+                talk: messages::of(conn, id)?,
+                ..row
+            })
+        })
+        .transpose()
 }
 
 /// The live findings of one Space, or of all of them, newest first.
@@ -157,7 +174,17 @@ pub fn list(conn: &Connection, space_id: Option<&str>) -> rusqlite::Result<Vec<F
         "{SELECT} WHERE f.deleted_at IS NULL AND (?1 IS NULL OR f.space_id = ?1)
          ORDER BY f.created_at DESC, f.id DESC"
     ))?;
-    statement.query_map([space_id], from_row)?.collect()
+    let mut talks = messages::by_finding(conn, space_id)?;
+    statement
+        .query_map([space_id], from_row)?
+        .map(|row| {
+            let row = row?;
+            Ok(FindingRow {
+                talk: talks.remove(&row.id).unwrap_or_default(),
+                ..row
+            })
+        })
+        .collect()
 }
 
 /// Whether there is a live finding in a Space that is not archived.
@@ -182,7 +209,7 @@ pub fn last_project(conn: &Connection, space_id: &str) -> rusqlite::Result<Optio
     .map(Option::flatten)
 }
 
-/// Writes everything but the picture and the time it was made.
+/// Writes everything but the picture, the messages and the time it was made.
 pub fn update(conn: &Connection, finding: &FindingRow) -> rusqlite::Result<()> {
     conn.execute(
         "UPDATE findings SET space_id = ?2, project_id = ?3, kind = ?4, title = ?5, expected = ?6, state = ?7, round = ?8,
@@ -262,9 +289,9 @@ pub fn announce(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
     )? > 0)
 }
 
-/// What waits to be checked in a Space.
+/// The findings of a Space that wait for the person.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Ready {
+pub struct SpaceWaits {
     pub space_id: String,
     pub space: String,
     pub count: u32,
@@ -273,18 +300,37 @@ pub struct Ready {
     pub since: i64,
 }
 
+// In both, SQLite takes the other columns from the row that has the minimum.
+
 /// The Spaces with findings that are ready to check, the one that waits longest first. Not archived ones.
-pub fn ready(conn: &Connection) -> rusqlite::Result<Vec<Ready>> {
-    // SQLite takes the other columns from the row that has the minimum.
-    let mut statement = conn.prepare(
+pub fn ready(conn: &Connection) -> rusqlite::Result<Vec<SpaceWaits>> {
+    space_waits(
+        conn,
         "SELECT f.space_id, s.name, COUNT(*), f.title, MIN(COALESCE(f.marked_at, f.updated_at)) AS since
            FROM findings f JOIN spaces s ON s.id = f.space_id
           WHERE f.state = 'fixed' AND f.deleted_at IS NULL AND s.archived_at IS NULL
           GROUP BY f.space_id ORDER BY since, f.space_id",
-    )?;
-    statement
+    )
+}
+
+/// As `ready`, for the findings about which a developer waits for a reply: the same rule as `talk::waits`.
+pub fn waiting(conn: &Connection) -> rusqlite::Result<Vec<SpaceWaits>> {
+    space_waits(
+        conn,
+        "SELECT f.space_id, s.name, COUNT(*), f.title, MIN(m.at) AS since
+           FROM findings f JOIN spaces s ON s.id = f.space_id
+           JOIN finding_messages m ON m.finding_id = f.id AND m.position =
+                (SELECT MAX(position) FROM finding_messages WHERE finding_id = f.id)
+          WHERE f.state = 'open' AND m.sender = 'developer' AND m.round = f.round
+            AND f.deleted_at IS NULL AND s.archived_at IS NULL
+          GROUP BY f.space_id ORDER BY since, f.space_id",
+    )
+}
+
+fn space_waits(conn: &Connection, sql: &str) -> rusqlite::Result<Vec<SpaceWaits>> {
+    conn.prepare_cached(sql)?
         .query_map([], |row| {
-            Ok(Ready {
+            Ok(SpaceWaits {
                 space_id: row.get(0)?,
                 space: row.get(1)?,
                 count: row.get(2)?,

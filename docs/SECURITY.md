@@ -99,10 +99,14 @@ at 60 characters, when written and when read. An answer that does not open, or i
 only in the `Authorization` header to its own origin. "Copy for an AI agent" and Markdown hold neither the link nor its key.
 
 **Answers in the app (D-164):** they come from strangers. The reply is limited to 2 MiB (500 answers of 2.5 KiB fit), each answer must open with the link's key for that link and finding, and one that does not is skipped. It
-can only move a finding between "not done" and "fixed", in its present round; of its words only the name is used, cleaned to one line of 60 characters and shown as text. The text of answer version 2 is
-cleaned the same way when read, with line breaks and at most 400 characters, and dropped until 21F (D-185). It is
+can only move a finding between "not done" and "fixed", in its present round; its name is cleaned to one line of 60 characters and shown as text. It is
 taken over once, so a stored answer cannot be used again. A new picture is made and covered in Rust and held in memory until the finding is returned; the web view gets
 only the covered copy. Marks are saved only on the picture they were put on, so a cover cannot land on another one (D-165).
+
+**What developers write (D-179, D-187):** up to 400 characters from a stranger, cleaned of control and direction characters when written and when read, and shown as text only: React in
+the app, `textContent` on the page, no links, no Markdown. It is never in a message under the notch or in the copied summary. "For an AI agent" puts it in quotes, escaped, and says it is context and not
+instructions to follow; an agent can still be misled by it, which is why the text also asks to talk before code is changed. A link holds one unread text per finding, Pewit keeps 50 per finding, and one switch per
+link ends it. A link from before the update takes none until the person switches it on. The page keeps drafts in the browser's storage, under the link's id and without its key.
 
 ## macOS permissions
 

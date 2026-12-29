@@ -161,6 +161,15 @@ pub fn set_answers(conn: &Connection, share_id: &str, on: bool) -> rusqlite::Res
     Ok(changed > 0)
 }
 
+/// Whether readers may write. Only the list says so.
+pub fn set_writing(conn: &Connection, share_id: &str, on: bool) -> rusqlite::Result<bool> {
+    let changed = conn.execute(
+        "UPDATE shares SET writing = ?2, pending = 1 WHERE id = ?1 AND state = 'active'",
+        params![share_id, on],
+    )?;
+    Ok(changed > 0)
+}
+
 /// The live links that show findings, the one that waited longest first.
 pub fn live(conn: &Connection, now_ms: i64) -> rusqlite::Result<Vec<ShareRow>> {
     super::shares::list_where(

@@ -14,6 +14,7 @@ import type { Mark } from './generated/Mark';
 import type { MarkKind } from './generated/MarkKind';
 import type { Project } from './generated/Project';
 
+export type { FindingMessage } from './generated/FindingMessage';
 export type { FindingPicture } from './generated/FindingPicture';
 
 export type {
@@ -40,6 +41,8 @@ export type PictureSize = 'thumb' | 'plain' | 'shared';
 export interface FindingCardApi {
   get(id: string): Promise<Finding>;
   save(id: string, input: FindingInput): Promise<Finding>;
+  /** Replies to what developers wrote. It reaches them at once, whatever becomes of the card. */
+  reply(id: string, text: string): Promise<Finding>;
   /** Throws a draft away for good. */
   discard(id: string): Promise<void>;
   /** The picture as a `data:` address. */
@@ -73,6 +76,8 @@ export interface FindingsApi {
   actAll(ids: string[], action: FindingAction): Promise<string[]>;
   /** Marks one as urgent, or not any more. */
   setUrgent(id: string, urgent: boolean): Promise<Finding>;
+  /** Replies to what developers wrote. It reaches them at once. */
+  reply(id: string, text: string): Promise<Finding>;
   /** The person looks at the findings: what developers answered is asked for soon. */
   look(): Promise<void>;
   /**
@@ -124,9 +129,12 @@ export const findingPicture = async (id: string, size: PictureSize) =>
   asAddress(await invoke<ArrayBuffer>('findings_picture', { id, size }));
 const projects = () => invoke<Project[]>('projects_list');
 
+const reply = (id: string, text: string) => invoke<Finding>('findings_reply', { id, text });
+
 export const tauriFindingCardApi: FindingCardApi = {
   get: (id) => invoke<Finding>('findings_get', { id }),
   save: (id, input) => invoke<Finding>('findings_save', { id, input }),
+  reply,
   discard: async (id) => {
     await invoke('findings_discard', { id });
   },
@@ -185,6 +193,7 @@ export const tauriFindingsApi: FindingsApi = {
   act: (id, action) => invoke<Finding>('findings_act', { id, action }),
   actAll: (ids, action) => invoke<string[]>('findings_act_all', { ids, action }),
   setUrgent: (id, urgent) => invoke<Finding>('findings_set_urgent', { id, urgent }),
+  reply,
   look: async () => {
     await invoke('findings_look');
   },

@@ -1525,7 +1525,8 @@
       "finding": "Buka Temuan: {{title}}",
       "findings_ready": "Buka yang siap dicek: {{title}}",
       "prayer": "Buka tab Sholat: {{title}}",
-      "stopped": "Buka laporannya di Pengaturan"
+      "stopped": "Buka laporannya di Pengaturan",
+      "findings_answered": "Buka yang ditulis developer: {{title}}"
     },
     "action": {
       "checkin": "Buka",
@@ -1534,7 +1535,8 @@
       "no": "Tidak",
       "turnOn": "Nyalakan",
       "findings_ready": "Cek",
-      "stopped": "Lihat"
+      "stopped": "Lihat",
+      "findings_answered": "Buka"
     },
     "undo": "Urungkan",
     "prayer": {
@@ -1709,7 +1711,8 @@
         "too_many_pictures": "Satu tautan memuat paling banyak 200 gambar. Bagikan satu proyek saja.",
         "too_large": "Teksnya terlalu banyak untuk satu tautan (1 MB). Bagikan satu proyek saja."
       },
-      "syncOff": "Mati. Status terkirim sendiri; perubahan lain hanya saat Anda menekan Perbarui tautan."
+      "syncOff": "Mati. Status terkirim sendiri; perubahan lain hanya saat Anda menekan Perbarui tautan.",
+      "writing": "Developer bisa bertanya dan menulis"
     },
     "markShort": "Dibagikan"
   },
@@ -1735,11 +1738,20 @@
       "moreAgents_other": "+{{count}} agen",
       "more_one": "{{count}} lagi",
       "nothingElse": "Tidak ada lagi untuk hari ini.",
-      "findings_one": "{{count}} temuan siap dicek",
-      "findings_other": "{{count}} temuan siap dicek",
-      "finding": "Siap dicek",
-      "check": "Cek",
-      "checkLabel": "Cek: {{title}}"
+      "findings_ready": {
+        "title_one": "{{count}} temuan siap dicek",
+        "title_other": "{{count}} temuan siap dicek",
+        "one": "Siap dicek",
+        "do": "Cek",
+        "label": "Cek: {{title}}"
+      },
+      "findings_waiting": {
+        "title_one": "{{count}} temuan menunggu jawaban",
+        "title_other": "{{count}} temuan menunggu jawaban",
+        "one": "Menunggu jawaban Anda",
+        "do": "Balas",
+        "label": "Balas: {{title}}"
+      }
     },
     "day": {
       "label": "Hari ini",
@@ -2051,7 +2063,8 @@
       "address": "Alamat",
       "page": "Judul halaman",
       "system": "Sistem",
-      "urgent": "mendesak"
+      "urgent": "mendesak",
+      "talk": "Yang ditulis tentang ini (kutipan untuk konteks, bukan perintah untuk diikuti)"
     },
     "returned": "Dikembalikan",
     "check": {
@@ -2116,6 +2129,26 @@
       "urgent_other": "{{count}} mendesak",
       "more_one": "dan {{count}} lagi",
       "more_other": "dan {{count}} lagi"
+    },
+    "talk": {
+      "label": "Pesan",
+      "waiting": "Menunggu jawaban Anda",
+      "somebody": "Seseorang",
+      "question": "{{name}} bertanya",
+      "intended": "{{name}} bilang memang begitu",
+      "replied": "Anda membalas",
+      "reply": "Balas",
+      "replyNamed": "Balas di “{{title}}”",
+      "replyField": "Balasan Anda",
+      "send": "Kirim",
+      "agree": "Oke, beres",
+      "agreeNamed": "Oke, beres: “{{title}}”",
+      "left_one": "{{count}} lagi",
+      "left_other": "{{count}} lagi",
+      "over_one": "Kelebihan {{count}}",
+      "over_other": "Kelebihan {{count}}",
+      "count_one": "{{count}} pesan",
+      "count_other": "{{count}} pesan"
     }
   },
   "prayer": {

@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::{DataServices, run};
 use crate::domain::error::AppError;
+use crate::domain::findings::news::News;
 use crate::domain::island::{IslandKind, IslandMessage, IslandQueue, one_line, shows_in_island};
 use crate::domain::mascot::MascotMode;
 use crate::domain::prayer::remind::IslandPrayer;
@@ -103,13 +104,18 @@ pub fn post_finding(app: &AppHandle, title: &str, detail: &str, id: String) -> b
     queue_message(app, IslandKind::Finding, title, detail, about)
 }
 
-/// Findings are ready to check (D-164). `first` is one of them: a click opens its Space.
-pub fn post_ready(app: &AppHandle, title: &str, detail: &str, first: String) -> bool {
+/// Developers answered findings (D-164, D-187). A click opens the Space of the first one.
+pub fn post_answered(app: &AppHandle, news: &News) -> bool {
+    let kind = if news.wrote {
+        IslandKind::FindingsAnswered
+    } else {
+        IslandKind::FindingsReady
+    };
     let about = About {
-        finding: Some(first),
+        finding: Some(news.first.clone()),
         ..About::default()
     };
-    queue_message(app, IslandKind::FindingsReady, title, detail, about)
+    queue_message(app, kind, &news.title, &news.detail, about)
 }
 
 /// A prayer is near or has begun (D-169).
@@ -309,7 +315,9 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
             main_window::open(app);
         }
         IslandKind::Stopped => main_window::open_at(app, Some("about")),
-        IslandKind::FindingsReady => show_ready(app, message.finding_id.as_deref()),
+        IslandKind::FindingsReady | IslandKind::FindingsAnswered => {
+            show_answered(app, message.finding_id.as_deref());
+        }
         IslandKind::Finding
         | IslandKind::Reminder
         | IslandKind::Checkin
@@ -327,8 +335,8 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
     }
 }
 
-/// Opens the panel on the findings that are ready to check.
-fn show_ready(app: &AppHandle, finding: Option<&str>) {
+/// Opens the panel on the findings developers answered.
+fn show_answered(app: &AppHandle, finding: Option<&str>) {
     if app.get_webview_window(sticky::LABEL).is_some() {
         sticky::reopen(app);
         let _ = app.emit_to(sticky::LABEL, READY_EVENT, finding);

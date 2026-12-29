@@ -12,12 +12,13 @@ use tauri_plugin_notification::NotificationExt;
 use crate::commands::{TIMER_CHANGED, changed};
 use crate::domain::checkin::Checkin;
 use crate::domain::error::Entity;
-use crate::domain::island::{IslandKind, ready_notice, stopped_notice};
+use crate::domain::findings::news::{News, Ready, Wrote, news};
+use crate::domain::island::{IslandKind, stopped_notice};
 use crate::domain::model::FiredReminder;
 use crate::domain::prayer::remind::{IslandPrayer, words as prayer_words};
 use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
-use crate::services::{PrayerNotice, Ready};
+use crate::services::PrayerNotice;
 
 use super::island;
 
@@ -154,19 +155,15 @@ fn timer_message(language: &str, timer: &Timer) -> Message {
     }
 }
 
-/// Developers fixed findings (D-164): in the island when someone can see it, else a notification.
-pub fn findings_ready(app: &AppHandle, ready: &[Ready]) {
-    let first = ready.first().map(|one| one.id.clone()).unwrap_or_default();
-    let ready: Vec<(&str, &str)> = ready
-        .iter()
-        .map(|one| (one.title.as_str(), one.by.as_str()))
-        .collect();
-    let Some((title, detail)) = ready_notice(&super::locale::preferred_language(), &ready) else {
+/// Developers fixed findings or wrote about them (D-164, D-187): in the island when someone can see it, else a notification.
+pub fn findings_answered(app: &AppHandle, ready: &[Ready], wrote: &[Wrote]) {
+    let Some(news) = news(&super::locale::preferred_language(), ready, wrote) else {
         return;
     };
-    if island::post_ready(app, &title, &detail, first) {
+    if island::post_answered(app, &news) {
         return;
     }
+    let News { title, detail, .. } = news;
     let shown = app
         .notification()
         .builder()

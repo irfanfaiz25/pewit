@@ -1342,6 +1342,19 @@ Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `se
 - [ ] Settings → Shortcuts: another key, a key that is taken, and off. Settings → Docs and data: the size of the pictures.
 - [ ] Quit Pewit, let a reminder come due, start it: "Missed reminder" shows once in the notch with its buttons, and goes by itself or with Done.
 
+### Developers ask, the tester replies (21F)
+
+Automated: `domain::findings::talk`, `news`, `store::finding_messages`, `services::finding_talk`, `services::share_answers`, `features/findings/talk`, `HomeView`, the layout tests (`talk`), and for the page `board.test.ts` and
+`e2e/findings.spec.ts`. The whole talk between Chromium, WebKit and the app's services against dev (makes a link and removes it):
+`cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml dev_service_talks -- --ignored` (passed 2026-12-29). In a real build:
+
+- [ ] Ask on a phone: the message under the notch has the name and the finding, not the text. "Open" shows it on top of Not done.
+- [ ] Reply on the row, then on the card of another finding: both are on the page after a reload. Save is never cut off on the card.
+- [ ] "It's meant to be like this", then "OK, done": the page shows the finding as done.
+- [ ] A link made with beta.20 shows only "Mark as fixed". Settings → Sharing, switch writing on: after a reload the page offers to write.
+- [ ] Close the page while typing and open it again: the text is there.
+- [ ] VoiceOver and keyboard only, on the page and in the tab.
+
 ### Writing as in Notion (21C)
 
 Automated: `blockKeys`, `codeBlocks`, `blockLooks`, `htmlToMarkdown`, `pasteText` and `slashUses` tests, and in WebKit `e2e/editor.spec.ts`: 32 scripts of keys, Esc then Tab, the handle, a paste from Notion, the head of a block, and the time of a key in 5,000 lines.

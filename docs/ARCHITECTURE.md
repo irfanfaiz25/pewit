@@ -230,7 +230,7 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
 
 ## Findings
 
-- `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019, 0023);
+- `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019, 0023, 0024);
   `services/findings.rs` the pictures and the transactions; `native/picture.rs` decodes, scales and draws marks and covers into the copies.
 - Files are in `findings/<id>/` of the data folder: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
@@ -351,6 +351,8 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 - Answers (D-164): `services/share_answers.rs` asks for them and takes each over once (`share_answers`, migration 0021), with the timing pure in `domain/share_findings.rs`
   (`wait_to_ask`) and the rule in `domain/findings/state.rs` (`answered`). One thread in `commands/shares.rs` sleeps until the next time a link needs it, or without end; opening the tab
   (`findings_look`), waking and a change to a link wake it. `native/island.rs` makes one message of what came together.
+- Messages (D-187): `domain/findings/talk.rs` has the rules (`waits`, `can_reply`, the order), `store/finding_messages.rs` the rows (migration 0024), `services/finding_talk.rs` the reply
+  (`findings_reply`, for the panels and the card). `share_set_writing` switches writing on or off for a link. `domain/findings/news.rs` works out the one message for what came in together: `findings_answered` when something was written, else `findings_ready`.
 - The check is `features/findings/check/`; its state lives in the panel's session, because the panel folds while a picture is taken (`finding_retake`, `finding_return`).
 - After a restored backup (D-165) `share_findings_restored` holds the links of findings (`ShareRow::is_held`: `pending` with `refused` or `too_large`), and `findings_draw_missing` draws missing copies in the background, also after an import.
 - The UI side is `features/share` (hook, dialog, menu, mark, the choice of linked docs and of todos) and `features/settings/SharedLinksSection`; the todo list's header carries a Share menu for its Space.

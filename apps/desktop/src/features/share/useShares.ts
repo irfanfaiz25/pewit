@@ -57,6 +57,8 @@ export interface SharesControl {
   findingsOffer: (kind: FindingsKind, itemId: string) => Promise<FindingsOffer | null>;
   /** Lets developers mark findings as fixed, or stops that. */
   setAnswers: (share: Share, on: boolean) => Promise<boolean>;
+  /** Lets developers write about findings, or stops that; what they wrote stays (D-187). */
+  setWriting: (share: Share, on: boolean) => Promise<boolean>;
   /** The docs a doc links to that can travel with it; null if they could not be found (see `error`). */
   bundleOffer: (itemId: string) => Promise<BundleOffer | null>;
   /** The open todos of a Space that can be shared as a list; null if they could not be read (see `error`). */
@@ -355,6 +357,10 @@ export function useShares(api: ShareApi, options: Options = {}): SharesControl {
     findingsOffer,
     setAnswers: useCallback(
       (share, on) => change(share, () => api.setAnswers(share.id, on)),
+      [api, change],
+    ),
+    setWriting: useCallback(
+      (share, on) => change(share, () => api.setWriting(share.id, on)),
       [api, change],
     ),
     bundleOffer,

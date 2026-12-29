@@ -17,6 +17,7 @@ use crate::store::pictures::testing::TempPictures;
 pub(in crate::services) const UNTIL_DONE: FindingsLink = FindingsLink {
     days: None,
     answers: true,
+    writing: false,
 };
 
 pub(in crate::services) struct World {
@@ -658,6 +659,7 @@ fn the_links_of_an_archived_space_and_links_for_some_days_end_by_themselves() {
     let week = FindingsLink {
         days: Some(7),
         answers: false,
+        writing: false,
     };
     let short = w
         .services

@@ -33,7 +33,7 @@ interface FindingsShareDialogProps {
 }
 
 /**
- * Makes a link of findings (D-157): how long it works, whether developers can mark a finding as fixed, and in plain words
+ * Makes a link of findings (D-157): how long it works, whether developers can mark a finding as fixed and write about it, and in plain words
  * what they will see. Why it cannot be made is said before anything is sent. Closing it while pictures are on their way does
  * not stop them.
  */
@@ -51,6 +51,7 @@ export function FindingsShareDialog({
   const [offer, setOffer] = useState<FindingsOffer | null>(null);
   const [lasts, setLasts] = useState(UNTIL_DONE);
   const [answers, setAnswers] = useState(true);
+  const [writing, setWriting] = useState(true);
   const [creating, setCreating] = useState(false);
   const [progress, setProgress] = useState<ShareProgress | null>(null);
   const [made, setMade] = useState<{ share: Share; copied: boolean } | null>(null);
@@ -77,7 +78,8 @@ export function FindingsShareDialog({
     setCreating(true);
     setProgress(null);
     const days = lasts === UNTIL_DONE ? null : Number(lasts);
-    const result = await shares.createFindings(kind, itemId, { days, answers }, setProgress);
+    const ask = { days, answers, writing: answers && writing };
+    const result = await shares.createFindings(kind, itemId, ask, setProgress);
     setCreating(false);
     if (result) {
       setMade(result);
@@ -149,6 +151,17 @@ export function FindingsShareDialog({
           <div className="flex items-center justify-between gap-3">
             <span className="text-[12px] font-medium">{t('share.findings.answers')}</span>
             <Switch label={t('share.findings.answers')} checked={answers} onChange={setAnswers} />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className={`text-[12px] font-medium ${answers ? '' : 'text-ink-2'}`}>
+              {t('share.findings.writing')}
+            </span>
+            <Switch
+              label={t('share.findings.writing')}
+              checked={answers && writing}
+              disabled={!answers}
+              onChange={setWriting}
+            />
           </div>
           <div className="text-ink-2 flex flex-col gap-1 text-[12px]">
             <p>{t(offer?.places ? 'share.findings.visiblePlaces' : 'share.findings.visible')}</p>

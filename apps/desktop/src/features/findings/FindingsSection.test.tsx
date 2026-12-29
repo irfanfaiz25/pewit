@@ -5,7 +5,7 @@ import i18n from '@/lib/i18n';
 import type { ItemsChanged } from '@/lib/ipc/data';
 import type { Finding, FindingsApi, Project } from '@/lib/ipc/findings';
 import { expectAccessible } from '@/test/a11y';
-import { aFinding, aFindingsApi, aPicture, aProject } from '@/test/findings';
+import { aMessage, aFinding, aFindingsApi, aPicture, aProject } from '@/test/findings';
 import { markExplainerSeen } from '@/features/share/explainer';
 import { FindingsSection } from './FindingsSection';
 import { useShares } from '@/features/share/useShares';
@@ -42,7 +42,15 @@ function sharesApi(list: Share[] = []) {
 const aLink = (over: Partial<Share> = {}): Share => ({
   ...{ id: 's1', kind: 'project', itemId: 'p1', title: 'New checkout', state: 'active' },
   ...{ expiresAt: Date.now() + 30 * 86_400_000, createdAt: 1, updatedAt: 1, changed: false },
-  ...{ docs: 0, items: 1, autoSync: false, sync: 'off', answers: true, untilDone: true },
+  ...{
+    docs: 0,
+    items: 1,
+    autoSync: false,
+    sync: 'off',
+    answers: true,
+    writing: false,
+    untilDone: true,
+  },
   ...{ waiting: false, uncovered: false },
   ...over,
 });
@@ -309,5 +317,64 @@ describe('the Findings tab', () => {
     expect(api.capture).toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Write without a picture' }));
     expect(api.openCard).toHaveBeenCalledWith();
+  });
+
+  describe('what developers wrote', () => {
+    const asked = (over: Partial<Finding> = {}) =>
+      aFinding({ projectId: 'p1', waiting: true, talk: [aMessage()], ...over });
+    const reply = () => screen.findByRole('button', { name: 'Reply on “The total is wrong”' });
+    const field = () => screen.getByRole('textbox', { name: 'Your reply' });
+    beforeEach(() => localStorage.clear());
+
+    it('waits on top with who asked and what, and Enter sends a reply', async () => {
+      const { api } = makeApi([aFinding({ id: 'f2', title: 'Other', projectId: 'p1' }), asked()]);
+      const { container } = render(<Harness api={api} />);
+      expect((await screen.findAllByRole('heading', { level: 3 }))[0]).toHaveTextContent(
+        'Waiting for your answer',
+      );
+      expect(screen.getByText('Dina asks')).toBeInTheDocument();
+      expect(screen.getByText('Which card?')).toBeInTheDocument();
+      expect(screen.getByText(/^New checkout · Issue/)).toBeInTheDocument();
+      await expectAccessible(container);
+      await userEvent.click(await reply());
+      expect(field()).toHaveFocus();
+      await userEvent.type(field(), 'Visa{Enter}');
+      expect(api.reply).toHaveBeenCalledWith('f1', 'Visa');
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Your reply' })).toBeNull());
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it('keeps a reply that could not be sent, also when the panel closed, and refuses a long one', async () => {
+      const { api } = makeApi([asked()]);
+      api.reply.mockRejectedValueOnce({ code: 'storage' });
+      const first = render(<Harness api={api} />);
+      await userEvent.click(await reply());
+      await userEvent.type(field(), 'Visa{Enter}');
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(field()).toHaveValue('Visa');
+      first.unmount();
+      render(<Harness api={api} />);
+      expect(await screen.findByRole('textbox', { name: 'Your reply' })).toHaveValue('Visa');
+      fireEvent.change(field(), { target: { value: 'x'.repeat(401) } });
+      expect(screen.getByText('1 too many')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+      await userEvent.type(field(), '{Enter}');
+      expect(api.reply).toHaveBeenCalledTimes(1);
+      await userEvent.type(field(), '{Escape}');
+      expect(await reply()).toBeInTheDocument();
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it('makes one done that is meant to be like this, and counts messages elsewhere', async () => {
+      const { api } = makeApi([
+        asked({ talk: [aMessage({ kind: 'intended', by: '', text: 'By design' })] }),
+        aFinding({ id: 'f2', title: 'Other', talk: [aMessage(), aMessage({ id: 'm2' })] }),
+      ]);
+      render(<Harness api={api} />);
+      expect(await screen.findByText('Somebody says it’s meant to be like this')).toBeVisible();
+      expect(screen.getByText(/2 messages/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'OK, done: “The total is wrong”' }));
+      expect(api.act).toHaveBeenCalledWith('f1', { do: 'close' });
+    });
   });
 });

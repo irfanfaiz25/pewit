@@ -15,7 +15,13 @@ import { useShares } from '@/features/share/useShares';
 import { PanelSizeContext, sizeFor } from '@/features/panel/panelSize';
 import type { RemindersState } from '@/features/reminders/useReminders';
 import type { Note } from '@/lib/ipc/data';
-import type { Finding, FindingCardApi, FindingsApi, Project } from '@/lib/ipc/findings';
+import type {
+  Finding,
+  FindingMessage,
+  FindingCardApi,
+  FindingsApi,
+  Project,
+} from '@/lib/ipc/findings';
 import type { MusicStyle, Track } from '@/lib/ipc/music';
 import type { ShareApi } from '@/lib/ipc/share';
 
@@ -108,6 +114,7 @@ const finding = (id: string, title: string, over: Partial<Finding> = {}): Findin
   ...{ id, title, spaceId: 's1', projectId: 'p1', kind: 'issue', state: 'open', round: 1 },
   ...{ urgent: false, expected: '', app: 'Safari', address: 'https://shop.test/cart' },
   ...{ pageTitle: 'Cart', system: 'macOS 26.2', markedBy: null, markedAt: null, returnNote: '' },
+  ...{ talk: [], waiting: false },
   ...{ picture: null, createdAt: Date.UTC(2026, 11, 26), updatedAt: 0, doneAt: null },
   ...over,
 });
@@ -118,6 +125,29 @@ const FINDINGS = [
   finding('f4', 'The logo is blurred', { state: 'fixed', urgent: true, markedBy: 'Budi' }),
   finding('f5', 'A typo in the title', { state: 'done' }),
 ];
+const said = (id: string, over: Partial<FindingMessage>): FindingMessage => ({
+  ...{ id, from: 'developer', kind: 'question', by: 'Raka', round: 1, text: 'Which card?' },
+  at: Date.UTC(2026, 11, 27, 3, 42),
+  ...over,
+});
+const REPLIED = said('m2', { from: 'tester', kind: 'reply', by: '', text: 'Mastercard only.' });
+/** With `talk`: a long question, and one that is meant to be like this. */
+const WAITING = [
+  finding('f6', 'Paying with a card always fails', {
+    waiting: true,
+    urgent: true,
+    talk: [
+      said('m1', {}),
+      REPLIED,
+      said('m3', { by: 'Rakaputra '.repeat(6).trim(), text: 'Still works for me. '.repeat(12) }),
+    ],
+  }),
+  finding('f7', 'The button is grey', {
+    waiting: true,
+    talk: [said('m4', { kind: 'intended', by: 'Dina', text: 'x'.repeat(120) })],
+  }),
+  finding('f8', 'The menu is late', { talk: [said('m5', {}), REPLIED] }),
+];
 const PROJECTS: Project[] = [
   { id: 'p1', spaceId: 's1', name: 'New checkout', createdAt: 0, updatedAt: 0 },
 ];
@@ -125,7 +155,7 @@ const never = () => Promise.resolve(nothing);
 /** Only what is asked for while the parts are looked at. */
 const findingsApi = {
   any: yes,
-  list: () => Promise.resolve(FINDINGS),
+  list: () => Promise.resolve(ask.has('talk') ? [...WAITING, ...FINDINGS] : FINDINGS),
   projects: () => Promise.resolve(PROJECTS),
   look: () => Promise.resolve(),
   copy: yes,
@@ -138,7 +168,10 @@ const sharesApi = {
   onChanged: never,
 } as Partial<ShareApi> as ShareApi;
 const cardApi = {
-  get: () => Promise.resolve(finding('f2', '', { urgent: ask.has('urgent') })),
+  get: () =>
+    Promise.resolve(
+      ask.has('talk') ? WAITING[0] : finding('f2', '', { urgent: ask.has('urgent') }),
+    ),
   projects: () => Promise.resolve(PROJECTS),
   spaces: () => Promise.resolve([]),
 } as Partial<FindingCardApi> as FindingCardApi;
@@ -156,7 +189,9 @@ function Findings() {
 const saved = (title: string) => ({ title, detail: '' });
 function Card() {
   const card = useFindingCard(cardApi, 'f2', saved);
-  return <FindingCardView card={card} problem={null} offer={null} api={cardApi} />;
+  const view = <FindingCardView card={card} problem={null} offer={null} api={cardApi} />;
+  // As high as the window is made (`domain/findings/card.rs`): the form, the details and the messages.
+  return ask.has('talk') ? <div style={{ height: 284 + 28 + 206 }}>{view}</div> : view;
 }
 
 const PARTS: Record<string, () => ReactNode> = {

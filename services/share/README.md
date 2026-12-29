@@ -14,6 +14,7 @@ travels in the link's `#fragment` (never sent to a server), and the viewer in th
 | `vectors/answers.json`         | Answers, right and wrong, and what the page and Pewit both have to read in them                                                                                |
 | `scripts/make-vector.mjs`      | Writes the vectors. Run only to create a new payload or format version                                                                                         |
 | `scripts/smoke.mjs`            | Walks a deployed service through create, read, update and delete                                                                                               |
+| `scripts/two-developers.mjs`   | Two browsers as two developers, for the app's ignored test `dev_service_talks_with_two_developers`                                                             |
 | `wrangler.toml`                | Config for tests, `dev` and `production`. No secrets: the Worker has none                                                                                      |
 | `test/`                        | `format.test.mjs` (node), `worker/` (Miniflare), `viewer/` (jsdom)                                                                                             |
 
@@ -49,7 +50,7 @@ What came after beta.20 is only added, and left out when there is nothing to say
 
 | Field     | What                                                                                                                                                                                                                                                                                                 |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `replies` | `true` when this Pewit reads answer version 2. The page offers to write only then. No released Pewit sends it yet                                                                                                                                                                                    |
+| `replies` | `true` when this Pewit reads answer version 2. The page offers to write only then. Sent from 1.0.0-beta.21 on, while writing is on for the link                                                                                                                                                      |
 | `more`    | Up to 5 pictures after `picture`, in the same form. They count for the 200 of a link                                                                                                                                                                                                                 |
 | `urgent`  | `true`                                                                                                                                                                                                                                                                                               |
 | `talk`    | The last 6 messages, the oldest first: `{ "id"?, "from": "developer" \| "tester", "kind": "question" \| "intended" \| "reply", "by"?, "text", "at" }`. `id` is the one of a developer's text, so the page shows it once when it is still in an answer too. The page skips a message it does not know |
@@ -58,7 +59,7 @@ Over 1 MiB, Pewit leaves out the oldest messages of all findings first. Only whe
 
 The page shows version 4 with a script of its own (`viewer/findings-page.ts`, built like the highlighter and loaded only for it, at most 16 KB gzip; D-163):
 `board.ts` runs the list, `findings.ts` draws a card (also in the app's preview), `link.ts` makes the requests, `answers.ts` has the rules for answers and names,
-`pictures.ts` loads pictures, and `findings-text.ts` writes Markdown and the text for an AI agent.
+`compose.ts` is the field for a text, `drafts.ts` keeps what was typed in this browser until it is sent, `pictures.ts` loads pictures, and `findings-text.ts` writes Markdown and the text for an AI agent.
 
 Its other parts are blobs under the same key, each with an AAD of its own, so two that were swapped do not open:
 

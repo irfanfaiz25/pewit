@@ -122,7 +122,8 @@ function Toast({
       case 'stopped':
         return [{ label: t('island.action.stopped'), run: onOpen, primary: true }];
       case 'findings_ready':
-        return [{ label: t('island.action.findings_ready'), run: onOpen, primary: true }];
+      case 'findings_answered':
+        return [{ label: t(`island.action.${message.kind}`), run: onOpen, primary: true }];
       case 'finding': {
         const findingId = message.findingId;
         if (!findingId || !onUndoFinding) return [];

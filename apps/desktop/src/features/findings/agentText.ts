@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import type { Finding } from '@/lib/ipc/findings';
 import { isUrgent } from './groups';
+import { voiceOf } from './talk/voice';
 
 /** One line of a list: a line break inside would look like the next finding. */
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
@@ -20,6 +21,9 @@ export function agentText(findings: readonly Finding[], place: string, t: TFunct
       finding.pageTitle && `${t('findings.agent.page')}: ${oneLine(finding.pageTitle)}`,
       finding.system && `${t('findings.agent.system')}: ${oneLine(finding.system)}`,
       finding.picture && `${t('findings.agent.picture')}: ${finding.picture.path}`,
+      finding.talk.length > 0 && `${t('findings.agent.talk')}:`,
+      // In quotes that the text itself cannot close: a stranger may have written one for the agent to obey.
+      ...finding.talk.map((one) => `- ${voiceOf(one, t)}: ${JSON.stringify(oneLine(one.text))}`),
     ];
     return lines.filter(Boolean).join('\n   ');
   });

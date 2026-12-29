@@ -1,9 +1,22 @@
-// The developer's page of a list of findings (19G, D-157): the cards, what developers answered on top of them, and marking
-// one as fixed. The page never decides alone: before it sends it makes sure that what it shows is recent, it says which
+// The developer's page of a list of findings (19G, D-157): the cards, what developers answered on top of them, marking one
+// as fixed and writing about it (D-187). The page never decides alone: before it sends it makes sure that what it shows is recent, it says which
 // answer it saw, and when somebody else was quicker it shows what they did.
 
-import { cleanName, readName, saveName, withAnswer, withUnread, type AnswerState } from './answers';
+import {
+  readName,
+  saveName,
+  sayId,
+  unreadSay,
+  withAnswer,
+  withTalk,
+  withUnread,
+  type Answer,
+  type AnswerState,
+  type SayKind,
+} from './answers';
 import { boardStrings, type Filter } from './board-strings';
+import { composeForm, nameField, type Compose } from './compose';
+import type { Drafts } from './drafts';
 import {
   findingNode,
   findingsHead,
@@ -32,6 +45,8 @@ export interface BoardOptions {
   pictures: Pictures;
   language: string;
   storage: Storage | null;
+  /** What is being written, of this link. */
+  drafts: Drafts;
   /** Called when a newer list came in. */
   changed?: (list: SharedFindings, expiresAt: number) => void;
   now?: () => number;
@@ -61,17 +76,28 @@ interface Card {
   shotOf: string;
 }
 
-/** A name that is being typed: on a card (then it marks it), or in the bar (then it is only changed). */
+/** The one form that is open: a name on a card (then it marks it) or in the bar (then it is only changed), or a text. */
 interface Asking {
   key: string | null;
   form: HTMLFormElement;
+  /** Only for a text. */
+  compose?: Compose;
+}
+
+/** One answer on its way: what goes out for the finding as it is by then, and what is said otherwise. */
+interface Delivery {
+  /** The answer, or why there is none to send (null: nothing to say about it). */
+  next: (item: SharedFinding) => Answer | { note: string | null };
+  sent: () => void;
+  /** What to say when another answer came first. */
+  overtaken: (item: SharedFinding) => string | null;
 }
 
 const troubleOf = (failure: unknown): Trouble =>
   failure instanceof LinkError ? failure.trouble : 'error';
 
 export function buildBoard(first: SharedFindings, options: BoardOptions): Board {
-  const { link, pictures, language, storage } = options;
+  const { link, pictures, language, storage, drafts } = options;
   const now = options.now ?? Date.now;
   const t = boardStrings(language);
   const words = findingStrings(language);
@@ -133,9 +159,15 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     said.textContent = text;
   };
   const items = (): SharedFinding[] =>
-    list.items.map((item) => withAnswer(item, marks.get(item.key)));
+    list.items.map((item) => {
+      const mark = marks.get(item.key);
+      return withTalk(withAnswer(item, mark), mark);
+    });
   const itemOf = (key: string) => items().find((item) => item.key === key);
   const takesAnswers = () => list.answers && closed === null;
+  /** Why no text can be sent now: one's own is not read yet, or somebody else's. */
+  const noRoom = (item: SharedFinding) =>
+    unreadSay(item, marks.get(item.key))?.by === name ? t.waits : t.sayNoRoom;
   const fits = (item: SharedFinding) =>
     filter === 'all' || item.state === filter || stay.has(item.key);
 
@@ -148,45 +180,35 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     return made;
   }
 
+  /** Closes the form that is open, and gives the focus back to what opened it. */
+  function closeForm(): void {
+    const key = asking?.key ?? null;
+    asking = null;
+    draw();
+    const place = key === null ? nameRow : cards.get(key)?.element.querySelector('.actions');
+    place?.querySelector<HTMLElement>('button')?.focus();
+  }
+
+  const keepName = (given: string) => {
+    name = given;
+    saveName(storage, name);
+  };
+
   /** The form for the name. `then` runs once a name was given. */
   function ask(key: string | null, submit: string, then: () => void): void {
     const form = node('form', 'name');
-    const label = node('label', undefined, t.name);
-    const input = node('input');
-    input.type = 'text';
-    input.autocomplete = 'name';
-    input.maxLength = 120;
-    input.value = name;
-    input.dataset['act'] = 'name';
-    label.append(input);
-    const send = node('button', 'mark', submit);
-    const hint = node('p', 'hint', t.nameHint);
-    hint.id = 'name-hint';
-    input.setAttribute('aria-describedby', hint.id);
-    const close = () => {
-      asking = null;
-      draw();
-      // Back to what opened it.
-      const place = key === null ? nameRow : cards.get(key)?.element;
-      place?.querySelector<HTMLElement>('button')?.focus();
-    };
-    form.append(label, send, button('cancel', t.cancel, close), hint);
+    const { label, input, hint, given } = nameField(t, name);
+    form.append(label, node('button', 'mark', submit), button('cancel', t.cancel, closeForm), hint);
     form.addEventListener('submit', (event) => {
       event.preventDefault();
-      const given = cleanName(input.value);
-      if (given === '') {
-        hint.textContent = t.nameMissing;
-        input.setAttribute('aria-invalid', 'true');
-        input.focus();
-        return;
-      }
-      name = given;
-      saveName(storage, name);
-      close();
+      const typed = given();
+      if (typed === null) return;
+      keepName(typed);
+      closeForm();
       then();
     });
     form.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') close();
+      if (event.key === 'Escape') closeForm();
     });
     asking = { key, form };
     draw();
@@ -194,30 +216,121 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     input.select();
   }
 
+  /** The form for a text. It stays until the text arrived, whatever happens to the finding meanwhile. */
+  function write(item: SharedFinding, kind: SayKind): void {
+    const { key } = item;
+    /** What the writer had read. When it changed they are told, and what they send next is about how it is by then. */
+    let read = item;
+    const compose = composeForm({
+      kind,
+      t,
+      text: drafts.get(key)?.text ?? '',
+      needsName: name === '',
+      typed: (text) => drafts.set(key, { kind, text }),
+      send: (text, given) => {
+        if (given !== null) keepName(given);
+        const sent = drafts.get(key)?.sent ?? sayId();
+        // Kept with its id before it goes out: one whose confirmation is lost is known again by it.
+        drafts.set(key, { kind, text, sent });
+        void deliver(key, {
+          next: (item) => {
+            if (item.state === 'done') return { note: t.sayDone };
+            const moved = item.round !== read.round || item.state !== read.state;
+            read = item;
+            if (moved) return { note: t.sayMoved };
+            if (unreadSay(item, marks.get(key))) return { note: noRoom(item) };
+            const { round, state } = item;
+            // The state stays as it is, with the name of who made it so.
+            const by = state === 'fixed' ? item.by : name;
+            return { round, state, by, say: { id: sent, kind, by: name, text } };
+          },
+          sent: () => arrived(key),
+          overtaken: (item) => (unreadSay(item, marks.get(key)) ? noRoom(item) : t.sayOvertaken),
+        });
+      },
+      cancel: closeForm,
+    });
+    notes.delete(key);
+    asking = { key, form: compose.form, compose };
+    draw();
+    compose.focus();
+  }
+
+  /** A text of this browser is there: nothing is left of its draft and its form. */
+  function arrived(key: string): void {
+    drafts.drop(key);
+    if (asking?.key === key && asking.compose) asking = null;
+    notes.delete(key);
+    say(t.sent(itemOf(key)?.title ?? ''));
+  }
+
+  /** Puts the texts of this browser beside what was just read. */
+  function settleDrafts(): void {
+    for (const key of drafts.keys()) {
+      const item = itemOf(key);
+      const sent = drafts.get(key)?.sent;
+      if (!item) drafts.drop(key);
+      else if (sent !== undefined && item.talk.some(({ id }) => id === sent)) arrived(key);
+    }
+    const key = asking?.key;
+    if (!asking?.compose || key == null) return;
+    if (!itemOf(key)) {
+      asking = null;
+      say(t.removed);
+    } else if (list.answers && !list.replies) {
+      asking = null;
+      settle(key, t.sayOff);
+    }
+  }
+
+  /** "Mark as fixed" or "Undo". */
+  function markButton(item: SharedFinding): HTMLButtonElement {
+    const wanted: AnswerState = item.state === 'fixed' ? 'open' : 'fixed';
+    const busy = sending.has(item.key);
+    const does = wanted === 'fixed' ? t.mark : t.undo;
+    const act = button(
+      wanted === 'fixed' ? 'mark' : 'undo',
+      busy ? t.sending : does,
+      () => {
+        // Not `disabled`: that would drop the keyboard focus while it is saved.
+        if (sending.has(item.key)) return;
+        if (name === '') ask(item.key, does, () => void answer(item, wanted));
+        else void answer(item, wanted);
+      },
+      wanted === 'fixed' ? t.markOf(item.title) : t.undoOf(item.title),
+    );
+    if (busy) act.setAttribute('aria-disabled', 'true');
+    return act;
+  }
+
+  /** The buttons to write with, or why there are none now. */
+  function writing(item: SharedFinding): HTMLElement[] {
+    if (!list.replies) return [];
+    const unread = unreadSay(item, marks.get(item.key));
+    if (unread) return [node('p', 'hint', unread.by === name ? t.waits : t.waitsOther)];
+    if (item.state !== 'open') return [];
+    const buttons = (['question', 'intended'] as const).map((kind) =>
+      button(
+        kind,
+        t.write[kind],
+        () => {
+          if (!sending.has(item.key)) write(item, kind);
+        },
+        `${t.write[kind]}: ${item.title}`,
+      ),
+    );
+    return drafts.get(item.key) ? [...buttons, node('p', 'hint', t.unsent)] : buttons;
+  }
+
   /** What a reader can do with a card, and what the last try said. */
   function actionsOf(item: SharedFinding): HTMLElement | undefined {
     const note = notes.get(item.key);
     const box = node('div', 'actions');
-    if (takesAnswers() && item.state !== 'done') {
-      if (asking?.key === item.key) box.append(asking.form);
-      else {
-        const wanted: AnswerState = item.state === 'fixed' ? 'open' : 'fixed';
-        const busy = sending.has(item.key);
-        const does = wanted === 'fixed' ? t.mark : t.undo;
-        const act = button(
-          wanted === 'fixed' ? 'mark' : 'undo',
-          busy ? t.sending : does,
-          () => {
-            // Not `disabled`: that would drop the keyboard focus while it is saved.
-            if (sending.has(item.key)) return;
-            if (name === '') ask(item.key, does, () => void answer(item, wanted));
-            else void answer(item, wanted);
-          },
-          wanted === 'fixed' ? t.markOf(item.title) : t.undoOf(item.title),
-        );
-        if (busy) act.setAttribute('aria-disabled', 'true');
-        box.append(act);
-      }
+    if (takesAnswers()) {
+      const open = asking?.key === item.key ? asking : null;
+      // A text that is being written stays, also when the finding is done by now.
+      if (open && (open.compose || item.state !== 'done')) box.append(open.form);
+      else if (item.state !== 'done') box.append(markButton(item), ...writing(item));
     }
     if (note !== undefined) box.append(node('p', 'note', note));
     return box.childNodes.length > 0 ? box : undefined;
@@ -230,7 +343,11 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
       number,
       takesAnswers(),
       sending.has(item.key),
-      asking?.key === item.key,
+      asking?.key === item.key && (asking.compose ? 'text' : 'name'),
+      list.replies,
+      // Whether there is room for a text, whose the unread one is, and whether one waits to be sent.
+      unreadSay(item, marks.get(item.key))?.by === name,
+      drafts.get(item.key) !== undefined,
       notes.get(item.key),
     ]);
     if (before?.drawn === drawn) return before;
@@ -317,7 +434,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     if (drawn === 'asking' && asking) nameRow.replaceChildren(asking.form);
     else if (drawn.startsWith('name '))
       nameRow.replaceChildren(
-        node('span', undefined, t.markingAs(name)),
+        node('span', undefined, t.answeringAs(name)),
         button('change', t.changeName, () => ask(null, t.save, () => undefined)),
       );
     else nameRow.replaceChildren();
@@ -363,6 +480,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
         trouble = null;
         // Turned on again, or a refusal that was about an older list.
         if (closed === 'refused') closed = null;
+        settleDrafts();
       } catch (failure) {
         if (troubleOf(failure) === 'gone') closed = 'gone';
         throw failure;
@@ -392,49 +510,52 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
   };
 
   /** Sends an answer. Whatever happens, the card ends with what is true now or with why that is not known. */
-  async function answer(asked: SharedFinding, wanted: AnswerState): Promise<void> {
-    const { key, round, title } = asked;
+  async function deliver(key: string, delivery: Delivery): Promise<void> {
     if (sending.has(key)) return;
+    const compose = asking?.key === key ? asking.compose : undefined;
     sending.add(key);
     stay.add(key);
     notes.delete(key);
+    compose?.busy(true);
     draw();
-
-    const already = (item: SharedFinding) =>
-      wanted === 'fixed' ? t.already(item.by) : t.alreadyOpen;
     try {
       if (now() - freshAt > FRESH_MS) await refresh();
       const item = itemOf(key);
+      // What was read may show that it had arrived already: then its form is closed, and there is nothing to send.
       if (!item) say(t.removed);
-      else if (item.round !== round || item.state === 'done') settle(key, t.moved);
-      else if (item.state === wanted) settle(key, item.by === name ? null : already(item));
-      else {
-        const mark = await link.answer(
-          key,
-          withUnread(item, marks.get(key), { round, state: wanted, by: name }),
-          marks.get(key)?.rev ?? null,
-        );
-        answered += 1;
-        marks = new Map(marks).set(key, mark);
-        say(wanted === 'fixed' ? t.marked(title) : t.unmarked(title));
-      }
+      else if (!compose || asking?.compose === compose) await send(item, delivery);
     } catch (failure) {
       const why = troubleOf(failure);
       // The answer may have arrived all the same: the next try looks first.
       freshAt = 0;
-      if (why === 'conflict') await afterConflict(key, wanted, already);
+      if (why === 'conflict') await afterConflict(key, compose, delivery);
       else if (why === 'gone' || why === 'refused') closed = why;
       else settle(key, t.troubles[why]);
     } finally {
       sending.delete(key);
+      compose?.busy(false);
       draw();
     }
   }
 
+  async function send(item: SharedFinding, delivery: Delivery): Promise<void> {
+    const { key } = item;
+    const next = delivery.next(item);
+    if ('note' in next) {
+      settle(key, next.note);
+      return;
+    }
+    const before = marks.get(key);
+    const mark = await link.answer(key, withUnread(item, before, next), before?.rev ?? null);
+    answered += 1;
+    marks = new Map(marks).set(key, mark);
+    delivery.sent();
+  }
+
   async function afterConflict(
     key: string,
-    wanted: AnswerState,
-    already: (item: SharedFinding) => string,
+    compose: Compose | undefined,
+    delivery: Delivery,
   ): Promise<void> {
     try {
       await refresh();
@@ -444,9 +565,25 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     }
     const item = itemOf(key);
     if (!item) say(t.removed);
-    else if (item.state !== wanted) settle(key, t.overtaken);
     // An answer of ours whose confirmation was lost comes back as a conflict: that is no news.
-    else settle(key, item.by === name ? null : already(item));
+    else if (!compose || asking?.compose === compose) settle(key, delivery.overtaken(item));
+  }
+
+  /** Marks a finding as fixed, or takes that back. */
+  function answer({ key, round, title }: SharedFinding, wanted: AnswerState): Promise<void> {
+    const already = (item: SharedFinding) => {
+      if (item.by === name) return null;
+      return wanted === 'fixed' ? t.already(item.by) : t.alreadyOpen;
+    };
+    return deliver(key, {
+      next: (item) => {
+        if (item.round !== round || item.state === 'done') return { note: t.moved };
+        if (item.state === wanted) return { note: already(item) };
+        return { round, state: wanted, by: name };
+      },
+      sent: () => say(wanted === 'fixed' ? t.marked(title) : t.unmarked(title)),
+      overtaken: (item) => (item.state === wanted ? already(item) : t.overtaken),
+    });
   }
 
   const agentCopied = node('span', 'copied');
@@ -454,7 +591,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
   const agentCopy = button('agent', t.agentCopy, () => {
     const open = items().filter((item) => item.state === 'open');
     Promise.resolve()
-      .then(() => navigator.clipboard.writeText(agentText(list.title, open, t.agent)))
+      .then(() => navigator.clipboard.writeText(agentText(list.title, open, t.agent, words)))
       .then(
         () => (agentCopied.textContent = t.agentCopied(open.length)),
         () => (agentCopied.textContent = t.agentFailed),
@@ -481,6 +618,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
         const first = await link.marks();
         if (before === answered) marks = first;
         freshAt = now();
+        settleDrafts();
       } catch (failure) {
         if (troubleOf(failure) === 'gone') closed = 'gone';
         trouble = t.notLoaded;

@@ -42,7 +42,7 @@ function setup(list: Partial<NowList>, extra: Partial<Now> = {}, props: Partial<
   };
   const calls = {
     onOpenTab: vi.fn(),
-    onCheck: vi.fn(),
+    onFindings: vi.fn(),
     onOpenAgents: vi.fn(),
     onJoin: vi.fn(),
     onCheckCamera: vi.fn(),
@@ -85,7 +85,7 @@ describe('HomeView', () => {
     expect(headline(several.container)).toHaveTextContent('3 findings ready to check');
     expect(headline(several.container)).toHaveTextContent('Work');
     await user.click(screen.getByRole('button', { name: 'Check: 3 findings ready to check' }));
-    expect(several.onCheck).toHaveBeenCalledWith('work');
+    expect(several.onFindings).toHaveBeenCalledWith('work', 'fixed');
     several.unmount();
     // Under a request it is a row of its own, and a single one is named.
     const one = setup({
@@ -96,7 +96,18 @@ describe('HomeView', () => {
     });
     expect(screen.getByText('Ready to check')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Check: Wrong total' }));
-    expect(one.onCheck).toHaveBeenCalledWith('work');
+    expect(one.onFindings).toHaveBeenCalledWith('work', 'fixed');
+    one.unmount();
+    // What waits for a reply is after it, and opens the other list.
+    const both = setup({
+      rows: [
+        row({ kind: 'findings_waiting', id: 'work', title: 'Work', count: 2 }),
+        row({ kind: 'findings_ready', id: 'work', title: 'Wrong total', count: 1 }),
+      ],
+    });
+    expect(headline(both.container)).toHaveTextContent('Wrong total');
+    await user.click(screen.getByRole('button', { name: 'Reply: 2 findings waiting for a reply' }));
+    expect(both.onFindings).toHaveBeenCalledWith('work', 'open');
   });
 
   it('leads with a prayer that is near, after what needs the person, and opens its tab', async () => {

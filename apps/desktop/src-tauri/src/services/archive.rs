@@ -82,6 +82,7 @@ fn finding_record(row: FindingRow) -> FindingRecord {
             file: picture.original,
             marks: picture.marks,
         }),
+        talk: row.talk,
     }
 }
 
@@ -452,6 +453,7 @@ impl Services {
                 created_at: finding.created_at,
                 updated_at: finding.updated_at,
                 done_at: finding.done_at,
+                talk: finding.talk.clone(),
                 picture,
             },
         )?;
@@ -581,6 +583,7 @@ mod tests {
     use crate::domain::clock::testing::FixedClock;
     use crate::domain::findings::marks::{Mark, MarkKind};
     use crate::domain::findings::page::Seen;
+    use crate::domain::findings::talk::{Message, MessageKind, Sender};
     use crate::domain::findings::{Finding, FindingInput, FindingKind};
     use crate::domain::model::{
         NewNote, NewReminder, NewSpace, NewTodo, ReminderTarget, RepeatKind, TargetKind,
@@ -589,6 +592,7 @@ mod tests {
     use crate::services::findings::PictureSize;
     use crate::services::{IdGen, Services};
     use crate::store::docfiles::testing::TempDocs;
+    use crate::store::finding_messages;
     use crate::store::pictures::testing::TempPictures;
 
     /// "a-1", "a-2", ... so a second database never makes the same ids as the first.
@@ -922,6 +926,21 @@ mod tests {
         let source = side("a");
         let space = fill(&source.services);
         let made = add_finding(&source.services, &space, "New checkout");
+        let asked = Message {
+            id: "a".repeat(22),
+            from: Sender::Developer,
+            kind: MessageKind::Question,
+            by: "Budi".into(),
+            text: "Which card?\nMine works.".into(),
+            round: 1,
+            at: 5,
+        };
+        source
+            .services
+            .write(|tx, _, _| Ok(finding_messages::add(tx, &made.id, &asked)?))
+            .unwrap();
+        let made = source.services.findings_reply(&made.id, "Visa").unwrap();
+        assert_eq!(made.talk.len(), 2);
         let parent = temp_parent("findings");
         let result = source.services.export_all(&parent).unwrap();
         assert_eq!((result.findings, result.pictures_failed), (1, 0));
