@@ -2615,6 +2615,13 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Left and Right move between the tabs in the row;** More is the next stop of Tab.
 - **`DropdownMenu` has `columns`** instead of a second menu with its own keys and focus.
 
+## D-196: The app's layout is tested on a Mac (2026-12-30, accepted; changes D-145)
+
+- **The tests in WebKit of the app's page (`apps/desktop/e2e`) run on a macOS machine,** in a job of their own in `ci.yml`. On Linux the system font is up to a tenth wider, so texts that fit on every Mac were reported as cut off.
+- **Nothing in the tests was loosened,** and the test of numbers and texts on a picture (D-189), which was skipped on Linux, now runs in CI too.
+- Alternatives: skip what depends on the font outside a Mac (then CI never looks at it), or shorten texts for a font the app never has.
+- The cost is one more job that can wait for a macOS machine (KI-020). It is apart from the other checks, and drafts skip it.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

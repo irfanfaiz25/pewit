@@ -15,6 +15,10 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-30: The app's layout is tested on a Mac (D-196)
+
+- CI on Linux reported five layout tests as failed, all of them texts that fit on a Mac: its system font is wider. The app's tests in WebKit have their own job on macOS now. No test and no part of the app changed.
+
 ## 2026-12-30: Two reviews and the budgets before beta.21 (21L, part 1)
 
 - Two independent reviews read the whole phase (native and data; interface and link page). 18 findings, all fixed with a test where one can tell:

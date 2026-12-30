@@ -1,5 +1,5 @@
-# Everything that does not need a Mac, on Linux, where a machine is free at once. The macOS checks live in
-# native.yml. See docs/ENGINEERING.md, "When CI runs".
+# Everything that does not need a Mac, on Linux, where a machine is free at once, and the app's own page in WebKit,
+# which needs the letters of a Mac. The other macOS checks live in native.yml. See docs/ENGINEERING.md, "When CI runs".
 name: CI
 
 on:
@@ -90,7 +90,7 @@ jobs:
   # running locally (`wrangler dev`, simulated storage). A separate job so a slow browser download never holds the
   # quick checks, and so it can be re-run on its own. It needs no secret and no deployed service.
   viewer-browsers:
-    name: Shared page and editor (Chromium and WebKit)
+    name: Shared page (Chromium and WebKit)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -115,16 +115,45 @@ jobs:
       - name: Browser tests
         run: pnpm --filter share test:e2e
 
-      # The app's own editor, in the engine it has on a Mac (21A).
-      - name: Editor tests
+      - name: Keep the traces of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces
+          path: services/share/test-results/
+          retention-days: 7
+
+  # The app's editor and layout in the engine and with the letters it has on a Mac (21A, D-196). The system font of Linux
+  # is wider, so whether a text fits can only be told here.
+  app-browser:
+    name: Editor and layout (WebKit on macOS)
+    # Draft pull requests skip this job; mark the PR ready for review to run it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install WebKit
+        run: pnpm --filter desktop exec playwright install webkit
+
+      - name: Editor and layout tests
         run: pnpm --filter desktop test:e2e
 
       - name: Keep the traces of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-traces
-          path: |
-            services/share/test-results/
-            apps/desktop/test-results/
+          name: playwright-traces-app
+          path: apps/desktop/test-results/
           retention-days: 7
