@@ -25,8 +25,11 @@ export function agentText(findings: readonly Finding[], place: string, t: TFunct
           `${length > 1 ? t('findings.agent.pictureOf', { at: at + 1, count: length }) : t('findings.agent.picture')}: ${picture.path}`,
       ),
       finding.talk.length > 0 && `${t('findings.agent.talk')}:`,
-      // In quotes that the text itself cannot close: a stranger may have written one for the agent to obey.
-      ...finding.talk.map((one) => `- ${voiceOf(one, t)}: ${JSON.stringify(oneLine(one.text))}`),
+      // In quotes that the text itself cannot close: a stranger may have written one for the agent to obey. So may their name be.
+      ...finding.talk.map(
+        (one) =>
+          `- ${voiceOf({ ...one, by: one.by && JSON.stringify(one.by) }, t)}: ${JSON.stringify(oneLine(one.text))}`,
+      ),
     ];
     return lines.filter(Boolean).join('\n   ');
   });

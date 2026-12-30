@@ -48,8 +48,11 @@ export function agentText(
       item.system && `${t.system}: ${oneLine(item.system)}`,
       item.picture && `${t.shots}: ${picturesOf(item).length}`,
       item.talk.length > 0 && `${t.talk}:`,
-      // In quotes that the text itself cannot close.
-      ...item.talk.map((one) => `- ${voice(one, voices)}: ${JSON.stringify(oneLine(one.text))}`),
+      // In quotes that the text itself cannot close, and the name too.
+      ...item.talk.map(
+        (one) =>
+          `- ${voice({ ...one, by: one.by && JSON.stringify(one.by) }, voices)}: ${JSON.stringify(oneLine(one.text))}`,
+      ),
     ]
       .filter(Boolean)
       .join('\n   '),

@@ -252,11 +252,12 @@ pub fn exists(conn: &Connection, id: &str) -> rusqlite::Result<bool> {
         .map(|found| found.is_some())
 }
 
-/// Forgets the pictures of findings done long ago and returns whose they were. The words stay.
+/// Forgets the pictures of findings done long ago and returns whose they were. The words stay. One that was changed after it
+/// was done, with a new picture say, keeps them that much longer.
 pub fn forget_done_pictures(conn: &Connection, now: i64) -> rusqlite::Result<Vec<String>> {
     let mut statement = conn.prepare(
         "DELETE FROM finding_pictures WHERE finding_id IN
-             (SELECT id FROM findings WHERE state = 'done' AND done_at < ?1)
+             (SELECT id FROM findings WHERE state = 'done' AND max(done_at, updated_at) < ?1)
          RETURNING finding_id",
     )?;
     statement

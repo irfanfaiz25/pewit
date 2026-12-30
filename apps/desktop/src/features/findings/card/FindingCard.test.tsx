@@ -451,6 +451,21 @@ describe('the card of a finding', () => {
     expect(marksOf(api)).toEqual([{ ...at('text', 0.1, 0.2), text: 'Should be 10%' }]);
   });
 
+  it('never takes a cover away when a mark is dragged while a text is open', async () => {
+    const text = { ...at('text', 0.1, 0.2), text: 'Old' };
+    const box = { kind: 'box' as const, x1: 0.3, y1: 0.3, x2: 0.5, y2: 0.5 };
+    const cover = { kind: 'cover' as const, x1: 0.6, y1: 0.6, x2: 0.9, y2: 0.9 };
+    const api = makeApi(draft({ pictures: [{ ...aPicture(), marks: [text, box, cover] }] }));
+    render(<Harness api={api} />);
+    await canvas();
+    fireEvent.doubleClick(await screen.findByRole('button', { name: /^Text: / }));
+    await userEvent.clear(field() as HTMLElement);
+    drag(document.querySelector('[data-kind="box"]') as Element, [160, 80], [200, 120]);
+    await userEvent.type(await titleField(), 'Written{Enter}');
+    await waitFor(() => expect(api.close).toHaveBeenCalled());
+    expect(marksOf(api)).toEqual([box, cover]);
+  });
+
   it('puts no text when nothing is written, and keeps what is written when the card is saved', async () => {
     const api = makeApi(draft());
     render(<Harness api={api} />);
@@ -779,6 +794,20 @@ describe('several pictures', () => {
     expect(api.addPicture).toHaveBeenCalledTimes(2);
     expect(screen.getByText('Picture 6 of 6, no room for more')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add picture' })).toBeNull();
+  });
+
+  it('lets words from Excel or Word be words in a field, but takes a picture copied in Finder', async () => {
+    const api = makeApi(draft());
+    render(<Harness api={api} />);
+    const files = [new File(['x'], 'a.png', { type: 'image/png' })];
+    const paste = async (html: string) =>
+      fireEvent.paste(await titleField(), {
+        clipboardData: { files, getData: (type: string) => (type === 'text/html' ? html : 'a') },
+      });
+    await paste('<table><tr><td>a</td></tr></table>');
+    expect(api.addPicture).not.toHaveBeenCalled();
+    await paste('');
+    await waitFor(() => expect(api.addPicture).toHaveBeenCalledTimes(1));
   });
 
   it('keeps marks and their way back with each picture', async () => {

@@ -5,6 +5,25 @@ startup, panels, lists or windows, and compare with the table below.
 
 Memory is the footprint (`footprint -p <pid>`) summed over Pewit and its WebKit helpers, not RSS (D-015).
 
+## Phase 21 against beta.20, 2026-12-30 (21L)
+
+Debug bundles, first-run setup done, an empty home folder, the same data folder made by beta.20 and filled with 500 made-up findings that each
+have a picture, `scripts/measure-cpu.sh` over 12 s, in turns:
+
+|              | beta.20 | Phase 21        |
+| ------------ | ------- | --------------- |
+| CPU at rest  | 0.25%   | 0.17% and 0.17% |
+| Memory       | 91 MB   | 105 and 92 MB   |
+| Debug bundle | 93.3 MB | 96.9 MB         |
+
+- The very first run, of beta.20, measured 12.5% and 299 MB. It did not come back; as in D-148 the first launch of a new state is the likely
+  cause, which was not proven. The 105 MB is the first run of Phase 21 on that data, with the migration; it is over the 100 MB budget, the next one is not.
+- With the setup window open, over 15 s: 134 MB for beta.20 and 133 MB for Phase 21.
+- **A tab with 505 findings** in Playwright's WebKit: ready in 122 ms (118 ms with 5), 16.9 ms a frame while scrolling, the slowest 40 ms.
+- **The update:** 500 findings and their pictures, and a link with 440 of them and their answers, came through the migrations whole, with a backup first.
+
+Not measured: how fast the card opens, the panel with a full tab in the app, a release build.
+
 ## Phase 20 against beta.18, 2026-12-27 (20G)
 
 Debug bundles, a new data folder (so the setup window is open in both), an empty home folder, everything new off but the glass, `scripts/measure-cpu.sh` over 12 s, in turns:

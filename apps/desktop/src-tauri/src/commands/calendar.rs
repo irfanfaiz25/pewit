@@ -101,6 +101,7 @@ pub async fn calendar_enabled_set(
         }
     } else {
         run(&app, |s| s.calendar_enabled_set(false)).await?;
+        eventkit::stop_telling();
     }
     calendar_changed(&app);
     state(&app).await

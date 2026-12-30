@@ -127,7 +127,8 @@ export function setLineKind(
     // Only the mark of the quote goes when a quote is switched off: `> - a` was a list in a quote.
     const words = off && kind === 'quote' ? text.replace(QUOTED, '') : withoutMarks(text);
     number += 1;
-    const mark = markOf(target, number);
+    // A list inside the first one counts from 1.
+    const mark = markOf(target, width > widthOf(before[first] ?? '') ? 1 : number);
     const flat = target === 'quote' || HEADINGS[target] !== undefined;
     const start = flat ? '' : pad;
     after[index] = start + mark + (off && kind === 'quote' ? words : words.trimStart());

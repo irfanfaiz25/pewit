@@ -1051,6 +1051,24 @@ mod tests {
     }
 
     #[test]
+    fn a_picture_added_long_after_done_stays_as_long_as_any_other() {
+        let w = world();
+        let finding = w.finding("Total");
+        w.services
+            .findings_act(&finding.id, &FindingAction::Close)
+            .unwrap();
+        w.clock.advance(days(40));
+        w.services
+            .findings_add_picture(&finding.id, sample(50, 40, Format::Png), &[])
+            .unwrap();
+        w.services.purge_deleted().unwrap();
+        assert_eq!(w.temp.names(&finding.id).len(), 6);
+        w.clock.advance(days(31));
+        w.services.purge_deleted().unwrap();
+        assert!(w.temp.names(&finding.id).is_empty());
+    }
+
+    #[test]
     fn files_nothing_names_go_after_a_month_only() {
         let w = world();
         let known = w.finding("Total");

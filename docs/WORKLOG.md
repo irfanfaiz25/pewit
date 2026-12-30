@@ -15,6 +15,16 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-30: Two reviews and the budgets before beta.21 (21L, part 1)
+
+- Two independent reviews read the whole phase (native and data; interface and link page). 18 findings, all fixed with a test where one can tell:
+  - **High:** closing a note stored its reminder again as it was when the note was opened (one done or moved meanwhile came back); code pasted from VS Code lost its indentation.
+  - **Medium:** a picture added to a finding done over 30 days ago went within the hour; the question about a prayer missed its limits when the timer was a few milliseconds late ("Later" never offered at 15 minutes, a promised question lost, one before a reminder 10 minutes late); numbering a list again changed code inside it; an open note jumped to the top while being written in; the name of a developer reached an agent without quotes.
+  - **Low:** characters nobody sees in a stranger's text; many texts pushing out the tester's replies; the calendar still heard after its switch was off; on the link page a text lost to a second form, typed text gone when writing was turned off, two tabs overwriting drafts, Escape of an input method; a cover replaced by a drag while a text was open; the wrong filter for a finding checked since; `]` in the words of a link; words from Excel pasted as a picture.
+- The false clock of the prayer tests now also runs 40 ms late, which found one more case by itself.
+- An update from beta.20 on made-up data (500 findings, a live link with 440 of them and their answers) lost nothing. Numbers in `PERFORMANCE.md`.
+- Open: the checks by hand on a real build, a real round with a developer, the service to production and the release, all with the author.
+
 ## 2026-12-30: Four things from daily use (D-193, D-194, D-195)
 
 - The project alone instead of "Space / Project"; "Tomorrow" in the place of the date; a message that says who did what, for 12 seconds, and leads to the finding; four tabs and More in the notch, with a dot where something waits. The author chose from a preview.

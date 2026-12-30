@@ -69,7 +69,12 @@ export function NoteEditor({
   const { t } = useTranslation();
   const words = useNoteDraft(note, onSave);
   const { flush, before, state } = words;
-  const [remind, setRemind] = useState<ReminderDraft | null>(reminder ? draftOf(reminder) : null);
+  /**
+   * What the person did to the reminder here; undefined while they left it alone. It may be done, moved or added elsewhere
+   * meanwhile, so an untouched one is shown as it is now and never stored again.
+   */
+  const [touched, setTouched] = useState<ReminderDraft | null>();
+  const remind = touched !== undefined ? touched : reminder ? draftOf(reminder) : null;
   /** The reminder misses its day or time, and the person wanted to leave. */
   const [unfinished, setUnfinished] = useState(false);
   const [roomy, setRoomy] = useState(false);
@@ -91,7 +96,7 @@ export function NoteEditor({
       return true;
     }
     if (!(await flush())) return false;
-    if (!(await onSaveReminder(remind))) return false;
+    if (touched !== undefined && !(await onSaveReminder(touched))) return false;
     if (state().changed) onChanged(before);
     return true;
   };
@@ -149,7 +154,7 @@ export function NoteEditor({
     }
   };
   const changeRemind = useCallback((next: ReminderDraft | null) => {
-    setRemind(next);
+    setTouched(next);
     setUnfinished(false);
   }, []);
 

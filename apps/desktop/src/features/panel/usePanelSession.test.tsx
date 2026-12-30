@@ -157,7 +157,11 @@ describe('usePanelSession', () => {
         id === 'gone'
           ? Promise.reject(new Error('not found'))
           : Promise.resolve(
-              aFinding({ id, spaceId: 'b', state: id === 'asked' ? 'open' : 'fixed' }),
+              aFinding({
+                id,
+                spaceId: 'b',
+                state: id === 'asked' ? 'open' : id === 'checked' ? 'done' : 'fixed',
+              }),
             ),
       ),
       onReady: vi.fn((callback: (id: string | null) => void) => {
@@ -176,6 +180,9 @@ describe('usePanelSession', () => {
     // One that waits for an answer is not among those to check.
     act(() => ready('asked'));
     await waitFor(() => expect(result.current.findings.filter).toBe('open'));
+    // One that was checked since is among those that are done.
+    act(() => ready('checked'));
+    await waitFor(() => expect(result.current.findings.filter).toBe('done'));
     // One that is gone by now changes nothing about where the person is.
     act(() => ready('gone'));
     await waitFor(() => expect(findings.get).toHaveBeenCalledWith('gone'));

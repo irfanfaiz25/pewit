@@ -59,7 +59,8 @@ pub fn by_finding(
     Ok(found)
 }
 
-/// Adds a message after the others and lets the oldest go when there are too many. False when it is there already.
+/// Adds a message after the others. When there are too many the oldest of developers go first, so nobody with a link can push out
+/// what the person wrote. False when it is there already.
 pub fn add(conn: &Connection, finding_id: &str, message: &Message) -> rusqlite::Result<bool> {
     let added = conn.execute(
         "INSERT INTO finding_messages (finding_id, id, position, sender, kind, name, text, round, at)
@@ -79,10 +80,61 @@ pub fn add(conn: &Connection, finding_id: &str, message: &Message) -> rusqlite::
     )? > 0;
     if added {
         conn.execute(
-            "DELETE FROM finding_messages WHERE finding_id = ?1 AND position NOT IN
-                 (SELECT position FROM finding_messages WHERE finding_id = ?1 ORDER BY position DESC LIMIT ?2)",
-            params![finding_id, MAX_MESSAGES],
+            "DELETE FROM finding_messages WHERE finding_id = ?1 AND position IN
+                 (SELECT position FROM finding_messages WHERE finding_id = ?1 AND id <> ?3
+                   ORDER BY sender = 'tester', position
+                   LIMIT max(0, (SELECT count(*) FROM finding_messages WHERE finding_id = ?1) - ?2))",
+            params![finding_id, MAX_MESSAGES, message.id],
         )?;
     }
     Ok(added)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn many_texts_of_developers_never_push_out_what_the_person_wrote() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE finding_messages (finding_id, id, position, sender, kind, name, text, round, at,
+                                            PRIMARY KEY (finding_id, id))",
+        )
+        .unwrap();
+        let say = |from: Sender, id: &str| {
+            let kind = match from {
+                Sender::Developer => MessageKind::Question,
+                Sender::Tester => MessageKind::Reply,
+            };
+            let message = Message {
+                id: id.into(),
+                from,
+                kind,
+                by: String::new(),
+                text: "x".into(),
+                round: 1,
+                at: 0,
+            };
+            assert!(add(&conn, "f", &message).unwrap());
+        };
+        say(Sender::Developer, "first");
+        say(Sender::Tester, "reply");
+        for index in 0..60 {
+            say(Sender::Developer, &index.to_string());
+        }
+        let kept: Vec<String> = of(&conn, "f")
+            .unwrap()
+            .into_iter()
+            .map(|one| one.id)
+            .collect();
+        assert_eq!(kept.len(), MAX_MESSAGES as usize);
+        assert_eq!(
+            (
+                kept.first().unwrap().as_str(),
+                kept.last().unwrap().as_str()
+            ),
+            ("reply", "59")
+        );
+    }
 }

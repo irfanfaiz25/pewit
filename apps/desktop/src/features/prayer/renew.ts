@@ -9,6 +9,7 @@ import { minutesUntil } from './times';
 const LATE = 10 * 60_000;
 /** "Later" asks after 10 minutes, and never in the last 5, as in `domain/prayer/ask.rs`. */
 const AGAIN = 15 * 60_000;
+const MINUTE = 60_000;
 
 /**
  * A message about a prayer that waited for the panel to close, in the words that are true now: fewer minutes, or that it has
@@ -43,7 +44,7 @@ export function renewAsk(
   return {
     ...message,
     ...askWords(ask, minutesUntil(ask.endsAt, now), t),
-    later: later && ask.endsAt - now >= AGAIN,
+    later: later && ask.endsAt - (now - (now % MINUTE)) >= AGAIN,
   };
 }
 

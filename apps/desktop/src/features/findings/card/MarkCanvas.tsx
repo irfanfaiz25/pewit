@@ -282,6 +282,8 @@ export function MarkCanvas({
               onFocus={() => onSelect(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
               onPointerDown={(event) => {
+                // The text that is being written may go when it is left, and then every number after it is another mark's.
+                if (writing) return;
                 onSelect(index);
                 start(event, { kind: 'move', index, from: pointOf(event), mark: settle(mark) });
               }}
@@ -301,7 +303,8 @@ export function MarkCanvas({
             </g>
           );
         })}
-        {chosen &&
+        {!writing &&
+          chosen &&
           selected !== null &&
           handlesOf(chosen).map((handle) => (
             <circle

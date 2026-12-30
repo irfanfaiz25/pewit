@@ -315,6 +315,13 @@
   border-left: 2px solid var(--accent);
 }
 
+.finding .actions .words {
+  flex: 1 1 100%;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .finding .actions .hint {
   flex: 1 1 100%;
   margin: 0;

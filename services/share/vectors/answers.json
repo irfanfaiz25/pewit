@@ -142,6 +142,52 @@
       "read": null
     },
     {
+      "answer": "{\"v\":2,\"round\":1,\"state\":\"fixed\",\"by\":\"Budi\",\"say\":{\"id\":\"MDEyMzQ1Njc4OTo7PD0-Pw\",\"kind\":\"intended\",\"text\":\"Which card?󠀁󠁒󠁕󠁎󠁿\"}}",
+      "read": {
+        "round": 1,
+        "state": "fixed",
+        "by": "Budi",
+        "say": {
+          "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
+          "kind": "intended",
+          "text": "Which card?",
+          "by": "Budi"
+        }
+      }
+    },
+    {
+      "answer": "{\"v\":2,\"round\":1,\"state\":\"fixed\",\"by\":\"Budi\",\"say\":{\"id\":\"MDEyMzQ1Njc4OTo7PD0-Pw\",\"kind\":\"intended\",\"text\":\"a​b؜c⁠d\"}}",
+      "read": {
+        "round": 1,
+        "state": "fixed",
+        "by": "Budi",
+        "say": {
+          "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
+          "kind": "intended",
+          "text": "a b c d",
+          "by": "Budi"
+        }
+      }
+    },
+    {
+      "answer": "{\"v\":2,\"round\":1,\"state\":\"fixed\",\"by\":\"Budi\",\"say\":{\"id\":\"MDEyMzQ1Njc4OTo7PD0-Pw\",\"kind\":\"intended\",\"text\":\"​‍️ㅤ\"}}",
+      "read": null
+    },
+    {
+      "answer": "{\"v\":2,\"round\":1,\"state\":\"fixed\",\"by\":\"Budi\",\"say\":{\"id\":\"MDEyMzQ1Njc4OTo7PD0-Pw\",\"kind\":\"intended\",\"text\":\"👩‍💻 ❤️\"}}",
+      "read": {
+        "round": 1,
+        "state": "fixed",
+        "by": "Budi",
+        "say": {
+          "id": "MDEyMzQ1Njc4OTo7PD0-Pw",
+          "kind": "intended",
+          "text": "👩‍💻 ❤️",
+          "by": "Budi"
+        }
+      }
+    },
+    {
       "answer": "{\"v\":2,\"round\":1,\"state\":\"fixed\",\"by\":\"Budi\"}",
       "read": null
     },

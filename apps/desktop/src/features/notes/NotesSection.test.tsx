@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DataApi, Doc, Note, Space } from '@/lib/ipc/data';
 import i18n from '@/lib/i18n';
-import { fakeReminders } from '@/features/reminders/testing';
+import { fakeReminders, reminder } from '@/features/reminders/testing';
+import type { RemindersState } from '@/features/reminders/useReminders';
 import { NotesSection } from './NotesSection';
 import { useNotes } from './useNotes';
 import type { NoteBodyEditorProps } from './NoteBodyEditor';
@@ -89,12 +90,18 @@ function makeApi(initial: Note[]) {
   } as unknown as DataApi;
 }
 
-function Harness({ api, onMakeTasks }: { api: DataApi; onMakeTasks?: (text: string) => void }) {
+interface HarnessProps {
+  api: DataApi;
+  onMakeTasks?: (text: string) => void;
+  reminders?: RemindersState;
+}
+
+function Harness({ api, onMakeTasks, reminders = fakeReminders() }: HarnessProps) {
   const state = useNotes(api, 's1');
   return (
     <NotesSection
       state={state}
-      reminders={fakeReminders()}
+      reminders={reminders}
       spaces={SPACES}
       now={{ date: '2026-12-16', time: '08:00' }}
       onMakeTasks={onMakeTasks}
@@ -231,6 +238,59 @@ describe('NotesSection', () => {
     await user.click(screen.getByRole('button', { name: 'Remove reminder' }));
     await user.click(screen.getByRole('button', { name: 'Done' }));
     expect(await screen.findByRole('button', { name: 'Edit Groceries' })).toBeInTheDocument();
+  });
+
+  it('never stores a reminder nobody touched here: it may be done or moved since (21L)', async () => {
+    const api = makeApi([note({})]);
+    const user = userEvent.setup();
+    const target = { kind: 'note' as const, id: 'n1' };
+    const before = fakeReminders([reminder({ target })]);
+    const view = render(<Harness api={api} reminders={before} />);
+    await user.click(await screen.findByRole('button', { name: 'Edit Groceries' }));
+    expect(screen.getByLabelText('Reminder date')).toHaveValue('2026-12-17');
+    const moved = fakeReminders([reminder({ target, date: '2026-12-20' })]);
+    view.rerender(<Harness api={api} reminders={moved} />);
+    expect(screen.getByLabelText('Reminder date')).toHaveValue('2026-12-20');
+    const none = fakeReminders();
+    view.rerender(<Harness api={api} reminders={none} />);
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await screen.findByRole('button', { name: 'Edit Groceries' });
+    for (const { saveFor } of [before, moved, none]) expect(saveFor).not.toHaveBeenCalled();
+    // One that was changed here is.
+    await user.click(screen.getByRole('button', { name: 'Edit Groceries' }));
+    await user.click(screen.getByRole('button', { name: 'Add a reminder' }));
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(none.saveFor).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps an open note where it is while it is written in (21L)', async () => {
+    const list = [
+      note({}),
+      note({ id: 'n2', title: 'Meeting' }),
+      note({ id: 'n3', title: 'Third' }),
+    ];
+    const api = makeApi(list);
+    let changed = () => {};
+    vi.mocked(api.onChanged).mockImplementation((heard) => {
+      changed = heard as () => void;
+      return Promise.resolve(() => {});
+    });
+    const user = userEvent.setup();
+    await renderNotes(api);
+    const names = () =>
+      within(screen.getByRole('list', { name: 'Notes' }))
+        .getAllByRole('listitem')
+        .map((item) => (item.querySelector('input') ? 'open' : item.textContent?.slice(0, 5)));
+    await user.click(screen.getByRole('button', { name: 'Edit Third' }));
+    const where = names();
+    expect(where[2]).toBe('open');
+    vi.mocked(api.notesList).mockResolvedValue([list[2], list[0], list[1]] as Note[]);
+    act(() => changed());
+    await waitFor(() => expect(vi.mocked(api.notesList).mock.calls.length).toBeGreaterThan(1));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(names()).toEqual(where);
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(names()[0]).toBe('Third'));
   });
 
   it('pins a note', async () => {

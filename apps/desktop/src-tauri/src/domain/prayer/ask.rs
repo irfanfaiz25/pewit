@@ -29,6 +29,11 @@ pub const PAUSE_DAYS: i64 = 15;
 /// A city further east can be a day ahead of the one the pause was made in.
 const PAUSE_SLACK: i64 = 1;
 
+/// The minute an instant is in. The scheduler wakes a few milliseconds late, which must not cost a question at a limit.
+fn minute_of(ms: i64) -> i64 {
+    ms - ms.rem_euclid(MINUTE_MS)
+}
+
 /// What ends the time of a prayer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -186,8 +191,7 @@ impl Asked {
     /// "Later". Says whether it will ask again.
     pub fn later(&mut self, window: &Window, now_ms: i64) -> bool {
         // On the minute, and a slow click does not cost the question that was promised.
-        let minute = now_ms - now_ms.rem_euclid(MINUTE_MS);
-        let at = (minute + AGAIN_MS).min(window.ends - LEAST_LEFT_MS);
+        let at = (minute_of(now_ms) + AGAIN_MS).min(window.ends - LEAST_LEFT_MS);
         let (said, _) = self.count(window);
         if self.is_done(window) || said == 0 || said >= MOST || at - now_ms < APART_MS {
             return false;
@@ -276,14 +280,16 @@ impl Rules<'_> {
 
     /// The end of the quiet around a reminder, when it is now.
     fn quiet_until(&self, now_ms: i64) -> Option<i64> {
+        let now = minute_of(now_ms);
         let after = self
             .last_reminder
-            .filter(|at| (0..APART_MS).contains(&(now_ms - at)));
+            .map(minute_of)
+            .filter(|at| (0..APART_MS).contains(&(now - at)));
         let before = self
             .reminders
             .iter()
             .copied()
-            .filter(|at| (1..APART_MS).contains(&(at - now_ms)))
+            .filter(|at| (1..APART_MS).contains(&(at - now)))
             .max();
         before.or(after).map(|at| at + APART_MS)
     }
@@ -303,7 +309,7 @@ impl Rules<'_> {
     }
 
     fn can_ask_again(&self, window: &Window, now_ms: i64) -> bool {
-        let at = now_ms + AGAIN_MS;
+        let at = minute_of(now_ms) + AGAIN_MS;
         let (said, _) = self.asked.count(window);
         said + 1 < MOST
             && at <= window.ends - LEAST_LEFT_MS
@@ -333,7 +339,7 @@ impl Rules<'_> {
     pub fn due(&self, windows: &[Window], now_ms: i64) -> Option<Question> {
         let window = self.on(windows, now_ms)?;
         let due = self.wanted_at(&window)? <= now_ms
-            && now_ms <= window.ends - LEAST_LEFT_MS
+            && minute_of(now_ms) <= window.ends - LEAST_LEFT_MS
             && self.quiet_until(now_ms).is_none();
         due.then(|| Question {
             window,
@@ -485,6 +491,7 @@ mod tests {
     ];
 
     /// A day with a false clock.
+    #[derive(Clone)]
     struct Day {
         prefs: PrayerPrefs,
         reminders: Vec<i64>,
@@ -527,6 +534,13 @@ mod tests {
 
         /// Follows its own timer until then, as the scheduler does.
         fn run(&mut self, until: i64) -> Vec<(String, Prayer, i64, bool)> {
+            let said = self.clone().run_late(until, 0);
+            // A timer is never exact, and that changes nothing.
+            assert_eq!(self.run_late(until, 40), said);
+            said
+        }
+
+        fn run_late(&mut self, until: i64, late: i64) -> Vec<(String, Prayer, i64, bool)> {
             let mut said = Vec::new();
             loop {
                 if let Some(question) = self.look() {
@@ -541,7 +555,7 @@ mod tests {
                 match self.rules().next_look(&all(&self.prefs), self.now) {
                     Some(next) if next <= until => {
                         assert!(next > self.now, "it moves on");
-                        self.now = next;
+                        self.now = next + late;
                     }
                     _ => {
                         self.now = until;

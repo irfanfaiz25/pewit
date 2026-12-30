@@ -23,6 +23,7 @@ function paste(marked: string, text: string, html = '', plain = false): string |
 describe('pasting', () => {
   it('puts an address behind the chosen words', () => {
     expect(paste('see |this| now', 'https://x.org/a')).toBe('see [this](https://x.org/a)| now');
+    expect(paste('|a] b|', 'https://x.org/a')).toBe('[a\\] b](https://x.org/a)|');
     expect(paste('see | now', 'https://x.org/a')).toBeNull();
     expect(paste('see |this| now', 'two words')).toBeNull();
     expect(paste('see |this| now', 'javascript:alert(1)')).toBeNull();

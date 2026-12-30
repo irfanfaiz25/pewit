@@ -100,7 +100,7 @@ part of life they belong to. Light enough to never think about, private enough t
 - Up to 6 pictures in a finding, in the order of the steps, each with its own marks. They also come from files, by dropping, and with paste. A finding can have none.
 - A number on a picture counts by itself (1 to 99), and a text has up to 40 characters. Both read on any picture and look the same on the card, in the list and on the page.
 - "Copy for an AI agent" gives text with the path of each marked picture and asks to talk before code is changed.
-- Pictures go from this Mac 30 days after a finding is done.
+- Pictures go from this Mac 30 days after a finding is done and was last changed.
 - A project or a whole Space can be shared as one encrypted link, until everything is done or for 1, 7 or 30 days, with a preview. States reach the link by themselves,
   other changes with "Update link".
 - The developer opens the link in any browser, without an account: cards with pictures, filters, progress, "Mark as fixed" with their name and Undo, PDF, Markdown and "Copy for

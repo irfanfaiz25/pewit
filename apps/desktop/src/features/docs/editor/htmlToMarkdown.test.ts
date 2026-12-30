@@ -50,6 +50,17 @@ describe('formatted text as Markdown', () => {
     expect(htmlToMarkdown(html)).toBe('## A\n\nb');
   });
 
+  it('leaves the lines of a code editor to the plain paste, and colours that say nothing', () => {
+    const line = (text: string) => `<div><span style="color: #0000ff;">${text}</span></div>`;
+    const code = `<meta charset='utf-8'><div style="color: #000;font-family: Menlo, monospace;font-weight: bold;white-space: pre;">${line('def f(x):')}${line('    return __x__')}</div>`;
+    expect(htmlToMarkdown(code)).toBeNull();
+    expect(htmlToMarkdown('<p><span style="color:red">red</span></p>')).toBeNull();
+    // Google Docs says something close to it about its words.
+    expect(
+      htmlToMarkdown('<p><span style="white-space:pre-wrap;font-weight:700">bold</span></p>'),
+    ).toBe('**bold**');
+  });
+
   it('leaves plain text, a table alone and a huge page to the plain paste', () => {
     expect(htmlToMarkdown('<meta charset="utf-8"><p>only words</p>')).toBeNull();
     expect(

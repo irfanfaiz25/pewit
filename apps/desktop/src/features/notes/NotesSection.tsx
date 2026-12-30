@@ -34,6 +34,10 @@ const COLUMNS: Record<PanelSize, string> = {
   narrow: 'grid-cols-1',
 };
 
+/** The notes in the order they were in; new ones come first, as they do anyway. */
+const inOrder = (notes: Note[], held: readonly string[]) =>
+  [...notes].sort((a, b) => held.indexOf(a.id) - held.indexOf(b.id));
+
 const plain = (_index: number, node: ReactNode) => node;
 
 /** The notes of the active Space, the undo offer and a line to add a note. Shared by both panels. */
@@ -48,13 +52,17 @@ export function NotesSection({
 }: NotesSectionProps) {
   const { t } = useTranslation();
   const size = usePanelSize();
-  const { notes, error, lastDeleted, lastPromoted } = state;
+  const { error, lastDeleted, lastPromoted } = state;
   /** The note the Share dialog is open for. */
   const [sharing, setSharing] = useState<Note | null>(null);
   const [extending, setExtending] = useState<Note | null>(null);
   /** The note that is open to be written in, one at a time, and the one that was until now. */
   const [openId, setOpenId] = useState<string | null>(null);
   const [closedId, setClosedId] = useState<string | null>(null);
+  /** The order when it was opened. What was changed last comes first, but not under the hands of who is writing. */
+  const [held, setHeld] = useState<string[]>([]);
+  const writing = state.notes.some((note) => note.id === openId && !note.popped);
+  const notes = writing ? inOrder(state.notes, held) : state.notes;
   const shownError = error ?? reminders.error ?? shares?.error ?? null;
 
   return (
@@ -94,6 +102,7 @@ export function NotesSection({
                     takeFocus={note.id === closedId}
                     onOpen={() => {
                       setClosedId(null);
+                      setHeld(notes.map(({ id }) => id));
                       setOpenId(note.id);
                     }}
                     onPin={(pinned) => state.setPinned(note, pinned)}

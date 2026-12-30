@@ -30,31 +30,44 @@ function readDraft(value: unknown): Draft | null {
 
 export function draftsOf(storage: Storage | null, link: string): Drafts {
   const place = `pewit.share.draft.${link}`;
-  const kept = new Map<string, Draft>();
-  try {
-    const data: unknown = JSON.parse(storage?.getItem(place) ?? '{}');
-    for (const [finding, value] of Object.entries(data ?? {})) {
-      const draft = readDraft(value);
-      if (draft) kept.set(finding, draft);
+  let kept = new Map<string, Draft>();
+  /** Whether the browser has all of it. If not, what is here counts. */
+  let stored = true;
+  /** Another tab of the same link may have written meanwhile. */
+  const read = () => {
+    if (!storage || !stored) return;
+    try {
+      const data: unknown = JSON.parse(storage.getItem(place) ?? '{}');
+      const found = new Map<string, Draft>();
+      for (const [finding, value] of Object.entries(data ?? {})) {
+        const draft = readDraft(value);
+        if (draft) found.set(finding, draft);
+      }
+      kept = found;
+    } catch {
+      // Not ours, or a browser that keeps nothing: what is here stays.
     }
-  } catch {
-    // Not ours, or a browser that keeps nothing: it starts empty.
-  }
+  };
+  read();
   const save = () => {
     try {
       if (kept.size === 0) storage?.removeItem(place);
       else storage?.setItem(place, JSON.stringify(Object.fromEntries(kept)));
+      stored = true;
     } catch {
       // Private mode or a full disk: it lasts until the page closes.
+      stored = false;
     }
   };
   const drop = (finding: string) => {
+    read();
     if (kept.delete(finding)) save();
   };
   return {
     get: (finding) => kept.get(finding),
     set(finding, draft) {
       if (draft.text.trim() === '') return drop(finding);
+      read();
       kept.set(finding, { ...draft, text: draft.text.slice(0, MAX_KEPT) });
       save();
     },

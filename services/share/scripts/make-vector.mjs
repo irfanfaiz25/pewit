@@ -240,6 +240,11 @@ write('answers.json', {
     text(`${'a'.repeat(399)} b`, 'a'.repeat(399)),
     text('<b>https://x.org</b>', '<b>https://x.org</b>'),
     text(' \n\u2066\ufeff ', null),
+    // Words nobody sees are gone, and a text of nothing to see is none. What an emoji is made of stays.
+    text('Which card?\u{e0001}\u{e0052}\u{e0055}\u{e004e}\u{e007f}', 'Which card?'),
+    text('a\u200bb\u061cc\u2060d', 'a b c d'),
+    text('\u200b\u200d\ufe0f\u3164', null),
+    text('👩\u200d💻 ❤\ufe0f', '👩\u200d💻 ❤\ufe0f'),
     [v2(undefined), null],
     [v2('hi'), null],
     [v2({ ...words, kind: 'praise' }), null],

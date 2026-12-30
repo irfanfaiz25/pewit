@@ -5,7 +5,7 @@ import { codeAt } from './codeBlocks';
 import { insideNode } from './formatting';
 import { htmlToMarkdown } from './htmlToMarkdown';
 import { ITEM, asText } from './lines';
-import { normalizeLink } from './linkEdit';
+import { linkWords, normalizeLink } from './linkEdit';
 import { blockAround } from './tableEditing';
 
 /** How long after ⇧⌘V the paste it asked for may come. */
@@ -54,7 +54,7 @@ export function pasteSpec(
   const address = /^(https?:\/\/|mailto:)\S+$/i.test(text.trim()) ? normalizeLink(text) : null;
   if (address && !empty && !words.includes('\n') && words.trim()) {
     if (insideNode(state, 'Link') || /^https?:\/\/\S+$/i.test(words)) return null;
-    return pasted(`[${words}](${address})`, from, to);
+    return pasted(`[${linkWords(words)}](${address})`, from, to);
   }
   const markdown = html && !address ? htmlToMarkdown(html) : null;
   return markdown && markdown !== lines.trim() ? pasteMarkdown(state, markdown) : null;

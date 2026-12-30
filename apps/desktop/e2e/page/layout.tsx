@@ -162,6 +162,10 @@ const FINDINGS = [
   }),
   finding('f5', 'A typo in the title', { state: 'done' }),
 ];
+// `many=500` for how fast a long list is (21L).
+const MANY = Array.from({ length: Number(ask.get('many') ?? 0) }, (_, i) =>
+  finding(`m${i}`, `Finding number ${i}: the total is wrong`, { urgent: i % 9 === 0 }),
+);
 const said = (id: string, over: Partial<FindingMessage>): FindingMessage => ({
   ...{ id, from: 'developer', kind: 'question', by: 'Raka', round: 1, text: 'Which card?' },
   at: Date.UTC(2026, 11, 27, 3, 42),
@@ -198,7 +202,7 @@ const never = () => Promise.resolve(nothing);
 /** Only what is asked for while the parts are looked at. */
 const findingsApi = {
   any: yes,
-  list: () => Promise.resolve(ask.has('talk') ? [...WAITING, ...FINDINGS] : FINDINGS),
+  list: () => Promise.resolve(ask.has('talk') ? [...WAITING, ...FINDINGS] : [...FINDINGS, ...MANY]),
   projects: () => Promise.resolve(PROJECTS),
   look: () => Promise.resolve(),
   copy: yes,

@@ -21,20 +21,42 @@ export function itemEnd(lines: readonly string[], index: number): number {
 /** A line of a list: an item, or text indented under one. */
 const listed = (text: string) => ITEM.test(text) || (widthOf(text) > 0 && text.trim() !== '');
 
+/** Which lines are code between fences, the fences with them. What looks like an item there is none. */
+function codeLines(lines: readonly string[], until: number): Set<number> {
+  const code = new Set<number>();
+  let fence = '';
+  for (let index = 0; index <= until; index += 1) {
+    const text = at(lines, index).replace(ITEM, '').trim();
+    const run = /^(`{3,}|~{3,})/.exec(fence ? at(lines, index).trim() : text)?.[1] ?? '';
+    if (fence) {
+      code.add(index);
+      if (run.startsWith(fence) && run === at(lines, index).trim()) fence = '';
+    } else if (run && !(run.startsWith('`') && text.slice(run.length).includes('`'))) {
+      // A fence right behind the mark of an item: the item itself still counts.
+      if (!ITEM.test(at(lines, index))) code.add(index);
+      fence = run;
+    }
+  }
+  return code;
+}
+
 /**
  * Counts the numbered items around the lines `from` to `to` again, in place. Lists that a blank line keeps apart are left
- * alone. The list goes on from the number it starts with, or from `first`.
+ * alone. The list goes on from the number it starts with, or from `first`. A list inside it that starts at the lines, or right
+ * after them, is a new one and starts at 1; any other keeps the number it starts with.
  */
 export function renumber(lines: string[], from: number, to: number, first?: number): void {
   let start = from;
   while (start > 0 && listed(at(lines, start - 1))) start -= 1;
   let end = to;
   while (end < lines.length - 1 && listed(at(lines, end + 1))) end += 1;
+  const code = codeLines(lines, end);
+  const edited = widthOf(at(lines, from));
   const counts = new Map<number, number>();
   let fresh = true;
   for (let index = start; index <= end; index += 1) {
     const text = at(lines, index);
-    const item = ITEM.exec(text);
+    const item = code.has(index) ? null : ITEM.exec(text);
     if (!item) continue;
     const [, indent = '', mark = ''] = item;
     const width = indent.length;
@@ -46,7 +68,9 @@ export function renumber(lines: string[], from: number, to: number, first?: numb
       continue;
     }
     const before = counts.get(width);
-    const own = fresh ? (first ?? Number(number[1])) : 1;
+    const started = Number(number[1]);
+    const isNew = index === to + 1 || (index >= from && index <= to && width <= edited);
+    const own = fresh ? (first ?? started) : isNew ? 1 : started;
     const next = before === undefined ? own : before + 1;
     fresh = false;
     counts.set(width, next);

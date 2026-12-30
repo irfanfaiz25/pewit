@@ -1,4 +1,4 @@
-import { normalizeLink } from './linkEdit';
+import { linkWords, normalizeLink } from './linkEdit';
 import { cellsFromHtml } from './tables';
 
 /**
@@ -64,6 +64,25 @@ function join(pieces: readonly string[]): string {
   return all;
 }
 
+/** What a style of its own says about words. */
+function looksOf({ fontWeight, fontStyle, textDecoration }: CSSStyleDeclaration) {
+  return {
+    bold: /^(bold|bolder|[6-9]00)$/.test(fontWeight),
+    italic: fontStyle === 'italic',
+    struck: textDecoration.includes('line-through'),
+  };
+}
+
+/** Lines of a code editor (VS Code and its kin): one box whose spaces count. Google Docs says `pre-wrap`, of its words. */
+function isCode(body: HTMLElement): boolean {
+  const [box, ...others] = body.querySelectorAll(':scope > :not(meta)');
+  return (
+    others.length === 0 &&
+    box?.tagName === 'DIV' &&
+    /(^|;)\s*white-space:\s*pre\s*(;|$)/i.test(box.getAttribute('style') ?? '')
+  );
+}
+
 /** The words of a node on one line, with their styles. */
 function inline(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE)
@@ -78,14 +97,14 @@ function inline(node: Node): string {
     const words = text.trim().replace(/\n/g, ' ');
     // A link inside its own page leads nowhere once it is here.
     if (!address || address.startsWith('#') || !words) return text;
-    return `[${words.replace(/([[\]])/g, '\\$1')}](${address})`;
+    return `[${linkWords(words)}](${address})`;
   }
-  const { fontWeight, fontStyle, textDecoration } = node.style;
+  const { fontWeight, fontStyle } = node.style;
+  const looks = looksOf(node.style);
   // Google Docs puts a page in `<b style="font-weight:normal">`, and says bold with a span.
-  const bold =
-    /^(bold|bolder|[6-9]00)$/.test(fontWeight) || (/^(B|STRONG)$/.test(tag) && !fontWeight);
-  const italic = fontStyle === 'italic' || (/^(I|EM)$/.test(tag) && !fontStyle);
-  const struck = textDecoration.includes('line-through') || /^(S|DEL|STRIKE)$/.test(tag);
+  const bold = looks.bold || (/^(B|STRONG)$/.test(tag) && !fontWeight);
+  const italic = looks.italic || (/^(I|EM)$/.test(tag) && !fontStyle);
+  const struck = looks.struck || /^(S|DEL|STRIKE)$/.test(tag);
   let styled = text;
   if (italic) styled = wrap(styled, '_');
   if (bold) styled = wrap(styled, '**');
@@ -221,13 +240,16 @@ function blocksOf(element: Element): string[] {
 export function htmlToMarkdown(html: string): string | null {
   if (html.length > HTML_MAX) return null;
   const { body } = new DOMParser().parseFromString(html, 'text/html');
-  if (
-    !body.querySelector(
-      'h1,h2,h3,h4,h5,h6,ul,ol,pre,table,blockquote,b,strong,a,em,i,code,s,del,hr,span[style]',
-    )
-  ) {
-    return null;
-  }
+  if (isCode(body)) return null;
+  const formatted =
+    body.querySelector(
+      'h1,h2,h3,h4,h5,h6,ul,ol,pre,table,blockquote,b,strong,a,em,i,code,s,del,hr',
+    ) ??
+    // A colour or a font says nothing Markdown can keep.
+    [...body.querySelectorAll<HTMLElement>('span[style]')].find((span) =>
+      Object.values(looksOf(span.style)).some(Boolean),
+    );
+  if (!formatted) return null;
   const blocks = blocksOf(body);
   if (blocks.length === 1 && blocks[0]?.startsWith('| ') && cellsFromHtml(html)) return null;
   return blocks.join('\n\n') || null;

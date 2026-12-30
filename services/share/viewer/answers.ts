@@ -32,12 +32,17 @@ export const MAX_NAME = 60;
 export const MAX_SAY = 400;
 
 /**
- * What is never shown: control characters, those that turn the text around them, and halves of a character, which Pewit could not
- * read at all.
+ * What is never shown: control characters, those that turn the text around them, those nobody sees (a stranger could hide words
+ * for an AI agent in them), and halves of a character, which Pewit could not read at all. `is_unseen` in Pewit is the same list.
  */
-const UNSEEN = /[\p{Cc}\p{Cs}\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/gu;
+const UNSEEN =
+  /[\p{Cc}\p{Cs}\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u{e0000}-\u{e007f}]/gu;
+/** What stays because emoji and some scripts are written with it, but is nothing to read by itself (`is_filler`). */
+const HOLLOW =
+  /^(?:\s|\u00ad|\u034f|\u115f|\u1160|[\u180b-\u180e]|\u200c|\u200d|\u3164|[\ufe00-\ufe0f]|\uffa0)*$/u;
 
-const cut = (text: string, most: number) => [...text].slice(0, most).join('').trim();
+const cut = (text: string, most: number) =>
+  HOLLOW.test(text) ? '' : [...text].slice(0, most).join('').trim();
 
 /** A name as one line of visible text: no control characters, and none that turn the text around them. */
 export function cleanName(raw: string): string {
@@ -59,7 +64,10 @@ const tidy = (raw: string): string =>
 export const cleanText = (raw: string): string => cut(tidy(raw), MAX_SAY);
 
 /** How long a text is once it is clean, also when that is too long to be sent. */
-export const textLength = (raw: string): number => [...tidy(raw)].length;
+export const textLength = (raw: string): number => {
+  const text = tidy(raw);
+  return HOLLOW.test(text) ? 0 : [...text].length;
+};
 
 /** An id for a text: 16 random bytes in base64url, which is what Pewit takes. */
 export function sayId(): string {

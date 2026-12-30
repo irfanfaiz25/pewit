@@ -6,6 +6,7 @@
 
 #![allow(unsafe_code)] // EventKit is an Objective-C API.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{OnceLock, mpsc};
 use std::time::Duration;
 
@@ -108,6 +109,16 @@ unsafe fn is_off(event: &EKEvent) -> bool {
 
 /// What to do when the calendar changed. Set once, by `on_change`.
 static CHANGED: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+/// Whether anybody wants to hear it. macOS keeps telling once it was asked, so while the switch is off it is not passed on.
+static LISTENING: AtomicBool = AtomicBool::new(false);
+
+fn tell(listening: &AtomicBool, changed: Option<&(dyn Fn() + Send + Sync)>) {
+    if listening.load(Ordering::Relaxed)
+        && let Some(changed) = changed
+    {
+        changed();
+    }
+}
 
 define_class!(
     // SAFETY: NSObject has no subclassing requirements, and the class has no ivars or Drop.
@@ -119,16 +130,20 @@ define_class!(
         /// Comes on whichever thread EventKit is on.
         #[unsafe(method(changed:))]
         fn changed(&self, _note: &NSNotification) {
-            if let Some(changed) = CHANGED.get() {
-                changed();
-            }
+            tell(&LISTENING, CHANGED.get().map(AsRef::as_ref));
         }
     }
 );
 
-/// Calls `changed` whenever macOS says that the calendar changed, until Pewit quits. Does nothing without the permission, and
-/// nothing the second time.
+/// Not to be told any more, until `on_change` is called again.
+pub fn stop_telling() {
+    LISTENING.store(false, Ordering::Relaxed);
+}
+
+/// Calls `changed` whenever macOS says that the calendar changed, until `stop_telling`. Does nothing without the permission;
+/// the second time it only goes on with what was given first.
 pub fn on_change(changed: impl Fn() + Send + Sync + 'static) {
+    LISTENING.store(true, Ordering::Relaxed);
     if access() != CalendarAccess::Granted || CHANGED.set(Box::new(changed)).is_err() {
         return;
     }
@@ -224,5 +239,20 @@ mod tests {
             CalendarObserver::class().name().to_str(),
             Ok("PewitCalendarObserver")
         );
+    }
+
+    #[test]
+    fn a_change_is_passed_on_only_while_the_switch_is_on() {
+        let heard = std::sync::atomic::AtomicU32::new(0);
+        let changed: &(dyn Fn() + Send + Sync) = &|| {
+            heard.fetch_add(1, Ordering::Relaxed);
+        };
+        let listening = AtomicBool::new(false);
+        tell(&listening, Some(changed));
+        assert_eq!(heard.load(Ordering::Relaxed), 0);
+        listening.store(true, Ordering::Relaxed);
+        tell(&listening, Some(changed));
+        tell(&listening, None);
+        assert_eq!(heard.load(Ordering::Relaxed), 1);
     }
 }

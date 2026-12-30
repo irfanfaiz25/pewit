@@ -104,7 +104,8 @@ export function usePanelSession(
       findingsApi.get(findingId).then(
         (finding) => {
           selectSpace(finding.spaceId);
-          if (finding.state === 'open') setFilter('open');
+          // It may have been checked or returned since the message.
+          if (finding.state !== 'draft') setFilter(finding.state);
           setSpot(finding.id);
         },
         () => undefined,

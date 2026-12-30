@@ -16,16 +16,17 @@ it can reach, and how you can check it yourself. It is the long form of the prom
 
 ## What Pewit stores, and where
 
-| What                                      | Where                                                                                  |
-| ----------------------------------------- | -------------------------------------------------------------------------------------- |
-| Spaces, todos, notes, reminders, settings | One SQLite file in `~/Library/Application Support/app.pewit.desktop/`                  |
-| Daily backups (the last 7)                | `backups/` in the same folder                                                          |
-| Crash reports (only if Pewit crashes)     | `logs/` in the same folder, the newest 10; shown in Settings, About; never sent        |
-| Docs                                      | `~/Documents/Pewit/` by default, or the folder you choose in Settings                  |
-| Web view caches                           | `~/Library/WebKit/app.pewit.desktop` and `~/Library/Caches/app.pewit.desktop` (system) |
-| A picture of the screen area you select   | To read text: a temporary file, deleted at once, whatever happens next                 |
-| Prayer times of the city you picked       | In the same SQLite file; last year, this one and the next, and one city only           |
-| Pictures of findings                      | `findings/` in the data folder, until 30 days after the finding is done                |
+| What                                      | Where                                                                                     |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Spaces, todos, notes, reminders, settings | One SQLite file in `~/Library/Application Support/app.pewit.desktop/`                     |
+| Daily backups (the last 7)                | `backups/` in the same folder                                                             |
+| Crash reports (only if Pewit crashes)     | `logs/` in the same folder, the newest 10; shown in Settings, About; never sent           |
+| Docs                                      | `~/Documents/Pewit/` by default, or the folder you choose in Settings                     |
+| Web view caches                           | `~/Library/WebKit/app.pewit.desktop` and `~/Library/Caches/app.pewit.desktop` (system)    |
+| A picture of the screen area you select   | To read text: a temporary file, deleted at once, whatever happens next                    |
+| Prayer times of the city you picked       | In the same SQLite file; last year, this one and the next, and one city only              |
+| Pictures of findings                      | `findings/` in the data folder, until 30 days after the finding was done and last changed |
+| What developers wrote about a finding     | In the same SQLite file with your replies, at most 50 for one finding                     |
 
 What you export (Settings, Data) goes where you choose.
 
@@ -67,6 +68,9 @@ Settings → Privacy & Security → Calendars.
 compared, on your Mac, with the times of the prayers. What is kept is the id macOS gives an event that was announced and when it starts, so it
 is not said twice: never its title, and deleted after about a day. It is not in an export, in a shared link or told to an AI agent.
 
+**"Prayed Asr yet?" (off until you pick a prayer, D-177).** Pewit remembers which prayers of today it asked about and which you marked, until
+the next Fajr begins, and until when you paused the questions, never why. There is no history and no count. None of it is in an export, in a shared link or told to an AI agent.
+
 **Exact limits from Claude Code (off by default, D-120).** If you turn it on, Pewit adds one `statusLine` entry to Claude Code's `settings.json` (after showing you the line and saving a copy). Claude Code then gives that command the percent of your 5 hour and weekly limit used and when they reset; Pewit keeps only those numbers and the time, in `usage/claude-limits.json` in its data folder (one more file per Claude config folder). Turning it off, or turning Agent usage off, removes the entry again and deletes those files. If you edited the entry yourself, Pewit does not touch it: the switch stays on show and tells you to delete it. The copy of the settings file (`settings.json.pewit-backup`) stays beside it. Nothing is sent anywhere.
 
 **The timer (D-138).** One timer at a time is kept in Pewit's settings: its kind, its times and, if you started it on a
@@ -83,6 +87,7 @@ which can hold private data (D-160). You see all of it on the card and can chang
 picture as it was, a copy with your marks and covers drawn in, and a small one, on this Mac only. A cover hides what is under it in the copies; the
 original still has it, so you can move the cover later, and an export of your data has the originals. "Copy for an AI agent" puts text with the path of the
 marked copy on the clipboard; Pewit sends it nowhere. Settings → Docs and data shows how much room the pictures take.
+While you are testing, Pewit keeps which Space and project you chose and when that began, until you finish; there is no record of your hours.
 
 ## What can leave your Mac
 
@@ -124,6 +129,8 @@ When you press **Create link** on a doc, a note, a list of todos or findings, an
 - **Marking a finding as fixed:** the page asks the developer for a name, keeps it in that browser (`pewit.share.name`) and sends it with the
   answer, encrypted with the link's key, only when they press the button. Everyone with the link can read it. The service sees when an answer
   came and for which finding (a random code), not what it says. The answer goes with the link.
+- **Writing about a finding (D-179):** where the link allows it, a developer can send up to 400 characters, encrypted the same way with the link's key, and
+  everyone with the link can read them, as they can your reply. A draft stays in that browser until it is sent. You can switch writing off for each link.
 - **Asking for answers:** while a link of findings takes answers and something in it is not done, Pewit asks the service for them every 5 minutes, and when it starts, the Mac
   wakes or you open Findings. The request has the link's id and nothing about you beyond what any web request shows. It waits 10 seconds after a wake. Without such a link, with sharing off,
   or in Low Power Mode (until you open Findings), nothing is asked. The name a developer typed is kept with the finding on your Mac.

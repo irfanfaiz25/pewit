@@ -105,20 +105,46 @@ pub fn can_reply(state: FindingState, talk: &[Message]) -> bool {
         && talk.iter().any(|one| one.from == Sender::Developer)
 }
 
-/// What is never shown: control characters, and those that turn the text around them.
+/// What is never shown: control characters, those that turn the text around them, and those nobody sees, in which a stranger
+/// could hide words for an AI agent. The page has the same list (`UNSEEN`).
 pub fn is_unseen(c: char) -> bool {
     c.is_control()
         || matches!(
             c,
-            '\u{200e}'
+            '\u{061c}'
+                | '\u{200b}'
+                | '\u{200e}'
                 | '\u{200f}'
                 | '\u{202a}'..='\u{202e}'
+                | '\u{2060}'..='\u{2064}'
                 | '\u{2066}'..='\u{2069}'
                 | '\u{feff}'
+                | '\u{e0000}'..='\u{e007f}'
+        )
+}
+
+/// What stays because emoji and some scripts are written with it, but is nothing to read by itself.
+fn is_filler(c: char) -> bool {
+    c.is_whitespace()
+        || matches!(
+            c,
+            '\u{ad}'
+                | '\u{34f}'
+                | '\u{115f}'
+                | '\u{1160}'
+                | '\u{180b}'..='\u{180e}'
+                | '\u{200c}'
+                | '\u{200d}'
+                | '\u{3164}'
+                | '\u{fe00}'..='\u{fe0f}'
+                | '\u{ffa0}'
         )
 }
 
 fn cut(text: &str, most: usize) -> String {
+    if text.chars().all(is_filler) {
+        return String::new();
+    }
     let cut: String = text.trim().chars().take(most).collect();
     cut.trim_end().to_owned()
 }
@@ -145,6 +171,9 @@ fn tidy(raw: &str) -> String {
             clean.push_str(line);
             clean.push('\n');
         }
+    }
+    if clean.chars().all(is_filler) {
+        return String::new();
     }
     clean.trim().to_owned()
 }

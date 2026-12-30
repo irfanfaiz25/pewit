@@ -7,12 +7,19 @@ const picturesIn = (data: DataTransfer | null): File[] =>
 
 type Take = (files: File[]) => unknown;
 
+/** Words that bring a picture of themselves along, as from Excel and Word. In a field the words are meant. */
+const isWords = ({ target, clipboardData: data }: ClipboardEvent) =>
+  (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) &&
+  // A file copied in Finder has its name as text, but no HTML.
+  !!data?.getData('text/html') &&
+  !!data.getData('text/plain').trim();
+
 /** ⌘V with pictures anywhere in the window. `take` has to stay the same between renders. */
 export function usePastedPictures(take: Take) {
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
       const files = picturesIn(event.clipboardData);
-      if (files.length === 0) return;
+      if (files.length === 0 || isWords(event)) return;
       event.preventDefault();
       void take(files);
     };

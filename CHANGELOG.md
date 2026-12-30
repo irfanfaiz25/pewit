@@ -36,6 +36,8 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Notes: closing a note no longer touches its reminder when you did not change it there, also when it was done or moved meanwhile.
+- Findings: a picture added to a finding that was done long ago stays for 30 days, instead of going within the hour.
 - Home: "Tomorrow" no longer lies over the title of a todo. It takes the place of the date.
 - Clicking the message about findings opens the list also when Home was on show and Findings was the tab before it.
 - A menu that is longer than the notch panel can be used to its last item: a note's colour, Spaces, and the menus of the editor no longer close the panel.

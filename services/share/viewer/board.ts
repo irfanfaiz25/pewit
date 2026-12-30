@@ -208,7 +208,8 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
       then();
     });
     form.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeForm();
+      // One that belongs to an input method is not meant for the form.
+      if (event.key === 'Escape' && !event.isComposing) closeForm();
     });
     asking = { key, form };
     draw();
@@ -269,8 +270,10 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     for (const key of drafts.keys()) {
       const item = itemOf(key);
       const sent = drafts.get(key)?.sent;
-      if (!item) drafts.drop(key);
-      else if (sent !== undefined && item.talk.some(({ id }) => id === sent)) arrived(key);
+      // Of a finding that left the list only what was sent is let go: it may come back.
+      if (!item) {
+        if (sent !== undefined) drafts.drop(key);
+      } else if (sent !== undefined && item.talk.some(({ id }) => id === sent)) arrived(key);
     }
     const key = asking?.key;
     if (!asking?.compose || key == null) return;
@@ -333,6 +336,9 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
       else if (item.state !== 'done') box.append(markButton(item), ...writing(item));
     }
     if (note !== undefined) box.append(node('p', 'note', note));
+    // What was typed can be read and copied, also when it cannot be sent any more.
+    const kept = takesAnswers() && list.replies ? undefined : drafts.get(item.key)?.text;
+    if (kept !== undefined) box.append(node('p', 'hint', t.unsent), node('p', 'words', kept));
     return box.childNodes.length > 0 ? box : undefined;
   }
 
@@ -525,7 +531,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
       const item = itemOf(key);
       // What was read may show that it had arrived already: then its form is closed, and there is nothing to send.
       if (!item) say(t.removed);
-      else if (!compose || asking?.compose === compose) await send(item, delivery);
+      else if (stillMeant(key, compose)) await send(item, delivery);
     } catch (failure) {
       const why = troubleOf(failure);
       // The answer may have arrived all the same: the next try looks first.
@@ -538,6 +544,14 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
       compose?.busy(false);
       draw();
     }
+  }
+
+  /** Whether a text is still to be sent: its form is open, or gave way to another one while the text was on its way. */
+  function stillMeant(key: string, compose: Compose | undefined): boolean {
+    if (!compose || asking?.compose === compose) return true;
+    if (asking === null || asking.key === key || drafts.get(key) === undefined) return false;
+    if (!list.replies) settle(key, t.sayOff);
+    return list.replies;
   }
 
   async function send(item: SharedFinding, delivery: Delivery): Promise<void> {
@@ -568,7 +582,7 @@ export function buildBoard(first: SharedFindings, options: BoardOptions): Board 
     const item = itemOf(key);
     if (!item) say(t.removed);
     // An answer of ours whose confirmation was lost comes back as a conflict: that is no news.
-    else if (!compose || asking?.compose === compose) settle(key, delivery.overtaken(item));
+    else if (stillMeant(key, compose)) settle(key, delivery.overtaken(item));
   }
 
   /** Marks a finding as fixed, or takes that back. */
