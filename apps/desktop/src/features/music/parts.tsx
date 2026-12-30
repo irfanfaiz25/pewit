@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/ui/Icon';
 import { clock } from './progress';
 import type { Scene } from './scene';
+import { SongTitle } from './SongTitle';
 
 /** The four-pointed star of the Sticker look (24 x 24). */
 export const STAR = 'M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z';
@@ -50,36 +51,41 @@ export function Album({ art }: { art: string | null }) {
   );
 }
 
-/** The size of a title: one large line, or two smaller ones when it is long. */
-export const titleFit = (title: string, large: number, small: number, longest: number) =>
-  title.length > longest ? { size: small, lines: 2 as const } : { size: large, lines: 1 as const };
+/** A song that has played for less than this has just started: its title may glide by itself. */
+const JUST_STARTED_MS = 10_000;
+/** The message about a new song is there for four seconds: by then the end of its title has been seen for a while. */
+export const MESSAGE_GLIDE_MS = 6500;
 
 /** Title and artist. The title is the poster lettering all looks share. */
 export function Words({
   scene,
-  size,
-  lines = 1,
+  sizes,
+  maxLines = 1,
   withSource = false,
+  longestMs,
 }: {
   scene: Scene;
-  size: number;
-  lines?: 1 | 2;
+  /** The sizes the title may have, from large to small, in px; on one line it is the first. */
+  sizes: readonly [number, ...number[]];
+  maxLines?: 1 | 2;
   /** Names the app too, where there is room. */
   withSource?: boolean;
+  /** Where the title is there for a moment only: how long its glide may take. */
+  longestMs?: number;
 }) {
   const { artist, source, title } = scene.track;
   const under = (withSource ? [artist, source] : [artist || source]).filter(Boolean).join(', ');
   return (
     <div className="min-w-0">
-      <p
-        className="music-title"
-        data-lines={lines}
-        style={{ fontSize: size }}
+      <SongTitle
+        key={title}
         title={title}
-        data-testid="music-title"
-      >
-        {title}
-      </p>
+        sizes={sizes}
+        maxLines={maxLines}
+        still={scene.still || !scene.track.playing}
+        fresh={scene.playhead.positionMs < JUST_STARTED_MS}
+        longestMs={longestMs}
+      />
       {under && <p className="music-artist truncate">{under}</p>}
     </div>
   );

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import { expectAccessible } from '@/test/a11y';
 import { aState, aTrack } from '@/test/music';
-import { aPrayerState, OFF } from '@/test/prayer';
+import { aPrayerState, ASHAR, OFF } from '@/test/prayer';
 import type { PrayerState } from '@/lib/ipc/prayer';
 import { dateThere } from '@/features/prayer/times';
 import type { MusicState } from '@/lib/ipc/music';
@@ -32,6 +32,7 @@ let glass = false;
 
 /** Whether there is any finding (the Findings tab shows from the first one on). */
 let findings = false;
+let waiting: object[] = [];
 
 const layout = {
   hasNotch: true,
@@ -86,7 +87,7 @@ const invoke = vi.fn((command: string, args?: unknown): Promise<unknown> => {
     case 'usage_enabled_get':
       return Promise.resolve(false);
     case 'now_list':
-      return Promise.resolve({ rows: [], more: 0, urgent });
+      return Promise.resolve({ rows: waiting, more: 0, urgent });
     case 'todos_counts':
       return Promise.resolve({ today: 1, upcoming: 0, overdue, open: 1, done: 0 });
     case 'todos_sorts_get':
@@ -125,11 +126,18 @@ async function openPanel() {
 
 const css = readFileSync(resolve(process.cwd(), 'src/styles/index.css'), 'utf8');
 
+/** Opens a tab that is not one of the first four. */
+async function openFromMore(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(await screen.findByRole('button', { name: /^More/ }));
+  await user.click(await screen.findByRole('menuitemradio', { name }));
+}
+
 describe('NotchPanel (the open panel)', () => {
   beforeEach(async () => {
     handlers.clear();
     invoke.mockClear();
     overdue = 0;
+    waiting = [];
     urgent = 0;
     mascot = 'off';
     timer = null;
@@ -175,10 +183,28 @@ describe('NotchPanel (the open panel)', () => {
 
   it('has the Findings tab from the first finding on, and folds before a picture is taken', async () => {
     findings = true;
+    const user = userEvent.setup();
     await openPanel();
+    await openFromMore(user, 'Findings');
     expect(await screen.findByRole('tab', { name: 'Findings' })).toBeInTheDocument();
     await act(async () => handlers.get('notch://fold')?.({ payload: null }));
     await waitFor(() => expect(document.querySelector('[data-panel-open]')).toBeNull());
+  });
+
+  it('says with a dot that findings wait, and counts them under More', async () => {
+    findings = true;
+    waiting = [
+      { kind: 'findings_ready', id: 'findings-work', title: 'Work', count: 3, spaceId: 'work' },
+      { kind: 'findings_waiting', id: 'findings-home', title: 'Total', count: 1, spaceId: 'home' },
+    ];
+    const user = userEvent.setup();
+    await openPanel();
+    await user.click(await screen.findByRole('button', { name: 'More, something waits for you' }));
+    expect(
+      await screen.findByRole('menuitemradio', { name: 'Findings, 4 waiting' }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Arrange tabs…' }));
+    expect(invoke).toHaveBeenCalledWith('settings_open', { section: 'notch' });
   });
 
   it('opens Findings from the message about a saved one', async () => {
@@ -206,6 +232,26 @@ describe('NotchPanel (the open panel)', () => {
     );
   });
 
+  it('takes the pointer in the whole window while a menu is open, which may hang under it (KI-063)', async () => {
+    // A short tab: 40 of the header and 200 of content.
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(200);
+    const user = userEvent.setup();
+    await openPanel();
+    const zone = () => {
+      const last = invoke.mock.calls.filter(([command]) => command === 'notch_set_body').at(-1);
+      return (last?.[1] as { body: number | null }).body;
+    };
+    await waitFor(() => expect(zone()).toBe(240));
+    await user.click(screen.getByRole('button', { name: /Space: Work/ }));
+    await waitFor(() => expect(zone()).toBe(530));
+    // Beside the menu: it closes, and the panel stays.
+    await user.click(document.body);
+    expect(screen.queryByRole('group', { name: 'Spaces' })).toBeNull();
+    expect(document.querySelector('[data-panel-open]')).not.toBeNull();
+    await waitFor(() => expect(zone()).toBe(240));
+    height.mockRestore();
+  });
+
   it('puts the Space on the left of the header and the tools on the right', async () => {
     await openPanel();
     expect(screen.getByRole('button', { name: /Work/ })).toBeInTheDocument();
@@ -231,7 +277,7 @@ describe('NotchPanel (the open panel)', () => {
       screen.getByRole('button', { name: 'Open the panel: a timer is on' }),
     ).toBeInTheDocument();
     await act(async () => handlers.get('notch://open')?.({ payload: null }));
-    await user.click(await screen.findByRole('tab', { name: 'Timer' }));
+    await openFromMore(user, 'Timer');
     expect(screen.getByRole('timer')).toHaveTextContent(/^(10:00|9:59)$/);
     expect(screen.getByRole('button', { name: 'Pause' })).toBeInTheDocument();
   });
@@ -244,22 +290,26 @@ describe('NotchPanel (the open panel)', () => {
     render(<NotchPanel />);
     await act(async () => {});
     expect(screen.queryByTestId('music-pill')).toBeNull();
-    expect(screen.queryByTitle('Music')).toBeNull();
+    fireEvent.click(screen.getByText('More'));
+    expect(screen.queryByText('Music')).toBeNull();
     await heard(aState());
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('notch_set_state', { state: 'pill' }));
     expect(screen.getByTestId('music-pill')).toBeInTheDocument();
     expect(
       await screen.findByRole('button', { name: 'Open the panel: Evening Porch is playing' }),
     ).toBeInTheDocument();
-    expect(screen.getByTitle('Music')).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: 'Music', hidden: true })).toBeInTheDocument();
   });
 
   it('has a Prayer times tab only while they are on with a city, and goes Home when they are turned off', async () => {
+    const user = userEvent.setup();
     await openPanel();
-    expect(screen.queryByRole('tab', { name: 'Prayer times' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    expect(screen.queryByRole('menuitemradio', { name: 'Prayer times' })).toBeNull();
+    await user.keyboard('{Escape}');
     prayer = aPrayerState();
     await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
-    fireEvent.click(screen.getByRole('tab', { name: 'Prayer times' }));
+    await openFromMore(user, 'Prayer times');
     expect(screen.getByRole('list', { name: /Prayer times of today/ })).toBeInTheDocument();
     prayer = OFF;
     await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
@@ -335,6 +385,28 @@ describe('NotchPanel (the open panel)', () => {
     expect(invoke).toHaveBeenCalledWith('settings_open', { section: 'prayer' });
   });
 
+  it('answers a question about a prayer from the message, and reads Home again', async () => {
+    const asking = aPrayerState({ ask: { ...ASHAR, endsAt: Date.now() + 30 * 60_000 } });
+    prayer = asking;
+    render(<NotchPanel />);
+    await act(async () => {});
+    await act(async () =>
+      handlers.get('island://show')?.({
+        payload: {
+          ...{ id: 12, kind: 'prayer_ask', title: 'Prayed Asr yet?', detail: 'Maghrib at 18:14' },
+          ...{ ask: asking.ask, later: true, stayMs: 15_000 },
+        },
+      }),
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Done' }));
+    expect(invoke).toHaveBeenCalledWith('prayer_mark', { prayer: 'ashar', done: true });
+    const reads = () => invoke.mock.calls.filter(([command]) => command === 'now_list').length;
+    const before = reads();
+    prayer = { ...asking, prayed: true };
+    await act(async () => handlers.get('prayer:changed')?.({ payload: null }));
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+
   it('lets what waits for the person, and the timer, win over music in the pill', async () => {
     music = aState();
     urgent = 2;
@@ -364,7 +436,7 @@ describe('NotchPanel (the open panel)', () => {
     const user = userEvent.setup();
     await openPanel();
     expect(screen.getByTestId('music-strip')).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: 'Music' }));
+    await openFromMore(user, 'Music');
     expect(screen.getByTestId('music-tab')).toBeInTheDocument();
     await heard(aState({ prefs: { enabled: false, style: 'aura', announce: true }, track: null }));
     expect(screen.queryByTestId('music-tab')).toBeNull();
@@ -404,7 +476,7 @@ describe('NotchPanel (the open panel)', () => {
   it('starts a Pomodoro from the empty Timer tab', async () => {
     const user = userEvent.setup();
     await openPanel();
-    await user.click(screen.getByRole('tab', { name: 'Timer' }));
+    await openFromMore(user, 'Timer');
     await user.click(screen.getByRole('button', { name: 'Pomodoro' }));
     await user.click(screen.getByRole('button', { name: 'Start' }));
     expect(invoke).toHaveBeenCalledWith('timer_act', {
@@ -435,8 +507,6 @@ describe('NotchPanel (the open panel)', () => {
       'Docs',
       'Todos',
       'Check-in',
-      'Code',
-      'Timer',
     ]);
     // Notes was open: Home takes over.
     expect(screen.getByRole('tab', { name: 'Home' })).toHaveAttribute('aria-selected', 'true');
@@ -445,7 +515,7 @@ describe('NotchPanel (the open panel)', () => {
   it('opens the Code tab, which explains itself while the reader is off and reads nothing more', async () => {
     const user = userEvent.setup();
     await openPanel();
-    await user.click(screen.getByRole('tab', { name: 'Code' }));
+    await openFromMore(user, 'Code');
     expect(screen.getByRole('tab', { name: 'Code' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByRole('button', { name: 'Turn on' })).toBeInTheDocument();
     expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'panel-tabpanel-code');

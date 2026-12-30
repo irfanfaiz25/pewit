@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
+import { SpaceDot } from '@/features/spaces/SpaceDot';
 import { SpacePill } from '@/features/spaces/SpacePill';
+import { useEscape } from '@/lib/useEscape';
 import type { Space } from '@/lib/ipc/data';
-import type { Project } from '@/lib/ipc/findings';
+import type { Project, TestingSession } from '@/lib/ipc/findings';
+import { isOn, nameOf, onText } from '../testing/testing';
 
 interface ProjectChoiceProps {
   spaces: Space[];
@@ -13,9 +16,14 @@ interface ProjectChoiceProps {
   onChoose: (spaceId: string, projectId: string | null) => void;
   /** Resolves true when the project is there and chosen. */
   onCreate: (spaceId: string, name: string) => Promise<boolean>;
+  /** Says that this is where testing goes on, when it is (D-190). */
+  testing?: TestingSession | null;
 }
 
-/** Where a finding goes: "Space / Project". The projects of this Space come first, the other Spaces after them. */
+/**
+ * Where a finding goes: its project, with the colour of its Space (D-193). The Space is named only when the project does not say
+ * where it is: there is none, or another one has the same name. The projects of this Space come first, the other Spaces after them.
+ */
 export function ProjectChoice({
   spaces,
   projects,
@@ -23,12 +31,34 @@ export function ProjectChoice({
   projectId,
   onChoose,
   onCreate,
+  testing = null,
 }: ProjectChoiceProps) {
   const { t } = useTranslation();
   const [naming, setNaming] = useState<string | null>(null);
   const [name, setName] = useState('');
+  const field = useRef<HTMLDivElement>(null);
+  /** The button is back after the name was given up, and takes the keyboard again. */
+  const gaveUp = useRef(false);
+  useEscape(
+    field,
+    useCallback(() => {
+      gaveUp.current = true;
+      setNaming(null);
+    }, []),
+    naming !== null,
+  );
   const space = spaces.find((one) => one.id === spaceId) ?? null;
   const project = projects.find((one) => one.id === projectId);
+  const tested =
+    isOn(testing) && testing.spaceId === spaceId && testing.projectId === projectId
+      ? onText(testing, nameOf(testing), t)
+      : null;
+  const alike = projects.filter((one) => one.name === project?.name).length > 1;
+  const namesSpace = tested ? alike : !project || alike;
+  const place = t('findings.chooseProject', {
+    space: space?.name ?? '',
+    project: project?.name ?? t('findings.noProject'),
+  });
 
   const itemsOf = (of: string): DropdownItem[] => [
     ...projects
@@ -61,7 +91,7 @@ export function ProjectChoice({
       if (name.trim() && (await onCreate(naming, name))) setNaming(null);
     };
     return (
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div ref={field} className="flex min-w-0 flex-1 items-center gap-2">
         <SpacePill space={spaces.find((one) => one.id === naming) ?? null} />
         <input
           // The person just chose "New project": the field is the answer to that.
@@ -76,8 +106,6 @@ export function ProjectChoice({
             if (event.key === 'Enter') {
               event.preventDefault();
               void add();
-            } else if (event.key === 'Escape') {
-              setNaming(null);
             }
           }}
           aria-label={t('findings.projectName')}
@@ -99,11 +127,14 @@ export function ProjectChoice({
   const others = spaces.filter((one) => one.id !== spaceId);
   return (
     <DropdownMenu
-      label={t('findings.chooseProject', {
-        space: space?.name ?? '',
-        project: project?.name ?? t('findings.noProject'),
-      })}
+      label={tested ? `${tested}. ${place}` : place}
+      title={place}
       align="start"
+      buttonRef={(node) => {
+        if (!node || !gaveUp.current) return;
+        gaveUp.current = false;
+        node.focus();
+      }}
       className="hover:bg-card flex h-7 max-w-[300px] items-center gap-2 rounded-md pr-2 text-[13px]"
       items={[
         ...itemsOf(spaceId),
@@ -115,9 +146,9 @@ export function ProjectChoice({
         })),
       ]}
     >
-      <SpacePill space={space} />
-      <span className={`truncate ${project ? '' : 'text-ink-2'}`}>
-        {project?.name ?? t('findings.noProject')}
+      {namesSpace ? <SpacePill space={space} /> : space && <SpaceDot color={space.color} />}
+      <span className={`truncate ${project || tested ? '' : 'text-ink-2'}`}>
+        {tested ?? project?.name ?? t('findings.noProject')}
       </span>
       <span aria-hidden="true" className="text-ink-2 text-[10px]">
         ▾

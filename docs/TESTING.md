@@ -84,6 +84,39 @@ By hand, in the built app, near a prayer (or with a city whose next prayer is so
 - [ ] The last ten minutes in the closed notch: with a camera housing, attached and floating; a timer takes its place.
 - [ ] "Remind me" in the tab opens Settings on Prayer times, with the window closed and with it open on another section.
 
+## Prayer times: the question (21J, D-191)
+
+The rules have tests with a false clock. By hand, in the built app, with a prayer whose time ends within the hour:
+
+- [ ] The question comes at its minute, without a sound. Later asks again ten minutes on; Done ends it, and Home has no question any more.
+- [ ] With the panel open at that minute: it shows after closing, with the minutes that are left, or not at all once it was marked in the tab.
+- [ ] With the screen locked: a notification, and the question on Home afterwards.
+- [ ] Mark in the tab, close and open Pewit: still marked. The next morning after Subuh: nothing is.
+- [ ] Pause until tomorrow, and "Resume now". VoiceOver: the message, the mark and both menus in Settings.
+- [ ] The author reads every sentence in both languages.
+
+## Notifications and the notch menu (D-193, D-194, D-195)
+
+Only a built app sends notifications. Turn "Show alerts in the notch" off, or lock the screen.
+
+- [ ] A reminder, the end of a timer, a check-in and a prayer each arrive once, without macOS asking for permission again after the update from beta.20.
+- [ ] A developer marks a finding as fixed while the screen is locked: "Budi fixed a finding" with the finding and its project. A click after unlocking opens the panel on that finding, marked for a moment. The same with the sticky panel alone, and with Settings in front.
+- [ ] A click on a reminder's notification brings Pewit to the front, and nothing else.
+- [ ] The dot on More, or on Findings in the row, goes when the last finding is checked or answered.
+- [ ] More with VoiceOver: "More, something waits for you", then "Findings, 3 waiting".
+- [ ] A link from beta.20 says that it changed. After "Update link" its page has the name of the project alone.
+
+## Prayer times: a meeting over a prayer (21K, D-192)
+
+The rules have tests with a false clock and a false calendar. EventKit needs a Mac. By hand, in the built app:
+
+- [ ] Calendar off: Settings, Prayer times does not offer it. On: it does, with nothing picked.
+- [ ] An event over the next prayer that starts in 12 minutes: one message, 10 minutes before. A click opens Home, where the meeting names the prayer.
+- [ ] Move, shorten or delete the event in Calendar at 11 minutes before: no message, or one with the new times. Home follows within a few seconds.
+- [ ] Move it after the message: no second one.
+- [ ] A declined invitation and a whole day: nothing.
+- [ ] Leave it on for an hour: macOS does not report changes because Pewit reads (Activity Monitor: Pewit and `calaccessd` stay at rest).
+
 ## Glass checklist (Phase 20B, D-167)
 
 - [ ] Every tab over a white window: all text is easy to read. Also the music looks other than Aura, and a dialog (Share, Repeat).
@@ -681,7 +714,7 @@ Use a debug build (`pnpm dev`: it talks to the dev service) before the release b
 - [ ] A doc with a checklist (`- [ ] a`, `- [x] b`, nested): the page shows boxes, not brackets. Click or press Space on a box: it ticks; reload: it stays; open the link in another browser: the doc's own state shows. Update the doc: ticks of unchanged tasks stay.
 - [ ] A doc with 3+ headings, a callout of each kind (`> [!NOTE]`, TIP, IMPORTANT, WARNING, CAUTION), a code block and a checklist: the contents list shows (beside the text at 1280 px, closed above it at 390 px), the current section follows the scroll, clicking an entry scrolls without changing the address; each callout shows its title in words; Copy puts the code on the clipboard and says "Copied"; the count above the checklist changes as you tick. A doc with 2 headings shows no list. A browser in Indonesian says "Di halaman ini", "Salin", "Penting", "dari … selesai".
 - [ ] Keyboard only on that doc: Tab reaches the contents links (not its title beside the text), the Copy buttons and the wide tables; VoiceOver says "Copied" after Copy.
-- [ ] Browser tests: `pnpm --filter share test:e2e` passes in Chromium and WebKit (it builds the viewer and starts the Worker locally; the first run needs `pnpm --filter share exec playwright install chromium webkit`). CI runs them as the job "Shared page (Chromium and WebKit)".
+- [ ] Browser tests: `pnpm --filter share test:e2e` passes in Chromium and WebKit (it builds the viewer and starts the Worker locally; the first run needs `pnpm --filter share exec playwright install chromium webkit`). CI runs them as the job "Shared page (Chromium and WebKit)". The app has its own: `pnpm --filter desktop test:e2e` (WebKit, a page of its own in `apps/desktop/e2e`), for what jsdom cannot tell: typing, the cursor and sizes. CI runs these on a Mac, as "Editor and layout (WebKit on macOS)", because the letters of Linux are wider (D-196).
 - [ ] Safari by hand (Tab does not reach links unless "Press Tab to highlight each item" is on, or use Option+Tab): contents, options, Copy buttons and tasks are reachable and show a focus ring. VoiceOver on one real doc: the page, the contents, a table ("Table, region"), a callout title, a task ("checkbox, ticked"), "Copied" after Copy, headings by the rotor.
 - [ ] 200% zoom and a 320 px window: no sideways scrolling of the page (tables scroll in their own box); Reduce Motion: a click on a contents entry jumps without smooth scrolling.
 - [ ] Production health: `curl https://share.pewit.my.id/healthz` says `{"status":"ok"}`; the APX Uptime monitor is green.
@@ -1319,7 +1352,7 @@ Automated: a restored backup, a full and a too large list, several links with on
 
 ## Findings (D-155, D-156, D-160, Phase 19)
 
-Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `services::findings`, `native::picture`, `services::archive`, `marks`, `FindingCard`, `FindingsSection`, `groups`,
+Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `services::findings`, `native::picture`, `services::archive`, `marks`, `FindingCard`, `FindingsSection`, `groups`, `summary`,
 `ipc/findings`, `NotchPanel`, `IslandView`, the permissions and token tests. By hand, in a real build:
 
 - [ ] ⌃⌥B in another app: select an area, type, Enter. The keyboard is back in that app, and the notch says "Saved in …"; Undo there removes it.
@@ -1335,6 +1368,79 @@ Automated: `domain::findings`, `native::browser`, `page`, `store::findings`, `se
 - [ ] In Finder, Firefox and a new tab: no address and no question. "Open the page" in the list opens the browser.
 - [ ] Add a photo from an iPhone (HEIC): with the file button, by dropping it on the sticky panel, and with ⌘V.
 - [ ] A project: new, rename, delete (its findings stay). Move a finding to another Space on its card.
+- [ ] ⌘U on a card, Save: "Urgent" is first in its project. With a live link it is first on the page within a few seconds, without "Update link".
+- [ ] "Copy summary" of a project and of a Space, pasted in WhatsApp or Slack: the numbers are those of the list, and the link opens. Without a link there is none.
+- [ ] VoiceOver says "urgent" with the name of a finding and reads the switch.
 - [ ] Export, then import in an empty Pewit: findings, projects and pictures are there.
 - [ ] Settings → Shortcuts: another key, a key that is taken, and off. Settings → Docs and data: the size of the pictures.
 - [ ] Quit Pewit, let a reminder come due, start it: "Missed reminder" shows once in the notch with its buttons, and goes by itself or with Done.
+
+### Developers ask, the tester replies (21F)
+
+Automated: `domain::findings::talk`, `news`, `store::finding_messages`, `services::finding_talk`, `services::share_answers`, `features/findings/talk`, `HomeView`, the layout tests (`talk`), and for the page `board.test.ts` and
+`e2e/findings.spec.ts`. The whole talk between Chromium, WebKit and the app's services against dev (makes a link and removes it):
+`cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml dev_service_talks -- --ignored` (passed 2026-12-29). In a real build:
+
+- [ ] Ask on a phone: the message under the notch has the name and the finding, not the text. "Open" shows it on top of Not done.
+- [ ] Reply on the row, then on the card of another finding: both are on the page after a reload. Save is never cut off on the card.
+- [ ] "It's meant to be like this", then "OK, done": the page shows the finding as done.
+- [ ] A link made with beta.20 shows only "Mark as fixed". Settings → Sharing, switch writing on: after a reload the page offers to write.
+- [ ] Close the page while typing and open it again: the text is there.
+- [ ] VoiceOver and keyboard only, on the page and in the tab.
+
+### A testing session (21I)
+
+Automated: `domain::findings::session`, `services::finding_session` (ten findings in a row, a quiet end, a lost project), the scheduler, `testing.test.tsx`, `FindingCard`, `usePanelSession`, and in WebKit the layout tests in both languages and widths. In a real build:
+
+- [ ] Start from the menu bar with the notch closed: the panel opens on Findings with "Start" in focus, also when there is no finding yet and when Home was open. The menu bar then says "Finish testing".
+- [ ] Ten findings in a row with the keyboard only, with the panel on another Space: all are in the project, and the numbers and "Copy summary" are right.
+- [ ] Change the project on one card: only that one goes there.
+- [ ] Quit Pewit and open it: the session is still on, in the tab and in the menu bar.
+- [ ] VoiceOver says the line when it starts, counts and ends.
+
+### Numbers and text on a picture (21H)
+
+Automated: `marks`, `pins` (Rust and Vitest, the same `pins.cases.json`), `native::draw_marks` (white, black and red pictures, emoji, over a cover, eight threads), `services::archive`, `FindingCard`, `contrast.test.ts`, and in WebKit the layout tests: put, write, move,
+and the card measured against the file (only on a Mac: it needs the system font). To look at them: `PEWIT_LOOK=<folder> cargo test --lib look_at_marks -- --ignored`. In a real build:
+
+- [ ] 1, 2, 3 and a text with an emoji on a real screenshot: the same on the card, in the list and on the page of a link.
+- [ ] Take 2 away: 1 and 3 stay. "Number again from 1", then ⌘Z.
+- [ ] Write a text near the right edge; a click elsewhere keeps it. Esc while writing leaves the card open.
+- [ ] Keyboard only and VoiceOver: "Number 2", "Text: …", and Enter opens a text.
+
+### Several pictures (21G)
+
+Automated: `services::finding_pictures`, `store::finding_pictures`, `store::db` (a filled beta.20 database), `services::share_findings`, `services::archive`, `card/pictures`, `FindingCard`, `check`, the layout tests in WebKit (a real drag, keys after
+a click, Save inside the card), and for the page `findings.test.ts`, `board.test.ts` and `e2e/findings.spec.ts`. Against dev: `dev_service_carries_the_steps_of_a_finding` (passed 2026-12-29). The cost of six pictures of
+5120×2880: `cargo test --release six_large_pictures_cost -- --ignored --nocapture`. In a real build:
+
+- [ ] "Add picture" on a card: the card is not in the picture, it comes back with it, and typing goes on in the sentence. Esc on the crosshair brings it back unchanged.
+- [ ] Near the bottom of the screen: the card gets higher and stays inside the display.
+- [ ] Drag a small picture to another place; drop a file from Finder on the card; ⌘V a screenshot.
+- [ ] Four steps, a cover on the third, share, then a second cover: Save says "picture 3". After "Update link" the page has it.
+- [ ] Check it and take two again: the panel comes back to the same picture each time.
+- [ ] Print the page from Safari and Chrome: every picture is there, none cut in two.
+- [ ] VoiceOver says "Picture 2 of 4", and that one was moved or removed.
+
+### Writing as in Notion (21C)
+
+Automated: `blockKeys`, `codeBlocks`, `blockLooks`, `htmlToMarkdown`, `pasteText` and `slashUses` tests, and in WebKit `e2e/editor.spec.ts`: 32 scripts of keys, Esc then Tab, the handle, a paste from Notion, the head of a block, and the time of a key in 5,000 lines.
+
+By hand, in the built app:
+
+- [ ] ⇧⌘V in a note in the notch, a popped-out note and a doc, with text copied from a web page: plain words, no question from macOS.
+- [ ] Copy a page from Notion and one from Google Docs with a list in a list, a task, code and a table; paste each in a doc.
+- [ ] In a note: three backticks, some code, Enter twice, go on writing; Tab in a list; Esc saves and closes the note.
+- [ ] In a doc: drag a block by its handle over the edge of the window (the text scrolls), and Esc while dragging.
+- [ ] "Copy" on a block of code, then paste in Terminal. Choose a language with the keyboard.
+- [ ] VoiceOver in a doc: the field says that Esc and then Tab leaves it.
+
+### Room for notes and songs (21B)
+
+Automated: `NotesSection.test.tsx`, `title.test.ts`, and in WebKit `e2e/layout.spec.ts` (`pnpm --filter desktop test:e2e`): an open note at 260, 320 and 640 px in both languages, and twenty titles in the three looks.
+
+By hand, in the built app:
+
+- [ ] Write in a note, then: Esc; a click outside the panel; another tab; ⌘Q right after the last key. The words are there each time, and Undo brings the old ones back after Esc.
+- [ ] Change the colour and add a reminder while the note is open, in the notch and in the sticky panel at its narrowest.
+- [ ] A song with a long title: it glides once when it starts, and again under the pointer, on Home and on the tab; not while paused and not with Reduce Motion.

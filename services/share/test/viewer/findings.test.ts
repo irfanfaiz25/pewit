@@ -1,11 +1,20 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { findingsView, parseFindings, stateName, findingStrings } from '../../viewer/findings';
+import {
+  findingsView,
+  findingStrings,
+  parseFindings,
+  picturesOf,
+  stateName,
+} from '../../viewer/findings';
 
-const vector = JSON.parse(readFileSync(resolve(__dirname, '../../vectors/v4.json'), 'utf8')) as {
-  plaintext: string;
-};
+const read = (name: string) =>
+  JSON.parse(readFileSync(resolve(__dirname, `../../vectors/${name}`), 'utf8')) as {
+    plaintext: string;
+  };
+const vector = read('v4.json');
+const added = read('v4-more.json');
 const list = () => {
   const read = parseFindings(vector.plaintext);
   if (!read) throw new Error('the vector must be readable');
@@ -30,6 +39,61 @@ describe('a shared list of findings', () => {
     });
     expect(items[0]?.picture).toEqual({ file: 'EBESExQVFhcYGRobHB0eHw', width: 1600, height: 900 });
     expect(items[1]).toMatchObject({ state: 'fixed', by: 'Budi', picture: null, note: '' });
+  });
+
+  it('reads what came after beta.20, and nothing of it in a list from before', () => {
+    const now = parseFindings(added.plaintext);
+    expect(now?.replies).toBe(true);
+    const item = now?.items[0];
+    expect(item?.urgent).toBe(true);
+    expect(item && picturesOf(item).map(({ width }) => width)).toEqual([1600, 800, 640]);
+    expect(item?.talk.map(({ from, kind, text }) => [from, kind, text])).toEqual([
+      ['developer', 'question', 'Which city?\nI tried Solo.'],
+      ['tester', 'reply', 'Any city.'],
+    ]);
+    expect(item?.talk.map(({ id }) => id)).toEqual(['MDEyMzQ1Njc4OTo7PD0-Pw', null]);
+    expect(list().replies).toBe(false);
+    for (const old of [...list().items, now?.items[1]])
+      expect(old).toMatchObject({ more: [], urgent: false, talk: [] });
+  });
+
+  it('says urgent in words, until it is done', () => {
+    const view = (state: string, language: string) => {
+      const shown = changed((data) => Object.assign(first(data), { urgent: true, state }));
+      if (!shown) throw new Error('it is a valid list');
+      const load = () => new Promise<string>(() => {});
+      return findingsView(shown, { language, load }).article.querySelector('.urgent')?.textContent;
+    };
+    expect([view('open', 'en'), view('fixed', 'id'), view('done', 'en')]).toEqual([
+      'Urgent',
+      'Mendesak',
+      undefined,
+    ]);
+  });
+
+  it('refuses pictures Pewit does not make, and skips a message it does not know', () => {
+    const picture = { file: 'x', width: 1, height: 1 };
+    const more = (value: unknown, also: object = {}) =>
+      changed((data) => Object.assign(first(data), { more: value }, also));
+    expect(more([picture])?.items[0]?.more).toEqual([picture]);
+    for (const wrong of ['x', [null], [{ ...picture, file: '../x' }], Array(6).fill(picture)])
+      expect(more(wrong)).toBeNull();
+    // Without a first one there is nothing after it.
+    expect(more([picture], { picture: undefined })).toBeNull();
+
+    const message = { from: 'tester', kind: 'reply', text: 'a', at: 1 };
+    const talk = (value: unknown) => changed((data) => (first(data)['talk'] = value));
+    const kinds = [
+      { ...message, kind: 'praise' },
+      { ...message, kind: 'question' },
+      { ...message, from: 'robot' },
+      { ...message, text: 7 },
+      null,
+    ];
+    expect(talk([...kinds, message])?.items[0]?.talk).toHaveLength(1);
+    expect(talk('x')).toBeNull();
+    const many = Array.from({ length: 9 }, (_, at) => ({ ...message, at }));
+    expect(talk(many)?.items[0]?.talk.map(({ at }) => at)).toEqual([3, 4, 5, 6, 7, 8]);
   });
 
   it('refuses what it does not know instead of showing half of it', () => {
@@ -76,6 +140,36 @@ describe('a shared list of findings', () => {
     await vi.waitFor(() =>
       expect(lost.article.textContent).toContain('Gambar tidak dapat dibuka.'),
     );
+  });
+
+  it('shows several pictures one at a time, all of them small, and goes round', async () => {
+    const shown = parseFindings(added.plaintext);
+    if (!shown) throw new Error('the vector must be readable');
+    const load = vi.fn((file: string) => Promise.resolve(`data:image/png;base64,${file}`));
+    const { article } = findingsView(shown, { language: 'en', load });
+    const [first] = shown.items;
+    const files = first ? picturesOf(first).map(({ file }) => file) : [];
+    const large = () => article.querySelector<HTMLImageElement>('.step.now img');
+    const small = [...article.querySelectorAll<HTMLButtonElement>('.strip button')];
+    const place = () => article.querySelector('.turn span')?.textContent;
+    const beside = (name: string) =>
+      article.querySelector<HTMLButtonElement>(`[aria-label="${name}"]`)?.click();
+    await vi.waitFor(() => expect(article.querySelectorAll('.strip img')).toHaveLength(3));
+    // In their order, the large one first.
+    expect(load.mock.calls.map(([file]) => file)).toEqual(files);
+    expect(large()?.src).toContain(files[0]);
+    expect(place()).toBe('1 of 3');
+    beside('Previous picture');
+    expect(place()).toBe('3 of 3');
+    expect(large()?.src).toContain(files[2]);
+    expect(small.map((one) => one.getAttribute('aria-current'))).toEqual([null, null, 'true']);
+    beside('Next picture');
+    expect(place()).toBe('1 of 3');
+    small[1]?.click();
+    expect(large()?.alt).toMatch(/^Picture 2 of 3, /);
+    // One picture has nothing of this.
+    const one = findingsView(list(), { language: 'en', load }).article;
+    expect(one.querySelector('.steps, .strip, .turn')).toBeNull();
   });
 
   it('links to a web address, and lets a picture be tried again', async () => {

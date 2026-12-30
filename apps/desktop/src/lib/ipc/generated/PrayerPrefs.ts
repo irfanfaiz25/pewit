@@ -25,4 +25,20 @@ onHome: boolean,
 /**
  * The last 10 minutes before a prayer in the closed notch.
  */
-inNotch: boolean, };
+inNotch: boolean, 
+/**
+ * The prayers to ask about before their time ends (D-177).
+ */
+ask: Array<Prayer>, 
+/**
+ * How many minutes before that (15, 30 or 45).
+ */
+askMinutes: number, 
+/**
+ * Isya is asked about before this hour, in minutes from midnight. The person sets it.
+ */
+isyaUntil: number, 
+/**
+ * The prayers to name when a meeting falls over them (D-178). Only while the calendar is on.
+ */
+meetings: Array<Prayer>, };

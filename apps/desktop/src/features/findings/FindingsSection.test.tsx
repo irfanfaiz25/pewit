@@ -5,12 +5,12 @@ import i18n from '@/lib/i18n';
 import type { ItemsChanged } from '@/lib/ipc/data';
 import type { Finding, FindingsApi, Project } from '@/lib/ipc/findings';
 import { expectAccessible } from '@/test/a11y';
-import { aFinding, aFindingsApi, aPicture, aProject } from '@/test/findings';
+import { aMessage, aFinding, aFindingsApi, aPicture, aProject, aSpace } from '@/test/findings';
 import { markExplainerSeen } from '@/features/share/explainer';
 import { FindingsSection } from './FindingsSection';
 import { useShares } from '@/features/share/useShares';
 import type { Share, ShareApi } from '@/lib/ipc/share';
-import { MAX_FILES, useFindings } from './useFindings';
+import { MAX_FILES, useFindings, type FindingsState } from './useFindings';
 
 function makeApi(findings: Finding[], projects: Project[] = [aProject('p1', 'New checkout')]) {
   let changed: (change: ItemsChanged) => void = () => {};
@@ -42,7 +42,15 @@ function sharesApi(list: Share[] = []) {
 const aLink = (over: Partial<Share> = {}): Share => ({
   ...{ id: 's1', kind: 'project', itemId: 'p1', title: 'New checkout', state: 'active' },
   ...{ expiresAt: Date.now() + 30 * 86_400_000, createdAt: 1, updatedAt: 1, changed: false },
-  ...{ docs: 0, items: 1, autoSync: false, sync: 'off', answers: true, untilDone: true },
+  ...{
+    docs: 0,
+    items: 1,
+    autoSync: false,
+    sync: 'off',
+    answers: true,
+    writing: false,
+    untilDone: true,
+  },
   ...{ waiting: false, uncovered: false },
   ...over,
 });
@@ -52,18 +60,25 @@ function Harness({
   api,
   active = true,
   links = noLinks,
+  over = {},
 }: {
   api: FindingsApi;
   active?: boolean;
   links?: ReturnType<typeof sharesApi>;
+  over?: Partial<FindingsState>;
 }) {
   const shares = useShares(links as unknown as ShareApi);
-  const state = useFindings(api, 'work', active);
+  const state = { ...useFindings(api, 'work', active), ...over };
   return (
     <>
       <output data-testid="any">{String(state.any)}</output>
       {active && (
-        <FindingsSection state={state} space={{ id: 'work', name: 'Work' }} shares={shares} />
+        <FindingsSection
+          state={state}
+          space={{ id: 'work', name: 'Work' }}
+          spaces={[aSpace('work', 'Work'), aSpace('home', 'Home')]}
+          shares={shares}
+        />
       )}
     </>
   );
@@ -106,7 +121,7 @@ describe('the Findings tab', () => {
 
   it('groups by project and moves between the views', async () => {
     const { api } = makeApi([
-      aFinding({ id: '1', projectId: 'p1', title: 'Open one', picture: aPicture() }),
+      aFinding({ id: '1', projectId: 'p1', title: 'Open one', pictures: [aPicture()] }),
       aFinding({ id: '2', title: 'Fixed one', state: 'fixed' }),
       aFinding({ id: '3', title: 'Done one', state: 'done' }),
       aFinding({ id: '4', title: '', state: 'draft' }),
@@ -160,6 +175,71 @@ describe('the Findings tab', () => {
     expect(api.openPage).toHaveBeenCalledWith('https://shop.test/cart');
     await userEvent.click(screen.getByRole('button', { name: 'More for “Two”' }));
     expect(screen.queryByRole('menuitem', { name: 'Open the page' })).toBeNull();
+  });
+
+  it('marks as urgent from the menu, and says so in words', async () => {
+    const { api } = makeApi([
+      aFinding({ id: '1', title: 'One' }),
+      aFinding({ id: '2', title: 'Two', urgent: true }),
+      aFinding({ id: '3', title: 'Three', urgent: true, state: 'done' }),
+    ]);
+    const { container } = render(<Harness api={api} />);
+    expect(await screen.findByRole('button', { name: 'Open the finding “Two”, urgent' })).toBe(
+      screen.getAllByRole('button', { name: /^Open the finding/ })[0],
+    );
+    expect(screen.getByText('Urgent')).toBeInTheDocument();
+    await expectAccessible(container);
+    const toggle = async (title: string) => {
+      await userEvent.click(screen.getByRole('button', { name: `More for “${title}”` }));
+      await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Urgent' }));
+    };
+    await toggle('One');
+    expect(api.setUrgent).toHaveBeenLastCalledWith('1', true);
+    await toggle('Two');
+    expect(api.setUrgent).toHaveBeenLastCalledWith('2', false);
+    await userEvent.click(screen.getByRole('button', { name: 'Done, 1' }));
+    expect(screen.queryByText('Urgent')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'More for “Three”' }));
+    expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
+  });
+
+  it('copies the summary of a project with its live link, whatever the list shows', async () => {
+    const { api } = makeApi([
+      aFinding({ id: '1', projectId: 'p1' }),
+      aFinding({ id: '2', projectId: 'p1', state: 'done' }),
+      aFinding({ id: '3', state: 'done' }),
+    ]);
+    render(<Harness api={api} links={sharesApi([aLink()])} />);
+    await screen.findByText('Shared');
+    const summary = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'More for New checkout' }));
+      await userEvent.click(screen.getByRole('menuitem', { name: 'Copy summary' }));
+    };
+    await summary();
+    expect(await screen.findByText('Summary copied, with the link')).toBeInTheDocument();
+    expect(api.copyWithLink).toHaveBeenCalledWith('s1', 'New checkout: 1 of 2 done');
+    expect(api.copy).not.toHaveBeenCalled();
+    // The link ended a moment ago: the words are still worth having.
+    api.copyWithLink.mockRejectedValueOnce({ code: 'not_found', entity: 'share' });
+    await summary();
+    expect(await screen.findByText('Summary copied')).toBeInTheDocument();
+    expect(api.copy).toHaveBeenCalledWith('New checkout: 1 of 2 done');
+  });
+
+  it('copies the summary of the Space, without a link that ended or is a project’s', async () => {
+    const { api } = makeApi([aFinding({ id: '1', projectId: 'p1', urgent: true })]);
+    const links = sharesApi([
+      aLink(),
+      aLink({ id: 's2', kind: 'findings', itemId: 'work', state: 'expired' }),
+    ]);
+    render(<Harness api={api} links={links} />);
+    await screen.findByText('Shared');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy summary of Work' }));
+    expect(await screen.findByText('Summary copied')).toBeInTheDocument();
+    expect(api.copyWithLink).not.toHaveBeenCalled();
+    expect(api.copy).toHaveBeenCalledWith(
+      'Work: 0 of 1 done, 1 urgent\n\nUrgent:\n- The total is wrong (New checkout)',
+    );
   });
 
   it('deletes with a way back', async () => {
@@ -244,5 +324,83 @@ describe('the Findings tab', () => {
     expect(api.capture).toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Write without a picture' }));
     expect(api.openCard).toHaveBeenCalledWith();
+  });
+
+  it('marks the finding a message led to, also one further down, until it was seen', async () => {
+    const many = Array.from({ length: 60 }, (_, at) =>
+      aFinding({ id: `f${at}`, title: `Finding ${at}`, projectId: 'p1' }),
+    );
+    const { api } = makeApi(many);
+    const seen = vi.fn();
+    const spotted = (spot: string | null) => ({ spot, setSpot: seen });
+    const { rerender } = render(<Harness api={api} over={spotted(null)} />);
+    await screen.findByText('Finding 0');
+    expect(screen.queryByText('Finding 59')).toBeNull();
+    vi.useFakeTimers();
+    rerender(<Harness api={api} over={spotted('f59')} />);
+    expect(screen.getByText('Finding 59').closest('li')).toHaveAttribute('data-spot', 'true');
+    expect(screen.getByText('Finding 0').closest('li')).not.toHaveAttribute('data-spot');
+    act(() => vi.advanceTimersByTime(4000));
+    vi.useRealTimers();
+    expect(seen).toHaveBeenCalledWith(null);
+  });
+
+  describe('what developers wrote', () => {
+    const asked = (over: Partial<Finding> = {}) =>
+      aFinding({ projectId: 'p1', waiting: true, talk: [aMessage()], ...over });
+    const reply = () => screen.findByRole('button', { name: 'Reply on “The total is wrong”' });
+    const field = () => screen.getByRole('textbox', { name: 'Your reply' });
+    beforeEach(() => localStorage.clear());
+
+    it('waits on top with who asked and what, and Enter sends a reply', async () => {
+      const { api } = makeApi([aFinding({ id: 'f2', title: 'Other', projectId: 'p1' }), asked()]);
+      const { container } = render(<Harness api={api} />);
+      expect((await screen.findAllByRole('heading', { level: 3 }))[0]).toHaveTextContent(
+        'Waiting for your answer',
+      );
+      expect(screen.getByText('Dina asks')).toBeInTheDocument();
+      expect(screen.getByText('Which card?')).toBeInTheDocument();
+      expect(screen.getByText(/^New checkout · Issue/)).toBeInTheDocument();
+      await expectAccessible(container);
+      await userEvent.click(await reply());
+      expect(field()).toHaveFocus();
+      await userEvent.type(field(), 'Visa{Enter}');
+      expect(api.reply).toHaveBeenCalledWith('f1', 'Visa');
+      await waitFor(() => expect(screen.queryByRole('textbox', { name: 'Your reply' })).toBeNull());
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it('keeps a reply that could not be sent, also when the panel closed, and refuses a long one', async () => {
+      const { api } = makeApi([asked()]);
+      api.reply.mockRejectedValueOnce({ code: 'storage' });
+      const first = render(<Harness api={api} />);
+      await userEvent.click(await reply());
+      await userEvent.type(field(), 'Visa{Enter}');
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(field()).toHaveValue('Visa');
+      first.unmount();
+      render(<Harness api={api} />);
+      expect(await screen.findByRole('textbox', { name: 'Your reply' })).toHaveValue('Visa');
+      fireEvent.change(field(), { target: { value: 'x'.repeat(401) } });
+      expect(screen.getByText('1 too many')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+      await userEvent.type(field(), '{Enter}');
+      expect(api.reply).toHaveBeenCalledTimes(1);
+      await userEvent.type(field(), '{Escape}');
+      expect(await reply()).toBeInTheDocument();
+      expect(localStorage).toHaveLength(0);
+    });
+
+    it('makes one done that is meant to be like this, and counts messages elsewhere', async () => {
+      const { api } = makeApi([
+        asked({ talk: [aMessage({ kind: 'intended', by: '', text: 'By design' })] }),
+        aFinding({ id: 'f2', title: 'Other', talk: [aMessage(), aMessage({ id: 'm2' })] }),
+      ]);
+      render(<Harness api={api} />);
+      expect(await screen.findByText('Somebody says it’s meant to be like this')).toBeVisible();
+      expect(screen.getByText(/2 messages/)).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'OK, done: “The total is wrong”' }));
+      expect(api.act).toHaveBeenCalledWith('f1', { do: 'close' });
+    });
   });
 });

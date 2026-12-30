@@ -22,8 +22,8 @@ export const TOOL_GROUPS: readonly (readonly ToolId[])[] = [
 ];
 
 const STYLES: readonly CommandId[] = ['text', 'h1', 'h2', 'h3'];
-/** Groups that always show, whatever the width: the text style and bold to code. */
-const ALWAYS = 2;
+/** Groups that always show, whatever the width: the text style. */
+const ALWAYS = 1;
 const GAP = 2;
 const SEPARATOR = 9;
 

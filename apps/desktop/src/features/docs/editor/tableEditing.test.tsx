@@ -103,9 +103,10 @@ describe('table keys', () => {
     expect(view.state.doc.lineAt(head).text).toBe('');
   });
 
-  it('leaves Tab and Enter alone outside a table', () => {
+  it('leaves Esc alone outside a table, and Tab changes nothing in plain text', () => {
     const view = setup('plain text', 5);
-    expect(press(view, 'Tab')).toBe(false);
+    expect(press(view, 'Tab')).toBe(true);
+    expect(view.state.doc.toString()).toBe('plain text');
     expect(press(view, 'Escape')).toBe(false);
   });
 });

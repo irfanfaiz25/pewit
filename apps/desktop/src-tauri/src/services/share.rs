@@ -285,6 +285,7 @@ pub(super) fn view_of(row: &ShareRow, now_ms: i64, drift: Drift) -> Share {
             SyncState::Off
         },
         answers: row.answers,
+        writing: row.writing,
         until_done: row.until_done,
         waiting: row.pending && !held,
         uncovered,
@@ -453,6 +454,7 @@ impl Services {
             docs,
             items,
             answers: false,
+            writing: false,
             until_done: false,
             pending: false,
         };
@@ -759,6 +761,11 @@ impl Services {
         let link = self.share_link(id)?;
         let title = self.read(|conn, _| Ok(existing(conn, id)?.title))?;
         Ok(share::link_with_title(&title, &link))
+    }
+
+    /// A text with the link on a line of its own under it, for a chat. The page never holds a link, so it is put in here.
+    pub fn share_text_with_link(&self, id: &str, text: &str) -> Result<String, AppError> {
+        Ok(format!("{}\n\n{}", text.trim_end(), self.share_link(id)?))
     }
 
     /// Called by the delete of a doc or note, inside its transaction: its live links start being taken back.
@@ -1463,6 +1470,7 @@ mod tests {
             docs: 0,
             items: 0,
             answers: false,
+            writing: false,
             until_done: false,
             pending: false,
         };

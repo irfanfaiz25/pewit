@@ -12,6 +12,8 @@ pub mod db;
 pub mod docfiles;
 pub mod docmove;
 pub mod docs;
+pub mod finding_messages;
+pub mod finding_pictures;
 pub mod findings;
 pub mod notes;
 pub mod pictures;

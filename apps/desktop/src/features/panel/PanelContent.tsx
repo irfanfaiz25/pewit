@@ -157,6 +157,7 @@ export function PanelContent({
             <FindingsSection
               state={findings}
               space={workspace.activeSpace}
+              spaces={workspace.spaces}
               shares={shares}
               reveal={reveal}
             />

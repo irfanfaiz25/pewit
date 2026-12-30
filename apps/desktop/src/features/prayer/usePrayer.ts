@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PrayerApi, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
+import type { Prayer, PrayerApi, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
 import { isPast } from './near';
 
 const MINUTE = 60_000;
@@ -27,6 +27,10 @@ export interface PrayerView {
   /** Asks for this year and the next again. */
   update: () => Promise<void>;
   retry: () => Promise<void>;
+  /** Marks the prayer that is on now as prayed, or takes that back. */
+  mark: (prayer: Prayer, done: boolean) => Promise<void>;
+  /** Rests the questions until a day, or goes on now with null. */
+  pause: (until: string | null) => Promise<void>;
 }
 
 /**
@@ -124,5 +128,11 @@ export function usePrayer(api: PrayerApi, { active, clock }: Options): PrayerVie
   const update = useCallback(() => ask(() => api.update()), [api, ask]);
   const retry = useCallback(() => ask(() => api.retry()), [api, ask]);
 
-  return { ...view, failed, setPrefs, update, retry };
+  const mark = useCallback(
+    (prayer: Prayer, done: boolean) => ask(() => api.mark(prayer, done)),
+    [api, ask],
+  );
+  const pause = useCallback((until: string | null) => ask(() => api.pause(until)), [api, ask]);
+
+  return { ...view, failed, setPrefs, update, retry, mark, pause };
 }

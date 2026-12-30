@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use rusqlite::Connection;
 
-use super::Services;
+use super::{Moment, Services};
 use crate::domain::civil::{Date, DateTime, Shift, format_date};
 use crate::domain::error::{AppError, Field, Reason};
 use crate::domain::prayer::answer::{self, Answer, Days, Wrong};
@@ -23,10 +23,23 @@ use crate::domain::prayer::remind::{self, Notice, Slot, Stage, Told};
 use crate::domain::prayer::view::{NextPrayer, PrayerProblem, PrayerState};
 use crate::store::{prayer as store, settings};
 
+mod ask;
+mod meeting;
+
+pub use ask::PrayerQuestion;
+pub(super) use meeting::forget_meetings;
+pub use meeting::{Look, PrayerMeeting};
+
 /// What the person chose, as JSON.
 pub(super) const PRAYER: &str = "prayer";
 /// What was already said about the prayers of the last days, as JSON.
 const PRAYER_TOLD: &str = "prayer_told";
+/// What was asked and marked since the last Subuh, as JSON (D-177). Not exported.
+const PRAYER_ASKED: &str = "prayer_asked";
+/// The first day with questions again, `YYYY-MM-DD`. Not exported.
+const PRAYER_PAUSE: &str = "prayer_pause";
+/// The meetings that were announced, as ids and starts (D-178). Not exported.
+const PRAYER_MEETINGS: &str = "prayer_meetings";
 /// The place whose times are shown: the wanted one, or the one before it until the new one can take over.
 const PRAYER_SHOWN: &str = "prayer_shown";
 
@@ -36,6 +49,8 @@ const PAUSE: Duration = Duration::from_millis(250);
 const LOOK: Duration = Duration::from_secs(6 * 60 * 60);
 /// How long a month that was not there, or not right, is not asked for again.
 const SKIP_MS: i64 = 24 * 60 * 60 * 1000;
+/// The first time it cannot be reached is tried again this soon, before anything is said: a slow line, a Wi-Fi that changes.
+const AGAIN_SOON: Duration = Duration::from_secs(5);
 /// This many "too many requests" in a row are a failure like any other.
 const MOST_LIMITED: u32 = 10;
 
@@ -87,6 +102,8 @@ pub struct Run {
     skip: HashMap<Month, Skip>,
     skipped_at: i64,
     failures: u32,
+    /// It could not be reached once, which was not counted.
+    missed: bool,
     limited: u32,
     /// The last failure, until an answer comes again.
     problem: Option<PrayerProblem>,
@@ -139,6 +156,7 @@ impl Run {
     /// The person or a wake asks for another try now.
     fn afresh(&mut self) {
         self.failures = 0;
+        self.missed = false;
         self.limited = 0;
     }
 
@@ -174,14 +192,19 @@ impl Run {
 
     /// Counts a failure and says how long to wait.
     fn failed(&mut self, problem: PrayerProblem) -> Duration {
-        self.failures = self.failures.saturating_add(1);
         self.limited = 0;
+        if problem == PrayerProblem::Offline && self.failures == 0 && !self.missed {
+            self.missed = true;
+            return AGAIN_SOON;
+        }
+        self.failures = self.failures.saturating_add(1);
         self.problem = Some(problem);
         plan::retry_after(self.failures).unwrap_or(LOOK)
     }
 
     fn answered(&mut self) {
         self.failures = 0;
+        self.missed = false;
         self.limited = 0;
         self.problem = None;
     }
@@ -245,6 +268,9 @@ fn off(prefs: PrayerPrefs) -> PrayerState {
         date: None,
         today: None,
         next: None,
+        ask: None,
+        prayed: false,
+        paused_until: None,
         stored_until: None,
         updated_at: None,
         downloading: false,
@@ -252,10 +278,12 @@ fn off(prefs: PrayerPrefs) -> PrayerState {
     }
 }
 
-/// The place whose times count now, its clock, and its today and tomorrow. None while it is off or without a city.
+/// The place whose times count now, its clock, and the days around now. None while it is off or without a city.
 struct Shown {
     place: &'static PrayerPlace,
     local: DateTime,
+    /// For Isya, which is still on after midnight.
+    yesterday: Option<PrayerDay>,
     today: Option<PrayerDay>,
     tomorrow: Option<PrayerDay>,
 }
@@ -270,9 +298,18 @@ impl Shown {
         Ok(Some(Self {
             place,
             local,
+            yesterday: day_of(conn, place, local.date().plus_days(-1))?,
             today: day_of(conn, place, local.date())?,
             tomorrow: day_of(conn, place, local.date().plus_days(1))?,
         }))
+    }
+
+    /// The clock of the place, when this Mac shows another one.
+    fn zone_text(&self, moment: &Moment) -> Option<&'static str> {
+        self.place
+            .zone
+            .differs(moment.local, moment.now_ms)
+            .then(|| self.place.zone.text())
     }
 
     /// The prayers of today and tomorrow, as far as they are known.
@@ -304,8 +341,9 @@ fn remember<'a>(
     conn: &Connection,
     mut told: Told,
     notices: impl Iterator<Item = &'a Notice>,
+    said_at: Option<i64>,
 ) -> Result<(), AppError> {
-    notices.for_each(|notice| told.add(notice));
+    notices.for_each(|notice| told.add(notice, said_at));
     let text = serde_json::to_string(&told).map_err(AppError::storage)?;
     Ok(settings::set(conn, PRAYER_TOLD, &text)?)
 }
@@ -316,7 +354,7 @@ fn pass_over_begun(conn: &Connection, now_ms: i64) -> Result<(), AppError> {
         return Ok(());
     };
     let begun = notices.iter().filter(|notice| notice.stage == Stage::Begun);
-    remember(conn, told, begun)
+    remember(conn, told, begun, None)
 }
 
 /// Something to say about a prayer, and what its words need.
@@ -381,12 +419,20 @@ impl Services {
         }
         let prefs = prefs.cleaned();
         let json = serde_json::to_string(&prefs).map_err(AppError::storage)?;
-        self.write(|tx, moment, _| {
+        let look = self.write(|tx, moment, _| {
             let before = prefs_of(tx)?;
             settings::set(tx, PRAYER, &json)?;
+            if prefs.wanted().is_none() || prefs.ask.is_empty() {
+                ask::forget_all(tx)?;
+            }
+            if prefs.wanted().is_none() || prefs.meetings.is_empty() {
+                forget_meetings(tx)?;
+            }
             pass_over_begun(tx, moment.now_ms)?;
             Ok(before.wanted() != prefs.wanted())
-        })
+        })?;
+        self.meetings_afresh();
+        Ok(look)
     }
 
     /// What to show now.
@@ -396,15 +442,17 @@ impl Services {
             let Some(wanted) = prefs.wanted() else {
                 return Ok(off(prefs));
             };
-            let Some(Shown {
+            let Some(shown) = Shown::read(conn, &prefs, moment.now_ms)? else {
+                return Ok(off(prefs));
+            };
+            let asking = ask::AskView::read(conn, &prefs, &shown, moment)?;
+            let Shown {
                 place,
                 local,
                 today,
                 tomorrow,
-            }) = Shown::read(conn, &prefs, moment.now_ms)?
-            else {
-                return Ok(off(prefs));
-            };
+                ..
+            } = shown;
             let date = local.date();
             let next = day::next(local, today, tomorrow);
 
@@ -434,6 +482,9 @@ impl Services {
                     at: place.zone.instant_of(next.at),
                     estimate: next.estimate,
                 }),
+                ask: asking.ask,
+                prayed: asking.prayed,
+                paused_until: asking.paused_until,
                 stored_until: plan::stored_until(date, &stored).map(format_date),
                 updated_at: store::years(conn, &place.id)?.get(&date.year()).copied(),
                 downloading,
@@ -452,12 +503,9 @@ impl Services {
             let Some((shown, notices, told)) = due(tx, moment.now_ms)? else {
                 return Ok(Vec::new());
             };
-            remember(tx, told, notices.iter())?;
-            let Shown { place, .. } = shown;
-            let zone = place
-                .zone
-                .differs(moment.local, moment.now_ms)
-                .then(|| place.zone.text());
+            remember(tx, told, notices.iter(), Some(moment.now_ms))?;
+            let zone = shown.zone_text(moment);
+            let place = shown.place;
             Ok(notices
                 .into_iter()
                 .map(|notice| PrayerNotice {
@@ -507,6 +555,7 @@ impl Services {
     /// The Mac woke: what failed before is worth another try.
     pub fn prayer_woke(&self) {
         self.run().afresh();
+        self.meetings_afresh();
     }
 
     /// "Try again": also for months that were not there or not right.
@@ -621,10 +670,11 @@ impl Services {
     }
 
     fn prayer_failed(&self, place: &PrayerPlace, problem: PrayerProblem) -> Step {
-        let wait = self
-            .run_of(place)
-            .map_or(PAUSE, |mut run| run.failed(problem));
-        Step::new(true, wait)
+        let Some(mut run) = self.run_of(place) else {
+            return Step::new(true, PAUSE);
+        };
+        let wait = run.failed(problem);
+        Step::new(run.failures > 0, wait)
     }
 
     /// Checks an answer and keeps it, or not.
@@ -743,7 +793,9 @@ impl Services {
                 store::put_year(tx, &place.id, year, moment.now_ms, source)?;
             }
             settle(tx, place, today, &missing, moment.now_ms)
-        })
+        })?;
+        self.meetings_afresh();
+        Ok(())
     }
 
     fn prayer_settle(&self, place: &PrayerPlace, today: Date) -> Result<(), AppError> {
@@ -753,7 +805,9 @@ impl Services {
                 return Ok(());
             }
             settle(tx, place, today, &missing, moment.now_ms)
-        })
+        })?;
+        self.meetings_afresh();
+        Ok(())
     }
 
     fn prayer_missing(&self, place: &PrayerPlace) -> HashSet<Month> {

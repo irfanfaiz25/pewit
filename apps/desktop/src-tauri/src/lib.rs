@@ -60,7 +60,8 @@ fn open_data(
         .with_share_transport(std::sync::Arc::new(services::HttpTransport::new(
             domain::share::default_host(),
         )))
-        .with_prayer_source(std::sync::Arc::new(services::MyQuran::new())),
+        .with_prayer_source(std::sync::Arc::new(services::MyQuran::new()))
+        .with_calendar(std::sync::Arc::new(native::calendar::EventKit)),
     );
     // Before anything looks after the links: what the service has may be newer than this database.
     if restored {
@@ -108,6 +109,8 @@ fn open_data(
         std::sync::Arc::clone(&services),
     ));
     commands::prayer_soon(handle);
+    // A meeting that was moved, for Home and the message about a prayer in it.
+    handle.manage(commands::start_calendar_watch(handle));
     if restored {
         commands::draw_missing_pictures(handle);
     }
@@ -136,7 +139,6 @@ pub fn run() {
         .plugin(tauri_nspanel::init())
         .plugin(native::shortcut::plugin())
         .plugin(native::login::plugin())
-        .plugin(tauri_plugin_notification::init())
         .plugin(native::updater::plugin())
         .manage(native::perf::Latency::default())
         .manage(native::island::IslandState::default())
@@ -151,6 +153,7 @@ pub fn run() {
             let layout = native::notch::prepare(handle)?;
             // The island (D-073) needs to know whether anyone can see the screen.
             native::island::init(handle);
+            native::notices::listen();
             native::screen_watch::watch();
             let data_dir = app_state::data_dir(handle)?;
             // One Pewit per data folder: a second copy would share the database, the shortcut and
@@ -159,6 +162,8 @@ pub fn run() {
             match native::instance::acquire(&data_dir) {
                 Ok(native::instance::Instance::Only(lock)) => {
                     app.manage(lock);
+                    // Whether the last run ended by itself, and a mark for this one.
+                    native::last_run::begin(&data_dir);
                 }
                 Ok(native::instance::Instance::Taken) => {
                     eprintln!("Pewit is already running; this copy quits.");
@@ -168,6 +173,7 @@ pub fn run() {
             }
             // From here on a panic leaves a report in the data folder (never sent anywhere).
             native::crashlog::install(data_dir.clone());
+            native::last_run::watch_exceptions();
             // The preferences live in the database, so it is opened first.
             let services = match open_data(handle, &data_dir) {
                 Ok(services) => services,
@@ -176,6 +182,7 @@ pub fn run() {
                     if native::startup_error::is_newer_database(error.as_ref()) {
                         let indonesian = native::locale::preferred_language().starts_with("id");
                         native::startup_error::show_newer_database(indonesian);
+                        native::last_run::leave();
                         std::process::exit(0);
                     }
                     return Err(error);
@@ -212,6 +219,7 @@ pub fn run() {
             // The notes that were popped out when Pewit quit open again (D-071).
             native::note_window::restore(handle);
             native::capture::sweep_on_start();
+            native::notify::last_stop_soon(handle);
             #[cfg(debug_assertions)]
             native::export::selftest(handle);
             native::tray::create(handle, &native::locale::preferred_language());
@@ -270,9 +278,15 @@ pub fn run() {
             native::finding_card::finding_capture,
             native::finding_card::finding_card_open,
             native::finding_card::finding_add_picture,
+            native::finding_card::finding_picture_add,
+            native::finding_card::finding_picture_take,
             native::finding_card::finding_card_close,
             native::finding_card::finding_retake,
             native::finding_card::finding_return,
+            native::testing::testing_get,
+            native::testing::testing_start,
+            native::testing::testing_finish,
+            native::testing::testing_close,
             native::browser::finding_browser_page,
             native::browser::open_automation_settings,
             native::camera::camera_access,
@@ -285,6 +299,8 @@ pub fn run() {
             commands::findings_discard,
             commands::findings_act,
             commands::findings_act_all,
+            commands::findings_set_urgent,
+            commands::findings_reply,
             commands::findings_look,
             commands::findings_delete,
             commands::findings_restore,
@@ -300,6 +316,7 @@ pub fn run() {
             native::panel_mode::panel_mode_set,
             native::editor::editor_open,
             native::editor::reader_open,
+            native::editor::paste_plain,
             native::export::export_markdown,
             native::export::copy_rich_text,
             native::export::reader_print,
@@ -388,6 +405,7 @@ pub fn run() {
             commands::share_findings_offer,
             commands::share_findings_create,
             commands::share_set_answers,
+            commands::share_set_writing,
             commands::share_uncovered,
             commands::share_update_finding,
             commands::share_update,
@@ -397,6 +415,7 @@ pub fn run() {
             commands::share_preview,
             commands::share_set_auto_sync,
             commands::share_copy_link_text,
+            commands::share_copy_with_text,
             commands::share_qr,
             commands::share_revoke,
             commands::share_copy_link,
@@ -423,6 +442,9 @@ pub fn run() {
             commands::prayer_places,
             commands::prayer_update,
             commands::prayer_retry,
+            commands::prayer_mark,
+            commands::prayer_later,
+            commands::prayer_pause,
             commands::calendar_state,
             commands::calendar_enabled_set,
             commands::calendar_next,
@@ -461,6 +483,7 @@ pub fn run() {
             native::onboarding::onboarding_done,
             native::onboarding::onboarding_finish,
             native::about::app_about,
+            native::about::app_last_stop,
             native::about::app_restart,
             native::updater::updater_state,
             native::updater::updater_set,
@@ -500,6 +523,7 @@ pub fn run() {
             }
             if matches!(event, tauri::RunEvent::Exit) {
                 native::music::stop(handle);
+                native::last_run::leave();
             }
             if matches!(event, tauri::RunEvent::Ready) {
                 // macOS ignores an activation made while the app is still finishing its launch, so

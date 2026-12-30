@@ -54,33 +54,25 @@ describe('SpaceMenu', () => {
     await i18n.changeLanguage('en');
   });
 
-  it('opens towards the right when its button is at the left of the panel', async () => {
+  it('is drawn over the page, so a short panel does not cut it off, and takes the keyboard', async () => {
     const user = userEvent.setup();
-    render(<SpaceMenu workspace={makeWorkspace()} api={makeApi()} align="start" />);
+    const { container } = render(
+      <SpaceMenu workspace={makeWorkspace()} api={makeApi()} align="start" />,
+    );
     await user.click(screen.getByRole('button', { name: /Space: Personal/ }));
     const menu = screen.getByRole('group', { name: 'Spaces' });
-    expect(menu).toHaveClass('left-0');
-    expect(menu).not.toHaveClass('right-0');
-    expect(menu.style.right).toBe('');
+    expect(container).not.toContainElement(menu);
+    expect(menu).toHaveClass('fixed');
+    expect(menu.style.visibility).toBe('');
+    expect(screen.getByRole('button', { name: /^Personal/ })).toHaveFocus();
   });
 
-  it('moves back inside the window when it would stick out at the left', async () => {
-    const rect = vi
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockReturnValue({ left: -24, width: 260 } as DOMRect);
-    await open(makeApi());
-    // 24 px outside plus the 8 px margin: the right edge moves 32 px to the right.
-    expect(screen.getByRole('group', { name: 'Spaces' }).style.right).toBe('-32px');
-    rect.mockRestore();
-  });
-
-  it('stays where it is when it already fits', async () => {
-    const rect = vi
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockReturnValue({ left: 40, width: 260 } as DOMRect);
-    await open(makeApi());
-    expect(screen.getByRole('group', { name: 'Spaces' }).style.right).toBe('');
-    rect.mockRestore();
+  it('stays open for a click in it, and closes for one beside it', async () => {
+    const { user } = await open(makeApi());
+    await user.click(screen.getByRole('textbox', { name: 'New Space' }));
+    expect(screen.getByRole('group', { name: 'Spaces' })).toBeInTheDocument();
+    await user.click(document.body);
+    expect(screen.queryByRole('group', { name: 'Spaces' })).toBeNull();
   });
 
   it('switches to another Space and closes', async () => {

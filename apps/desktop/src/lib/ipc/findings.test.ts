@@ -3,9 +3,9 @@ import { tauriFindingCardApi, waitingFindingCardApi } from './findings';
 
 const events = new Map<string, () => void>();
 const stop = vi.fn();
-const invoke = vi.fn<(command: string, args?: unknown) => Promise<unknown>>();
+const invoke = vi.fn<(command: string, args?: unknown, options?: unknown) => Promise<unknown>>();
 vi.mock('@tauri-apps/api/core', () => ({
-  invoke: (command: string, args?: unknown) => invoke(command, args),
+  invoke: (...call: Parameters<typeof invoke>) => invoke(...call),
 }));
 vi.mock('@tauri-apps/api/event', () => ({
   listen: (name: string, callback: () => void) => {
@@ -46,5 +46,13 @@ describe('the picture of a finding', () => {
     expect(await tauriFindingCardApi.picture('f1', 'plain')).toMatch(/^data:image\/png;base64,/);
     invoke.mockResolvedValueOnce(new Uint8Array([0xff, 0xd8]).buffer);
     expect(await tauriFindingCardApi.picture('f1', 'thumb')).toMatch(/^data:image\/jpeg;base64,/);
+  });
+
+  it('goes to its finding as bytes, with what the card removed beside them', async () => {
+    invoke.mockResolvedValueOnce({ id: 'f1' });
+    await tauriFindingCardApi.addPicture('f1', new Blob(['ab']), ['p1', 'p2']);
+    expect(invoke).toHaveBeenLastCalledWith('finding_picture_add', new Uint8Array([97, 98]), {
+      headers: { finding: 'f1', removed: 'p1,p2' },
+    });
   });
 });

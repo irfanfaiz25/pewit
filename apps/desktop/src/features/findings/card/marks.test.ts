@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest';
 import type { Mark } from '@/lib/ipc/findings';
 import {
   changed,
+  countedAgain,
   drawn,
   handlesOf,
   isClick,
   moved,
+  nextNumber,
+  numberMark,
   redone,
   resized,
   startHistory,
   undone,
+  written,
 } from './marks';
 
 const box: Mark = { kind: 'box', x1: 0.2, y1: 0.2, x2: 0.4, y2: 0.6 };
@@ -54,5 +58,46 @@ describe('marks', () => {
     expect(redone(undone(two)).now).toEqual([box, box]);
     const other = changed(undone(two), []);
     expect(redone(other)).toBe(other);
+  });
+
+  const numbers = (...list: number[]): Mark[] =>
+    list.map((number) => ({ ...numberMark([], { x: 0.5, y: 0.5 }), number }));
+
+  it('gives the next number by itself, and never one twice', () => {
+    expect(nextNumber([box])).toBe(1);
+    expect(nextNumber([box, ...numbers(1, 2)])).toBe(3);
+    // 2 was taken away: the others keep their numbers, and a new one goes on after them.
+    expect(nextNumber(numbers(1, 3))).toBe(4);
+    expect(nextNumber(numbers(1, 2, 99))).toBe(3);
+  });
+
+  it('counts again only when asked, in the order they have', () => {
+    const marks = [box, ...numbers(7, 2, 4)];
+    expect(countedAgain(marks).map((mark) => mark.number)).toEqual([undefined, 3, 1, 2]);
+    const right = [box, ...numbers(2, 1)];
+    expect(countedAgain(right)).toBe(right);
+    expect(countedAgain([box])).toEqual([box]);
+  });
+
+  it('writes a text, changes it, and takes away an empty one', () => {
+    const at = { x: 0.25, y: 0.5 };
+    const one = written([box], { index: null, at, text: '  two\n words ' });
+    expect(one[1]).toEqual({
+      kind: 'text',
+      x1: 0.25,
+      y1: 0.5,
+      x2: 0.25,
+      y2: 0.5,
+      text: 'two words',
+    });
+    expect(written(one, { index: null, at, text: ' ' })).toBe(one);
+    expect(written(one, { index: 1, at, text: 'two words ' })).toBe(one);
+    expect(written(one, { index: 1, at, text: 'other' })[1]?.text).toBe('other');
+    expect(written(one, { index: 1, at, text: '' })).toEqual([box]);
+    // As many letters as Rust counts, an emoji as one.
+    const long = written([], { index: null, at, text: '👍'.repeat(41) });
+    expect([...(long[0]?.text ?? '')]).toHaveLength(40);
+    const full = Array.from({ length: 50 }, () => box);
+    expect(written(full, { index: null, at, text: 'more' })).toBe(full);
   });
 });

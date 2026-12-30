@@ -4,6 +4,7 @@ import type { TimerState } from '@/features/timer/useTimer';
 import { revealDelayMs, revealStyle } from '@/lib/motion';
 import type { DataApi } from '@/lib/ipc/data';
 import type { IslandMessage } from '@/lib/ipc/island';
+import type { PrayerApi } from '@/lib/ipc/prayer';
 import { CountdownRing } from './CountdownRing';
 import { IslandArt, LOOK } from './IslandArt';
 
@@ -23,9 +24,19 @@ interface IslandViewProps {
   onDailyCheck?: () => void;
   /** Takes back a finding that was just saved (to Recently deleted). */
   onUndoFinding?: (id: string) => Promise<void>;
+  /** Answers a question about a prayer (D-177). */
+  prayer?: Pick<PrayerApi, 'mark' | 'later'>;
   /** The timer, for the buttons of its "time is up" message. */
   timer?: TimerState;
 }
+
+/** Kinds whose detail may take two lines. */
+const WHOLE: ReadonlySet<IslandMessage['kind']> = new Set([
+  'prayer_ask',
+  'prayer_meeting',
+  'findings_ready',
+  'findings_answered',
+]);
 
 interface Action {
   label: string;
@@ -56,11 +67,13 @@ function Toast({
   timer,
   onDailyCheck,
   onUndoFinding,
+  prayer,
 }: IslandViewProps & { message: IslandMessage }) {
   const { t } = useTranslation();
   const [held, setHeld] = useState(false);
   const actions = actionsOf();
   const { tone } = LOOK[message.kind];
+  const isWhole = WHOLE.has(message.kind);
   // The art waits until the island is open, so its motion is seen.
   const still = reducedMotion || !shown;
 
@@ -119,8 +132,26 @@ function Toast({
         ];
       case 'agent':
         return [{ label: t('island.action.agent'), run: onOpen, primary: true }];
+      case 'stopped':
+        return [{ label: t('island.action.stopped'), run: onOpen, primary: true }];
       case 'findings_ready':
-        return [{ label: t('island.action.findings_ready'), run: onOpen, primary: true }];
+      case 'findings_answered':
+        return [{ label: t(`island.action.${message.kind}`), run: onOpen, primary: true }];
+      case 'prayer_ask': {
+        const asked = message.ask?.prayer;
+        if (!asked || !prayer) return [];
+        return [
+          // Offered only when it would ask again.
+          message.later
+            ? { label: t('prayer.ask.later'), run: () => settle(prayer.later(asked)) }
+            : { label: t('prayer.ask.close'), run: onDone },
+          {
+            label: t('prayer.ask.done'),
+            run: () => settle(prayer.mark(asked, true)),
+            primary: true,
+          },
+        ];
+      }
       case 'finding': {
         const findingId = message.findingId;
         if (!findingId || !onUndoFinding) return [];
@@ -133,7 +164,10 @@ function Toast({
 
   return (
     <div
-      className="motion-fade relative flex h-full items-center gap-3 px-5 text-[12px]"
+      className={`motion-fade relative flex h-full items-center text-[12px] ${
+        // Its title is a sentence that may not be cut, beside two buttons.
+        message.kind === 'prayer_ask' ? 'gap-2 px-4' : 'gap-3 px-5'
+      }`}
       onPointerEnter={() => setHeld(true)}
       onPointerLeave={() => setHeld(false)}
       style={{
@@ -162,7 +196,12 @@ function Toast({
         className="flex min-w-0 flex-1 cursor-default flex-col gap-0.5 text-left leading-tight after:absolute after:inset-0"
       >
         <span className="truncate text-[13px] font-semibold ">{message.title}</span>
-        {message.detail && <span className="text-ink-2 truncate">{message.detail}</span>}
+        {message.detail && (
+          // Said whole: how long there is still, when the meeting is, or which finding it is about, is its point.
+          <span className={`text-ink-2 ${isWhole ? 'line-clamp-2 text-balance' : 'truncate'}`}>
+            {message.detail}
+          </span>
+        )}
       </button>
       {actions.length > 0 && (
         <span className="relative flex shrink-0 items-center gap-1.5">

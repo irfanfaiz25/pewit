@@ -3,15 +3,17 @@ import type { NowKind, NowRow } from '@/lib/ipc/now';
 
 /**
  * Which row leads Home (D-129, D-148), as pure rules. The headline shows one thing: a request first, then an agent that
- * may wait for a yes, a reminder, a prayer that is near, an agent that works, one whose turn is done, and then the first todo. Every other row
+ * may wait for a yes, a reminder, a prayer to be answered or near, an agent that works, one whose turn is done, and then the first todo. Every other row
  * stays in the list.
  */
 const LEAD_ORDER: NowKind[] = [
   'approval',
   'agent_waiting',
   'reminder',
+  'prayer_ask',
   'prayer',
   'findings_ready',
+  'findings_waiting',
   'agent_working',
   'agent_done',
   'overdue',
@@ -26,6 +28,13 @@ export const NEEDS_YOU: readonly NowKind[] = ['approval', 'agent_waiting'];
 
 export function isAgentState(row: NowRow): boolean {
   return row.kind.startsWith('agent_');
+}
+
+/** One row stands for the findings of a Space that wait for the same thing: to be checked, or for a reply. */
+export function isFindings(
+  row: NowRow,
+): row is NowRow & { kind: 'findings_ready' | 'findings_waiting' } {
+  return row.kind === 'findings_ready' || row.kind === 'findings_waiting';
 }
 
 export interface Split {
@@ -71,8 +80,10 @@ const SHOW_ORDER: NowKind[] = [
   'approval',
   'agent_waiting',
   'reminder',
+  'prayer_ask',
   'prayer',
   'findings_ready',
+  'findings_waiting',
   'overdue',
   'agent_working',
   'agent_done',

@@ -31,7 +31,8 @@ pub fn open(app: &AppHandle) {
     open_at(app, None);
 }
 
-fn open_at(app: &AppHandle, section: Option<&str>) {
+/// Shows the window on a section of Settings.
+pub fn open_at(app: &AppHandle, section: Option<&str>) {
     if let Err(error) = open_inner(app, section) {
         eprintln!("could not open the Pewit window: {error}");
     }

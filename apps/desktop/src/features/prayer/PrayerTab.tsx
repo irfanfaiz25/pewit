@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Icon } from '@/components/ui/Icon';
 import { PillButton } from '@/components/ui/PillButton';
 import { TickArc } from '@/components/ui/ticks/TickArc';
 import { MARKER_SIZE } from '@/components/ui/ticks/arc';
@@ -29,7 +30,10 @@ export function PrayerTab({ prayer, focusable, bird = false, onRemind }: PrayerT
       {state.today ? (
         <>
           <Day state={state} place={state.place} day={state.today} now={now} bird={bird} />
-          <Reminds prefs={state.prefs} focusable={focusable} onRemind={onRemind} />
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Prayed state={state} focusable={focusable} onMark={prayer.mark} />
+            <Reminds prefs={state.prefs} focusable={focusable} onRemind={onRemind} />
+          </div>
         </>
       ) : (
         <Nothing prayer={prayer} place={state.place} state={state} focusable={focusable} />
@@ -51,7 +55,7 @@ function Day({
   now: number;
   bird: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { times } = day;
   const { next } = state;
   const minute = minuteThere(now, place.zone);
@@ -129,8 +133,43 @@ function Day({
       <p className="text-ink-2 text-center text-[12px]">
         {t(estimate ? 'prayer.estimate' : 'prayer.source')}
         {state.pending && ` ${t('prayer.pending', { place: state.pending.name })}`}
+        {state.pausedUntil &&
+          ` ${t('prayer.ask.paused', {
+            date: new Intl.DateTimeFormat(i18n.language, {
+              day: 'numeric',
+              month: 'long',
+              timeZone: 'UTC',
+            }).format(new Date(`${state.pausedUntil}T12:00:00Z`)),
+          })}`}
       </p>
     </>
+  );
+}
+
+/** Marks the prayer that is on now, so it is not asked about; again to take it back. Only for one that is asked about. */
+function Prayed({
+  state: { ask, prayed },
+  focusable,
+  onMark,
+}: {
+  state: PrayerState;
+  focusable: boolean;
+  onMark: PrayerView['mark'];
+}) {
+  const { t } = useTranslation();
+  if (!ask) return null;
+  const name = t(`prayer.names.${ask.prayer}`);
+  return (
+    <PillButton
+      size="sm"
+      tabIndex={focusable ? 0 : -1}
+      aria-label={prayed ? t('prayer.ask.unmark', { name }) : undefined}
+      className="inline-flex items-center gap-1.5"
+      onClick={() => void onMark(ask.prayer, !prayed)}
+    >
+      {prayed && <Icon name="check" size="sm" />}
+      {t(prayed ? 'prayer.ask.marked' : 'prayer.ask.mark', { name })}
+    </PillButton>
   );
 }
 

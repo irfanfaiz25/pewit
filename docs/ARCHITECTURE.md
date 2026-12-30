@@ -58,6 +58,10 @@ file system directly; it calls commands.
   Tables (15D): `tables.ts` reads the table around the cursor into cells and writes it back padded (pure);
   `tableEditing.ts` adds the table keys, `|` escaping, tidying when the cursor leaves and the paste conversion;
   `TableBar` (same pattern as the floating toolbar) and `TablePicker` (from the toolbar and the `/` menu) act on it.
+  Blocks (21C, D-180): `codeBlocks.ts`, `lists.ts`, `blockKinds.ts` and `blockMove.ts` hold the rules (a state in, a change out),
+  `blockKeys.ts` the keys after those of tables, `blockLooks.ts` what is drawn for what is on screen, `BlockHandle` the handle of a doc window.
+  `pasteText.ts` comes before the paste of tables; `htmlToMarkdown.ts` reads formatted text with `DOMParser`. The text in the editor has `\n` only;
+  the file's own line breaks are put back in `onChange`.
 - `src/components/ui`: design-system primitives only; `src/lib`: IPC clients, i18n, small hooks.
 
 Events flow back to the UI with Tauri events (`items:changed`, `reminder:fired`) so every
@@ -212,7 +216,7 @@ more than the text in the ranking.
 - Life: scheduled -> notified (waits for the user) -> done; snooze goes back to scheduled; done on a repeating
   reminder moves it to its next time after now, so missed occurrences fire once, not once each (D-034).
 - A reminder about a todo, note or doc is hidden while its target is deleted (or the todo is done).
-- Delivery via `tauri-plugin-notification`; click routes to the item.
+- Delivery via `native/notices.rs` (D-194): a delegate hears the click. One about a finding opens it; any other brings Pewit to the front, where the reminder waits (KI-039).
 
 ## Capture (OCR / QR)
 
@@ -226,15 +230,19 @@ Findings take their picture the same way (`capture::picture`), one at a time wit
 
 ## Findings
 
-- `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019);
-  `services/findings.rs` the pictures and the transactions; `native/picture.rs` decodes, scales and draws marks and covers into the copies.
-- Files are in `findings/<id>/` of the data folder: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
+- `domain/findings/` has the states, marks, validation and the card's frame (pure); `store/findings.rs` the rows (migrations 0018, 0019, 0023, 0024);
+  `services/findings.rs` the transactions; `services/finding_pictures.rs` and `store/finding_pictures.rs` the pictures (migration 0025, D-188); `native/picture.rs` decodes, scales and writes the copies, and `native/draw_marks.rs` draws the marks into them.
+- The testing session (D-190): `domain/findings/session.rs` says what has become of it by now (pure), `services/finding_session.rs` keeps it in the setting `testing_session` and places new drafts,
+  `native/testing.rs` has the commands, the menu bar item and what needs to know whether a card is open. The scheduler ends a quiet one; every read and every new draft checks as well, so none goes there late.
+- A number and a text are laid out by one rule in two languages (D-189): `domain/findings/pins.rs` for the file, `card/pins.ts` for the card. Change both, then write the cases again with `PEWIT_WRITE_PINS=1 cargo test --lib the_shared_cases_have`.
+- Files are in `findings/<id>/` of the data folder, for each picture: the original, a copy with the marks drawn in, and a small one. A changed copy gets a new name, so
   the row always names a complete file. The page gets bytes from `findings_picture` and shows them as `data:`.
 - Where it was seen (D-160): `native/front.rs` reads the app, its window title and the display; `native/browser.rs` the permission and the page, with Apple Events;
   `domain/findings/page.rs` has the browsers, their scripts and the cleaning of an address (pure). It runs while the area is chosen, off the main thread.
-- For a link: `domain/share_findings.rs` has payload version 4, what binds pictures and answers, and the mark token (pure; sending it is 19F). The service keeps
+- For a link: `domain/share_findings.rs` has payload version 4, what binds pictures and answers, and the mark token (pure; sending it is 19F). What was added after beta.20
+  and answer version 2 are in D-185; `Readers` says what a list allows its readers. The service keeps
   pictures and answers beside the link (`services/share/src/files.ts`, `marks.ts`, `parts.ts`).
-- In the page, `features/findings/card/` is the card (its marks are one SVG over the plain picture) and `features/findings/` the list. The list is
+- In the page, `features/findings/card/` is the card (its marks are one SVG over the plain picture; `pictures.ts` has their order, removal and Undo as pure functions; `PictureStrip` is shared with the check) and `features/findings/` the list. The list is
   read only while its tab is shown; `findings_any` decides whether there is a tab.
 
 ## IPC contract
@@ -310,6 +318,8 @@ Next up (D-121): `native/calendar.rs` reads EventKit (permission, events, open l
 (pure) picks the events to show and the one link a Join button may open; `commands/calendar.rs` is thin (`calendar_state`,
 `calendar_enabled_set`, `calendar_next`, `calendar_join`); the only stored thing is the `calendar_enabled` setting
 (`services/calendar.rs`). The page: `features/calendar` (`useCalendar`, `NextUpCard` on Home, `CalendarSection` in Settings).
+When macOS says that the calendar changed (`EKEventStoreChangedNotification`, followed only while the switch is on), a `Debouncer` waits 2 seconds, then
+emits `calendar:changed` and pokes the scheduler. The services read events through the trait `CalendarSource`: EventKit in the app, a list in tests.
 
 ## Prayer times (D-168, D-169)
 
@@ -320,14 +330,20 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 - `store/prayer.rs` holds `prayer_days` and `prayer_years` (migration 0022). The choice is the setting `prayer`; `prayer_shown` names the city whose times are shown until a new one can take over.
 - `services/prayer.rs` runs the use cases against a `PrayerSource` trait (`prayer_http.rs` is the real one, a fake serves the tests; `http.rs` makes the client it shares with share links).
   `prayer_step` makes at most one request, never holds the database meanwhile, and works out what is left from what is stored. How the download is doing is in memory only.
-- `commands/prayer.rs` has five thin commands (get, set, places, update, retry), all for the Settings window; the notch may only read and retry. It also has the one thread (`Debouncer`) that runs the steps after a start, a wake and a
+- `commands/prayer.rs` has eight thin commands. Settings has get, set, places, update, retry and pause; the notch may read, retry, mark and later. It also has the one thread (`Debouncer`) that runs the steps after a start, a wake and a
   change. It sends `prayer:changed`. While off or without a city there is no request and no timer.
 - `features/prayer/` is the page side: `usePrayer` (reads on `prayer:changed`, and at each new minute only while the tab is seen), `PrayerTab`, `PrayerSection` with `CityPicker`, and the pure `times.ts` and
   `places.ts` (the search). The arc is `components/ui/ticks/TickArc` over the pure `arc.ts`.
 - Reminders: `domain/prayer/remind.rs` is pure (what to say now, when to look next, the words). The one scheduler thread asks `prayer_fire_due` and `prayer_next_due` as it does for reminders, and hands what is due to `Notifier::prayers_near`.
   What was said is the setting `prayer_told`, written before the message goes out. `now_list` has the row `prayer`; the pins and the closed notch are worked out by the page (`near.ts`) from the state it has and its own minute.
+- A meeting over a prayer (D-192): `domain/prayer/meeting.rs` is pure (`over`, `take_due`, `next_look`, `Told`, the words), `services/prayer/meeting.rs` decides when to read. It keeps no events, only a `Look` (when it read, when to read next), and the setting
+  `prayer_meetings`. The calendar is read outside the database transaction. Home gets the prayers of an event from the same rule, in `CalendarEvent.prayers`.
+- The question before a time ends (D-191): `domain/prayer/ask.rs` is pure (the windows of the prayers, `Asked`, and `Rules` with `due`, `open`, `on` and `next_look`), `services/prayer/ask.rs` reads one moment and keeps `prayer_asked` and `prayer_pause`. The scheduler
+  asks `prayer_ask_due` right after the reminders, because a question keeps away from them. The page gets facts (`PrayerAsk`) and words them in `ask.ts`, so a message that waited is worded anew (`renew.ts`). `now_list` has the row `prayer_ask`.
 - The mirror (D-170, D-172): `features/mirror/` has `webcam.ts` (the web view's cameras behind an interface), `session.ts` (one look, no React, at most one camera), `useMirror` (the door, held by the notch) and `MirrorView`.
   `native/camera.rs` reads and asks for the permission, opens System Settings, and stops the camera through WebKit (`setCameraCaptureState`) when `screen_watch::on_away` says nobody sees the screen. Pictures never reach Rust.
+- Menus, pickers and bars say that they are open through `lib/overlays.ts`; the notch then takes the pointer as far down as they reach (D-181). `components/ui/menuPlace.ts` places what is drawn over the page.
+- `native/last_run.rs` marks a run, notices one that did not end by itself, and finds its report; `domain/stop.rs` makes the text (D-183). Whatever ends Pewit on purpose calls `last_run::leave` first.
 - `settings_open` takes the name of a section, for "Remind me" in the tab.
 
 ## Share links (D-078)
@@ -339,11 +355,14 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 - `commands/shares.rs` has fourteen thin commands (list, create, the preview of what a link would carry, update, extend, the offers of linked docs and of a Space's todos, revoke, copy link, copy link with title, QR code, automatic updating, and the on/off switch). Only the panels, the doc editor and Settings may call them.
 - Findings (D-162): `domain/share_findings.rs` is pure (payload version 4, when an end moves, how old a picture may be); `store/share_findings.rs` holds `share_findings` and
   `share_files` (migration 0020); `services/share_findings.rs` makes, updates and repairs links. `share_findings_pass` runs on its own `Debouncer` after a change and at intervals.
-  Everything that sends holds the `share_push` lock. Five more commands: the offer, create (with `share://progress`), answers on or off, and for the card whether a link lacks a cover and updating it.
+  Everything that sends holds the `share_push` lock. Five more commands: the offer, create (with `share://progress`), answers on or off, and for the card what a link still shows (`StillShown`: covers by the number of their picture, and removed ones) and updating it. `share_pictures` has a row per picture (migration 0025).
+- The summary (D-186): `features/findings/summary.ts` makes the words, and `share_copy_with_text` puts the link under them and copies, for the panels only. `findings_payload` puts what is urgent first.
 - Answers (D-164): `services/share_answers.rs` asks for them and takes each over once (`share_answers`, migration 0021), with the timing pure in `domain/share_findings.rs`
   (`wait_to_ask`) and the rule in `domain/findings/state.rs` (`answered`). One thread in `commands/shares.rs` sleeps until the next time a link needs it, or without end; opening the tab
   (`findings_look`), waking and a change to a link wake it. `native/island.rs` makes one message of what came together.
-- The check is `features/findings/check/`; its state lives in the panel's session, because the panel folds while a picture is taken (`finding_retake`, `finding_return`).
+- Messages (D-187): `domain/findings/talk.rs` has the rules (`waits`, `can_reply`, the order), `store/finding_messages.rs` the rows (migration 0024), `services/finding_talk.rs` the reply
+  (`findings_reply`, for the panels and the card). `share_set_writing` switches writing on or off for a link. `domain/findings/news.rs` works out the one message for what came in together: `findings_answered` when something was written, else `findings_ready`.
+- The check is `features/findings/check/`; its state lives in the panel's session, because the panel folds while a picture is taken (`finding_retake`, `finding_return`, by the id of the picture). `finding_picture_take` and `finding_picture_add` give the card one more picture and make its window higher (`card::grown`).
 - After a restored backup (D-165) `share_findings_restored` holds the links of findings (`ShareRow::is_held`: `pending` with `refused` or `too_large`), and `findings_draw_missing` draws missing copies in the background, also after an import.
 - The UI side is `features/share` (hook, dialog, menu, mark, the choice of linked docs and of todos) and `features/settings/SharedLinksSection`; the todo list's header carries a Share menu for its Space.
 - The preview (D-093) imports the page's own `services/share/viewer/page.ts` and `viewer.css` through the `@viewer`
@@ -369,7 +388,7 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 ## Key dependencies (planned)
 
 Rust: `tauri` 2, `tauri-nspanel`, `tauri-specta`, `rusqlite` (bundled, FTS5), `uuid`,
-`jiff` (dates and time zones, behind `domain/civil.rs`), `notify`, `swift-rs`, `tauri-plugin-notification`,
+`jiff` (dates and time zones, behind `domain/civil.rs`), `notify`, `swift-rs`,
 `tauri-plugin-global-shortcut`, `tauri-plugin-autostart`, `tauri-plugin-updater` (release only), `qrcode` (QR of a share link; no dependencies of its own, D-088).
 TS: `react`, `zustand`, `@radix-ui/*`, `lucide-react`, `@codemirror/*`, `markdown-it`,
 `dompurify`, `i18next`, `tailwindcss` v4.

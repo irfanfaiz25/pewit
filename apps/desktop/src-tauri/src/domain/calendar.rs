@@ -7,6 +7,8 @@
 use serde::Serialize;
 use ts_rs::TS;
 
+use crate::domain::prayer::meeting::MeetingPrayer;
+
 /// Events that start within this long from now are "next up".
 pub const HORIZON_MS: i64 = 12 * 60 * 60 * 1000;
 /// The most events the card shows.
@@ -42,6 +44,8 @@ pub struct RawEvent {
     pub start_ms: i64,
     pub end_ms: i64,
     pub all_day: bool,
+    /// Cancelled, or declined by the person.
+    pub off: bool,
     /// The event's URL, location and notes: where a meeting link may be.
     pub texts: Vec<String>,
 }
@@ -59,6 +63,8 @@ pub struct CalendarEvent {
     pub end_ms: i64,
     /// A meeting link of a known video-call host was found: the Join button shows.
     pub can_join: bool,
+    /// The chosen prayers that begin while it is on (D-178).
+    pub prayers: Vec<MeetingPrayer>,
 }
 
 /// The first `https` link in `texts` whose host is a known video-call host.
@@ -107,7 +113,12 @@ fn accept(url: &str) -> Option<String> {
 
 /// The events to show: timed ones that are on now or start within [`HORIZON_MS`], soonest first, at most
 /// [`MAX_EVENTS`]. All-day events (birthdays, holidays) are left out: they are not "next up".
-pub fn next_up(raw: &[RawEvent], now_ms: i64) -> Vec<CalendarEvent> {
+/// `prayers_in` says which prayers fall in one.
+pub fn next_up(
+    raw: &[RawEvent],
+    now_ms: i64,
+    prayers_in: impl Fn(&RawEvent) -> Vec<MeetingPrayer>,
+) -> Vec<CalendarEvent> {
     let mut kept: Vec<&RawEvent> = raw
         .iter()
         .filter(|event| {
@@ -125,6 +136,7 @@ pub fn next_up(raw: &[RawEvent], now_ms: i64) -> Vec<CalendarEvent> {
             start_ms: event.start_ms,
             end_ms: event.end_ms,
             can_join: join_link(&event.texts).is_some(),
+            prayers: prayers_in(event),
         })
         .collect()
 }
@@ -143,8 +155,13 @@ mod tests {
             start_ms: start,
             end_ms: end,
             all_day: false,
+            off: false,
             texts: vec![],
         }
+    }
+
+    fn next_up(raw: &[RawEvent], now_ms: i64) -> Vec<CalendarEvent> {
+        super::next_up(raw, now_ms, |_| Vec::new())
     }
 
     fn texts(items: &[&str]) -> Vec<String> {

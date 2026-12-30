@@ -4,7 +4,7 @@
 //! facts (a kind, a title, a date), never words, so the page translates them.
 //!
 //! Order, most urgent first: a request an agent is waiting on, a reminder due within the hour (or late),
-//! a prayer from its reminder until it begins (D-169), an overdue todo (oldest first), a todo due today (timed ones first). Within a group the order is fixed
+//! a question about a prayer whose time ends soon (D-177), a prayer from its reminder until it begins (D-169), an overdue todo (oldest first), a todo due today (timed ones first). Within a group the order is fixed
 //! by the date and then the id, so the list never reshuffles between two reads of the same data.
 
 use serde::Serialize;
@@ -24,10 +24,14 @@ pub enum NowKind {
     AgentWaiting,
     /// A reminder is due within the hour, or already late.
     Reminder,
+    /// The time of a prayer ends soon and it was not marked as prayed (D-177). It ends when the next one begins, so it comes first.
+    PrayerAsk,
     /// A prayer is near: from its reminder until it begins (D-169). After what needs an answer, before what can wait.
     Prayer,
     /// Findings a developer fixed: one row per Space, to be checked (D-164).
     FindingsReady,
+    /// Findings a developer wrote about: one row per Space, waiting for a reply (D-187).
+    FindingsWaiting,
     /// An open todo due before today.
     Overdue,
     /// An agent finished its turn a moment ago: it waits for the person's next message.
@@ -66,7 +70,7 @@ pub struct NowList {
     pub rows: Vec<NowRow>,
     /// Rows beyond the limit ("1 more").
     pub more: u32,
-    /// How many of all the rows, cut or not, are urgent (not "due today", a prayer or an agent at work): what the closed notch counts.
+    /// How many of all the rows, cut or not, are urgent (not "due today", a prayer, a question about one or an agent at work): what the closed notch counts.
     pub urgent: u32,
 }
 
@@ -114,9 +118,19 @@ pub struct NowAgent {
     pub last_at: i64,
 }
 
-/// What the ranking needs of the findings of a Space that are ready to check.
+/// What findings wait for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FindingsWait {
+    /// A developer fixed them.
+    Check,
+    /// A developer wrote about them.
+    Reply,
+}
+
+/// What the ranking needs of the findings of a Space that wait for the same thing.
 #[derive(Debug, Clone)]
 pub struct NowFindings {
+    pub kind: FindingsWait,
     pub space_id: String,
     pub space: String,
     pub count: u32,
@@ -145,6 +159,8 @@ pub struct NowInput<'a> {
     pub findings: &'a [NowFindings],
     /// Sessions of the usage reader that are not idle; empty while the reader is off.
     pub agents: &'a [NowAgent],
+    /// The prayer that was asked about and not marked yet, with the end of its time.
+    pub ask: Option<&'a NowPrayer>,
     /// The prayer that is near, if one reminds and prayers show on Home.
     pub prayer: Option<&'a NowPrayer>,
 }
@@ -190,13 +206,18 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
             },
         ));
     }
-    if let Some(prayer) = input.prayer {
+    let prayers = [
+        (NowKind::PrayerAsk, input.ask),
+        (NowKind::Prayer, input.prayer),
+    ];
+    for (kind, prayer) in prayers {
+        let Some(prayer) = prayer else { continue };
         keyed.push((
-            NowKind::Prayer,
+            kind,
             prayer.time.clone(),
             prayer.id.clone(),
             NowRow {
-                kind: NowKind::Prayer,
+                kind,
                 id: prayer.id.clone(),
                 title: String::new(),
                 space_id: None,
@@ -208,13 +229,18 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
         ));
     }
     for ready in input.findings {
+        let kind = match ready.kind {
+            FindingsWait::Check => NowKind::FindingsReady,
+            FindingsWait::Reply => NowKind::FindingsWaiting,
+        };
+        // The kind is part of what names a row on the page, so both rows of a Space can have this id.
         let id = format!("findings-{}", ready.space_id);
         keyed.push((
-            NowKind::FindingsReady,
+            kind,
             format!("{:020}", ready.since.max(0)),
             id.clone(),
             NowRow {
-                kind: NowKind::FindingsReady,
+                kind,
                 id,
                 title: if ready.count == 1 {
                     ready.title.clone()
@@ -292,7 +318,11 @@ pub fn rank(input: &NowInput<'_>, limit: usize) -> NowList {
         .filter(|(kind, ..)| {
             !matches!(
                 kind,
-                NowKind::DueToday | NowKind::AgentDone | NowKind::AgentWorking | NowKind::Prayer
+                NowKind::DueToday
+                    | NowKind::AgentDone
+                    | NowKind::AgentWorking
+                    | NowKind::Prayer
+                    | NowKind::PrayerAsk
             )
         })
         // Each finding is a thing to do, also when they share a row.
@@ -347,6 +377,7 @@ mod tests {
                 todos: &[],
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             5,
@@ -382,6 +413,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             10,
@@ -407,6 +439,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             10,
@@ -428,6 +461,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             3,
@@ -450,6 +484,7 @@ mod tests {
                     todos,
                     findings: &[],
                     agents: &[],
+                    ask: None,
                     prayer: None,
                 },
                 5,
@@ -478,6 +513,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             1,
@@ -497,6 +533,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             0,
@@ -530,6 +567,7 @@ mod tests {
                 todos: &[],
                 findings: &[],
                 agents: &agents,
+                ask: None,
                 prayer: None,
             },
             10,
@@ -556,6 +594,7 @@ mod tests {
                 todos: &todos,
                 findings: &[],
                 agents: &agents,
+                ask: None,
                 prayer: None,
             },
             10,
@@ -580,6 +619,7 @@ mod tests {
                 todos: &[],
                 findings: &[],
                 agents: &agents,
+                ask: None,
                 prayer: None,
             },
             10,
@@ -590,7 +630,8 @@ mod tests {
 
     #[test]
     fn findings_come_before_todos_and_each_counts() {
-        let ready = |space: &str, count, since| NowFindings {
+        let ready = |kind, space: &str, count, since| NowFindings {
+            kind,
             space_id: space.into(),
             space: format!("Space {space}"),
             count,
@@ -606,13 +647,22 @@ mod tests {
                 approvals: &[],
                 reminders: &reminders,
                 todos: &todos,
-                findings: &[ready("a", 3, 9), ready("b", 1, 5)],
+                findings: &[
+                    ready(FindingsWait::Reply, "b", 2, 1),
+                    ready(FindingsWait::Check, "a", 3, 9),
+                    ready(FindingsWait::Check, "b", 1, 5),
+                ],
                 agents: &[],
+                ask: None,
                 prayer: None,
             },
             5,
         );
-        assert_eq!(ids(&list), ["soon", "findings-b", "findings-a", "overdue"]);
+        assert_eq!(
+            ids(&list),
+            ["soon", "findings-b", "findings-a", "findings-b", "overdue"]
+        );
+        assert_eq!(list.rows[3].kind, NowKind::FindingsWaiting);
         assert_eq!(
             (&list.rows[1].title[..], list.rows[1].count),
             ("Total is wrong", Some(1))
@@ -621,13 +671,17 @@ mod tests {
             (&list.rows[2].title[..], list.rows[2].count),
             ("Space a", Some(3))
         );
-        assert_eq!(list.urgent, 6);
+        assert_eq!(list.urgent, 8);
     }
 
     #[test]
     fn a_prayer_comes_after_what_needs_the_person_and_is_not_counted() {
         let prayer = NowPrayer {
             id: "ashar".into(),
+            time: "15:20".into(),
+        };
+        let asked = NowPrayer {
+            id: "dzuhur".into(),
             time: "15:20".into(),
         };
         let list = rank(
@@ -647,12 +701,16 @@ mod tests {
                 ],
                 findings: &[],
                 agents: &[],
+                ask: Some(&asked),
                 prayer: Some(&prayer),
             },
             9,
         );
-        assert_eq!(ids(&list), ["ask", "soon", "ashar", "late", "today"]);
+        assert_eq!(
+            ids(&list),
+            ["ask", "soon", "dzuhur", "ashar", "late", "today"]
+        );
         assert_eq!(list.urgent, 3);
-        assert_eq!(list.rows[2].time.as_deref(), Some("15:20"));
+        assert_eq!(list.rows[2].kind, NowKind::PrayerAsk);
     }
 }

@@ -8,6 +8,7 @@ import i18n from '@/lib/i18n';
 import type { IslandKind, IslandMessage } from '@/lib/ipc/island';
 import type { Timer } from '@/lib/ipc/timer';
 import { expectAccessible } from '@/test/a11y';
+import { ASHAR } from '@/test/prayer';
 import { IslandView } from './IslandView';
 
 const css = readFileSync(resolve(process.cwd(), 'src/styles/index.css'), 'utf8');
@@ -19,6 +20,9 @@ const message = (patch: Partial<IslandMessage>): IslandMessage => ({
   detail: 'Unnamed Apps',
   findingId: null,
   prayer: null,
+  ask: null,
+  meeting: null,
+  later: false,
   reminderId: null,
   agent: null,
   stayMs: 2_800,
@@ -32,6 +36,7 @@ function setup(
     still?: boolean;
     timer?: TimerState;
     undoFinding?: (id: string) => Promise<void>;
+    prayer?: { mark: () => Promise<never>; later: () => Promise<void> };
   } = {},
 ) {
   const onOpen = vi.fn();
@@ -50,6 +55,7 @@ function setup(
       onDone={onDone}
       api={api as never}
       timer={over.timer}
+      prayer={over.prayer}
     />,
   );
   return { ...view, onOpen, onDone, api };
@@ -79,6 +85,35 @@ describe('IslandView', () => {
     claude.unmount();
     const codex = setup({ agent: 'codex', title: 'Codex started' });
     expect(codex.container.querySelector('svg[data-agent="codex"]')).not.toBeNull();
+  });
+
+  it('asks about a prayer with Later while it would ask again, else with Close', async () => {
+    const prayer = {
+      mark: vi.fn(() => Promise.resolve(null as never)),
+      later: vi.fn(() => Promise.resolve()),
+    };
+    const question = {
+      kind: 'prayer_ask',
+      title: 'Prayed Asr yet?',
+      detail: 'Maghrib at 18:14, in 30 minutes',
+      ask: ASHAR,
+    } as const;
+    const first = setup({ ...question, later: true }, { prayer });
+    await expectAccessible(first.container);
+    await userEvent.click(screen.getByRole('button', { name: 'Later' }));
+    expect(prayer.later).toHaveBeenCalledWith('ashar');
+    await waitFor(() => expect(first.onDone).toHaveBeenCalledTimes(1));
+    first.unmount();
+    const last = setup(question, { prayer });
+    expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(last.onDone).toHaveBeenCalledTimes(1);
+    expect(prayer.mark).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(prayer.mark).toHaveBeenCalledWith('ashar', true);
+    await waitFor(() => expect(last.onDone).toHaveBeenCalledTimes(2));
+    await userEvent.click(screen.getByRole('button', { name: /^Open the Prayer times tab/ }));
+    expect(last.onOpen).toHaveBeenCalledTimes(1);
   });
 
   it('brings the bird and a burst only when the agents finish or a timer runs out', () => {
@@ -171,6 +206,12 @@ describe('IslandView', () => {
   it('opens what is ready to check', async () => {
     const { onOpen } = setup({ kind: 'findings_ready', title: '3 findings ready to check' });
     await userEvent.setup().click(screen.getByRole('button', { name: 'Check' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens what a developer wrote', async () => {
+    const { onOpen } = setup({ kind: 'findings_answered', title: 'Dina asks', detail: 'Total' });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reply' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 

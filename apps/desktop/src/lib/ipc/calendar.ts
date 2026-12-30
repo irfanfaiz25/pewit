@@ -1,10 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import type { CalendarEvent } from './generated/CalendarEvent';
 import type { CalendarState } from './generated/CalendarState';
 
 export type { CalendarAccess } from './generated/CalendarAccess';
 export type { CalendarEvent } from './generated/CalendarEvent';
 export type { CalendarState } from './generated/CalendarState';
+export type { MeetingPrayer } from './generated/MeetingPrayer';
 
 /**
  * "Next up" (Phase 17E, D-121): the next meetings from the Mac's calendars, read only, with a Join button. Off
@@ -19,6 +21,8 @@ export interface CalendarApi {
   next(): Promise<CalendarEvent[]>;
   /** Opens the meeting link of an event (only the id is sent; Rust reads and checks the link). */
   join(id: string): Promise<boolean>;
+  /** macOS says that the calendar changed, or the switch was used. */
+  onChanged(callback: () => void): Promise<UnlistenFn>;
 }
 
 export const tauriCalendarApi: CalendarApi = {
@@ -26,4 +30,5 @@ export const tauriCalendarApi: CalendarApi = {
   enabledSet: (enabled) => invoke('calendar_enabled_set', { enabled }),
   next: () => invoke('calendar_next'),
   join: (id) => invoke('calendar_join', { id }),
+  onChanged: (callback) => listen('calendar:changed', () => callback()),
 };

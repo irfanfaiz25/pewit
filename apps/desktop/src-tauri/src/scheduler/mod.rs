@@ -8,7 +8,8 @@
 //!
 //! What "due" means (wall-clock time in the current zone, snoozes, one notification per
 //! occurrence) is decided by `Services::reminders_fire_due`; this module only decides when to ask
-//! and hands what fired to a `Notifier`. Check-ins, the timer and prayer times (`Services::prayer_fire_due`) share the thread.
+//! and hands what fired to a `Notifier`. Check-ins, the timer, prayer times (`Services::prayer_fire_due`)
+//! and the end of a quiet testing session share the thread.
 
 pub mod debounce;
 
@@ -22,7 +23,7 @@ use crate::domain::clock::Clock;
 use crate::domain::error::AppError;
 use crate::domain::model::FiredReminder;
 use crate::domain::timer::Timer;
-use crate::services::{PrayerNotice, Services};
+use crate::services::{PrayerMeeting, PrayerNotice, PrayerQuestion, Services};
 
 /// How often to look while a reminder is waiting: bounds how late a reminder can be after the Mac
 /// wakes up or the clock or time zone changes.
@@ -44,6 +45,20 @@ pub trait Notifier: Send + Sync {
 
     /// A prayer is near or has begun. Nothing to do by default.
     fn prayers_near(&self, _notices: &[PrayerNotice]) {}
+
+    /// The time of a prayer ends soon and it was not marked (D-177). Nothing to do by default.
+    fn prayer_asked(&self, _question: &PrayerQuestion) {}
+
+    /// A meeting that starts soon falls over a prayer (D-178). Nothing to do by default.
+    fn prayer_in_meeting(&self, _meeting: &PrayerMeeting) {}
+
+    /// Whether the card of a finding is open: a testing session does not end meanwhile (D-190).
+    fn finding_open(&self) -> bool {
+        false
+    }
+
+    /// A testing session ended by itself. Nothing to do by default.
+    fn testing_ended(&self) {}
 }
 
 /// How long to sleep before looking again.
@@ -92,6 +107,32 @@ pub fn run_once(services: &Services, clock: &dyn Clock, notifier: &dyn Notifier)
             return ACTIVE_TICK;
         }
     }
+    // After the reminders, since a question keeps away from them.
+    match services.prayer_ask_due() {
+        Ok(Some(question)) => notifier.prayer_asked(&question),
+        Ok(None) => {}
+        Err(error) => {
+            eprintln!("could not look at the questions about prayers: {error}");
+            return ACTIVE_TICK;
+        }
+    }
+    match services.prayer_meetings_due() {
+        Ok(meetings) => meetings
+            .iter()
+            .for_each(|meeting| notifier.prayer_in_meeting(meeting)),
+        Err(error) => {
+            eprintln!("could not look for meetings over a prayer: {error}");
+            return ACTIVE_TICK;
+        }
+    }
+    match services.testing_fire_due(notifier.finding_open()) {
+        Ok(true) => notifier.testing_ended(),
+        Ok(false) => {}
+        Err(error) => {
+            eprintln!("could not look at the testing session: {error}");
+            return ACTIVE_TICK;
+        }
+    }
     match next_due(services) {
         Ok(next) => wait_for(next, clock.now_ms()),
         Err(error) => {
@@ -108,6 +149,9 @@ fn next_due(services: &Services) -> Result<Option<i64>, AppError> {
         services.checkins_next_due()?,
         services.timer_ends_at()?,
         services.prayer_next_due()?,
+        services.prayer_ask_next()?,
+        services.prayer_meetings_next(),
+        services.testing_next_due()?,
     ];
     Ok(waiting.into_iter().flatten().min())
 }
@@ -177,6 +221,10 @@ mod tests {
         fn timer_ended(&self, timer: &Timer) {
             let mut seen = self.0.lock().unwrap();
             seen.push(format!("timer:{:?}", timer.phase));
+        }
+
+        fn testing_ended(&self) {
+            self.0.lock().unwrap().push("testing".into());
         }
     }
 
@@ -295,6 +343,22 @@ mod tests {
         clock.advance(minutes(10));
         run_once(&services, clock.as_ref(), &recorder);
         assert_eq!(recorder.titles().last().map(String::as_str), Some("later"));
+    }
+
+    #[test]
+    fn a_quiet_testing_session_ends_once() {
+        let (services, clock) = fixture();
+        let spaces = services.ensure_default_spaces("en").unwrap();
+        services.testing_start(spaces[0].id.clone(), None).unwrap();
+        services
+            .findings_draft(None, crate::domain::findings::page::Seen::default(), None)
+            .unwrap();
+        let notifier = Recorder::default();
+        assert_eq!(run_once(&services, &*clock, &notifier), ACTIVE_TICK);
+        clock.advance(minutes(4 * 60));
+        run_once(&services, &*clock, &notifier);
+        assert_eq!(run_once(&services, &*clock, &notifier), IDLE_TICK);
+        assert_eq!(notifier.titles(), ["testing"]);
     }
 
     #[test]

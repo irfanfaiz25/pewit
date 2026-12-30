@@ -9,9 +9,12 @@ travels in the link's `#fragment` (never sent to a server), and the viewer in th
 | `viewer/`                      | The page that decrypts and renders a link in the browser (built into `public/`, not checked in)                                                                |
 | `format.mjs`                   | The wire format (version 1) on WebCrypto: `seal`, `open`, base64url. Used by the viewer and tests                                                              |
 | `vectors/v1.json` to `v4.json` | A fixed key, nonce and plaintext and the blob made from them (v2: a doc and the docs it links to; v3: todos; v4: findings). Both sides must keep matching them |
-| `vectors/parts.json`           | The same for a picture, an answer and the mark token of a list of findings                                                                                     |
+| `vectors/v4-more.json`         | A list with everything that came after 1.0.0-beta.20. `v4.json` stays as beta.20 makes it, which shows that nothing else changed                               |
+| `vectors/parts.json`           | The same for a picture, an answer, an answer with a text and the mark token of a list of findings                                                              |
+| `vectors/answers.json`         | Answers, right and wrong, and what the page and Pewit both have to read in them                                                                                |
 | `scripts/make-vector.mjs`      | Writes the vectors. Run only to create a new payload or format version                                                                                         |
 | `scripts/smoke.mjs`            | Walks a deployed service through create, read, update and delete                                                                                               |
+| `scripts/two-developers.mjs`   | Two browsers as two developers, for the app's ignored test `dev_service_talks_with_two_developers`                                                             |
 | `wrangler.toml`                | Config for tests, `dev` and `production`. No secrets: the Worker has none                                                                                      |
 | `test/`                        | `format.test.mjs` (node), `worker/` (Miniflare), `viewer/` (jsdom)                                                                                             |
 
@@ -36,22 +39,39 @@ and `time` `HH:MM`, only with a due date. At least 1 item and at most 500. No no
 page groups the items by due date in the reader's own calendar and builds them from text only (`viewer/list.ts`).
 
 **Payload version 4 (D-157):** a list of findings, in the same wire format and limit:
-`{ "v": 4, "kind": "findings", "title", "sharedAt", "answers", "preparing"?, "items": [{ "key", "kind": "issue" | "idea" | "question",
+`{ "v": 4, "kind": "findings", "title", "sharedAt", "answers", "replies"?, "preparing"?, "items": [{ "key", "kind": "issue" | "idea" | "question",
 "title", "expected"?, "note"?, "project"?, "app"?, "address"?, "page"?, "system"?, "foundAt", "state": "open" | "fixed" | "done", "round",
-"by"?, "seen"?, "picture"?: { "file", "width", "height" } }] }`. `key` is 16 lowercase hex digits; at most 500 items and 200 pictures. `answers` says whether
+"by"?, "picture"?: { "file", "width", "height" }, "seen"?, "more"?, "urgent"?, "talk"? }] }`. `key` is 16 lowercase hex digits; at most 500 items and 200 pictures. `answers` says whether
 the page offers "Mark as fixed". `seen` is the `rev` of the answer Pewit has taken over for that finding (D-164): the page ignores that answer, because `state` has it already. With `preparing` the list is empty and its pictures are still being sent. A version the page does not know says that the page is
 out of date.
+`urgent` is `true` or absent. Pewit sends the items in the order to show them: urgent and not done first (D-186).
+
+What came after beta.20 is only added, and left out when there is nothing to say, so older pages and apps read the same list (D-174, D-185):
+
+| Field     | What                                                                                                                                                                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `replies` | `true` when this Pewit reads answer version 2. The page offers to write only then. Sent from 1.0.0-beta.21 on, while writing is on for the link                                                                                                                                                      |
+| `more`    | Up to 5 pictures after `picture`, in the same form. They count for the 200 of a link. Sent from 1.0.0-beta.21 on                                                                                                                                                                                     |
+| `urgent`  | `true`                                                                                                                                                                                                                                                                                               |
+| `talk`    | The last 6 messages, the oldest first: `{ "id"?, "from": "developer" \| "tester", "kind": "question" \| "intended" \| "reply", "by"?, "text", "at" }`. `id` is the one of a developer's text, so the page shows it once when it is still in an answer too. The page skips a message it does not know |
+
+Over 1 MiB, Pewit leaves out the oldest messages of all findings first. Only when that is not enough the list cannot be sent.
 
 The page shows version 4 with a script of its own (`viewer/findings-page.ts`, built like the highlighter and loaded only for it, at most 16 KB gzip; D-163):
-`board.ts` runs the list, `findings.ts` draws a card (also in the app's preview), `link.ts` makes the requests, `answers.ts` has the rules for answers and names,
-`pictures.ts` loads pictures, and `findings-text.ts` writes Markdown and the text for an AI agent.
+`board.ts` runs the list, `findings.ts` draws a card and `shots.ts` its pictures (also in the app's preview), `dom.ts` makes elements, `link.ts` makes the requests, `answers.ts` has the rules for answers and names,
+`compose.ts` is the field for a text, `drafts.ts` keeps what was typed in this browser until it is sent, `pictures.ts` loads pictures, and `findings-text.ts` writes Markdown and the text for an AI agent.
 
 Its other parts are blobs under the same key, each with an AAD of its own, so two that were swapped do not open:
 
-| Part      | AAD                                         | Plaintext                                                                |
-| --------- | ------------------------------------------- | ------------------------------------------------------------------------ |
-| A picture | `pewit-share-file-v1:<file>`                | PNG or JPEG, at most 1 MiB                                               |
-| An answer | `pewit-share-answer-v1:<link id>:<finding>` | `{ "v": 1, "round", "state": "fixed" \| "open", "by" }`, 1 KiB as a blob |
+| Part      | AAD                                         | Plaintext                                                                                              |
+| --------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| A picture | `pewit-share-file-v1:<file>`                | PNG or JPEG, at most 1 MiB                                                                             |
+| An answer | `pewit-share-answer-v1:<link id>:<finding>` | `{ "v": 1, "round", "state": "fixed" \| "open", "by" }`, or version 2 below; at most 2.5 KiB as a blob |
+
+**Answer version 2** is written only with a text: `{ "v": 2, "round", "state", "by", "say": { "id", "kind": "question" | "intended", "by"?, "text" } }`. `id` is
+16 random bytes in base64url. `text` has at most 400 characters and keeps its line breaks. `say.by` is there only when the text is somebody else's: a finding has
+one answer, so while Pewit has not read the last text (`rev` is not `seen`), the page sends it along with the answer that takes its place, and Pewit takes each `id` once.
+An answer whose `say` cannot be read is skipped whole. A Pewit up to beta.20 skips version 2.
 
 The **mark token** is `base64url(SHA-256("pewit-share-mark-v1:" || key))`. Whoever has the full link can make it; the service gets only its SHA-256.
 
@@ -72,7 +92,7 @@ JSON errors look like `{ "error": "<code>" }`. No CORS: only Pewit calls the API
 | `PUT /api/v1/shares/:id/files/:file`              | `Bearer <deleteToken>` | `204`. `:file` is 16 random bytes, base64url, chosen by Pewit; the same id again replaces it. Body as for a link. `400`, `401`, `403`, `404`, `413 too_large`, `413 too_many` over 200                                                                                                                              |
 | `DELETE /api/v1/shares/:id/files/:file`           | `Bearer <deleteToken>` | `204`, also when it is already gone                                                                                                                                                                                                                                                                                 |
 | `GET /api/v1/shares/:id/marks`                    | none                   | `200 { marks: [{ key, answer, at, rev }] }` with an `ETag`; `304` for the same tag in `If-None-Match`. `answer` is the blob in base64url, `at` the service's time (ms)                                                                                                                                              |
-| `PUT /api/v1/shares/:id/marks/:key`               | `Bearer <markToken>`   | `200 { at, rev }`. Body: the blob, 29 B to 1 KiB. Needs `If-None-Match: *` for a first answer or `If-Match: "<rev>"` to replace the one seen; otherwise `400`. `409` another answer came first, `403` wrong token or answers are off, `413 too_many` over 500                                                       |
+| `PUT /api/v1/shares/:id/marks/:key`               | `Bearer <markToken>`   | `200 { at, rev }`. Body: the blob, 29 B to 2.5 KiB (2,560 bytes). Needs `If-None-Match: *` for a first answer or `If-Match: "<rev>"` to replace the one seen; otherwise `400`. `409` another answer came first, `403` wrong token or answers are off, `413 too_many` over 500                                       |
 | `DELETE /api/v1/shares/:id/marks/:key`            | `Bearer <deleteToken>` | `204`, also when it is already gone                                                                                                                                                                                                                                                                                 |
 | `GET /healthz`                                    | none                   | `200 {"status":"ok"}`, or `503 {"status":"unavailable"}` when storage does not answer. No data about links or readers; shares the read limit of 120 a minute per address (`429`)                                                                                                                                    |
 | `GET /d/:id`                                      | none                   | The viewer page, under a strict CSP                                                                                                                                                                                                                                                                                 |

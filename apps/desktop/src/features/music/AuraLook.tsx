@@ -2,7 +2,7 @@ import { useRef, type PointerEvent } from 'react';
 import { litCount } from '@/components/ui/ticks/geometry';
 import { WorkBars } from '@/components/ui/WorkBars';
 import { edgeTicks, edgeWalk, nearestShare, type TickSize } from './edge';
-import { Album, Controls, Seek, Times, Words } from './parts';
+import { Album, Controls, MESSAGE_GLIDE_MS, Seek, Times, Words } from './parts';
 import { trackTicks } from './progress';
 import type { Frame, FramedScene, Look, Scene } from './scene';
 import { TrackTicks } from './TrackTicks';
@@ -125,7 +125,7 @@ export const auraLook: Look = {
         <Card art={scene.art} />
       </span>
       <div className="absolute right-6 left-24" style={{ top: scene.top + 12 }}>
-        <Words scene={scene} size={19} />
+        <Words scene={scene} sizes={[19]} longestMs={MESSAGE_GLIDE_MS} />
       </div>
     </>
   ),
@@ -136,7 +136,7 @@ export const auraLook: Look = {
         <Card art={scene.art} />
       </span>
       <div className="min-w-0 flex-1">
-        <Words scene={scene} size={16} />
+        <Words scene={scene} sizes={[16]} />
       </div>
       <Controls scene={scene} kind="small" />
       <div className="absolute inset-x-0 bottom-0">
@@ -178,7 +178,7 @@ function AuraTab(scene: FramedScene) {
         <Card art={art} />
       </div>
       <div className="absolute bottom-2.5 left-2.5 w-[230px]">
-        <Words scene={scene} size={20} withSource />
+        <Words scene={scene} sizes={[20, 17]} maxLines={2} withSource />
       </div>
       <div className="absolute right-2 bottom-1.5 flex items-center gap-3.5">
         <Times scene={scene} />

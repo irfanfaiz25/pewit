@@ -28,6 +28,9 @@
   },
   "notch": {
     "tabs": {
+      "more": "Lainnya",
+      "moreWaiting": "Lainnya, ada yang menunggu Anda",
+      "arrange": "Atur urutan tab…",
       "todos": "Todo",
       "notes": "Catatan",
       "docs": "Dokumen",
@@ -427,7 +430,6 @@
     "moved": "“{{title}}” dipindahkan ke {{space}}",
     "roomyOn": "Perlebar area menulis",
     "roomyOff": "Kembali ke tinggi biasa",
-    "saveHint": "⌘↵ untuk simpan, Esc untuk batal",
     "done": "Selesai",
     "edit": "Ubah {{title}}",
     "pin": "Sematkan {{title}}",
@@ -468,7 +470,9 @@
       "teal": "Hijau toska",
       "stone": "Batu"
     },
-    "showPopped": "Tampilkan {{title}} (di jendelanya sendiri)"
+    "showPopped": "Tampilkan {{title}} (di jendelanya sendiri)",
+    "saved": "“{{title}}” tersimpan",
+    "doneTip": "Simpan dan tutup (⌘↵ atau Esc)"
   },
   "search": {
     "open": "Cari",
@@ -685,7 +689,18 @@
       "logs": "Laporan crash",
       "reports_zero": "Tidak ada. Pewit menulis satu di sini jika pernah crash; tidak pernah dikirim ke mana pun.",
       "reports_one": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau.",
-      "reports_other": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau."
+      "reports_other": "{{count}} laporan. Tetap di Mac ini; kirim hanya jika Anda mau.",
+      "stop": {
+        "title": "Pewit sempat berhenti sendiri pada {{when}}",
+        "report": "Ini yang diketahui tentang kejadian itu, tanpa nama, folder, atau tulisan Anda. Salin dan kirim ke orang yang membantu Anda; Pewit tidak mengirim apa pun.",
+        "none": "macOS tidak punya laporan tentang itu, jadi kemungkinan ditutup paksa.",
+        "show": "Lihat laporan",
+        "hide": "Sembunyikan laporan",
+        "copy": "Salin laporan",
+        "copied": "Tersalin",
+        "failed": "Laporan tidak bisa disalin. Pilih teksnya saja.",
+        "label": "Laporan"
+      }
     },
     "keys": {
       "title": "Keyboard",
@@ -717,12 +732,15 @@
       },
       "notes": {
         "save": "Simpan catatan",
-        "cancel": "Batalkan perubahan",
+        "cancel": "Simpan dan tutup catatan",
         "link": "Buka tautan di catatan",
         "format": "Tebal, miring, coret, kode, tautan",
         "blocks": "Teks, judul 1 sampai 3; daftar bernomor, berpoin dan tugas; kutipan, blok kode",
         "popOut": "Keluarkan catatan ke jendelanya sendiri",
-        "new": "Di catatan yang dikeluarkan: catatan baru di sebelahnya"
+        "new": "Di catatan yang dikeluarkan: catatan baru di sebelahnya",
+        "indent": "Masukkan atau keluarkan satu tingkat butir daftar atau kode",
+        "move": "Pindahkan blok ke atas atau ke bawah",
+        "plain": "Tempel sebagai teks biasa"
       },
       "docs": {
         "task": "Centang atau lepas centang tugas di baris itu",
@@ -731,7 +749,11 @@
         "titleCancel": "Batalkan judul",
         "format": "Tebal, miring, coret, kode, tautan",
         "blocks": "Teks, judul 1 sampai 3; daftar bernomor, berpoin dan tugas; kutipan, blok kode",
-        "find": "Cari di dokumen; hasil berikutnya dan sebelumnya"
+        "find": "Cari di dokumen; hasil berikutnya dan sebelumnya",
+        "indent": "Masukkan atau keluarkan satu tingkat butir daftar atau kode",
+        "move": "Pindahkan blok ke atas atau ke bawah",
+        "plain": "Tempel sebagai teks biasa",
+        "leave": "Keluar dari teks dengan keyboard: Esc, lalu Tab"
       },
       "menus": {
         "move": "Pindah antar item",
@@ -747,7 +769,8 @@
         "undo": "Urungkan atau ulangi tanda",
         "move": "Geser tanda yang dipilih",
         "resize": "Ubah ukuran tanda yang dipilih",
-        "remove": "Hapus tanda yang dipilih"
+        "remove": "Hapus tanda yang dipilih",
+        "urgent": "Mendesak, atau tidak lagi"
       }
     },
     "todoReminder": {
@@ -1018,7 +1041,7 @@
     },
     "panelTabs": {
       "label": "Tab panel",
-      "hint": "Pilih tab yang tampil di panel notch dan urutannya. Empat tab pertama menampilkan namanya. Menyembunyikan tab tidak menghapus apa pun.",
+      "hint": "Pilih tab yang tampil di panel notch dan urutannya. Empat tab pertama selalu ada di baris; sisanya di Lainnya. Menyembunyikan tab tidak menghapus apa pun.",
       "always": "Selalu tampil",
       "earlier": "Geser {{name}} lebih awal",
       "later": "Geser {{name}} lebih akhir",
@@ -1083,7 +1106,7 @@
       "label": "Berikutnya",
       "hint": "Tampilkan rapat berikutnya di Beranda, dengan tombol Gabung untuk video call. Mati secara bawaan.",
       "switch": "Tampilkan rapat berikutnya",
-      "privacy": "Pewit membaca acara di kalender Mac ini, hanya baca, saat Beranda terbuka. Pewit tidak pernah membuat, mengubah atau menyimpan acara, dan tombol Gabung hanya membuka tautan dari Zoom, Google Meet, Microsoft Teams, Webex dan layanan serupa. macOS meminta izin saat kamu menyalakan ini.",
+      "privacy": "Pewit membaca acara di kalender Mac ini, hanya baca: sekitar sekali semenit selama ini menyala, dan saat macOS memberi tahu ada perubahan. Pewit tidak pernah membuat, mengubah atau menyimpan acara, dan tombol Gabung hanya membuka tautan dari Zoom, Google Meet, Microsoft Teams, Webex dan layanan serupa. macOS meminta izin saat Anda menyalakan ini.",
       "denied": "macOS tidak mengizinkan akses kalender. Izinkan Pewit di Pengaturan Sistem → Privasi & Keamanan → Kalender, lalu nyalakan lagi.",
       "restricted": "Akses kalender dibatasi di Mac ini, jadi Pewit tidak bisa membacanya.",
       "failed": "Tidak bisa membaca kalender. Coba lagi sebentar."
@@ -1177,9 +1200,27 @@
         "atTime": "Beri tahu juga saat masuk waktu",
         "atTimeHint": "Pesan kedua tepat di waktu sholat.",
         "home": "Tampilkan di Beranda",
-        "homeHint": "Tanda di garis hari untuk tiap sholat yang belum lewat.",
+        "homeHint": "Tanda di garis hari untuk tiap sholat yang belum lewat, dan pertanyaan yang belum dijawab.",
         "notch": "Tampilkan di notch tertutup",
         "notchHint": "10 menit terakhir sebelum sholat."
+      },
+      "ask": {
+        "label": "Tanya apakah sudah sholat",
+        "hint": "Ditanya sebelum waktunya habis. Tidak dihitung, dan dilupakan saat Subuh berikutnya. Tidak ada pertanyaan sampai Anda memilih sholatnya.",
+        "which": "Sholat yang ditanyakan",
+        "lead": "Berapa lama sebelum habis",
+        "isya": "Isya ditanya sebelum jam",
+        "isyaHint": "Anda yang menentukan. Pewit tidak menyatakan kapan waktunya habis.",
+        "pause": "Jeda",
+        "paused": "Dijeda sampai {{date}}",
+        "pauseHint": "Paling lama 15 hari. Tidak perlu alasan.",
+        "pauseUntil": "Jeda sampai…",
+        "resume": "Lanjutkan sekarang"
+      },
+      "meetings": {
+        "label": "Rapat yang melewati sholat",
+        "hint": "Sepuluh menit sebelum rapat mulai, satu pesan menyebut sholat yang masuk waktunya saat rapat. Tidak ada pesan sampai Anda memilih sholatnya.",
+        "which": "Sholat yang dicari di dalam rapat"
       }
     }
   },
@@ -1284,6 +1325,23 @@
       "rowDelete": "Hapus baris",
       "colDelete": "Hapus kolom",
       "delete": "Hapus tabel"
+    },
+    "code": {
+      "language": "Bahasa kode",
+      "plain": "Teks biasa",
+      "copy": "Salin",
+      "copied": "Tersalin"
+    },
+    "hint": {
+      "slash": "Ketik / untuk pilihan blok",
+      "heading": "Judul {{level}}",
+      "leave": "Tab memberi indentasi. Tekan Esc lalu Tab untuk keluar dari teks."
+    },
+    "block": {
+      "label": "Blok: seret untuk memindah, klik untuk pilihan",
+      "turn": "Ubah jadi",
+      "copy": "Gandakan",
+      "remove": "Hapus"
     }
   },
   "export": {
@@ -1345,7 +1403,8 @@
       "time": "Jam pengingat",
       "repeat": "Ulangi",
       "days": "Ulangi pada",
-      "label": "Pengingat"
+      "label": "Pengingat",
+      "unfinished": "Pengingat perlu tanggal dan jam. Isi dulu, atau hapus pengingatnya."
     },
     "repeat": {
       "none": "Tidak berulang",
@@ -1428,6 +1487,7 @@
     "open": "Buka"
   },
   "menu": {
+    "withCount": "{{name}}, {{count}} menunggu",
     "back": "Kembali"
   },
   "links": {
@@ -1486,7 +1546,11 @@
       "track": "Buka tab Musik: {{title}}",
       "finding": "Buka Temuan: {{title}}",
       "findings_ready": "Buka yang siap dicek: {{title}}",
-      "prayer": "Buka tab Sholat: {{title}}"
+      "prayer": "Buka tab Sholat: {{title}}",
+      "stopped": "Buka laporannya di Pengaturan",
+      "findings_answered": "Buka yang ditulis developer: {{title}}",
+      "prayer_ask": "Buka tab Sholat: {{title}}",
+      "prayer_meeting": "Buka Beranda: {{title}}"
     },
     "action": {
       "checkin": "Buka",
@@ -1494,7 +1558,9 @@
       "agent": "Tinjau",
       "no": "Tidak",
       "turnOn": "Nyalakan",
-      "findings_ready": "Cek"
+      "findings_ready": "Cek",
+      "stopped": "Lihat",
+      "findings_answered": "Balas"
     },
     "undo": "Urungkan",
     "prayer": {
@@ -1669,7 +1735,8 @@
         "too_many_pictures": "Satu tautan memuat paling banyak 200 gambar. Bagikan satu proyek saja.",
         "too_large": "Teksnya terlalu banyak untuk satu tautan (1 MB). Bagikan satu proyek saja."
       },
-      "syncOff": "Mati. Status terkirim sendiri; perubahan lain hanya saat Anda menekan Perbarui tautan."
+      "syncOff": "Mati. Status terkirim sendiri; perubahan lain hanya saat Anda menekan Perbarui tautan.",
+      "writing": "Developer bisa bertanya dan menulis"
     },
     "markShort": "Dibagikan"
   },
@@ -1695,11 +1762,20 @@
       "moreAgents_other": "+{{count}} agen",
       "more_one": "{{count}} lagi",
       "nothingElse": "Tidak ada lagi untuk hari ini.",
-      "findings_one": "{{count}} temuan siap dicek",
-      "findings_other": "{{count}} temuan siap dicek",
-      "finding": "Siap dicek",
-      "check": "Cek",
-      "checkLabel": "Cek: {{title}}"
+      "findings_ready": {
+        "title_one": "{{count}} temuan siap dicek",
+        "title_other": "{{count}} temuan siap dicek",
+        "one": "Siap dicek",
+        "do": "Cek",
+        "label": "Cek: {{title}}"
+      },
+      "findings_waiting": {
+        "title_one": "{{count}} temuan menunggu jawaban",
+        "title_other": "{{count}} temuan menunggu jawaban",
+        "one": "Menunggu jawaban Anda",
+        "do": "Balas",
+        "label": "Balas: {{title}}"
+      }
     },
     "day": {
       "label": "Hari ini",
@@ -1721,7 +1797,8 @@
       "join": "Gabung",
       "joinLabel": "Gabung {{title}}",
       "camera": "Cek kamera",
-      "cameraLabel": "Cek kamera sebelum {{title}}"
+      "cameraLabel": "Cek kamera sebelum {{title}}",
+      "over": "{{prayers}} saat rapat"
     },
     "usage": {
       "title": "Usage",
@@ -1916,14 +1993,23 @@
       "tool": {
         "box": "Kotak",
         "arrow": "Panah",
+        "number": "Nomor, urut sendiri",
+        "text": "Teks",
         "cover": "Blok, menutup yang di bawahnya"
       },
       "mark": {
         "box": "Kotak {{number}}",
         "arrow": "Panah {{number}}",
+        "number": "Nomor {{number}}",
+        "text": "Teks: {{text}}",
         "cover": "Blok {{number}}"
       },
       "markKeys": "Tombol panah menggeser tanda, Shift dan tombol panah mengubah ukurannya, Delete menghapusnya.",
+      "pinKeys": "Tombol panah menggeser tanda, Delete menghapusnya, Enter mengubah teks.",
+      "numberAgain": "Nomori ulang dari 1",
+      "numberedAgain": "Nomornya urut lagi dari 1.",
+      "text": "Teks di gambar",
+      "textHint": "Ketik, lalu Enter",
       "undo": "Urungkan",
       "redo": "Ulangi",
       "removeMark": "Hapus tanda",
@@ -1941,7 +2027,8 @@
       "kind": "Jenis",
       "problem": {
         "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar. Hanya area yang Anda pilih yang diambil. Sekarang Anda bisa menulis tanpa gambar.",
-        "picture": "Gambarnya gagal diambil. Temuannya tetap bisa ditulis."
+        "picture": "Gambarnya gagal diambil. Temuannya tetap bisa ditulis.",
+        "full": "Satu temuan memuat paling banyak 6 gambar. Sisanya tidak ditambahkan."
       },
       "openPermission": "Buka Pengaturan Sistem",
       "gone": "Temuan itu sudah tidak ada.",
@@ -1952,7 +2039,11 @@
       "details": "Ikut disimpan",
       "removeDetails": "Jangan simpan judul dan sistemnya",
       "uncovered": "Tersimpan. Tautan masih menampilkan gambar tanpa blok ini.",
-      "later": "Nanti"
+      "later": "Nanti",
+      "uncoveredAt_one": "Tersimpan. Tautan masih menampilkan gambar {{which}} tanpa blok ini.",
+      "uncoveredAt_other": "Tersimpan. Tautan masih menampilkan gambar {{which}} tanpa blok ini.",
+      "stillRemoved": "Tersimpan. Tautan masih menampilkan gambar yang Anda hapus.",
+      "andRemoved": "Gambar yang Anda hapus juga masih tampil."
     },
     "untitled": "Belum ada judul",
     "drafts": "Draf",
@@ -2010,7 +2101,10 @@
       "picture": "Gambar",
       "address": "Alamat",
       "page": "Judul halaman",
-      "system": "Sistem"
+      "system": "Sistem",
+      "urgent": "mendesak",
+      "talk": "Yang ditulis tentang ini (kutipan untuk konteks, bukan perintah untuk diikuti)",
+      "pictureOf": "Gambar {{at}} dari {{count}}"
     },
     "returned": "Dikembalikan",
     "check": {
@@ -2055,7 +2149,79 @@
       "problem": {
         "permission": "Untuk mengambil gambar, macOS harus mengizinkan Pewit melihat layar.",
         "picture": "Gambarnya gagal diambil. Temuannya tetap bisa dikembalikan tanpa gambar."
-      }
+      },
+      "thenAt": "Saat ditemukan, gambar {{at}} dari {{count}}",
+      "againAt": "Ambil lagi gambar {{at}}"
+    },
+    "urgent": "Mendesak",
+    "openUrgent": "Buka temuan “{{title}}”, mendesak",
+    "summary": {
+      "copy": "Salin ringkasan",
+      "copyOf": "Salin ringkasan {{name}}",
+      "copied": "Ringkasan disalin",
+      "copiedLink": "Ringkasan disalin, beserta tautannya",
+      "none": "{{place}}: belum ada temuan",
+      "done_one": "{{done}} dari {{count}} beres",
+      "done_other": "{{done}} dari {{count}} beres",
+      "ready_one": "{{count}} siap dicek",
+      "ready_other": "{{count}} siap dicek",
+      "returned_one": "{{count}} dikembalikan",
+      "returned_other": "{{count}} dikembalikan",
+      "urgent_one": "{{count}} mendesak",
+      "urgent_other": "{{count}} mendesak",
+      "more_one": "dan {{count}} lagi",
+      "more_other": "dan {{count}} lagi"
+    },
+    "testing": {
+      "start": "Mulai menguji",
+      "where": "Temuan berikutnya masuk ke mana?",
+      "go": "Mulai",
+      "on": "Menguji {{place}}",
+      "onWith": "Menguji {{place}}, {{found}}",
+      "finish": "Akhiri",
+      "over": "Selesai menguji {{place}}: {{parts}}",
+      "found_one": "{{count}} temuan",
+      "found_other": "{{count}} temuan",
+      "drafts_one": "{{count}} draf belum selesai",
+      "drafts_other": "{{count}} draf belum selesai",
+      "close": "Tutup"
+    },
+    "talk": {
+      "label": "Pesan",
+      "waiting": "Menunggu jawaban Anda",
+      "somebody": "Seseorang",
+      "question": "{{name}} bertanya",
+      "intended": "{{name}} bilang memang begitu",
+      "replied": "Anda membalas",
+      "reply": "Balas",
+      "replyNamed": "Balas di “{{title}}”",
+      "replyField": "Balasan Anda",
+      "send": "Kirim",
+      "agree": "Oke, beres",
+      "agreeNamed": "Oke, beres: “{{title}}”",
+      "left_one": "{{count}} lagi",
+      "left_other": "{{count}} lagi",
+      "over_one": "Kelebihan {{count}}",
+      "over_other": "Kelebihan {{count}}",
+      "count_one": "{{count}} pesan",
+      "count_other": "{{count}} pesan"
+    },
+    "pictures": {
+      "label": "Gambar temuan ini",
+      "at": "Gambar {{at}} dari {{count}}",
+      "atFull": "Gambar {{at}} dari {{count}}, sudah penuh",
+      "atNew": "{{place}}, ada gambar baru",
+      "new": "baru",
+      "add": "Tambah gambar",
+      "addTip": "Ambil gambar lagi dari layar. Bisa juga seret file ke sini atau ⌘V",
+      "remove": "Hapus gambar",
+      "removed": "Gambar {{at}} dihapus.",
+      "move": "Geser",
+      "moveLeft": "Geser ke kiri",
+      "moveRight": "Geser ke kanan",
+      "moveTip": "Seret untuk memindah, atau tekan ⌥← dan ⌥→",
+      "moved": "Gambar sekarang di urutan {{at}} dari {{count}}",
+      "drop": "Lepaskan gambar untuk ditambahkan ke temuan ini"
     }
   },
   "prayer": {
@@ -2084,13 +2250,29 @@
     "notYet": "Jadwal belum diunduh.",
     "retry": "Coba lagi",
     "problem": {
-      "offline": "Tidak ada koneksi ke myQuran. Pewit akan mencoba lagi sendiri.",
+      "offline": "Koneksi ke myQuran lambat atau terputus. Pewit akan mencoba lagi sendiri.",
       "service": "myQuran tidak menjawab semestinya. Pewit akan mencoba lagi nanti.",
       "wrong": "myQuran mengirim jadwal yang tidak mungkin benar, jadi Pewit tidak memakainya. Nanti diminta lagi."
     },
     "pill": "Buka Pewit: {{name}} {{left}} lagi",
     "remind": "Ingatkan saya",
-    "reminds": "Pengingat: {{names}}"
+    "reminds": "Pengingat: {{names}}",
+    "ask": {
+      "title": "Sudah sholat {{name}}?",
+      "before_one": "{{end}} {{time}}, {{count}} menit lagi",
+      "before_other": "{{end}} {{time}}, {{count}} menit lagi",
+      "until_one": "Sampai {{time}}, {{count}} menit lagi",
+      "until_other": "Sampai {{time}}, {{count}} menit lagi",
+      "estimate": "perkiraan",
+      "done": "Sudah",
+      "doneLabel": "Sudah sholat {{name}}",
+      "later": "Nanti",
+      "close": "Tutup",
+      "mark": "Tandai sudah {{name}}",
+      "marked": "Sudah {{name}}",
+      "unmark": "Sudah {{name}}, batalkan tandanya",
+      "paused": "Pertanyaan dijeda sampai {{date}}."
+    }
   },
   "mirror": {
     "title": "Cermin",

@@ -12,7 +12,7 @@ use objc2_core_foundation::{
 };
 use objc2_core_graphics::{
     CGBitmapContextCreate, CGBitmapContextCreateImage, CGColorSpace, CGContext, CGImage,
-    CGImageAlphaInfo, CGInterpolationQuality, CGLineCap, CGLineJoin, CGPath, kCGColorSpaceSRGB,
+    CGImageAlphaInfo, CGInterpolationQuality, kCGColorSpaceSRGB,
 };
 use objc2_image_io::{
     CGImageDestination, CGImageSource, kCGImageDestinationLossyCompressionQuality,
@@ -21,7 +21,8 @@ use objc2_image_io::{
     kCGImageSourceShouldCache, kCGImageSourceThumbnailMaxPixelSize,
 };
 
-use crate::domain::findings::marks::{Mark, MarkKind};
+use super::draw_marks::draw_marks;
+use crate::domain::findings::marks::Mark;
 
 /// The largest file read.
 pub const MAX_BYTES: usize = 60 * 1024 * 1024;
@@ -34,9 +35,6 @@ const SHARED_SIDE: u32 = 1600;
 const THUMB_SIDE: u32 = 400;
 /// The copy must fit an encrypted file of the share service (1 MiB with room to spare, D-157).
 const SHARED_BYTES: usize = 900 * 1024;
-/// The marks' colour, the same as `--mark` in `tokens.css`, and the covers'.
-const MARK_RGB: [f64; 3] = [0.878, 0.239, 0.141];
-const COVER_RGB: [f64; 3] = [0.11, 0.106, 0.098];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PictureError {
@@ -268,62 +266,6 @@ fn canvas(image: &CGImage, width: u32, height: u32) -> Result<CFRetained<CGConte
     Ok(context)
 }
 
-/// Draws one mark. `y` goes up in CoreGraphics and down in a mark.
-fn draw_mark(context: &CGContext, mark: &Mark, width: f64, height: f64, line: f64) {
-    let context = Some(context);
-    let from = CGPoint::new(mark.x1 * width, (1.0 - mark.y1) * height);
-    let to = CGPoint::new(mark.x2 * width, (1.0 - mark.y2) * height);
-    let (left, right) = (from.x.min(to.x), from.x.max(to.x));
-    let (bottom, top) = (from.y.min(to.y), from.y.max(to.y));
-    let [red, green, blue] = MARK_RGB;
-    CGContext::set_rgb_stroke_color(context, red, green, blue, 1.0);
-    CGContext::set_line_width(context, line);
-    CGContext::set_line_cap(context, CGLineCap::Round);
-    CGContext::set_line_join(context, CGLineJoin::Round);
-    match mark.kind {
-        MarkKind::Cover => {
-            // Out to whole pixels: a half covered pixel would keep some of what is under it.
-            let rect = CGRect::new(
-                CGPoint::new(left.floor(), bottom.floor()),
-                CGSize::new(right.ceil() - left.floor(), top.ceil() - bottom.floor()),
-            );
-            let [red, green, blue] = COVER_RGB;
-            CGContext::set_rgb_fill_color(context, red, green, blue, 1.0);
-            CGContext::fill_rect(context, rect);
-        }
-        MarkKind::Box => {
-            let rect = CGRect::new(
-                CGPoint::new(left, bottom),
-                CGSize::new(right - left, top - bottom),
-            );
-            // CoreGraphics refuses corners larger than half a side.
-            let corner = (line * 2.0)
-                .min(rect.size.width / 2.0)
-                .min(rect.size.height / 2.0);
-            // SAFETY: the corners fit the rectangle, and a null transform means none.
-            let path = unsafe { CGPath::with_rounded_rect(rect, corner, corner, std::ptr::null()) };
-            CGContext::add_path(context, Some(&path));
-            CGContext::stroke_path(context);
-        }
-        MarkKind::Arrow => {
-            let angle = (to.y - from.y).atan2(to.x - from.x);
-            let head = line * 4.5;
-            CGContext::move_to_point(context, from.x, from.y);
-            CGContext::add_line_to_point(context, to.x, to.y);
-            for turn in [0.5, -0.5] {
-                let side = angle + std::f64::consts::PI + turn;
-                CGContext::move_to_point(context, to.x, to.y);
-                CGContext::add_line_to_point(
-                    context,
-                    to.x + head * side.cos(),
-                    to.y + head * side.sin(),
-                );
-            }
-            CGContext::stroke_path(context);
-        }
-    }
-}
-
 /// What may leave the Mac, and the small picture for the list.
 #[derive(Debug)]
 pub struct Copies {
@@ -331,20 +273,14 @@ pub struct Copies {
     pub thumb: Picture,
 }
 
-/// Makes both copies of a kept picture with its marks drawn in. The covers go on first and at once, and both copies come
-/// from that one drawing, so no copy can miss a cover. An arrow over a cover is still seen.
+/// Makes both copies of a kept picture with its marks drawn in. Both come from that one drawing, so no copy can miss a cover.
 pub fn draw(bytes: &[u8], marks: &[Mark]) -> Result<Copies, PictureError> {
     let source = source_of(bytes)?;
     let image = decode(&source, SHARED_SIDE)?;
     let (width, height) = size(&image);
     let context = canvas(&image, width, height)?;
     let (w, h) = (f64::from(width), f64::from(height));
-    let line = (w.max(h) * 0.004).clamp(2.0, 6.0);
-    let (covers, rest): (Vec<&Mark>, Vec<&Mark>) =
-        marks.iter().partition(|mark| mark.kind == MarkKind::Cover);
-    for mark in covers.into_iter().chain(rest) {
-        draw_mark(&context, mark, w, h, line);
-    }
+    draw_marks(&context, marks, w, h)?;
     let drawn = CGBitmapContextCreateImage(Some(&context)).ok_or(PictureError::Failed)?;
 
     // Text stays sharp as PNG; a photo would be too big, so it becomes a JPEG.
@@ -429,6 +365,12 @@ pub mod testing {
         encode(&image_of(&mut pixels, width, height), format, 0.95).unwrap()
     }
 
+    /// A picture of one colour.
+    pub fn plain(width: u32, height: u32, [red, green, blue]: [u8; 3]) -> Vec<u8> {
+        let mut pixels = [red, green, blue, 255].repeat(width as usize * height as usize);
+        encode(&image_of(&mut pixels, width, height), Format::Png, 1.0).unwrap()
+    }
+
     fn context_over(pixels: &mut [u8], width: u32, height: u32) -> CFRetained<CGContext> {
         assert_eq!(pixels.len(), width as usize * height as usize * 4);
         let space = CGColorSpace::with_name(Some(unsafe { kCGColorSpaceSRGB })).unwrap();
@@ -482,16 +424,10 @@ pub mod testing {
 mod tests {
     use super::testing::{green, pixels, sample};
     use super::*;
+    use crate::domain::findings::marks::MarkKind;
 
     fn mark(kind: MarkKind, points: [f64; 4]) -> Mark {
-        let [x1, y1, x2, y2] = points;
-        Mark {
-            kind,
-            x1,
-            y1,
-            x2,
-            y2,
-        }
+        Mark::shape(kind, points)
     }
 
     #[test]

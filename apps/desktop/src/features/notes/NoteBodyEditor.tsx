@@ -51,7 +51,7 @@ export default function NoteBodyEditor({
         linkHint={t('editor.linkHint')}
         onOpenLink={(url) => void openWebLink(url)}
       />
-      <div className="flex items-center justify-between">
+      <div className="flex min-w-0 items-center justify-between gap-1">
         <EditorToolbar editor={editor} size="sm" className="-ml-1 flex-1" />
         {onToggleRoomy && (
           <button

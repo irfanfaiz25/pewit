@@ -6,6 +6,7 @@ import type { HomeUsage } from '@/features/usage/homeUsage';
 import i18n from '@/lib/i18n';
 import type { NowList, NowRow } from '@/lib/ipc/now';
 import { expectAccessible } from '@/test/a11y';
+import { ASHAR } from '@/test/prayer';
 import { HomeView } from './HomeView';
 import type { Moment } from './moments';
 import type { Now } from './useNow';
@@ -42,10 +43,11 @@ function setup(list: Partial<NowList>, extra: Partial<Now> = {}, props: Partial<
   };
   const calls = {
     onOpenTab: vi.fn(),
-    onCheck: vi.fn(),
+    onFindings: vi.fn(),
     onOpenAgents: vi.fn(),
     onJoin: vi.fn(),
     onCheckCamera: vi.fn(),
+    onPrayed: vi.fn(() => Promise.resolve()),
   };
   const now: Now = {
     list: { rows: [], more: 0, urgent: 0, ...list },
@@ -85,7 +87,7 @@ describe('HomeView', () => {
     expect(headline(several.container)).toHaveTextContent('3 findings ready to check');
     expect(headline(several.container)).toHaveTextContent('Work');
     await user.click(screen.getByRole('button', { name: 'Check: 3 findings ready to check' }));
-    expect(several.onCheck).toHaveBeenCalledWith('work');
+    expect(several.onFindings).toHaveBeenCalledWith('work', 'fixed');
     several.unmount();
     // Under a request it is a row of its own, and a single one is named.
     const one = setup({
@@ -96,7 +98,18 @@ describe('HomeView', () => {
     });
     expect(screen.getByText('Ready to check')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Check: Wrong total' }));
-    expect(one.onCheck).toHaveBeenCalledWith('work');
+    expect(one.onFindings).toHaveBeenCalledWith('work', 'fixed');
+    one.unmount();
+    // What waits for a reply is after it, and opens the other list.
+    const both = setup({
+      rows: [
+        row({ kind: 'findings_waiting', id: 'work', title: 'Work', count: 2 }),
+        row({ kind: 'findings_ready', id: 'work', title: 'Wrong total', count: 1 }),
+      ],
+    });
+    expect(headline(both.container)).toHaveTextContent('Wrong total');
+    await user.click(screen.getByRole('button', { name: 'Reply: 2 findings waiting for a reply' }));
+    expect(both.onFindings).toHaveBeenCalledWith('work', 'open');
   });
 
   it('leads with a prayer that is near, after what needs the person, and opens its tab', async () => {
@@ -128,6 +141,31 @@ describe('HomeView', () => {
     expect(headline(asked.container)).toHaveTextContent('Plan');
     expect(screen.getByRole('list')).toHaveTextContent('Asr14:08, in 8 min');
     await expectAccessible(asked.container);
+  });
+
+  it('leads with a question about a prayer and answers it, also from the list', async () => {
+    const rows = [
+      row({}),
+      row({ kind: 'prayer_ask', id: 'ashar', title: '', time: '18:14', spaceId: null }),
+      row({ kind: 'prayer', id: 'maghrib', title: '', time: '18:14', spaceId: null }),
+    ];
+    const prayerAsk = { ask: ASHAR, minutes: 9 };
+    const { container, onPrayed, reload, unmount } = setup({ rows }, {}, { prayerAsk });
+    expect(headline(container)).toHaveTextContent(
+      'Prayed Asr yet?Maghrib at 18:14, in 9 minutesDone',
+    );
+    await expectAccessible(container);
+    await userEvent.click(screen.getByRole('button', { name: 'Done: Asr' }));
+    expect(onPrayed).toHaveBeenCalledWith('ashar');
+    await waitFor(() => expect(reload).toHaveBeenCalled());
+    unmount();
+    const request = row({ kind: 'approval', id: 'a', title: 'Plan', agent: 'APX' });
+    const listed = setup({ rows: [request, ...rows] }, {}, { prayerAsk });
+    expect(headline(listed.container)).toHaveTextContent('Plan');
+    await userEvent.click(
+      within(screen.getByRole('list')).getByRole('button', { name: 'Done: Asr' }),
+    );
+    expect(listed.onPrayed).toHaveBeenCalledTimes(1);
   });
 
   it('says a prayer as what comes next, and in its own words when its pin is chosen', async () => {
@@ -323,6 +361,20 @@ describe('HomeView', () => {
       await user.click(screen.getByRole('button', { name: /Weekly review/ }));
       expect(screen.getByRole('button', { name: 'Join Weekly review' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Check the camera/ })).toBeNull();
+    });
+
+    it('names the prayers in a meeting on a line of their own', () => {
+      const meeting = moment({
+        ...{ key: 'meeting-m1', kind: 'meeting', id: 'm1', title: 'Weekly review' },
+        ...{ at: 14 * 60 + 5, ends: 16 * 60 },
+        prayers: [
+          { prayer: 'ashar', time: '15:20' },
+          { prayer: 'maghrib', time: '18:14 WIB' },
+        ],
+      });
+      setup({}, {}, { moments: [meeting] });
+      expect(screen.getByText('2:05 PM, in 5 min')).toBeInTheDocument();
+      expect(screen.getByText('Asr 15:20, Maghrib 18:14 WIB during it')).toBeInTheDocument();
     });
 
     it('leads with a meeting about to start, but never over a request', async () => {

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lapwing } from '@/features/mascot/Lapwing';
-import { Album, Controls, STAR, Times, titleFit, Words } from './parts';
+import { Album, Controls, MESSAGE_GLIDE_MS, STAR, Times, Words } from './parts';
 import type { Look, Scene } from './scene';
 import { TrackTicks } from './TrackTicks';
 
@@ -91,7 +91,7 @@ export const stickerLook: Look = {
         className="music-slap absolute bottom-3.5 left-[22px] h-[58px] w-[58px]"
       />
       <div className="absolute right-[68px] left-24" style={{ top: scene.top + 14 }}>
-        <Words scene={scene} size={20} />
+        <Words scene={scene} sizes={[20]} longestMs={MESSAGE_GLIDE_MS} />
       </div>
       <span className="music-spin absolute right-6 bottom-[26px] h-8 w-8">
         <Star className="music-ink-star" />
@@ -107,7 +107,7 @@ export const stickerLook: Look = {
         className="music-slap music-jig absolute top-4 left-3 h-[150px] w-[150px]"
       />
       <div className="absolute top-3 right-[118px] left-[186px]">
-        <Words scene={scene} {...titleFit(scene.track.title, 36, 26, 16)} withSource />
+        <Words scene={scene} sizes={[36, 26, 20]} maxLines={2} withSource />
       </div>
       <span className="absolute top-2.5 right-2">
         <OnAir playing={scene.track.playing} still={scene.still} />
@@ -128,7 +128,7 @@ export const stickerLook: Look = {
       <span className="music-slab" style={{ inset: 0 }} />
       <Sticker art={scene.art} className="music-jig h-[42px] w-[42px] shrink-0" />
       <div className="relative min-w-0 flex-1 pb-2">
-        <Words scene={scene} size={16} />
+        <Words scene={scene} sizes={[16]} />
         <div className="absolute inset-x-0 -bottom-1">
           <TrackTicks scene={scene} height={8} wave />
         </div>

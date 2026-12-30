@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use super::Services;
-use super::findings::PictureSize;
+use super::finding_pictures::PictureSize;
 use super::share::{
     Drift, Failure, NO_ANSWERS, Terms, TransportError, UpdateFailed, crypto_error, existing,
     random, view_of,
@@ -30,12 +30,13 @@ use crate::domain::share::{
 };
 use crate::domain::share_crypto::{self, KEY_LENGTH, NONCE_LENGTH};
 use crate::domain::share_findings::{
-    FindingsError, MAX_DAYS, MAX_PICTURES, PictureAge, SharedFinding, SharedPicture, SharedState,
-    end_must_move, file_aad, finding_key, findings_payload, mark_hash, mark_token, picture_age,
-    preparing_payload,
+    FindingsError, MAX_DAYS, MAX_PICTURES, PictureAge, Readers, SharedFinding, SharedMessage,
+    SharedPicture, SharedState, end_must_move, file_aad, finding_key, findings_payload, mark_hash,
+    mark_token, picture_age, preparing_payload,
 };
+use crate::store::finding_pictures::PictureRow;
 use crate::store::findings::{self as findings_store, FindingRow};
-use crate::store::share_findings::{self as store, FileRow, Published};
+use crate::store::share_findings::{self as store, FileRow, Published, PublishedPicture};
 use crate::store::shares::{self, ShareRow};
 use crate::store::{projects, spaces};
 
@@ -54,6 +55,8 @@ pub struct FindingsLink {
     pub days: Option<u32>,
     /// Whether developers can mark a finding as fixed.
     pub answers: bool,
+    /// Whether they may also ask, or say that it is intended.
+    pub writing: bool,
 }
 
 /// What a new link would show, for the dialog. Nothing is sent for it.
@@ -90,6 +93,17 @@ impl From<FindingsError> for FindingsProblem {
     }
 }
 
+/// What links still show of a finding after its card was saved.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct StillShown {
+    /// The numbers of the pictures, from 1, that a link shows without a cover they have now.
+    pub uncovered: Vec<u32>,
+    /// A link shows a picture that was removed here.
+    pub removed: bool,
+}
+
 /// What a pass did.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct FindingsReport {
@@ -101,13 +115,56 @@ pub struct FindingsReport {
     pub live: bool,
 }
 
-/// A finding as it is now, ready for a list but for the id of its picture.
+/// A finding as it is now, ready for a list but for the ids of its pictures.
 struct Candidate {
     id: String,
     item: SharedFinding,
-    /// The drawn copy: its file and size.
-    picture: Option<(String, u32, u32)>,
+    pictures: Vec<Drawn>,
+}
+
+/// A picture as it is now.
+struct Drawn {
+    id: String,
+    /// The drawn copy: only this one is ever sent, never the original.
+    source: String,
+    width: u32,
+    height: u32,
     covers: String,
+}
+
+impl Drawn {
+    fn of(row: PictureRow) -> Self {
+        Self {
+            covers: covers_of(&row),
+            id: row.id,
+            source: row.shared,
+            width: row.width,
+            height: row.height,
+        }
+    }
+
+    fn named(&self, file: String) -> SharedPicture {
+        SharedPicture {
+            file,
+            width: self.width,
+            height: self.height,
+        }
+    }
+
+    fn published(&self, file: Option<String>) -> PublishedPicture {
+        PublishedPicture {
+            id: self.id.clone(),
+            source: self.source.clone(),
+            covers: self.covers.clone(),
+            file,
+        }
+    }
+}
+
+fn covers_of(row: &PictureRow) -> String {
+    marks::from_text(&row.marks)
+        .map(|list| marks::covers_text(&list))
+        .unwrap_or_default()
 }
 
 fn findings_error(error: FindingsError) -> AppError {
@@ -127,12 +184,6 @@ fn candidate(row: FindingRow, projects: &HashMap<String, String>) -> Option<Cand
         FindingState::Done => SharedState::Done,
     };
     let returned = row.round > 1 && state != SharedState::Done;
-    let covers = row
-        .picture
-        .as_ref()
-        .and_then(|picture| marks::from_text(&picture.marks))
-        .map(|list| marks::covers_text(&list))
-        .unwrap_or_default();
     Some(Candidate {
         item: SharedFinding {
             key: finding_key(&row.id),
@@ -158,16 +209,17 @@ fn candidate(row: FindingRow, projects: &HashMap<String, String>) -> Option<Cand
             by: row.marked_by.unwrap_or_default(),
             picture: None,
             seen: None,
+            more: Vec::new(),
+            urgent: row.urgent,
+            talk: SharedMessage::last_of(&row.talk),
         },
         id: row.id,
-        picture: row
-            .picture
-            .map(|picture| (picture.shared, picture.width, picture.height)),
-        covers,
+        pictures: row.pictures.into_iter().map(Drawn::of).collect(),
     })
 }
 
-/// The Space of a link's item, and the name the link carries: "Office", or "Office / New checkout".
+/// The Space of a link's item, and the name the link carries: "Office", or "New checkout" alone, since a Space is often a private
+/// label (D-193).
 fn scope(conn: &Connection, kind: ShareKind, item_id: &str) -> Result<(String, String), AppError> {
     let space_name = |id: &str| {
         spaces::get(conn, id)?
@@ -177,8 +229,7 @@ fn scope(conn: &Connection, kind: ShareKind, item_id: &str) -> Result<(String, S
     if kind == ShareKind::Project {
         let project =
             projects::get(conn, item_id)?.ok_or_else(|| AppError::not_found(Entity::Project))?;
-        let title = format!("{} / {}", space_name(&project.space_id)?, project.name);
-        Ok((project.space_id, title))
+        Ok((project.space_id, project.name))
     } else {
         Ok((item_id.to_owned(), space_name(item_id)?))
     }
@@ -227,13 +278,15 @@ fn with_states(before: &[Published], now: &[Candidate]) -> Vec<Published> {
         .collect()
 }
 
-/// Whether a picture of a done finding was let go here; the link keeps the one it has.
+/// Whether the pictures of a done finding were let go here; the link keeps those it has.
 fn let_go(one: &Candidate, before: &Published) -> bool {
-    one.picture.is_none() && one.item.state == SharedState::Done && before.source.is_some()
+    one.pictures.is_empty() && one.item.state == SharedState::Done && !before.pictures.is_empty()
 }
 
-fn source_of(one: &Candidate) -> Option<&str> {
-    one.picture.as_ref().map(|(source, ..)| source.as_str())
+/// Whether a link has the pictures a finding has now, in the same order.
+fn same_pictures(one: &Candidate, before: &Published) -> bool {
+    let now = one.pictures.iter().map(|picture| &picture.source);
+    now.eq(before.pictures.iter().map(|picture| &picture.source))
 }
 
 fn new_file_id() -> String {
@@ -243,7 +296,7 @@ fn new_file_id() -> String {
 /// The ids of the pictures a list names.
 fn named(list: &[Published]) -> HashSet<&str> {
     list.iter()
-        .filter_map(|one| one.item.picture.as_ref())
+        .flat_map(|one| one.item.pictures())
         .map(|picture| picture.file.as_str())
         .collect()
 }
@@ -283,7 +336,7 @@ impl Services {
         let problem = if list.is_empty() {
             Some(FindingsProblem::Empty)
         } else {
-            findings_payload(&title, &list, true, self.moment().now_ms)
+            findings_payload(&title, &list, Readers::Answer, self.moment().now_ms)
                 .err()
                 .map(FindingsProblem::from)
         };
@@ -294,14 +347,14 @@ impl Services {
         };
         Ok(FindingsOffer {
             findings: list.len() as u32,
-            pictures: list.iter().filter(|one| one.picture.is_some()).count() as u32,
+            pictures: list.iter().flat_map(SharedFinding::pictures).count() as u32,
             places: list.iter().any(has_place),
             problem,
         })
     }
 
-    /// The payload a new link would carry, for the preview. Its pictures are named by the id of their finding, because
-    /// they have no other yet; `findings_picture` has them.
+    /// The payload a new link would carry, for the preview. Its pictures have the ids they have here, because they have
+    /// no other yet; `findings_picture` has them.
     pub(super) fn share_findings_preview(
         &self,
         kind: ShareKind,
@@ -311,8 +364,8 @@ impl Services {
         if list.is_empty() {
             return Err(AppError::invalid(Field::Link, Reason::Empty));
         }
-        let bytes =
-            findings_payload(&title, &list, true, self.moment().now_ms).map_err(findings_error)?;
+        let bytes = findings_payload(&title, &list, Readers::Answer, self.moment().now_ms)
+            .map_err(findings_error)?;
         String::from_utf8(bytes).map_err(AppError::storage)
     }
 
@@ -334,17 +387,13 @@ impl Services {
         let list = found
             .into_iter()
             .map(|one| {
-                let picture = self
-                    .picture_to_send(&one)
-                    .map(|(_, width, height)| SharedPicture {
-                        file: one.id.clone(),
-                        width,
-                        height,
-                    });
-                SharedFinding {
-                    picture,
-                    ..one.item
-                }
+                let pictures = one
+                    .pictures
+                    .iter()
+                    .filter(|picture| self.is_drawn(&one.id, picture))
+                    .map(|picture| picture.named(picture.id.clone()))
+                    .collect();
+                one.item.with_pictures(pictures)
             })
             .collect();
         Ok((title, list))
@@ -354,19 +403,19 @@ impl Services {
     /// without it a link would silently have no picture. One without its original stays without.
     fn draw_missing(&self, kind: ShareKind, item_id: &str) -> Result<(), AppError> {
         let found = self.read(|conn, _| candidates(conn, kind, item_id))?;
-        for one in found.iter().filter(|one| one.picture.is_some()) {
-            if self.picture_to_send(one).is_none() {
-                let _ = self.findings_picture(&one.id, PictureSize::Shared);
+        for one in &found {
+            for picture in &one.pictures {
+                if !self.is_drawn(&one.id, picture) {
+                    let _ = self.findings_picture(&picture.id, PictureSize::Shared);
+                }
             }
         }
         Ok(())
     }
 
-    /// The drawn copy of a finding, when it is there. Only this one is ever sent, never the original.
-    fn picture_to_send(&self, one: &Candidate) -> Option<(String, u32, u32)> {
-        one.picture
-            .clone()
-            .filter(|(source, ..)| self.pictures.readable(&one.id, source).is_some())
+    /// Whether the copy to send is there.
+    fn is_drawn(&self, finding: &str, picture: &Drawn) -> bool {
+        self.pictures.readable(finding, &picture.source).is_some()
     }
 
     /// Makes a link that shows the findings of a project or a Space (D-157). Every step before the last leaves either
@@ -407,7 +456,13 @@ impl Services {
         let (list, uploads) = self.planned(found, &[], &[]);
         // Said before anything is sent: too many, too many pictures, too large.
         let items: Vec<SharedFinding> = list.iter().map(|one| one.item.clone()).collect();
-        findings_payload(&title, &items, ask.answers, now_ms).map_err(findings_error)?;
+        findings_payload(
+            &title,
+            &items,
+            Readers::of(ask.answers, ask.writing),
+            now_ms,
+        )
+        .map_err(findings_error)?;
 
         let key = random::<KEY_LENGTH>();
         let hash = mark_hash(&mark_token(&key).map_err(crypto_error)?);
@@ -440,6 +495,7 @@ impl Services {
             docs: 0,
             items: 0,
             answers: ask.answers,
+            writing: ask.writing,
             until_done: ask.days.is_none(),
             pending: true,
         };
@@ -500,76 +556,75 @@ impl Services {
             .iter()
             .map(|one| (one.finding_id.as_str(), one))
             .collect();
+        let old_file = |finding: &str, picture: &Drawn| {
+            before.get(finding).and_then(|old| old.file_of(&picture.id))
+        };
         // Pictures that replace none cannot do without a new id, so their room is kept free.
-        let fresh = found
-            .iter()
-            .filter(|one| {
-                one.picture.is_some()
-                    && before
-                        .get(one.id.as_str())
-                        .is_none_or(|old| old.item.picture.is_none())
-            })
-            .count();
+        let fresh = fresh_pictures(&found, &before);
         let crowded = files.len() + fresh > MAX_PICTURES;
         let mut room = MAX_PICTURES.saturating_sub(files.len() + fresh);
-        let mut uploads = Vec::new();
+        let mut taken: HashSet<String> = HashSet::new();
+        let mut uploads: Vec<FileRow> = Vec::new();
+        let mut file_for = |finding: &str, picture: &Drawn| {
+            let arrived = files.iter().find(|file| {
+                file.finding_id == finding
+                    && file.source == picture.source
+                    && file.sent_at.is_some()
+            });
+            if let Some(file) = arrived {
+                return file.file_id.clone();
+            }
+            let file_id = match old_file(finding, picture) {
+                Some(file) if room == 0 => file.to_owned(),
+                Some(_) => {
+                    room -= 1;
+                    new_file_id()
+                }
+                // After a restored backup every picture counts as not sent, but has its place.
+                None => files
+                    .iter()
+                    .find(|file| {
+                        crowded
+                            && file.finding_id == finding
+                            && file.sent_at.is_none()
+                            && !taken.contains(&file.file_id)
+                    })
+                    .map_or_else(new_file_id, |file| file.file_id.clone()),
+            };
+            taken.insert(file_id.clone());
+            uploads.push(FileRow {
+                file_id: file_id.clone(),
+                finding_id: finding.to_owned(),
+                source: picture.source.clone(),
+                sent_at: None,
+            });
+            file_id
+        };
         let list = found
             .into_iter()
             .map(|one| {
-                let old = before.get(one.id.as_str()).copied();
-                if let Some(old) = old
+                if let Some(old) = before.get(one.id.as_str())
                     && let_go(&one, old)
                 {
+                    let pictures = old.item.pictures().cloned().collect();
                     return Published {
-                        item: SharedFinding {
-                            picture: old.item.picture.clone(),
-                            ..one.item
-                        },
-                        ..old.clone()
+                        item: one.item.with_pictures(pictures),
+                        ..(*old).clone()
                     };
                 }
-                let picture = self.picture_to_send(&one).map(|(source, width, height)| {
-                    let arrived = files.iter().find(|file| {
-                        file.finding_id == one.id && file.source == source && file.sent_at.is_some()
-                    });
-                    let file = arrived.map(|file| file.file_id.clone()).unwrap_or_else(|| {
-                        let replaced = old.and_then(|old| old.item.picture.as_ref());
-                        let file_id = match replaced {
-                            Some(picture) if room == 0 => picture.file.clone(),
-                            Some(_) => {
-                                room -= 1;
-                                new_file_id()
-                            }
-                            // After a restored backup every picture counts as not sent, but has its place.
-                            None => files
-                                .iter()
-                                .find(|file| {
-                                    crowded && file.finding_id == one.id && file.sent_at.is_none()
-                                })
-                                .map_or_else(new_file_id, |file| file.file_id.clone()),
-                        };
-                        uploads.push(FileRow {
-                            file_id: file_id.clone(),
-                            finding_id: one.id.clone(),
-                            source,
-                            sent_at: None,
-                        });
-                        file_id
-                    });
-                    SharedPicture {
-                        file,
-                        width,
-                        height,
-                    }
-                });
+                let mut shown = Vec::new();
+                let mut pictures = Vec::new();
+                for picture in &one.pictures {
+                    let file = self
+                        .is_drawn(&one.id, picture)
+                        .then(|| file_for(&one.id, picture));
+                    shown.extend(file.clone().map(|file| picture.named(file)));
+                    pictures.push(picture.published(file));
+                }
                 Published {
-                    source: source_of(&one).map(str::to_owned),
-                    item: SharedFinding {
-                        picture,
-                        ..one.item
-                    },
+                    item: one.item.with_pictures(shown),
                     finding_id: one.id,
-                    covers: one.covers,
+                    pictures,
                 }
             })
             .collect();
@@ -693,7 +748,7 @@ impl Services {
             })
             .collect();
         let payload =
-            findings_payload(&row.title, &items, row.answers, now_ms).map_err(|error| {
+            findings_payload(&row.title, &items, row.readers(), now_ms).map_err(|error| {
                 UpdateFailed {
                     why: Failure::TooLarge,
                     error: findings_error(error),
@@ -740,14 +795,26 @@ impl Services {
             }
         }
         self.draw_missing(row.kind, &row.item_id)?;
-        let (found, before, files) = self.read(|conn, _| {
+        let (found, mut before, mut files) = self.read(|conn, _| {
             let before = store::published(conn, &row.id)?;
             let found = belonging(candidates(conn, row.kind, &row.item_id)?, &before);
             Ok((found, before, store::files(conn, &row.id)?))
         })?;
+        // Pictures the person removed leave first when the new ones have no room beside them.
+        if let Some(less) = without_removed(&found, &before, files.len()) {
+            self.publish(row, less)?;
+            self.push_list(&row.id, None)?;
+            self.delete_unnamed(row)?;
+            (before, files) = self.read(|conn, _| {
+                Ok((
+                    store::published(conn, &row.id)?,
+                    store::files(conn, &row.id)?,
+                ))
+            })?;
+        }
         let (list, uploads) = self.planned(found, &before, &files);
         let items: Vec<SharedFinding> = list.iter().map(|one| one.item.clone()).collect();
-        findings_payload(&row.title, &items, row.answers, now_ms).map_err(|error| {
+        findings_payload(&row.title, &items, row.readers(), now_ms).map_err(|error| {
             UpdateFailed {
                 why: Failure::TooLarge,
                 error: findings_error(error),
@@ -790,28 +857,45 @@ impl Services {
                 drift.changed = true;
                 continue;
             };
-            let same_picture = let_go(one, old) || source_of(one) == old.source.as_deref();
-            if !same_picture || !old.item.with_state_of(&one.item).says_the_same(&one.item) {
+            let same = let_go(one, old) || same_pictures(one, old);
+            if !same || !old.item.with_state_of(&one.item).says_the_same(&one.item) {
                 drift.changed = true;
             }
-            drift.uncovered |= shows_covered(old, &one.covers, row.is_held());
+            drift.uncovered |= one
+                .pictures
+                .iter()
+                .any(|now| shows_covered(old, &now.id, &now.covers, row.is_held()));
         }
         Ok(drift)
     }
 
-    /// Whether a live link still shows a picture of this finding without a cover that it has now.
-    pub fn share_uncovered(&self, finding_id: &str) -> Result<bool, AppError> {
+    /// What live links still show of this finding that was covered or removed here.
+    pub fn share_uncovered(&self, finding_id: &str) -> Result<StillShown, AppError> {
         self.read(|conn, moment| {
-            let Some(picture) = findings_store::get(conn, finding_id)?.and_then(|row| row.picture)
-            else {
-                return Ok(false);
+            let Some(row) = findings_store::get(conn, finding_id)? else {
+                return Ok(StillShown::default());
             };
-            let covers = marks::from_text(&picture.marks)
-                .map(|list| marks::covers_text(&list))
-                .unwrap_or_default();
-            Ok(store::of_finding(conn, finding_id, moment.now_ms)?
-                .iter()
-                .any(|link| shows_covered(&link.shown, &covers, link.held)))
+            let links = store::of_finding(conn, finding_id, moment.now_ms)?;
+            let covered = |picture: &PictureRow| {
+                let covers = covers_of(picture);
+                links
+                    .iter()
+                    .any(|link| shows_covered(&link.shown, &picture.id, &covers, link.held))
+            };
+            let is_here = |id: &str| row.pictures.iter().any(|picture| picture.id == id);
+            Ok(StillShown {
+                uncovered: (1..)
+                    .zip(&row.pictures)
+                    .filter(|(_, picture)| covered(picture))
+                    .map(|(number, _)| number)
+                    .collect(),
+                // Those of a finding that is done are let go by themselves, and stay in the link.
+                removed: row.state != FindingState::Done
+                    && links
+                        .iter()
+                        .flat_map(|link| &link.shown.pictures)
+                        .any(|old| old.file.is_some() && !is_here(&old.id)),
+            })
         })
     }
 
@@ -830,6 +914,19 @@ impl Services {
     /// Lets readers mark findings as fixed, or stops that. Kept here at once; when the service cannot be reached the link
     /// says it is waiting, and it is told later.
     pub fn share_set_answers(&self, id: &str, on: bool) -> Result<Share, AppError> {
+        self.set_for_readers(id, |tx| Ok(store::set_answers(tx, id, on)?))
+    }
+
+    /// Lets readers write, or stops that (D-179). What they wrote stays.
+    pub fn share_set_writing(&self, id: &str, on: bool) -> Result<Share, AppError> {
+        self.set_for_readers(id, |tx| Ok(store::set_writing(tx, id, on)?))
+    }
+
+    fn set_for_readers(
+        &self,
+        id: &str,
+        set: impl Fn(&Connection) -> Result<bool, AppError>,
+    ) -> Result<Share, AppError> {
         self.require_sharing_on()?;
         let _one_at_a_time = self.share_lock();
         let held = self.write(|tx, moment, _| {
@@ -841,7 +938,7 @@ impl Services {
                 ShareState::Removing => Err(AppError::not_found(Entity::Share)),
                 ShareState::Expired => Err(AppError::invalid(Field::Expiry, Reason::Expired)),
                 ShareState::Active => {
-                    store::set_answers(tx, id, on)?;
+                    set(tx)?;
                     Ok(row.is_held())
                 }
             }
@@ -985,13 +1082,7 @@ impl Services {
         }
         let list: Vec<Published> = list
             .into_iter()
-            .map(|mut one| {
-                one.item.picture = one
-                    .item
-                    .picture
-                    .filter(|picture| !lost.contains(&picture.file));
-                one
-            })
+            .map(|one| one.without(|file| lost.contains(file)))
             .collect();
         self.write(|tx, _, _| Ok(store::set_published(tx, &row.id, &row.title, &list)?))?;
         Ok(true)
@@ -1040,7 +1131,10 @@ impl Services {
         let wanted: HashSet<(&str, &str)> = found
             .iter()
             .filter(|one| one.item.state != SharedState::Done)
-            .filter_map(|one| source_of(one).map(|source| (one.id.as_str(), source)))
+            .flat_map(|one| {
+                let sources = one.pictures.iter();
+                sources.map(|picture| (one.id.as_str(), picture.source.as_str()))
+            })
             .collect();
         let keep = |file: &FileRow| {
             named.contains(file.file_id.as_str())
@@ -1057,13 +1151,59 @@ impl Services {
     }
 }
 
-/// Whether what a link shows of a finding has a picture without a cover the finding has now. After a restored backup it is
+/// How many pictures have none in the link that they replace.
+fn fresh_pictures(found: &[Candidate], before: &HashMap<&str, &Published>) -> usize {
+    found
+        .iter()
+        .flat_map(|one| {
+            let old = before.get(one.id.as_str());
+            one.pictures
+                .iter()
+                .filter(move |picture| old.and_then(|old| old.file_of(&picture.id)).is_none())
+        })
+        .count()
+}
+
+/// The list a link has, without the pictures that were removed here, when the service has no room for the new ones beside
+/// them. `None` when there is room, or nothing was removed.
+fn without_removed(
+    found: &[Candidate],
+    before: &[Published],
+    files: usize,
+) -> Option<Vec<Published>> {
+    let shown: HashMap<&str, &Published> = before
+        .iter()
+        .map(|one| (one.finding_id.as_str(), one))
+        .collect();
+    if files + fresh_pictures(found, &shown) <= MAX_PICTURES {
+        return None;
+    }
+    let now: HashMap<&str, &Candidate> = found.iter().map(|one| (one.id.as_str(), one)).collect();
+    let removed: HashSet<&str> = before
+        .iter()
+        .filter_map(|old| Some((old, now.get(old.finding_id.as_str())?)))
+        .filter(|(old, one)| !let_go(one, old))
+        .flat_map(|(old, one)| {
+            old.pictures
+                .iter()
+                .filter(|picture| !one.pictures.iter().any(|now| now.id == picture.id))
+        })
+        .filter_map(|picture| picture.file.as_deref())
+        .collect();
+    (!removed.is_empty()).then(|| {
+        before
+            .iter()
+            .map(|one| one.clone().without(|file| removed.contains(file)))
+            .collect()
+    })
+}
+
+/// Whether what a link shows of a finding has this picture without a cover it has now. After a restored backup it is
 /// not known what a `held` link shows, so any cover may be missing there.
-fn shows_covered(old: &Published, covers: &str, held: bool) -> bool {
-    if old.item.picture.is_some() {
-        marks::hides_more(&old.covers, covers)
-    } else {
-        held && !covers.is_empty()
+fn shows_covered(old: &Published, picture: &str, covers: &str, held: bool) -> bool {
+    match old.pictures.iter().find(|one| one.id == picture) {
+        Some(old) if old.file.is_some() => marks::hides_more(&old.covers, covers),
+        _ => held && !covers.is_empty(),
     }
 }
 

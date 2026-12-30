@@ -26,7 +26,8 @@ use crate::native::picture;
 use crate::store::archive::{self as files, DocFile, PictureFile, Table};
 use crate::store::docfiles::hash;
 use crate::store::docs::{self as docs_store, DocRow};
-use crate::store::findings::{self as findings_store, FindingRow, PictureRow};
+use crate::store::finding_pictures::PictureRow;
+use crate::store::findings::{self as findings_store, FindingRow};
 use crate::store::reminders::{self as reminders_store, Stored};
 use crate::store::{
     notes, projects, series as series_store, settings, spaces, steps as steps_store, todos,
@@ -58,6 +59,10 @@ fn record_of(stored: &Stored) -> ReminderRecord {
 }
 
 fn finding_record(row: FindingRow) -> FindingRecord {
+    let mut pictures = row.pictures.into_iter().map(|picture| PictureRecord {
+        file: picture.original,
+        marks: picture.marks,
+    });
     FindingRecord {
         id: row.id,
         space_id: row.space_id,
@@ -71,16 +76,16 @@ fn finding_record(row: FindingRow) -> FindingRecord {
         system: row.system,
         state: row.state,
         round: row.round,
+        urgent: row.urgent,
         marked_by: row.marked_by,
         marked_at: row.marked_at,
         return_note: row.return_note,
         created_at: row.created_at,
         updated_at: row.updated_at,
         done_at: row.done_at,
-        picture: row.picture.map(|picture| PictureRecord {
-            file: picture.original,
-            marks: picture.marks,
-        }),
+        picture: pictures.next(),
+        more: pictures.collect(),
+        talk: row.talk,
     }
 }
 
@@ -165,20 +170,21 @@ impl Services {
         let mut pictures = Vec::new();
         let mut pictures_failed = 0;
         for finding in &mut file.findings {
-            let Some(picture) = &finding.picture else {
-                continue;
-            };
-            match self.pictures.readable(&finding.id, &picture.file) {
-                Some(from) => pictures.push(PictureFile {
-                    finding: finding.id.clone(),
-                    file: picture.file.clone(),
-                    from,
-                }),
-                None => {
-                    finding.picture = None;
-                    pictures_failed += 1;
+            let mut kept = Vec::new();
+            for picture in finding.pictures() {
+                match self.pictures.readable(&finding.id, &picture.file) {
+                    Some(from) => {
+                        pictures.push(PictureFile {
+                            finding: finding.id.clone(),
+                            file: picture.file.clone(),
+                            from,
+                        });
+                        kept.push(picture.clone());
+                    }
+                    None => pictures_failed += 1,
                 }
             }
+            finding.set_pictures(kept);
         }
 
         let json = serde_json::to_vec_pretty(&file).map_err(|_| ArchiveError::Io)?;
@@ -380,7 +386,7 @@ impl Services {
         Ok(summary)
     }
 
-    /// One finding, with its picture when that is a good one. Its copies with the marks are drawn when they are first
+    /// One finding, with those of its pictures that are good ones. Their copies with the marks are drawn when they are first
     /// looked at. `created` is `None` in a preview, which writes no file.
     fn import_finding(
         &self,
@@ -403,32 +409,30 @@ impl Services {
                 .map(|project| project.id),
             None => None,
         };
-        let taken = finding.picture.as_ref().and_then(|record| {
-            let bytes = files::read_picture(source, &finding.id, &record.file)?;
-            Some((record, picture::take_in(bytes).ok()?))
-        });
-        let picture = match taken {
-            None => None,
-            Some((record, kept)) => {
-                let extension = kept.format.extension();
-                let original = format!("original.{extension}");
-                if let Some(created) = created {
-                    created.borrow_mut().pictures.push(finding.id.clone());
-                    self.pictures
-                        .write(&finding.id, &original, &kept.bytes)
-                        .map_err(AppError::storage)?;
-                }
-                let name = self.ids.new_id();
-                Some(PictureRow {
-                    original,
-                    shared: format!("{name}.{extension}"),
-                    thumb: format!("{name}-small.jpg"),
-                    width: kept.width,
-                    height: kept.height,
-                    marks: record.marks.clone(),
-                })
+        let mut pictures = Vec::new();
+        for record in finding.pictures() {
+            let kept = files::read_picture(source, &finding.id, &record.file)
+                .and_then(|bytes| picture::take_in(bytes).ok());
+            let Some(kept) = kept else { continue };
+            let name = self.ids.new_id();
+            let extension = kept.format.extension();
+            let original = format!("{name}-original.{extension}");
+            if let Some(created) = created {
+                created.borrow_mut().pictures.push(finding.id.clone());
+                self.pictures
+                    .write(&finding.id, &original, &kept.bytes)
+                    .map_err(AppError::storage)?;
             }
-        };
+            pictures.push(PictureRow {
+                id: self.ids.new_id(),
+                original,
+                shared: format!("{name}.{extension}"),
+                thumb: format!("{name}-small.jpg"),
+                width: kept.width,
+                height: kept.height,
+                marks: record.marks.clone(),
+            });
+        }
         findings_store::insert(
             tx,
             &FindingRow {
@@ -444,13 +448,15 @@ impl Services {
                 system: finding.system.clone(),
                 state: finding.state,
                 round: finding.round,
+                urgent: finding.urgent,
                 marked_by: finding.marked_by.clone(),
                 marked_at: finding.marked_at,
                 return_note: finding.return_note.clone(),
                 created_at: finding.created_at,
                 updated_at: finding.updated_at,
                 done_at: finding.done_at,
-                picture,
+                talk: finding.talk.clone(),
+                pictures,
             },
         )?;
         Ok(Outcome::Added)
@@ -579,14 +585,16 @@ mod tests {
     use crate::domain::clock::testing::FixedClock;
     use crate::domain::findings::marks::{Mark, MarkKind};
     use crate::domain::findings::page::Seen;
+    use crate::domain::findings::talk::{Message, MessageKind, Sender};
     use crate::domain::findings::{Finding, FindingInput, FindingKind};
     use crate::domain::model::{
         NewNote, NewReminder, NewSpace, NewTodo, ReminderTarget, RepeatKind, TargetKind,
     };
     use crate::native::picture::testing::{green, sample};
-    use crate::services::findings::PictureSize;
+    use crate::services::finding_pictures::PictureSize;
     use crate::services::{IdGen, Services};
     use crate::store::docfiles::testing::TempDocs;
+    use crate::store::finding_messages;
     use crate::store::pictures::testing::TempPictures;
 
     /// "a-1", "a-2", ... so a second database never makes the same ids as the first.
@@ -887,27 +895,27 @@ mod tests {
             space_id: space.to_owned(),
             project_id: Some(project.id),
             kind: FindingKind::Idea,
+            urgent: true,
             title: "The total is wrong".into(),
             expected: "With tax".into(),
             address: "https://shop.test/#/cart".into(),
             page_title: "Cart".into(),
             system: "macOS 26.2".into(),
-            marks: vec![Mark {
-                kind: MarkKind::Cover,
-                x1: 0.0,
-                y1: 0.0,
-                x2: 1.0,
-                y2: 1.0,
-            }],
-            picture: Some("original.png".into()),
+            pictures: draft.pictures_with(&[
+                Mark::shape(MarkKind::Cover, [0.0, 0.0, 1.0, 1.0]),
+                Mark::number(1, 0.2, 0.2),
+                Mark::text("With tax 👍", 0.4, 0.5),
+            ]),
             draft: false,
         };
         source.findings_save(&draft.id, input).unwrap()
     }
 
-    /// What must be the same on both sides: all but the names of the drawn copies.
+    /// What must be the same on both sides: all but what the pictures and their files are called.
     fn plain(mut finding: Finding) -> Finding {
-        if let Some(picture) = &mut finding.picture {
+        for picture in &mut finding.pictures {
+            picture.id.clear();
+            picture.original.clear();
             picture.version.clear();
             picture.path.clear();
         }
@@ -919,6 +927,21 @@ mod tests {
         let source = side("a");
         let space = fill(&source.services);
         let made = add_finding(&source.services, &space, "New checkout");
+        let asked = Message {
+            id: "a".repeat(22),
+            from: Sender::Developer,
+            kind: MessageKind::Question,
+            by: "Budi".into(),
+            text: "Which card?\nMine works.".into(),
+            round: 1,
+            at: 5,
+        };
+        source
+            .services
+            .write(|tx, _, _| Ok(finding_messages::add(tx, &made.id, &asked)?))
+            .unwrap();
+        let made = source.services.findings_reply(&made.id, "Visa").unwrap();
+        assert_eq!(made.talk.len(), 2);
         let parent = temp_parent("findings");
         let result = source.services.export_all(&parent).unwrap();
         assert_eq!((result.findings, result.pictures_failed), (1, 0));
@@ -943,7 +966,10 @@ mod tests {
             plain(t.findings_get(&made.id).unwrap()),
             plain(made.clone())
         );
-        let bytes = |s: &Services, size| s.findings_picture(&made.id, size).unwrap();
+        let bytes = |s: &Services, size| {
+            let id = &s.findings_get(&made.id).unwrap().pictures[0].id;
+            s.findings_picture(id, size).unwrap()
+        };
         assert_eq!(
             bytes(t, PictureSize::Plain),
             bytes(&source.services, PictureSize::Plain)
@@ -957,11 +983,52 @@ mod tests {
             3,
             "the original and the copies drawn for it: {names:?}"
         );
-        let version = t.findings_get(&made.id).unwrap().picture.unwrap().version;
+        let version = t.findings_get(&made.id).unwrap().pictures[0]
+            .version
+            .clone();
         assert!(names.contains(&version));
 
         let again = t.import_from(&folder, true).unwrap();
         assert_eq!((again.projects.existing, again.findings.existing), (1, 1));
+        fs::remove_dir_all(&parent).unwrap();
+    }
+
+    #[test]
+    fn several_pictures_come_back_in_their_order_and_one_that_is_gone_is_left_out() {
+        let source = side("a");
+        let space = fill(&source.services);
+        let made = add_finding(&source.services, &space, "New checkout");
+        for width in [401, 402, 403] {
+            let bytes = sample(width, 300, picture::Format::Png);
+            source
+                .services
+                .findings_add_picture(&made.id, bytes, &[])
+                .unwrap();
+        }
+        let made = source.services.findings_get(&made.id).unwrap();
+        let lost = &made.pictures[1].original;
+        source.pictures.files.remove(&made.id, lost);
+        let parent = temp_parent("pictures");
+        let result = source.services.export_all(&parent).unwrap();
+        assert_eq!((result.findings, result.pictures_failed), (1, 1));
+
+        let target = side("b");
+        let folder = find_export(&parent);
+        target.services.import_from(&folder, true).unwrap();
+        let back = target.services.findings_get(&made.id).unwrap();
+        let sizes: Vec<(u32, usize)> = back
+            .pictures
+            .iter()
+            .map(|one| (one.width, one.marks.len()))
+            .collect();
+        assert_eq!(sizes, [(400, 3), (402, 0), (403, 0)]);
+        for one in &back.pictures {
+            let shared = target
+                .services
+                .findings_picture(&one.id, PictureSize::Shared);
+            assert!(shared.is_ok());
+        }
+        assert_eq!(target.pictures.names(&made.id).len(), 9);
         fs::remove_dir_all(&parent).unwrap();
     }
 
@@ -1017,8 +1084,8 @@ mod tests {
         assert_eq!(summary.findings.added, 2);
         for one in target.services.findings_list(None).unwrap() {
             assert_eq!(
-                (one.title.as_str(), one.picture),
-                ("The total is wrong", None)
+                (one.title.as_str(), one.pictures),
+                ("The total is wrong", vec![])
             );
         }
         fs::remove_dir_all(&parent).unwrap();
@@ -1059,13 +1126,21 @@ mod tests {
             enabled: true,
             place_id: Some(city.clone()),
             lead_minutes: 15,
+            ask: vec![crate::domain::prayer::Prayer::Isya],
             ..PrayerPrefs::default()
         };
         a.services.prayer_prefs_set(chosen.clone()).unwrap();
+        a.services.prayer_pause(Some("2026-12-24")).unwrap();
         let parent = temp_parent("prayer");
         fs::create_dir_all(&parent).unwrap();
         a.services.export_all(&parent).unwrap();
         let export = find_export(&parent);
+        let data = fs::read_to_string(export.join("pewit-export.json")).unwrap();
+        assert!(data.contains("\"isyaUntil\""), "the choice");
+        assert!(
+            !data.contains("2026-12-24"),
+            "the pause is nobody's business"
+        );
 
         let b = side("b");
         b.services.import_from(&export, false).unwrap();

@@ -3,23 +3,25 @@
 //! the Notifications settings apply) the first time a notification is sent, which is the first
 //! reminder (AGENTS rule 3).
 //!
-//! The notification plugin has no click callback on macOS (D-035): a click only brings Pewit to the
-//! front. The reminder itself waits in the panel until it is done or snoozed.
+//! A click on a reminder's notification only brings Pewit to the front, where the reminder waits in the panel until it is done
+//! or snoozed. One about findings opens the finding (`notices.rs`, D-194).
 
-use tauri::{AppHandle, Emitter};
-use tauri_plugin_notification::NotificationExt;
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::{TIMER_CHANGED, changed};
 use crate::domain::checkin::Checkin;
 use crate::domain::error::Entity;
-use crate::domain::island::{IslandKind, ready_notice};
+use crate::domain::findings::news::{News, Ready, Wrote, news};
+use crate::domain::island::{IslandKind, stopped_notice};
 use crate::domain::model::FiredReminder;
+use crate::domain::prayer::ask::words as ask_words;
 use crate::domain::prayer::remind::{IslandPrayer, words as prayer_words};
 use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
-use crate::services::{PrayerNotice, Ready};
+use crate::services::{PrayerMeeting, PrayerNotice, PrayerQuestion};
 
-use super::island;
+use super::notices::{self, Leads};
+use super::{finding_card, island, testing};
 
 /// Sent to every window when reminders fire (the payload is a list of `FiredReminder`).
 const REMINDERS_FIRED: &str = "reminders:fired";
@@ -154,28 +156,41 @@ fn timer_message(language: &str, timer: &Timer) -> Message {
     }
 }
 
-/// Developers fixed findings (D-164): in the island when someone can see it, else a notification.
-pub fn findings_ready(app: &AppHandle, ready: &[Ready]) {
-    let first = ready.first().map(|one| one.id.clone()).unwrap_or_default();
-    let ready: Vec<(&str, &str)> = ready
-        .iter()
-        .map(|one| (one.title.as_str(), one.by.as_str()))
-        .collect();
-    let Some((title, detail)) = ready_notice(&super::locale::preferred_language(), &ready) else {
+/// Developers fixed findings or wrote about them (D-164, D-187): in the island when someone can see it, else a notification.
+pub fn findings_answered(app: &AppHandle, ready: &[Ready], wrote: &[Wrote]) {
+    let Some(news) = news(&super::locale::preferred_language(), ready, wrote) else {
         return;
     };
-    if island::post_ready(app, &title, &detail, first) {
+    if island::post_answered(app, &news) {
         return;
     }
-    let shown = app
-        .notification()
-        .builder()
-        .title(title)
-        .body(detail)
-        .show();
-    if let Err(error) = shown {
-        eprintln!("could not show a notification about findings: {error}");
+    let News {
+        title,
+        detail,
+        first,
+        ..
+    } = news;
+    notices::send(app, &title, &detail, Leads::Finding(first));
+}
+
+/// How long macOS may take to write its report about a run that ended.
+const REPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// Says once, a little after the start, that the run before ended by itself. Only when there is a report: without one it was
+/// most likely closed by force, which is no news. Settings, About has it either way. Not in a development build.
+pub fn last_stop_soon(app: &AppHandle) {
+    if cfg!(debug_assertions) || !super::last_run::noticed() {
+        return;
     }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(REPORT_WAIT);
+        let dir = app.state::<super::backup::DataDir>().0.clone();
+        if super::last_run::last_stop(&dir).is_some_and(|stop| stop.report.is_some()) {
+            let (title, detail) = stopped_notice(&super::locale::preferred_language());
+            island::post(&app, IslandKind::Stopped, &title, &detail, None);
+        }
+    });
 }
 
 impl Notifier for SystemNotifier {
@@ -196,17 +211,39 @@ impl Notifier for SystemNotifier {
                 continue;
             }
             // No sound here either.
-            let shown = self
-                .app
-                .notification()
-                .builder()
-                .title(title)
-                .body(detail)
-                .show();
-            if let Err(error) = shown {
-                eprintln!("could not show a prayer notification: {error}");
-            }
+            notices::send(&self.app, &title, &detail, Leads::App);
         }
+    }
+
+    fn prayer_asked(&self, question: &PrayerQuestion) {
+        let PrayerQuestion {
+            ask,
+            minutes,
+            later,
+        } = question;
+        let (title, detail) = ask_words(&super::locale::preferred_language(), ask, *minutes);
+        if island::post_prayer_ask(&self.app, &title, &detail, ask.clone(), *later) {
+            return;
+        }
+        // Without buttons: the question waits on Home. No sound here either.
+        notices::send(&self.app, &title, &detail, Leads::App);
+    }
+
+    fn prayer_in_meeting(&self, meeting: &PrayerMeeting) {
+        let (title, detail) = meeting.words(&super::locale::preferred_language());
+        if island::post_prayer_meeting(&self.app, &title, &detail, meeting.about()) {
+            return;
+        }
+        notices::send(&self.app, &title, &detail, Leads::App);
+    }
+
+    fn finding_open(&self) -> bool {
+        finding_card::any_open(&self.app)
+    }
+
+    fn testing_ended(&self) {
+        // Said in the tab only: nobody was testing any more.
+        testing::tell(&self.app);
     }
 
     fn timer_ended(&self, timer: &Timer) {
@@ -222,16 +259,7 @@ impl Notifier for SystemNotifier {
         ) {
             return;
         }
-        let shown = self
-            .app
-            .notification()
-            .builder()
-            .title(message.title)
-            .body(message.body)
-            .show();
-        if let Err(error) = shown {
-            eprintln!("could not show a timer notification: {error}");
-        }
+        notices::send(&self.app, message.title, &message.body, Leads::App);
     }
 
     fn checkins_ready(&self, made: &[Checkin]) {
@@ -252,16 +280,7 @@ impl Notifier for SystemNotifier {
         ) {
             return;
         }
-        let shown = self
-            .app
-            .notification()
-            .builder()
-            .title(message.title)
-            .body(message.body)
-            .show();
-        if let Err(error) = shown {
-            eprintln!("could not show a check-in notification: {error}");
-        }
+        notices::send(&self.app, message.title, &message.body, Leads::App);
     }
 
     fn deliver(&self, fired: &[FiredReminder]) {
@@ -283,16 +302,7 @@ impl Notifier for SystemNotifier {
             ) {
                 continue;
             }
-            let shown = self
-                .app
-                .notification()
-                .builder()
-                .title(message.title)
-                .body(message.body)
-                .show();
-            if let Err(error) = shown {
-                eprintln!("could not show a reminder notification: {error}");
-            }
+            notices::send(&self.app, message.title, &message.body, Leads::App);
         }
     }
 }

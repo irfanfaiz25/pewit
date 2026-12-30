@@ -1,6 +1,7 @@
 use super::*;
 use crate::domain::findings::Finding;
 use crate::domain::findings::state::FindingAction;
+use crate::domain::now::NowKind;
 use crate::domain::share::{DAY_MS, Share, ShareKind, parse_link};
 use crate::services::FindingsLink;
 use crate::services::share::TransportError;
@@ -168,6 +169,7 @@ fn a_link_that_ended_is_not_asked() {
     let days = FindingsLink {
         days: Some(1),
         answers: true,
+        writing: false,
     };
     w.services
         .share_findings_create(ShareKind::Project, &w.project.id, days, &|_, _| {})
@@ -488,5 +490,301 @@ fn dev_service_carries_an_answer_back() {
     assert_eq!(left["marks"].as_array().unwrap().len(), 1);
     // The tag of the last time is known by the service.
     w.look();
+    w.services.share_revoke(&link.id).unwrap();
+}
+
+// Texts (21F, D-179).
+
+impl World {
+    /// A link whose readers may write.
+    fn create_to_write(&self) -> Share {
+        let link = self.create().unwrap();
+        self.services.share_set_writing(&link.id, true).unwrap()
+    }
+
+    /// An answer with a text. `id` is the first letter of the id the page made: 16 bytes in
+    /// base64url, which cannot end in any letter.
+    fn write(
+        &self,
+        link: &Share,
+        finding: &Finding,
+        (round, state): (u32, &str),
+        (id, kind, text): (&str, &str, &str),
+    ) {
+        let say = serde_json::json!({"id": format!("{id:A<22}"), "kind": kind, "text": text});
+        let plain =
+            serde_json::json!({"v": 2, "round": round, "state": state, "by": "Budi", "say": say});
+        self.service.answer(
+            &link.id,
+            &self.link_key(&link.id),
+            &finding_key(&finding.id),
+            &plain.to_string(),
+        );
+    }
+
+    /// The finding as it is, after a look whether Home counts by the same rule as the list.
+    fn now(&self, finding: &Finding) -> Finding {
+        let all = self.services.findings_list(Some(&self.space)).unwrap();
+        let waiting = all.iter().filter(|one| one.waiting).count();
+        let home = self.services.now_list(9).unwrap().rows;
+        let counted = home
+            .iter()
+            .filter(|row| row.kind == NowKind::FindingsWaiting)
+            .filter_map(|row| row.count)
+            .sum::<u32>();
+        assert_eq!(counted as usize, waiting);
+        self.services.findings_get(&finding.id).unwrap()
+    }
+
+    fn texts(&self, finding: &Finding) -> Vec<String> {
+        let talk = self.now(finding).talk;
+        talk.into_iter().map(|one| one.text).collect()
+    }
+}
+
+#[test]
+fn a_question_a_reply_fixed_still_wrong_and_done() {
+    let w = world();
+    let one = w.finding("One");
+    let link = w.create_to_write();
+    assert_eq!(w.seen(&link.id).raw["replies"], true);
+
+    w.write(&link, &one, (1, "open"), ("A", "question", "Which card?"));
+    let report = w.look();
+    assert_eq!(report.findings, std::slice::from_ref(&one.id));
+    assert!(report.ready.is_empty());
+    let wrote = &report.wrote[0];
+    assert_eq!((&wrote.title[..], &wrote.by[..]), ("One", "Budi"));
+    assert!(w.now(&one).waiting);
+    w.pass();
+    let item = w.seen(&link.id).raw["items"][0].clone();
+    assert_eq!(item["talk"][0]["id"], "A".repeat(22));
+    assert!(item["seen"].is_string(), "the page has room for another");
+
+    assert!(!w.services.findings_reply(&one.id, "Visa").unwrap().waiting);
+    w.pass();
+    let reply = w.seen(&link.id).raw["items"][0]["talk"][1].clone();
+    assert_eq!(
+        (&reply["text"], &reply["from"]),
+        (&"Visa".into(), &"tester".into())
+    );
+    assert!(reply.get("id").is_none(), "an id of Pewit never leaves it");
+
+    // The page had not seen that the text was read, and sent it along once more.
+    w.write(&link, &one, (1, "fixed"), ("A", "question", "Which card?"));
+    let report = w.look();
+    assert_eq!((report.ready.len(), report.wrote.len()), (1, 0));
+    assert_eq!(w.texts(&one), ["Which card?", "Visa"]);
+
+    w.act(&one, back("Still"));
+    w.act(&one, FindingAction::Close);
+    assert!(w.services.findings_reply(&one.id, "Late").is_err());
+    assert_eq!(w.texts(&one).len(), 2);
+}
+
+#[test]
+fn a_question_that_was_not_read_yet_comes_with_fixed_and_waits_when_it_is_taken_back() {
+    let w = world();
+    let one = w.finding("One");
+    let link = w.create_to_write();
+    w.write(&link, &one, (1, "fixed"), ("A", "question", "Like this?"));
+    let report = w.look();
+    assert_eq!((report.ready.len(), report.wrote.len()), (1, 1));
+    assert_eq!(report.findings.len(), 1);
+    assert!(!w.now(&one).waiting, "it is ready to check instead");
+    w.answer(&link, &one, 1, "open", "Budi");
+    w.look();
+    assert!(w.now(&one).waiting);
+    // Returning it is an answer too.
+    w.act(&one, FindingAction::Fix);
+    w.act(&one, back("No, like that"));
+    assert!(!w.now(&one).waiting);
+}
+
+#[test]
+fn a_link_whose_readers_may_not_write_takes_the_state_and_no_text() {
+    let w = world();
+    let one = w.finding("One");
+    let link = w.create().unwrap();
+    assert!(!link.writing);
+    assert!(w.seen(&link.id).raw.get("replies").is_none());
+    w.write(
+        &link,
+        &one,
+        (1, "fixed"),
+        ("A", "intended", "It is meant so"),
+    );
+    let report = w.look();
+    assert_eq!((report.ready.len(), report.wrote.len()), (1, 0));
+    assert!(w.texts(&one).is_empty());
+
+    // Turned off later: what was written stays.
+    w.services.share_set_writing(&link.id, true).unwrap();
+    w.write(
+        &link,
+        &one,
+        (1, "open"),
+        ("B", "intended", "It is meant so"),
+    );
+    w.look();
+    w.services.share_set_writing(&link.id, false).unwrap();
+    w.write(&link, &one, (1, "open"), ("C", "question", "Hello?"));
+    assert!(w.look().wrote.is_empty());
+    assert_eq!(w.texts(&one), ["It is meant so"]);
+}
+
+#[test]
+fn a_text_to_a_closed_finding_is_read_when_it_is_opened_again() {
+    let w = world();
+    let (one, _) = (w.finding("One"), w.finding("Two"));
+    let link = w.create_to_write();
+    w.write(&link, &one, (1, "open"), ("A", "question", "Why?"));
+    w.act(&one, FindingAction::Close);
+    assert!(w.look().wrote.is_empty());
+    w.pass();
+    w.look();
+    assert!(w.texts(&one).is_empty());
+
+    w.act(&one, back("Again"));
+    w.pass();
+    assert_eq!(w.look().wrote.len(), 1);
+    assert_eq!(w.state(&one), (OPEN, 2, None));
+    assert!(w.now(&one).waiting, "nobody has answered it yet");
+    // One about a round that has not been is not from the page.
+    w.write(&link, &one, (9, "open"), ("B", "question", "Hm"));
+    assert!(w.look().wrote.is_empty());
+}
+
+#[test]
+fn messages_keep_the_order_they_came_in_and_the_newest_fifty() {
+    let w = world();
+    let one = w.finding("One");
+    let link = w.create_to_write();
+    let letters: Vec<String> = ('A'..='Z').chain('a'..='z').map(String::from).collect();
+    for letter in &letters {
+        w.write(&link, &one, (1, "open"), (letter, "question", letter));
+        assert_eq!(w.look().wrote.len(), 1);
+    }
+    assert_eq!(w.texts(&one), letters[2..]);
+    w.pass();
+    let talk = w.seen(&link.id).raw["items"][0]["talk"].clone();
+    assert_eq!(talk.as_array().unwrap().len(), 6);
+
+    // The clock of this Mac is behind: a reply still comes after what it replies to.
+    w.tick(jiff::SignedDuration::from_mins(-60));
+    let talk = w.services.findings_reply(&one.id, "Yes").unwrap().talk;
+    assert_eq!(talk.last().unwrap().text, "Yes");
+    assert!(talk.is_sorted_by_key(|one| one.at));
+}
+
+#[test]
+fn both_links_of_a_finding_show_what_was_written_on_one() {
+    let w = world();
+    let one = w.finding("One");
+    let project = w.create_to_write();
+    let space = w.share_space();
+    w.write(&project, &one, (1, "open"), ("A", "question", "Why?"));
+    assert_eq!(w.look().wrote.len(), 1);
+    w.pass();
+    let shown = |link: &Share| w.seen(&link.id).raw["items"][0]["talk"][0]["text"].clone();
+    assert_eq!(
+        (shown(&project), shown(&space)),
+        ("Why?".into(), "Why?".into())
+    );
+}
+
+/// The browsers of two developers (`services/share/scripts/two-developers.mjs`).
+struct Developers {
+    child: std::process::Child,
+    said: std::io::Lines<std::io::BufReader<std::process::ChildStdout>>,
+}
+
+impl Developers {
+    fn on(link: &str) -> Self {
+        use std::io::BufRead;
+        use std::process::{Command, Stdio};
+        let share = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../services/share");
+        let mut child = Command::new("node")
+            .arg("scripts/two-developers.mjs")
+            .current_dir(share)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let said = std::io::BufReader::new(child.stdout.take().unwrap()).lines();
+        let mut developers = Self { child, said };
+        developers.tell(link);
+        developers
+    }
+
+    fn tell(&mut self, line: &str) {
+        use std::io::Write;
+        writeln!(self.child.stdin.as_mut().unwrap(), "{line}").unwrap();
+        assert_eq!(self.said.next().unwrap().unwrap(), "ok", "after {line}");
+    }
+
+    fn both_see(&mut self, state: &str, talk: &[&str]) {
+        for who in [0, 1] {
+            let step = serde_json::json!({"who": who, "do": "see", "state": state, "talk": talk});
+            self.tell(&step.to_string());
+        }
+    }
+}
+
+impl Drop for Developers {
+    fn drop(&mut self) {
+        drop(self.child.stdin.take());
+        let _ = self.child.wait();
+    }
+}
+
+/// The exit criterion of 21F: two browsers and Pewit on one finding, against the dev service with the page that is there.
+/// `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml dev_service -- --ignored`.
+#[test]
+#[ignore = "talks to share-dev.pewit.my.id and needs the browsers of Playwright; run by hand"]
+fn dev_service_talks_with_two_developers() {
+    use crate::domain::share::DEV_HOST;
+    use crate::services::share_http::HttpTransport;
+
+    let mut w = world();
+    w.services = w
+        .services
+        .with_share_transport(std::sync::Arc::new(HttpTransport::new(DEV_HOST)));
+    let one = w.words_only("One");
+    let link = w.create_to_write();
+    let mut developers = Developers::on(&w.services.share_link(&link.id).unwrap());
+
+    developers.tell(r#"{"who": 0, "do": "ask", "text": "Which card?"}"#);
+    let report = w.look();
+    assert_eq!((report.wrote.len(), report.ready.len()), (1, 0));
+    assert_eq!(report.wrote[0].by, "Dina");
+    assert!(w.now(&one).waiting);
+    w.pass();
+    developers.both_see("Not done", &["Which card?"]);
+    w.services.findings_reply(&one.id, "Mastercard").unwrap();
+    w.pass();
+    developers.both_see("Not done", &["Which card?", "Mastercard"]);
+
+    developers.tell(r#"{"who": 1, "do": "fix"}"#);
+    let report = w.look();
+    assert_eq!((report.wrote.len(), report.ready.len()), (0, 1));
+    w.pass();
+    w.act(&one, back("Still"));
+    w.pass();
+    developers.both_see("Returned", &["Which card?", "Mastercard"]);
+
+    // Asked and then fixed by somebody else before Pewit looked: both arrive.
+    developers.tell(r#"{"who": 0, "do": "ask", "text": "Also Visa?"}"#);
+    developers.both_see("Returned", &["Which card?", "Mastercard", "Also Visa?"]);
+    developers.tell(r#"{"who": 1, "do": "fix"}"#);
+    let report = w.look();
+    assert_eq!((report.wrote.len(), report.ready.len()), (1, 1));
+    assert_eq!(w.state(&one), (FIXED, 2, Some("Budi".into())));
+    w.pass();
+    assert!(w.look().wrote.is_empty(), "taken over once");
+    w.act(&one, FindingAction::Close);
+    w.pass();
+    developers.both_see("Done", &["Which card?", "Mastercard", "Also Visa?"]);
+    drop(developers);
     w.services.share_revoke(&link.id).unwrap();
 }

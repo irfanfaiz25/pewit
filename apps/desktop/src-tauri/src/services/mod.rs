@@ -14,6 +14,9 @@ mod calendar;
 mod checkins;
 mod docs;
 mod docs_sync;
+pub mod finding_pictures;
+mod finding_session;
+mod finding_talk;
 pub mod findings;
 mod http;
 #[cfg(test)]
@@ -118,15 +121,19 @@ pub struct Services {
     prayer: Arc<dyn prayer::PrayerSource>,
     /// How their download is doing. In memory only: a restart starts over with what is not stored.
     prayer_run: Mutex<prayer::Run>,
+    /// Where events are read (D-121). None until `with_calendar`.
+    calendar: Arc<dyn CalendarSource>,
+    /// When the calendar was read for meetings over a prayer, and when to read it next (D-192). Nothing: now.
+    meeting_look: Mutex<Option<prayer::Look>>,
 }
 
 pub use agent_writes::{AgentActivity, AgentChange};
 pub use agents::{Agent, NewAgentToken};
-pub use prayer::PrayerNotice;
+pub use calendar::CalendarSource;
+pub use prayer::{PrayerMeeting, PrayerNotice, PrayerQuestion};
 pub use prayer_http::MyQuran;
 pub use share::ShareTransport;
-pub use share_answers::Ready;
-pub use share_findings::{FindingsLink, FindingsOffer};
+pub use share_findings::{FindingsLink, FindingsOffer, StillShown};
 pub use share_http::HttpTransport;
 
 impl Services {
@@ -152,12 +159,20 @@ impl Services {
             usage_reading: std::sync::atomic::AtomicBool::new(false),
             prayer: Arc::new(prayer::Unreachable),
             prayer_run: Mutex::new(prayer::Run::default()),
+            calendar: Arc::new(calendar::NoCalendar),
+            meeting_look: Mutex::new(None),
         }
     }
 
     /// Connects sharing to a service (the real one in the app, a fake in tests).
     pub fn with_share_transport(mut self, transport: Arc<dyn ShareTransport>) -> Self {
         self.share = transport;
+        self
+    }
+
+    /// Connects the calendars of this Mac (EventKit in the app, a list in tests).
+    pub fn with_calendar(mut self, source: Arc<dyn CalendarSource>) -> Self {
+        self.calendar = source;
         self
     }
 

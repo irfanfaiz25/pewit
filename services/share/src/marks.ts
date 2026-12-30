@@ -6,9 +6,9 @@ import { hasRoom, listAll, marksOf } from './parts';
 import { authorize, find, readBlob } from './shares';
 import { isValidId } from './tokens';
 
-// The developers' answers to a list of findings (D-157): "fixed", or taken back. One small encrypted blob per finding,
-// written by whoever has the full link (the mark token is made from its key). The service sees which finding key was
-// answered and when, never what the answer says.
+// The developers' answers to a list of findings (D-157): "fixed", or taken back, and maybe a short text
+// (D-179). One small encrypted blob per finding, written by whoever has the full link (the mark token is made from its
+// key). The service sees which finding key was answered and when, never what the answer says.
 
 /** The name of a finding in a link: 16 hex digits made from its id, as for a list of todos. */
 const FINDING = /^[0-9a-f]{16}$/;

@@ -4,6 +4,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use super::Prayer;
+use super::ask::PrayerAsk;
 use super::day::PrayerDay;
 use super::place::PrayerPlace;
 use super::prefs::PrayerPrefs;
@@ -46,6 +47,12 @@ pub struct PrayerState {
     /// Null: nothing is downloaded for today.
     pub today: Option<PrayerDay>,
     pub next: Option<NextPrayer>,
+    /// The prayer that is on now, when it is one to ask about (D-177): it can be marked as prayed.
+    pub ask: Option<PrayerAsk>,
+    /// Whether that one was marked.
+    pub prayed: bool,
+    /// The first day with questions again, `YYYY-MM-DD`, while they are paused.
+    pub paused_until: Option<String>,
     /// The last day with official times, without a gap from today.
     pub stored_until: Option<String>,
     /// When this year was downloaded whole.

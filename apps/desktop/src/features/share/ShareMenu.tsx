@@ -70,6 +70,15 @@ export function ShareMenu({
                 checked: link.answers,
                 onSelect: () => void shares.setAnswers(link, !link.answers),
               },
+              {
+                key: 'writing',
+                label: t('share.findings.writing'),
+                checkbox: true,
+                checked: link.answers && link.writing,
+                // A text travels with an answer, so there is none without them.
+                disabled: !link.answers,
+                onSelect: () => void shares.setWriting(link, !link.writing),
+              },
             ]
           : []),
         {

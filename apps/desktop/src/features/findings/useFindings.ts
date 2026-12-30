@@ -1,8 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUndoOffer } from '@/features/data/useUndoOffer';
 import { toUiError, type UiError } from '@/lib/ipc/data';
-import type { Finding, FindingAction, FindingsApi, Project } from '@/lib/ipc/findings';
+import type {
+  Finding,
+  FindingAction,
+  FindingsApi,
+  Project,
+  TestingSession,
+} from '@/lib/ipc/findings';
 import { useCheck, type Check } from './check/useCheck';
+import { useTesting, type Testing } from './testing/useTesting';
 import type { Filter } from './groups';
 
 /** Events that arrive together cause one reload. */
@@ -11,15 +18,23 @@ const RELOAD_AFTER_MS = 30;
 export const MAX_FILES = 20;
 
 export interface FindingsState {
-  /** Whether there is any finding in any Space; the tab shows from the first one on. */
+  /** Whether there is any finding in any Space, or testing: the tab shows from the first one on. */
   any: boolean;
   findings: Finding[];
   /** The projects of this Space. */
   projects: Project[];
+  /** Those of every Space. */
+  allProjects: Project[];
+  /** The findings of any Space, read now. */
+  listOf: (spaceId: string) => Promise<Finding[]>;
+  testing: Testing;
   loading: boolean;
   /** Which of them the list shows. */
   filter: Filter;
   setFilter: (filter: Filter) => void;
+  /** The finding a message led to, marked in the list for a moment (D-194). */
+  spot: string | null;
+  setSpot: (id: string | null) => void;
   /** Going through what is ready to check, one by one. */
   check: Check;
   /** Still wrong, all of them. */
@@ -32,6 +47,9 @@ export interface FindingsState {
   undoDelete: () => void;
   remove: (finding: Finding) => void;
   act: (finding: Finding, action: FindingAction) => void;
+  setUrgent: (finding: Finding, urgent: boolean) => void;
+  /** Replies to what a developer wrote. Resolves with whether it was stored. */
+  reply: (finding: Finding, text: string) => Promise<boolean>;
   open: (finding: Finding) => void;
   /** Takes a picture of a part of the screen for a new finding. */
   capture: () => void;
@@ -39,12 +57,15 @@ export interface FindingsState {
   write: () => void;
   /** Makes a draft of each picture; the card of a single one opens. */
   addPictures: (files: readonly Blob[]) => Promise<void>;
-  thumb: (finding: Finding) => Promise<string>;
+  /** The small copy of a picture, by its id. */
+  thumb: (pictureId: string) => Promise<string>;
   /** The picture with its marks and covers, in full. */
-  picture: (finding: Finding) => Promise<string>;
+  picture: (pictureId: string) => Promise<string>;
   renameProject: (project: Project, name: string) => Promise<boolean>;
   removeProject: (project: Project) => void;
   copy: (text: string) => Promise<boolean>;
+  /** Copies a text with a live link under it. */
+  copyWithLink: (shareId: string, text: string) => Promise<boolean>;
   /** Opens the page a finding was seen on. */
   openPage: (finding: Finding) => void;
   /** System Settings, where macOS allows Pewit to take pictures. */
@@ -66,8 +87,10 @@ export function useFindings(
     findings: Finding[];
     projects: Project[];
   } | null>(null);
+  const [session, setSession] = useState<TestingSession | null>(null);
   const [error, setError] = useState<UiError | null>(null);
   const [filter, setFilter] = useState<Filter>('open');
+  const [spot, setSpot] = useState<string | null>(null);
   const undo = useUndoOffer<Finding>();
   const request = useRef(0);
 
@@ -80,13 +103,15 @@ export function useFindings(
     );
     if (!active || !spaceId) return;
     try {
-      const [findings, projects] = await Promise.all([api.list(spaceId), api.projects()]);
+      const [findings, projects, testing] = await Promise.all([
+        api.list(spaceId),
+        api.projects(),
+        // The list matters more than what is said about testing.
+        api.testing().catch(() => null),
+      ]);
       if (mine !== request.current) return; // a newer load is on its way
-      setList({
-        spaceId,
-        findings,
-        projects: projects.filter((project) => project.spaceId === spaceId),
-      });
+      setList({ spaceId, findings, projects });
+      setSession(testing);
     } catch (failure) {
       if (mine === request.current) setError(toUiError(failure));
     }
@@ -99,7 +124,8 @@ export function useFindings(
     let gone = false;
     api
       .onChanged((change) => {
-        if (change.entity !== 'finding' && change.entity !== 'project') return;
+        // A testing session goes with its Space.
+        if (!['finding', 'project', 'space'].includes(change.entity)) return;
         clearTimeout(timer);
         timer = setTimeout(() => void load(), RELOAD_AFTER_MS);
       })
@@ -163,14 +189,23 @@ export function useFindings(
   );
 
   const here = list && list.spaceId === spaceId ? list : null;
+  const testing = useTesting(api, session, setSession, run);
   const check = useCheck(api, spaceId, here?.findings ?? null);
   return {
-    any,
+    any: any || testing.choosing,
     findings: here?.findings ?? [],
-    projects: here?.projects ?? [],
+    projects: useMemo(
+      () => (here?.projects ?? []).filter((project) => project.spaceId === spaceId),
+      [here, spaceId],
+    ),
+    allProjects: list?.projects ?? [],
+    listOf: api.list,
+    testing,
     loading: here === null,
     filter,
     setFilter,
+    spot,
+    setSpot,
     check,
     returnAll: useCallback(
       (findings) =>
@@ -188,12 +223,17 @@ export function useFindings(
     undoDelete,
     remove,
     act: useCallback((finding, action) => void run(api.act(finding.id, action)), [api, run]),
+    setUrgent: useCallback(
+      (finding, urgent) => void run(api.setUrgent(finding.id, urgent)),
+      [api, run],
+    ),
+    reply: useCallback((finding, text) => run(api.reply(finding.id, text)), [api, run]),
     open: useCallback((finding) => void run(api.openCard(finding.id)), [api, run]),
     capture: useCallback(() => void run(api.capture()), [api, run]),
     write: useCallback(() => void run(api.openCard()), [api, run]),
     addPictures,
-    thumb: useCallback((finding) => api.picture(finding.id, 'thumb'), [api]),
-    picture: useCallback((finding) => api.picture(finding.id, 'shared'), [api]),
+    thumb: useCallback((pictureId) => api.picture(pictureId, 'thumb'), [api]),
+    picture: useCallback((pictureId) => api.picture(pictureId, 'shared'), [api]),
     openPermission: useCallback(() => void run(api.openPermission()), [api, run]),
     renameProject: useCallback(
       (project, name) => run(api.renameProject(project.id, name)),
@@ -201,6 +241,10 @@ export function useFindings(
     ),
     removeProject: useCallback((project) => void run(api.removeProject(project.id)), [api, run]),
     copy: useCallback((text) => api.copy(text).catch(() => false), [api]),
+    copyWithLink: useCallback(
+      (shareId, text) => api.copyWithLink(shareId, text).catch(() => false),
+      [api],
+    ),
     openPage: useCallback(
       (finding) => {
         api.openPage(finding.address).catch((failure: unknown) => setError(toUiError(failure)));

@@ -70,6 +70,20 @@ fn reports(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
+/// The newest report written at or after `since`, as its time and its text.
+pub fn newest(data_dir: &Path, since: i64) -> Option<(i64, String)> {
+    let path = reports(&data_dir.join(LOG_DIR)).pop()?;
+    let name = path.file_name()?.to_str()?.strip_prefix(PREFIX)?;
+    let at: i64 = name.get(..16)?.parse().ok()?;
+    (at >= since).then(|| fs::read_to_string(&path).ok().map(|text| (at, text)))?
+}
+
+/// The line of a report that starts with `name`, without it.
+pub fn line_of(report: &str, name: &str) -> String {
+    let line = report.lines().find_map(|line| line.strip_prefix(name));
+    line.unwrap_or_default().trim().to_owned()
+}
+
 /// How many reports there are (for the About box).
 pub fn count(data_dir: &Path) -> usize {
     reports(&data_dir.join(LOG_DIR)).len()

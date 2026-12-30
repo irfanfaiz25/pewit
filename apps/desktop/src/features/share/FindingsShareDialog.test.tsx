@@ -12,7 +12,15 @@ import { useShares } from './useShares';
 const link = (over: Partial<Share> = {}): Share => ({
   ...{ id: 's1', kind: 'project', itemId: 'p1', title: 'Shop', state: 'active' },
   ...{ expiresAt: Date.now() + 30 * 86_400_000, createdAt: 1, updatedAt: 1, changed: false },
-  ...{ docs: 0, items: 3, autoSync: false, sync: 'off', answers: true, untilDone: true },
+  ...{
+    docs: 0,
+    items: 3,
+    autoSync: false,
+    sync: 'off',
+    answers: true,
+    writing: false,
+    untilDone: true,
+  },
   ...{ waiting: false, uncovered: false },
   ...over,
 });
@@ -29,6 +37,7 @@ function fakeApi(links: Share[] = [], offer: Partial<FindingsOffer> = {}) {
       Promise.resolve(link({ answers: chosen.answers, untilDone: chosen.days === null })),
     ),
     setAnswers: vi.fn((_id: string, answers: boolean) => Promise.resolve(link({ answers }))),
+    setWriting: vi.fn((_id: string, writing: boolean) => Promise.resolve(link({ writing }))),
     copyLink: vi.fn(() => Promise.resolve(true)),
     qr: vi.fn(() => Promise.resolve({ size: 1, modules: [true] })),
   };
@@ -66,7 +75,7 @@ describe('sharing findings', () => {
     expect(api.createFindings.mock.lastCall?.slice(0, 3)).toEqual([
       'project',
       'p1',
-      { days: null, answers: true },
+      { days: null, answers: true, writing: true },
     ]);
     expect(await dialog.findByText('Works until everything is done.')).toBeInTheDocument();
     expect(api.copyLink).toHaveBeenCalledWith('s1');
@@ -77,9 +86,15 @@ describe('sharing findings', () => {
     const dialog = await openDialog(api);
     await userEvent.click(dialog.getByRole('button', { name: '7 days' }));
     await userEvent.click(dialog.getByRole('switch', { name: 'Developers can mark as fixed' }));
+    // Nobody can write where nobody can answer.
+    expect(dialog.getByRole('switch', { name: 'Developers can ask and write' })).toBeDisabled();
     await waitFor(() => expect(dialog.getByRole('button', { name: 'Create link' })).toBeEnabled());
     await userEvent.click(dialog.getByRole('button', { name: 'Create link' }));
-    expect(api.createFindings.mock.lastCall?.[2]).toEqual({ days: 7, answers: false });
+    expect(api.createFindings.mock.lastCall?.[2]).toEqual({
+      days: 7,
+      answers: false,
+      writing: false,
+    });
   });
 
   it.each([
@@ -126,6 +141,17 @@ describe('sharing findings', () => {
       screen.getByRole('menuitemcheckbox', { name: 'Developers can mark as fixed' }),
     );
     expect(api.setAnswers).toHaveBeenCalledWith('s1', false);
+  });
+
+  it('lets developers write on a link from before, when that is turned on', async () => {
+    const api = fakeApi([link()]);
+    render(<Menu api={api} />);
+    await screen.findByText('Shared · works until everything is done');
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+    const item = screen.getByRole('menuitemcheckbox', { name: 'Developers can ask and write' });
+    expect(item).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(item);
+    expect(api.setWriting).toHaveBeenCalledWith('s1', true);
   });
 
   it('says that the newest states wait', async () => {

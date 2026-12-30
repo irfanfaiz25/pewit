@@ -6,6 +6,47 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- When Pewit stopped by itself, it says so at the next start and has a short report in Settings → About that you can read and copy. Pewit sends nothing.
+
+- Findings: mark one as urgent, with the switch on its card, ⌘U or its menu. It comes first in its project and on the developer's page until it is done.
+- Findings: up to 6 pictures in one finding, in the order of the steps, each with its own marks and covers. "Add picture" on the card takes the next one; drag to change the order. Developers see one large and the others small under it.
+- Findings: put numbers and short texts on a picture. A number counts by itself; "Number again from 1" closes a gap. Both read on any picture, and look the same on the card, in the list and on the developer's page.
+- Findings: "Start testing", in the tab or the menu bar, chooses the project once. Every new finding goes there until you finish, or after 4 hours without one, and the end tells you how many you found, with the link and the summary at hand.
+- Findings: "Copy summary" for a project or a Space, to paste in a chat: how many are done, ready to check, returned and urgent, and the link when there is one.
+- Findings: a developer can ask something, or say that it is meant to be like this, on the shared page. It comes first in Not done, with one message and a row on Home, and you reply on its row or card. Only you close a finding.
+- Sharing: "Developers can ask and write" for each link of findings. It is on for new links and off for those you already have.
+- Notes and docs: blocks of code with a language and a "Copy" button. Three backticks make one, and Enter on its empty last line leads out.
+- Notes and docs: ⌥⇧↑ and ⌥⇧↓ move a block. In a doc window a handle beside it does the same by dragging, and turns, copies or deletes it.
+- Notes and docs: paste from a web page, Notion or Google Docs keeps headings, lists, links, bold, code and tables. An address pasted over words makes a link. ⇧⌘V pastes plain text.
+- Prayer times: "Prayed Asr yet?" before the time of a prayer ends, for the prayers you pick in Settings, with Done and Later. You can mark a prayer in the tab before, and pause the questions for up to 15 days. Nothing is counted, and marks are deleted at the next Fajr.
+- Prayer times: with the calendar on, a message ten minutes before a meeting that falls over a prayer you picked in Settings, with both times. Home says it beside the meeting.
+
+### Changed
+
+- Notch: the first four tabs and a menu "More" with the others and their names. The last one you opened from there stays in the row, and a dot says where something waits, findings too. Settings, Notch decides which four come first.
+- Findings: the message about a developer's answer says who did what, then which finding and in which project. It stays longer, and a click, also on a macOS notification, brings you to that finding.
+- Findings: the card, shared pages and copied text name only the project, no longer your Space. Links you already have change with "Update link".
+- Notes and docs: lists and quotes write as in Notion. Tab and Shift+Tab move an item in and out, Enter on an empty one ends the list, Backspace at its start makes it plain, and `[]` with a space makes a task. To leave the text with the keyboard, press Esc and then Tab.
+- Notes and docs: any block can be turned into any other one, over a selection too. The `/` menu shows what you use most first.
+- Notes save by themselves while you write, and Esc keeps what you wrote. "Saved" has Undo, which brings the text from before back.
+- An open note uses the whole width of the panel, with its buttons in two tidy rows and a real "Done" button.
+- Song titles are shown whole: on up to two lines on the Music tab, with "Remastered", "feat." or "Live" smaller below. A longer one glides to its end when the song starts and when you point at it.
+
+### Fixed
+
+- Notes: closing a note no longer touches its reminder when you did not change it there, also when it was done or moved meanwhile.
+- Findings: a picture added to a finding that was done long ago stays for 30 days, instead of going within the hour.
+- Home: "Tomorrow" no longer lies over the title of a todo. It takes the place of the date.
+- Clicking the message about findings opens the list also when Home was on show and Findings was the tab before it.
+- A menu that is longer than the notch panel can be used to its last item: a note's colour, Spaces, and the menus of the editor no longer close the panel.
+- Findings: the check shows its pictures whole, no longer cut off at the bottom.
+- Prayer times on a slow connection: Pewit waits longer and tries once more before it says that something is wrong.
+- Check-in: the days in Settings have the right names in America.
+- Notes and docs: after you choose a heading, list, task, quote or code block, what you type goes into it, and no longer in front of its mark.
+- Notes and docs: the `/` menu shows its choices again, with small icons.
+
 ## [1.0.0-beta.20] - 2026-12-28
 
 ### Fixed

@@ -78,6 +78,7 @@ pub fn backups_restore(
     backup::stage_restore(&dir.0, &id)?;
     thread::spawn(move || {
         thread::sleep(RESTART_DELAY);
+        super::last_run::leave();
         app.restart();
     });
     Ok(())

@@ -68,6 +68,24 @@ describe('useCalendar', () => {
     expect(result.current.busy).toBe(false);
   });
 
+  it('reads again when macOS says that the calendar changed, and stops listening', async () => {
+    const stop = vi.fn();
+    let tell = () => {};
+    const onChanged = vi.fn((callback: () => void) => {
+      tell = callback;
+      return Promise.resolve(stop);
+    });
+    const calendarApi = api({ onChanged });
+    const { unmount } = renderHook(() =>
+      useCalendar(calendarApi, { active: true, withEvents: true }),
+    );
+    await waitFor(() => expect(calendarApi.next).toHaveBeenCalledTimes(1));
+    act(() => tell());
+    await waitFor(() => expect(calendarApi.next).toHaveBeenCalledTimes(2));
+    unmount();
+    await waitFor(() => expect(stop).toHaveBeenCalledOnce());
+  });
+
   it('join sends only the id, and a failure is reported', async () => {
     const join = vi.fn().mockRejectedValue(new Error('x'));
     const calendarApi = api({ join });

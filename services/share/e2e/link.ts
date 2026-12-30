@@ -128,7 +128,7 @@ export interface FindingsLink {
   path: string;
   id: string;
   /** Puts another list behind the link, as Pewit's "Update link" does. */
-  update: (items: object[], answers?: boolean) => Promise<void>;
+  update: (items: object[], answers?: boolean, replies?: boolean) => Promise<void>;
   remove: () => Promise<void>;
 }
 
@@ -138,10 +138,12 @@ export async function makeFindingsLink(
   title: string,
   items: object[],
   pictures: Record<string, Uint8Array> = {},
+  /** Whether developers can write on it (D-187). */
+  writable = false,
 ): Promise<FindingsLink> {
   const key = crypto.getRandomValues(new Uint8Array(32));
   const hash = await tokenHash(await markToken(key));
-  const sealed = (list: object[], answers: boolean) =>
+  const sealed = (list: object[], answers: boolean, replies = writable) =>
     seal(
       key,
       new TextEncoder().encode(
@@ -151,6 +153,7 @@ export async function makeFindingsLink(
           title,
           sharedAt: Date.now(),
           answers,
+          ...(replies && { replies }),
           items: list,
         }),
       ),
@@ -186,12 +189,12 @@ export async function makeFindingsLink(
   return {
     path: `/d/${id}#${toBase64Url(key)}`,
     id,
-    update: async (list, answers = true) => {
+    update: async (list, answers = true, replies = writable) => {
       await call(
         `/${id}`,
         'PUT',
         { ...owner, 'x-pewit-mark-hash': answers ? hash : 'none' },
-        await sealed(list, answers),
+        await sealed(list, answers, replies),
       );
     },
     remove: async () => {

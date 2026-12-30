@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
@@ -224,9 +224,12 @@ describe('App (settings window)', () => {
     ];
     try {
       await renderApp();
-      expect(await screen.findByRole('button', { name: 'AI access' })).toHaveAttribute(
-        'aria-current',
-        'page',
+      // The page is chosen a moment after the window shows.
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'AI access' })).toHaveAttribute(
+          'aria-current',
+          'page',
+        ),
       );
       expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
     } finally {

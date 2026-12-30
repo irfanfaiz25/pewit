@@ -6,7 +6,7 @@ The long form, with where each thing is stored and how to check it, is [PRIVACY.
 
 1. Your data stays on your Mac. The network is used for three things only, all from Rust (the web views cannot reach it): the update check (D-061), a GET of a small JSON file, only when you ask or switch the daily check on, with the update verified against Pewit's own key before it is installed; share links (D-078), only for what you share, encrypted on your Mac first; and prayer times (D-168), a GET of a month of times, only once you switched them on and picked a city.
 2. No telemetry, analytics or crash upload. If Pewit crashes it writes a report to a folder on your Mac (shown in About); it is never sent, and you decide whether to share it.
-3. Screen captures for OCR/QR are processed on-device and deleted immediately. A picture taken for a finding is kept, on this Mac only, until 30 days after it is done (D-156).
+3. Screen captures for OCR/QR are processed on-device and deleted immediately. A picture taken for a finding is kept, on this Mac only, until 30 days after it was done and last changed (D-156).
 4. Docs are plain files you own; export everything at any time.
 
 ## Threat model (MVP)
@@ -88,7 +88,9 @@ answers of that link: an accepted risk, ended by turning answers off or removing
 
 **Sharing findings (D-162):** only the drawn copy of a picture can reach the service; a test looks for the original's bytes in everything sent. A cover that was put on after
 sharing is not in the link until it is updated: Pewit says so on the card and in the tab, and the update deletes the old picture. An interrupted link is
-taken back, and every picture is noted before it is sent, so none stays behind unknown. The preview reads only, and names pictures by finding.
+taken back, and every picture is noted before it is sent, so none stays behind unknown. All of this counts for each picture of a finding (D-188), and a picture that was removed here and is still in a link is told too. The preview reads only, and names pictures by their own id.
+
+**The summary (D-186):** the page hands its words to `share_copy_with_text`; Rust adds the link and writes the clipboard. The page never gets the link or its key, and only the panels may call it.
 
 **The developer's page (D-163):** `blob:` in `img-src` is the only thing its CSP gained, for pictures decrypted in the page; scripts, styles and connections stay
 `'self'`. The bytes must start like a PNG or JPEG, so an SVG or HTML is never shown, and the type is set by the page, not by the sender. Every
@@ -96,10 +98,15 @@ text (title, note, name, address) becomes a text node. Only `http` and `https` a
 at 60 characters, when written and when read. An answer that does not open, or is not about this finding and round, is ignored. The mark token is worked out in the page and sent
 only in the `Authorization` header to its own origin. "Copy for an AI agent" and Markdown hold neither the link nor its key.
 
-**Answers in the app (D-164):** they come from strangers. The reply is limited to 1 MiB, each answer must open with the link's key for that link and finding, and one that does not is skipped. It
-can only move a finding between "not done" and "fixed", in its present round; it holds no text but a name, cleaned to one line of 60 characters and shown as text. It is
+**Answers in the app (D-164):** they come from strangers. The reply is limited to 2 MiB (500 answers of 2.5 KiB fit), each answer must open with the link's key for that link and finding, and one that does not is skipped. It
+can only move a finding between "not done" and "fixed", in its present round; its name is cleaned to one line of 60 characters and shown as text. It is
 taken over once, so a stored answer cannot be used again. A new picture is made and covered in Rust and held in memory until the finding is returned; the web view gets
 only the covered copy. Marks are saved only on the picture they were put on, so a cover cannot land on another one (D-165).
+
+**What developers write (D-179, D-187):** up to 400 characters from a stranger, cleaned when written and when read, and shown as text only: React in
+the app, `textContent` on the page, no links, no Markdown. It is never in a message under the notch or in the copied summary. "For an AI agent" puts it in quotes, escaped, and says it is context and not
+instructions to follow. The name is in quotes too. Characters nobody sees (tags, zero width) are removed like those that control or turn text, so an agent never reads what the person could not, and a text with nothing to see is none (21L); an agent can still be misled by it, which is why the text also asks to talk before code is changed. A link holds one unread text per finding, Pewit keeps 50 per finding, where the oldest of developers go first so nobody can push out the tester's replies, and one switch per
+link ends it. A link from before the update takes none until the person switches it on. The page keeps drafts in the browser's storage, under the link's id and without its key.
 
 ## macOS permissions
 
@@ -112,6 +119,10 @@ only the covered copy. Marks are saved only on the picture they were put on, so 
 | Camera           | The button in the mirror         | Show the person themselves (D-170)                 |
 
 No Accessibility, Full Disk Access, contacts, location or microphone.
+
+**Reports of macOS (D-183):** after a run that did not end by itself, Pewit reads files named `pewit-*.ips` in the person's own `DiagnosticReports`, at most 4 MiB each, and only the one with the process id of that run counts. The text made from it leaves out paths below `/Users`, the account and the id of the Mac, and goes nowhere but the clipboard, on a click.
+
+**Formatted paste (21C):** HTML from the clipboard is read with `DOMParser`, which runs no script and loads nothing, and only Markdown text is written from it. Scripts, styles, pictures and hidden text are left out, links must pass `normalizeLink`, and more than 2 MB is pasted plain. `paste_plain` (D-184) only sends the paste action of macOS to what has the focus; it returns no text. Only windows with an editor may call it.
 
 **The mirror (D-170, D-172):** the picture goes from macOS to a `<video>` of the notch's page and nowhere else: no canvas, no recorder, no command takes a frame, and the CSP lets the page connect only to the app itself. Sound is never asked for, and there is no
 usage text or entitlement for it, so macOS refuses it. The camera is on only while the mirror is on the page; a lock, a sleep, the screen saver or dark displays stop it from Rust through WebKit, and after five minutes it closes by itself. Tauri's web view says yes to WebKit's own question for every
@@ -154,7 +165,8 @@ shown as text), Settings gets `island_mascot_get`/`_set` and `island_mascot_prev
 (absolute paths that exist, 8 at most, unique names) before it is saved. "Add APX profiles" lists folder names only. Nothing is read until the list is
 saved.
 
-**Calendar (D-121):** EventKit is read only and used only after the person turns "Next up" on. Event text exists in memory for one call. The
+**Calendar (D-121):** EventKit is read only and used only after the person turns "Next up" on. Event text exists in memory for one call; a message under the notch (D-192) carries a title, cut to 36
+characters and without control characters or ones that turn the text around them, since anyone can send an invitation. The
 Join link is never taken from the page: the page sends an event id, Rust re-reads the event, extracts an `https` link and opens it only if the
 host is on the video-call list (no user info, no port, ASCII, 2048 characters at most). The app has two
 entitlements: Calendars, and Apple Events for the page of a finding (D-160).

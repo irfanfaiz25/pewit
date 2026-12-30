@@ -15,14 +15,17 @@ Pewit must be quicker than the deck at every step, and the developer must not ne
 
 ## Words
 
-| Word    | Meaning                                                                                                            |
-| ------- | ------------------------------------------------------------------------------------------------------------------ |
-| Space   | The business unit or context, as everywhere in Pewit                                                               |
-| Project | A piece of work in a Space ("New checkout"). Only findings use it. Optional: a finding without one is "No project" |
-| Finding | One sentence, a kind, and at most one picture with marks; "Expected" is optional                                   |
-| Kind    | Issue, Idea or Question: one choice                                                                                |
-| Mark    | A box, an arrow or a cover ("Blok") drawn on the picture. A cover hides what is under it                           |
-| Round   | Starts at 1 and goes up by one each time a finding is returned; it says which fix a developer's answer is about    |
+| Word    | Meaning                                                                                                             |
+| ------- | ------------------------------------------------------------------------------------------------------------------- |
+| Space   | The business unit or context, as everywhere in Pewit                                                                |
+| Project | A piece of work in a Space ("New checkout"). Only findings use it. Optional: a finding without one is "No project"  |
+| Finding | One sentence, a kind, and up to six pictures in an order; "Expected" is optional                                    |
+| Kind    | Issue, Idea or Question: one choice                                                                                 |
+| Mark    | A box, an arrow, a number, a short text or a cover ("Blok") on the picture. A cover hides what is under it          |
+| Urgent  | One mark on a finding, not a scale. It counts while the finding is not done                                         |
+| Message | Up to 400 characters about a finding: a developer's question or "It's meant to be like this", or the tester's reply |
+| Testing | A session: the Space and project the next findings go to, chosen once (D-190). It is not a record of work           |
+| Round   | Starts at 1 and goes up by one each time a finding is returned; it says which fix a developer's answer is about     |
 
 ## States
 
@@ -33,9 +36,12 @@ Pewit must be quicker than the deck at every step, and the developer must not ne
 | `fixed` | Ready to check        | A developer on the page, or the tester by hand | `done`; `open` with round + 1; `open` on undo      |
 | `done`  | Done                  | The tester only                                | `open` with round + 1 (Reopen)                     |
 
+Urgent is not a state (D-186). What is urgent and not done comes first in its project, in the check and on the page, with the word. The mark stays when
+a finding is done, and counts again when it is returned.
+
 Rules, all in one pure function `domain/findings/state.rs`:
 
-- A developer can only move `open` to `fixed` and back. Never `done`, never text, never pictures.
+- A developer can only move `open` to `fixed` and back. Never `done`, never the finding's own text or pictures. What they write stands beside it (see "What developers write").
 - An answer counts only when its round is the finding's round now. An answer about an earlier round, a finding that is done, or a
   finding that is gone is ignored.
 - Applying the same answer twice changes nothing: each one is taken over once (see "Learning about answers").
@@ -47,22 +53,30 @@ Migration `0018_findings.sql` (append-only, like all):
 - `projects`: id, space, name, times. A name is unique in its Space, ignoring case and outer spaces.
 - `findings`: id, space, project (may be null), kind, title, expected, app name, state, round, who marked it and when, return note,
   times, `done_at`, `deleted_at`. A project always belongs to the same Space as its finding (checked in the domain).
-- `finding_pictures`: id, finding, role (`found`; `recheck` is not used, D-164), pixel size, bytes, marks as JSON with a version.
+- `finding_pictures`: id, finding, role (`found`; `recheck` is not used, D-164), pixel size, bytes, marks as JSON with a version (2 when a number or a text is in it, else 1; D-189).
 
 Migration `0019_finding_page.sql` adds `address`, `page_title` and `system` to `findings` (D-160).
 
 Migration `0020_share_findings.sql` rebuilds `shares` for the new kinds, exactly as 0011 did: `share_docs` **and** `share_todos` are put
 aside first, because dropping `shares` would empty them. It adds `until_done`, `mark_mode`, `pending`, `last_checked_at` and the state `preparing`, and two tables:
 
-- `share_findings`: the list a link should show, one entry of the payload per finding, with the picture file it was made from and what that picture covers.
+- `share_findings`: the list a link should show, one entry of the payload per finding, and until 0025 the picture it was made from and what that covers.
 - `share_files`: every picture the service may hold for a link. A row is written before its picture is sent and `sent_at` after, so none is forgotten there.
 
 Migration `0021_finding_answers.sql` adds `share_answers` (which answer to which finding of a link was taken over), `answers_tag` to `shares` (what the service had when
 Pewit last asked), and `told_round` to `findings` (the round the person was told about).
 
+Migration `0023_finding_urgent.sql` adds `urgent` to `findings`.
+
+Migration `0024_finding_messages.sql` adds `finding_messages` (finding, id, position, sender, kind, name, text, round, time; at most 50 per finding, the oldest of developers go first, the
+oldest goes) and `writing` to `shares`, which is off for the links that were there before.
+
+Migration `0025_finding_pictures.sql` rebuilds `finding_pictures` with an id and a position (D-176, D-188), and gives a link `share_pictures`: one row per picture of a finding in it,
+with the file, what it was made from and what it covers. A picture from before keeps its files; its id is the one of its finding.
+
 ### Pictures
 
-Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one folder per finding:
+Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one folder per finding, with three files for each of its pictures (every name starts with an id):
 
 | File             | What                                                                                       | Leaves the Mac |
 | ---------------- | ------------------------------------------------------------------------------------------ | -------------- |
@@ -76,7 +90,28 @@ Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one
   Copies that are missing are drawn again from the original. A picture that was replaced in a return after that backup is gone.
 - Pictures never go into the database or into the web view as a file path; the page gets a `data:` image from a command.
 - A done finding keeps its text; its pictures go 30 days after it was done. The end of a check says so. Reopening before that
-  keeps them.
+  keeps them, and any change to it, such as one more picture, starts the 30 days again.
+
+### Numbers and texts
+
+Both sit at one point and are as large as the picture makes them (D-189).
+
+- **A number** goes where you click and is the one after the highest. One that is taken away leaves a gap; "Number again from 1" shows while there is one.
+- **A text** is written where you click: Enter or a click elsewhere keeps it, Esc gives it up, left empty it is none. Enter, a double click, or a click with the text tool changes it.
+- From the keyboard a tool puts its mark in the middle, and the arrows move it.
+- Covers are drawn first, on the card and in the file, so a number or a text over one is seen and nothing under it is.
+- A return keeps only the covers for the new picture, as before.
+
+### Several pictures
+
+A finding has up to 6, in the order of the steps (D-176, D-188). The first is the one the list shows.
+
+- **On the card** the others stand small under the picture, from the second one on. "Add picture" takes one from the screen while the card steps aside; files, a drop and ⌘V work too.
+  A picture is chosen with a click or ←/→, moved with a drag, "Move" or ⌥←/⌥→, and removed with Backspace or "Remove picture", with Undo.
+- A picture that was added is stored at once. Order, removal and marks count at Save, so Esc on a saved finding leaves them as they were. A draft keeps all of it.
+- With 6 pictures stored, one that was removed on the card makes room for the next; that one cannot be brought back any more.
+- Each has its own marks and covers. A save says which picture the marks were put on (`original`), so a cover cannot land on another one.
+- Only the picture on show is read in full. A save draws only the pictures whose marks changed: with six of 5120×2880 a draft is kept in under 1 ms.
 
 ## The capture
 
@@ -85,7 +120,7 @@ Files in `findings/` in the app's data folder (folder `0700`, files `0600`), one
 2. The system crosshair (`screencapture -i`), as for reading text. Space picks a whole window. Esc ends it.
 3. The picture is stored and a `draft` row is made **before** anything is asked, so a crash loses nothing.
 4. The card opens near the pointer, inside the screen it is on, with the text field focused. It holds the picture with the marks, the
-   sentence, the kind and "Space / Project". Enter saves; focus goes back to the app that had it.
+   sentence, the kind and the project, with the colour of its Space (D-193). Enter saves; focus goes back to the app that had it.
 
 Difference from the preview: there the marks are drawn on the live screen and the rest is dimmed. The system tool does not say which
 rectangle was chosen, and our own overlay would need a window per display. So marks are drawn on the picture in the card.
@@ -118,11 +153,11 @@ The same promises as D-078: encrypted on the Mac, the key only after the `#`, no
 
 ### What the service stores
 
-| Object           | Content                                                                                  | Written by           |
-| ---------------- | ---------------------------------------------------------------------------------------- | -------------------- |
-| `s/<id>` (today) | The list as payload version 4, encrypted; at most 1 MiB                                  | Pewit, delete token  |
-| `f/<id>/<file>`  | One picture, encrypted; at most 1 MiB; a new picture has a new id                        | Pewit, delete token  |
-| `m/<id>/<key>`   | A developer's answer for one finding, encrypted, at most 1 KiB, in the object's metadata | The page, mark token |
+| Object           | Content                                                                                    | Written by           |
+| ---------------- | ------------------------------------------------------------------------------------------ | -------------------- |
+| `s/<id>` (today) | The list as payload version 4, encrypted; at most 1 MiB                                    | Pewit, delete token  |
+| `f/<id>/<file>`  | One picture, encrypted; at most 1 MiB; a new picture has a new id                          | Pewit, delete token  |
+| `m/<id>/<key>`   | A developer's answer for one finding, encrypted, at most 2.5 KiB, in the object's metadata | The page, mark token |
 
 `f/` and `m/` are separate prefixes on purpose: today's daily clean-up treats every object under `s/` whose metadata it cannot read as
 expired and deletes it.
@@ -138,6 +173,10 @@ anything. "Developers can mark as fixed" is a switch per link; off means the ser
 
 An answer is `{ v, round, state: "fixed" | "open", by }`. Its time is the service's, not the reader's clock. The name is typed by the reader
 (1 to 60 characters, kept in their browser): it is a label, not proof, and the app shows it as text.
+
+Version 2 of an answer also carries a text of at most 400 characters, a question or "it's meant to be like this" (D-179, D-185). The page offers to write only when
+the list says `replies`, which Pewit does while "Developers can ask and write" is on for the link. With it off, Pewit takes over the state of such an answer without its text.
+A finding has one answer, so the page sends a text that Pewit has not read yet again with the next answer.
 
 ### API
 
@@ -180,10 +219,15 @@ What is sent, and when:
 | -------------------------------------------- | -------------------------------------------------------------- |
 | New finding, edited text, picture or marks   | When the person clicks "Update link" (or D-089's switch is on) |
 | Done, Returned with its note, Reopened       | At once: pressing the button is the wish to tell the developer |
-| Finding deleted                              | At once, with its picture                                      |
+| A reply                                      | At once, for the same reason                                   |
+| Marked as urgent, or not any more            | At once, and the order of the list with it                     |
+| Finding deleted                              | At once, with its pictures                                     |
+| A picture added, moved or removed            | "Update link"                                                  |
 | Cover added to a picture that is in the link | "Update link" is offered in the same place, in plain words     |
 
-To send a state without unpublished edits, `share_findings` keeps the copy that was last published, and only the state, round, note and name in it change. A finding may be in a project's link
+The card and the tab name what a link still shows: "picture 3 without this cover", or a picture that was removed. When a link is full (200), the pictures that were removed leave it first, then the new ones are sent.
+
+To send a state without unpublished edits, `share_findings` keeps the copy that was last published, and only the state, round, note, name and urgent in it change. A finding may be in a project's link
 and in its Space's link; both are updated.
 
 ### How long
@@ -211,20 +255,45 @@ Not in Low Power Mode (then only when the tab is shown), not with sharing off. E
 - Answers to findings that left the list are deleted at the service, once the list without them is there.
 - Answers that came in together make one message: "2 findings ready to check". Each finding is announced once per round. The number is in the notch and Home has a row per Space.
 
+## What developers write
+
+Built in 21F (D-179, D-187). Rules: `domain/findings/talk.rs`; storage: `store/finding_messages.rs`; the reply: `services/finding_talk.rs`; the message under the
+notch: `domain/findings/news.rs`; in the app `features/findings/talk/`; on the page `compose.ts` and `drafts.ts`.
+
+- Beside "Mark as fixed" the page has "Ask" and "It's meant to be like this". Either is one text, sent with the state the finding has. It never closes a finding.
+- Pewit takes each text over once, by its id, in the transaction that keeps the answer's version. The list that follows has the last 6 messages, so everybody with the link sees them.
+- A finding **waits** when it is not done or fixed, its last message is a developer's, and it is from this round. It is on top of Not done, with who wrote and what.
+- "Reply" is on the row and on the card, and goes to the link at once. Enter sends, Shift+Enter makes a new line, Esc discards. For "It's meant to be like this" there is also "OK, done".
+- One message for all that came in together says who and about which finding, never the text. Home has a row after "ready to check", and the number in the notch counts both.
+- Every text is only text, on the page and in the app. "For an AI agent" quotes it and says that it is context and not an instruction.
+- An export has the messages; the import of an older one works as before.
+
+| Case                                            | What happens                                                                          |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Asked, then marked as fixed before Pewit looked | The question goes along with the answer, with the name of who asked                   |
+| A second text before Pewit read the first       | There is no room for it yet; the page says so                                         |
+| Two developers at once                          | The second is told, and keeps what was typed                                          |
+| Page closed while typing, or no connection      | The text is kept in that browser, for this link only                                  |
+| Returned, fixed or done while somebody types    | Nothing is sent; the card says what changed, and a second press sends if it still can |
+| Finding is done when the text arrives           | The text stays unread, and arrives when the finding is reopened                       |
+| Writing is switched off                         | The field closes with a note; what was written stays                                  |
+| A link from before the update                   | "Mark as fixed" only, until the switch is turned on for it                            |
+
 ## The check
 
 "Check 3 findings" in the Ready to check view, or "Check" on the message and on Home, which open that view. One finding at a time:
 
 - The sentence, what was expected, who fixed it, the note it was returned with before, the page, and the picture beside "Take again".
-- **Done** closes it. **Still wrong** asks for a note (optional) and returns it, with the new picture if one was taken. **Skip** leaves it as it is.
+- **Done** closes it. **Still wrong** asks for a note (optional) and returns it, with the new pictures that were taken. **Skip** leaves it as it is.
 - A new picture takes the place of the old one when the finding is returned, not before. Covers are put on it at the same place, and the check says to look whether they still
   fit; boxes and arrows are not. It reaches the link with "Update link", which the summary offers.
+- With several pictures they stand small above the pair, one is compared at a time, and "Take picture 3 again" is about the one on show. The finding is returned with all new pictures or not at all.
 - Every answer is saved at once. The check stays open while the panel folds for a picture. The end says how many of each.
 - "Return all" returns the whole view after a question, for when somebody marked everything.
 
 ## The developer's page
 
-Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings.ts` draws a card (the app's preview uses the same one),
+Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings.ts` draws a card and `shots.ts` its pictures (the app's preview uses the same ones),
 `link.ts` talks to the service, `answers.ts` has the rules, and `pictures.ts` loads pictures; all in `services/share/viewer/`.
 
 - One card per finding; green when marked; "Fixed by <name>" with Undo; filters All (first), Not done, Fixed, Done; progress in words and a bar.
@@ -232,6 +301,7 @@ Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings
 - Before an answer is sent, a list read more than a minute ago is read again. The page also asks again when it comes to the front or is online
   again, at most every 15 seconds. There is no timer.
 - A card is changed in place, so its picture, the scroll position and the keyboard focus stay.
+- Several pictures: one large with "2 of 4" and a button on each side, all of them small under it. On paper all are there, two in a row. Markdown and the text for an agent say how many there are.
 - An address is a link only for `http` and `https`; it opens in a new tab without a referrer.
 - The state is the list's state with the answers on top, by the same round rule. Colour is never the only sign.
 - Pictures are decrypted when they come near the screen and shown through `blob:` addresses. The CSP gains only `blob:` for images. The bytes must
@@ -240,8 +310,38 @@ Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings
   shows what the other did.
 - "Copy for an AI agent" copies text and says the pictures are on the page. The link and its key are never in it.
 
-In the app, "For an AI agent" copies the same text with the path of each `shared` picture, starting with `~`, so a local agent can read it.
+In the app, "For an AI agent" copies the same text with the path of every `shared` picture in order, starting with `~`, so a local agent can read it.
 The text asks to discuss each finding before changing code.
+
+## The summary
+
+"Copy summary" in the menu of a project, and for the whole Space the icon beside Share (D-186). Plain text for a chat, in the app's language:
+
+```
+New checkout: 8 of 12 done, 3 ready to check, 1 returned, 2 urgent
+
+Urgent:
+- Nobody can pay with a card
+- The total leaves out the tax
+
+https://…
+```
+
+- `summary.ts` makes the words from the same rows and rules as the list. Drafts are not counted, what is 0 is left out, and at most 10 titles are named.
+  For a Space each title says its project.
+- Rust puts the link under them when this project, or this Space, has one that works. The message says whether the link went along.
+
+## A testing session
+
+"Start testing" in the tab or the menu bar asks once where the next findings go (D-190). The project of the newest finding is chosen already, so Enter starts.
+
+- While it is on, every new finding goes there, whichever Space the panel shows: from the shortcut, "Write", a file, a drop or ⌘V. The tab says "Testing New checkout, 7" and so does the card, in place of
+  the project; one click there changes that finding only. Nothing shows in the closed notch.
+- The number is what was saved since the start and is still in that Space and project. A finding moved elsewhere or deleted does not count, and drafts are counted apart.
+- It ends with "Finish" in the tab or "Finish testing" in the menu bar, or by itself after 4 hours without a finding. An open card keeps it on, and the 4 hours start when it closes. Quitting Pewit does not end it.
+- The end says how many, how many urgent and which drafts are left, with Share and "Copy summary" of that project (or Space). It stays until it is closed, a new one starts, or a day has passed. One that found nothing just ends.
+- When its Space is archived or its project is deleted, the session goes without an end.
+- It is one setting (`testing_session`), so there are no hours and no history to look back on.
 
 ## What was built differently from the preview
 
@@ -250,7 +350,7 @@ The text asks to discuss each finding before changing code.
 - Search in the panel does not look in findings. The tab has its own field from 12 findings on.
 - "For an AI agent" copies at once, from the menu of a project or a finding, without showing the text first.
 - "Still wrong" in a row's menu and "Open again" have no note; the check has one.
-- The picture of the check replaces the first one instead of being kept beside it: the developer needs to see how it is now, and a link has one picture per finding (D-164).
+- A new picture of the check replaces the one it was taken for instead of being kept beside it: the developer needs to see how it is now (D-164).
 
 ## Edge cases
 
@@ -269,6 +369,9 @@ The text asks to discuss each finding before changing code.
 | Browser hangs or is slow                            | The card waits 0.25 s at most; the address stays empty and can be pasted                                |
 | New tab, settings page, local file, Firefox         | No address; the field is empty                                                                          |
 | Two displays with other scales, full-screen app     | The card stays inside the display of the pointer (`domain/placement.rs`)                                |
+| Shortcut or "Add picture" while one is taken        | One capture at a time; the card comes back as it was                                                    |
+| Enter or Esc while a picture is on its way          | Nothing happens until it is there, so it is never lost or removed                                       |
+| More files than there is room for                   | The first ones are added, and the card says that a finding holds 6                                      |
 | **List**                                            |                                                                                                         |
 | Active Space is "All"                               | The Space used last; it is always named on the card                                                     |
 | Project name exists already                         | The existing one is chosen, not a second one                                                            |
@@ -311,9 +414,10 @@ The text asks to discuss each finding before changing code.
 | **Check**                                           |                                                                                                         |
 | Quit halfway                                        | Each answer is saved at once; the rest is still "Ready to check"                                        |
 | Screen looks different now                          | "Take again" beside the picture; it replaces it only when the finding is returned                       |
+| A picture was removed on the card meanwhile         | Its new one is left out                                                                                 |
 | Quit after "Take again", before returning           | The new picture is gone, the old one stays; nothing was stored                                          |
 
 ## Not in the first version
 
-Video, several pictures per finding, comments back and forth, assigning people, the browser's console and network requests (need an extension),
+Video, assigning people, the browser's console and network requests (need an extension),
 sending to Jira or Linear, MCP tools, projects for todos. A finding's list can hold these later without changing the tables above.

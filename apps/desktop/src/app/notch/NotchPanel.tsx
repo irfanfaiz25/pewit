@@ -33,9 +33,10 @@ import { MirrorView } from '@/features/mirror/MirrorView';
 import { useMirror } from '@/features/mirror/useMirror';
 import { pageWebcams } from '@/features/mirror/webcam';
 import { tauriCameraApi } from '@/lib/ipc/camera';
-import { renewPrayer } from '@/features/prayer/renew';
+import { renewAsk, renewMeeting, renewPrayer } from '@/features/prayer/renew';
+import { minutesUntil } from '@/features/prayer/times';
 import { usePrayer } from '@/features/prayer/usePrayer';
-import { NEEDS_YOU } from '@/features/island/homeLead';
+import { isFindings, NEEDS_YOU } from '@/features/island/homeLead';
 import { tauriPrayerApi } from '@/lib/ipc/prayer';
 import { useCalendar } from '@/features/calendar/useCalendar';
 import { tauriCalendarApi } from '@/lib/ipc/calendar';
@@ -72,6 +73,7 @@ import { tauriIslandModulesApi } from '@/lib/ipc/islandModules';
 import { tauriNotchGlassApi, type GlassMotion } from '@/lib/ipc/notchGlass';
 import { tauriNotchApi, type NotchLayout, type NotchState } from '@/lib/ipc/notch';
 import { useReducedMotion } from '@/lib/motion';
+import { useOverlayReach } from '@/lib/overlays';
 import { IslandView } from './IslandView';
 import { useIsland } from './useIsland';
 import { isIsland, useNotch } from './useNotch';
@@ -198,6 +200,8 @@ export function NotchPanel() {
   const [prayerSeen, setPrayerSeen] = useState(false);
   const prayer = usePrayer(tauriPrayerApi, { active: prayerSeen, clock: nowMs });
   const near = nearPrayer(prayer.state, nowMs);
+  const asked = prayer.state?.ask ?? null;
+  const prayerAsk = asked && { ask: asked, minutes: minutesUntil(asked.endsAt, nowMs) };
   // The mirror (D-170) lies over the body of the open panel until it is closed.
   const mirror = useMirror(tauriCameraApi);
   const notch = useNotch(tauriNotchApi, {
@@ -258,9 +262,11 @@ export function NotchPanel() {
   const elapsedMs = useWorkRuns(nowList.list.rows, !nowList.loading, home && visual === 'expanded');
   const homeUsage = useHomeUsage(tauriUsageApi, home && visual === 'expanded');
   const [lastTab, setLastTab] = useState(tab);
-  if (tab !== lastTab) {
+  const [lastCalled, setLastCalled] = useState(session.called);
+  if (tab !== lastTab || session.called !== lastCalled) {
     // Something else chose a tab (smart paste, a search result): leave Home for it.
     setLastTab(tab);
+    setLastCalled(session.called);
     setHome(false);
     mirror.setOpen(false);
   }
@@ -296,6 +302,9 @@ export function NotchPanel() {
   useEffect(() => {
     if (isOpen) reloadNow();
   }, [isOpen, reloadNow]);
+  // A prayer marked in the tab or in a message: the list has its question, and does not hear of it by itself.
+  const answered = asked ? `${asked.prayer} ${prayer.state?.prayed}` : '';
+  useEffect(() => reloadNow(), [answered, reloadNow]);
   // The first opening after an update says what is new, once.
   const [greeted, setGreeted] = useState(false);
   if (isOpen && !greeted && updater.state?.whatsNew) {
@@ -346,7 +355,10 @@ export function NotchPanel() {
     if (isOpen) reloadCalendar();
   }, [isOpen, reloadCalendar]);
   // The empty part of the window under the body lets clicks through (D-110).
-  useBodyZone(tauriNotchApi, visual === 'expanded', layout ? panelBody : null);
+  // While a menu is open that is longer than the panel, it does not: a click on it is meant for it (D-181).
+  const overlayReach = useOverlayReach();
+  const reach = layout ? Math.min(fullBody, Math.max(panelBody, overlayReach - layout.gap)) : null;
+  useBodyZone(tauriNotchApi, visual === 'expanded', reach);
   // A Mac without a hardware notch has a floating pill that can be slid along the top (D-112), unless the person
   // attached it to the top edge (D-137): then it is glued and has ears like a notch, and is not dragged.
   const floating = layout !== null && !layout.hasNotch && !layout.attached;
@@ -378,11 +390,15 @@ export function NotchPanel() {
     panelOpen: visual === 'expanded',
     show: (kind) => notch.showIsland(kind === 'track' ? 'track' : 'island'),
     hide: notch.hideIsland,
-    // Checked while the panel was open: nothing is ready any more.
+    // Checked or answered while the panel was open: nothing waits any more.
     // And "in 10 minutes" is counted again.
     renew: (message) => {
-      if (message.kind === 'findings_ready') {
-        return nowList.list.rows.some((row) => row.kind === 'findings_ready') ? message : null;
+      if (message.kind === 'findings_ready' || message.kind === 'findings_answered') {
+        return nowList.list.rows.some(isFindings) ? message : null;
+      }
+      if (message.kind === 'prayer_ask') return renewAsk(message, prayer.state, Date.now(), t);
+      if (message.kind === 'prayer_meeting') {
+        return renewMeeting(message, calendar.events, Date.now());
       }
       return message.kind === 'prayer' ? renewPrayer(message, Date.now(), t) : message;
     },
@@ -472,10 +488,10 @@ export function NotchPanel() {
   });
 
   if (!layout) return null;
-  /** The Findings tab on what is ready to check. */
-  const showReady: typeof session.showReady = (where) => {
+  /** The Findings tab on what developers answered. */
+  const showAnswered: typeof session.showAnswered = (where) => {
     openTab('findings');
-    session.showReady(where);
+    session.showAnswered(where);
   };
   // A click on the island opens what it is about: the panel for a reminder or a check-in (they
   // wait there), Settings for an update or an agent's change.
@@ -484,9 +500,13 @@ export function NotchPanel() {
     if (!shown) return;
     if (shown.kind === 'timer') setOwn('timer');
     if (shown.kind === 'track') setOwn('music');
-    if (shown.kind === 'prayer') setOwn('prayer');
+    if (shown.kind === 'prayer' || shown.kind === 'prayer_ask') setOwn('prayer');
+    // The meeting leads there, with Join.
+    if (shown.kind === 'prayer_meeting') openTab('home');
     if (shown.kind === 'finding') openTab('findings');
-    if (shown.kind === 'findings_ready') showReady({ findingId: shown.findingId });
+    if (shown.kind === 'findings_ready' || shown.kind === 'findings_answered') {
+      showAnswered({ findingId: shown.findingId });
+    }
     if (shown.kind === 'update') {
       island.done({ keepShape: true });
       openUpdateCard();
@@ -494,6 +514,9 @@ export function NotchPanel() {
     } else if (shown.kind === 'update_ask' || shown.kind === 'agent') {
       island.done();
       void tauriSettingsWindowApi.open();
+    } else if (shown.kind === 'stopped') {
+      island.done();
+      void tauriSettingsWindowApi.open('about');
     } else if (shown.kind === 'copied') {
       island.done();
     } else {
@@ -608,6 +631,10 @@ export function NotchPanel() {
 
   const dueToday = workspace.counts?.today ?? 0;
   const overdue = workspace.counts?.overdue ?? 0;
+  /** Findings a developer fixed or wrote about, in any Space, as on Home. */
+  const findingsWaiting = nowList.list.rows
+    .filter(isFindings)
+    .reduce((sum, row) => sum + (row.count ?? 1), 0);
   const updateWaiting = Boolean(updater.state?.available) && !updater.state?.skipped;
   const nextDue = nextDueToday(workspace.todos, now);
   // From the centre of the pill's left slot to the centre of its right one: how far the lapwing walks (D-127). The
@@ -843,6 +870,7 @@ export function NotchPanel() {
             timer={timerState}
             onDailyCheck={updater.turnOnDaily}
             onUndoFinding={(id) => tauriFindingsApi.remove(id)}
+            prayer={tauriPrayerApi}
           />
         </div>
 
@@ -955,7 +983,8 @@ export function NotchPanel() {
                 active={own ?? tab}
                 onChange={openTab}
                 focusable={expanded}
-                attention={{ todos: overdue > 0 }}
+                attention={{ todos: overdue, findings: findingsWaiting }}
+                onArrange={() => void tauriSettingsWindowApi.open('notch')}
               />
             </Reveal>
             <ModalHostContext.Provider value={modalHost}>
@@ -1011,10 +1040,12 @@ export function NotchPanel() {
                         api={tauriDataApi}
                         focusable={expanded}
                         onOpenTab={openTab}
-                        onCheck={(spaceId) => showReady({ spaceId })}
+                        onFindings={(spaceId, filter) => showAnswered({ spaceId, filter })}
                         onOpenAgents={() => void tauriSettingsWindowApi.open()}
                         onJoin={(id) => void calendar.join(id)}
                         onCheckCamera={openMirror}
+                        prayerAsk={prayerAsk}
+                        onPrayed={(asked) => prayer.mark(asked, true)}
                         bird={mascot.on}
                         elapsedMs={elapsedMs}
                         usage={homeUsage}

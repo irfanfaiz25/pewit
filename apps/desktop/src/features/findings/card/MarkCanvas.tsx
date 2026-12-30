@@ -8,17 +8,23 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Mark, MarkKind } from '@/lib/ipc/findings';
+import { MarkField } from './MarkField';
+import { PinMark } from './PinMark';
 import {
   MAX_MARKS,
   STEP,
   drawn,
   handlesOf,
   isClick,
+  isPin,
   moved,
+  numberMark,
   resized,
   type Handle,
   type Point,
+  type Writing,
 } from './marks';
+import { settled } from './pins';
 
 interface MarkCanvasProps {
   /** The picture without marks, as a `data:` address. */
@@ -31,13 +37,24 @@ interface MarkCanvasProps {
   onSelect: (index: number | null) => void;
   /** One finished change (a whole drag is one). */
   onChange: (marks: Mark[]) => void;
+  /** The text that is being written, if any. */
+  writing: Writing | null;
+  onWriting: (writing: Writing | null) => void;
+  onWritten: (writing: Writing, how: 'enter' | 'left') => void;
   /** The mark that had the focus is gone, so the focus needs another place. */
   onRemoved: () => void;
 }
 
+/** The size of `.mark-field`, and what its outline needs, so all of it stays inside the drawing. */
+const FIELD = { width: 240, height: 30, around: 5 };
+const fieldAt = (at: number, room: number, size: number) =>
+  Math.max(FIELD.around, Math.min(at, room - size - FIELD.around));
+
 /** What the pointer is doing. */
 type Drag =
   | { kind: 'draw'; from: Point }
+  /** A text goes where the pointer is let go. */
+  | { kind: 'write' }
   | { kind: 'move'; index: number; from: Point; mark: Mark }
   | { kind: 'resize'; index: number; handle: Handle; mark: Mark };
 
@@ -53,7 +70,8 @@ function headPath(mark: Mark, width: number, height: number, size: number): stri
 /**
  * The picture of a finding with its marks (D-156): drag to draw with the chosen tool, drag a mark to move it, drag a
  * corner to resize it. With the keyboard each mark is a stop: the arrows move it, Shift and the arrows resize it,
- * and Delete removes it.
+ * and Delete removes it. A number and a text (D-189) are put with a click and only moved; Enter or a double click changes a
+ * text.
  */
 export function MarkCanvas({
   src,
@@ -64,6 +82,9 @@ export function MarkCanvas({
   selected,
   onSelect,
   onChange,
+  writing,
+  onWriting,
+  onWritten,
   onRemoved,
 }: MarkCanvasProps) {
   const { t } = useTranslation();
@@ -73,18 +94,35 @@ export function MarkCanvas({
   const [live, setLive] = useState<Mark[] | null>(null);
   /** Points of the screen per point of the picture, so handles and lines keep their size. */
   const [scale, setScale] = useState(1);
+  /** Where the picture starts in the drawing, which is as large as the card has room for. */
+  const [offset, setOffset] = useState<Point>({ x: 0, y: 0 });
+  const [room, setRoom] = useState({ width: 0, height: 0 });
   const shown = live ?? marks;
+  /** As in the copies: covers go under everything else. */
+  const order = shown
+    .map((mark, index) => ({ mark, index }))
+    .sort((one, other) => Number(other.mark.kind === 'cover') - Number(one.mark.kind === 'cover'));
 
   useLayoutEffect(() => {
     const node = svg.current;
     if (!node) return;
     const read = () => {
       const { width: w, height: h } = node.getBoundingClientRect();
-      if (w > 0 && h > 0) setScale(Math.min(w / width, h / height));
+      if (w <= 0 || h <= 0) return;
+      const next = Math.min(w / width, h / height);
+      setScale(next);
+      setOffset({ x: (w - width * next) / 2, y: (h - height * next) / 2 });
+      setRoom({ width: w, height: h });
     };
     read();
+    // The card also makes the drawing smaller by itself, for a message. Not every engine has this (a test page).
+    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(read);
+    watch?.observe(node);
     window.addEventListener('resize', read);
-    return () => window.removeEventListener('resize', read);
+    return () => {
+      watch?.disconnect();
+      window.removeEventListener('resize', read);
+    };
   }, [width, height]);
 
   /** Where the pointer is on the picture. The picture is centred in the drawing with its own proportions. */
@@ -92,15 +130,17 @@ export function MarkCanvas({
     (event: PointerEvent): Point => {
       const box = svg.current?.getBoundingClientRect();
       if (!box) return { x: 0, y: 0 };
-      const left = box.left + (box.width - width * scale) / 2;
-      const top = box.top + (box.height - height * scale) / 2;
       return {
-        x: (event.clientX - left) / (width * scale),
-        y: (event.clientY - top) / (height * scale),
+        x: (event.clientX - box.left - offset.x) / (width * scale),
+        y: (event.clientY - box.top - offset.y) / (height * scale),
       };
     },
-    [width, height, scale],
+    [width, height, scale, offset],
   );
+
+  const settle = (mark: Mark) => settled(mark, width, height);
+  const change = (index: number, { x1, y1, text }: Mark) =>
+    onWriting({ index, at: { x: x1, y: y1 }, text: text ?? '' });
 
   const start = (event: PointerEvent, next: Drag) => {
     if (event.button !== 0) return;
@@ -112,12 +152,17 @@ export function MarkCanvas({
 
   const at = (event: PointerEvent): Mark[] | null => {
     const now = drag.current;
-    if (!now) return null;
+    if (!now || now.kind === 'write') return null;
     const point = pointOf(event);
-    if (now.kind === 'draw') return [...marks, drawn(tool, now.from, point)];
+    if (now.kind === 'draw') {
+      return [
+        ...marks,
+        tool === 'number' ? settle(numberMark(marks, point)) : drawn(tool, now.from, point),
+      ];
+    }
     const next =
       now.kind === 'move'
-        ? moved(now.mark, { x: point.x - now.from.x, y: point.y - now.from.y })
+        ? settle(moved(now.mark, { x: point.x - now.from.x, y: point.y - now.from.y }))
         : resized(now.mark, now.handle, point);
     return marks.map((mark, index) => (index === now.index ? next : mark));
   };
@@ -127,16 +172,23 @@ export function MarkCanvas({
     const next = at(event);
     drag.current = null;
     setLive(null);
-    if (!now || !next) return;
+    if (now?.kind === 'write') {
+      const { x1: x, y1: y } = drawn('text', pointOf(event), pointOf(event));
+      onWriting({ index: null, at: { x, y }, text: '' });
+    }
+    if (!now || !next || now.kind === 'write') return;
     if (now.kind === 'draw') {
       const mark = next.at(-1);
-      if (!mark || isClick(mark, width * scale, height * scale)) return;
+      if (!mark) return;
+      if (!isPin(mark) && isClick(mark, width * scale, height * scale)) return;
       onChange(next);
       onSelect(next.length - 1);
       return;
     }
     const mark = next[now.index];
-    if (mark && JSON.stringify(mark) !== JSON.stringify(now.mark)) onChange(next);
+    if (!mark) return;
+    if (JSON.stringify(mark) !== JSON.stringify(now.mark)) onChange(next);
+    else if (tool === 'text' && mark.kind === 'text') change(now.index, mark);
   };
 
   const cancel = () => {
@@ -154,6 +206,11 @@ export function MarkCanvas({
       onRemoved();
       return;
     }
+    if (event.key === 'Enter' && !event.metaKey && mark.kind === 'text') {
+      event.preventDefault();
+      change(index, mark);
+      return;
+    }
     const by = {
       ArrowLeft: { x: -STEP, y: 0 },
       ArrowRight: { x: STEP, y: 0 },
@@ -162,9 +219,10 @@ export function MarkCanvas({
     }[event.key];
     if (by) {
       event.preventDefault();
-      const next = event.shiftKey
-        ? resized(mark, { x: 'x2', y: 'y2' }, { x: mark.x2 + by.x, y: mark.y2 + by.y })
-        : moved(mark, by);
+      const next =
+        event.shiftKey && !isPin(mark)
+          ? resized(mark, { x: 'x2', y: 'y2' }, { x: mark.x2 + by.x, y: mark.y2 + by.y })
+          : settle(moved(settle(mark), by));
       onChange(marks.map((other, at) => (at === index ? next : other)));
     }
   };
@@ -172,79 +230,107 @@ export function MarkCanvas({
   const px = 1 / scale;
   const chosen = selected === null ? undefined : shown[selected];
   return (
-    <svg
-      ref={svg}
-      viewBox={`0 0 ${width} ${height}`}
-      role="group"
-      aria-label={t('findings.card.picture')}
-      className="mark-canvas h-full w-full touch-none select-none"
-      onPointerDown={(event) => {
-        onSelect(null);
-        if (marks.length >= MAX_MARKS) return;
-        start(event, { kind: 'draw', from: pointOf(event) });
-      }}
-      onPointerMove={(event) => {
-        if (drag.current) setLive(at(event));
-      }}
-      onPointerUp={end}
-      onPointerCancel={cancel}
-    >
-      <image href={src} width={width} height={height} />
-      {shown.map((mark, index) => {
-        const box = {
-          x: Math.min(mark.x1, mark.x2) * width,
-          y: Math.min(mark.y1, mark.y2) * height,
-          width: Math.abs(mark.x2 - mark.x1) * width,
-          height: Math.abs(mark.y2 - mark.y1) * height,
-        };
-        const line = `M${mark.x1 * width} ${mark.y1 * height}L${mark.x2 * width} ${mark.y2 * height}`;
-        const ordinal = marks.slice(0, index + 1).filter((one) => one.kind === mark.kind).length;
-        return (
-          <g
-            key={index}
-            tabIndex={0}
-            role="button"
-            aria-label={t(`findings.card.mark.${mark.kind}`, { number: Math.max(1, ordinal) })}
-            aria-describedby="mark-keys"
-            aria-pressed={index === selected}
-            className="mark"
-            data-kind={mark.kind}
-            data-selected={index === selected || undefined}
-            onFocus={() => onSelect(index)}
-            onKeyDown={(event) => onKeyDown(event, index)}
-            onPointerDown={(event) => {
-              onSelect(index);
-              start(event, { kind: 'move', index, from: pointOf(event), mark });
-            }}
-          >
-            {mark.kind === 'arrow' ? (
-              <>
-                <path d={line} strokeWidth={18 * px} className="mark-reach" />
-                <path d={line} strokeWidth={3 * px} />
-                <path d={headPath(mark, width, height, 13 * px)} strokeWidth={3 * px} />
-              </>
-            ) : (
-              <rect {...box} rx={mark.kind === 'box' ? 3 * px : 0} strokeWidth={3 * px} />
-            )}
-          </g>
-        );
-      })}
-      {chosen &&
-        selected !== null &&
-        handlesOf(chosen).map((handle) => (
-          <circle
-            key={`${handle.x}${handle.y}`}
-            cx={chosen[handle.x] * width}
-            cy={chosen[handle.y] * height}
-            r={5 * px}
-            strokeWidth={2 * px}
-            className="mark-handle"
-            data-testid={`handle-${handle.x}-${handle.y}`}
-            onPointerDown={(event) =>
-              start(event, { kind: 'resize', index: selected, handle, mark: chosen })
-            }
-          />
-        ))}
-    </svg>
+    <div className="relative h-full w-full">
+      <svg
+        ref={svg}
+        viewBox={`0 0 ${width} ${height}`}
+        role="group"
+        aria-label={t('findings.card.picture')}
+        className="mark-canvas h-full w-full touch-none select-none"
+        onPointerDown={(event) => {
+          // A press beside a text that is being written only ends the writing.
+          if (writing) return;
+          onSelect(null);
+          if (marks.length >= MAX_MARKS) return;
+          start(
+            event,
+            tool === 'text' ? { kind: 'write' } : { kind: 'draw', from: pointOf(event) },
+          );
+        }}
+        onPointerMove={(event) => {
+          if (drag.current) setLive(at(event));
+        }}
+        onPointerUp={end}
+        onPointerCancel={cancel}
+      >
+        <image href={src} width={width} height={height} />
+        {order.map(({ mark, index }) => {
+          if (writing?.index === index) return null;
+          const box = {
+            x: Math.min(mark.x1, mark.x2) * width,
+            y: Math.min(mark.y1, mark.y2) * height,
+            width: Math.abs(mark.x2 - mark.x1) * width,
+            height: Math.abs(mark.y2 - mark.y1) * height,
+          };
+          const line = `M${mark.x1 * width} ${mark.y1 * height}L${mark.x2 * width} ${mark.y2 * height}`;
+          const ordinal = marks.slice(0, index + 1).filter((one) => one.kind === mark.kind).length;
+          return (
+            <g
+              key={index}
+              tabIndex={0}
+              role="button"
+              aria-label={t(`findings.card.mark.${mark.kind}`, {
+                number: mark.number ?? Math.max(1, ordinal),
+                text: mark.text,
+              })}
+              aria-describedby={isPin(mark) ? 'pin-keys' : 'mark-keys'}
+              aria-pressed={index === selected}
+              className="mark"
+              data-kind={mark.kind}
+              data-index={index}
+              data-selected={index === selected || undefined}
+              onFocus={() => onSelect(index)}
+              onKeyDown={(event) => onKeyDown(event, index)}
+              onPointerDown={(event) => {
+                // The text that is being written may go when it is left, and then every number after it is another mark's.
+                if (writing) return;
+                onSelect(index);
+                start(event, { kind: 'move', index, from: pointOf(event), mark: settle(mark) });
+              }}
+              onDoubleClick={() => mark.kind === 'text' && change(index, mark)}
+            >
+              {isPin(mark) ? (
+                <PinMark {...{ mark, width, height, px }} selected={index === selected} />
+              ) : mark.kind === 'arrow' ? (
+                <>
+                  <path d={line} strokeWidth={18 * px} className="mark-reach" />
+                  <path d={line} strokeWidth={3 * px} />
+                  <path d={headPath(mark, width, height, 13 * px)} strokeWidth={3 * px} />
+                </>
+              ) : (
+                <rect {...box} rx={mark.kind === 'box' ? 3 * px : 0} strokeWidth={3 * px} />
+              )}
+            </g>
+          );
+        })}
+        {!writing &&
+          chosen &&
+          selected !== null &&
+          handlesOf(chosen).map((handle) => (
+            <circle
+              key={`${handle.x}${handle.y}`}
+              cx={chosen[handle.x] * width}
+              cy={chosen[handle.y] * height}
+              r={5 * px}
+              strokeWidth={2 * px}
+              className="mark-handle"
+              data-testid={`handle-${handle.x}-${handle.y}`}
+              onPointerDown={(event) =>
+                start(event, { kind: 'resize', index: selected, handle, mark: chosen })
+              }
+            />
+          ))}
+      </svg>
+      {writing && (
+        <MarkField
+          text={writing.text}
+          left={fieldAt(offset.x + writing.at.x * width * scale, room.width, FIELD.width)}
+          top={fieldAt(offset.y + writing.at.y * height * scale, room.height, FIELD.height)}
+          onText={(text) => onWriting({ ...writing, text })}
+          onDone={(how) => onWritten(writing, how)}
+          onCancel={() => onWriting(null)}
+        />
+      )}
+    </div>
   );
 }

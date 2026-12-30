@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { About, AboutApi } from '@/lib/ipc/about';
+import { LastStopNotice } from './LastStopNotice';
 
 /** The version and where things are, and the two things Pewit uses the network for, said plainly. */
 export function AboutSection({ api }: { api: AboutApi }) {
@@ -59,6 +60,7 @@ export function AboutSection({ api }: { api: AboutApi }) {
           <dd className="font-mono break-all select-text">{about.docsDir}</dd>
         </dl>
       )}
+      <LastStopNotice api={api} />
       <p className="text-ink-2 text-[12px]">{t('settings.about.privacy')}</p>
     </section>
   );

@@ -152,7 +152,8 @@ Tabular numbers for times and counts. Weight changes (400/500/600) carry emphasi
 ring has no colour (white) because there is nothing to measure against.
 
 **Marks on a finding's picture (D-156).** `mark` `#E03D24` for boxes and arrows, `mark-cover` `#1C1B19` for covers and `mark-handle` white for the corners, the same in
-Paper and Ink because they lie on somebody else's picture. The copies drawn in Rust use the same two colours (a test compares them).
+Paper and Ink because they lie on somebody else's picture. The copies drawn in Rust use the same colours (a test compares them).
+A number and a text (D-189) are white semibold letters (`mark-ink`) on `mark-fill` `#D0361D` with a white edge, 4.97:1 on any picture; a number is round, a text has soft corners. A chosen one has a second ring in `mark-fill`.
 
 **Find in a doc (D-151). `find-match` (the watch yellow at 38%) is under every match and `find-current` (the same yellow, solid, with
 `find-ink` text in both themes) under the one that is shown. The bar is one row under the toolbar: field, count, previous, next, close.
@@ -202,8 +203,8 @@ Paper and Ink because they lie on somebody else's picture. The copies drawn in R
   22 pt for collapsed, peek, expanded).
 - The Space pill lives on the left flank of the black strip, search, scan and Settings on the right flank. The
   200px middle stays empty (hardware notch). The tabs are the first row of the body
-  (D-148): Home, Todos, Notes and Docs with their names on the left; Check-in, Code, Timer, Prayer times and Music as icons on the right,
-  where the chosen one has its name beside it. The notch panel is always Ink, in both
+  (D-148, D-195): the first four tabs with their names on the left, after a thin line the last one opened from More, and "More" on the right.
+  Its menu has the others as tiles, three in a row: icon, name, and the number of what waits. A clay dot marks a tab, or More, where something waits. The notch panel is always Ink, in both
   themes: its page forces the Ink theme, and the body is `bg.notch` (black, or fading into glass, section 2) with `raised` fields on it.
 - The body is as high as its content, up to 580 pt; the list tabs are at least 360 pt.
 - **Closed pill (D-107):** while something urgent waits (an agent request, a reminder within the hour, an overdue
@@ -250,13 +251,24 @@ selected), and the result ("Link copied", "Ends Dec 24"). Focus is trapped, Esca
 each step is focused. The **Shared mark** is quiet mono text, "Shared · ends in 6 days", on the row of a doc or note;
 the Share menu of a doc window says what it did in a line under it. Panels say it in the island.
 
-**Sharing findings (D-162):** the same dialog in one step: what goes in ("12 findings, 9 pictures"), how long ("Until done" first), the switch "Developers can mark as fixed", and
+**Sharing findings (D-162):** the same dialog in one step: what goes in ("12 findings, 9 pictures"), how long ("Until done" first), the switches "Developers can mark as fixed" and "Developers can ask and write", and
 in plain words what readers see. While pictures are sent it says "Sending pictures: 2 of 9". The link icon stands at the right end of a project's
 heading and of the tab's top line; beside it only the state ("Shared", "Changed since shared"), so the name keeps its room, and the rest is in the tooltip.
 
+**Urgent (D-186):** the word, semibold in `warning`, first in the small line of a row and beside the kind in the check and on the page. No icon, no colour on the row or the card: ember stays for what
+waits for the person. It is gone once the finding is done. "Copy summary" of a Space is an icon left of the link icon.
+
+**Testing (D-190):** one `bg-card` line above the list, never two. To start: the question, the Space and project, "Start" (which has the focus) and "Cancel". While on: "Testing New checkout, 7" and "Finish". At the end:
+the numbers in words, the link icon, "Copy summary" and close; at 320 px the buttons go under the words. "Start testing" is a soft pill beside "Write without a picture", a flag in the narrow panel. On the card the words
+take the place of the project's name. After each of its buttons the focus is on "New finding".
+
+**Talk about a finding (D-187):** who and when in small type, the name semibold; the text under it at the size of the list; no bubbles, no pictures of people. In the tab only the last message shows, on the row that waits.
+The reply field is `bg.raised` with Send and Cancel under it. On the card the messages have a fixed room above the sentence and scroll inside it, the newest in view. On the page they stand under the picture, and "Ask" and
+"It's meant to be like this" are quiet beside the one `accent` button. Words are those of a chat between colleagues, not of a form.
+
 **The check of findings (D-164):** in the tab, in place of the list. "2 of 5 to check" and close; the sentence (17 px, semibold) takes the focus; then who fixed it, the picture and beside it a dashed
 box "Take again" of the same height (a 44 px button below it in a narrow panel). Done, Still wrong and Skip stay in place at the bottom, above them only what must be read
-before returning. Ember is on Done, and moves to Still wrong once a new picture was taken. The message and Home's row are ember: somebody waits for the person.
+before returning. Ember is on Done, and moves to Still wrong once a new picture was taken. Several pictures stand small above the pair, and one with a new look says "new". The message and Home's row are ember: somebody waits for the person.
 
 **The developer's page of findings (D-163):** in the shared page's column and tokens. Above the list: "3 of 4 fixed or done" in words, an 8 px bar in `tip`, and filters with their numbers, `ink` when chosen.
 A card is a `card` box with a 12 px radius: number, kind and project in `ink-2`, the state at the right end, the sentence in the serif, the picture at most 34 rem high, and where it was seen. Fixed and
@@ -287,7 +299,7 @@ only once the list scrolls. **Sticky header:** the Space and close always show; 
 Settings, collapse and expand stay while they fit and fold into "⋯" from the end.
 
 **Notes (D-069, D-148):** a note is a sheet of paper, 128 px high, three, two or one beside each other by the width of the
-panel: `sheet-<colour>` with `sheet-ink-1` and `sheet-ink-2` in both themes (AA, in a test). An open note takes the whole width. The note row's hover actions are the link button, the pin and a
+panel: `sheet-<colour>` with `sheet-ink-1` and `sheet-ink-2` in both themes (AA, in a test). An open note takes the whole width. Its foot has two rows: the tools for writing; then reminder, colour, "Make tasks" (icons alone when narrow) and "Done" as a pill in ink. It saves by itself, and Esc keeps it (D-182). The note row's hover actions are the link button, the pin and a
 "⋯" menu (Colour with swatches, Turn into a doc, Delete).
 
 **Editor toolbar (D-070):** six quiet icon buttons (bold, italic, link, bulleted, numbered, task
@@ -301,8 +313,8 @@ mark. A selection never shows them. With "Markdown marks: Never" they stay hidde
 
 **Floating toolbar (D-099):** over a selection that rests 150 ms, 8 pt above it (below when there is no room),
 inside the editor and the window. `bg.raised`, `line` border, radius 8, the menu shadow, 28 pt buttons with
-16 pt icons: Bold, Italic, Strikethrough, Code, Link · Text style, Quote. A style that is on shows `bg.sunken`
-and `ink`. Text style swaps the row for ‹ Back, Text, H1, H2, H3; Link swaps it for a 192 pt address field with
+16 pt icons: Bold, Italic, Strikethrough, Code, Link · Turn into, Quote. A style that is on shows `bg.sunken`
+and `ink`. Turn into swaps the row for ‹ Back and the nine kinds of a block; Link swaps it for a 192 pt address field with
 Apply (and Remove on a link). It fades in over 120 ms (nothing with Reduce Motion) and never shows while typing.
 
 **Top toolbar (D-099):** groups split by a 1 pt `line` rule: Text style (a menu showing the current style's icon) ·
@@ -311,7 +323,12 @@ Bold, Italic, Strikethrough, Code · Link · three lists · Quote, Code block, D
 bold to code always show.
 
 **`/` menu (D-099):** a 240 pt list under the `/` (over it when there is no room), the floating bar's surface, one
-row per block with its icon, name and keys in mono `ink-3`; the active row is `bg.sunken`. "No matches" in `ink-3`.
+row per block with its icon, name and keys in mono `ink-3`; the active row is `bg.sunken`. The three used most come first. "No matches" in `ink-3`.
+
+**Blocks (D-180):** a block of code is one box, `ink-1` at 7% so a selection shows through, radius 8, with a low head: the language (a plain select) and
+"Copy", 11 px in `ink-2`. Its fences are never shown. Bullets are •, and ◦ one step in; a task shows its box only. The bar of a quote is 3 px in
+`line.strong`, where the text starts. An empty line with the cursor says "Type / for blocks" in `ink-3`. In a doc window the block under the pointer has a
+20 pt handle in the margin (`ink-2`); while it is dragged a 2 px `clay` line shows where the block goes.
 
 **Tables (D-099):** the size picker is an 8×8 grid of 16 pt cells (2 pt apart) on the floating bar's surface, under
 the button or the `/`; the chosen cells are `clay-soft` with a `clay-text` border, the others `bg.sunken` with a
@@ -319,10 +336,11 @@ the button or the `/`; the chosen cells are `clay-soft` with a `clay-text` borde
 6 pt above the table (below the cursor line when the top is out of view): rows above and below, columns left and
 right · align left, centre, right (the column's one pressed) · delete row, delete column, delete table.
 
-**The card of a finding (D-155):** always Ink on `bg.notch`, 560 pt wide with a 20 pt radius, as high as its picture asks. From the top: box, arrow, cover, undo and redo
-with the app's name and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
-may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words; "Space / Project" and Save. Lines and
-handles keep their size whatever the picture's. A problem is said in the row of the kind, so nothing moves.
+**The card of a finding (D-155):** always Ink on `bg.notch`, 560 pt wide with a 20 pt radius, as high as its picture asks. From the top: box, arrow, number, text, cover, undo and redo
+(then "Number again" and the bin, only when they have something to do) and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
+may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; the project after a dot in the colour of its Space (the Space's pill when there is no project, D-193), the app's name in `ink-2`, and Save. Lines and
+handles keep their size whatever the picture's. From the second picture on, small ones of 72×42 with their number stand under the large one, the one on show with an ember ring, then a
+dashed "+", and one 12px `ink-2` line: "Picture 2 of 4", Move, Move, Remove picture. With one picture there is only "Remove picture" and "Add picture" as quiet words in the top row (D-188). A problem is said in the row of the kind, so nothing moves.
 
 **Popped note (D-071):** a small window (300×320 to start, 220×180 to 640×800) in the note's colour
 over `bg.card`; a 36 pt title row (drag area, the traffic lights over its first 76 pt) with the title
@@ -354,6 +372,9 @@ On the notch it is always Ink (black); the floating pill (no notch) and the stic
   _waiting_ (clay dot, count), _working_ (a three-bar mark, 2 pt bars, only while an agent works), _error_ (`danger`
   dot), _music_ (a four-bar mark, only while playing). One state at a time, the most urgent. A prayer in its last ten minutes is a moon and the minutes in ember (D-171). The pill is a button;
   its name is the status line.
+- **A meeting over a prayer (D-192):** the island's message without buttons: the prayers and their times as the title, the meeting under it in up to two lines. On Home the prayers have a line of their own under the meeting.
+- **A question about a prayer (D-191):** the island's message with two buttons, Later (soft) and Done (ember). Its title is never cut and its detail takes up to two lines, so the gaps are 8 px and the sides 16. On Home it is a headline with Done only.
+  In the tab a small soft button marks the prayer that is on; marked, it has a check mark. No red, no number, nothing for a prayer that was not marked.
 - **Mirror (D-172):** the camera's picture, turned as in a mirror, from under the header to the panel's corners, 16 by 9, over the tabs. No frame and no title. Two round 32 px buttons at the top right, `notch` at 70% so they read on any picture: which
   camera (only when there is more than one) and close. Without a picture: one sentence in the middle, 14 px, and one button. The picture fades in with its first frame.
 - **Open island:** the panel's width; its height follows the tab (at least 120 pt, at most the screen minus the menu bar
@@ -389,7 +410,7 @@ links are under "Open link" in its row menu.
 Loading: content comes from local data and shows instantly; if something takes more than 300ms
 show a small inline spinner. No skeleton shimmer.
 
-**Music (D-143, D-148):** three looks (Aura, Sticker, Tape) share the title lettering, `font-serif` italic 700. The album gives one
+**Music (D-143, D-148):** three looks (Aura, Sticker, Tape) share the title lettering, `font-serif` italic 700. A title is set by its measured width: one large line, two smaller ones, or its ending ("Remastered", "Live") smaller below. A line that is still too long ends in "…" and glides to its end and back once, when the song starts and under the pointer. The album gives one
 colour, `--music-c`, taken from the artwork (or the name) and light enough to carry `--music-ink` at a contrast of 7. The place in
 the track is a run of ticks to press or drag: along the panel's edge (Aura), as a wave (Sticker), on a tape under a fixed needle
 (Tape). A real slider lies over it for the keyboard and VoiceOver. Everything else is a `--music-*` token, the same in both

@@ -2482,6 +2482,146 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - Esc in an open note threw the text away, while docs and popped-out notes save by themselves. Now every way out saves, and Undo is offered for a change.
 - **Turned down:** a question before leaving (one more step, each time).
 
+## D-183: Pewit notices that it stopped, and shows what it knows (2026-12-29, accepted)
+
+- A file in the data folder is there while Pewit runs. The panic hook alone missed KI-062, which happened inside macOS.
+- **The text is made from the report of macOS** for exactly that run (its process id), without names, folders or the id of the Mac, plus the reason of an exception, which macOS leaves out. The person reads it, then copies it. Nothing is sent, so rule 2 stands.
+- **A message only with a report.** Being closed by force, or a Mac without power, leaves the same mark and is known to the person.
+- **Turned down:** sending reports, also after a question (telemetry, and a server for it); offering the file of macOS as it is (it names the person's account and Mac).
+
+## D-184: Where writing differs from Notion, and how plain paste works (2026-12-29, accepted)
+
+- **A list or a quote that ends gets one blank line after it** (Enter on an empty item, Backspace at the start of one, "Text"). Markdown would otherwise read the plain words as a part of the last item, which shows in the reading view and on a shared page. Amends the prototype, which left it out.
+- **Leaving a block of code onto a line that has text** makes a line of its own first.
+- **Fences behind the mark of a quote or a list stay on show.** Hiding them would hide the mark too.
+- **⇧⌘V asks macOS to paste** (`paste_plain` sends `pasteAsPlainText:` to what has the focus), since a web view has no key for it. The text arrives as an ordinary paste; Rust does not see it, and no permission is needed. **Turned down:** reading the clipboard in Rust and handing the text over (a command that gives any page the clipboard).
+- What is used most in `/` is counted in the page's own storage, on this Mac only.
+
+## D-185: What the additions to a shared list look like (2026-12-29, accepted; details D-174 and D-179)
+
+- **An answer may have 2.5 KiB**, not the 2 KiB of the plan: 400 characters of four bytes, two names of 60 and the rest are about 2.2 KB. Fewer characters for somebody who writes with emoji or in another script would be hard to explain.
+- **An unread text travels with the next answer**, also with one of another person, so a text names its writer (`say.by`) when that is not the one who sends it. While it is unread there is no room for a second text.
+- **A developer's message in the list has the `id` of its text.** The page then shows a text once that is both in the list and in an answer. The tester's messages have no id, because ids of the app never leave Pewit.
+- **A text that cannot be read makes the whole answer invalid**, on both sides: taking half of it would mark something as fixed and lose the words. A message in the list of a kind the page does not know is only left out, since the finding is still right.
+- **`v4.json` is frozen** as beta.20 makes it, and what is new has a vector of its own. The reading code of beta.20 is kept as a copy in the tests until nobody uses it.
+- **Pewit reads up to 2 MiB of answers** (1 MiB before). Beta.20 would give up on a link with over 300 answers of the largest size. Only somebody filling a link on purpose gets there, and the page never sends a text to a beta.20.
+- **Turned down:** compressing an answer (its length would tell about its content, for a few hundred bytes); a limit in bytes on the page.
+
+## D-186: What "Urgent" does, and what a summary says (2026-12-29, accepted; details D-175)
+
+- **Urgent is a mark beside the state, not a state.** It stays on a finding that is done and says nothing there: no word, no place at the top. A finding that is returned is urgent again without a second click.
+- **Pewit puts the list of a link in order, not the page.** Urgent and not done comes first, the rest keeps its order. A page that was open before an update shows the right order too.
+- **The mark goes to a link at once**, like a state, and other unpublished edits stay behind.
+- **The page asks Rust to copy a summary with its link.** The words are made in the page, and Rust puts the address under them, so the link's key does not reach the page. When the link has just ended, the words are copied without it and the message says so.
+- **Only the link of the project itself is used**, never the one of its Space: that would show the reader more than the summary is about.
+- A summary leaves out what is 0, except "x of y done", and names at most 10 urgent findings. "No project" has none, since it is not a piece of work.
+- **Turned down:** a scale of priorities (D-175); findings of a project copied in full (that is the link, or "For an AI agent"); Markdown (chats show its marks).
+
+## D-187: How the talk about a finding works (2026-12-29, accepted; details D-179)
+
+- **Messages stand in the order Pewit got to know them**, and none is dated before the one above it. The clocks of two browsers and a Mac do not agree; one order that everybody sees does.
+- **"Waits for an answer" is worked out, not stored:** the finding is not done or fixed, its last message is a developer's, and it is from this round.
+- **A text the page sent and Pewit has not read is shown there without a time**, and there is no room for a second one until it is read. This is what keeps a link from being flooded.
+- **Nothing typed is lost.** The page keeps a draft per finding in that browser, with its id from before it is sent, so a text whose confirmation got lost is recognised. When the finding moved meanwhile, nothing is sent, the card says what changed, and a second press sends. A text that is too long is refused, never cut.
+- **A text for a finding that is done stays unread** and arrives if the finding is reopened. With writing switched off, the state of an answer still counts and its text does not.
+- **A reply carries no name**, and its id does not leave Pewit.
+- **One message for all that came in together** says who and about which finding, never what: a stranger wrote it. "Open" leads to the list the finding is in now. The number in the notch counts a finding once.
+- **The words are plain:** "It's meant to be like this" and "OK, done" ("Memang begitu", "Oke, beres") in place of "This is intended" and "Agree" (the author, 2026-12-29).
+- **Turned down:** a state of its own for "asked" (every filter, count and older Pewit would have to know it); the service's clock for the order (a reply has no time there); a message per text.
+
+## D-188: How several pictures of a finding work (2026-12-29, accepted; details D-176)
+
+- **Each picture has an id of its own** that stays when it is moved, drawn on or taken anew. `original` changes only when it is taken anew, so marks put on the old one are refused and a cover cannot land on another picture. A picture from before has the id of its finding.
+- **A picture that was added is kept at once**, like the first one. Order, removal and marks count at Save. Undo of a removal lasts until then; a draft that keeps itself meanwhile still holds the picture.
+- **When 6 are stored, one the card removed makes room** for the next. Refusing would be wrong, since the person sees five.
+- **A return with several new pictures is all or nothing.** They are held in memory for one finding at a time.
+- **What a link still shows is said by number**, and a removed picture that is still there is said too: it is as private as one without its cover.
+- **A full link first lets go of what was removed**, then gets the new pictures. In between readers have fewer pictures, never one that should be gone.
+- **The export keeps `picture` for the first** and adds `more`, so its version stays 3 and an older Pewit reads the first one.
+- **The page shows one large and all of them small** (the author, from the preview). On paper all are large, since nothing can be clicked there.
+- **Turned down:** marks for a whole finding; a removal that counts at once; all pictures under each other on the page (a list of findings gets too long to scan).
+
+## D-189: Numbers and texts on a picture (2026-12-30, accepted)
+
+- **One rule for size, place and line breaks, written twice:** `domain/findings/pins.rs` draws the file and `card/pins.ts` the card. `pins.cases.json` holds what both must answer, with the widths of AppKit; a WebKit test measures the card against the same file. Alternative: the card shows a picture drawn in Rust after each change. That is exact, but a drag would wait for it.
+- **Letters are 2.8% of the copy's longest side**, at least 14 points. A line takes up to 20 letters and breaks between words only. What would stick out is moved in, and what is larger than the picture gets smaller. There is no size to choose.
+- **White letters on a red ground (`mark-fill`) with a white edge**, 4.97:1, so the picture under them has no say. The red of the boxes would give 4.3:1.
+- **AppKit's string drawing**, off the main thread: the system font, every accent and emoji. Only features of `objc2-app-kit` and `objc2-foundation` that were not on yet; no new dependency.
+- **Version 2 of the stored marks only when a number or a text is in it.** Lists of boxes, arrows and covers stay version 1, byte for byte. An older Pewit cannot read version 2: it makes no copy of that picture, and an import there leaves the picture behind, because a cover may be in the list.
+- **A number that is taken away leaves a gap.** The sentence may already say "see 3". "Number again from 1" is one step that can be undone.
+- **Covers go under everything else on the card too**, as they always did in the file.
+- **The words on a picture are only in the picture.** The page, the Markdown and the text for an agent do not repeat them; what matters belongs in the sentence.
+- **The app's name moved** from the head of the card to its foot, to make room for the two tools. With a mark chosen, "Remove picture" is away, so there is one thing to remove at a time.
+
+## D-190: A testing session is one setting (2026-12-30, accepted)
+
+- **Kept as one JSON value in `settings`,** with its place, its start, the last finding and its end. Alternative: a table of sessions. That would be a record of hours, which D-175 rules out.
+- **It wins over the Space the panel shows.** A tester looks at todos of another Space in between, and the next finding must still go to the right project.
+- **"By now" is worked out by one pure function,** on every read, every new draft and in the scheduler. So a session that was quiet for 4 hours takes no finding, even when nobody looked and the Mac slept.
+- **An open card counts as activity,** and the 4 hours start again when it closes. A long card would otherwise end the session under the person's hands.
+- **The numbers are counted, not kept:** saved findings made between start and end that are still in that place. Drafts are counted apart, because they are nobody else's business yet.
+- **"Copy summary" and Share are those of the project,** not of the session. The link shows the whole project, and two numbers for one place would confuse who reads them.
+- **The end is quiet and stays a day at most.** After 4 hours nobody is testing, so there is no message for it. A session that found nothing, or lost its place, leaves no end.
+- **The tab shows while a session is on or being started,** though there is no finding yet. Otherwise the menu bar would have nowhere to ask.
+
+## D-191: A question about a prayer is asked once, and keeps its distance (2026-12-30, accepted)
+
+- **The words** (the author, from the preview): "Sudah sholat Ashar?" and "Prayed Asr yet?". "Ashar sudah?" is shorter, but reads as if Ashar were over.
+- **Only the prayer that is on can be marked,** in the tab. All five side by side look like a list of marks to fill, which D-177 rules out.
+- **Later is offered only when it will ask again;** otherwise the button says Close. A button that promises and does nothing is worse than none. A click a little too late still gets its question, a few minutes sooner.
+- **A question and a reminder are 5 minutes apart.** When both fall in one minute the question comes 5 minutes earlier: moved later it would leave less time. Alternative: one message for both. It would need two answers in one line.
+- **A message nobody answered is not repeated.** It waits on Home. Asking until there is an answer would be a scold.
+- **A mark is about the prayer and its day, a question about the end.** An instant alone would ask again about an Ashar that was prayed before a flight; a day alone would never ask in the new city.
+- **The day is the one that began with the last Subuh.** Isya after midnight is still yesterday's, and the marks go at Subuh, also when Pewit was asleep then.
+- **The marks and the pause are settings of their own,** not part of the choices, so an export cannot take them along. Both go when nothing is asked about any more.
+- **On Home it follows "Show on Home"** and is not counted: the number in the closed notch is about work.
+- **The detail may take two lines** in the island: in the real width, 360 points, "30 minutes" was cut off, and that is what the message is about.
+
+## D-192: A meeting over a prayer is read again before it is said (2026-12-30, accepted; carries out D-178)
+
+- **The words:** "Maghrib 18:14" with "During Weekly sync, 17:30 to 18:30" under it. The plan had one sentence; in the width of the island it was cut in the middle of the times. Title and times stay whole, a long name of the meeting gives way. With three prayers and no room, their names only.
+- **No event is kept in memory between reads,** only when to read next. Alternative: a list that is kept up to date. It could be old at the one moment that counts, and would hold what `PRIVACY.md` says is not held.
+- **macOS is asked to report changes,** and the read right before the message does not depend on it.
+- **A meeting is its id and a start within 12 hours.** So one that moves after it was announced is not said again, and tomorrow's of the same series is.
+- **Cancelled and declined ones do not count.** The person will not be there.
+- **It does not keep 5 minutes from other messages about prayers.** It is useful only before the meeting starts, and the queue shows one at a time. A question and the next prayer still keep their distance (D-191).
+- **Its own list of prayers,** apart from those that remind and are asked about: it is another wish. Turning the calendar off hides the list but keeps the choice.
+- **A click opens Home,** not the Prayer times tab: the meeting and its Join are there.
+- **Home uses the same rule,** worked out in Rust with the events, so the message and the headline cannot disagree.
+
+## D-193: A project is named alone, its Space is a colour (2026-12-30, accepted)
+
+- **"New checkout", not "Office / New checkout",** on the card, on the page of a link, and in what is copied for an agent. The author's Spaces are private labels ("Work"), which tell a developer nothing.
+- **The Space is a dot in its colour,** and the tooltip and VoiceOver name it. It is written out when the project does not say where a finding goes: there is no project, or two have the same name. The menu still groups projects by Space.
+- **A link of a whole Space keeps the name of the Space,** because there is nothing else to call it.
+- **Links that exist keep their old title** until "Update link". They say that they changed.
+
+## D-194: Who did what, first; and Pewit sends its own notifications (2026-12-30, accepted; closes a part of KI-039)
+
+- **"Budi fixed a finding", then "The total is wrong, New checkout".** Before, the title of the finding came first and who did it was small print. Several at once: "3 answers in New checkout", "2 ready to check, 1 question from Budi". Never what was written (D-187).
+- **12 seconds instead of 8,** and two lines for the detail: four things to take in. What was missed stays as a dot on the tab, until it is checked or answered.
+- **A click leads to the finding:** its Space, the right filter, the row in view and marked for 4 seconds.
+- **Notifications come from `native/notices.rs`** instead of `tauri-plugin-notification`, which has no word of a click. It is one small delegate on the API of macOS that the plugin used as well, so no permission is asked for again, and 42 crates left the lock file. Alternatives: `UNUserNotificationCenter` (a dependency, and a question about permission); `mac-notification-sys` with `wait_for_click` (it asks macOS twice a second for as long as the notification lies there, for hours on a locked Mac).
+- **The API is deprecated.** When macOS drops it, this one file changes.
+- **A development build shows no notifications,** because it is not an app bundle. It prints them. Before, they came in the name of Terminal.
+- **Developers are still asked for every 5 minutes** (D-164). News at once needs a connection that stays open and a new part of the service; the author found 5 minutes enough, because nobody fixes a finding in less.
+
+## D-195: Four tabs and More (2026-12-30, accepted; changes D-148)
+
+- **Ten tabs had become four names and six icons,** and the name of an open icon was cut off. Now the first four are in the row, and the others in a menu of tiles with their names. Alternative: icons only, with one click for every tab. The author would have to know ten icons, and they would move.
+- **The last tab opened from More stays in the row** beside the four, until another takes its place: who goes back and forth between two needs one click.
+- **A dot on a tab, or on More, says that something waits:** late todos, and findings to check or answer. In the menu the tile has the number.
+- **The order in Settings decides which four.** "Arrange tabs…" in the menu leads there. With five tabs there is no menu, because it would hide only one.
+- **Left and Right move between the tabs in the row;** More is the next stop of Tab.
+- **`DropdownMenu` has `columns`** instead of a second menu with its own keys and focus.
+
+## D-196: The app's layout is tested on a Mac (2026-12-30, accepted; changes D-145)
+
+- **The tests in WebKit of the app's page (`apps/desktop/e2e`) run on a macOS machine,** in a job of their own in `ci.yml`. On Linux the system font is up to a tenth wider, so texts that fit on every Mac were reported as cut off.
+- **Nothing in the tests was loosened,** and the test of numbers and texts on a picture (D-189), which was skipped on Linux, now runs in CI too.
+- Alternatives: skip what depends on the font outside a Mac (then CI never looks at it), or shorten texts for a font the app never has.
+- The cost is one more job that can wait for a macOS machine (KI-020). It is apart from the other checks, and drafts skip it.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

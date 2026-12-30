@@ -168,6 +168,14 @@ export function SharedLinksSection({ shares }: SharedLinksSectionProps) {
                               disabled: state !== 'active',
                               onSelect: () => void shares.setAnswers(share, !share.answers),
                             },
+                            {
+                              key: 'writing',
+                              label: t('share.findings.writing'),
+                              checkbox: true,
+                              checked: share.answers && share.writing,
+                              disabled: state !== 'active' || !share.answers,
+                              onSelect: () => void shares.setWriting(share, !share.writing),
+                            },
                           ]
                         : []),
                       {

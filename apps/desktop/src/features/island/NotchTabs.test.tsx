@@ -7,37 +7,78 @@ import { NotchTabs, type NotchTab } from './NotchTabs';
 
 function setup(active: NotchTab = 'todos', extra: Partial<Parameters<typeof NotchTabs>[0]> = {}) {
   const onChange = vi.fn();
-  render(<NotchTabs active={active} onChange={onChange} focusable {...extra} />);
-  return { onChange };
+  const onArrange = vi.fn();
+  const view = (tab: NotchTab) => (
+    <NotchTabs active={tab} onChange={onChange} onArrange={onArrange} focusable {...extra} />
+  );
+  const { rerender } = render(view(active));
+  return { onChange, onArrange, show: (tab: NotchTab) => rerender(view(tab)) };
 }
+
+const names = () => screen.getAllByRole('tab').map((tab) => tab.getAttribute('title'));
+const more = () => screen.getByRole('button', { name: /^More/ });
 
 describe('NotchTabs', () => {
   beforeEach(async () => {
     await i18n.changeLanguage('en');
   });
 
-  it('names its first four tabs and keeps the others as icons with a name', () => {
-    setup('notes');
+  it('has its first four tabs in the row, and the others under More', async () => {
+    const { onChange } = setup('notes');
     expect(screen.getByRole('tablist', { name: 'Sections' })).toBeInTheDocument();
-    const notes = screen.getByRole('tab', { name: 'Notes' });
-    expect(notes).toHaveAttribute('aria-selected', 'true');
-    for (const name of ['Home', 'Todos', 'Notes', 'Docs']) {
-      expect(screen.getByRole('tab', { name })).toHaveTextContent(name);
-    }
-    const timer = screen.getByRole('tab', { name: 'Timer' });
-    expect(timer).not.toHaveTextContent('Timer');
-    expect(timer).toHaveAttribute('title', 'Timer');
-    expect(timer).toHaveAttribute('aria-selected', 'false');
+    expect(names()).toEqual(['Home', 'Todos', 'Notes', 'Docs']);
+    expect(screen.getByRole('tab', { name: 'Notes' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.setup().click(more());
+    expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual([
+      'Check-in',
+      'Findings',
+      'Code',
+      'Timer',
+      'Prayer times',
+      'Music',
+    ]);
+    await userEvent.setup().click(screen.getByRole('menuitemradio', { name: 'Timer' }));
+    expect(onChange).toHaveBeenLastCalledWith('timer');
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('shows the name of an icon tab beside the icons while it is open', () => {
-    const { container, rerender } = render(
-      <NotchTabs active="timer" onChange={() => {}} focusable />,
+  it('keeps the last tab opened from More in the row with its name, until another takes its place', () => {
+    const { show } = setup('timer');
+    expect(names()).toEqual(['Home', 'Todos', 'Notes', 'Docs', 'Timer']);
+    expect(screen.getByRole('tab', { name: 'Timer' })).toHaveTextContent('Timer');
+    show('todos');
+    expect(names()).toHaveLength(5);
+    show('code');
+    expect(names()).toEqual(['Home', 'Todos', 'Notes', 'Docs', 'Code']);
+  });
+
+  it('has no More for a single tab, which stands in the row', () => {
+    setup('home', { tabs: ['home', 'docs', 'todos', 'notes', 'timer'] });
+    expect(names()).toEqual(['Home', 'Docs', 'Todos', 'Notes', 'Timer']);
+    expect(screen.queryByRole('button', { name: /^More/ })).toBeNull();
+  });
+
+  it('leads from More to where the tabs are arranged', async () => {
+    const { onArrange } = setup();
+    await userEvent.setup().click(more());
+    await userEvent.setup().click(screen.getByRole('menuitem', { name: 'Arrange tabs…' }));
+    expect(onArrange).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that something waits under More, and how much and where in it', async () => {
+    const { show } = setup('home', { attention: { findings: 3 } });
+    const button = screen.getByRole('button', { name: 'More, something waits for you' });
+    expect(button.querySelector('.bg-clay')).not.toBeNull();
+    await userEvent.setup().click(button);
+    expect(screen.getByRole('menuitemradio', { name: 'Findings, 3 waiting' })).toHaveTextContent(
+      '3',
     );
-    const row = container.querySelector('[role="tablist"]');
-    expect(row).toHaveTextContent(/Timer$/);
-    rerender(<NotchTabs active="todos" onChange={() => {}} focusable />);
-    expect(row).not.toHaveTextContent('Timer');
+    await userEvent.setup().keyboard('{Escape}');
+    // In the row the tab says it itself.
+    show('findings');
+    show('home');
+    expect(screen.getByRole('button', { name: 'More' }).querySelector('.bg-clay')).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Findings' }).querySelector('.bg-clay')).not.toBeNull();
   });
 
   it('shows only the tabs it is given, in that order, and arrows stay among them', async () => {
@@ -69,12 +110,12 @@ describe('NotchTabs', () => {
     expect(home).toHaveAttribute('aria-controls', 'panel-tabpanel-home');
   });
 
-  it('wraps from Home to the last tab with Left', async () => {
+  it('wraps from Home to the last tab in the row with Left', async () => {
     const user = userEvent.setup();
     const { onChange } = setup('home');
     screen.getByRole('tab', { name: 'Home' }).focus();
     await user.keyboard('{ArrowLeft}');
-    expect(onChange).toHaveBeenLastCalledWith('music');
+    expect(onChange).toHaveBeenLastCalledWith('docs');
   });
 
   it('keeps ids the panel below is labelled by', () => {
@@ -98,17 +139,19 @@ describe('NotchTabs', () => {
     await user.keyboard('{ArrowLeft}');
     expect(onChange).toHaveBeenLastCalledWith('home');
     await user.keyboard('{End}');
-    expect(onChange).toHaveBeenLastCalledWith('music');
+    expect(onChange).toHaveBeenLastCalledWith('docs');
     await user.keyboard('{Home}');
     expect(onChange).toHaveBeenLastCalledWith('home');
   });
 
   it('puts only the chosen tab in the Tab order, and none while the panel is closed', () => {
-    const { unmount } = render(<NotchTabs active="notes" onChange={() => {}} focusable />);
+    const { unmount } = render(
+      <NotchTabs active="notes" onChange={() => {}} onArrange={() => {}} focusable />,
+    );
     expect(screen.getByRole('tab', { name: 'Notes' })).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('tab', { name: 'Todos' })).toHaveAttribute('tabindex', '-1');
     unmount();
-    render(<NotchTabs active="notes" onChange={() => {}} focusable={false} />);
+    render(<NotchTabs active="notes" onChange={() => {}} onArrange={() => {}} focusable={false} />);
     expect(screen.getByRole('tab', { name: 'Notes' })).toHaveAttribute('tabindex', '-1');
   });
 
@@ -117,9 +160,10 @@ describe('NotchTabs', () => {
       <NotchTabs
         active="notes"
         onChange={() => {}}
+        onArrange={() => {}}
 
         focusable
-        attention={{ todos: true, notes: true }}
+        attention={{ todos: 2, notes: 1 }}
       />,
     );
     expect(screen.getByRole('tab', { name: 'Todos' }).querySelector('.bg-clay')).not.toBeNull();

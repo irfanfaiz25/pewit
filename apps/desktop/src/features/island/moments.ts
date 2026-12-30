@@ -1,5 +1,6 @@
 import type { Calendar } from '@/features/calendar/useCalendar';
 import type { HomeUsage } from '@/features/usage/homeUsage';
+import type { MeetingPrayer } from '@/lib/ipc/calendar';
 import type { Checkin, Reminder } from '@/lib/ipc/data';
 import { prayersAhead } from '@/features/prayer/near';
 import type { NowRow } from '@/lib/ipc/now';
@@ -25,6 +26,8 @@ export interface Moment {
   /** A meeting: when it ends (minutes), and whether it has a link that Join can open. */
   ends?: number;
   canJoin?: boolean;
+  /** A meeting: the prayers that begin while it is on (D-178). */
+  prayers?: readonly MeetingPrayer[];
   /** How much of the limit is used, for the moment it starts again. */
   percent?: number;
   /** A prayer: its time where the city is, which may be another clock than the line's. */
@@ -86,6 +89,7 @@ export function momentsOf(facts: DayFacts): Moment[] {
         title: event.title,
         ends: minutesOnDay(event.endMs, nowMs) ?? DAY,
         canJoin: event.canJoin,
+        prayers: event.prayers,
       });
     }
   }

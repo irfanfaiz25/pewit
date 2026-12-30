@@ -2,10 +2,12 @@ import { vi } from 'vitest';
 import type { Space } from '@/lib/ipc/data';
 import type {
   Finding,
+  FindingMessage,
   FindingAction,
   FindingPicture,
   FindingsApi,
   Project,
+  TestingSession,
 } from '@/lib/ipc/findings';
 
 export const aFinding = (patch: Partial<Finding> = {}): Finding => ({
@@ -21,17 +23,33 @@ export const aFinding = (patch: Partial<Finding> = {}): Finding => ({
   system: '',
   state: 'open',
   round: 1,
+  urgent: false,
   markedBy: null,
   markedAt: null,
   returnNote: '',
-  picture: null,
+  talk: [],
+  waiting: false,
+  pictures: [],
   createdAt: Date.UTC(2026, 11, 26),
   updatedAt: 0,
   doneAt: null,
   ...patch,
 });
 
+/** What a developer asked, or with `kind` something else. */
+export const aMessage = (patch: Partial<FindingMessage> = {}): FindingMessage => ({
+  id: 'm1',
+  from: 'developer',
+  kind: 'question',
+  by: 'Dina',
+  text: 'Which card?',
+  round: 1,
+  at: Date.UTC(2026, 11, 27, 3, 0),
+  ...patch,
+});
+
 export const aPicture = (patch: Partial<FindingPicture> = {}): FindingPicture => ({
+  id: 'p1',
   width: 800,
   height: 400,
   marks: [],
@@ -47,6 +65,20 @@ export const aProject = (id: string, name: string, spaceId = 'work'): Project =>
   name,
   createdAt: 0,
   updatedAt: 0,
+});
+
+/** A testing session that is on. */
+export const aSession = (patch: Partial<TestingSession> = {}): TestingSession => ({
+  spaceId: 'work',
+  spaceName: 'Work',
+  projectId: 'p1',
+  projectName: 'New checkout',
+  startedAt: Date.UTC(2026, 11, 30),
+  endedAt: null,
+  findings: 7,
+  urgent: 2,
+  drafts: 1,
+  ...patch,
 });
 
 export const aSpace = (id: string, name: string): Space => ({
@@ -68,6 +100,7 @@ export const aFindingsApi = <T extends Partial<FindingsApi>>(over: T) => ({
     Promise.resolve(aFinding({ state: action.do === 'close' ? 'done' : 'open' })),
   ),
   actAll: vi.fn((ids: string[]) => Promise.resolve(ids)),
+  setUrgent: vi.fn((id: string, urgent: boolean) => Promise.resolve(aFinding({ id, urgent }))),
   look: vi.fn(() => Promise.resolve()),
   retake: vi.fn(() => Promise.resolve('data:image/jpeg;base64,BB')),
   giveBack: vi.fn((id: string) => Promise.resolve(aFinding({ id, round: 2 }))),
@@ -76,12 +109,24 @@ export const aFindingsApi = <T extends Partial<FindingsApi>>(over: T) => ({
   restore: vi.fn(() => Promise.resolve(aFinding())),
   picture: vi.fn(() => Promise.resolve('data:image/jpeg;base64,AA')),
   projects: vi.fn(() => Promise.resolve<Project[]>([])),
+  createProject: vi.fn((spaceId: string, name: string) =>
+    Promise.resolve(aProject('p9', name, spaceId)),
+  ),
+  testing: vi.fn(() => Promise.resolve<TestingSession | null>(null)),
+  startTesting: vi.fn<FindingsApi['startTesting']>(() =>
+    Promise.resolve(aSession({ findings: 0, urgent: 0, drafts: 0 })),
+  ),
+  finishTesting: vi.fn<FindingsApi['finishTesting']>(() => Promise.resolve(null)),
+  closeTesting: vi.fn(() => Promise.resolve()),
+  onTesting: vi.fn<FindingsApi['onTesting']>(() => Promise.resolve(() => {})),
   renameProject: vi.fn((id: string, name: string) => Promise.resolve(aProject(id, name))),
   removeProject: vi.fn(() => Promise.resolve()),
   capture: vi.fn(() => Promise.resolve()),
   openCard: vi.fn(() => Promise.resolve()),
   addPicture: vi.fn(() => Promise.resolve(aFinding({ id: 'new', state: 'draft' }))),
-  copy: vi.fn(() => Promise.resolve(true)),
+  reply: vi.fn(() => Promise.resolve(aFinding())),
+  copy: vi.fn<FindingsApi['copy']>(() => Promise.resolve(true)),
+  copyWithLink: vi.fn<FindingsApi['copyWithLink']>(() => Promise.resolve(true)),
   openPage: vi.fn(() => Promise.resolve()),
   openPermission: vi.fn(() => Promise.resolve()),
   onChanged: vi.fn(() => Promise.resolve(() => {})),

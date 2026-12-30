@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { toCaptureErrorCode } from '@/lib/ipc/capture';
 import { toUiError, type UiError } from '@/lib/ipc/data';
-import type { Finding, FindingsApi } from '@/lib/ipc/findings';
+import type { Finding, FindingPicture, FindingsApi } from '@/lib/ipc/findings';
 
 /** What became of a finding in this check. */
 export type Outcome = 'done' | 'returned' | 'skipped' | 'gone';
@@ -22,11 +22,20 @@ interface Session {
 interface Draft {
   /** The note is being written; without one, the choice is still open. */
   note: string | null;
-  /** How it looks now, as a `data:` address. */
-  retaken: string | null;
+  /** The picture that is looked at; the first one until another is chosen. */
+  shown: string | null;
+  /** How its pictures look now. */
+  retaken: readonly Retaken[];
 }
 
-const EMPTY: Draft = { note: null, retaken: null };
+interface Retaken {
+  /** The picture it is a new look of; `null` for a finding that has none. */
+  of: string | null;
+  /** As a `data:` address. */
+  src: string;
+}
+
+const EMPTY: Draft = { note: null, shown: null, retaken: [] };
 
 export interface CheckStep {
   finding: Finding;
@@ -42,7 +51,16 @@ export interface Check {
   step: CheckStep | null;
   summary: { counts: Record<Outcome, number>; pictures: boolean } | null;
   note: string | null;
+  /** The picture on show, and its place from 0; none when the finding has none. */
+  picture: FindingPicture | null;
+  pictureAt: number;
+  showPicture: (id: string) => void;
+  /** How the picture on show looks now. */
   retaken: string | null;
+  /** Whether this picture has a new look. */
+  isRetaken: (id: string) => boolean;
+  /** Whether any has one. */
+  anyRetaken: boolean;
   busy: boolean;
   problem: CheckProblem | null;
   start: (findings: readonly Finding[]) => void;
@@ -53,8 +71,9 @@ export interface Check {
   /** Opens (a text) or closes (`null`) the field for what is still wrong. */
   setNote: (note: string | null) => void;
   giveBack: () => void;
+  /** Takes the picture on show again. */
   retake: () => void;
-  /** Keeps the picture it had. */
+  /** The picture on show keeps the look it had. */
   dropRetaken: () => void;
 }
 
@@ -123,7 +142,20 @@ export function useCheck(
   };
 
   const id = step?.finding.id;
-  const { note, retaken } = draft;
+  const { note } = draft;
+  const pictures = step?.finding.pictures ?? [];
+  const pictureAt = Math.max(
+    0,
+    pictures.findIndex((one) => one.id === draft.shown),
+  );
+  const picture = pictures[pictureAt] ?? null;
+  const place = picture?.id ?? null;
+  // One that was removed on its card meanwhile takes its new look with it.
+  const retaken = draft.retaken.filter(({ of }) =>
+    of === null ? pictures.length === 0 : pictures.some((one) => one.id === of),
+  );
+  const without = (before: Draft, of: string | null) =>
+    before.retaken.filter((one) => one.of !== of);
   const count = (outcome: Outcome) => here?.outcomes.filter((one) => one === outcome).length ?? 0;
   return {
     step,
@@ -140,7 +172,12 @@ export function useCheck(
           }
         : null,
     note,
-    retaken,
+    picture,
+    pictureAt,
+    showPicture: (shown) => setDraft((before) => ({ ...before, shown })),
+    retaken: retaken.find((one) => one.of === place)?.src ?? null,
+    isRetaken: (of) => retaken.some((one) => one.of === of),
+    anyRetaken: retaken.length > 0,
     busy,
     problem,
     start: useCallback(
@@ -164,16 +201,28 @@ export function useCheck(
     setNote: (next) => setDraft((before) => ({ ...before, note: next })),
     giveBack: () => {
       if (!id || busy) return;
-      void answer('returned', api.giveBack(id, note ?? '', retaken !== null), retaken !== null);
+      void answer(
+        'returned',
+        api.giveBack(
+          id,
+          note ?? '',
+          retaken.map((one) => one.of),
+        ),
+        retaken.length > 0,
+      );
     },
     retake: () => {
       if (!id || busy) return;
       setBusy(true);
       setProblem(null);
       api
-        .retake(id)
+        .retake(id, place)
         .then(
-          (picture) => setDraft((before) => ({ ...before, retaken: picture })),
+          (src) =>
+            setDraft((before) => ({
+              ...before,
+              retaken: [...without(before, place), { of: place, src }],
+            })),
           (failure: unknown) => {
             const code = toCaptureErrorCode(failure);
             if (code === 'cancelled') return;
@@ -182,6 +231,6 @@ export function useCheck(
         )
         .finally(() => setBusy(false));
     },
-    dropRetaken: () => setDraft((before) => ({ ...before, retaken: null })),
+    dropRetaken: () => setDraft((before) => ({ ...before, retaken: without(before, place) })),
   };
 }

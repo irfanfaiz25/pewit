@@ -1,0 +1,566 @@
+import { useState, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import i18n from '@/lib/i18n';
+import '@/styles/index.css';
+import { Reveal } from '@/app/notch/Reveal';
+import { IslandView } from '@/app/notch/IslandView';
+import { PrayerSection } from '@/features/prayer/PrayerSection';
+import { PrayerTab } from '@/features/prayer/PrayerTab';
+import { HomeView } from '@/features/island/HomeView';
+import { NotchTabs, type NotchTab } from '@/features/island/NotchTabs';
+import type { NowRow } from '@/lib/ipc/now';
+import { askWords } from '@/features/prayer/ask';
+import { usePrayer } from '@/features/prayer/usePrayer';
+import type { Prayer, PrayerApi, PrayerAsk, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
+import { MusicMessage, MusicStrip, MusicTab } from '@/features/music/MusicViews';
+import type { Music } from '@/features/music/useMusic';
+import { NotesSection } from '@/features/notes/NotesSection';
+import type { NotesState } from '@/features/notes/useNotes';
+import { FindingsSection } from '@/features/findings/FindingsSection';
+import { FindingCardView } from '@/features/findings/card/FindingCardView';
+import { useFindingCard } from '@/features/findings/card/useFindingCard';
+import { useFindings } from '@/features/findings/useFindings';
+import { useShares } from '@/features/share/useShares';
+import { PanelSizeContext, sizeFor } from '@/features/panel/panelSize';
+import type { RemindersState } from '@/features/reminders/useReminders';
+import type { Note } from '@/lib/ipc/data';
+import type {
+  Finding,
+  FindingMessage,
+  FindingCardApi,
+  FindingsApi,
+  Mark,
+  Project,
+  TestingSession,
+} from '@/lib/ipc/findings';
+import type { MusicStyle, Track } from '@/lib/ipc/music';
+import type { ShareApi } from '@/lib/ipc/share';
+
+// One part of the app at a given width and language, for the tests of how things are laid out (21B). What it shows is in
+// the address: `show`, `width`, `lang`, and for music `style`, `title`, `at` (ms) and `paused`.
+const ask = new URLSearchParams(location.search);
+const width = Number(ask.get('width') ?? 640);
+const nothing = () => {};
+const yes = () => Promise.resolve(true);
+
+const note = (id: string, title: string, body: string): Note => ({
+  id,
+  spaceId: 's1',
+  title,
+  body,
+  pinned: false,
+  color: 'butter',
+  popped: false,
+  createdAt: 0,
+  updatedAt: 0,
+});
+const NOTES = [
+  note('n1', 'First', 'one'),
+  note('n2', 'Meeting', 'Call the vendor\n\n- [ ] ask for the price\n- [ ] send the plan'),
+  note('n3', 'Third', 'three'),
+  note('n4', 'Fourth', 'four'),
+];
+
+const notes: NotesState = {
+  notes: NOTES,
+  loading: false,
+  error: null,
+  lastDeleted: null,
+  create: yes,
+  save: yes,
+  lastEdited: null,
+  offerEditUndo: nothing,
+  undoEdit: nothing,
+  setPinned: nothing,
+  setColor: nothing,
+  remove: nothing,
+  lastMoved: null,
+  move: nothing,
+  undoMove: nothing,
+  popOut: nothing,
+  popIn: nothing,
+  undoDelete: nothing,
+  lastPromoted: null,
+  promote: nothing,
+  undoPromote: nothing,
+  openPromoted: nothing,
+  dismissError: nothing,
+};
+const reminders: RemindersState = {
+  reminders: [],
+  waiting: [],
+  next: null,
+  forTarget: () => undefined,
+  error: null,
+  lastDeleted: null,
+  snooze: nothing,
+  done: nothing,
+  remove: nothing,
+  undoDelete: nothing,
+  saveFor: yes,
+  quickAdd: yes,
+  dismissError: nothing,
+};
+
+function Notes() {
+  return (
+    <PanelSizeContext value={sizeFor(width)}>
+      <NotesSection
+        state={notes}
+        reminders={reminders}
+        now={{ date: '2026-12-16', time: '08:00' }}
+        // As the notch does: every part comes in on its own.
+        reveal={(index, node) => (
+          <Reveal show index={index}>
+            {node}
+          </Reveal>
+        )}
+        onMakeTasks={nothing}
+      />
+    </PanelSizeContext>
+  );
+}
+
+const finding = (id: string, title: string, over: Partial<Finding> = {}): Finding => ({
+  ...{ id, title, spaceId: 's1', projectId: 'p1', kind: 'issue', state: 'open', round: 1 },
+  ...{ urgent: false, expected: '', app: 'Safari', address: 'https://shop.test/cart' },
+  ...{ pageTitle: 'Cart', system: 'macOS 26.2', markedBy: null, markedAt: null, returnNote: '' },
+  ...{ talk: [], waiting: false },
+  ...{ pictures: [], createdAt: Date.UTC(2026, 11, 26), updatedAt: 0, doneAt: null },
+  ...over,
+});
+/** A made-up screen with its number, as large as `ask` says. */
+function shot(at: number): string {
+  const canvas = document.createElement('canvas');
+  const [w, h] = [Number(ask.get('wide') ?? 1600), Number(ask.get('high') ?? 900)];
+  Object.assign(canvas, { width: w, height: h });
+  const pen = canvas.getContext('2d') as CanvasRenderingContext2D;
+  pen.fillStyle = '#ffffff';
+  pen.fillRect(0, 0, w, h);
+  pen.fillStyle = '#23395d';
+  pen.fillRect(0, 0, w, h / 8);
+  pen.fillRect(w / 10, (h * at) / 8, w / 2, h / 10);
+  pen.font = `${h / 5}px sans-serif`;
+  pen.fillText(`Step ${at}`, w / 10, h * 0.95);
+  return canvas.toDataURL('image/png');
+}
+/** With `marks`: what is drawn on each of them, as JSON. */
+const MARKS = JSON.parse(ask.get('marks') ?? '[]') as Mark[];
+/** With `pictures`: that many steps. */
+const STEPS = Array.from({ length: Number(ask.get('pictures') ?? 0) }, (_, at) => ({
+  ...{ id: `p${at + 1}`, original: `o${at + 1}`, version: 'v1', path: '', marks: MARKS },
+  width: Number(ask.get('wide') ?? 1600),
+  height: Number(ask.get('high') ?? 900),
+}));
+const picture = (id: string) => Promise.resolve(shot(Number(id.slice(1))));
+const FINDINGS = [
+  finding('f1', 'The total leaves out the tax'),
+  finding('f2', 'Nobody can pay with a card', { urgent: true, round: 2 }),
+  finding('f3', 'The button is too small', { kind: 'idea', projectId: null }),
+  finding('f4', 'The logo is blurred', {
+    ...{ state: 'fixed', urgent: true, markedBy: 'Budi', pictures: STEPS },
+  }),
+  finding('f5', 'A typo in the title', { state: 'done' }),
+];
+// `many=500` for how fast a long list is (21L).
+const MANY = Array.from({ length: Number(ask.get('many') ?? 0) }, (_, i) =>
+  finding(`m${i}`, `Finding number ${i}: the total is wrong`, { urgent: i % 9 === 0 }),
+);
+const said = (id: string, over: Partial<FindingMessage>): FindingMessage => ({
+  ...{ id, from: 'developer', kind: 'question', by: 'Raka', round: 1, text: 'Which card?' },
+  at: Date.UTC(2026, 11, 27, 3, 42),
+  ...over,
+});
+const REPLIED = said('m2', { from: 'tester', kind: 'reply', by: '', text: 'Mastercard only.' });
+/** With `talk`: a long question, and one that is meant to be like this. */
+const WAITING = [
+  finding('f6', 'Paying with a card always fails', {
+    waiting: true,
+    urgent: true,
+    talk: [
+      said('m1', {}),
+      REPLIED,
+      said('m3', { by: 'Rakaputra '.repeat(6).trim(), text: 'Still works for me. '.repeat(12) }),
+    ],
+  }),
+  finding('f7', 'The button is grey', {
+    waiting: true,
+    talk: [said('m4', { kind: 'intended', by: 'Dina', text: 'x'.repeat(120) })],
+  }),
+  finding('f8', 'The menu is late', { talk: [said('m5', {}), REPLIED] }),
+];
+const PROJECTS: Project[] = [
+  { id: 'p1', spaceId: 's1', name: 'New checkout', createdAt: 0, updatedAt: 0 },
+];
+/** `testing=on` or `testing=over`. */
+const ON: TestingSession = {
+  ...{ spaceId: 's1', spaceName: 'Office', projectId: 'p1', projectName: 'New checkout' },
+  ...{ startedAt: 0, endedAt: null, findings: 12, urgent: 2, drafts: 3 },
+};
+const SESSION = { on: ON, over: { ...ON, endedAt: 1 } }[ask.get('testing') ?? ''] ?? null;
+const never = () => Promise.resolve(nothing);
+/** Only what is asked for while the parts are looked at. */
+const findingsApi = {
+  any: yes,
+  list: () => Promise.resolve(ask.has('talk') ? [...WAITING, ...FINDINGS] : [...FINDINGS, ...MANY]),
+  projects: () => Promise.resolve(PROJECTS),
+  look: () => Promise.resolve(),
+  copy: yes,
+  copyWithLink: yes,
+  onChanged: never,
+  testing: () => Promise.resolve(SESSION),
+  startTesting: () => Promise.resolve({ ...ON, findings: 0 }),
+  picture,
+  retake: () => picture('p7'),
+} as Partial<FindingsApi> as FindingsApi;
+const sharesApi = {
+  list: () => Promise.resolve([]),
+  enabled: yes,
+  onChanged: never,
+} as Partial<ShareApi> as ShareApi;
+const cardApi = {
+  testing: () => Promise.resolve(SESSION),
+  get: () =>
+    Promise.resolve(
+      ask.has('talk')
+        ? WAITING[0]
+        : finding('f2', '', { urgent: ask.has('urgent'), pictures: STEPS }),
+    ),
+  projects: () => Promise.resolve(PROJECTS),
+  spaces: () => Promise.resolve(ask.has('testing') ? SPACES : []),
+  picture,
+  uncovered: () => Promise.resolve({ uncovered: [3], removed: false }),
+  save: (_id, input) => {
+    // What the card asked to store, for the test to read.
+    (window as { saved?: unknown }).saved = input;
+    return Promise.resolve(finding('f2', input.title, { pictures: STEPS }));
+  },
+  close: () => Promise.resolve(),
+} as Partial<FindingCardApi> as FindingCardApi;
+
+const SPACES = ['Office', 'Personal'].map((name, index) => ({
+  ...{ id: `s${index + 1}`, name, color: 'sage' as const, position: index },
+  ...{ archived: false, createdAt: 0, updatedAt: 0 },
+}));
+
+function Findings() {
+  const shares = useShares(sharesApi);
+  const state = useFindings(findingsApi, 's1', true);
+  return (
+    <PanelSizeContext value={sizeFor(width)}>
+      <FindingsSection
+        state={state}
+        space={{ id: 's1', name: 'Office' }}
+        spaces={SPACES}
+        shares={shares}
+      />
+    </PanelSizeContext>
+  );
+}
+
+const saved = (title: string) => ({ title, detail: '' });
+function Card() {
+  const card = useFindingCard(cardApi, 'f2', saved);
+  const view = <FindingCardView card={card} problem={null} offer={null} api={cardApi} />;
+  // As high as the window is made (`domain/findings/card.rs`): the form, the details, and the messages or the pictures.
+  const strip = STEPS.length > 1 ? 86 : 0;
+  const shown = STEPS.length > 0 ? 307 : 0;
+  const height = 284 + 28 + (ask.has('talk') ? 206 : 0) + shown + strip;
+  return ask.has('talk') || shown ? <div style={{ height }}>{view}</div> : view;
+}
+
+// Ashar in Bandung, half an hour before Maghrib. With `prayed` it is marked, with `paused` nothing is asked.
+const MAGHRIB = Date.parse('2026-12-31T18:14:00+07:00');
+const ASHAR: PrayerAsk = {
+  ...{ prayer: 'ashar', end: 'maghrib', endsAt: MAGHRIB, time: '18:14', estimate: false },
+};
+const ALL: Prayer[] = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
+let prayerState: PrayerState = {
+  prefs: {
+    ...{ enabled: true, placeId: 'x', remind: ALL, leadMinutes: 10, atTime: true, onHome: true },
+    ...{ inNotch: true, ask: ALL, askMinutes: 30, isyaUntil: 1320, meetings: ALL },
+  },
+  place: { id: 'x', name: 'Kota Bandung', province: 'Jawa Barat', zone: 'WIB' },
+  pending: null,
+  date: '2026-12-31',
+  today: {
+    times: {
+      ...{ imsak: 246, subuh: 256, terbit: 336, dhuha: 364 },
+      ...{ dzuhur: 716, ashar: 921, maghrib: 1094, isya: 1169 },
+    },
+    estimate: false,
+  },
+  next: { prayer: 'maghrib', at: MAGHRIB, estimate: false },
+  ask: ask.has('paused') ? null : ASHAR,
+  prayed: ask.has('prayed'),
+  pausedUntil: ask.has('paused') ? '2027-01-02' : null,
+  ...{ storedUntil: '2027-12-31', updatedAt: MAGHRIB, downloading: false, problem: null },
+};
+const becomes = (part: Partial<PrayerState>) => {
+  prayerState = { ...prayerState, ...part };
+  return Promise.resolve(prayerState);
+};
+const prayerApi: PrayerApi = {
+  get: () => becomes({}),
+  set: (prefs: PrayerPrefs) => becomes({ prefs }),
+  places: () => Promise.resolve([]),
+  update: () => becomes({}),
+  retry: () => becomes({}),
+  mark: (_, prayed) => becomes({ prayed }),
+  later: () => Promise.resolve(),
+  pause: (pausedUntil) => becomes({ pausedUntil }),
+  onChanged: () => Promise.resolve(nothing),
+};
+
+function PrayerPlace() {
+  const prayer = usePrayer(prayerApi, { active: false });
+  return (
+    <PrayerTab prayer={{ ...prayer, now: MAGHRIB - 30 * 60_000 }} focusable onRemind={nothing} />
+  );
+}
+
+function PrayerSettings() {
+  return (
+    <div className="bg-surface p-5">
+      <PrayerSection prayer={usePrayer(prayerApi, { active: false })} api={prayerApi} hasCalendar />
+    </div>
+  );
+}
+
+function PrayerMessage() {
+  const about = { ...ASHAR, prayer: (ask.get('prayer') ?? 'ashar') as Prayer };
+  return (
+    <div className="relative" style={{ height: 88 }}>
+      <IslandView
+        message={{
+          ...{ id: 1, kind: 'prayer_ask', stayMs: 15_000, ask: about, later: !ask.has('last') },
+          ...{ reminderId: null, agent: null, findingId: null, prayer: null, meeting: null },
+          ...askWords(about, 30, i18n.t),
+        }}
+        shown
+        reducedMotion
+        top={32}
+        onOpen={nothing}
+        onDone={nothing}
+        api={{} as never}
+        prayer={prayerApi}
+      />
+    </div>
+  );
+}
+
+// The words come from Rust (`domain/prayer/meeting.rs`): here as long as they get.
+const MEETING: Record<'en' | 'id', { title: string; detail: string }> = {
+  en: {
+    title: 'Maghrib 18:14, Isha 19:25 (estimate)',
+    detail: 'During Quarterly review with the whole team…, 17:30 to 19:45',
+  },
+  id: {
+    title: 'Maghrib 18:14, Isya 19:25 (perkiraan)',
+    detail: 'Saat Rapat evaluasi triwulan bersama tim…, 17:30 sampai 19:45',
+  },
+};
+
+function MeetingMessage() {
+  const words = MEETING[ask.get('lang') === 'id' ? 'id' : 'en'];
+  return (
+    <div className="relative" style={{ height: 88 }}>
+      <IslandView
+        message={{
+          ...{ id: 1, kind: 'prayer_meeting', stayMs: 8_000, later: false, ...words },
+          ...{ reminderId: null, agent: null, findingId: null, prayer: null, ask: null },
+          meeting: { id: 'm', startsAt: MAGHRIB - 44 * 60_000, lastAt: MAGHRIB },
+        }}
+        shown
+        reducedMotion
+        top={32}
+        onOpen={nothing}
+        onDone={nothing}
+        api={{} as never}
+      />
+    </div>
+  );
+}
+
+/** Home with a meeting that starts in ten minutes, and both its buttons. */
+function MeetingHome() {
+  return (
+    <HomeView
+      now={{
+        list: { rows: [], urgent: 0, more: 0 },
+        ...{ loading: false, failed: false, reload: nothing },
+      }}
+      clock={{ date: '2026-12-31', time: '17:20' }}
+      moments={[
+        {
+          ...{ key: 'meeting-m', kind: 'meeting', id: 'm', at: 1050, ends: 1185, canJoin: true },
+          title: 'Rapat evaluasi triwulan bersama tim',
+          prayers: [
+            { prayer: 'maghrib', time: '18:14' },
+            { prayer: 'isya', time: '19:25' },
+          ],
+        },
+      ]}
+      api={{} as never}
+      onOpenTab={nothing}
+      onFindings={nothing}
+      onOpenAgents={nothing}
+      onJoin={nothing}
+      onCheckCamera={nothing}
+      onPrayed={() => Promise.resolve()}
+      focusable
+    />
+  );
+}
+
+// The words come from Rust (`domain/findings/news.rs`): here as long as they get.
+function FindingsMessage() {
+  const id = ask.get('lang') === 'id';
+  const asked = ask.has('asked');
+  return (
+    <div className="relative" style={{ height: 88 }}>
+      <IslandView
+        message={{
+          ...{ id: 1, stayMs: 12_000, later: false, findingId: 'f1' },
+          ...{ reminderId: null, agent: null, prayer: null, meeting: null, ask: null },
+          kind: asked ? 'findings_answered' : 'findings_ready',
+          title: asked
+            ? id
+              ? 'Budi bertanya'
+              : 'Budi asks'
+            : id
+              ? 'Budi sudah memperbaiki'
+              : 'Budi fixed a finding',
+          detail: 'Tombol bayar tidak bisa diklik di S…, Revamp Home Page Lun…',
+        }}
+        shown
+        reducedMotion
+        top={32}
+        onOpen={nothing}
+        onDone={nothing}
+        api={{} as never}
+      />
+    </div>
+  );
+}
+
+/** The tabs of the notch, as wide as its panel leaves for them. `tabs` puts others first. */
+function Tabs() {
+  const [active, setActive] = useState<NotchTab>((ask.get('active') ?? 'home') as NotchTab);
+  const chosen = ask.get('tabs')?.split(',') as NotchTab[] | undefined;
+  return (
+    <div className="px-5" style={{ height: 300 }}>
+      <NotchTabs
+        {...(chosen && { tabs: chosen })}
+        active={active}
+        onChange={setActive}
+        onArrange={nothing}
+        focusable
+        attention={{ findings: 3 }}
+      />
+    </div>
+  );
+}
+
+const late = (id: string, title: string): NowRow =>
+  ({ kind: 'overdue', id, title, spaceId: 's1', due: '2026-12-30' }) as Partial<NowRow> as NowRow;
+
+/** Home with late todos whose titles are longer than the row. */
+function TodosHome() {
+  return (
+    <HomeView
+      now={{
+        list: {
+          rows: ['One', 'Two', 'Three'].map((id) =>
+            late(id, `${id}: tambah variant id di response esim detail untuk semua negara tujuan`),
+          ),
+          ...{ urgent: 3, more: 0 },
+        },
+        ...{ loading: false, failed: false, reload: nothing },
+      }}
+      clock={{ date: '2026-12-31', time: '17:20' }}
+      moments={[]}
+      api={{} as never}
+      onOpenTab={nothing}
+      onFindings={nothing}
+      onOpenAgents={nothing}
+      onJoin={nothing}
+      onCheckCamera={nothing}
+      onPrayed={() => Promise.resolve()}
+      focusable
+    />
+  );
+}
+
+const PARTS: Record<string, () => ReactNode> = {
+  tabs: Tabs,
+  'findings-message': FindingsMessage,
+  'todos-home': TodosHome,
+  note: Notes,
+  findings: Findings,
+  card: Card,
+  prayer: PrayerPlace,
+  'prayer-settings': PrayerSettings,
+  'prayer-message': PrayerMessage,
+  'meeting-message': MeetingMessage,
+  'meeting-home': MeetingHome,
+};
+
+function MusicPlace() {
+  const [startedAt] = useState(() => Date.now());
+  const style = (ask.get('style') ?? 'aura') as MusicStyle;
+  const track: Track = {
+    id: 't1',
+    title: ask.get('title') ?? 'Evening Porch',
+    artist: 'Dry Season Sky',
+    album: '',
+    source: 'Spotify',
+    durationMs: 200_000,
+    positionMs: Number(ask.get('at') ?? 60_000),
+    atMs: startedAt,
+    rate: 1,
+    playing: !ask.has('paused'),
+    artId: null,
+    canPlayPause: true,
+    canNext: true,
+    canPrevious: true,
+    canSeek: true,
+  };
+  const music: Music = {
+    state: { prefs: { enabled: true, style, announce: true }, status: 'on', track },
+    track,
+    art: null,
+    act: yes,
+    setPrefs: () => Promise.resolve(),
+    failed: false,
+  };
+  const common = { music, shown: true, reducedMotion: ask.has('reduced') };
+  if (ask.get('show') === 'strip') return <MusicStrip {...common} track={track} style={style} />;
+  const frame = { width, height: 290, radius: 22, topRadius: 0, ear: 14 };
+  if (ask.get('show') === 'message') {
+    return (
+      <div className="relative" style={{ height: 110 }}>
+        <MusicMessage
+          {...common}
+          track={track}
+          style={style}
+          frame={{ ...frame, height: 110 }}
+          top={32}
+          onOpen={nothing}
+        />
+      </div>
+    );
+  }
+  return <MusicTab {...common} frame={frame} onOpenSettings={nothing} />;
+}
+
+void i18n.changeLanguage(ask.get('lang') ?? 'en').then(() => {
+  const root = document.getElementById('root');
+  const Part = PARTS[ask.get('show') ?? ''] ?? MusicPlace;
+  if (!root) return;
+  createRoot(root).render(
+    <div className="bg-notch" data-testid="place" style={{ width, margin: 24 }}>
+      <Part />
+    </div>,
+  );
+});

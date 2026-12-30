@@ -2,9 +2,13 @@
 import type { Mark } from "./Mark";
 
 /**
- * The picture of a finding, as the page needs it. The picture itself comes from `findings_picture`.
+ * A picture of a finding, as the page needs it. The picture itself comes from `findings_picture`.
  */
-export type FindingPicture = { width: number, height: number, marks: Array<Mark>, 
+export type FindingPicture = { 
+/**
+ * Stays the same when the picture is moved, drawn on or taken anew.
+ */
+id: string, width: number, height: number, marks: Array<Mark>, 
 /**
  * Which picture this is. It stays the same however it is drawn on; one taken anew has another.
  */

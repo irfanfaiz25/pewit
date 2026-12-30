@@ -1,11 +1,14 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import type { Prayer } from './generated/Prayer';
 import type { PrayerPlace } from './generated/PrayerPlace';
 import type { PrayerPrefs } from './generated/PrayerPrefs';
 import type { PrayerState } from './generated/PrayerState';
 
+export type { AskEnd } from './generated/AskEnd';
 export type { NextPrayer } from './generated/NextPrayer';
 export type { Prayer } from './generated/Prayer';
+export type { PrayerAsk } from './generated/PrayerAsk';
 export type { PrayerDay } from './generated/PrayerDay';
 export type { PrayerPlace } from './generated/PrayerPlace';
 export type { PrayerPrefs } from './generated/PrayerPrefs';
@@ -28,6 +31,12 @@ export interface PrayerApi {
   update(): Promise<PrayerState>;
   /** Another try after a failure. */
   retry(): Promise<PrayerState>;
+  /** Marks the prayer that is on now as prayed, or takes that back. Any other one is left as it is. */
+  mark(prayer: Prayer, done: boolean): Promise<PrayerState>;
+  /** Asks again in ten minutes. */
+  later(prayer: Prayer): Promise<void>;
+  /** Rests the questions until a day (`YYYY-MM-DD`), or goes on now with null. */
+  pause(until: string | null): Promise<PrayerState>;
   onChanged(callback: () => void): Promise<UnlistenFn>;
 }
 
@@ -37,5 +46,10 @@ export const tauriPrayerApi: PrayerApi = {
   places: () => invoke('prayer_places'),
   update: () => invoke('prayer_update'),
   retry: () => invoke('prayer_retry'),
+  mark: (prayer, done) => invoke('prayer_mark', { prayer, done }),
+  later: async (prayer) => {
+    await invoke('prayer_later', { prayer });
+  },
+  pause: (until) => invoke('prayer_pause', { until }),
   onChanged: (callback) => listen('prayer:changed', () => callback()),
 };

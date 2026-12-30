@@ -56,7 +56,8 @@ pub struct Upcoming {
     pub estimate: bool,
 }
 
-fn wall(date: Date, minute: Minute) -> DateTime {
+/// What a clock shows this many minutes after midnight; more than a day is the next one.
+pub(super) fn wall(date: Date, minute: Minute) -> DateTime {
     civil::shifted(
         date.to_datetime(jiff::civil::Time::midnight()),
         civil::minutes(i64::from(minute)),

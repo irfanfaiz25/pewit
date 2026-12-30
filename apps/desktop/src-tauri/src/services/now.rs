@@ -3,7 +3,8 @@
 use crate::domain::error::AppError;
 use crate::domain::model::TodoView;
 use crate::domain::now::{
-    NowAgent, NowApproval, NowFindings, NowInput, NowList, NowPrayer, NowReminder, NowTodo, rank,
+    FindingsWait, NowAgent, NowApproval, NowFindings, NowInput, NowList, NowPrayer, NowReminder,
+    NowTodo, rank,
 };
 use crate::domain::usage::state::AgentState;
 use crate::store;
@@ -53,6 +54,7 @@ impl Services {
         };
         let prayer: Option<NowPrayer> =
             self.prayer_near()?.map(|(id, time)| NowPrayer { id, time });
+        let ask: Option<NowPrayer> = self.prayer_open()?.map(|(id, time)| NowPrayer { id, time });
         self.read(|conn, moment| {
             let today = moment.today();
             let todos: Vec<NowTodo> =
@@ -68,15 +70,18 @@ impl Services {
                         })
                     })
                     .collect();
-            let findings: Vec<NowFindings> = store::findings::ready(conn)?
-                .into_iter()
-                .map(|ready| NowFindings {
-                    space_id: ready.space_id,
-                    space: ready.space,
-                    count: ready.count,
-                    title: ready.title,
-                    since: ready.since,
+            let of = |kind, spaces: Vec<store::findings::SpaceWaits>| {
+                spaces.into_iter().map(move |one| NowFindings {
+                    kind,
+                    space_id: one.space_id,
+                    space: one.space,
+                    count: one.count,
+                    title: one.title,
+                    since: one.since,
                 })
+            };
+            let findings: Vec<NowFindings> = of(FindingsWait::Check, store::findings::ready(conn)?)
+                .chain(of(FindingsWait::Reply, store::findings::waiting(conn)?))
                 .collect();
             Ok(rank(
                 &NowInput {
@@ -87,6 +92,7 @@ impl Services {
                     todos: &todos,
                     findings: &findings,
                     agents: &agents,
+                    ask: ask.as_ref(),
                     prayer: prayer.as_ref(),
                 },
                 limit,

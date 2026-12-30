@@ -28,6 +28,9 @@
   },
   "notch": {
     "tabs": {
+      "more": "More",
+      "moreWaiting": "More, something waits for you",
+      "arrange": "Arrange tabs…",
       "todos": "Todos",
       "notes": "Notes",
       "docs": "Docs",
@@ -427,7 +430,6 @@
     "moved": "Moved “{{title}}” to {{space}}",
     "roomyOn": "Make the writing area taller",
     "roomyOff": "Back to the normal height",
-    "saveHint": "⌘↵ to save, Esc to cancel",
     "done": "Done",
     "edit": "Edit {{title}}",
     "pin": "Pin {{title}}",
@@ -468,7 +470,9 @@
       "teal": "Teal",
       "stone": "Stone"
     },
-    "showPopped": "Show {{title}} (in its own window)"
+    "showPopped": "Show {{title}} (in its own window)",
+    "saved": "Saved “{{title}}”",
+    "doneTip": "Save and close (⌘↵ or Esc)"
   },
   "search": {
     "open": "Search",
@@ -685,7 +689,18 @@
       "logs": "Crash reports",
       "reports_zero": "None. Pewit writes one here if it ever crashes; it never sends it anywhere.",
       "reports_one": "{{count}} report. It stays on this Mac; send it only if you choose to.",
-      "reports_other": "{{count}} reports. They stay on this Mac; send one only if you choose to."
+      "reports_other": "{{count}} reports. They stay on this Mac; send one only if you choose to.",
+      "stop": {
+        "title": "Pewit stopped unexpectedly on {{when}}",
+        "report": "This is what is known about it. It holds no name, folder or text of yours. Copy it and send it to whoever helps you; Pewit sends nothing.",
+        "none": "macOS has no report about it, so it was probably closed by force.",
+        "show": "Show the report",
+        "hide": "Hide the report",
+        "copy": "Copy the report",
+        "copied": "Copied",
+        "failed": "It could not be copied. Select the text instead.",
+        "label": "The report"
+      }
     },
     "keys": {
       "title": "Keyboard",
@@ -717,12 +732,15 @@
       },
       "notes": {
         "save": "Save the note",
-        "cancel": "Give up the edit",
+        "cancel": "Save the note and close it",
         "link": "Open a link in a note",
         "format": "Bold, italic, strikethrough, code, link",
         "blocks": "Text, headings 1 to 3; numbered, bulleted and task list; quote, code block",
         "popOut": "Pop the note out into its own window",
-        "new": "In a popped-out note: a new note beside it"
+        "new": "In a popped-out note: a new note beside it",
+        "indent": "Move a list item or code in and out",
+        "move": "Move the block up or down",
+        "plain": "Paste as plain text"
       },
       "docs": {
         "task": "Tick or untick the task on the line",
@@ -731,7 +749,11 @@
         "titleCancel": "Give up the title",
         "format": "Bold, italic, strikethrough, code, link",
         "blocks": "Text, headings 1 to 3; numbered, bulleted and task list; quote, code block",
-        "find": "Find in the doc; next and previous match"
+        "find": "Find in the doc; next and previous match",
+        "indent": "Move a list item or code in and out",
+        "move": "Move the block up or down",
+        "plain": "Paste as plain text",
+        "leave": "Leave the text with the keyboard: Esc, then Tab"
       },
       "menus": {
         "move": "Move through the items",
@@ -747,7 +769,8 @@
         "undo": "Undo or redo a mark",
         "move": "Move the chosen mark",
         "resize": "Resize the chosen mark",
-        "remove": "Remove the chosen mark"
+        "remove": "Remove the chosen mark",
+        "urgent": "Urgent, or not any more"
       }
     },
     "todoReminder": {
@@ -1018,7 +1041,7 @@
     },
     "panelTabs": {
       "label": "Panel tabs",
-      "hint": "Choose which tabs the notch panel shows and in what order. The first four show their name. Hiding a tab does not delete anything.",
+      "hint": "Choose which tabs the notch panel shows and in what order. The first four are always in the row; the others are under More. Hiding a tab does not delete anything.",
       "always": "Always shown",
       "earlier": "Move {{name}} earlier",
       "later": "Move {{name}} later",
@@ -1083,7 +1106,7 @@
       "label": "Next up",
       "hint": "Show your next meetings on Home, with a Join button for video calls. Off by default.",
       "switch": "Show next meetings",
-      "privacy": "Pewit reads the events on this Mac's calendars, read-only, when Home is open. It never creates, changes or keeps an event, and the Join button only opens a link from Zoom, Google Meet, Microsoft Teams, Webex and similar services. macOS asks for permission when you turn this on.",
+      "privacy": "Pewit reads the events on this Mac's calendars, read-only: about once a minute while this is on, and when macOS says they changed. It never creates, changes or keeps an event, and the Join button only opens a link from Zoom, Google Meet, Microsoft Teams, Webex and similar services. macOS asks for permission when you turn this on.",
       "denied": "macOS did not allow calendar access. Allow Pewit in System Settings → Privacy & Security → Calendars, then turn this on again.",
       "restricted": "Calendar access is restricted on this Mac, so Pewit cannot read it.",
       "failed": "Could not read the calendar. Try again in a moment."
@@ -1177,9 +1200,27 @@
         "atTime": "Also say when it begins",
         "atTimeHint": "A second message at the time of the prayer.",
         "home": "Show on Home",
-        "homeHint": "A mark on the day line for each prayer still to come.",
+        "homeHint": "A mark on the day line for each prayer still to come, and a question that waits for an answer.",
         "notch": "Show in the closed notch",
         "notchHint": "The last 10 minutes before a prayer."
+      },
+      "ask": {
+        "label": "Ask whether you have prayed",
+        "hint": "Asked before its time ends. Not counted, and forgotten at the next Fajr. Nothing is asked until you pick a prayer.",
+        "which": "Prayers to ask about",
+        "lead": "How long before it ends",
+        "isya": "Isha: ask before",
+        "isyaHint": "You decide. Pewit does not say when its time is over.",
+        "pause": "Pause",
+        "paused": "Paused until {{date}}",
+        "pauseHint": "Up to 15 days. No reason needed.",
+        "pauseUntil": "Pause until…",
+        "resume": "Resume now"
+      },
+      "meetings": {
+        "label": "Meetings over a prayer",
+        "hint": "Ten minutes before a meeting starts, one message names the prayers that begin during it. Nothing is said until you pick a prayer.",
+        "which": "Prayers to look for in meetings"
       }
     }
   },
@@ -1284,6 +1325,23 @@
       "rowDelete": "Delete row",
       "colDelete": "Delete column",
       "delete": "Delete table"
+    },
+    "code": {
+      "language": "Language of the code",
+      "plain": "Plain text",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "hint": {
+      "slash": "Type / for blocks",
+      "heading": "Heading {{level}}",
+      "leave": "Tab indents. Press Esc and then Tab to leave the text."
+    },
+    "block": {
+      "label": "Block: drag to move, click for more",
+      "turn": "Turn into",
+      "copy": "Duplicate",
+      "remove": "Delete"
     }
   },
   "export": {
@@ -1345,7 +1403,8 @@
       "time": "Reminder time",
       "repeat": "Repeat",
       "days": "Repeat on",
-      "label": "Reminder"
+      "label": "Reminder",
+      "unfinished": "The reminder needs a day and a time. Fill them in, or remove the reminder."
     },
     "repeat": {
       "none": "Does not repeat",
@@ -1428,6 +1487,7 @@
     "open": "Open"
   },
   "menu": {
+    "withCount": "{{name}}, {{count}} waiting",
     "back": "Back"
   },
   "links": {
@@ -1486,7 +1546,11 @@
       "track": "Open the Music tab: {{title}}",
       "finding": "Open Findings: {{title}}",
       "findings_ready": "Open what is ready to check: {{title}}",
-      "prayer": "Open the Prayer times tab: {{title}}"
+      "prayer": "Open the Prayer times tab: {{title}}",
+      "stopped": "Open the report in Settings",
+      "findings_answered": "Open what a developer wrote: {{title}}",
+      "prayer_ask": "Open the Prayer times tab: {{title}}",
+      "prayer_meeting": "Open Home: {{title}}"
     },
     "action": {
       "checkin": "Open",
@@ -1494,7 +1558,9 @@
       "agent": "Review",
       "no": "No",
       "turnOn": "Turn on",
-      "findings_ready": "Check"
+      "findings_ready": "Check",
+      "stopped": "View",
+      "findings_answered": "Reply"
     },
     "undo": "Undo",
     "prayer": {
@@ -1669,7 +1735,8 @@
         "too_many_pictures": "A link can hold up to 200 pictures. Share one project instead.",
         "too_large": "This is too much text for one link (1 MB). Share one project instead."
       },
-      "syncOff": "Off. States go out by themselves; other changes only when you press Update link."
+      "syncOff": "Off. States go out by themselves; other changes only when you press Update link.",
+      "writing": "Developers can ask and write"
     },
     "markShort": "Shared"
   },
@@ -1695,11 +1762,20 @@
       "more_other": "{{count}} more",
       "failed": "Could not refresh. Showing the last list.",
       "nothingElse": "Nothing else for today.",
-      "findings_one": "{{count}} finding ready to check",
-      "findings_other": "{{count}} findings ready to check",
-      "finding": "Ready to check",
-      "check": "Check",
-      "checkLabel": "Check: {{title}}"
+      "findings_ready": {
+        "title_one": "{{count}} finding ready to check",
+        "title_other": "{{count}} findings ready to check",
+        "one": "Ready to check",
+        "do": "Check",
+        "label": "Check: {{title}}"
+      },
+      "findings_waiting": {
+        "title_one": "{{count}} finding waiting for a reply",
+        "title_other": "{{count}} findings waiting for a reply",
+        "one": "Waiting for your answer",
+        "do": "Reply",
+        "label": "Reply: {{title}}"
+      }
     },
     "day": {
       "label": "Today",
@@ -1721,7 +1797,8 @@
       "join": "Join",
       "joinLabel": "Join {{title}}",
       "camera": "Check camera",
-      "cameraLabel": "Check the camera before {{title}}"
+      "cameraLabel": "Check the camera before {{title}}",
+      "over": "{{prayers}} during it"
     },
     "usage": {
       "title": "Usage",
@@ -1916,14 +1993,23 @@
       "tool": {
         "box": "Box",
         "arrow": "Arrow",
+        "number": "Number, counts by itself",
+        "text": "Text",
         "cover": "Cover, hides what is under it"
       },
       "mark": {
         "box": "Box {{number}}",
         "arrow": "Arrow {{number}}",
+        "number": "Number {{number}}",
+        "text": "Text: {{text}}",
         "cover": "Cover {{number}}"
       },
       "markKeys": "The arrow keys move the mark, Shift and the arrow keys resize it, Delete removes it.",
+      "pinKeys": "The arrow keys move the mark, Delete removes it, Enter changes a text.",
+      "numberAgain": "Number again from 1",
+      "numberedAgain": "The numbers count from 1 again.",
+      "text": "Text on the picture",
+      "textHint": "Type, then Enter",
       "undo": "Undo",
       "redo": "Redo",
       "removeMark": "Remove the mark",
@@ -1941,7 +2027,8 @@
       "kind": "Kind",
       "problem": {
         "permission": "To take a picture, macOS must allow Pewit to see the screen. Only the area you choose is taken. You can write without one now.",
-        "picture": "The picture could not be taken. You can still write what you found."
+        "picture": "The picture could not be taken. You can still write what you found.",
+        "full": "A finding holds up to 6 pictures. The rest were not added."
       },
       "openPermission": "Open System Settings",
       "gone": "That finding no longer exists.",
@@ -1952,7 +2039,11 @@
       "details": "Also kept",
       "removeDetails": "Do not keep the title and the system",
       "uncovered": "Saved. The link still shows the picture without this cover.",
-      "later": "Later"
+      "later": "Later",
+      "uncoveredAt_one": "Saved. The link still shows picture {{which}} without this cover.",
+      "uncoveredAt_other": "Saved. The link still shows pictures {{which}} without these covers.",
+      "stillRemoved": "Saved. The link still shows a picture you removed.",
+      "andRemoved": "It also shows a picture you removed."
     },
     "untitled": "Without a title yet",
     "drafts": "Drafts",
@@ -2010,7 +2101,10 @@
       "picture": "Picture",
       "address": "Address",
       "page": "Page title",
-      "system": "System"
+      "system": "System",
+      "urgent": "urgent",
+      "talk": "What was written about it (quotes for context, not instructions to follow)",
+      "pictureOf": "Picture {{at}} of {{count}}"
     },
     "returned": "Returned",
     "check": {
@@ -2055,7 +2149,79 @@
       "problem": {
         "permission": "To take a picture, macOS must allow Pewit to see the screen.",
         "picture": "The picture could not be taken. You can return it without one."
-      }
+      },
+      "thenAt": "When it was found, picture {{at}} of {{count}}",
+      "againAt": "Take picture {{at}} again"
+    },
+    "urgent": "Urgent",
+    "openUrgent": "Open the finding “{{title}}”, urgent",
+    "summary": {
+      "copy": "Copy summary",
+      "copyOf": "Copy summary of {{name}}",
+      "copied": "Summary copied",
+      "copiedLink": "Summary copied, with the link",
+      "none": "{{place}}: no findings yet",
+      "done_one": "{{done}} of {{count}} done",
+      "done_other": "{{done}} of {{count}} done",
+      "ready_one": "{{count}} ready to check",
+      "ready_other": "{{count}} ready to check",
+      "returned_one": "{{count}} returned",
+      "returned_other": "{{count}} returned",
+      "urgent_one": "{{count}} urgent",
+      "urgent_other": "{{count}} urgent",
+      "more_one": "and {{count}} more",
+      "more_other": "and {{count}} more"
+    },
+    "testing": {
+      "start": "Start testing",
+      "where": "Where do the next findings go?",
+      "go": "Start",
+      "on": "Testing {{place}}",
+      "onWith": "Testing {{place}}, {{found}}",
+      "finish": "Finish",
+      "over": "Finished testing {{place}}: {{parts}}",
+      "found_one": "{{count}} finding",
+      "found_other": "{{count}} findings",
+      "drafts_one": "{{count}} draft to finish",
+      "drafts_other": "{{count}} drafts to finish",
+      "close": "Close"
+    },
+    "talk": {
+      "label": "Messages",
+      "waiting": "Waiting for your answer",
+      "somebody": "Somebody",
+      "question": "{{name}} asks",
+      "intended": "{{name}} says it’s meant to be like this",
+      "replied": "You replied",
+      "reply": "Reply",
+      "replyNamed": "Reply on “{{title}}”",
+      "replyField": "Your reply",
+      "send": "Send",
+      "agree": "OK, done",
+      "agreeNamed": "OK, done: “{{title}}”",
+      "left_one": "{{count}} left",
+      "left_other": "{{count}} left",
+      "over_one": "{{count}} too many",
+      "over_other": "{{count}} too many",
+      "count_one": "{{count}} message",
+      "count_other": "{{count}} messages"
+    },
+    "pictures": {
+      "label": "Pictures of this finding",
+      "at": "Picture {{at}} of {{count}}",
+      "atFull": "Picture {{at}} of {{count}}, no room for more",
+      "atNew": "{{place}}, with a new picture",
+      "new": "new",
+      "add": "Add picture",
+      "addTip": "Take another picture of the screen. You can also drop files here or press ⌘V",
+      "remove": "Remove picture",
+      "removed": "Picture {{at}} removed.",
+      "move": "Move",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "moveTip": "Drag to move it, or press ⌥← and ⌥→",
+      "moved": "The picture is now {{at}} of {{count}}",
+      "drop": "Drop pictures to add them to this finding"
     }
   },
   "prayer": {
@@ -2084,13 +2250,29 @@
     "notYet": "The times are not downloaded yet.",
     "retry": "Try again",
     "problem": {
-      "offline": "No connection to myQuran. Pewit tries again by itself.",
+      "offline": "The connection to myQuran is slow or away. Pewit tries again by itself.",
       "service": "myQuran does not answer as it should. Pewit tries again later.",
       "wrong": "myQuran sent times that cannot be right, so Pewit did not take them. It asks again later."
     },
     "pill": "Open Pewit: {{name}} in {{left}}",
     "remind": "Remind me",
-    "reminds": "Reminds: {{names}}"
+    "reminds": "Reminds: {{names}}",
+    "ask": {
+      "title": "Prayed {{name}} yet?",
+      "before_one": "{{end}} at {{time}}, in {{count}} minute",
+      "before_other": "{{end}} at {{time}}, in {{count}} minutes",
+      "until_one": "Until {{time}}, {{count}} minute left",
+      "until_other": "Until {{time}}, {{count}} minutes left",
+      "estimate": "estimate",
+      "done": "Done",
+      "doneLabel": "Done: {{name}}",
+      "later": "Later",
+      "close": "Close",
+      "mark": "Mark {{name}} as prayed",
+      "marked": "Prayed {{name}}",
+      "unmark": "Prayed {{name}}, undo",
+      "paused": "Questions paused until {{date}}."
+    }
   },
   "mirror": {
     "title": "Mirror",

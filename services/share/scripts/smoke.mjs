@@ -93,18 +93,20 @@ const at = `${base}/api/v1/shares/${id}`;
 const file = toBase64Url(crypto.getRandomValues(new Uint8Array(16)));
 const finding = 'a1b2c3d4e5f60718';
 const token = await markToken(key);
-const answer = async (state) =>
+const answer = async (state, say) =>
   seal(
     key,
-    new TextEncoder().encode(JSON.stringify({ v: 1, round: 1, state, by: 'Smoke' })),
+    new TextEncoder().encode(
+      JSON.stringify({ v: say ? 2 : 1, round: 1, state, by: 'Smoke', ...(say && { say }) }),
+    ),
     undefined,
     answerAad(id, finding),
   );
-const send = async (state, headers) =>
+const send = async (state, headers, say) =>
   fetch(`${at}/marks/${finding}`, {
     method: 'PUT',
     headers: { ...octets, authorization: `Bearer ${token}`, ...headers },
-    body: await answer(state),
+    body: await answer(state, say),
   });
 
 const early = await send('fixed', { 'if-none-match': '*' });
@@ -140,6 +142,16 @@ await new Promise((done) => setTimeout(done, 1100));
 const undone = await send('open', { 'if-match': `"${rev}"` });
 check('the answer seen can be replaced', undone.status === 200, String(undone.status));
 
+// The largest answer: a text of 400 characters and two names of 60, four bytes each (D-185).
+const wide = (count) => '\u{1f6e0}'.repeat(count);
+const say = { id: 'A'.repeat(22), kind: 'question', by: wide(60), text: wide(400) };
+await new Promise((done) => setTimeout(done, 1100));
+const asked = await send('open', { 'if-match': `"${(await undone.json()).rev}"` }, say);
+check('an answer with the longest text is stored', asked.status === 200, String(asked.status));
+const { rev: last } = await asked.json();
+const flood = await send('open', { 'if-match': `"${last}"` }, { ...say, text: wide(700) });
+check('a larger one is refused', flood.status === 413, String(flood.status));
+
 const marks = await fetch(`${at}/marks`);
 const [mark] = (await marks.json()).marks;
 const said = await open(
@@ -147,7 +159,8 @@ const said = await open(
   Uint8Array.from(Buffer.from(mark.answer, 'base64url')),
   answerAad(id, finding),
 );
-check('the answers can be read', JSON.parse(new TextDecoder().decode(said)).state === 'open');
+const kept = JSON.parse(new TextDecoder().decode(said));
+check('the answers can be read', kept.state === 'open' && kept.say?.text === say.text);
 const same = await fetch(`${at}/marks`, {
   headers: { 'if-none-match': marks.headers.get('etag') ?? '' },
 });

@@ -8,6 +8,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use super::{DataServices, run};
 use crate::domain::error::AppError;
+use crate::domain::prayer::Prayer;
 use crate::domain::prayer::place::{self, PrayerPlace};
 use crate::domain::prayer::prefs::PrayerPrefs;
 use crate::domain::prayer::view::PrayerState;
@@ -82,6 +83,34 @@ pub async fn prayer_set(app: AppHandle, prefs: PrayerPrefs) -> Result<PrayerStat
     if run(&app, move |s| s.prayer_prefs_set(prefs)).await? {
         prayer_soon(&app);
     }
+    prayer_changed(&app);
+    prayer_get(app).await
+}
+
+/// "Done" to the question about a prayer, or its mark in the tab taken back (D-177). Only for the prayer that is on now.
+#[tauri::command]
+pub async fn prayer_mark(
+    app: AppHandle,
+    prayer: Prayer,
+    done: bool,
+) -> Result<PrayerState, AppError> {
+    run(&app, move |s| s.prayer_mark(prayer, done)).await?;
+    prayer_changed(&app);
+    prayer_get(app).await
+}
+
+/// "Later": asks again in ten minutes.
+#[tauri::command]
+pub async fn prayer_later(app: AppHandle, prayer: Prayer) -> Result<(), AppError> {
+    run(&app, move |s| s.prayer_later(prayer)).await?;
+    prayer_changed(&app);
+    Ok(())
+}
+
+/// Rests the questions until a day (`YYYY-MM-DD`), or goes on now with none.
+#[tauri::command]
+pub async fn prayer_pause(app: AppHandle, until: Option<String>) -> Result<PrayerState, AppError> {
+    run(&app, move |s| s.prayer_pause(until.as_deref())).await?;
     prayer_changed(&app);
     prayer_get(app).await
 }

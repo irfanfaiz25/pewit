@@ -13,8 +13,11 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::commands::{DataServices, run};
 use crate::domain::error::AppError;
+use crate::domain::findings::news::News;
 use crate::domain::island::{IslandKind, IslandMessage, IslandQueue, one_line, shows_in_island};
 use crate::domain::mascot::MascotMode;
+use crate::domain::prayer::ask::PrayerAsk;
+use crate::domain::prayer::meeting::IslandMeeting;
 use crate::domain::prayer::remind::IslandPrayer;
 
 use super::island_panel::{self, Frame};
@@ -103,13 +106,18 @@ pub fn post_finding(app: &AppHandle, title: &str, detail: &str, id: String) -> b
     queue_message(app, IslandKind::Finding, title, detail, about)
 }
 
-/// Findings are ready to check (D-164). `first` is one of them: a click opens its Space.
-pub fn post_ready(app: &AppHandle, title: &str, detail: &str, first: String) -> bool {
+/// Developers answered findings (D-164, D-187). A click opens the Space of the first one.
+pub fn post_answered(app: &AppHandle, news: &News) -> bool {
+    let kind = if news.wrote {
+        IslandKind::FindingsAnswered
+    } else {
+        IslandKind::FindingsReady
+    };
     let about = About {
-        finding: Some(first),
+        finding: Some(news.first.clone()),
         ..About::default()
     };
-    queue_message(app, IslandKind::FindingsReady, title, detail, about)
+    queue_message(app, kind, &news.title, &news.detail, about)
 }
 
 /// A prayer is near or has begun (D-169).
@@ -121,6 +129,36 @@ pub fn post_prayer(app: &AppHandle, title: &str, detail: &str, prayer: IslandPra
     queue_message(app, IslandKind::Prayer, title, detail, about)
 }
 
+/// Whether a prayer was prayed (D-177).
+pub fn post_prayer_ask(
+    app: &AppHandle,
+    title: &str,
+    detail: &str,
+    ask: PrayerAsk,
+    later: bool,
+) -> bool {
+    let about = About {
+        ask: Some(ask),
+        later,
+        ..About::default()
+    };
+    queue_message(app, IslandKind::PrayerAsk, title, detail, about)
+}
+
+/// A meeting that starts soon falls over a prayer (D-178).
+pub fn post_prayer_meeting(
+    app: &AppHandle,
+    title: &str,
+    detail: &str,
+    meeting: IslandMeeting,
+) -> bool {
+    let about = About {
+        meeting: Some(meeting),
+        ..About::default()
+    };
+    queue_message(app, IslandKind::PrayerMeeting, title, detail, about)
+}
+
 /// What a message is about, for its buttons and its mark.
 #[derive(Default)]
 struct About {
@@ -128,6 +166,9 @@ struct About {
     agent: Option<String>,
     finding: Option<String>,
     prayer: Option<IslandPrayer>,
+    ask: Option<PrayerAsk>,
+    meeting: Option<IslandMeeting>,
+    later: bool,
 }
 
 impl About {
@@ -161,6 +202,9 @@ fn queue_message(
         reminder_id: about.reminder,
         finding_id: about.finding,
         prayer: about.prayer,
+        ask: about.ask,
+        meeting: about.meeting,
+        later: about.later,
         agent: about.agent.map(|name| one_line(&name, TITLE_MAX)),
         stay_ms: kind.stay_ms(),
     };
@@ -308,7 +352,10 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
         IslandKind::Update | IslandKind::UpdateAsk | IslandKind::Agent => {
             main_window::open(app);
         }
-        IslandKind::FindingsReady => show_ready(app, message.finding_id.as_deref()),
+        IslandKind::Stopped => main_window::open_at(app, Some("about")),
+        IslandKind::FindingsReady | IslandKind::FindingsAnswered => {
+            show_answered(app, message.finding_id.as_deref());
+        }
         IslandKind::Finding
         | IslandKind::Reminder
         | IslandKind::Checkin
@@ -316,6 +363,8 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
         | IslandKind::AgentFinished
         | IslandKind::Timer
         | IslandKind::Prayer
+        | IslandKind::PrayerAsk
+        | IslandKind::PrayerMeeting
         | IslandKind::Track => {
             if app.get_webview_window(sticky::LABEL).is_some() {
                 sticky::reopen(app);
@@ -326,14 +375,19 @@ fn open_for(app: &AppHandle, message: &IslandMessage) {
     }
 }
 
-/// Opens the panel on the findings that are ready to check.
-fn show_ready(app: &AppHandle, finding: Option<&str>) {
+/// Opens the panel on the findings developers answered.
+fn show_answered(app: &AppHandle, finding: Option<&str>) {
+    open_panel(app, READY_EVENT, finding);
+}
+
+/// Opens the panel there is, and tells its page with `event` what to show in it.
+pub fn open_panel(app: &AppHandle, event: &str, what: impl serde::Serialize + Clone) {
     if app.get_webview_window(sticky::LABEL).is_some() {
         sticky::reopen(app);
-        let _ = app.emit_to(sticky::LABEL, READY_EVENT, finding);
+        let _ = app.emit_to(sticky::LABEL, event, what);
     } else {
         panels::reopen(app);
-        let _ = app.emit_to(NOTCH, READY_EVENT, finding);
+        let _ = app.emit_to(NOTCH, event, what);
     }
 }
 
@@ -348,6 +402,15 @@ pub fn native_clicked() {
         open_for(&app, &message);
         finish(&app, message.id);
     });
+}
+
+/// A click on a notification about a finding (main thread).
+pub fn notice_clicked(finding: String) {
+    let Some(app) = APP.get().cloned() else {
+        return;
+    };
+    // Off the main thread, like the click above.
+    std::thread::spawn(move || show_answered(&app, Some(&finding)));
 }
 
 /// The pointer entered or left the native island (main thread).

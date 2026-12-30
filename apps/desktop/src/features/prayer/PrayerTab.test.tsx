@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/lib/i18n';
 import type { PrayerState } from '@/lib/ipc/prayer';
 import { expectAccessible } from '@/test/a11y';
-import { aPrayerState, BANDUNG, inBandung, OFF, PREFS, TIMES } from '@/test/prayer';
+import { aPrayerState, ASHAR, BANDUNG, inBandung, OFF, PREFS, TIMES } from '@/test/prayer';
 import { PrayerTab } from './PrayerTab';
 import type { PrayerView } from './usePrayer';
 
@@ -18,6 +18,8 @@ function show(state: PrayerState, now = inBandung('14:00'), part: Partial<Prayer
     setPrefs: vi.fn(done),
     update: vi.fn(done),
     retry: vi.fn(done),
+    mark: vi.fn(done),
+    pause: vi.fn(done),
     ...part,
   };
   return { prayer, ...render(<PrayerTab prayer={prayer} focusable bird onRemind={onRemind} />) };
@@ -92,6 +94,24 @@ describe('PrayerTab', () => {
     expect(screen.getByRole('button', { name: 'Reminds: Asr, Maghrib' })).toBeInTheDocument();
   });
 
+  it('marks the prayer that is on, takes it back, and offers nothing while it is not asked about', async () => {
+    const at = inBandung('15:30');
+    const { prayer, container, unmount } = show(aPrayerState({ ask: ASHAR }), at);
+    await userEvent.click(screen.getByRole('button', { name: 'Mark Asr as prayed' }));
+    expect(prayer.mark).toHaveBeenLastCalledWith('ashar', true);
+    await expectAccessible(container);
+    unmount();
+    const marked = show(aPrayerState({ ask: ASHAR, prayed: true }), at);
+    const undo = screen.getByRole('button', { name: 'Prayed Asr, undo' });
+    expect(undo).toHaveTextContent('Prayed Asr');
+    await userEvent.click(undo);
+    expect(marked.prayer.mark).toHaveBeenLastCalledWith('ashar', false);
+    marked.unmount();
+    show(aPrayerState({ pausedUntil: '2027-01-02' }), at);
+    expect(screen.queryByRole('button', { name: /prayed/i })).toBeNull();
+    expect(screen.getByText(/Questions paused until January 2\./)).toBeInTheDocument();
+  });
+
   it('makes up nothing when tomorrow is not known', () => {
     show(aPrayerState({ next: null }), inBandung('20:00'));
     expect(screen.getAllByText("Tomorrow's times are not here yet.").length).toBeGreaterThan(0);
@@ -109,7 +129,7 @@ describe('PrayerTab', () => {
     expect(screen.queryByRole('button')).toBeNull();
     unmount();
     for (const [problem, words] of [
-      ['offline', /No connection/],
+      ['offline', /slow or away/],
       ['service', /does not answer/],
       ['wrong', /cannot be right/],
       [null, /not downloaded yet/],

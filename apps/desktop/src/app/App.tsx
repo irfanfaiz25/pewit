@@ -99,7 +99,10 @@ export function App() {
     tab === 'usage' && usage.enabled !== null,
     usage.enabled,
   );
-  const calendar = useCalendar(tauriCalendarApi, { active: tab === 'calendar', withEvents: false });
+  const calendar = useCalendar(tauriCalendarApi, {
+    active: tab === 'calendar' || tab === 'prayer',
+    withEvents: false,
+  });
   const music = useMusic(tauriMusicApi, { withArt: false });
   const prayer = usePrayer(tauriPrayerApi, { active: false });
   // A link an agent asks for waits two minutes: a new request brings AI access forward so it is seen (D-097).
@@ -175,7 +178,13 @@ export function App() {
             />
           )}
           {tab === 'checkin' && <CheckinSettingsSection checkins={checkinTemplates} />}
-          {tab === 'prayer' && <PrayerSection prayer={prayer} api={tauriPrayerApi} />}
+          {tab === 'prayer' && (
+            <PrayerSection
+              prayer={prayer}
+              api={tauriPrayerApi}
+              hasCalendar={calendar.state?.enabled === true && calendar.state.access === 'granted'}
+            />
+          )}
           {tab === 'music' && <MusicSection music={music} />}
           {tab === 'shortcuts' && <ShortcutsSection settings={settings} />}
           {tab === 'sharing' && <SharedLinksSection shares={shares} />}

@@ -1,43 +1,24 @@
 //! Findings and their projects (D-155, D-156): capture, write, change state, delete and undo.
 //!
-//! Files and rows: a picture's files are written before the row that names them and removed after the row is gone, so
-//! at every moment the database names only files that are complete. Drawing takes a while and is done outside the
-//! database lock.
+//! What happens to their pictures is in `finding_pictures.rs`.
 
 use rusqlite::Connection;
 
+use super::finding_pictures::{arranged, picture_error, same_pictures, wanted_pictures};
+use super::finding_session::place_for_new;
 use super::{Moment, Services};
 use crate::domain::error::{AppError, Entity, Field, Reason};
 use crate::domain::findings::page::Seen;
 use crate::domain::findings::state::{FindingAction, FindingState, apply};
-use crate::domain::findings::{Finding, FindingInput, FindingKind, FindingPicture, Project, marks};
+use crate::domain::findings::talk::waits;
+use crate::domain::findings::{Finding, FindingInput, FindingKind, Project};
 use crate::domain::share::ShareKind;
 use crate::domain::validation;
-use crate::native::picture::{self, PictureError};
-use crate::store::findings::{self as store, FindingRow, PictureRow};
-use crate::store::{projects, spaces};
+use crate::native::picture;
+use crate::store::findings::{self as store, FindingRow};
+use crate::store::{finding_pictures as pictures, projects, spaces};
 
-/// Which picture the page asks for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PictureSize {
-    /// The small one for the list, with the marks.
-    Thumb,
-    /// Without marks, for the card, which draws them itself.
-    Plain,
-    /// The copy a link shows, with marks and covers, for the preview before sharing.
-    Shared,
-}
-
-fn picture_error(error: PictureError) -> AppError {
-    match error {
-        PictureError::Unreadable => AppError::invalid(Field::Picture, Reason::Invalid),
-        PictureError::TooLarge => AppError::invalid(Field::Picture, Reason::TooLong),
-        PictureError::Failed => AppError::storage("a picture could not be drawn"),
-    }
-}
-
-fn existing(conn: &Connection, id: &str) -> Result<FindingRow, AppError> {
+pub(super) fn existing(conn: &Connection, id: &str) -> Result<FindingRow, AppError> {
     store::get(conn, id)?.ok_or_else(|| AppError::not_found(Entity::Finding))
 }
 
@@ -51,8 +32,24 @@ fn require_space(conn: &Connection, id: &str) -> Result<(), AppError> {
         .ok_or_else(|| AppError::not_found(Entity::Space))
 }
 
+/// Where a new finding goes when no testing session says so.
+fn usual_place(
+    conn: &Connection,
+    space: Option<&str>,
+) -> Result<(String, Option<String>), AppError> {
+    let live = spaces::list(conn, false)?;
+    let space_id = live
+        .iter()
+        .find(|one| Some(one.id.as_str()) == space)
+        .or_else(|| live.first())
+        .map(|one| one.id.clone())
+        .ok_or_else(|| AppError::not_found(Entity::Space))?;
+    let project_id = store::last_project(conn, &space_id)?;
+    Ok((space_id, project_id))
+}
+
 /// An action with its note checked.
-fn checked(action: &FindingAction) -> Result<FindingAction, AppError> {
+pub(super) fn checked(action: &FindingAction) -> Result<FindingAction, AppError> {
     Ok(match action {
         FindingAction::Return { note } => FindingAction::Return {
             note: validation::finding_text(note)?,
@@ -62,7 +59,7 @@ fn checked(action: &FindingAction) -> Result<FindingAction, AppError> {
 }
 
 /// Moves one finding and stores it. Doing the same thing twice changes nothing.
-fn act(
+pub(super) fn act(
     conn: &Connection,
     moment: &Moment,
     mut row: FindingRow,
@@ -94,48 +91,16 @@ fn act(
     Ok(row)
 }
 
-/// What a picture covers. Marks that cannot be read may hold a cover, so then nothing is drawn.
-fn covers_of(picture: Option<&PictureRow>) -> Result<Vec<marks::Mark>, AppError> {
-    let Some(picture) = picture else {
-        return Ok(Vec::new());
-    };
-    let list = marks::from_text(&picture.marks)
-        .ok_or_else(|| AppError::invalid(Field::Picture, Reason::Invalid))?;
-    Ok(list
-        .into_iter()
-        .filter(|mark| mark.kind == marks::MarkKind::Cover)
-        .collect())
-}
-
-/// The path with the home folder as `~`, so a copied text does not say who the person is.
-fn short_path(path: &std::path::Path) -> String {
-    std::env::var_os("HOME")
-        .and_then(|home| {
-            path.strip_prefix(home)
-                .ok()
-                .map(std::path::Path::to_path_buf)
-        })
-        .map_or_else(
-            || path.to_string_lossy().into_owned(),
-            |rest| format!("~/{}", rest.to_string_lossy()),
-        )
-}
-
 impl Services {
-    fn finding_of(&self, row: FindingRow) -> Finding {
-        let picture = row.picture.map(|picture| FindingPicture {
-            width: picture.width,
-            height: picture.height,
-            path: self
-                .pictures
-                .path(&row.id, &picture.shared)
-                .map(|path| short_path(&path))
-                .unwrap_or_default(),
-            marks: marks::from_text(&picture.marks).unwrap_or_default(),
-            original: picture.original,
-            version: picture.shared,
-        });
+    pub(super) fn finding_of(&self, row: FindingRow) -> Finding {
+        let pictures = row
+            .pictures
+            .into_iter()
+            .map(|picture| self.picture_of(&row.id, picture))
+            .collect();
         Finding {
+            waiting: waits(row.state, row.round, &row.talk),
+            talk: row.talk,
             id: row.id,
             space_id: row.space_id,
             project_id: row.project_id,
@@ -148,10 +113,11 @@ impl Services {
             system: row.system,
             state: row.state,
             round: row.round,
+            urgent: row.urgent,
             marked_by: row.marked_by,
             marked_at: row.marked_at,
             return_note: row.return_note,
-            picture,
+            pictures,
             created_at: row.created_at,
             updated_at: row.updated_at,
             done_at: row.done_at,
@@ -163,8 +129,9 @@ impl Services {
         Ok(rows.into_iter().map(|row| self.finding_of(row)).collect())
     }
 
+    /// Whether there is any finding, or a testing session: both show the tab.
     pub fn findings_any(&self) -> Result<bool, AppError> {
-        self.read(|conn, _| Ok(store::any(conn)?))
+        Ok(self.read(|conn, _| Ok(store::any(conn)?))? || self.testing_shows()?)
     }
 
     pub fn findings_get(&self, id: &str) -> Result<Finding, AppError> {
@@ -172,27 +139,9 @@ impl Services {
         Ok(self.finding_of(row))
     }
 
-    /// Draws both copies of a kept picture and writes them under a new name.
-    fn draw_copies(
-        &self,
-        finding: &str,
-        original: &[u8],
-        list: &[marks::Mark],
-    ) -> Result<(String, String), AppError> {
-        let copies = picture::draw(original, list).map_err(picture_error)?;
-        let name = self.ids.new_id();
-        let shared = format!("{name}.{}", copies.shared.format.extension());
-        let thumb = format!("{name}-small.{}", copies.thumb.format.extension());
-        self.pictures
-            .write(finding, &shared, &copies.shared.bytes)
-            .and_then(|()| self.pictures.write(finding, &thumb, &copies.thumb.bytes))
-            .map_err(AppError::storage)?;
-        Ok((shared, thumb))
-    }
-
     /// A new draft, with the picture just taken or without one. It is stored before the person is asked anything, so
-    /// nothing is lost if Pewit stops now. It goes in `space` (the one the panel shows) or the first Space, with the
-    /// project of the newest finding there.
+    /// nothing is lost if Pewit stops now. It goes where the testing session says (D-190), or else in `space` (the one the
+    /// panel shows) or the first Space, with the project of the newest finding there.
     pub fn findings_draft(
         &self,
         space: Option<&str>,
@@ -215,31 +164,13 @@ impl Services {
         seen: Seen,
         bytes: Option<Vec<u8>>,
     ) -> Result<Finding, AppError> {
-        let picture = match bytes {
-            None => None,
+        let pictures = match bytes {
+            None => Vec::new(),
             Some(bytes) => {
                 let kept = picture::take_in(bytes).map_err(picture_error)?;
-                let original = format!("original.{}", kept.format.extension());
-                let written = self
-                    .pictures
-                    .write(&id, &original, &kept.bytes)
-                    .map_err(AppError::storage)
-                    .and_then(|()| self.draw_copies(&id, &kept.bytes, &[]));
-                let (shared, thumb) = match written {
-                    Ok(names) => names,
-                    Err(error) => {
-                        self.pictures.remove_all(&id);
-                        return Err(error);
-                    }
-                };
-                Some(PictureRow {
-                    original,
-                    shared,
-                    thumb,
-                    width: kept.width,
-                    height: kept.height,
-                    marks: marks::to_text(&[]),
-                })
+                // The first one has the id of its finding, like those from before there were several.
+                let made = self.store_picture(&id, id.clone(), "original", &kept, &[])?;
+                vec![made]
             }
         };
         // Nothing here is worth losing a picture for: what is too long is left out.
@@ -248,15 +179,12 @@ impl Services {
             (line(&seen.app), line(&seen.page_title), line(&seen.system));
         let address = validation::finding_address(&seen.address).unwrap_or_default();
         let made = self.write(|tx, moment, _| {
-            let live = spaces::list(tx, false)?;
-            let space_id = live
-                .iter()
-                .find(|one| Some(one.id.as_str()) == space)
-                .or_else(|| live.first())
-                .map(|one| one.id.clone())
-                .ok_or_else(|| AppError::not_found(Entity::Space))?;
+            let (space_id, project_id) = match place_for_new(tx, moment)? {
+                Some(place) => place,
+                None => usual_place(tx, space)?,
+            };
             let row = FindingRow {
-                project_id: store::last_project(tx, &space_id)?,
+                project_id,
                 id: id.clone(),
                 space_id,
                 kind: FindingKind::Issue,
@@ -268,13 +196,15 @@ impl Services {
                 system,
                 state: FindingState::Draft,
                 round: 1,
+                urgent: false,
                 marked_by: None,
                 marked_at: None,
                 return_note: String::new(),
                 created_at: moment.now_ms,
                 updated_at: moment.now_ms,
                 done_at: None,
-                picture,
+                pictures,
+                talk: Vec::new(),
             };
             store::insert(tx, &row)?;
             Ok(row)
@@ -296,62 +226,31 @@ impl Services {
         let address = validation::finding_address(&input.address)?;
         let page_title = validation::finding_text(&input.page_title)?;
         let system = validation::finding_text(&input.system)?;
-        let list = marks::cleaned(input.marks)?;
-        let marks_text = marks::to_text(&list);
+        let wanted = wanted_pictures(input.pictures)?;
 
         let before = self.read(|conn, _| existing(conn, id))?;
         if input.draft && before.state != FindingState::Draft {
             return Err(AppError::invalid(Field::State, Reason::Invalid));
         }
-        // Marks belong to the picture they were put on: on another one a cover would hide the wrong place.
-        let another = |row: &FindingRow| {
-            row.picture
-                .as_ref()
-                .is_some_and(|now| input.picture.as_ref() != Some(&now.original))
-        };
-        let changed = || AppError::Conflict {
-            entity: Entity::Finding,
-        };
-        if another(&before) {
-            return Err(changed());
-        }
-        // Drawn only when the marks changed, before the row that will name the new files.
-        let drawn = match &before.picture {
-            Some(picture) if picture.marks != marks_text => {
-                let original = self
-                    .pictures
-                    .read(id, &picture.original)
-                    .map_err(|_| AppError::not_found(Entity::Finding))?;
-                let (shared, thumb) = self.draw_copies(id, &original, &list)?;
-                Some(PictureRow {
-                    shared,
-                    thumb,
-                    marks: marks_text,
-                    ..picture.clone()
-                })
-            }
-            _ => None,
-        };
-        let new_files = drawn
-            .as_ref()
-            .map(|picture| (picture.shared.clone(), picture.thumb.clone()));
+        same_pictures(&wanted, &before.pictures)?;
+        // Drawn only when the marks changed, before the rows that will name the new files.
+        let drawn = self.draw_changed(id, &wanted, &before.pictures)?;
 
         let saved = self.write(|tx, moment, _| {
             let mut row = existing(tx, id)?;
-            // Taken anew while this one was drawn.
-            if another(&row) {
-                return Err(changed());
-            }
+            // One may have been taken anew while these were drawn.
+            same_pictures(&wanted, &row.pictures)?;
             require_space(tx, &input.space_id)?;
             if let Some(project) = &input.project_id
                 && project_of(tx, project)?.space_id != input.space_id
             {
                 return Err(AppError::invalid(Field::Project, Reason::Invalid));
             }
-            let old = row.picture.clone();
+            let old = row.pictures.clone();
             row.space_id = input.space_id;
             row.project_id = input.project_id;
             row.kind = input.kind;
+            row.urgent = input.urgent;
             row.title = title;
             row.expected = expected;
             row.address = address;
@@ -362,31 +261,20 @@ impl Services {
                 row.state = FindingState::Open;
             }
             store::update(tx, &row)?;
-            // The picture may have been let go meanwhile (done long ago); then there is nothing to draw on.
-            if let (Some(picture), Some(_)) = (drawn, &old) {
-                store::set_picture(tx, id, &picture, moment.now_ms)?;
-                row.picture = Some(picture);
+            row.pictures = arranged(&wanted, &before.pictures, &old, &drawn);
+            if row.pictures != old {
+                pictures::set(tx, id, &row.pictures)?;
             }
             Ok((row, old))
         });
+        // What is not named any more goes: old copies and removed pictures, or the new copies when they were not needed.
         match saved {
             Ok((row, old)) => {
-                // What is not named any more goes: the old copies, or the new ones when they were not needed.
-                let named = row.picture.as_ref().map(|picture| picture.shared.as_str());
-                let old = old.map(|picture| (picture.shared, picture.thumb));
-                for (shared, thumb) in new_files.into_iter().chain(old) {
-                    if named != Some(shared.as_str()) {
-                        self.pictures.remove(id, &shared);
-                        self.pictures.remove(id, &thumb);
-                    }
-                }
+                self.remove_unnamed(id, old.iter().chain(&drawn), &row.pictures);
                 Ok(self.finding_of(row))
             }
             Err(error) => {
-                if let Some((shared, thumb)) = new_files {
-                    self.pictures.remove(id, &shared);
-                    self.pictures.remove(id, &thumb);
-                }
+                self.remove_unnamed(id, &drawn, &before.pictures);
                 Err(error)
             }
         }
@@ -409,7 +297,21 @@ impl Services {
         Ok(self.finding_of(row))
     }
 
-    /// The same for several at once ("Return all"): all or, on a failure, none. Those that are gone or that it makes no
+    /// Marks a finding as one that cannot wait, or not any more (D-175), whatever its state.
+    pub fn findings_set_urgent(&self, id: &str, urgent: bool) -> Result<Finding, AppError> {
+        let row = self.write(|tx, moment, _| {
+            let mut row = existing(tx, id)?;
+            if row.urgent != urgent {
+                row.urgent = urgent;
+                row.updated_at = moment.now_ms;
+                store::update(tx, &row)?;
+            }
+            Ok(row)
+        })?;
+        Ok(self.finding_of(row))
+    }
+
+    /// An action for several at once ("Return all"): all or, on a failure, none. Those that are gone or that it makes no
     /// sense for any more are left out. Returns the ones that changed.
     pub fn findings_act_all(
         &self,
@@ -430,69 +332,6 @@ impl Services {
             }
             Ok(changed)
         })
-    }
-
-    /// Whether a finding can be returned with a new picture, and the picture as it would be shown: what the old one
-    /// covered is covered at the same place, because the new one most likely shows the same part of the screen.
-    pub fn findings_retake_shown(&self, id: &str, bytes: Vec<u8>) -> Result<Vec<u8>, AppError> {
-        let row = self.read(|conn, _| existing(conn, id))?;
-        let kept = picture::take_in(bytes).map_err(picture_error)?;
-        picture::draw(&kept.bytes, &covers_of(row.picture.as_ref())?)
-            .map(|copies| copies.shared.bytes)
-            .map_err(picture_error)
-    }
-
-    /// "Still wrong" with a picture of how it looks now, which takes the place of the old one (D-164). The files are
-    /// written first, so the finding is returned with its picture or not at all.
-    pub fn findings_return_with(
-        &self,
-        id: &str,
-        note: &str,
-        bytes: Vec<u8>,
-    ) -> Result<Finding, AppError> {
-        let action = checked(&FindingAction::Return { note: note.into() })?;
-        let before = self.read(|conn, _| existing(conn, id))?;
-        apply(before.state, before.round, &action)?;
-        let kept = picture::take_in(bytes).map_err(picture_error)?;
-        let covers = covers_of(before.picture.as_ref())?;
-        let original = format!("{}-original.{}", self.ids.new_id(), kept.format.extension());
-        self.pictures
-            .write(id, &original, &kept.bytes)
-            .map_err(AppError::storage)?;
-        let (shared, thumb) = match self.draw_copies(id, &kept.bytes, &covers) {
-            Ok(names) => names,
-            Err(error) => {
-                self.pictures.remove(id, &original);
-                return Err(error);
-            }
-        };
-        let made = PictureRow {
-            original,
-            shared,
-            thumb,
-            width: kept.width,
-            height: kept.height,
-            marks: marks::to_text(&covers),
-        };
-        let returned = self.write(|tx, moment, _| {
-            let row = existing(tx, id)?;
-            let old = row.picture.clone();
-            let mut row = act(tx, moment, row, &action)?;
-            store::set_picture(tx, id, &made, moment.now_ms)?;
-            row.picture = Some(made.clone());
-            Ok((row, old))
-        });
-        let (result, unnamed) = match returned {
-            Ok((row, old)) => (Ok(self.finding_of(row)), old),
-            Err(error) => (Err(error), Some(made)),
-        };
-        for file in unnamed
-            .iter()
-            .flat_map(|picture| [&picture.original, &picture.shared, &picture.thumb])
-        {
-            self.pictures.remove(id, file);
-        }
-        result
     }
 
     pub fn findings_delete(&self, id: &str) -> Result<(), AppError> {
@@ -528,79 +367,6 @@ impl Services {
         }
         self.pictures.remove_all(id);
         Ok(())
-    }
-
-    /// A picture for the page. A copy that is missing is drawn again from the original; without that one the picture is
-    /// gone (`NotFound`), and the finding still works.
-    pub fn findings_picture(&self, id: &str, size: PictureSize) -> Result<Vec<u8>, AppError> {
-        let gone = || AppError::not_found(Entity::Finding);
-        let picture = self
-            .read(|conn, _| existing(conn, id))?
-            .picture
-            .ok_or_else(gone)?;
-        let copy = match size {
-            PictureSize::Thumb => Some(&picture.thumb),
-            PictureSize::Shared => Some(&picture.shared),
-            PictureSize::Plain => None,
-        };
-        if let Some(bytes) = copy.and_then(|name| self.pictures.read(id, name).ok()) {
-            return Ok(bytes);
-        }
-        let original = self
-            .pictures
-            .read(id, &picture.original)
-            .map_err(|_| gone())?;
-        if size == PictureSize::Plain {
-            return picture::preview(&original)
-                .map(|made| made.bytes)
-                .map_err(picture_error);
-        }
-        // A list of marks that cannot be read may hold a cover: then no copy is made.
-        let list = marks::from_text(&picture.marks).ok_or_else(gone)?;
-        let (shared, thumb) = self.draw_copies(id, &original, &list)?;
-        let drawn = if size == PictureSize::Shared {
-            &shared
-        } else {
-            &thumb
-        };
-        let bytes = self.pictures.read(id, drawn).map_err(AppError::storage)?;
-        let named = self.write(|tx, moment, _| {
-            // Not when it was drawn again meanwhile.
-            let same = existing(tx, id)?.picture.as_ref() == Some(&picture);
-            if same {
-                let again = PictureRow {
-                    shared: shared.clone(),
-                    thumb: thumb.clone(),
-                    ..picture.clone()
-                };
-                store::set_picture(tx, id, &again, moment.now_ms)?;
-            }
-            Ok(same)
-        });
-        let (old_shared, old_thumb) = if matches!(named, Ok(true)) {
-            (&picture.shared, &picture.thumb)
-        } else {
-            (&shared, &thumb)
-        };
-        self.pictures.remove(id, old_shared);
-        self.pictures.remove(id, old_thumb);
-        Ok(bytes)
-    }
-
-    /// Draws every copy that is missing, as after a restored backup or an import, so the text for an agent and a link find
-    /// them. Returns the findings it was done for. One without its original stays without.
-    pub fn findings_draw_missing(&self) -> Result<Vec<String>, AppError> {
-        let rows = self.read(|conn, _| Ok(store::list(conn, None)?))?;
-        Ok(rows
-            .into_iter()
-            .filter(|row| {
-                row.picture.as_ref().is_some_and(|picture| {
-                    self.pictures.readable(&row.id, &picture.shared).is_none()
-                })
-            })
-            .filter(|row| self.findings_picture(&row.id, PictureSize::Shared).is_ok())
-            .map(|row| row.id)
-            .collect())
     }
 
     /// How much room the pictures take (Settings).
@@ -696,6 +462,7 @@ mod tests {
     use crate::domain::model::{NewSpace, TrashKind};
     use crate::native::picture::Format;
     use crate::native::picture::testing::{green, sample};
+    use crate::services::finding_pictures::PictureSize;
     use crate::services::testing::fixture;
     use crate::store::pictures::testing::TempPictures;
 
@@ -748,7 +515,7 @@ mod tests {
             .services
             .findings_draft(Some(&w.space), seen(), Some(png()))
             .unwrap();
-        w.services.findings_save(&draft.id, w.input(title)).unwrap();
+        w.save(&draft.id, w.input(title)).unwrap();
         w.services
             .findings_act(&draft.id, &FindingAction::Fix)
             .unwrap()
@@ -763,12 +530,12 @@ mod tests {
             kind: MarkKind::Arrow,
             ..cover()
         };
-        input.marks = vec![cover(), arrow];
-        let before = w.services.findings_save(&one.id, input).unwrap();
+        input.pictures = one.pictures_with(&[cover(), arrow]);
+        let before = w.save(&one.id, input).unwrap();
         let now = sample(300, 200, Format::Png);
         let shown = w
             .services
-            .findings_retake_shown(&one.id, now.clone())
+            .findings_retake_shown(&one.id, Some(&one.id), now.clone())
             .unwrap();
         assert_eq!(
             w.temp.names(&one.id).len(),
@@ -778,16 +545,16 @@ mod tests {
 
         let back = w
             .services
-            .findings_return_with(&one.id, " No ", now)
+            .findings_return_with(&one.id, " No ", vec![(Some(one.id.clone()), now)])
             .unwrap();
         assert_eq!(
             (back.state, back.round, &back.return_note[..]),
             (FindingState::Open, 2, "No")
         );
-        let picture = back.picture.unwrap();
+        let picture = back.pictures[0].clone();
         assert_eq!((picture.width, picture.height), (300, 200));
         assert_eq!(picture.marks, [cover()], "the arrow pointed at the old one");
-        assert_ne!(picture.version, before.picture.unwrap().version);
+        assert_ne!(picture.version, before.pictures[0].version);
         assert_eq!(
             w.services
                 .findings_picture(&one.id, PictureSize::Shared)
@@ -797,9 +564,12 @@ mod tests {
         assert_eq!(w.temp.names(&one.id).len(), 3, "the old files are gone");
         // It can be drawn on like the first one.
         let mut input = w.input("One");
-        input.marks = vec![cover()];
-        input.picture = Some(picture.original);
-        w.services.findings_save(&one.id, input).unwrap();
+        input.pictures = w
+            .services
+            .findings_get(&one.id)
+            .unwrap()
+            .pictures_with(&[cover()]);
+        w.save(&one.id, input).unwrap();
     }
 
     #[test]
@@ -807,11 +577,15 @@ mod tests {
         let w = world();
         let one = fixed(&w, "One");
         let mut input = w.input("One, better said");
-        input.marks = vec![cover()];
+        input.pictures = one.pictures_with(&[cover()]);
         let now = sample(300, 200, Format::Png);
-        let back = w.services.findings_return_with(&one.id, "", now).unwrap();
+        let place = Some(one.id.clone());
+        let back = w
+            .services
+            .findings_return_with(&one.id, "", vec![(place, now)])
+            .unwrap();
         assert_eq!(
-            w.services.findings_save(&one.id, input),
+            w.save(&one.id, input),
             Err(AppError::Conflict {
                 entity: Entity::Finding
             })
@@ -824,8 +598,8 @@ mod tests {
         let w = world();
         let one = w.finding("One");
         let mut input = w.input("One");
-        input.marks = vec![cover()];
-        let one = w.services.findings_save(&one.id, input).unwrap();
+        input.pictures = one.pictures_with(&[cover()]);
+        let one = w.save(&one.id, input).unwrap();
         w.finding("Two");
         let before = w.shared(&one);
         assert!(w.services.findings_draw_missing().unwrap().is_empty());
@@ -847,7 +621,10 @@ mod tests {
         let w = world();
         let one = fixed(&w, "One");
         let names = w.temp.names(&one.id);
-        let refused = |bytes| w.services.findings_return_with(&one.id, "", bytes).is_err();
+        let refused = |bytes| {
+            let taken = vec![(Some(one.id.clone()), bytes)];
+            w.services.findings_return_with(&one.id, "", taken).is_err()
+        };
         assert!(refused(b"no picture".to_vec()));
         // A developer took it back meanwhile.
         w.services
@@ -888,6 +665,8 @@ mod tests {
             y1: 0.4,
             x2: 0.6,
             y2: 0.6,
+            number: None,
+            text: None,
         }
     }
 
@@ -897,15 +676,23 @@ mod tests {
                 space_id: self.space.clone(),
                 project_id: None,
                 kind: FindingKind::Issue,
+                urgent: false,
                 title: title.into(),
                 expected: String::new(),
                 address: String::new(),
                 page_title: String::new(),
                 system: String::new(),
-                marks: vec![],
-                picture: Some("original.png".into()),
+                pictures: vec![],
                 draft: false,
             }
+        }
+
+        /// Saves like a card that has the pictures as they are, without marks, unless `input` says otherwise.
+        fn save(&self, id: &str, mut input: FindingInput) -> Result<Finding, AppError> {
+            if input.pictures.is_empty() {
+                input.pictures = self.services.findings_get(id)?.pictures_with(&[]);
+            }
+            self.services.findings_save(id, input)
         }
 
         fn draft(&self) -> Finding {
@@ -916,13 +703,11 @@ mod tests {
 
         fn finding(&self, title: &str) -> Finding {
             let draft = self.draft();
-            self.services
-                .findings_save(&draft.id, self.input(title))
-                .unwrap()
+            self.save(&draft.id, self.input(title)).unwrap()
         }
 
         fn shared(&self, finding: &Finding) -> Vec<u8> {
-            let version = &finding.picture.as_ref().unwrap().version;
+            let version = &finding.pictures[0].version;
             self.temp.files.read(&finding.id, version).unwrap()
         }
     }
@@ -933,16 +718,40 @@ mod tests {
         let draft = w.draft();
         assert_eq!(draft.state, FindingState::Draft);
         assert_eq!(draft.app, "Safari");
-        assert_eq!(draft.picture.as_ref().unwrap().width, 600);
+        assert_eq!(draft.pictures[0].width, 600);
         assert_eq!(w.temp.names(&draft.id).len(), 3);
 
-        let saved = w
-            .services
-            .findings_save(&draft.id, w.input("  Total is\nwrong "))
-            .unwrap();
+        let saved = w.save(&draft.id, w.input("  Total is\nwrong ")).unwrap();
         assert_eq!(saved.state, FindingState::Open);
         assert_eq!(saved.title, "Total is wrong");
         assert_eq!(w.services.findings_list(Some(&w.space)).unwrap(), [saved]);
+    }
+
+    #[test]
+    fn urgent_is_set_on_the_card_or_alone_and_stays_through_the_states() {
+        let w = world();
+        let draft = w.draft();
+        assert!(!draft.urgent);
+        let on_the_card = FindingInput {
+            urgent: true,
+            ..w.input("Cannot pay")
+        };
+        let saved = w.save(&draft.id, on_the_card).unwrap();
+        assert!(saved.urgent);
+        for action in [FindingAction::Fix, FindingAction::Close] {
+            assert!(w.services.findings_act(&saved.id, &action).unwrap().urgent);
+        }
+        let off = w.services.findings_set_urgent(&saved.id, false).unwrap();
+        assert_eq!((off.urgent, off.state), (false, FindingState::Done));
+        // The same again changes nothing, not even the time.
+        assert_eq!(
+            w.services.findings_set_urgent(&saved.id, false).unwrap(),
+            off
+        );
+        assert!(matches!(
+            w.services.findings_set_urgent("nobody", true),
+            Err(AppError::NotFound { .. })
+        ));
     }
 
     #[test]
@@ -958,7 +767,7 @@ mod tests {
             address: "  https://shop.test/cart?step=2 ".into(),
             ..w.input("Wrong total")
         };
-        let saved = w.services.findings_save(&draft.id, typed).unwrap();
+        let saved = w.save(&draft.id, typed).unwrap();
         assert_eq!(saved.address, "https://shop.test/cart?step=2");
         assert_eq!((saved.page_title.as_str(), saved.system.as_str()), ("", ""));
 
@@ -967,7 +776,7 @@ mod tests {
             ..w.input("Wrong total")
         };
         assert_eq!(
-            w.services.findings_save(&draft.id, long),
+            w.save(&draft.id, long),
             Err(AppError::invalid(Field::Link, Reason::TooLong))
         );
         // Nothing noted by itself is worth losing the picture for.
@@ -978,7 +787,7 @@ mod tests {
         };
         let kept = w.services.findings_draft(None, odd, Some(png())).unwrap();
         assert_eq!((kept.address.as_str(), kept.page_title.as_str()), ("", ""));
-        assert!(kept.picture.is_some());
+        assert!(kept.pictures.len() == 1);
     }
 
     #[test]
@@ -986,22 +795,20 @@ mod tests {
         let w = world();
         let draft = w.draft();
         assert_eq!(
-            w.services.findings_save(&draft.id, w.input("  ")),
+            w.save(&draft.id, w.input("  ")),
             Err(AppError::invalid(Field::Title, Reason::Empty))
         );
         let mut input = w.input("");
         input.draft = true;
         input.expected = "168.000".into();
-        let kept = w.services.findings_save(&draft.id, input.clone()).unwrap();
+        let kept = w.save(&draft.id, input.clone()).unwrap();
         assert_eq!(
             (kept.state, kept.expected.as_str()),
             (FindingState::Draft, "168.000")
         );
         // What was saved does not become a draft again.
-        w.services
-            .findings_save(&draft.id, w.input("Total"))
-            .unwrap();
-        assert!(w.services.findings_save(&draft.id, input).is_err());
+        w.save(&draft.id, w.input("Total")).unwrap();
+        assert!(w.save(&draft.id, input).is_err());
     }
 
     #[test]
@@ -1038,8 +845,8 @@ mod tests {
         let open = w.finding("Name is shown");
         assert!(green(&w.shared(&open)) > 0);
         let mut input = w.input("Name is shown");
-        input.marks = vec![cover()];
-        let hidden = w.services.findings_save(&open.id, input).unwrap();
+        input.pictures = open.pictures_with(&[cover()]);
+        let hidden = w.save(&open.id, input).unwrap();
         assert_eq!(green(&w.shared(&hidden)), 0);
         let thumb = w
             .services
@@ -1047,10 +854,7 @@ mod tests {
             .unwrap();
         assert_eq!(green(&thumb), 0);
         assert_eq!(w.temp.names(&open.id).len(), 3, "the old copies are gone");
-        let again = w
-            .services
-            .findings_save(&open.id, w.input("Name is shown"))
-            .unwrap();
+        let again = w.save(&open.id, w.input("Name is shown")).unwrap();
         assert!(green(&w.shared(&again)) > 0);
     }
 
@@ -1058,8 +862,8 @@ mod tests {
     fn saving_words_does_not_draw_again() {
         let w = world();
         let one = w.finding("One");
-        let two = w.services.findings_save(&one.id, w.input("Two")).unwrap();
-        assert_eq!(one.picture, two.picture);
+        let two = w.save(&one.id, w.input("Two")).unwrap();
+        assert_eq!(one.pictures, two.pictures);
     }
 
     #[test]
@@ -1067,9 +871,9 @@ mod tests {
         let w = world();
         let finding = w.finding("Total");
         let mut input = w.input("Total");
-        input.marks = vec![cover()];
+        input.pictures = finding.pictures_with(&[cover()]);
         input.space_id = "nowhere".into();
-        assert!(w.services.findings_save(&finding.id, input).is_err());
+        assert!(w.save(&finding.id, input).is_err());
         assert_eq!(w.temp.names(&finding.id).len(), 3);
         assert_eq!(w.services.findings_get(&finding.id).unwrap(), finding);
     }
@@ -1087,8 +891,8 @@ mod tests {
         // Under new names, which the row now has.
         let again = w.temp.names(&finding.id);
         assert_eq!(again.len(), names.len());
-        let picture = w.services.findings_get(&finding.id).unwrap().picture;
-        assert!(again.contains(&picture.unwrap().version));
+        let now = w.services.findings_get(&finding.id).unwrap();
+        assert!(again.contains(&now.pictures[0].version));
         assert!(get(PictureSize::Thumb).is_ok());
         assert_eq!(w.temp.names(&finding.id), again, "drawn once");
         w.temp.files.remove_all(&finding.id);
@@ -1099,11 +903,7 @@ mod tests {
             );
         }
         // The words can still be changed.
-        assert!(
-            w.services
-                .findings_save(&finding.id, w.input("Sum"))
-                .is_ok()
-        );
+        assert!(w.save(&finding.id, w.input("Sum")).is_ok());
     }
 
     #[test]
@@ -1113,7 +913,7 @@ mod tests {
         let mut input = w.input("Total");
         input.project_id = Some(project.id.clone());
         let first = w.draft();
-        w.services.findings_save(&first.id, input).unwrap();
+        w.save(&first.id, input).unwrap();
         w.clock.advance(days(1));
         assert_eq!(w.draft().project_id, Some(project.id));
         let other = space(&w.services, "Personal");
@@ -1139,11 +939,11 @@ mod tests {
         input.project_id = Some(project.id.clone());
         let draft = w.draft();
         assert_eq!(
-            w.services.findings_save(&draft.id, input.clone()),
+            w.save(&draft.id, input.clone()),
             Err(AppError::invalid(Field::Project, Reason::Invalid))
         );
         input.space_id = other;
-        assert!(w.services.findings_save(&draft.id, input).is_ok());
+        assert!(w.save(&draft.id, input).is_ok());
     }
 
     #[test]
@@ -1177,7 +977,7 @@ mod tests {
         let mut input = w.input("Total");
         input.project_id = Some(project.id.clone());
         let draft = w.draft();
-        w.services.findings_save(&draft.id, input).unwrap();
+        w.save(&draft.id, input).unwrap();
         w.services.projects_delete(&project.id).unwrap();
         assert_eq!(w.services.findings_get(&draft.id).unwrap().project_id, None);
     }
@@ -1246,8 +1046,26 @@ mod tests {
         w.services.purge_deleted().unwrap();
         assert!(w.temp.names(&finding.id).is_empty());
         let kept = w.services.findings_get(&finding.id).unwrap();
-        assert_eq!((kept.title.as_str(), kept.picture), ("Total", None));
+        assert_eq!((kept.title.as_str(), kept.pictures), ("Total", vec![]));
         assert_eq!(w.temp.names(&open.id).len(), 3);
+    }
+
+    #[test]
+    fn a_picture_added_long_after_done_stays_as_long_as_any_other() {
+        let w = world();
+        let finding = w.finding("Total");
+        w.services
+            .findings_act(&finding.id, &FindingAction::Close)
+            .unwrap();
+        w.clock.advance(days(40));
+        w.services
+            .findings_add_picture(&finding.id, sample(50, 40, Format::Png), &[])
+            .unwrap();
+        w.services.purge_deleted().unwrap();
+        assert_eq!(w.temp.names(&finding.id).len(), 6);
+        w.clock.advance(days(31));
+        w.services.purge_deleted().unwrap();
+        assert!(w.temp.names(&finding.id).is_empty());
     }
 
     #[test]

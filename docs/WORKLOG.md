@@ -15,6 +15,114 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-30: The app's layout is tested on a Mac (D-196)
+
+- CI on Linux reported five layout tests as failed, all of them texts that fit on a Mac: its system font is wider. The app's tests in WebKit have their own job on macOS now. No test and no part of the app changed.
+
+## 2026-12-30: Two reviews and the budgets before beta.21 (21L, part 1)
+
+- Two independent reviews read the whole phase (native and data; interface and link page). 18 findings, all fixed with a test where one can tell:
+  - **High:** closing a note stored its reminder again as it was when the note was opened (one done or moved meanwhile came back); code pasted from VS Code lost its indentation.
+  - **Medium:** a picture added to a finding done over 30 days ago went within the hour; the question about a prayer missed its limits when the timer was a few milliseconds late ("Later" never offered at 15 minutes, a promised question lost, one before a reminder 10 minutes late); numbering a list again changed code inside it; an open note jumped to the top while being written in; the name of a developer reached an agent without quotes.
+  - **Low:** characters nobody sees in a stranger's text; many texts pushing out the tester's replies; the calendar still heard after its switch was off; on the link page a text lost to a second form, typed text gone when writing was turned off, two tabs overwriting drafts, Escape of an input method; a cover replaced by a drag while a text was open; the wrong filter for a finding checked since; `]` in the words of a link; words from Excel pasted as a picture.
+- The false clock of the prayer tests now also runs 40 ms late, which found one more case by itself.
+- An update from beta.20 on made-up data (500 findings, a live link with 440 of them and their answers) lost nothing. Numbers in `PERFORMANCE.md`.
+- Open: the checks by hand on a real build, a real round with a developer, the service to production and the release, all with the author.
+
+## 2026-12-30: Four things from daily use (D-193, D-194, D-195)
+
+- The project alone instead of "Space / Project"; "Tomorrow" in the place of the date; a message that says who did what, for 12 seconds, and leads to the finding; four tabs and More in the notch, with a dot where something waits. The author chose from a preview.
+- `tauri-plugin-notification` is gone. `native/notices.rs` sends every notification (reminders, timer, check-in, prayers, update, findings), so **all of them have to be seen once in a built app** before the release: see `TESTING.md`.
+- Found on the way: the link of a project also told developers the name of the Space.
+
+## 2026-12-30: A meeting over a prayer (21K, D-178, D-192)
+
+- Ten minutes before a meeting that falls over a chosen prayer, one message with both. The headline of the meeting on Home says it too. No migration, no new command and no new permission; one more feature of `objc2-event-kit` (`EKParticipant`, to leave out declined invitations).
+- Pewit now hears from macOS when the calendar changes, so Home follows a moved meeting within seconds.
+- `PRIVACY.md` and Settings said that the calendar is read "while Home is open". It was once a minute while Next up is on. Both say so now.
+- Not tried with a real calendar yet: see `TESTING.md`.
+
+## 2026-12-30: "Prayed Asr yet?" (21J, D-177, D-191)
+
+- A question before the time of a prayer ends, for the prayers that were picked, with Done and Later; a mark in the tab, a row on Home, a pause in Settings. No migration: two settings. Commands `prayer_mark`, `prayer_later` and `prayer_pause`.
+- The author saw a preview with a false clock first, and chose the words and the tab with one prayer.
+- Found on the way: in the island's real width the minutes were cut off, and "Sudah sholat Maghrib?" too. A test in WebKit now reads all five prayers in both languages at that width.
+- Not tried in a real build yet: see `TESTING.md`. The words are read once more before the release.
+
+## 2026-12-30: A testing session (21I, D-175, D-190)
+
+- "Start testing" in the tab and the menu bar chooses the Space and project once; the tab and the card say so while it is on, and the end has the numbers, the link and the summary. One setting, no migration. Commands `testing_get`, `testing_start`, `testing_finish` and `testing_close`.
+- Found on the way: a click on the message about findings left Home on show when Findings was the tab before it. The session of a panel now counts those calls. Esc in the name of a new project gives the focus back to the menu.
+- The WebKit tests that click failed for a few minutes, on the last commit too: the mouse arrived at a place outside the window. They passed again without a change; if it comes back, run them again before looking for a cause in the code.
+- Not tried in a real build yet: the menu bar item, ten findings on real screens, VoiceOver, see `TESTING.md`.
+
+## 2026-12-30: Numbers and text on a picture (21H, D-176, D-189)
+
+- Two more tools on the card: a number that counts by itself, and a text of up to 40 characters written on the picture. The file, the small picture and the card follow one rule, tested against the same ten cases on both sides.
+- The spike held: AppKit draws letters, accents and emoji into the bitmap from any thread (8 at once in a test), with no new dependency. Found by it: the system font spaces small letters further apart, so a text that is made smaller has to be measured again.
+- Found on the way: the card showed a cover over an arrow that is over it in the file; after a message made the picture smaller, a mark landed beside the pointer until the window changed. Both are mended.
+- Not tried in a real build yet: see `TESTING.md`.
+
+## 2026-12-29: Several pictures in a finding (21G, D-176, D-188)
+
+- Up to 6 pictures, each with its own marks: on the card, in the list of a link, in the check, on the page, on paper and in an export. Migration 0025, commands `finding_picture_take` and `finding_picture_add`; the test moves a filled beta.20 database.
+- The exit passed on dev: four steps with a cover on the third, returned with two new pictures; the old files are gone there, and no file shows what is under the cover.
+- Found on the way: Safari and the app's web view do not focus a button that is clicked, so the arrow keys did nothing after a click; the check cut off the bottom of its pictures, already before this; a full finding refused a new picture while one was removed but not saved.
+- Six pictures of 5120×2880: keeping the words takes 0.3 ms, one with new marks 0.18 s, off the main thread (debug build).
+- The page is on dev, not on production, where it has to be before the release. Not tried in a real build yet: the card stepping aside and growing, VoiceOver, see `TESTING.md`.
+
+## 2026-12-29: Developers ask, and the tester replies (21F, D-179, D-187)
+
+- On the page: "Ask" and "It's meant to be like this" beside "Mark as fixed", with a draft that survives a closed tab. In Pewit: what waits is on top of Not done, with a reply on the row and on the card, one message under the notch, and a row on Home. Migration 0024, commands `findings_reply` and `share_set_writing`.
+- Old links stay without writing until it is switched on for them (Settings → Sharing); new ones have it on.
+- The author found the first words stiff, so they are plainer now.
+- The card's window is as high as its content, so messages would have cut off Save. They have a fixed room now, and a layout test looks for Save inside the card. Opening the reply hid the newest message; it stays in view.
+- `services/share/scripts/two-developers.mjs` drives Chromium and WebKit for an ignored Rust test. The whole talk passed on dev. The page is on dev, not on production, where it has to be before the release.
+- Not tried in a real build yet: the message under the notch, two Macs, VoiceOver, see `TESTING.md`.
+
+## 2026-12-29: Urgent, and a summary to send (21E, D-186)
+
+- "Urgent" is a switch on the card (⌘U) and in the menu of a finding, migration 0023. What is urgent and not done is first in its project, in the check and on the page; Pewit orders the list of a link, so the page needs no rule for it.
+- "Copy summary" for a project (its menu) and a Space (the icon beside Share). The words are a pure function in the page; Rust adds the link, so its key stays there.
+- The page moved the keyboard focus away when cards changed places while somebody typed their name; it keeps it now.
+- The layout tests cover the list and the card. Their helper took every button over 32 px for one with broken words; it measures the lines of the words now, and has a test of its own.
+- Not tried in a real build yet: VoiceOver, and the copied text in a chat, see `TESTING.md`.
+
+## 2026-12-29: The contract of answers with a text (21D, D-185)
+
+- The list has room for more pictures, urgent and messages, and an answer for a text, on both sides. Nothing of it shows yet: no list says `replies`, and Pewit fills none of the new fields.
+- A list without anything new is the same byte for byte as one of beta.20 (`v4.json`). The page and Pewit read the same 20-odd answers, right and wrong, from `answers.json`.
+- Deployed to dev, not to production. The smoke test sends the largest answer. The tests of the app and the smoke script of the tag beta.20 pass against the new service too.
+- Right after a deploy the smoke test failed once: an edge still had the old limit. The second and third run passed.
+
+## 2026-12-29: Writing as in Notion, on plain Markdown (21C, KI-066, D-180, D-184)
+
+- The rules of the prototype, written anew in small files: `codeBlocks`, `lists`, `blockKinds`, `blockMove`, `blockKeys` (the keys), `blockLooks` (what is drawn), `pasteText` and `htmlToMarkdown`. No new dependency.
+- Moving any block to any place loses no line, and every kind turns into every other one; both are tests over all pairs.
+- 32 scripts of keys, the handle, a paste from Notion and typing in 5,000 lines run in WebKit. A key takes 2 ms there. The editor chunk grew by 30.6 kB, a little over the 30 that were planned.
+- Line breaks of Windows files are now put back when the text is handed over, and not kept in the editor, where a typed line break was not seen as one.
+- Looking at the pictures: the bar of a quote stood outside the column of a doc; it stands at the text now.
+- Not tried in the app yet: ⇧⌘V (it needs macOS) and VoiceOver, see `TESTING.md`.
+
+## 2026-12-29: Room for notes and songs (21B, KI-064, KI-065)
+
+- An open note is a component of its own (`NoteEditor`) with its saving in `useNoteDraft`: after 0.8 s, when the keyboard leaves it, when ⌘ goes down (before ⌘Q), and however it is closed. Only a change offers Undo. A note emptied on purpose is deleted with its old words, so Undo has something to bring back.
+- One note is open at a time. The sheets after it fill the gap in the row it leaves.
+- Titles of songs are measured in the page (`title.ts`, `SongTitle.tsx`). An ending behind a dash is taken off only when it names a version ("Remastered", "Live"), since "Artist - Song" is common in browsers. The title in the closed notch on a Mac without a notch still ends in "…", and glides once the pointer is on it.
+- Layout tests in WebKit (`e2e/layout.spec.ts`). Looking at the pictures found what they did not: "Done" was black on black; there is a test for it now. The tests have their own Vite cache, so they run next to `pnpm dev`.
+
+## 2026-12-29: Two faults of the editor, found by the author in the prototype (KI-067, KI-068)
+
+- Both are in the released app. Tried after the report: every block command from `/`, the buttons, the keys and the style menu, on an empty line, before, in and after words: 19 of the cases were wrong, and none is now, in WebKit and Chromium.
+- Why no test saw them: ours checked the text a command makes, not where the cursor is, and jsdom has no layout.
+
+## 2026-12-29: Repairs (21A, D-181, D-183)
+
+- A menu under a short panel takes its clicks (`lib/overlays.ts`); the menu of Spaces was also cut off by the panel, and is drawn over it now.
+- Pewit notices that the run before did not end by itself. A test program ends in four ways, and the text was tried on a real report of KI-062.
+- Prayer times wait 20 s for a connection and 30 s in all, and try once more before anything is said. The page tests also run in America, which found one test that was only right near Indonesia.
+- The editor has tests in WebKit (`apps/desktop/e2e`), in the job of the shared page. `@playwright/test` is a development dependency of the app now; it was one of the share service.
+
 ## 2026-12-29: Phase 21 planned: findings both ways, prayers that are not missed (D-174 to D-182)
 
 - The author asked for more from what is there: all six ideas for findings, "Ashar yet?" (their own) and meetings over a prayer; nothing more for the mirror. Repairs from the last betas come first.

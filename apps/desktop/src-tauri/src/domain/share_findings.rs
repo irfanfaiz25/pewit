@@ -1,6 +1,8 @@
 //! A link that shows a list of findings (D-157), payload version 4. Pure: what goes inside the encrypted list, what binds
 //! its pictures and answers to it, and the token that lets a developer answer. The service is `services/share`; both sides
-//! are checked against `vectors/v4.json` and `vectors/parts.json`.
+//! are checked against `vectors/v4.json`, `v4-more.json`, `parts.json` and `answers.json`.
+//!
+//! Everything after beta.20 is an addition that is left out when empty (D-174), so an older page or Pewit reads the same list.
 //!
 //! The list names each picture by the id of its own encrypted file, so one new finding does not send all pictures again.
 
@@ -8,8 +10,9 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use super::findings::FindingKind;
-use super::findings::state::Answer;
-use super::share::DAY_MS;
+use super::findings::state::{Answer, Say, SayKind};
+use super::findings::talk::{Message, MessageKind, Sender, clean_name, clean_text};
+use super::share::{DAY_MS, is_valid_id};
 use super::share_crypto::{KEY_LENGTH, MAX_PLAINTEXT, ShareCryptoError, to_base64url};
 use super::share_list::public_key;
 
@@ -17,6 +20,8 @@ use super::share_list::public_key;
 pub const MAX_ITEMS: usize = 500;
 /// The most pictures one link has; the service takes no more.
 pub const MAX_PICTURES: usize = 200;
+/// The most messages a finding comes with, the newest ones.
+const MAX_TALK: usize = 6;
 
 /// The payload version of a list of findings (1 is a doc or note, 2 a bundle of docs, 3 a list of todos).
 const FINDINGS_VERSION: u8 = 4;
@@ -100,6 +105,42 @@ pub struct SharedPicture {
     pub height: u32,
 }
 
+/// One message about a finding.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SharedMessage {
+    /// The id the page gave a developer's text (`Say::id`): the page may still have it in an answer, and shows it once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    pub from: Sender,
+    pub kind: MessageKind,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub by: String,
+    pub text: String,
+    pub at: i64,
+}
+
+impl SharedMessage {
+    /// What readers see of a message. The id of a reply is Pewit's own and stays here.
+    pub fn of(message: &Message) -> Self {
+        Self {
+            id: (message.from == Sender::Developer).then(|| message.id.clone()),
+            from: message.from,
+            kind: message.kind,
+            by: message.by.clone(),
+            text: message.text.clone(),
+            at: message.at,
+        }
+    }
+
+    /// The messages a list carries: the last ones.
+    pub fn last_of(talk: &[Message]) -> Vec<Self> {
+        talk[talk.len().saturating_sub(MAX_TALK)..]
+            .iter()
+            .map(Self::of)
+            .collect()
+    }
+}
+
 /// One finding as the page sees it. What is empty is left out. The app keeps the published one in the same form.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SharedFinding {
@@ -135,25 +176,51 @@ pub struct SharedFinding {
     /// The version of the last answer this state already takes in (D-164). Filled in when the list is sent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seen: Option<String>,
+    /// The pictures after the first, at most five (D-176).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<SharedPicture>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub urgent: bool,
+    /// The last messages, the oldest first (D-179).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub talk: Vec<SharedMessage>,
 }
 
 impl SharedFinding {
-    /// This finding with the state of `now`: its state, round, the note it was returned with and who marked it. The words
-    /// and the picture stay as they were published.
+    /// Its pictures, in their order.
+    pub fn pictures(&self) -> impl Iterator<Item = &SharedPicture> {
+        self.picture.iter().chain(&self.more)
+    }
+
+    /// This finding with these pictures: the first one, and those after it.
+    pub fn with_pictures(self, pictures: Vec<SharedPicture>) -> Self {
+        let mut pictures = pictures.into_iter();
+        Self {
+            picture: pictures.next(),
+            more: pictures.collect(),
+            ..self
+        }
+    }
+
+    /// This finding with what of `now` goes out at once: its state, round, the note it was returned with, who marked it,
+    /// whether it is urgent, and the messages. The words and the pictures stay as they were published.
     pub fn with_state_of(&self, now: &Self) -> Self {
         Self {
             state: now.state,
             round: now.round,
             note: now.note.clone(),
             by: now.by.clone(),
+            urgent: now.urgent,
+            talk: now.talk.clone(),
             ..self.clone()
         }
     }
 
-    /// Whether both say the same, whatever their picture. That is compared by the file it was made from.
+    /// Whether both say the same, whatever their pictures. That is compared by the file it was made from.
     pub fn says_the_same(&self, other: &Self) -> bool {
         let words = |one: &Self| Self {
             picture: None,
+            more: Vec::new(),
             ..one.clone()
         };
         words(self) == words(other)
@@ -176,30 +243,7 @@ pub fn answer_aad(share: &str, finding: &str) -> Vec<u8> {
     format!("pewit-share-answer-v1:{share}:{finding}").into_bytes()
 }
 
-/// The most characters of a developer's name.
-const MAX_NAME: usize = 60;
-
-/// A name as one line of visible text: no control characters, and none that turn the text around them. It was typed on a
-/// page anybody with the link can open.
-fn clean_name(raw: &str) -> String {
-    let visible: String = raw
-        .chars()
-        .map(|c| match c {
-            '\u{200e}'
-            | '\u{200f}'
-            | '\u{202a}'..='\u{202e}'
-            | '\u{2066}'..='\u{2069}'
-            | '\u{feff}' => ' ',
-            c if c.is_control() => ' ',
-            c => c,
-        })
-        .collect();
-    let line = visible.split_whitespace().collect::<Vec<_>>().join(" ");
-    let cut: String = line.chars().take(MAX_NAME).collect();
-    cut.trim_end().to_owned()
-}
-
-/// An answer as it was decrypted, or `None` when it is not one this Pewit knows.
+/// An answer as it was decrypted, or `None` when it is not one this Pewit knows. Version 2 is one with a text.
 pub fn read_answer(plain: &[u8]) -> Option<Answer> {
     #[derive(Deserialize)]
     #[serde(rename_all = "snake_case")]
@@ -213,12 +257,42 @@ pub fn read_answer(plain: &[u8]) -> Option<Answer> {
         round: u32,
         state: State,
         by: String,
+        #[serde(default)]
+        say: serde_json::Value,
     }
     let body: Body = serde_json::from_slice(plain).ok()?;
-    (body.v == 1 && body.round >= 1).then(|| Answer {
+    let by = clean_name(&body.by);
+    let say = match body.v {
+        1 => None,
+        2 => Some(read_say(body.say, &by)?),
+        _ => return None,
+    };
+    (body.round >= 1).then_some(Answer {
         round: body.round,
         fixed: matches!(body.state, State::Fixed),
-        by: clean_name(&body.by),
+        by,
+        say,
+    })
+}
+
+/// The text of an answer. `by` is who sent it, when the text names nobody else.
+fn read_say(value: serde_json::Value, by: &str) -> Option<Say> {
+    #[derive(Deserialize)]
+    struct Body {
+        id: String,
+        kind: SayKind,
+        by: Option<String>,
+        text: String,
+    }
+    let body: Body = serde_json::from_value(value).ok()?;
+    let text = clean_text(&body.text);
+    (is_valid_id(&body.id) && !text.is_empty()).then(|| Say {
+        id: body.id,
+        kind: body.kind,
+        by: body
+            .by
+            .map_or_else(|| by.to_owned(), |name| clean_name(&name)),
+        text,
     })
 }
 
@@ -259,43 +333,113 @@ struct FindingsPayload<'a> {
     shared_at: i64,
     /// Whether the page offers "Mark as fixed".
     answers: bool,
+    /// Whether it may also offer to write: this Pewit reads answer version 2 and keeps the texts.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    replies: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     preparing: bool,
     items: &'a [SharedFinding],
 }
 
+/// What a reader may do with a list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Readers {
+    Look,
+    /// Mark a finding as fixed.
+    Answer,
+    /// Also write a text.
+    Write,
+}
+
+impl Readers {
+    /// Whoever may not answer may not write either.
+    pub fn of(answers: bool, writing: bool) -> Self {
+        match (answers, writing) {
+            (false, _) => Self::Look,
+            (true, false) => Self::Answer,
+            (true, true) => Self::Write,
+        }
+    }
+}
+
+fn json(value: &impl Serialize) -> Result<Vec<u8>, FindingsError> {
+    serde_json::to_vec(value).map_err(|_| FindingsError::Crypto(ShareCryptoError::BadEncoding))
+}
+
 fn encode(payload: &FindingsPayload<'_>) -> Result<Vec<u8>, FindingsError> {
-    let bytes = serde_json::to_vec(payload)
-        .map_err(|_| FindingsError::Crypto(ShareCryptoError::BadEncoding))?;
+    let bytes = json(payload)?;
     if bytes.len() > MAX_PLAINTEXT {
         return Err(FindingsError::Crypto(ShareCryptoError::TooLarge));
     }
     Ok(bytes)
 }
 
+/// Takes the oldest messages out, over all findings, until at least `over` bytes are gone. False when there are none left.
+fn drop_oldest(items: &mut [SharedFinding], over: usize) -> Result<bool, FindingsError> {
+    let mut messages = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        for message in &item.talk {
+            messages.push((message.at, index, json(message)?.len()));
+        }
+    }
+    // Stable, so those of one finding go in their order.
+    messages.sort_by_key(|(at, ..)| *at);
+    let mut gone = 0;
+    let mut dropped = vec![0; items.len()];
+    for (_, index, size) in &messages {
+        if gone >= over {
+            break;
+        }
+        gone += size;
+        dropped[*index] += 1;
+    }
+    for (item, count) in items.iter_mut().zip(dropped) {
+        item.talk.drain(..count);
+    }
+    Ok(gone > 0)
+}
+
 /// The payload of a list of findings as JSON bytes. A list may become empty after it was shared; a new link never is
-/// (checked where it is made).
+/// (checked where it is made). What is urgent and not done comes first (D-175). When it is too large, the oldest messages stay out of it: they are still in Pewit.
 pub fn findings_payload(
     title: &str,
     items: &[SharedFinding],
-    answers: bool,
+    readers: Readers,
     now_ms: i64,
 ) -> Result<Vec<u8>, FindingsError> {
     if items.len() > MAX_ITEMS {
         return Err(FindingsError::TooMany);
     }
-    if items.iter().filter(|item| item.picture.is_some()).count() > MAX_PICTURES {
+    if items.iter().flat_map(SharedFinding::pictures).count() > MAX_PICTURES {
         return Err(FindingsError::TooManyPictures);
     }
-    encode(&FindingsPayload {
-        v: FINDINGS_VERSION,
-        kind: KIND,
-        title,
-        shared_at: now_ms,
-        answers,
-        preparing: false,
-        items,
-    })
+    let mut items = items.to_vec();
+    // Those that cannot wait first; both parts keep their order.
+    items.sort_by_key(|item| !(item.urgent && item.state != SharedState::Done));
+    for item in &mut items {
+        item.talk.sort_by_key(|message| message.at);
+        let old = item.talk.len().saturating_sub(MAX_TALK);
+        item.talk.drain(..old);
+    }
+    loop {
+        let bytes = json(&FindingsPayload {
+            v: FINDINGS_VERSION,
+            kind: KIND,
+            title,
+            shared_at: now_ms,
+            answers: readers != Readers::Look,
+            replies: readers == Readers::Write,
+            preparing: false,
+            items: &items,
+        })?;
+        let over = bytes.len().saturating_sub(MAX_PLAINTEXT);
+        if over == 0 {
+            return Ok(bytes);
+        }
+        if !drop_oldest(&mut items, over)? {
+            return Err(FindingsError::Crypto(ShareCryptoError::TooLarge));
+        }
+    }
 }
 
 /// The list a new link starts with, while its pictures are being sent: it names none of them.
@@ -306,6 +450,7 @@ pub fn preparing_payload(title: &str, now_ms: i64) -> Result<Vec<u8>, FindingsEr
         title,
         shared_at: now_ms,
         answers: false,
+        replies: false,
         preparing: true,
         items: &[],
     })
@@ -315,6 +460,7 @@ pub fn preparing_payload(title: &str, now_ms: i64) -> Result<Vec<u8>, FindingsEr
 mod tests {
     use super::super::share_crypto::{from_base64url, open_as, seal_as};
     use super::*;
+    use crate::domain::findings::talk::MAX_TEXT;
 
     fn vector(text: &str) -> serde_json::Value {
         serde_json::from_str(text).unwrap()
@@ -348,6 +494,9 @@ mod tests {
             by: "Budi".into(),
             picture: None,
             seen: None,
+            more: Vec::new(),
+            urgent: false,
+            talk: Vec::new(),
         }
     }
 
@@ -359,10 +508,20 @@ mod tests {
         }
     }
 
-    /// Made by the Node side; the page is tested with the same text.
-    #[test]
-    fn a_payload_is_the_exact_text_of_the_vector() {
-        let full = SharedFinding {
+    fn message(text: &str, at: i64) -> SharedMessage {
+        SharedMessage {
+            id: None,
+            from: Sender::Tester,
+            kind: MessageKind::Reply,
+            by: String::new(),
+            text: text.into(),
+            at,
+        }
+    }
+
+    /// The first finding of the vectors, with everything beta.20 knows.
+    fn full() -> SharedFinding {
+        SharedFinding {
             key: "a1b2c3d4e5f60718".into(),
             kind: FindingKind::Issue,
             title: "Totalnya salah ☕".into(),
@@ -379,21 +538,115 @@ mod tests {
             by: String::new(),
             picture: Some(picture()),
             seen: None,
-        };
-        let made = findings_payload(
-            "Office / New checkout",
-            &[full, item("Remember the address")],
-            true,
-            1_797_500_000_000,
-        )
-        .unwrap();
+            more: Vec::new(),
+            urgent: false,
+            talk: Vec::new(),
+        }
+    }
+
+    fn made(first: SharedFinding, readers: Readers) -> String {
+        let items = [first, item("Remember the address")];
+        let made = findings_payload("Office / New checkout", &items, readers, 1_797_500_000_000);
+        String::from_utf8(made.unwrap()).unwrap()
+    }
+
+    /// Made by the Node side; the page is tested with the same text. It is the one of beta.20, so a list without anything new
+    /// is still the same byte for byte.
+    #[test]
+    fn a_payload_is_the_exact_text_of_the_vector() {
         let expected = vector(include_str!(
             "../../../../../services/share/vectors/v4.json"
         ));
         assert_eq!(
-            String::from_utf8(made).unwrap(),
+            made(full(), Readers::Answer),
             expected["plaintext"].as_str().unwrap()
         );
+    }
+
+    #[test]
+    fn what_came_after_beta_20_is_the_exact_text_of_its_vector() {
+        let more = |file: &str, width, height| SharedPicture {
+            file: file.into(),
+            width,
+            height,
+        };
+        let first = SharedFinding {
+            expected: String::new(),
+            note: String::new(),
+            project: String::new(),
+            app: String::new(),
+            address: String::new(),
+            page: String::new(),
+            system: String::new(),
+            seen: Some("00112233445566778899aabbccddeeff".into()),
+            more: vec![
+                more("ERITFBUWFxgZGhscHR4fIA", 800, 600),
+                more("EhMUFRYXGBkaGxwdHh8gIQ", 640, 480),
+            ],
+            urgent: true,
+            talk: vec![
+                SharedMessage {
+                    id: Some("MDEyMzQ1Njc4OTo7PD0-Pw".into()),
+                    from: Sender::Developer,
+                    kind: MessageKind::Question,
+                    by: "Budi 🛠".into(),
+                    text: "Which city?\nI tried Solo.".into(),
+                    at: 1_797_410_000_000,
+                },
+                message("Any city.", 1_797_420_000_000),
+            ],
+            ..full()
+        };
+        let expected = vector(include_str!(
+            "../../../../../services/share/vectors/v4-more.json"
+        ));
+        assert_eq!(
+            made(first, Readers::Write),
+            expected["plaintext"].as_str().unwrap()
+        );
+    }
+
+    #[test]
+    fn a_finding_comes_with_its_last_six_messages_the_oldest_first() {
+        let mut one = item("a");
+        one.talk = (0..9).rev().map(|at| message("x", at)).collect();
+        let bytes = findings_payload("x", &[one], Readers::Write, 0).unwrap();
+        let list: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let at: Vec<_> = list["items"][0]["talk"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|message| message["at"].as_i64().unwrap())
+            .collect();
+        assert_eq!(at, [3, 4, 5, 6, 7, 8]);
+    }
+
+    #[test]
+    fn a_list_that_is_too_large_loses_its_oldest_messages_and_only_those() {
+        // 500 findings with six messages of 400 four-byte characters: about 4.8 MB.
+        let text = "🛠".repeat(MAX_TEXT);
+        let mut items = vec![item("a"); MAX_ITEMS];
+        for (index, item) in items.iter_mut().enumerate() {
+            let at = |n: usize| i64::try_from(n * MAX_ITEMS + index).unwrap();
+            item.talk = (0..MAX_TALK).map(|n| message(&text, at(n))).collect();
+        }
+        let bytes = findings_payload("x", &items, Readers::Write, 0).unwrap();
+        assert!(bytes.len() <= MAX_PLAINTEXT);
+        // Not more than needed: one more message would not have fitted, give or take the commas.
+        assert!(bytes.len() > MAX_PLAINTEXT - 8 * 1024, "{}", bytes.len());
+        let list: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+        let shown = list["items"].as_array().unwrap();
+        assert_eq!(shown.len(), MAX_ITEMS);
+        let mut left: Vec<i64> = shown
+            .iter()
+            .filter_map(|item| item["talk"].as_array())
+            .flatten()
+            .map(|message| message["at"].as_i64().unwrap())
+            .collect();
+        left.sort_unstable();
+        let newest = i64::try_from(MAX_TALK * MAX_ITEMS).unwrap();
+        let first = newest - i64::try_from(left.len()).unwrap();
+        assert_eq!(left, (first..newest).collect::<Vec<_>>());
     }
 
     #[test]
@@ -420,13 +673,17 @@ mod tests {
         let parts = parts();
         let key = bytes(&parts["key"]);
         let nonce = bytes(&parts["nonce"]).try_into().unwrap();
-        let (file, answer) = (&parts["file"], &parts["answer"]);
+        let (file, answer, said) = (&parts["file"], &parts["answer"], &parts["said"]);
         let id = file["id"].as_str().unwrap();
         let (share, finding) = (
             answer["share"].as_str().unwrap(),
             answer["finding"].as_str().unwrap(),
         );
-        for (part, aad) in [(file, file_aad(id)), (answer, answer_aad(share, finding))] {
+        for (part, aad) in [
+            (file, file_aad(id)),
+            (answer, answer_aad(share, finding)),
+            (said, answer_aad(share, finding)),
+        ] {
             let plain = part["plaintext"].as_str().unwrap().as_bytes();
             assert_eq!(
                 seal_as(&key, &nonce, plain, &aad).unwrap(),
@@ -469,7 +726,8 @@ mod tests {
 
     #[test]
     fn a_list_over_a_limit_or_empty_is_refused() {
-        let make = |items: &[SharedFinding]| findings_payload("x", items, true, 0).map(|_| ());
+        let make =
+            |items: &[SharedFinding]| findings_payload("x", items, Readers::Answer, 0).map(|_| ());
         assert!(make(&[]).is_ok());
         let mut items = vec![item("a"); MAX_ITEMS];
         assert_eq!(make(&items), Ok(()));
@@ -478,6 +736,10 @@ mod tests {
         }
         assert_eq!(make(&items), Ok(()));
         items[MAX_PICTURES].picture = Some(picture());
+        assert_eq!(make(&items), Err(FindingsError::TooManyPictures));
+        // Every picture of a finding counts.
+        items[MAX_PICTURES].picture = None;
+        items[0].more = vec![picture()];
         assert_eq!(make(&items), Err(FindingsError::TooManyPictures));
         assert_eq!(
             make(&vec![item("a"); MAX_ITEMS + 1]),
@@ -515,7 +777,10 @@ mod tests {
     fn a_published_finding_takes_a_new_state_and_nothing_else() {
         let mut shown = item("Before");
         shown.picture = Some(picture());
+        shown.more = vec![picture()];
         let now = SharedFinding {
+            urgent: true,
+            talk: vec![message("Any city.", 1)],
             state: SharedState::Open,
             round: 2,
             note: "No".into(),
@@ -526,9 +791,10 @@ mod tests {
         assert_eq!((sent.state, sent.round), (SharedState::Open, 2));
         assert_eq!((sent.note.as_str(), sent.by.as_str()), ("No", ""));
         assert_eq!(
-            (sent.title.as_str(), &sent.picture),
-            ("Before", &shown.picture)
+            (sent.title.as_str(), &sent.picture, &sent.more),
+            ("Before", &shown.picture, &shown.more)
         );
+        assert_eq!((sent.urgent, &sent.talk), (true, &now.talk));
         assert!(!sent.says_the_same(&now));
         // Read back from the database it is the same.
         let text = serde_json::to_string(&sent).unwrap();
@@ -568,6 +834,68 @@ mod tests {
         ] {
             assert_eq!(read_answer(not_one.as_bytes()), None, "{not_one}");
         }
+    }
+
+    /// The page is tested with the same cases.
+    #[test]
+    fn an_answer_is_read_as_the_page_reads_it() {
+        let cases = vector(include_str!(
+            "../../../../../services/share/vectors/answers.json"
+        ));
+        let cases = cases["cases"].as_array().unwrap();
+        assert!(cases.len() > 20);
+        for case in cases {
+            let answer = case["answer"].as_str().unwrap();
+            let read = read_answer(answer.as_bytes()).map(|read| {
+                let state = if read.fixed { "fixed" } else { "open" };
+                let mut json =
+                    serde_json::json!({ "round": read.round, "state": state, "by": read.by });
+                if let Some(Say { id, kind, by, text }) = read.say {
+                    let kind = match kind {
+                        SayKind::Question => "question",
+                        SayKind::Intended => "intended",
+                    };
+                    json["say"] =
+                        serde_json::json!({ "id": id, "kind": kind, "by": by, "text": text });
+                }
+                json
+            });
+            assert_eq!(read.unwrap_or_default(), case["read"], "{answer}");
+        }
+    }
+
+    /// How 1.0.0-beta.20 reads an answer and keeps a published finding, copied from its tag: a page of now may answer it, and
+    /// somebody may go back to it (D-185).
+    #[test]
+    fn beta_20_skips_a_text_and_reads_a_finding_with_more_in_it() {
+        #[derive(Deserialize)]
+        #[allow(dead_code)]
+        struct Beta20Answer {
+            v: u8,
+            round: u32,
+            state: SharedState,
+            by: String,
+        }
+        #[derive(Deserialize)]
+        struct Beta20Finding {
+            title: String,
+            picture: Option<SharedPicture>,
+        }
+        let parts = parts();
+        let version = |part: &str| {
+            let text = parts[part]["plaintext"].as_str().unwrap();
+            serde_json::from_str::<Beta20Answer>(text).unwrap().v
+        };
+        // It reads the fields it knows, and takes only version 1.
+        assert_eq!((version("answer"), version("said")), (1, 2));
+        let mut now = item("a");
+        now.picture = Some(picture());
+        now.more = vec![picture()];
+        now.urgent = true;
+        now.talk = vec![message("b", 1)];
+        let read: Beta20Finding =
+            serde_json::from_value(serde_json::to_value(&now).unwrap()).unwrap();
+        assert_eq!((read.title.as_str(), read.picture), ("a", now.picture));
     }
 
     #[test]

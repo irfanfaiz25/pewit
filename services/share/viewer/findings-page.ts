@@ -3,6 +3,7 @@
 
 import { buildBoard } from './board';
 import { boardStrings } from './board-strings';
+import { draftsOf } from './drafts';
 import type { ExportSource } from './export';
 import { parseFindings } from './findings';
 import { findingsLink } from './link';
@@ -42,6 +43,7 @@ export async function openFindings(
     pictures: pictureStore(link.picture),
     language,
     storage,
+    drafts: draftsOf(storage, id),
     changed: (newer, expiresAt) => {
       setTitle(newer.title);
       const next = options.footer(expiresAt);

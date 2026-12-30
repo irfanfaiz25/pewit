@@ -87,30 +87,38 @@ part of life they belong to. Light enough to never think about, private enough t
 - Settings: general (language EN/ID, look, panels, writing), notch, shortcuts, check-in, prayer times, music, docs and data
   (docs folder, backups, trash, export), sharing, AI access, agent usage, calendar, about (D-153).
 
-### F10. Findings (D-155, D-156, D-160, D-162 to D-165)
+### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-176, D-179, D-186 to D-190)
 
-- Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow and cover, one sentence, an
-  optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.
+- Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow, number, text and cover, one sentence, an
+  optional "what it should be", Issue, Idea or Question, and the project. Enter saves; Esc keeps a draft of anything written.
 - The card notes where it was seen: the app, the address and title of the page (Chrome, Edge, Brave, Arc, Dia, Safari; macOS asks once per browser), the
   macOS version and the display. All but the app's name can be changed or removed. "Open the page" in the list goes back there.
 - A list per Space, by project: Not done, Ready to check, Done. Drafts wait on top.
-- Pictures also come from files, by dropping, and with paste. A finding can have none.
+- A finding can be marked urgent: it comes first in its project and on the developer's page until it is done.
+- "Start testing" chooses the Space and project once: every new finding goes there until "Finish", or 4 hours without one. The end says how many, with the link and the summary at hand.
+- "Copy summary" of a project or a Space: how many are done, ready, returned and urgent, the urgent ones by name, and the link when there is one.
+- Up to 6 pictures in a finding, in the order of the steps, each with its own marks. They also come from files, by dropping, and with paste. A finding can have none.
+- A number on a picture counts by itself (1 to 99), and a text has up to 40 characters. Both read on any picture and look the same on the card, in the list and on the page.
 - "Copy for an AI agent" gives text with the path of each marked picture and asks to talk before code is changed.
-- Pictures go from this Mac 30 days after a finding is done.
+- Pictures go from this Mac 30 days after a finding is done and was last changed.
 - A project or a whole Space can be shared as one encrypted link, until everything is done or for 1, 7 or 30 days, with a preview. States reach the link by themselves,
   other changes with "Update link".
 - The developer opens the link in any browser, without an account: cards with pictures, filters, progress, "Mark as fixed" with their name and Undo, PDF, Markdown and "Copy for
   an AI agent".
 - What they fixed comes back by itself: one message for all that came together, a number in the notch and a row on Home. The check goes through them one by one: Done, Still wrong with
   a note and a new picture, or Skip.
+- A developer can also ask, or say that it is meant to be like this, in up to 400 characters. The finding comes first in Not done, and the tester replies on its row or card. Only the
+  tester closes a finding. A switch per link turns writing off; links from before the update have it off.
 
-### F11. Prayer times (D-168, D-169, D-171)
+### F11. Prayer times (D-168, D-169, D-171, D-177, D-178)
 
 - Off until switched on in Settings and a city is picked from the list in the app. Pewit never asks where the person is.
 - The official times of the Ministry of Religious Affairs, through myQuran, for this year and the next, checked before they are kept. They work offline; without this year's times, last
   year's show as an estimate, and it says so.
 - A tab with the day from Subuh to Isya, the next prayer and how long until it. Pins and a headline on Home, the last ten minutes in the closed notch.
 - A message for the prayers that were picked: 5, 10, 15 or 30 minutes before, at its time, or both. Quiet, never twice, never more than ten minutes late.
+- For the prayers that were picked: "Prayed Asr yet?" before its time ends, with Done and Later. It can be marked in the tab before, and paused for up to 15 days. Nothing is counted, and marks are gone at the next Subuh.
+- With the calendar on, for the prayers that were picked: ten minutes before a meeting that falls over a prayer, one message with both and their times. The headline of the meeting on Home says it too.
 
 ### F12. Mirror (D-170, D-172)
 
@@ -134,7 +142,8 @@ table copies it). The four global shortcuts are set in the same tab.
 | Tab, Shift+Tab            | Everywhere          | Move through controls in reading order         |
 | Enter                     | Quick add, a title  | Add the todo, or save the title                |
 | Cmd+Enter                 | Todo or note editor | Save the edit                                  |
-| Esc                       | Todo or note editor | Give up the edit                               |
+| Esc                       | Todo editor         | Give up the edit                               |
+| Esc                       | Note editor         | Save the note and close it                     |
 | Option+Up, Option+Down    | A todo              | Move the todo up or down (All Tasks only)      |
 | Cmd+Shift+H               | Todos               | Show or hide completed todos in this view      |
 | Enter, Esc                | A pasted list       | Add the tasks, or paste it as one line         |
@@ -148,12 +157,21 @@ table copies it). The four global shortcuts are set in the same tab.
 | Cmd+F, Cmd+G, Shift+Cmd+G | Doc window          | Find in the doc, next and previous match       |
 | Cmd+B / Cmd+I / Cmd+K     | Note or doc editor  | Bold, italic, link (also on the toolbar)       |
 | Cmd+Shift+7 / 8 / 9       | Note or doc editor  | Numbered, bulleted or task list                |
+| Tab, Shift+Tab            | Note or doc editor  | Move a list item or code in and out            |
+| Option+Shift+Up/Down      | Note or doc editor  | Move the block up or down                      |
+| Shift+Cmd+V               | Note or doc editor  | Paste as plain text                            |
+| Esc, then Tab             | Doc editor          | Leave the text                                 |
 | Enter, Esc                | Doc title           | Save the title, or give it up                  |
 | Enter, Cmd+Enter          | A finding's card    | Save                                           |
 | Esc                       | A finding's card    | Close; what was written stays as a draft       |
 | Cmd+Z, Shift+Cmd+Z        | A finding's card    | Undo or redo a mark                            |
+| Cmd+U                     | A finding's card    | Urgent, or not any more                        |
 | Arrows, Shift+arrows      | A mark              | Move it, or resize it                          |
+| Enter, double click       | A text on a picture | Change it; Enter keeps it, Esc gives it up     |
 | Backspace                 | A mark              | Remove it                                      |
+| Left, Right               | A small picture     | Show the one before or after                   |
+| Option+Left, Option+Right | A small picture     | Move it                                        |
+| Backspace                 | A small picture     | Remove it; Undo brings it back                 |
 | Up, Down, Home, End, Esc  | Menus               | Move through the items, close the menu         |
 | Cmd+F                     | Settings            | Search the settings                            |
 | Up, Down, Home, End       | Settings sections   | Switch between the sections                    |

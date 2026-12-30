@@ -90,3 +90,6 @@ export function removeLink(state: EditorState): TransactionSpec | null {
     selection: EditorSelection.range(current.from, current.from + text.length),
   };
 }
+
+/** Words for between the brackets of a link: a bracket of their own would end it. */
+export const linkWords = (words: string): string => words.replace(/(?<!\\)([[\]])/g, '\\$1');

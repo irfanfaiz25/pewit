@@ -80,6 +80,8 @@ export interface ShareApi {
   ): Promise<Share>;
   /** Lets developers mark findings as fixed on the page, or stops that. */
   setAnswers(id: string, on: boolean): Promise<Share>;
+  /** Whether readers may also write (D-179). */
+  setWriting(id: string, on: boolean): Promise<Share>;
   /** Puts the item as it is now behind the same link. */
   update(id: string): Promise<Share>;
   /** Keeps a link for 1, 7 or 30 more days from now (never shorter than it is); what it shows is unchanged. */
@@ -126,6 +128,7 @@ export const tauriShareApi: ShareApi = {
     }
   },
   setAnswers: (id, on) => invoke<Share>('share_set_answers', { id, on }),
+  setWriting: (id, on) => invoke<Share>('share_set_writing', { id, on }),
   update: (id) => invoke<Share>('share_update', { id }),
   extend: (id, expiresInDays) => invoke<Share>('share_extend', { id, expiresInDays }),
   setAutoSync: (id, on) => invoke<Share>('share_set_auto_sync', { id, on }),

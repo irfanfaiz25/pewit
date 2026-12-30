@@ -154,6 +154,65 @@ html[data-window='finding'] body {
   padding: 14px 16px;
 }
 
+/* The small pictures of a finding, on its card and in the check. Six of them and their gaps fit in the card. */
+.strip-picture,
+.strip-add {
+  position: relative;
+  display: grid;
+  width: 72px;
+  height: 42px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--bg-raised);
+}
+.strip-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* The drag is of the picture's place, not of the image. */
+  pointer-events: none;
+}
+.strip-picture[aria-current] {
+  box-shadow:
+    0 0 0 2px var(--bg-notch),
+    0 0 0 4px var(--accent-fill);
+}
+.strip-number,
+.strip-new {
+  position: absolute;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.strip-number {
+  bottom: 3px;
+  left: 3px;
+  min-width: 16px;
+  padding: 0 4px;
+  background: var(--bg-notch);
+  color: var(--ink-1);
+}
+.strip-new {
+  top: 3px;
+  right: 3px;
+  padding: 0 5px;
+  background: var(--accent-fill);
+  color: var(--on-accent);
+}
+.strip-add {
+  border: 1px dashed var(--line-strong);
+  background: none;
+  color: var(--ink-2);
+}
+.strip-add:hover {
+  color: var(--ink-1);
+}
+.strip-add:disabled {
+  opacity: 0.5;
+}
+
 /* What is drawn on its picture. The lines keep one width, whatever the size of the picture. */
 .mark-canvas {
   cursor: crosshair;
@@ -185,6 +244,48 @@ html[data-window='finding'] body {
 .mark:focus-visible {
   filter: drop-shadow(0 0 2px var(--mark-handle));
 }
+/* A number or a text: white letters on their own ground with a white edge, so they read on any picture. */
+.mark-pin {
+  stroke: none;
+}
+.mark-edge {
+  fill: var(--mark-ink);
+}
+.mark-ground {
+  fill: var(--mark-fill);
+}
+.mark-pin text {
+  fill: var(--mark-ink);
+  font-weight: 600;
+  white-space: pre;
+}
+.mark-chosen {
+  fill: none;
+  stroke: var(--mark-fill);
+}
+/* Where a text on it is written. MarkCanvas knows its size. Its outline is the focus ring. */
+.mark-field {
+  position: absolute;
+  width: 240px;
+  height: 30px;
+  border: 2px solid var(--mark-ink);
+  border-radius: 8px;
+  padding: 0 8px;
+  background: var(--mark-fill);
+  color: var(--mark-ink);
+  font-size: 14px;
+  font-weight: 600;
+  user-select: text;
+}
+.mark-field:focus-visible {
+  outline: 2px solid var(--mark-fill);
+  outline-offset: 0;
+}
+.mark-field::placeholder {
+  color: var(--mark-ink);
+  font-weight: 400;
+  opacity: 1;
+}
 .mark-handle {
   cursor: grab;
   fill: var(--mark-handle);
@@ -196,6 +297,8 @@ html[data-window='finding'] body {
   display: grid;
   min-height: 0;
   align-content: start;
+  /* An open note takes a whole row; the sheets after it fill the gap it leaves. */
+  grid-auto-flow: row dense;
   gap: 8px;
   overflow-y: auto;
 }
@@ -1069,7 +1172,7 @@ html[data-meta] .inline-link:hover {
   border-radius: 50%;
   background: var(--tick-rest);
 }
-.state-dot:is([data-kind='agent_waiting'], [data-kind='approval'], [data-kind='findings_ready']) {
+.state-dot:is([data-kind='agent_waiting'], [data-kind='approval'], [data-kind^='findings_']) {
   background: var(--accent-fill);
 }
 .state-dot[data-kind='agent_done'] {

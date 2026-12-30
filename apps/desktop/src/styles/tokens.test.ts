@@ -46,7 +46,7 @@ describe('design tokens', () => {
 
   it('draws marks in the colours the copies of a picture are made with', () => {
     const rust = readFileSync(
-      new URL('../../src-tauri/src/native/picture.rs', import.meta.url),
+      new URL('../../src-tauri/src/native/draw_marks.rs', import.meta.url),
       'utf8',
     );
     const hexOf = (name: string) => {
@@ -56,6 +56,8 @@ describe('design tokens', () => {
     };
     expect(paper.get('--mark')).toBe(hexOf('MARK_RGB'));
     expect(paper.get('--mark-cover')).toBe(hexOf('COVER_RGB'));
+    expect(paper.get('--mark-fill')).toBe(hexOf('FILL_RGB'));
+    expect(paper.get('--mark-ink')).toBe(hexOf('INK_RGB'));
   });
 
   it('keeps the notch strip pure black in both themes', () => {

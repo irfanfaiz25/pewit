@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActionLine } from '@/components/ui/ActionLine';
 import { AddLine } from '@/components/ui/AddLine';
@@ -34,7 +34,7 @@ export function DocsSection({ state, reveal = plain, shares }: DocsSectionProps)
           docs.map((doc, index) => {
             const share = shares?.enabled ? shares.forItem('doc', doc.id) : undefined;
             return (
-              <Fragment key={doc.id}>
+              <li key={doc.id}>
                 {reveal(
                   2 + Math.min(index, 4),
                   <DocRow
@@ -49,7 +49,7 @@ export function DocsSection({ state, reveal = plain, shares }: DocsSectionProps)
                     }}
                   />,
                 )}
-              </Fragment>
+              </li>
             );
           })
         )}

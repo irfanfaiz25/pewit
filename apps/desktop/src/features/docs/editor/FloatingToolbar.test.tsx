@@ -60,7 +60,7 @@ describe('the floating toolbar', () => {
     expect(screen.queryByRole('toolbar', { name: 'Format the selection' })).toBeNull();
     const bar = await toolbar();
     expect(bar).toBeVisible();
-    for (const name of ['Bold', 'Italic', 'Strikethrough', 'Code', 'Link', 'Text style', 'Quote']) {
+    for (const name of ['Bold', 'Italic', 'Strikethrough', 'Code', 'Link', 'Turn into', 'Quote']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
   });
@@ -93,11 +93,11 @@ describe('the floating toolbar', () => {
     expect(onOuterKey).not.toHaveBeenCalled();
   });
 
-  it('turns a heading on from the text style row', async () => {
+  it('turns a heading on from the Turn into row', async () => {
     const { view } = setup('Goals for the week');
     select(view, 0, 5);
     await toolbar();
-    await userEvent.click(screen.getByRole('button', { name: 'Text style' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Turn into' }));
     await userEvent.click(screen.getByRole('button', { name: 'Heading 2' }));
     expect(view.state.doc.toString()).toBe('## Goals for the week');
   });

@@ -77,17 +77,21 @@ const PATHS = {
   bot: 'M12 8V4H8M4 12a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM2 14h2M20 14h2M15 13v2M9 13v2',
   camera:
     'M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  flag: 'M4 22V4s1-1 4-1 5 2 8 2 4-1 4-1v11s-1 1-4 1-5-2-8-2-4 1-4 1',
   mirror:
     'M12 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12 18v4M7 22h10',
   switchCamera:
     'M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 22l-3-3 3-3M6 2l3 3-3 3',
   square: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z',
   arrowUp: 'M5 19 19 5M9 5h10v10',
+  number: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM10 9.5l2.5-1.5v8',
   cover: 'M4 5h16v14H4zM4 13l8-8M4 19 18 5M10 19 20 9M16 19l4-4',
   undo: 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   redo: 'm15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
   image:
     'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM21 15l-4-4L6 21',
+  palette:
+    'M12 22a10 10 0 1 1 10-10c0 2.5-2 4-4.5 4H15a2 2 0 0 0-1.6 3.2A1.8 1.8 0 0 1 12 22ZM7.5 12h.01M9.5 7.5h.01M14.5 7.5h.01M16.8 11.5h.01',
   info: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM12 16v-4M12 8h.01',
 } as const;
 
@@ -95,14 +99,17 @@ export type IconName = keyof typeof PATHS;
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName;
-  /** `md` is 16px (lists), `sm` is 14px (dense meta). */
+  /** `md` is 16px (lists), `sm` is 14px (dense meta). A `className` with a height (`h-6 w-6`) takes its place. */
   size?: 'sm' | 'md';
 }
 
 const SIZE = { sm: 'h-3.5 w-3.5', md: 'h-4 w-4' } as const;
 
+/** Whether the classes say how large it is. */
+const sized = (className: string) => /(^|\s)(h|size)-/.test(className);
+
 /** A decorative icon. The control that holds it carries the accessible name. */
-export function Icon({ name, size = 'md', className, ...rest }: IconProps) {
+export function Icon({ name, size = 'md', className = '', ...rest }: IconProps) {
   return (
     <svg
       aria-hidden="true"
@@ -112,7 +119,8 @@ export function Icon({ name, size = 'md', className, ...rest }: IconProps) {
       strokeWidth={1.5}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className ?? SIZE[size]}
+      // Without a size an SVG is as wide as its box (KI-067).
+      className={sized(className) ? className : `${SIZE[size]} ${className}`.trim()}
       {...rest}
     >
       <path d={PATHS[name]} />

@@ -3,12 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/Switch';
 import type { PrayerApi, PrayerPlace, PrayerState } from '@/lib/ipc/prayer';
 import { CityPicker } from './CityPicker';
+import { PrayerAsks } from './PrayerAsks';
+import { PrayerMeetings } from './PrayerMeetings';
 import { PrayerReminders } from './PrayerReminders';
 import type { PrayerView } from './usePrayer';
 
 interface PrayerSectionProps {
   prayer: PrayerView;
   api: Pick<PrayerApi, 'places'>;
+  /** The calendar is on and may be read, so meetings can be looked at. */
+  hasCalendar?: boolean;
 }
 
 const BUTTON =
@@ -18,9 +22,9 @@ const BUTTON =
  * Settings → Prayer times (Phase 20D, D-169): the switch, off by default, what is sent and to whom, the city, how far the
  * times reach, and what went wrong.
  */
-export function PrayerSection({ prayer, api }: PrayerSectionProps) {
+export function PrayerSection({ prayer, api, hasCalendar = false }: PrayerSectionProps) {
   const { t } = useTranslation();
-  const { state, failed, setPrefs } = prayer;
+  const { state, failed, setPrefs, pause } = prayer;
   const enabled = state?.prefs.enabled ?? false;
   const [places, setPlaces] = useState<readonly PrayerPlace[]>([]);
   useEffect(() => {
@@ -61,6 +65,8 @@ export function PrayerSection({ prayer, api }: PrayerSectionProps) {
           />
           {state.place && <Stored prayer={prayer} state={state} place={state.place} />}
           {state.place && <PrayerReminders prefs={state.prefs} setPrefs={setPrefs} />}
+          {state.place && <PrayerAsks state={state} setPrefs={setPrefs} pause={pause} />}
+          {state.place && hasCalendar && <PrayerMeetings prefs={state.prefs} setPrefs={setPrefs} />}
         </>
       )}
       {failed && (

@@ -15,7 +15,7 @@ use std::time::Duration;
 use tauri::Manager;
 
 use crate::scheduler::debounce::{Debouncer, Next};
-use crate::services::{FindingsLink, FindingsOffer, Services};
+use crate::services::{FindingsLink, FindingsOffer, Services, StillShown};
 
 /// How long saves must stop before linked items are brought up to date.
 const SYNC_QUIET: Duration = Duration::from_secs(15);
@@ -139,7 +139,7 @@ pub fn start_answers_watch(app: &AppHandle, services: Arc<Services>) -> AnswersW
                 if !report.gone.is_empty() {
                     share_changed(&app, report.gone);
                 }
-                crate::native::notify::findings_ready(&app, &report.ready);
+                crate::native::notify::findings_answered(&app, &report.ready, &report.wrote);
                 report.next.map_or(Next::Done, Next::After)
             }
             Err(error) => {
@@ -269,9 +269,18 @@ pub async fn share_set_answers(app: AppHandle, id: String, on: bool) -> Result<S
     Ok(share)
 }
 
-/// Whether a live link still shows what was just covered in the picture of this finding.
+/// Lets readers of a link write about findings, or stops that (D-179).
 #[tauri::command]
-pub async fn share_uncovered(app: AppHandle, finding_id: String) -> Result<bool, AppError> {
+pub async fn share_set_writing(app: AppHandle, id: String, on: bool) -> Result<Share, AppError> {
+    let share = run(&app, move |s| s.share_set_writing(&id, on)).await?;
+    share_changed(&app, vec![share.id.clone()]);
+    findings_soon(&app);
+    Ok(share)
+}
+
+/// What live links still show of this finding that was just covered or removed.
+#[tauri::command]
+pub async fn share_uncovered(app: AppHandle, finding_id: String) -> Result<StillShown, AppError> {
     run(&app, move |s| s.share_uncovered(&finding_id)).await
 }
 
@@ -362,6 +371,17 @@ pub async fn share_copy_link(app: AppHandle, id: String) -> Result<bool, AppErro
 #[tauri::command]
 pub async fn share_copy_link_text(app: AppHandle, id: String) -> Result<bool, AppError> {
     let text = run(&app, move |s| s.share_link_text(&id)).await?;
+    Ok(crate::native::capture::copy_to_clipboard(&text))
+}
+
+/// Puts a text with the link under it on the clipboard: the summary of a project or Space (D-186).
+#[tauri::command]
+pub async fn share_copy_with_text(
+    app: AppHandle,
+    id: String,
+    text: String,
+) -> Result<bool, AppError> {
+    let text = run(&app, move |s| s.share_text_with_link(&id, &text)).await?;
     Ok(crate::native::capture::copy_to_clipboard(&text))
 }
 

@@ -1,0 +1,647 @@
+import { readFileSync } from 'node:fs';
+import process from 'node:process';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Mark } from '@/lib/ipc/findings';
+
+/** What the card and the drawn file must both answer (D-189). */
+const cases = JSON.parse(
+  readFileSync(new URL('../src/features/findings/card/pins.cases.json', import.meta.url), 'utf8'),
+) as {
+  picture: number[];
+  mark: Mark;
+  widths: number[];
+  box: number[];
+  lines: [string, number, number][];
+}[];
+
+const open = (page: Page, what: Record<string, string>) =>
+  page.goto(`/e2e/page/layout.html?${new URLSearchParams(what).toString()}`);
+
+/** The controls that touch another one, stick out of `inside`, or whose words break into two lines. */
+const faults = (inside: Locator) =>
+  inside.evaluate((root) => {
+    const edge = root.getBoundingClientRect();
+    /** Whether one run of words stands on more than one line; a button may well hold two runs. */
+    const broken = (button: Element) => {
+      const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const words = document.createRange();
+        words.selectNodeContents(texts.currentNode);
+        const lines = [...words.getClientRects()].filter(({ width }) => width > 1);
+        if (lines.some(({ top }) => top > (lines[0]?.bottom ?? top) - 1)) return true;
+      }
+      return false;
+    };
+    const all = [...root.querySelectorAll('button, input, select, .cm-editor')]
+      // What stands in the text belongs to the text.
+      .filter((node) => !node.parentElement?.closest('.cm-editor'))
+      .map((node) => ({
+        name: node.getAttribute('aria-label') ?? (node.textContent || node.className),
+        box: node.getBoundingClientRect(),
+        breaks: node.tagName === 'BUTTON' && broken(node),
+      }))
+      .filter(({ box }) => box.width > 0 && box.height > 0);
+    const found: string[] = [];
+    all.forEach((a, index) => {
+      if (a.box.left < edge.left || a.box.right > edge.right) found.push(`${a.name} sticks out`);
+      if (a.breaks) found.push(`${a.name} breaks`);
+      for (const b of all.slice(index + 1)) {
+        const across = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+        const down = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+        if (across > 0.5 && down > 0.5) found.push(`${a.name} is on ${b.name}`);
+      }
+    });
+    return found;
+  });
+
+test('words that break into two lines are found', async ({ page }) => {
+  await open(page, { show: 'card', width: '560', lang: 'en' });
+  const place = page.getByTestId('place');
+  const save = place.getByRole('button', { name: 'Save', exact: true });
+  await save.evaluate((node) => {
+    node.textContent = 'Save this';
+    node.style.cssText = 'width: 60px; white-space: normal';
+  });
+  expect(await faults(place)).toContain('Save this breaks');
+});
+
+for (const width of [260, 320, 640]) {
+  for (const lang of ['en', 'id']) {
+    test(`an open note at ${width} px, ${lang}: nothing touches (KI-064)`, async ({ page }) => {
+      await open(page, { show: 'note', width: String(width), lang });
+      await page
+        .getByRole('button', { name: /Meeting$/ })
+        .first()
+        .click();
+      const note = page.locator('.note-open');
+      await expect(note.locator('.cm-editor')).toBeVisible();
+      const list = await page.getByRole('list').first().boundingBox();
+      const box = await note.boundingBox();
+      expect(box?.width).toBeCloseTo(list?.width ?? 0, 0);
+      expect(await faults(note)).toEqual([]);
+      const done = note.getByRole('button', {
+        name: lang === 'id' ? 'Selesai' : 'Done',
+        exact: true,
+      });
+      const [ink, ground] = await done.evaluate((node) => {
+        const { color, backgroundColor } = getComputedStyle(node);
+        return [color, backgroundColor];
+      });
+      expect(ink).not.toBe(ground);
+
+      await note
+        .getByRole('button', { name: lang === 'id' ? 'Tambah pengingat' : 'Add a reminder' })
+        .click();
+      expect(await faults(note)).toEqual([]);
+    });
+  }
+}
+
+const TITLES = [
+  'Hello',
+  'Evening Porch',
+  'Kota Ini Tak Sama Tanpamu',
+  'Bohemian Rhapsody - Remastered 2011',
+  'Umbrella (feat. JAY-Z)',
+  'Sebuah Usaha Melupakan',
+  'Hati-Hati di Jalan',
+  'Monolog (Live at Lokananta Studio, Surakarta)',
+  'Evaluasi',
+  'Akad',
+  'Untuk Perempuan Yang Sedang Di Pelukan',
+  'Smells Like Teen Spirit',
+  'Do I Wanna Know?',
+  '(I Can’t Get No) Satisfaction - Mono Version',
+  'Supercalifragilisticexpialidocious (From “Mary Poppins”)',
+  'It’s the End of the World as We Know It (And I Feel Fine)',
+  '夜に駆ける',
+  '残酷な天使のテーゼ (Director’s Edit. Version)',
+  'أنت عمري',
+  'Several Species of Small Furry Animals Gathered Together in a Cave and Grooving with a Pict and Some More Words Behind It',
+];
+
+/** Whether every line of the title is whole, or gets to its end by gliding. */
+async function readToTheEnd(page: Page) {
+  const title = page.getByTestId('music-title');
+  await expect(title).toBeVisible();
+  const wrap = title.locator('.music-title-wrap');
+  if (await wrap.count()) {
+    const cut = await wrap.evaluate((node) => node.scrollWidth > node.clientWidth);
+    expect(cut).toBe(false);
+  }
+  for (const line of await title.locator('.glide-line').all()) {
+    const over = await line.evaluate((node) => node.scrollWidth - node.clientWidth);
+    if (over <= 1) continue;
+    await line.dispatchEvent('pointerover');
+    await expect(line).toHaveAttribute('data-gliding', 'true');
+    // Halfway through, the end of the text stands inside the line.
+    const seen = await line.evaluate((node) => {
+      const text = node.firstElementChild as HTMLElement;
+      const [run] = text.getAnimations();
+      if (!run) return false;
+      run.pause();
+      run.currentTime = Number(run.effect?.getComputedTiming().duration) / 2;
+      const box = node.getBoundingClientRect();
+      const words = text.getBoundingClientRect();
+      return getComputedStyle(node).direction === 'rtl'
+        ? words.left >= box.left - 1
+        : words.right <= box.right + 1;
+    });
+    expect(seen).toBe(true);
+  }
+}
+
+for (const style of ['aura', 'tape', 'sticker']) {
+  test(`${style}: twenty titles can be read to their end on the tab (KI-065)`, async ({ page }) => {
+    for (const title of TITLES) {
+      await test.step(title, async () => {
+        await open(page, { show: 'tab', style, title });
+        await readToTheEnd(page);
+        // The words stay clear of the buttons.
+        const words = await page.getByTestId('music-title').boundingBox();
+        const controls = await page.locator('.music-controls').boundingBox();
+        if (!words || !controls) throw new Error('nothing is drawn');
+        const across =
+          Math.min(words.x + words.width, controls.x + controls.width) -
+          Math.max(words.x, controls.x);
+        const down =
+          Math.min(words.y + words.height, controls.y + controls.height) -
+          Math.max(words.y, controls.y);
+        expect(across > 0 && down > 0).toBe(false);
+      });
+    }
+  });
+
+  test(`${style}: long titles on Home and in the message`, async ({ page }) => {
+    for (const title of [TITLES[2], TITLES[17], TITLES[19]] as string[]) {
+      for (const [show, width] of [
+        ['strip', '600'],
+        ['strip', '330'],
+        ['message', '400'],
+      ] as const) {
+        await open(page, { show, style, title, width });
+        await readToTheEnd(page);
+      }
+    }
+  });
+}
+
+test('a title glides by itself only when its song starts, and never while it may not move', async ({
+  page,
+}) => {
+  const title = TITLES[19] as string;
+  const line = page.getByTestId('music-title').locator('.glide-line');
+  await open(page, { show: 'strip', title, width: '330', at: '0' });
+  await expect(line).toHaveAttribute('data-gliding', 'true');
+  const others: Record<string, string>[] = [
+    { at: '60000' },
+    { at: '0', paused: '1' },
+    { at: '0', reduced: '1' },
+  ];
+  for (const more of others) {
+    await open(page, { show: 'strip', title, width: '330', ...more });
+    await expect(line).toBeVisible();
+    await page.waitForTimeout(150);
+    await expect(line).not.toHaveAttribute('data-gliding');
+    if (!('paused' in more || 'reduced' in more)) continue;
+    await line.dispatchEvent('pointerover');
+    await expect(line).not.toHaveAttribute('data-gliding');
+  }
+});
+
+for (const lang of ['en', 'id']) {
+  for (const width of [320, 640]) {
+    test(`the findings at ${width} px, ${lang}: nothing touches, urgent is first`, async ({
+      page,
+    }) => {
+      await open(page, { show: 'findings', width: String(width), lang });
+      const place = page.getByTestId('place');
+      await expect(place.getByRole('heading', { name: 'New checkout' })).toBeVisible();
+      await expect(place.getByRole('listitem').getByRole('listitem').first()).toContainText(
+        lang === 'id' ? 'Mendesak · Dikembalikan' : 'Urgent · Returned',
+      );
+      expect(await faults(place)).toEqual([]);
+    });
+  }
+
+  for (const width of [320, 640]) {
+    test(`what developers wrote at ${width} px, ${lang}: nothing touches, also while replying`, async ({
+      page,
+    }, info) => {
+      await open(page, { show: 'findings', width: String(width), lang, talk: '1' });
+      const place = page.getByTestId('place');
+      await expect(place.getByRole('heading', { level: 3 }).first()).toHaveText(
+        lang === 'id' ? 'Menunggu jawaban Anda' : 'Waiting for your answer',
+      );
+      expect(await faults(place)).toEqual([]);
+      await place
+        .getByRole('button', { name: lang === 'id' ? /^Balas di/ : /^Reply on/ })
+        .first()
+        .click();
+      await page.keyboard.type('Visa '.repeat(75));
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('talk.png') });
+    });
+  }
+
+  for (const width of [320, 640]) {
+    test(`testing at ${width} px, ${lang}: nothing touches, and the keyboard starts it`, async ({
+      page,
+    }, info) => {
+      const say = (en: string, id: string) => (lang === 'id' ? id : en);
+      const place = page.getByTestId('place');
+      const what = { show: 'findings', width: String(width), lang };
+      await open(page, what);
+      await place.getByRole('button', { name: say('Start testing', 'Mulai menguji') }).focus();
+      await page.keyboard.press('Enter');
+      const go = place.getByRole('button', { name: say('Start', 'Mulai'), exact: true });
+      await expect(go).toBeFocused();
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('start.png') });
+      await page.keyboard.press('Enter');
+      await expect(
+        place.getByText(say('Testing New checkout', 'Menguji New checkout')),
+      ).toBeVisible();
+
+      await open(page, { ...what, testing: 'on' });
+      await expect(place.getByText(/New checkout, 12/)).toBeVisible();
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('on.png') });
+
+      await open(page, { ...what, testing: 'over' });
+      await expect(
+        place.getByText(say('12 findings, 2 urgent, 3 drafts', '12 temuan, 2 mendesak, 3 draf')),
+      ).toBeVisible();
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('over.png') });
+    });
+  }
+
+  test(`the card while testing, ${lang}: nothing touches`, async ({ page }, info) => {
+    await open(page, { show: 'card', width: '560', lang, testing: 'on' });
+    const place = page.getByTestId('place');
+    await expect(place.getByRole('button', { name: /New checkout, 12\. / })).toBeVisible();
+    expect(await faults(place)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('card.png') });
+  });
+
+  test(`the card of a finding with messages, ${lang}: nothing touches`, async ({ page }, info) => {
+    await open(page, { show: 'card', width: '560', lang, talk: '1' });
+    const place = page.getByTestId('place');
+    await place
+      .getByRole('button', { name: lang === 'id' ? 'Balas' : 'Reply', exact: true })
+      .click();
+    expect(await faults(place)).toEqual([]);
+    const box = async (one: Locator) => (await one.boundingBox()) ?? { y: 0, height: 0 };
+    const window = await box(place);
+    const save = await box(
+      place.getByRole('button', { name: lang === 'id' ? 'Simpan' : 'Save', exact: true }),
+    );
+    expect(save.y + save.height).toBeLessThanOrEqual(window.y + window.height - 14);
+    await page.screenshot({ path: info.outputPath('card.png') });
+  });
+
+  test(`the card with several pictures, ${lang}: nothing touches, and a drag moves one`, async ({
+    page,
+  }, info) => {
+    const id = lang === 'id';
+    const name = (at: number, of: number) =>
+      id ? `Gambar ${at} dari ${of}` : `Picture ${at} of ${of}`;
+    const place = page.getByTestId('place');
+    const thumb = (at: number, of: number) =>
+      place.getByRole('button', { name: name(at, of), exact: true });
+    for (const count of [1, 6, 4]) {
+      await open(page, { show: 'card', width: '560', lang, pictures: String(count) });
+      await expect(place.locator('.mark-canvas image')).toBeVisible();
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`card-${count}.png`) });
+    }
+    // The pictures are where the window has room for them, all in one row.
+    const tops = await place
+      .locator('.strip-picture, .strip-add')
+      .evaluateAll((all) => [
+        ...new Set(all.map((one) => Math.round(one.getBoundingClientRect().top))),
+      ]);
+    expect(tops).toHaveLength(1);
+
+    await thumb(4, 4).dragTo(thumb(1, 4));
+    await thumb(2, 4).click();
+    await place.getByRole('button', { name: id ? 'Blok, menutup' : 'Cover, hides' }).click();
+    const canvas = (await place.locator('.mark-canvas').boundingBox()) ?? { x: 0, y: 0 };
+    await page.mouse.move(canvas.x + 60, canvas.y + 60);
+    await page.mouse.down();
+    await page.mouse.move(canvas.x + 200, canvas.y + 120, { steps: 4 });
+    await page.mouse.up();
+    await expect(place.locator('.mark')).toHaveCount(1);
+    // The keys go on from a click, and letters go to the sentence.
+    await thumb(3, 4).click();
+    await page.keyboard.press('ArrowRight');
+    await expect(thumb(4, 4)).toBeFocused();
+    await page.keyboard.press('Backspace');
+    await expect(place.getByText(id ? 'Gambar 4 dihapus.' : 'Picture 4 removed.')).toBeVisible();
+    expect(await faults(place)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('card-removed.png') });
+
+    await thumb(3, 3).click();
+    await page.keyboard.type('Paying fails');
+    await expect(place.getByRole('textbox').first()).toHaveValue('Paying fails');
+    await page.keyboard.press('Enter');
+    await expect(place.getByText(id ? /gambar 3 tanpa blok/ : /picture 3 without/)).toBeVisible();
+    expect(await faults(place)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('card-uncovered.png') });
+    const saved = await page.evaluate(
+      () => (window as { saved?: { pictures: { id: string; marks: unknown[] }[] } }).saved,
+    );
+    expect(saved?.pictures.map((one) => [one.id, one.marks.length])).toEqual([
+      ['p4', 0],
+      ['p1', 1],
+      ['p2', 0],
+    ]);
+  });
+
+  test(`numbers and texts on a picture, ${lang}: put, written, moved, and nothing touches`, async ({
+    page,
+  }, info) => {
+    const id = lang === 'id';
+    await open(page, { show: 'card', width: '560', lang, pictures: '1' });
+    const place = page.getByTestId('place');
+    const button = (name: string | RegExp) => place.getByRole('button', { name });
+    const canvas = (await place.locator('.mark-canvas').boundingBox()) ?? { x: 0, y: 0, width: 0 };
+    const field = place.getByRole('textbox', {
+      name: id ? 'Teks di gambar' : 'Text on the picture',
+    });
+
+    await button(id ? /^Nomor, urut/ : /^Number, counts/).click();
+    for (const x of [90, 180, 270]) await page.mouse.click(canvas.x + x, canvas.y + 50);
+    /** The row of tools at its fullest ends where the picture does. */
+    const fits = async () => {
+      const close = (await button(id ? /^Tutup/ : /^Close/).boundingBox()) ?? { x: 0, width: 0 };
+      expect(close.x + close.width).toBeLessThanOrEqual(canvas.x + canvas.width + 0.5);
+      expect(await faults(place)).toEqual([]);
+    };
+    await button(id ? 'Nomor 2' : 'Number 2').click();
+    await page.keyboard.press('Backspace');
+    await fits();
+    await button(id ? 'Nomor 3' : 'Number 3').click();
+    await fits();
+    await page.screenshot({ path: info.outputPath('numbers.png') });
+    await button(id ? /^Nomori ulang/ : /^Number again/).click();
+    await expect(button(id ? 'Nomor 2' : 'Number 2')).toBeVisible();
+
+    await button(id ? 'Teks' : 'Text')
+      .first()
+      .click();
+    await page.mouse.click(canvas.x + canvas.width - 60, canvas.y + 110);
+    await expect(field).toBeFocused();
+    await page.screenshot({ path: info.outputPath('writing.png') });
+    const box = (await field.boundingBox()) ?? { x: 0, width: 0 };
+    expect(box.x + box.width).toBeLessThanOrEqual(canvas.x + canvas.width + 1);
+    await page.keyboard.type('Harusnya diskon 10% di sini');
+    // A press beside it ends the writing and does not begin another one.
+    await page.mouse.click(canvas.x + 120, canvas.y + 150);
+    await expect(field).toHaveCount(0);
+    const text = place.locator('.mark[data-kind=text]');
+    await expect(text).toHaveCount(1);
+    await expect(text.locator('text')).toHaveText(['Harusnya diskon 10%', 'di sini']);
+
+    // Put too near the edge it is shown further in, and it follows the pointer from there at once.
+    const before = (await text.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+    const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 40, y + 10, { steps: 4 });
+    await page.mouse.up();
+    const after = (await text.boundingBox()) ?? { x: 0, y: 0 };
+    expect(Math.abs(before.x - 40 - after.x)).toBeLessThan(4);
+    expect(Math.abs(before.y + 10 - after.y)).toBeLessThan(4);
+
+    await text.dblclick();
+    await expect(field).toHaveValue('Harusnya diskon 10% di sini');
+    await page.keyboard.press('Escape');
+    await expect(text).toHaveCount(1);
+    expect(await faults(place)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('card.png') });
+  });
+
+  for (const width of [320, 640]) {
+    test(`checking a finding with several pictures at ${width} px, ${lang}: nothing touches`, async ({
+      page,
+    }, info) => {
+      const id = lang === 'id';
+      await open(page, { show: 'findings', width: String(width), lang, pictures: '4' });
+      const place = page.getByTestId('place');
+      await place.getByRole('button', { name: id ? /^Siap dicek,/ : /^Ready to check,/ }).click();
+      await place.getByRole('button', { name: id ? 'Cek 1 temuan' : 'Check 1 finding' }).click();
+      await place.getByRole('button', { name: id ? 'Gambar 4 dari 4' : 'Picture 4 of 4' }).click();
+      await place
+        .getByRole('button', { name: id ? 'Ambil lagi gambar 4' : 'Take picture 4 again' })
+        .click();
+      await expect(place.locator('.strip-new')).toBeVisible();
+      await expect(place.locator('figure img')).toHaveCount(2);
+      // All of each picture is seen.
+      const cut = await place.locator('figure img').evaluateAll((all) =>
+        all.map((one) => {
+          const frame = one.parentElement?.getBoundingClientRect().height ?? 0;
+          return Math.round(one.getBoundingClientRect().height - frame);
+        }),
+      );
+      expect(cut).toEqual([0, 0]);
+      expect(await faults(place)).toEqual([]);
+      await page.screenshot({ path: info.outputPath('check.png') });
+    });
+  }
+
+  test(`the card of a finding, ${lang}: nothing touches, and ⌘U makes it urgent`, async ({
+    page,
+  }) => {
+    await open(page, { show: 'card', width: '560', lang });
+    const urgent = page.getByRole('switch', { name: lang === 'id' ? 'Mendesak' : 'Urgent' });
+    await expect(page.getByRole('textbox').first()).toBeFocused();
+    await page.keyboard.press('Meta+u');
+    await expect(urgent).toBeChecked();
+    expect(await faults(page.getByTestId('place'))).toEqual([]);
+  });
+}
+
+test('a number and a text are as large on the card as in the file (D-189)', async ({
+  page,
+}, info) => {
+  // The letters are those of the Mac; `native/draw_marks.rs` checks the same file against AppKit.
+  test.skip(process.platform !== 'darwin', 'needs the system font of a Mac');
+  for (const [at, { picture, mark, widths, box, lines }] of cases.entries()) {
+    const [wide = 0, high = 0] = picture;
+    await open(page, {
+      ...{ show: 'card', width: '560', lang: 'en', pictures: '1' },
+      ...{ wide: String(wide), high: String(high), marks: JSON.stringify([mark]) },
+    });
+    const pin = page.locator('.mark-pin');
+    await expect(pin).toBeVisible();
+    const seen = await pin.evaluate((node) => {
+      const edge = node.querySelector('.mark-edge');
+      const number = (one: Element | null, name: string) => Number(one?.getAttribute(name));
+      return {
+        box: ['x', 'y', 'width', 'height'].map((name) => number(edge, name)),
+        lines: [...node.querySelectorAll('text')].map((one) => ({
+          text: one.textContent,
+          part: number(one, 'textLength') / number(one, 'font-size'),
+        })),
+      };
+    });
+    const what = JSON.stringify(mark);
+    expect(
+      seen.lines.map((line) => line.text),
+      what,
+    ).toEqual(lines.map(([text]) => text));
+    for (const [row, line] of seen.lines.entries()) {
+      const file = widths[row] ?? 0;
+      expect(Math.abs(line.part - file) / file, `${what}: ${line.part}`).toBeLessThan(0.03);
+    }
+    // At most a hundredth of the picture apart.
+    seen.box.forEach((value, side) =>
+      expect(Math.abs(value - (box[side] ?? NaN)), what).toBeLessThan(Math.max(wide, high) / 100),
+    );
+    await page.screenshot({ path: info.outputPath(`case-${at}.png`) });
+  }
+});
+
+test.describe('prayers', () => {
+  for (const lang of ['en', 'id']) {
+    test(`the question, the mark and the choices have room (${lang})`, async ({ page }) => {
+      const place = page.getByTestId('place');
+      // As wide as the island is (`ISLAND_WIDTH`), with either button beside "Done".
+      for (const prayer of ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya']) {
+        for (const what of [{}, { last: '' }] as Record<string, string>[]) {
+          await open(page, { show: 'prayer-message', width: '360', lang, prayer, ...what });
+          await expect(place.getByRole('button')).toHaveCount(3);
+          const cut = await place
+            .locator('.truncate, .line-clamp-2')
+            .evaluateAll((all) =>
+              all
+                .filter(
+                  (one) =>
+                    one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight + 1,
+                )
+                .map((one) => `${one.textContent} ${one.scrollWidth} > ${one.clientWidth}`),
+            );
+          expect.soft(cut).toEqual([]);
+        }
+      }
+      for (const what of [{}, { prayed: '' }, { paused: '' }] as Record<string, string>[]) {
+        await open(page, { show: 'prayer', width: '600', lang, ...what });
+        await expect(place.getByRole('button').first()).toBeVisible();
+        expect(await faults(place)).toEqual([]);
+        await open(page, { show: 'prayer-settings', width: '520', lang, ...what });
+        await expect(place.getByRole('checkbox')).toHaveCount(15);
+        expect(await faults(place)).toEqual([]);
+      }
+    });
+  }
+
+  for (const lang of ['en', 'id']) {
+    test(`a meeting over two prayers is said whole (${lang})`, async ({ page }, info) => {
+      const place = page.getByTestId('place');
+      for (const [show, width] of [
+        ['meeting-message', '360'],
+        ['meeting-home', '560'],
+      ] as const) {
+        await open(page, { show, width, lang });
+        const words = place.getByText(show === 'meeting-home' ? /19:25/ : /17:30/);
+        await expect(words).toBeVisible();
+        const lines = show === 'meeting-home' ? words : place.locator('.truncate, .line-clamp-2');
+        const cut = await lines.evaluateAll((all) =>
+          all.filter(
+            (one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight + 1,
+          ),
+        );
+        expect(cut, show).toHaveLength(0);
+        await page.screenshot({ path: info.outputPath(`${show}.png`) });
+      }
+      await open(page, { show: 'prayer-settings', width: '520', lang });
+      await page.screenshot({ path: info.outputPath('settings.png'), fullPage: true });
+    });
+  }
+
+  test('a prayer is marked and taken back with the keyboard, and the focus stays', async ({
+    page,
+  }) => {
+    await open(page, { show: 'prayer', width: '600', lang: 'en' });
+    const mark = page.getByRole('button', { name: 'Mark Asr as prayed' });
+    await mark.focus();
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('button', { name: 'Prayed Asr, undo' })).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(mark).toBeFocused();
+  });
+});
+
+for (const lang of ['en', 'id']) {
+  const say = (en: string, id: string) => (lang === 'id' ? id : en);
+
+  test(`the tabs of the notch and what is under More, ${lang}: nothing touches or is cut (D-195)`, async ({
+    page,
+  }, info) => {
+    const place = page.getByTestId('place');
+    const more = place.getByRole('button', { name: say('More', 'Lainnya') });
+    // The order they come in, and the four longest names first.
+    for (const tabs of ['', 'prayer,checkin,findings,notes,home,todos,docs,code,timer,music']) {
+      for (const active of ['home', 'timer', 'findings', 'todos']) {
+        await open(page, { show: 'tabs', width: '640', lang, active, ...(tabs && { tabs }) });
+        await expect(more).toBeVisible();
+        expect(await faults(place), `${tabs} ${active}`).toEqual([]);
+        const cut = await place
+          .locator('.truncate')
+          .evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length);
+        expect(cut, `${tabs} ${active}`).toBe(0);
+      }
+    }
+    await open(page, { show: 'tabs', width: '640', lang });
+    await more.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+    expect(await faults(menu)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('more.png') });
+    // Three in a row: down from the first is the fourth.
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitemradio').nth(3)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(place.getByRole('tab', { name: 'Timer', selected: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('guest.png') });
+  });
+
+  test(`a message about a finding is said whole, ${lang} (D-194)`, async ({ page }, info) => {
+    const place = page.getByTestId('place');
+    for (const what of [{}, { asked: '' }] as Record<string, string>[]) {
+      await open(page, { show: 'findings-message', width: '360', lang, ...what });
+      await expect(place.getByRole('button')).toHaveCount(2);
+      const cut = await place
+        .locator('.truncate, .line-clamp-2')
+        .evaluateAll((all) =>
+          all
+            .filter(
+              (one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight + 1,
+            )
+            .map((one) => one.textContent),
+        );
+      expect(cut).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`message-${Object.keys(what).join()}.png`) });
+    }
+  });
+
+  test(`"Tomorrow" takes the place of the date, ${lang}: the title does not move`, async ({
+    page,
+  }, info) => {
+    await open(page, { show: 'todos-home', width: '560', lang });
+    const row = page.getByRole('listitem').first();
+    const title = row.locator('.truncate').first();
+    const before = await title.boundingBox();
+    await row.hover();
+    const button = row.getByRole('button', { name: say('Move to tomorrow', 'besok') });
+    await expect(button).toHaveCSS('opacity', '1');
+    const [words, box] = [await title.boundingBox(), await button.boundingBox()];
+    expect(words).toEqual(before);
+    expect((words?.x ?? 0) + (words?.width ?? 0)).toBeLessThanOrEqual(box?.x ?? 0);
+    await expect(row.locator('.tabular-nums').locator('..')).toHaveCSS('opacity', '0');
+    await page.screenshot({ path: info.outputPath('tomorrow.png') });
+  });
+}

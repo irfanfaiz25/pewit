@@ -8,7 +8,7 @@ export interface SlashItem {
   keywords: readonly string[];
 }
 
-/** The blocks the `/` menu offers, in the order it shows them (15C, D-099). */
+/** The blocks the `/` menu offers, in the order it shows them until some are used more (15C, 21C, D-099). */
 export const SLASH_ITEMS: readonly SlashItem[] = [
   { id: 'text', keywords: ['text', 'paragraph', 'plain', 'teks', 'paragraf', 'biasa'] },
   { id: 'h1', keywords: ['heading', 'title', 'h1', 'judul'] },

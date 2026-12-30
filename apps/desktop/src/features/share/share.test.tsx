@@ -28,6 +28,7 @@ const share = (over: Partial<Share> = {}): Share => ({
   autoSync: false,
   sync: 'off',
   answers: false,
+  writing: false,
   untilDone: false,
   waiting: false,
   uncovered: false,
@@ -63,6 +64,7 @@ function fakeApi(initial: Share[] = [], on = true) {
       return Promise.resolve(made);
     }),
     setAnswers: vi.fn((id, answers) => Promise.resolve(share({ id, answers }))),
+    setWriting: vi.fn((id, writing) => Promise.resolve(share({ id, writing }))),
     revoke: vi.fn((id) => {
       list = list.filter((item) => item.id !== id);
       return Promise.resolve();

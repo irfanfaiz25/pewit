@@ -2,7 +2,9 @@
 //! source, the database and the clock are outside. What it promises is in `docs/PRAYER_TIMES.md`.
 
 pub mod answer;
+pub mod ask;
 pub mod day;
+pub mod meeting;
 pub mod month;
 pub mod place;
 pub mod plan;

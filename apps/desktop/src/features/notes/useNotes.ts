@@ -18,6 +18,10 @@ export interface NotesState {
   lastDeleted: Note | null;
   create: (title: string) => Promise<boolean>;
   save: (note: Note, fields: { title: string; body: string }) => Promise<boolean>;
+  /** The note as it was before it was written in; offered for a few seconds. */
+  lastEdited: Note | null;
+  offerEditUndo: (before: Note) => void;
+  undoEdit: () => void;
   setPinned: (note: Note, pinned: boolean) => void;
   /** Gives the note a paper colour (shown at once). */
   setColor: (note: Note, color: NoteColor) => void;
@@ -49,6 +53,7 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
   const undo = useUndoOffer<Note>();
   const moved = useUndoOffer<{ note: Note; to: string }>();
   const promoted = useUndoOffer<PromotedNote>();
+  const edited = useUndoOffer<Note>();
   const request = useRef(0);
 
   const load = useCallback(async () => {
@@ -92,7 +97,6 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
 
   const save = useCallback(
     async (note: Note, fields: { title: string; body: string }) => {
-      if (fields.title === note.title && fields.body === note.body) return true;
       try {
         await api.notesUpdate(note.id, fields);
         setError(null);
@@ -104,6 +108,13 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     },
     [api],
   );
+
+  const undoEdit = useCallback(() => {
+    const note = edited.offered;
+    if (!note) return;
+    edited.clear();
+    void save(note, { title: note.title, body: note.body });
+  }, [edited, save]);
 
   const setPinned = useCallback(
     (note: Note, pinned: boolean) => {
@@ -228,6 +239,9 @@ export function useNotes(api: DataApi, spaceId: string | null): NotesState {
     lastDeleted: undo.offered,
     create,
     save,
+    lastEdited: edited.offered,
+    offerEditUndo: edited.offer,
+    undoEdit,
     setPinned,
     setColor,
     remove,

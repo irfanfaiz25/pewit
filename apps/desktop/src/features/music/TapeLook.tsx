@@ -1,5 +1,5 @@
 import { DIAL, ringPath } from '@/components/ui/ticks/geometry';
-import { Album, Controls, Seek, Times, titleFit, Words } from './parts';
+import { Album, Controls, MESSAGE_GLIDE_MS, Seek, Times, Words } from './parts';
 import { clock, reelRadius } from './progress';
 import type { Look, Scene } from './scene';
 import { useScrub } from './useScrub';
@@ -150,7 +150,7 @@ export const tapeLook: Look = {
         <Reel scene={scene} side="right" full={31} />
       </span>
       <div className="absolute inset-x-[92px] text-center" style={{ top: scene.top + 14 }}>
-        <Words scene={scene} size={19} />
+        <Words scene={scene} sizes={[19]} longestMs={MESSAGE_GLIDE_MS} />
       </div>
     </>
   ),
@@ -164,7 +164,7 @@ export const tapeLook: Look = {
       </span>
       <div className="absolute inset-x-[170px] top-0 flex h-40 flex-col items-center justify-center gap-2.5 text-center">
         <div className="w-full">
-          <Words scene={scene} {...titleFit(scene.track.title, 28, 22, 18)} withSource />
+          <Words scene={scene} sizes={[28, 22, 18]} maxLines={2} withSource />
         </div>
         <Controls scene={scene} />
         <Times scene={scene} />
@@ -176,7 +176,7 @@ export const tapeLook: Look = {
     <div className="music-row gap-3">
       <Reel scene={scene} side="left" full={23} />
       <div className="min-w-0 flex-1">
-        <Words scene={scene} size={16} />
+        <Words scene={scene} sizes={[16]} />
       </div>
       <Controls scene={scene} kind="small" />
       <Reel scene={scene} side="right" full={23} />

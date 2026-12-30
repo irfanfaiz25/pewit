@@ -121,17 +121,20 @@ const read = (name) =>
   JSON.parse(readFileSync(fileURLToPath(new URL(`../vectors/${name}`, import.meta.url)), 'utf8'));
 const bytes = (text) => new TextEncoder().encode(text);
 
-test('the vector of a list of findings (v4) is in the same wire format', async () => {
-  const list = read('v4.json');
-  assert.equal(new TextDecoder().decode(await open(key, fromBase64Url(list.blob))), list.plaintext);
-  assert.deepEqual(await seal(key, bytes(list.plaintext), nonce), fromBase64Url(list.blob));
+test('the vectors of a list of findings (v4) are in the same wire format', async () => {
+  for (const name of ['v4.json', 'v4-more.json']) {
+    const { blob: sealed, plaintext: text } = read(name);
+    assert.equal(new TextDecoder().decode(await open(key, fromBase64Url(sealed))), text);
+    assert.deepEqual(await seal(key, bytes(text), nonce), fromBase64Url(sealed));
+  }
 });
 
 test('a picture and an answer open only as what they are (parts.json)', async () => {
-  const { file, answer } = read('parts.json');
+  const { file, answer, said } = read('parts.json');
   const own = [
     [file, fileAad(file.id)],
     [answer, answerAad(answer.share, answer.finding)],
+    [said, answerAad(said.share, said.finding)],
   ];
   for (const [part, aad] of own) {
     const sealed = fromBase64Url(part.blob);

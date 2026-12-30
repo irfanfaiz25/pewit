@@ -7,6 +7,7 @@ permissions = [
   "allow-share-extend",
   "allow-share-set-auto-sync",
   "allow-share-set-answers",
+  "allow-share-set-writing",
   "allow-share-copy-link-text",
   "allow-share-qr",
   "allow-share-revoke",
@@ -63,6 +64,7 @@ permissions = [
   "allow-onboarding-done",
   "allow-onboarding-finish",
   "allow-app-about",
+  "allow-app-last-stop",
   "allow-app-restart",
   "allow-appearance-set",
   "allow-docs-folder-state",
@@ -115,4 +117,5 @@ permissions = [
   "allow-prayer-places",
   "allow-prayer-update",
   "allow-prayer-retry",
+  "allow-prayer-pause",
 ]
