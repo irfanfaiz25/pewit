@@ -2620,7 +2620,7 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **The tests in WebKit of the app's page (`apps/desktop/e2e`) run on a macOS machine,** in a job of their own in `ci.yml`. On Linux the system font is up to a tenth wider, so texts that fit on every Mac were reported as cut off.
 - **Nothing in the tests was loosened,** and the test of numbers and texts on a picture (D-189), which was skipped on Linux, now runs in CI too.
 - Alternatives: skip what depends on the font outside a Mac (then CI never looks at it), or shorten texts for a font the app never has.
-- The cost is one more job that can wait for a macOS machine (KI-020). It is apart from the other checks, and drafts skip it.
+- The cost is one more job that can wait for a macOS machine (KI-020). It is apart from the other checks, drafts skip it, and `retry-no-runner.yml` starts it again when no machine came.
 
 ## Open
 
