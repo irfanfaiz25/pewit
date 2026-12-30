@@ -6,10 +6,11 @@ All notable changes to Pewit are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-beta.21] - 2026-12-30
+
 ### Added
 
 - When Pewit stopped by itself, it says so at the next start and has a short report in Settings → About that you can read and copy. Pewit sends nothing.
-
 - Findings: mark one as urgent, with the switch on its card, ⌘U or its menu. It comes first in its project and on the developer's page until it is done.
 - Findings: up to 6 pictures in one finding, in the order of the steps, each with its own marks and covers. "Add picture" on the card takes the next one; drag to change the order. Developers see one large and the others small under it.
 - Findings: put numbers and short texts on a picture. A number counts by itself; "Number again from 1" closes a gap. Both read on any picture, and look the same on the card, in the list and on the developer's page.

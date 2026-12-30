@@ -68,8 +68,8 @@ Pewit last asked), and `told_round` to `findings` (the round the person was told
 
 Migration `0023_finding_urgent.sql` adds `urgent` to `findings`.
 
-Migration `0024_finding_messages.sql` adds `finding_messages` (finding, id, position, sender, kind, name, text, round, time; at most 50 per finding, the oldest of developers go first, the
-oldest goes) and `writing` to `shares`, which is off for the links that were there before.
+Migration `0024_finding_messages.sql` adds `finding_messages` (finding, id, position, sender, kind, name, text, round, time; at most 50 per finding, the
+oldest of developers go first) and `writing` to `shares`, which is off for the links that were there before.
 
 Migration `0025_finding_pictures.sql` rebuilds `finding_pictures` with an id and a position (D-176, D-188), and gives a link `share_pictures`: one row per picture of a finding in it,
 with the file, what it was made from and what it covers. A picture from before keeps its files; its id is the one of its finding.
