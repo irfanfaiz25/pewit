@@ -7,7 +7,7 @@ name: Retry without a runner
 
 on:
   workflow_run:
-    workflows: [Native, Release, Update feed]
+    workflows: [CI, Native, Release, Update feed]
     types: [completed]
   workflow_dispatch:
     inputs:
