@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-30: Release 1.0.0-beta.21
+
+- Phase 21, 21A to 21L. The share service went to production first, with every smoke test ok. The author tried a release build with their own data first (backed up, nothing lost by the migrations) and gave the word.
+- While an AI agent works the installed app uses about 4% CPU, for the bird and the bars; the animations are those of beta.20. At rest it is as in `PERFORMANCE.md`.
+- Left for after this beta: a round of 10 findings with a developer, a Mac with a Touch Bar, VoiceOver, and the older lists in `TESTING.md`.
+
 ## 2026-12-30: The app's layout is tested on a Mac (D-196)
 
 - CI on Linux reported five layout tests as failed, all of them texts that fit on a Mac: its system font is wider. The app's tests in WebKit have their own job on macOS now. No test and no part of the app changed.

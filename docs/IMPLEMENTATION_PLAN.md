@@ -2054,9 +2054,9 @@ Done 2026-12-30. The exit is tests in Rust and Vitest and in WebKit in both lang
 
 - [x] Two reviews of the code (native, network and data; interface and page), what they find fixed with tests: 18 findings, 2 of them high, none left open.
 - [x] **Security:** text of a stranger (21F) through every place it can reach: tab, card, check, Home, message, notification, summary, export, "For an AI agent", the page of another developer. `SECURITY.md` and `PRIVACY.md`.
-- [ ] By hand on a real build: the open lists of beta.18 to beta.20 in `TESTING.md` too, a Mac with a Touch Bar, VoiceOver, Reduce Motion, both languages.
+- [ ] (Reminders, timer, More, a note with a reminder and a finding with two pictures: tried by the author on 2026-12-30.) By hand on a real build: the open lists of beta.18 to beta.20 in `TESTING.md` too, a Mac with a Touch Bar, VoiceOver, Reduce Motion, both languages.
 - [ ] A real round: one tester and one developer, 10 findings, from "Start testing" to all done. What they stumble on goes to `UX_REVIEW.md`.
-- [ ] (Made-up data: done, `PERFORMANCE.md`.) An update from beta.20 with real data, with live links: each stays readable, and answers given during the update arrive.
+- [ ] (Made-up data and the author's own: nothing lost.) An update from beta.20 with real data, with live links: each stays readable, and answers given during the update arrive.
 - [x] Budgets against beta.20: CPU at rest, memory, a tab with 500 findings. How fast the card opens is left for the build by hand.
 - [ ] Service to production with the smoke test, then the app. `PRODUCT`, `FINDINGS`, `PRAYER_TIMES`, `CHANGELOG`, then the release as in `RELEASING.md`, after the author's word.
 
