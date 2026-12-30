@@ -31,6 +31,7 @@ pub mod music;
 pub mod music_helper;
 pub mod notch;
 pub mod note_window;
+pub mod notices;
 pub mod notify;
 pub mod ocr;
 pub mod onboarding;

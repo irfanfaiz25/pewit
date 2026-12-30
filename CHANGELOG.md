@@ -25,6 +25,9 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Changed
 
+- Notch: the first four tabs and a menu "More" with the others and their names. The last one you opened from there stays in the row, and a dot says where something waits, findings too. Settings, Notch decides which four come first.
+- Findings: the message about a developer's answer says who did what, then which finding and in which project. It stays longer, and a click, also on a macOS notification, brings you to that finding.
+- Findings: the card, shared pages and copied text name only the project, no longer your Space. Links you already have change with "Update link".
 - Notes and docs: lists and quotes write as in Notion. Tab and Shift+Tab move an item in and out, Enter on an empty one ends the list, Backspace at its start makes it plain, and `[]` with a space makes a task. To leave the text with the keyboard, press Esc and then Tab.
 - Notes and docs: any block can be turned into any other one, over a selection too. The `/` menu shows what you use most first.
 - Notes save by themselves while you write, and Esc keeps what you wrote. "Saved" has Undo, which brings the text from before back.
@@ -33,6 +36,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Fixed
 
+- Home: "Tomorrow" no longer lies over the title of a todo. It takes the place of the date.
 - Clicking the message about findings opens the list also when Home was on show and Findings was the tab before it.
 - A menu that is longer than the notch panel can be used to its last item: a note's colour, Spaces, and the menus of the editor no longer close the panel.
 - Findings: the check shows its pictures whole, no longer cut off at the bottom.

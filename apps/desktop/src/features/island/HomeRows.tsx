@@ -47,7 +47,7 @@ export function HomeRows({
         return (
           <li
             key={`${row.kind}-${row.id}`}
-            className="group relative flex h-[38px] shrink-0 items-center gap-3 text-[14px]"
+            className="group flex h-[38px] shrink-0 items-center gap-3 text-[14px]"
           >
             <span className="grid w-[18px] shrink-0 place-items-center">
               {todo || row.kind === 'reminder' ? (
@@ -67,16 +67,31 @@ export function HomeRows({
               )}
             </span>
             <span className="min-w-0 flex-1 truncate">{titleOf(row)}</span>
-            <span
-              className={`flex max-w-[60%] shrink-0 items-center gap-1.5 text-[12px] ${
-                late ? 'text-clay-text font-semibold' : 'text-ink-2'
-              }`}
-            >
-              {row.kind.startsWith('agent_') && (
-                <AgentLogo agent={row.agent} size={13} className="shrink-0" />
+            {/* A todo's date and its button share one place, as wide as the wider: nothing moves or overlaps. */}
+            <span className="grid max-w-[60%] shrink-0 items-center justify-items-end">
+              <span
+                className={`col-start-1 row-start-1 flex min-w-0 max-w-full items-center gap-1.5 text-[12px] ${
+                  late ? 'text-clay-text font-semibold' : 'text-ink-2'
+                } ${todo ? 'group-focus-within:opacity-0 group-hover:opacity-0' : ''}`}
+              >
+                {row.kind.startsWith('agent_') && (
+                  <AgentLogo agent={row.agent} size={13} className="shrink-0" />
+                )}
+                {row.kind === 'reminder' && <Icon name="bell" size="sm" />}
+                <span className="truncate tabular-nums">{detailOf(row)}</span>
+              </span>
+              {todo && (
+                <PillButton
+                  size="sm"
+                  tabIndex={tab}
+                  disabled={busy === row.id}
+                  aria-label={t('home.now.tomorrowLabel', { title: row.title })}
+                  className="col-start-1 row-start-1 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
+                  onClick={() => onTomorrow(row)}
+                >
+                  {t('home.now.tomorrow')}
+                </PillButton>
               )}
-              {row.kind === 'reminder' && <Icon name="bell" size="sm" />}
-              <span className="truncate tabular-nums">{detailOf(row)}</span>
             </span>
             {row.kind === 'approval' && (
               <PillButton size="sm" tone="ember" tabIndex={tab} onClick={onReview}>
@@ -104,18 +119,6 @@ export function HomeRows({
                 onClick={() => onPrayed(row)}
               >
                 {t('prayer.ask.done')}
-              </PillButton>
-            )}
-            {todo && (
-              <PillButton
-                size="sm"
-                tabIndex={tab}
-                disabled={busy === row.id}
-                aria-label={t('home.now.tomorrowLabel', { title: row.title })}
-                className="absolute right-0 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100"
-                onClick={() => onTomorrow(row)}
-              >
-                {t('home.now.tomorrow')}
               </PillButton>
             )}
           </li>

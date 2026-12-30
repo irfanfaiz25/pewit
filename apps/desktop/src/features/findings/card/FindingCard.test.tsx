@@ -128,6 +128,25 @@ describe('the card of a finding', () => {
     ).toHaveTextContent('Search');
   });
 
+  it('names the project alone, and the Space only when the project does not say where it is', async () => {
+    const goes = async (projectId: string | null, more: ReturnType<typeof aProject>[] = []) => {
+      const api = makeApi(draft({ projectId }));
+      const list = [aProject('p1', 'New checkout'), aProject('p2', 'Search'), ...more];
+      api.projects.mockResolvedValue(list);
+      const { unmount } = render(<Harness api={api} />);
+      const button = await screen.findByRole('button', { name: /^Where it goes/ });
+      const seen = [button.textContent.replace('▾', ''), button.title];
+      unmount();
+      return seen;
+    };
+    // The Space is its colour, and the tooltip names it.
+    expect(await goes('p1')).toEqual(['New checkout', 'Where it goes: Work, New checkout']);
+    expect((await goes(null))[0]).toBe('WorkNo project');
+    expect((await goes('p1', [aProject('p8', 'New checkout', 'home')]))[0]).toBe(
+      'WorkNew checkout',
+    );
+  });
+
   it('says nothing of a session that is over, or of another place', async () => {
     for (const session of [aSession({ endedAt: 5 }), aSession({ projectId: 'p2' })]) {
       const api = makeApi(draft({ projectId: 'p1' }));

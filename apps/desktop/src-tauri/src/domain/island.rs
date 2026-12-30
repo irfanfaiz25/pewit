@@ -75,7 +75,9 @@ impl IslandKind {
             Self::Reminder | Self::Timer | Self::Prayer | Self::PrayerMeeting => 8_000,
             // A question: long enough to read and answer.
             Self::UpdateAsk | Self::PrayerAsk => 15_000,
-            Self::FindingsReady | Self::FindingsAnswered | Self::Stopped => 8_000,
+            Self::Stopped => 8_000,
+            // Who, what, which finding and where: four things to take in (D-194).
+            Self::FindingsReady | Self::FindingsAnswered => 12_000,
             Self::Checkin | Self::Update | Self::Agent | Self::Finding => 6_000,
         }
     }

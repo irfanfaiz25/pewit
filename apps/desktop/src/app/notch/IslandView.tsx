@@ -30,6 +30,14 @@ interface IslandViewProps {
   timer?: TimerState;
 }
 
+/** Kinds whose detail may take two lines. */
+const WHOLE: ReadonlySet<IslandMessage['kind']> = new Set([
+  'prayer_ask',
+  'prayer_meeting',
+  'findings_ready',
+  'findings_answered',
+]);
+
 interface Action {
   label: string;
   run: () => void;
@@ -65,7 +73,7 @@ function Toast({
   const [held, setHeld] = useState(false);
   const actions = actionsOf();
   const { tone } = LOOK[message.kind];
-  const isWhole = message.kind === 'prayer_ask' || message.kind === 'prayer_meeting';
+  const isWhole = WHOLE.has(message.kind);
   // The art waits until the island is open, so its motion is seen.
   const still = reducedMotion || !shown;
 
@@ -189,7 +197,7 @@ function Toast({
       >
         <span className="truncate text-[13px] font-semibold ">{message.title}</span>
         {message.detail && (
-          // Said whole: how long there is still, or when the meeting is, is its point.
+          // Said whole: how long there is still, when the meeting is, or which finding it is about, is its point.
           <span className={`text-ink-2 ${isWhole ? 'line-clamp-2 text-balance' : 'truncate'}`}>
             {message.detail}
           </span>

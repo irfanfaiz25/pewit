@@ -92,7 +92,7 @@ export function usePanelSession(
     [selectSpace, openDoc],
   );
 
-  const { setFilter } = findings;
+  const { setFilter, setSpot } = findings;
   const showAnswered = useCallback(
     ({ spaceId, findingId, filter = 'fixed' }: Answered) => {
       setTab('findings');
@@ -105,11 +105,12 @@ export function usePanelSession(
         (finding) => {
           selectSpace(finding.spaceId);
           if (finding.state === 'open') setFilter('open');
+          setSpot(finding.id);
         },
         () => undefined,
       );
     },
-    [findingsApi, selectSpace, setFilter],
+    [findingsApi, selectSpace, setFilter, setSpot],
   );
   const { choose } = findings.testing;
   useEffect(() => {

@@ -573,3 +573,75 @@ test.describe('prayers', () => {
     await expect(mark).toBeFocused();
   });
 });
+
+for (const lang of ['en', 'id']) {
+  const say = (en: string, id: string) => (lang === 'id' ? id : en);
+
+  test(`the tabs of the notch and what is under More, ${lang}: nothing touches or is cut (D-195)`, async ({
+    page,
+  }, info) => {
+    const place = page.getByTestId('place');
+    const more = place.getByRole('button', { name: say('More', 'Lainnya') });
+    // The order they come in, and the four longest names first.
+    for (const tabs of ['', 'prayer,checkin,findings,notes,home,todos,docs,code,timer,music']) {
+      for (const active of ['home', 'timer', 'findings', 'todos']) {
+        await open(page, { show: 'tabs', width: '640', lang, active, ...(tabs && { tabs }) });
+        await expect(more).toBeVisible();
+        expect(await faults(place), `${tabs} ${active}`).toEqual([]);
+        const cut = await place
+          .locator('.truncate')
+          .evaluateAll((all) => all.filter((one) => one.scrollWidth > one.clientWidth).length);
+        expect(cut, `${tabs} ${active}`).toBe(0);
+      }
+    }
+    await open(page, { show: 'tabs', width: '640', lang });
+    await more.focus();
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+    expect(await faults(menu)).toEqual([]);
+    await page.screenshot({ path: info.outputPath('more.png') });
+    // Three in a row: down from the first is the fourth.
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getByRole('menuitemradio').nth(3)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(place.getByRole('tab', { name: 'Timer', selected: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath('guest.png') });
+  });
+
+  test(`a message about a finding is said whole, ${lang} (D-194)`, async ({ page }, info) => {
+    const place = page.getByTestId('place');
+    for (const what of [{}, { asked: '' }] as Record<string, string>[]) {
+      await open(page, { show: 'findings-message', width: '360', lang, ...what });
+      await expect(place.getByRole('button')).toHaveCount(2);
+      const cut = await place
+        .locator('.truncate, .line-clamp-2')
+        .evaluateAll((all) =>
+          all
+            .filter(
+              (one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight + 1,
+            )
+            .map((one) => one.textContent),
+        );
+      expect(cut).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`message-${Object.keys(what).join()}.png`) });
+    }
+  });
+
+  test(`"Tomorrow" takes the place of the date, ${lang}: the title does not move`, async ({
+    page,
+  }, info) => {
+    await open(page, { show: 'todos-home', width: '560', lang });
+    const row = page.getByRole('listitem').first();
+    const title = row.locator('.truncate').first();
+    const before = await title.boundingBox();
+    await row.hover();
+    const button = row.getByRole('button', { name: say('Move to tomorrow', 'besok') });
+    await expect(button).toHaveCSS('opacity', '1');
+    const [words, box] = [await title.boundingBox(), await button.boundingBox()];
+    expect(words).toEqual(before);
+    expect((words?.x ?? 0) + (words?.width ?? 0)).toBeLessThanOrEqual(box?.x ?? 0);
+    await expect(row.locator('.tabular-nums').locator('..')).toHaveCSS('opacity', '0');
+    await page.screenshot({ path: info.outputPath('tomorrow.png') });
+  });
+}

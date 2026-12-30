@@ -10,7 +10,7 @@ import { markExplainerSeen } from '@/features/share/explainer';
 import { FindingsSection } from './FindingsSection';
 import { useShares } from '@/features/share/useShares';
 import type { Share, ShareApi } from '@/lib/ipc/share';
-import { MAX_FILES, useFindings } from './useFindings';
+import { MAX_FILES, useFindings, type FindingsState } from './useFindings';
 
 function makeApi(findings: Finding[], projects: Project[] = [aProject('p1', 'New checkout')]) {
   let changed: (change: ItemsChanged) => void = () => {};
@@ -60,13 +60,15 @@ function Harness({
   api,
   active = true,
   links = noLinks,
+  over = {},
 }: {
   api: FindingsApi;
   active?: boolean;
   links?: ReturnType<typeof sharesApi>;
+  over?: Partial<FindingsState>;
 }) {
   const shares = useShares(links as unknown as ShareApi);
-  const state = useFindings(api, 'work', active);
+  const state = { ...useFindings(api, 'work', active), ...over };
   return (
     <>
       <output data-testid="any">{String(state.any)}</output>
@@ -322,6 +324,25 @@ describe('the Findings tab', () => {
     expect(api.capture).toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Write without a picture' }));
     expect(api.openCard).toHaveBeenCalledWith();
+  });
+
+  it('marks the finding a message led to, also one further down, until it was seen', async () => {
+    const many = Array.from({ length: 60 }, (_, at) =>
+      aFinding({ id: `f${at}`, title: `Finding ${at}`, projectId: 'p1' }),
+    );
+    const { api } = makeApi(many);
+    const seen = vi.fn();
+    const spotted = (spot: string | null) => ({ spot, setSpot: seen });
+    const { rerender } = render(<Harness api={api} over={spotted(null)} />);
+    await screen.findByText('Finding 0');
+    expect(screen.queryByText('Finding 59')).toBeNull();
+    vi.useFakeTimers();
+    rerender(<Harness api={api} over={spotted('f59')} />);
+    expect(screen.getByText('Finding 59').closest('li')).toHaveAttribute('data-spot', 'true');
+    expect(screen.getByText('Finding 0').closest('li')).not.toHaveAttribute('data-spot');
+    act(() => vi.advanceTimersByTime(4000));
+    vi.useRealTimers();
+    expect(seen).toHaveBeenCalledWith(null);
   });
 
   describe('what developers wrote', () => {

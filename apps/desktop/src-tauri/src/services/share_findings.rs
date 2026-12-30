@@ -218,7 +218,8 @@ fn candidate(row: FindingRow, projects: &HashMap<String, String>) -> Option<Cand
     })
 }
 
-/// The Space of a link's item, and the name the link carries: "Office", or "Office / New checkout".
+/// The Space of a link's item, and the name the link carries: "Office", or "New checkout" alone, since a Space is often a private
+/// label (D-193).
 fn scope(conn: &Connection, kind: ShareKind, item_id: &str) -> Result<(String, String), AppError> {
     let space_name = |id: &str| {
         spaces::get(conn, id)?
@@ -228,8 +229,7 @@ fn scope(conn: &Connection, kind: ShareKind, item_id: &str) -> Result<(String, S
     if kind == ShareKind::Project {
         let project =
             projects::get(conn, item_id)?.ok_or_else(|| AppError::not_found(Entity::Project))?;
-        let title = format!("{} / {}", space_name(&project.space_id)?, project.name);
-        Ok((project.space_id, title))
+        Ok((project.space_id, project.name))
     } else {
         Ok((item_id.to_owned(), space_name(item_id)?))
     }

@@ -3,11 +3,10 @@
 //! the Notifications settings apply) the first time a notification is sent, which is the first
 //! reminder (AGENTS rule 3).
 //!
-//! The notification plugin has no click callback on macOS (D-035): a click only brings Pewit to the
-//! front. The reminder itself waits in the panel until it is done or snoozed.
+//! A click on a reminder's notification only brings Pewit to the front, where the reminder waits in the panel until it is done
+//! or snoozed. One about findings opens the finding (`notices.rs`, D-194).
 
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_notification::NotificationExt;
 
 use crate::commands::{TIMER_CHANGED, changed};
 use crate::domain::checkin::Checkin;
@@ -21,6 +20,7 @@ use crate::domain::timer::{MINUTE_MS, Timer, TimerKind, TimerPhase};
 use crate::scheduler::Notifier;
 use crate::services::{PrayerMeeting, PrayerNotice, PrayerQuestion};
 
+use super::notices::{self, Leads};
 use super::{finding_card, island, testing};
 
 /// Sent to every window when reminders fire (the payload is a list of `FiredReminder`).
@@ -164,16 +164,13 @@ pub fn findings_answered(app: &AppHandle, ready: &[Ready], wrote: &[Wrote]) {
     if island::post_answered(app, &news) {
         return;
     }
-    let News { title, detail, .. } = news;
-    let shown = app
-        .notification()
-        .builder()
-        .title(title)
-        .body(detail)
-        .show();
-    if let Err(error) = shown {
-        eprintln!("could not show a notification about findings: {error}");
-    }
+    let News {
+        title,
+        detail,
+        first,
+        ..
+    } = news;
+    notices::send(app, &title, &detail, Leads::Finding(first));
 }
 
 /// How long macOS may take to write its report about a run that ended.
@@ -214,16 +211,7 @@ impl Notifier for SystemNotifier {
                 continue;
             }
             // No sound here either.
-            let shown = self
-                .app
-                .notification()
-                .builder()
-                .title(title)
-                .body(detail)
-                .show();
-            if let Err(error) = shown {
-                eprintln!("could not show a prayer notification: {error}");
-            }
+            notices::send(&self.app, &title, &detail, Leads::App);
         }
     }
 
@@ -238,16 +226,7 @@ impl Notifier for SystemNotifier {
             return;
         }
         // Without buttons: the question waits on Home. No sound here either.
-        let shown = self
-            .app
-            .notification()
-            .builder()
-            .title(title)
-            .body(detail)
-            .show();
-        if let Err(error) = shown {
-            eprintln!("could not show a question about a prayer: {error}");
-        }
+        notices::send(&self.app, &title, &detail, Leads::App);
     }
 
     fn prayer_in_meeting(&self, meeting: &PrayerMeeting) {
@@ -255,16 +234,7 @@ impl Notifier for SystemNotifier {
         if island::post_prayer_meeting(&self.app, &title, &detail, meeting.about()) {
             return;
         }
-        let shown = self
-            .app
-            .notification()
-            .builder()
-            .title(title)
-            .body(detail)
-            .show();
-        if let Err(error) = shown {
-            eprintln!("could not show a notification about a meeting: {error}");
-        }
+        notices::send(&self.app, &title, &detail, Leads::App);
     }
 
     fn finding_open(&self) -> bool {
@@ -289,16 +259,7 @@ impl Notifier for SystemNotifier {
         ) {
             return;
         }
-        let shown = self
-            .app
-            .notification()
-            .builder()
-            .title(message.title)
-            .body(message.body)
-            .show();
-        if let Err(error) = shown {
-            eprintln!("could not show a timer notification: {error}");
-        }
+        notices::send(&self.app, message.title, &message.body, Leads::App);
     }
 
     fn checkins_ready(&self, made: &[Checkin]) {
@@ -319,16 +280,7 @@ impl Notifier for SystemNotifier {
         ) {
             return;
         }
-        let shown = self
-            .app
-            .notification()
-            .builder()
-            .title(message.title)
-            .body(message.body)
-            .show();
-        if let Err(error) = shown {
-            eprintln!("could not show a check-in notification: {error}");
-        }
+        notices::send(&self.app, message.title, &message.body, Leads::App);
     }
 
     fn deliver(&self, fired: &[FiredReminder]) {
@@ -350,16 +302,7 @@ impl Notifier for SystemNotifier {
             ) {
                 continue;
             }
-            let shown = self
-                .app
-                .notification()
-                .builder()
-                .title(message.title)
-                .body(message.body)
-                .show();
-            if let Err(error) = shown {
-                eprintln!("could not show a reminder notification: {error}");
-            }
+            notices::send(&self.app, message.title, &message.body, Leads::App);
         }
     }
 }

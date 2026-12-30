@@ -95,6 +95,17 @@ The rules have tests with a false clock. By hand, in the built app, with a praye
 - [ ] Pause until tomorrow, and "Resume now". VoiceOver: the message, the mark and both menus in Settings.
 - [ ] The author reads every sentence in both languages.
 
+## Notifications and the notch menu (D-193, D-194, D-195)
+
+Only a built app sends notifications. Turn "Show alerts in the notch" off, or lock the screen.
+
+- [ ] A reminder, the end of a timer, a check-in and a prayer each arrive once, without macOS asking for permission again after the update from beta.20.
+- [ ] A developer marks a finding as fixed while the screen is locked: "Budi fixed a finding" with the finding and its project. A click after unlocking opens the panel on that finding, marked for a moment. The same with the sticky panel alone, and with Settings in front.
+- [ ] A click on a reminder's notification brings Pewit to the front, and nothing else.
+- [ ] The dot on More, or on Findings in the row, goes when the last finding is checked or answered.
+- [ ] More with VoiceOver: "More, something waits for you", then "Findings, 3 waiting".
+- [ ] A link from beta.20 says that it changed. After "Update link" its page has the name of the project alone.
+
 ## Prayer times: a meeting over a prayer (21K, D-192)
 
 The rules have tests with a false clock and a false calendar. EventKit needs a Mac. By hand, in the built app:

@@ -631,6 +631,10 @@ export function NotchPanel() {
 
   const dueToday = workspace.counts?.today ?? 0;
   const overdue = workspace.counts?.overdue ?? 0;
+  /** Findings a developer fixed or wrote about, in any Space, as on Home. */
+  const findingsWaiting = nowList.list.rows
+    .filter(isFindings)
+    .reduce((sum, row) => sum + (row.count ?? 1), 0);
   const updateWaiting = Boolean(updater.state?.available) && !updater.state?.skipped;
   const nextDue = nextDueToday(workspace.todos, now);
   // From the centre of the pill's left slot to the centre of its right one: how far the lapwing walks (D-127). The
@@ -979,7 +983,8 @@ export function NotchPanel() {
                 active={own ?? tab}
                 onChange={openTab}
                 focusable={expanded}
-                attention={{ todos: overdue > 0 }}
+                attention={{ todos: overdue, findings: findingsWaiting }}
+                onArrange={() => void tauriSettingsWindowApi.open('notch')}
               />
             </Reveal>
             <ModalHostContext.Provider value={modalHost}>

@@ -139,7 +139,6 @@ pub fn run() {
         .plugin(tauri_nspanel::init())
         .plugin(native::shortcut::plugin())
         .plugin(native::login::plugin())
-        .plugin(tauri_plugin_notification::init())
         .plugin(native::updater::plugin())
         .manage(native::perf::Latency::default())
         .manage(native::island::IslandState::default())
@@ -154,6 +153,7 @@ pub fn run() {
             let layout = native::notch::prepare(handle)?;
             // The island (D-073) needs to know whether anyone can see the screen.
             native::island::init(handle);
+            native::notices::listen();
             native::screen_watch::watch();
             let data_dir = app_state::data_dir(handle)?;
             // One Pewit per data folder: a second copy would share the database, the shortcut and

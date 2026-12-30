@@ -120,7 +120,7 @@ A finding has up to 6, in the order of the steps (D-176, D-188). The first is th
 2. The system crosshair (`screencapture -i`), as for reading text. Space picks a whole window. Esc ends it.
 3. The picture is stored and a `draft` row is made **before** anything is asked, so a crash loses nothing.
 4. The card opens near the pointer, inside the screen it is on, with the text field focused. It holds the picture with the marks, the
-   sentence, the kind and "Space / Project". Enter saves; focus goes back to the app that had it.
+   sentence, the kind and the project, with the colour of its Space (D-193). Enter saves; focus goes back to the app that had it.
 
 Difference from the preview: there the marks are drawn on the live screen and the rest is dimmed. The system tool does not say which
 rectangle was chosen, and our own overlay would need a window per display. So marks are drawn on the picture in the card.

@@ -7,6 +7,8 @@ import { IslandView } from '@/app/notch/IslandView';
 import { PrayerSection } from '@/features/prayer/PrayerSection';
 import { PrayerTab } from '@/features/prayer/PrayerTab';
 import { HomeView } from '@/features/island/HomeView';
+import { NotchTabs, type NotchTab } from '@/features/island/NotchTabs';
+import type { NowRow } from '@/lib/ipc/now';
 import { askWords } from '@/features/prayer/ask';
 import { usePrayer } from '@/features/prayer/usePrayer';
 import type { Prayer, PrayerApi, PrayerAsk, PrayerPrefs, PrayerState } from '@/lib/ipc/prayer';
@@ -407,7 +409,89 @@ function MeetingHome() {
   );
 }
 
+// The words come from Rust (`domain/findings/news.rs`): here as long as they get.
+function FindingsMessage() {
+  const id = ask.get('lang') === 'id';
+  const asked = ask.has('asked');
+  return (
+    <div className="relative" style={{ height: 88 }}>
+      <IslandView
+        message={{
+          ...{ id: 1, stayMs: 12_000, later: false, findingId: 'f1' },
+          ...{ reminderId: null, agent: null, prayer: null, meeting: null, ask: null },
+          kind: asked ? 'findings_answered' : 'findings_ready',
+          title: asked
+            ? id
+              ? 'Budi bertanya'
+              : 'Budi asks'
+            : id
+              ? 'Budi sudah memperbaiki'
+              : 'Budi fixed a finding',
+          detail: 'Tombol bayar tidak bisa diklik di S…, Revamp Home Page Lun…',
+        }}
+        shown
+        reducedMotion
+        top={32}
+        onOpen={nothing}
+        onDone={nothing}
+        api={{} as never}
+      />
+    </div>
+  );
+}
+
+/** The tabs of the notch, as wide as its panel leaves for them. `tabs` puts others first. */
+function Tabs() {
+  const [active, setActive] = useState<NotchTab>((ask.get('active') ?? 'home') as NotchTab);
+  const chosen = ask.get('tabs')?.split(',') as NotchTab[] | undefined;
+  return (
+    <div className="px-5" style={{ height: 300 }}>
+      <NotchTabs
+        {...(chosen && { tabs: chosen })}
+        active={active}
+        onChange={setActive}
+        onArrange={nothing}
+        focusable
+        attention={{ findings: 3 }}
+      />
+    </div>
+  );
+}
+
+const late = (id: string, title: string): NowRow =>
+  ({ kind: 'overdue', id, title, spaceId: 's1', due: '2026-12-30' }) as Partial<NowRow> as NowRow;
+
+/** Home with late todos whose titles are longer than the row. */
+function TodosHome() {
+  return (
+    <HomeView
+      now={{
+        list: {
+          rows: ['One', 'Two', 'Three'].map((id) =>
+            late(id, `${id}: tambah variant id di response esim detail untuk semua negara tujuan`),
+          ),
+          ...{ urgent: 3, more: 0 },
+        },
+        ...{ loading: false, failed: false, reload: nothing },
+      }}
+      clock={{ date: '2026-12-31', time: '17:20' }}
+      moments={[]}
+      api={{} as never}
+      onOpenTab={nothing}
+      onFindings={nothing}
+      onOpenAgents={nothing}
+      onJoin={nothing}
+      onCheckCamera={nothing}
+      onPrayed={() => Promise.resolve()}
+      focusable
+    />
+  );
+}
+
 const PARTS: Record<string, () => ReactNode> = {
+  tabs: Tabs,
+  'findings-message': FindingsMessage,
+  'todos-home': TodosHome,
   note: Notes,
   findings: Findings,
   card: Card,

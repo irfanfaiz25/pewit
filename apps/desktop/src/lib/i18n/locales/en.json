@@ -28,6 +28,9 @@
   },
   "notch": {
     "tabs": {
+      "more": "More",
+      "moreWaiting": "More, something waits for you",
+      "arrange": "Arrange tabs…",
       "todos": "Todos",
       "notes": "Notes",
       "docs": "Docs",
@@ -1038,7 +1041,7 @@
     },
     "panelTabs": {
       "label": "Panel tabs",
-      "hint": "Choose which tabs the notch panel shows and in what order. The first four show their name. Hiding a tab does not delete anything.",
+      "hint": "Choose which tabs the notch panel shows and in what order. The first four are always in the row; the others are under More. Hiding a tab does not delete anything.",
       "always": "Always shown",
       "earlier": "Move {{name}} earlier",
       "later": "Move {{name}} later",
@@ -1484,6 +1487,7 @@
     "open": "Open"
   },
   "menu": {
+    "withCount": "{{name}}, {{count}} waiting",
     "back": "Back"
   },
   "links": {
@@ -1556,7 +1560,7 @@
       "turnOn": "Turn on",
       "findings_ready": "Check",
       "stopped": "View",
-      "findings_answered": "Open"
+      "findings_answered": "Reply"
     },
     "undo": "Undo",
     "prayer": {

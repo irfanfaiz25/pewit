@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
+import { SpaceDot } from '@/features/spaces/SpaceDot';
 import { SpacePill } from '@/features/spaces/SpacePill';
 import { useEscape } from '@/lib/useEscape';
 import type { Space } from '@/lib/ipc/data';
@@ -19,7 +20,10 @@ interface ProjectChoiceProps {
   testing?: TestingSession | null;
 }
 
-/** Where a finding goes: "Space / Project". The projects of this Space come first, the other Spaces after them. */
+/**
+ * Where a finding goes: its project, with the colour of its Space (D-193). The Space is named only when the project does not say
+ * where it is: there is none, or another one has the same name. The projects of this Space come first, the other Spaces after them.
+ */
 export function ProjectChoice({
   spaces,
   projects,
@@ -49,6 +53,8 @@ export function ProjectChoice({
     isOn(testing) && testing.spaceId === spaceId && testing.projectId === projectId
       ? onText(testing, nameOf(testing), t)
       : null;
+  const alike = projects.filter((one) => one.name === project?.name).length > 1;
+  const namesSpace = tested ? alike : !project || alike;
   const place = t('findings.chooseProject', {
     space: space?.name ?? '',
     project: project?.name ?? t('findings.noProject'),
@@ -122,6 +128,7 @@ export function ProjectChoice({
   return (
     <DropdownMenu
       label={tested ? `${tested}. ${place}` : place}
+      title={place}
       align="start"
       buttonRef={(node) => {
         if (!node || !gaveUp.current) return;
@@ -139,7 +146,7 @@ export function ProjectChoice({
         })),
       ]}
     >
-      <SpacePill space={space} />
+      {namesSpace ? <SpacePill space={space} /> : space && <SpaceDot color={space.color} />}
       <span className={`truncate ${project || tested ? '' : 'text-ink-2'}`}>
         {tested ?? project?.name ?? t('findings.noProject')}
       </span>

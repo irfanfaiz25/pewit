@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useOverlay } from '@/lib/overlays';
 import { useEscape } from '@/lib/useEscape';
+import { Icon, type IconName } from './Icon';
 import { useMenuPlace } from './menuPlace';
 
 export interface DropdownItem {
@@ -35,6 +36,10 @@ export interface DropdownItem {
   items?: readonly DropdownItem[];
   /** A small colour dot before the label (a CSS colour, for example a token's `var(...)`). */
   swatch?: string;
+  /** An icon above the label, in a menu with `columns`. */
+  icon?: IconName;
+  /** How many things wait behind the item, in a menu with `columns`. */
+  count?: number;
 }
 
 /** Lets the owner open the menu from a key press, optionally on one of its second levels. */
@@ -63,6 +68,8 @@ interface DropdownMenuProps {
   /** For a button that is one stop of a toolbar's arrow-key row. */
   tabIndex?: number;
   onFocus?: () => void;
+  /** Lays the items out as tiles, this many in a row. An item with `separatorBefore` has a row of its own. */
+  columns?: number;
 }
 
 const DEFAULT_BUTTON =
@@ -94,6 +101,7 @@ export function DropdownMenu({
   controlRef,
   tabIndex,
   onFocus,
+  columns,
 }: DropdownMenuProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -195,8 +203,14 @@ export function DropdownMenu({
     }
     const last = shown.length - 1;
     let to: number | null = null;
-    if (event.key === 'ArrowDown') to = from === last ? 0 : from + 1;
-    else if (event.key === 'ArrowUp') to = from === 0 ? last : from - 1;
+    // Among tiles, down and up go to the next row; a row of its own is one step away from the tiles.
+    const down =
+      columns && !item?.separatorBefore ? Math.min(columns, Math.max(last - from, 1)) : 1;
+    const up = columns && !item?.separatorBefore && from >= columns ? columns : 1;
+    if (event.key === 'ArrowDown') to = from === last ? 0 : from + down;
+    else if (event.key === 'ArrowUp') to = from === 0 ? last : from - up;
+    else if (columns && event.key === 'ArrowRight') to = from === last ? 0 : from + 1;
+    else if (columns && event.key === 'ArrowLeft') to = from === 0 ? last : from - 1;
     else if (event.key === 'Home') to = 0;
     else if (event.key === 'End') to = last;
     if (to === null) return;
@@ -245,11 +259,22 @@ export function DropdownMenu({
               event.stopPropagation();
               close(true);
             }}
-            style={place ?? { left: 0, top: 0, visibility: 'hidden' }}
-            className="bg-raised text-ink border-line fixed z-50 flex max-w-[260px] min-w-[170px] flex-col overflow-y-auto rounded-lg border p-1 shadow-lg"
+            style={{
+              ...(place ?? { left: 0, top: 0, visibility: 'hidden' }),
+              ...(columns && { gridTemplateColumns: `repeat(${columns}, 1fr)` }),
+            }}
+            className={`bg-raised text-ink border-line fixed z-50 overflow-y-auto border shadow-lg ${
+              columns
+                ? 'grid w-[324px] gap-1 rounded-2xl p-2'
+                : 'flex max-w-[260px] min-w-[170px] flex-col rounded-lg p-1'
+            }`}
           >
             {shown.map((item, index) => (
-              <div key={item.key} role="none" className="flex flex-col">
+              <div
+                key={item.key}
+                role="none"
+                className={`flex flex-col ${columns && item.separatorBefore ? 'col-span-full' : ''}`}
+              >
                 {item.separatorBefore && index > 0 && (
                   <div role="separator" className="bg-line mx-1 my-1 h-px" />
                 )}
@@ -266,11 +291,31 @@ export function DropdownMenu({
                   tabIndex={-1}
                   onKeyDown={(event) => move(event, index)}
                   onClick={() => pick(item)}
-                  className={`hover:bg-sunken focus-visible:bg-sunken flex items-center justify-between gap-3 rounded-md px-2.5 py-1.5 text-left text-[13px] ${
+                  // The number is said with the name.
+                  aria-label={
+                    item.count
+                      ? t('menu.withCount', { name: item.label, count: item.count })
+                      : undefined
+                  }
+                  className={`hover:bg-sunken focus-visible:bg-sunken ${
+                    item.icon
+                      ? `relative flex h-16 flex-col items-center justify-center gap-1.5 rounded-xl text-[12px] ${item.checked ? 'bg-sunken' : ''}`
+                      : `flex items-center gap-3 rounded-md px-2.5 py-1.5 text-left text-[13px] ${columns ? 'text-ink-2 justify-center' : 'justify-between'}`
+                  } ${
                     item.checked && !item.checkbox ? 'font-semibold' : ''
                   } ${item.disabled ? 'opacity-40' : ''} ${item.key === '__back' ? 'text-ink-2' : ''}`}
                 >
-                  <span className="flex min-w-0 items-center gap-2">
+                  {item.icon && (
+                    <span className="relative">
+                      <Icon name={item.icon} className="h-4 w-4" aria-hidden="true" />
+                      {Boolean(item.count) && (
+                        <span className="bg-clay text-on-clay absolute bottom-1.5 left-2.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10.5px] font-bold tabular-nums">
+                          {item.count}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                  <span className="flex max-w-full min-w-0 items-center gap-2">
                     {item.swatch && (
                       <span
                         aria-hidden="true"
@@ -282,13 +327,15 @@ export function DropdownMenu({
                       {item.key === '__back' ? `‹ ${item.label}` : item.label}
                     </span>
                   </span>
-                  <span aria-hidden="true" className="flex shrink-0 items-center gap-2">
-                    {item.hint && (
-                      <span className="text-ink-3 font-mono text-[11px]">{item.hint}</span>
-                    )}
-                    {item.checked && <span className="text-clay-text">✓</span>}
-                    {item.items && <span className="text-ink-3">›</span>}
-                  </span>
+                  {!columns && (
+                    <span aria-hidden="true" className="flex shrink-0 items-center gap-2">
+                      {item.hint && (
+                        <span className="text-ink-3 font-mono text-[11px]">{item.hint}</span>
+                      )}
+                      {item.checked && <span className="text-clay-text">✓</span>}
+                      {item.items && <span className="text-ink-3">›</span>}
+                    </span>
+                  )}
                 </button>
               </div>
             ))}

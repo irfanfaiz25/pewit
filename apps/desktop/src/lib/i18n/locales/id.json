@@ -28,6 +28,9 @@
   },
   "notch": {
     "tabs": {
+      "more": "Lainnya",
+      "moreWaiting": "Lainnya, ada yang menunggu Anda",
+      "arrange": "Atur urutan tab…",
       "todos": "Todo",
       "notes": "Catatan",
       "docs": "Dokumen",
@@ -1038,7 +1041,7 @@
     },
     "panelTabs": {
       "label": "Tab panel",
-      "hint": "Pilih tab yang tampil di panel notch dan urutannya. Empat tab pertama menampilkan namanya. Menyembunyikan tab tidak menghapus apa pun.",
+      "hint": "Pilih tab yang tampil di panel notch dan urutannya. Empat tab pertama selalu ada di baris; sisanya di Lainnya. Menyembunyikan tab tidak menghapus apa pun.",
       "always": "Selalu tampil",
       "earlier": "Geser {{name}} lebih awal",
       "later": "Geser {{name}} lebih akhir",
@@ -1484,6 +1487,7 @@
     "open": "Buka"
   },
   "menu": {
+    "withCount": "{{name}}, {{count}} menunggu",
     "back": "Kembali"
   },
   "links": {
@@ -1556,7 +1560,7 @@
       "turnOn": "Nyalakan",
       "findings_ready": "Cek",
       "stopped": "Lihat",
-      "findings_answered": "Buka"
+      "findings_answered": "Balas"
     },
     "undo": "Urungkan",
     "prayer": {

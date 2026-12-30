@@ -55,8 +55,19 @@ export function FindingsSection({
   const spaceName = space?.name ?? '';
   const { t } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
-  const { findings, projects, error, lastDeleted, addPictures, filter, setFilter, check, look } =
-    state;
+  const {
+    findings,
+    projects,
+    error,
+    lastDeleted,
+    addPictures,
+    filter,
+    setFilter,
+    check,
+    look,
+    spot,
+    setSpot,
+  } = state;
   const { testing } = state;
   const [returning, setReturning] = useState(false);
   const [search, setSearch] = useState('');
@@ -79,6 +90,14 @@ export function FindingsSection({
   const total = groups.reduce((sum, group) => sum + group.findings.length, 0);
   const page = usePagedList(total, `${spaceName}:${filter}:${wanted}`);
   const sizes = new Map(groups.map((group) => [group.key, group.findings.length]));
+
+  // The finding a message led to may be further down than the rows that are mounted.
+  const spotAt = groups.flatMap((group) => group.findings).findIndex((one) => one.id === spot);
+  const { reach } = page;
+  useEffect(() => {
+    if (spotAt >= 0) reach(spotAt);
+  }, [spotAt, reach]);
+  const spotSeen = useCallback(() => setSpot(null), [setSpot]);
 
   usePastedPictures(addPictures);
 
@@ -175,8 +194,7 @@ export function FindingsSection({
           ? t(`share.notice.${shares.notice.kind}`)
           : '';
   const wrong = error !== null || shares.error !== null;
-  const placeOf = (project: Project | null) =>
-    project ? `${spaceName} / ${project.name}` : spaceName;
+  const placeOf = (project: Project | null) => project?.name ?? spaceName;
 
   const { dropping, on } = useDroppedPictures(addPictures);
 
@@ -327,6 +345,7 @@ export function FindingsSection({
                         : undefined
                     }
                     thumb={state.thumb}
+                    onSpotSeen={finding.id === spot ? spotSeen : undefined}
                     onOpen={() => state.open(finding)}
                     onAct={(action) => state.act(finding, action)}
                     onUrgent={(urgent) => state.setUrgent(finding, urgent)}

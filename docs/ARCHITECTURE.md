@@ -216,7 +216,7 @@ more than the text in the ranking.
 - Life: scheduled -> notified (waits for the user) -> done; snooze goes back to scheduled; done on a repeating
   reminder moves it to its next time after now, so missed occurrences fire once, not once each (D-034).
 - A reminder about a todo, note or doc is hidden while its target is deleted (or the todo is done).
-- Delivery via `tauri-plugin-notification`; click routes to the item.
+- Delivery via `native/notices.rs` (D-194): a delegate hears the click. One about a finding opens it; any other brings Pewit to the front, where the reminder waits (KI-039).
 
 ## Capture (OCR / QR)
 
@@ -388,7 +388,7 @@ What it does and why is in `docs/PRAYER_TIMES.md`.
 ## Key dependencies (planned)
 
 Rust: `tauri` 2, `tauri-nspanel`, `tauri-specta`, `rusqlite` (bundled, FTS5), `uuid`,
-`jiff` (dates and time zones, behind `domain/civil.rs`), `notify`, `swift-rs`, `tauri-plugin-notification`,
+`jiff` (dates and time zones, behind `domain/civil.rs`), `notify`, `swift-rs`,
 `tauri-plugin-global-shortcut`, `tauri-plugin-autostart`, `tauri-plugin-updater` (release only), `qrcode` (QR of a share link; no dependencies of its own, D-088).
 TS: `react`, `zustand`, `@radix-ui/*`, `lucide-react`, `@codemirror/*`, `markdown-it`,
 `dompurify`, `i18next`, `tailwindcss` v4.

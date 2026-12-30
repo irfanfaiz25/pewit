@@ -2589,6 +2589,32 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **A click opens Home,** not the Prayer times tab: the meeting and its Join are there.
 - **Home uses the same rule,** worked out in Rust with the events, so the message and the headline cannot disagree.
 
+## D-193: A project is named alone, its Space is a colour (2026-12-30, accepted)
+
+- **"New checkout", not "Office / New checkout",** on the card, on the page of a link, and in what is copied for an agent. The author's Spaces are private labels ("Work"), which tell a developer nothing.
+- **The Space is a dot in its colour,** and the tooltip and VoiceOver name it. It is written out when the project does not say where a finding goes: there is no project, or two have the same name. The menu still groups projects by Space.
+- **A link of a whole Space keeps the name of the Space,** because there is nothing else to call it.
+- **Links that exist keep their old title** until "Update link". They say that they changed.
+
+## D-194: Who did what, first; and Pewit sends its own notifications (2026-12-30, accepted; closes a part of KI-039)
+
+- **"Budi fixed a finding", then "The total is wrong, New checkout".** Before, the title of the finding came first and who did it was small print. Several at once: "3 answers in New checkout", "2 ready to check, 1 question from Budi". Never what was written (D-187).
+- **12 seconds instead of 8,** and two lines for the detail: four things to take in. What was missed stays as a dot on the tab, until it is checked or answered.
+- **A click leads to the finding:** its Space, the right filter, the row in view and marked for 4 seconds.
+- **Notifications come from `native/notices.rs`** instead of `tauri-plugin-notification`, which has no word of a click. It is one small delegate on the API of macOS that the plugin used as well, so no permission is asked for again, and 42 crates left the lock file. Alternatives: `UNUserNotificationCenter` (a dependency, and a question about permission); `mac-notification-sys` with `wait_for_click` (it asks macOS twice a second for as long as the notification lies there, for hours on a locked Mac).
+- **The API is deprecated.** When macOS drops it, this one file changes.
+- **A development build shows no notifications,** because it is not an app bundle. It prints them. Before, they came in the name of Terminal.
+- **Developers are still asked for every 5 minutes** (D-164). News at once needs a connection that stays open and a new part of the service; the author found 5 minutes enough, because nobody fixes a finding in less.
+
+## D-195: Four tabs and More (2026-12-30, accepted; changes D-148)
+
+- **Ten tabs had become four names and six icons,** and the name of an open icon was cut off. Now the first four are in the row, and the others in a menu of tiles with their names. Alternative: icons only, with one click for every tab. The author would have to know ten icons, and they would move.
+- **The last tab opened from More stays in the row** beside the four, until another takes its place: who goes back and forth between two needs one click.
+- **A dot on a tab, or on More, says that something waits:** late todos, and findings to check or answer. In the menu the tile has the number.
+- **The order in Settings decides which four.** "Arrange tabs…" in the menu leads there. With five tabs there is no menu, because it would hide only one.
+- **Left and Right move between the tabs in the row;** More is the next stop of Tab.
+- **`DropdownMenu` has `columns`** instead of a second menu with its own keys and focus.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

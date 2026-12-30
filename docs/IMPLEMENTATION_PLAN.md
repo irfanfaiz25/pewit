@@ -251,7 +251,7 @@ entry. A sub-phase exits only when its release is published and its checklist is
 
 Goal: remove the frictions a daily user hits first (see `UX_REVIEW.md`).
 
-- [ ] **Clicking a reminder notification opens the item** (KI-039; not done: it needs a new dependency and a signed build to verify, see D-059). The notification plugin has no click callback on
+- [ ] **Clicking a reminder notification opens the item** (KI-039; not done, see D-059; since D-194 Pewit hears the click, and only findings use it). The notification plugin has no click callback on
       macOS: spike a `UNUserNotificationCenter` delegate in `native/` (objc2), and record the outcome in a decision.
       Acceptance: a click opens the panel on the reminder (and its todo or note); a click while Pewit is not running
       starts it and does the same; nothing changes for a dismissed notification.
@@ -2038,6 +2038,17 @@ The author read the words in the preview; the last check in a real build is left
 Exit: moved, shortened and deleted meetings give one message or none, never a wrong one.
 
 Done 2026-12-30 (D-192). The exit is tests in `domain/prayer/meeting.rs` and `services/prayer/tests.rs`. The words are in two lines instead of one sentence, because of the width. What needs a real calendar is in `TESTING.md`, for 21L.
+
+#### 21K+: What the author found while using it
+
+From two screenshots and a preview the author has seen (D-193, D-194, D-195):
+
+- [x] The project alone on the card, the page and in copied text; the Space as a colour.
+- [x] "Tomorrow" on Home takes the place of the date, and no longer lies over the title.
+- [x] The message about a developer's answer says who did what first, stays 12 seconds and leads to the finding, from a macOS notification too.
+- [x] The tabs of the notch: four and More, with a dot where something waits.
+
+Done 2026-12-30. The exit is tests in Rust and Vitest and in WebKit in both languages at the real widths. A click on a real notification can only be tried in a built app: `TESTING.md`, for 21L.
 
 #### 21L: Hardening and release
 

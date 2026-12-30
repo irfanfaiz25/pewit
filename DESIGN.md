@@ -203,8 +203,8 @@ A number and a text (D-189) are white semibold letters (`mark-ink`) on `mark-fil
   22 pt for collapsed, peek, expanded).
 - The Space pill lives on the left flank of the black strip, search, scan and Settings on the right flank. The
   200px middle stays empty (hardware notch). The tabs are the first row of the body
-  (D-148): Home, Todos, Notes and Docs with their names on the left; Check-in, Code, Timer, Prayer times and Music as icons on the right,
-  where the chosen one has its name beside it. The notch panel is always Ink, in both
+  (D-148, D-195): the first four tabs with their names on the left, after a thin line the last one opened from More, and "More" on the right.
+  Its menu has the others as tiles, three in a row: icon, name, and the number of what waits. A clay dot marks a tab, or More, where something waits. The notch panel is always Ink, in both
   themes: its page forces the Ink theme, and the body is `bg.notch` (black, or fading into glass, section 2) with `raised` fields on it.
 - The body is as high as its content, up to 580 pt; the list tabs are at least 360 pt.
 - **Closed pill (D-107):** while something urgent waits (an agent request, a reminder within the hour, an overdue
@@ -338,7 +338,7 @@ right · align left, centre, right (the column's one pressed) · delete row, del
 
 **The card of a finding (D-155):** always Ink on `bg.notch`, 560 pt wide with a 20 pt radius, as high as its picture asks. From the top: box, arrow, number, text, cover, undo and redo
 (then "Number again" and the bin, only when they have something to do) and close; the picture; the sentence at 15px; "what it should be"; the address of the page, with "Fill in from …" beside it when the browser
-may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; "Space / Project", the app's name in `ink-2`, and Save. Lines and
+may be asked (D-160); its title and the system as one 12px `ink-2` line with a remove button; the kind as words, with the switch "Urgent" at the right end; the project after a dot in the colour of its Space (the Space's pill when there is no project, D-193), the app's name in `ink-2`, and Save. Lines and
 handles keep their size whatever the picture's. From the second picture on, small ones of 72×42 with their number stand under the large one, the one on show with an ember ring, then a
 dashed "+", and one 12px `ink-2` line: "Picture 2 of 4", Move, Move, Remove picture. With one picture there is only "Remove picture" and "Add picture" as quiet words in the top row (D-188). A problem is said in the row of the kind, so nothing moves.
 

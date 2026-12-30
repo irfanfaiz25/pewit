@@ -24,6 +24,7 @@ use crate::domain::share::Stored;
 use crate::domain::share_crypto;
 use crate::domain::share_findings::{Readers, answer_aad, read_answer, wait_to_ask};
 use crate::store::findings::{self as findings_store, FindingRow};
+use crate::store::projects;
 use crate::store::share_findings as store;
 
 /// What a check did.
@@ -230,6 +231,14 @@ impl Services {
     }
 }
 
+/// The name of a finding's project, empty without one.
+fn project_of(conn: &Connection, finding: &FindingRow) -> Result<String, AppError> {
+    let Some(id) = &finding.project_id else {
+        return Ok(String::new());
+    };
+    Ok(projects::get(conn, id)?.map_or_else(String::new, |project| project.name))
+}
+
 /// Puts the state of an answer into the finding. False when it changes nothing.
 fn take_state(
     tx: &Connection,
@@ -251,6 +260,7 @@ fn take_state(
             id: finding.id.clone(),
             title: finding.title.clone(),
             by: answer.by.clone(),
+            project: project_of(tx, finding)?,
         });
     }
     finding.state = state;
@@ -285,6 +295,7 @@ fn take_text(
         title: finding.title.clone(),
         by: say.by.clone(),
         kind: say.kind,
+        project: project_of(tx, finding)?,
     });
     Ok(true)
 }

@@ -171,6 +171,8 @@ describe('usePanelSession', () => {
     expect(result.current.tab).toBe('findings');
     expect(result.current.findings.filter).toBe('fixed');
     await waitFor(() => expect(result.current.workspace.activeSpace?.id).toBe('b'));
+    // And marks it in the list.
+    expect(result.current.findings.spot).toBe('f1');
     // One that waits for an answer is not among those to check.
     act(() => ready('asked'));
     await waitFor(() => expect(result.current.findings.filter).toBe('open'));

@@ -90,7 +90,7 @@ part of life they belong to. Light enough to never think about, private enough t
 ### F10. Findings (D-155, D-156, D-160, D-162 to D-165, D-175, D-176, D-179, D-186 to D-190)
 
 - Shortcut, menu bar or tab -> select a screen region -> a card beside the pointer with the picture: box, arrow, number, text and cover, one sentence, an
-  optional "what it should be", Issue, Idea or Question, and "Space / Project". Enter saves; Esc keeps a draft of anything written.
+  optional "what it should be", Issue, Idea or Question, and the project. Enter saves; Esc keeps a draft of anything written.
 - The card notes where it was seen: the app, the address and title of the page (Chrome, Edge, Brave, Arc, Dia, Safari; macOS asks once per browser), the
   macOS version and the display. All but the app's name can be changed or removed. "Open the page" in the list goes back there.
 - A list per Space, by project: Not done, Ready to check, Done. Drafts wait on top.

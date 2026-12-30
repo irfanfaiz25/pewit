@@ -32,6 +32,9 @@ export interface FindingsState {
   /** Which of them the list shows. */
   filter: Filter;
   setFilter: (filter: Filter) => void;
+  /** The finding a message led to, marked in the list for a moment (D-194). */
+  spot: string | null;
+  setSpot: (id: string | null) => void;
   /** Going through what is ready to check, one by one. */
   check: Check;
   /** Still wrong, all of them. */
@@ -87,6 +90,7 @@ export function useFindings(
   const [session, setSession] = useState<TestingSession | null>(null);
   const [error, setError] = useState<UiError | null>(null);
   const [filter, setFilter] = useState<Filter>('open');
+  const [spot, setSpot] = useState<string | null>(null);
   const undo = useUndoOffer<Finding>();
   const request = useRef(0);
 
@@ -200,6 +204,8 @@ export function useFindings(
     loading: here === null,
     filter,
     setFilter,
+    spot,
+    setSpot,
     check,
     returnAll: useCallback(
       (findings) =>

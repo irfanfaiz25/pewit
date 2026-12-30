@@ -7,6 +7,7 @@ import { useMenuPlace } from '@/components/ui/menuPlace';
 import { useEscapeLayer } from '@/lib/escapeLayers';
 import { useOverlay } from '@/lib/overlays';
 import type { Workspace } from '@/features/todos/useWorkspace';
+import { SpaceDot } from './SpaceDot';
 import { SpacePill } from './SpacePill';
 import { useSpaceActions } from './useSpaceActions';
 
@@ -32,14 +33,6 @@ interface SpaceMenuProps {
 
 const SMALL_BUTTON =
   'text-ink-2 hover:text-ink grid h-6 w-6 shrink-0 place-items-center rounded-md disabled:opacity-30';
-
-const Dot = ({ color }: { color: SpaceColor }) => (
-  <span
-    aria-hidden="true"
-    className="h-2.5 w-2.5 shrink-0 rounded-full"
-    style={{ background: `var(--pill-${color}-fg)` }}
-  />
-);
 
 /** The active Space as a pill; opens a menu to switch, create, rename, recolor, reorder and archive. */
 export function SpaceMenu({ workspace, api, focusable = true, align = 'end' }: SpaceMenuProps) {
@@ -137,7 +130,7 @@ export function SpaceMenu({ workspace, api, focusable = true, align = 'end' }: S
                         space.id === activeSpace?.id ? 'bg-sunken font-semibold' : 'hover:bg-sunken'
                       }`}
                     >
-                      <Dot color={space.color} />
+                      <SpaceDot color={space.color} />
                       <span className="truncate">{space.name}</span>
                       {index < 9 && (
                         <kbd className="text-ink-3 ml-auto font-mono text-[10px]">⌘{index + 1}</kbd>
@@ -196,7 +189,7 @@ export function SpaceMenu({ workspace, api, focusable = true, align = 'end' }: S
                 {showArchived &&
                   archivedSpaces.map((space) => (
                     <div key={space.id} className="flex items-center gap-2 px-2 py-1 text-[13px]">
-                      <Dot color={space.color} />
+                      <SpaceDot color={space.color} />
                       <span className="text-ink-2 min-w-0 flex-1 truncate">{space.name}</span>
                       <button
                         type="button"

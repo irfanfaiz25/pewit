@@ -15,6 +15,12 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-30: Four things from daily use (D-193, D-194, D-195)
+
+- The project alone instead of "Space / Project"; "Tomorrow" in the place of the date; a message that says who did what, for 12 seconds, and leads to the finding; four tabs and More in the notch, with a dot where something waits. The author chose from a preview.
+- `tauri-plugin-notification` is gone. `native/notices.rs` sends every notification (reminders, timer, check-in, prayers, update, findings), so **all of them have to be seen once in a built app** before the release: see `TESTING.md`.
+- Found on the way: the link of a project also told developers the name of the Space.
+
 ## 2026-12-30: A meeting over a prayer (21K, D-178, D-192)
 
 - Ten minutes before a meeting that falls over a chosen prayer, one message with both. The headline of the meeting on Home says it too. No migration, no new command and no new permission; one more feature of `objc2-event-kit` (`EKParticipant`, to leave out declined invitations).

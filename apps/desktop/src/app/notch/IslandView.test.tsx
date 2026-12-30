@@ -210,8 +210,8 @@ describe('IslandView', () => {
   });
 
   it('opens what a developer wrote', async () => {
-    const { onOpen } = setup({ kind: 'findings_answered', title: 'Total', detail: 'Dina asks' });
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Open' }));
+    const { onOpen } = setup({ kind: 'findings_answered', title: 'Dina asks', detail: 'Total' });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reply' }));
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 

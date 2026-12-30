@@ -85,12 +85,12 @@ describe('the text for an AI agent', () => {
         aFinding({ title: 'Total is\nwrong', expected: 'With tax', pictures: [aPicture()] }),
         aFinding({ kind: 'question', title: 'Why two buttons?', app: '', returnNote: 'Still two' }),
       ],
-      'Work / New checkout',
+      'New checkout',
       i18n.t,
     );
     expect(text).toBe(
       [
-        '2 findings from testing Work / New checkout. Please discuss each one with me before you change any code.',
+        '2 findings from testing New checkout. Please discuss each one with me before you change any code.',
         '',
         '1. [Issue] Total is wrong',
         '   Expected: With tax',

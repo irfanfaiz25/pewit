@@ -242,7 +242,7 @@ fn a_link_is_prepared_then_gets_its_pictures_then_its_list() {
     let mut heard = heard.into_inner().unwrap();
     heard.sort_unstable();
     assert_eq!(heard, [(0, 2), (1, 2), (2, 2)]);
-    assert_eq!(share.title, "Office / Checkout");
+    assert_eq!(share.title, "Checkout");
     assert_eq!(
         (share.items, share.answers, share.until_done),
         (3, true, true)
@@ -1156,7 +1156,7 @@ fn the_preview_shows_the_same_words_and_names_pictures_by_finding() {
         .share_preview(ShareKind::Project, &w.project.id, &[])
         .unwrap();
     let preview: serde_json::Value = serde_json::from_str(&text).unwrap();
-    assert_eq!(preview["title"], "Office / Checkout");
+    assert_eq!(preview["title"], "Checkout");
     assert_eq!(preview["items"][0]["picture"]["file"], first.id.as_str());
     assert!(w.service.calls().is_empty());
     let offer = w

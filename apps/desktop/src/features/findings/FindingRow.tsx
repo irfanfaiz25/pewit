@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DropdownMenu, type DropdownItem } from '@/components/ui/DropdownMenu';
 import { Icon } from '@/components/ui/Icon';
@@ -15,6 +16,8 @@ interface FindingRowProps {
   project?: string | undefined;
   /** The small picture as a `data:` address. */
   thumb: (pictureId: string) => Promise<string>;
+  /** Given for the finding a message led to: the row comes into view, is marked, and says when that is over. */
+  onSpotSeen?: (() => void) | undefined;
   onOpen: () => void;
   onAct: (action: FindingAction) => void;
   onUrgent: (urgent: boolean) => void;
@@ -45,6 +48,9 @@ function Thumb({ finding, load }: { finding: Finding; load: FindingRowProps['thu
   );
 }
 
+/** How long the finding a message led to stays marked. */
+const SPOT_MS = 4000;
+
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
 
 /** One finding in the list: its picture, its sentence, and what can be done with it. */
@@ -52,6 +58,7 @@ export function FindingRow({
   finding,
   project,
   thumb,
+  onSpotSeen,
   onOpen,
   onAct,
   onUrgent,
@@ -62,6 +69,13 @@ export function FindingRow({
 }: FindingRowProps) {
   const { t, i18n } = useTranslation();
   const narrow = usePanelSize() === 'narrow';
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (!onSpotSeen) return;
+    row.current?.scrollIntoView?.({ block: 'nearest' });
+    const timer = setTimeout(onSpotSeen, SPOT_MS);
+    return () => clearTimeout(timer);
+  }, [onSpotSeen]);
   const { state } = finding;
   const title = finding.title || t('findings.untitled');
   const urgent = isUrgent(finding);
@@ -97,7 +111,9 @@ export function FindingRow({
 
   return (
     <li
-      className={`group focus-within:bg-card hover:bg-card relative shrink-0 rounded-lg px-2 transition-colors ${finding.waiting ? 'bg-card mb-1' : ''}`}
+      ref={row}
+      data-spot={onSpotSeen ? true : undefined}
+      className={`group focus-within:bg-card hover:bg-card data-spot:ring-clay relative shrink-0 rounded-lg px-2 transition-[color,background-color,box-shadow] data-spot:ring-1 data-spot:ring-inset ${finding.waiting ? 'bg-card mb-1' : ''}`}
     >
       <div className="flex min-h-[58px] items-center gap-3">
         <button

@@ -404,6 +404,15 @@ pub fn native_clicked() {
     });
 }
 
+/// A click on a notification about a finding (main thread).
+pub fn notice_clicked(finding: String) {
+    let Some(app) = APP.get().cloned() else {
+        return;
+    };
+    // Off the main thread, like the click above.
+    std::thread::spawn(move || show_answered(&app, Some(&finding)));
+}
+
 /// The pointer entered or left the native island (main thread).
 pub fn native_hover(inside: bool) {
     HOVERING.store(inside, Ordering::SeqCst);
