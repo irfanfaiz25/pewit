@@ -131,8 +131,11 @@
   display: none;
 }
 
-/* A recording (22J): its button is on the picture, and the video takes the picture's place, in the same size. */
+/* The room of a picture. A recording (22J) has its button on it, and is played in the same place and size. */
 .finding .frame {
+  /* Of the picture; `shots.ts` sets them. */
+  --wide: 100%;
+  --ratio: 1.6;
   position: relative;
   width: fit-content;
   max-width: 100%;
@@ -200,6 +203,69 @@
 
 .finding .recording a {
   color: var(--ink-2);
+}
+
+/* On its way (D-217): a quiet place of the right size, and a ring when it takes a moment. */
+@media screen {
+  .finding .shot img {
+    transition: opacity 160ms ease-out;
+  }
+
+  .finding [aria-busy='true'] img {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+
+  .finding [aria-busy='true'] .frame {
+    --high: 34rem;
+    width: min(100%, var(--wide) + 2px, var(--high) * var(--ratio));
+    aspect-ratio: var(--ratio);
+    border-radius: 8px;
+    background: var(--sunken);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .finding .tall[aria-busy='true'] .frame {
+    --high: min(46rem, 90vh);
+  }
+
+  .finding [aria-busy='true'] .play {
+    display: none;
+  }
+
+  .finding [aria-busy='true'] .frame::after,
+  .finding .play[aria-disabled='true']::after,
+  .zoom .stage:not(.ready, .failed)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: auto;
+    border: 2px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: ring-show 160ms 300ms backwards;
+  }
+
+  .finding .play[aria-disabled='true']::after {
+    inset: -2px;
+    width: auto;
+    height: auto;
+  }
+}
+
+@keyframes ring-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ring-turn {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 /* Over the whole page, dark in both themes: what is around a picture should not change how it looks. */
@@ -320,6 +386,14 @@ dialog.zoom[open] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .finding [aria-busy='true'] .frame::after,
+  .finding .play[aria-disabled='true']::after,
+  .zoom .stage:not(.ready, .failed)::after {
+    animation:
+      ring-show 160ms 300ms backwards,
+      ring-turn 900ms linear infinite;
+  }
+
   dialog.zoom[open] {
     animation: zoom-open 160ms ease-out;
   }

@@ -70,6 +70,53 @@ test('shows a decrypted picture and hostile words as words, and asks nobody else
   expect(seen.problems).toEqual([]);
 });
 
+for (const [shape, wide, high, width] of [
+  ['small', 400, 200, 1280],
+  ['wide', 2560, 1440, 1280],
+  ['wide on a phone', 2560, 1440, 390],
+  ['tall', 1179, 2556, 1280],
+  ['tall on a phone', 1179, 2556, 390],
+] as const)
+  test(`keeps a quiet place of the right size until a picture is there: ${shape}`, async ({
+    page,
+    baseURL,
+  }, info) => {
+    await page.setViewportSize({ width, height: 900 });
+    const [first, second] = [SHOT, FAKE].map((file) => ({ file, width: wide, height: high }));
+    const shot = await pngOf(page, wide, high);
+    const link = await makeFindingsLink(
+      baseURL ?? '',
+      'Shop',
+      [finding('a', { picture: first, more: [second] })],
+      { [SHOT]: shot, [FAKE]: shot },
+    );
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route(new RegExp(`${SHOT}|${FAKE}`), async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(link.path);
+    const figure = card(page, 'a').locator('.step.now figure');
+    const image = figure.locator('img');
+    await expect(figure).toHaveAttribute('aria-busy', 'true');
+    await expect(image).toHaveCSS('opacity', '0');
+    const frame = figure.locator('.frame');
+    await expect
+      .poll(() => frame.evaluate((node) => getComputedStyle(node, '::after').opacity))
+      .toBe('1');
+    const before = await frame.boundingBox();
+    await page.screenshot({ path: info.outputPath('waiting.png') });
+    arrive();
+    await expect(figure).toHaveAttribute('aria-busy', 'false');
+    await expect(image).toHaveCSS('opacity', '1');
+    const after = await frame.boundingBox();
+    // Nothing under it moves by more than its edge.
+    for (const side of ['x', 'y', 'width', 'height'] as const)
+      expect(Math.abs((after?.[side] ?? 0) - (before?.[side] ?? 99)), side).toBeLessThan(3);
+    await page.screenshot({ path: info.outputPath('there.png') });
+  });
+
 test('marks with the keyboard only, keeps the name, and another developer sees it', async ({
   page,
   baseURL,
@@ -620,7 +667,7 @@ for (const { width, colorScheme, locale } of [
     );
     await expect(one.locator('figure')).toHaveClass(/ready/);
     // Nothing of a recording where there is none, and nothing of one fetched that nobody plays.
-    await expect(card(page, 'b').locator('.frame, .recording, .play')).toHaveCount(0);
+    await expect(card(page, 'b').locator('.recording, .play')).toHaveCount(0);
     expect(seen.requests.filter((url) => PARTS.some((file) => url.includes(file)))).toEqual([]);
     const image = one.locator('.frame img');
     const before = await image.boundingBox();

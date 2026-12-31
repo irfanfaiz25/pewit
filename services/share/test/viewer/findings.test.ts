@@ -142,6 +142,23 @@ describe('a shared list of findings', () => {
     );
   });
 
+  it('keeps a quiet place while a picture is on its way, and after it failed none', async () => {
+    let settle: { there: (address: string) => void; lost: () => void } | undefined;
+    const load = () =>
+      new Promise<string>((there, lost) => (settle = { there, lost: () => lost(new Error()) }));
+    const { article } = findingsView(list(), { language: 'en', load });
+    const figure = article.querySelector('figure');
+    const busy = () => figure?.getAttribute('aria-busy');
+    expect(busy()).toBe('true');
+    settle?.lost();
+    await vi.waitFor(() => expect(busy()).toBe('false'));
+    article.querySelector<HTMLButtonElement>('.again')?.click();
+    expect(busy()).toBe('true');
+    settle?.there('data:image/png;base64,AA');
+    await vi.waitFor(() => expect(busy()).toBe('false'));
+    expect(figure?.classList.contains('ready')).toBe(true);
+  });
+
   it('shows several pictures one at a time, all of them small, and goes round', async () => {
     const shown = parseFindings(added.plaintext);
     if (!shown) throw new Error('the vector must be readable');

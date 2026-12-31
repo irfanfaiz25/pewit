@@ -163,7 +163,6 @@ function pictureShot(
   const figure = node('figure', picture.height >= picture.width * TALL ? 'shot tall' : 'shot');
   const image = node('img');
   image.alt = name;
-  // Its room is kept before it is there, so nothing jumps.
   image.width = picture.width;
   image.height = picture.height;
   const later = node('p', 'later', t.pictureLater);
@@ -175,8 +174,13 @@ function pictureShot(
     figure.classList.add('can-zoom');
     for (const part of [image, closer]) part.addEventListener('click', look);
   }
-  // A recording is played where the picture is, so that has a frame of its own; the words about it are under it.
-  const frame = picture.video ? node('div', 'frame') : figure;
+  // As large as the picture, also before that is there. A recording is played in it, with the words about it under it.
+  const frame = node('div', 'frame');
+  // An image without an address has no size of its own, so its room is made from these and nothing jumps.
+  frame.style.setProperty('--wide', `${picture.width}px`);
+  frame.style.setProperty('--ratio', String(picture.width / picture.height));
+  // Until it can be seen, a quiet place with a turning ring; never the browser's sign for a broken picture.
+  const wait = (on: boolean) => figure.setAttribute('aria-busy', String(on));
   const player = picture.video && playerOf(title, picture.video, { figure, frame }, { t, play });
   /** What plays the recording, also while it does: that goes on whatever becomes of the picture. */
   const playing = () =>
@@ -186,6 +190,7 @@ function pictureShot(
 
   const fail = () => {
     shown = null;
+    wait(false);
     figure.classList.remove('ready');
     const again = node('button', 'again', t.pictureAgain);
     again.type = 'button';
@@ -195,14 +200,16 @@ function pictureShot(
   };
   const show = (): Promise<void> => {
     shown ??= (async () => {
+      wait(true);
       frame.replaceChildren(...parts, ...playing());
       try {
         const address = await load(picture.file);
         image.src = address;
-        figure.classList.add('ready');
         ready?.(address);
         // So that it is on the paper too; a browser that cannot say so has the `error` event.
         await image.decode?.();
+        figure.classList.add('ready');
+        wait(false);
       } catch {
         fail();
       }
@@ -211,7 +218,8 @@ function pictureShot(
   };
   image.addEventListener('error', fail);
   frame.append(...parts, ...playing());
-  if (player) figure.append(frame, player.about);
+  figure.append(frame, ...(player ? [player.about] : []));
+  wait(true);
   whenNear(figure, () => void show());
   return {
     figure,

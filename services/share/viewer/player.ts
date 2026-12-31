@@ -105,6 +105,9 @@ export function playerOf(
     made.tabIndex = 0;
     made.setAttribute('aria-label', t.recordingOf(title));
     made.addEventListener('error', refuse);
+    // Its first frame is the picture: that stays until the video has one to show.
+    const still = frame.querySelector('img')?.src;
+    if (still) made.poster = still;
     made.src = address;
     const held = figure.contains(document.activeElement);
     screen = made;

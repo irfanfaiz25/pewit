@@ -15,6 +15,11 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2027-01-01: A quiet place for pictures on their way (D-217)
+
+- The developer's page shows a still block of the right size with a ring until a picture is there, instead of the browser's broken sign. The large view and a recording have the ring too. A new test holds the pictures back and compares the size before and after, for five shapes in Chromium and WebKit.
+- Not on dev or production yet.
+
 ## 2027-01-01: Choosing what to record works like a screenshot (D-216)
 
 - Drag anywhere or click a window; the outside goes dark; it records after three seconds, unless the area is changed. The dim stays while it records.

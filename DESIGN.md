@@ -429,7 +429,8 @@ links gets a link icon button among its hover actions (a menu when there are sev
 links are under "Open link" in its row menu.
 
 Loading: content comes from local data and shows instantly; if something takes more than 300ms
-show a small inline spinner. No skeleton shimmer.
+show a small inline spinner. No skeleton shimmer. On the developer's page a picture comes from the
+network: a `sunken` block of its size with a ring of 24 px in it, then the picture fades in over 160ms (D-217).
 
 **Music (D-143, D-148):** three looks (Aura, Sticker, Tape) share the title lettering, `font-serif` italic 700. A title is set by its measured width: one large line, two smaller ones, or its ending ("Remastered", "Live") smaller below. A line that is still too long ends in "…" and glides to its end and back once, when the song starts and under the pointer. The album gives one
 colour, `--music-c`, taken from the artwork (or the name) and light enough to carry `--music-ink` at a contrast of 7. The place in

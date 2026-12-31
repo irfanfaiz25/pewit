@@ -29,6 +29,7 @@ All notable changes to Pewit are documented here. The format follows
 
 ### Changed
 
+- Findings: on the developer's page a picture that is still loading has a calm place of its own size with a small ring, instead of a broken picture.
 - Findings: new pictures in a link are up to 2,560 pixels wide instead of 1,600, so small text can be read. Links you made before keep the pictures they have.
 - Findings: a tall picture, such as a phone's screen, stands beside the form and is about half as wide again. It also gets more height in the check and on the developer's page.
 

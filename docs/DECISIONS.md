@@ -2829,6 +2829,15 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - The author tried it and approved it, the three seconds included. No new dependency, permission or request.
 - Alternatives: record as soon as the mouse is let go (the first second would show the pointer leaving the corner); keep Enter as the only way (one more step than a screenshot).
 
+## D-217: A picture on its way has a quiet place, not a broken sign (2027-01-01, accepted)
+
+- **Reported by the author on the dev page:** while a picture was fetched and decrypted, the browser drew its sign for a broken picture, because the image had no address yet.
+- **A still block of the right size with a small ring,** then the picture fades in. A shimmer was the first idea, but `DESIGN.md` rules it out, and a list can have many pictures at once.
+- **The size comes from the list,** so nothing under a picture jumps when it arrives.
+- **The first frame stays until a recording can show its own,** instead of an empty screen.
+- The style sheet goes from 8.4 to 8.8 KB compressed; its ceiling goes from 8.5 to 9 KB.
+- Alternatives: a skeleton with a shimmer; a small blurred copy in the list (a larger list, and a format to change).
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).

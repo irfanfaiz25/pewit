@@ -353,6 +353,7 @@ Built in 19G (D-163). `findings-page.ts` opens it, `board.ts` runs it, `findings
 - Several pictures: one large with "2 of 4" and a button on each side, all of them small under it. On paper all are there, two in a row. Markdown and the text for an agent say how many there are.
 - An address is a link only for `http` and `https`; it opens in a new tab without a referrer.
 - The state is the list's state with the answers on top, by the same round rule. Colour is never the only sign.
+- Until a picture can be seen, its place has its size already, taken from the list, with a quiet ground and a ring after 300 ms (D-217, `shots.ts`). The large view has the ring too, and a recording has it around its percentage while it is fetched.
 - Pictures are decrypted when they come near the screen and shown through `blob:` addresses. The CSP gains only `blob:`, for images and for recordings. The bytes must
   start like a PNG or JPEG; anything else is "The picture could not be opened".
 - A recording is fetched only when it is played (`recordings.ts`, `player.ts`): three parts at a time, each asked for three times at most, and what arrived stays for the next try. Joined, it must have the size the list says and start like an MP4. Where a browser cannot play it there is "Download".

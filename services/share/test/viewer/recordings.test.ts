@@ -245,7 +245,7 @@ describe('a recording on its card', () => {
     const { first, second, third } = view();
     expect(words(first, '.recording')).toBe('Recording 0:12, 2.5 MB, no sound');
     expect(words(second, '.recording')).toBe('Recording 0:31, 0.6 MB, no sound');
-    expect(third.querySelector('.recording, .frame')).toBeNull();
+    expect(third.querySelector('.recording')).toBeNull();
     expect(document.querySelector('.play, video')).toBeNull();
     expect(second.querySelectorAll('.strip button')[1]?.getAttribute('aria-label')).toBe(
       'Picture 2 of 2, recording',

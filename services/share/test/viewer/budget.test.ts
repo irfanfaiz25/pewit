@@ -7,12 +7,13 @@ import { describe, expect, it } from 'vitest';
 // change that goes over one says so here and the decision is made in the open (like the app's budget, D-062).
 // `highlighter` is fetched only by a doc that has code with a language, after the page is shown (D-084), and `findings`
 // only for a link of findings (D-163); looking closely at a picture took it from 13.7 to 16.1 KB, and the
-// style sheet, which is one for all pages, from 7.6 to 8.2 KB (22C). Recordings took them to 18 and 8.4 KB (22J).
+// style sheet, which is one for all pages, from 7.6 to 8.2 KB (22C). Recordings took them to 18 and 8.4 KB (22J), and the
+// place of a picture that is on its way the style sheet to 8.8 KB (D-217).
 const BUDGET_GZIP = {
   js: 75 * 1024,
   highlighter: 60 * 1024,
   findings: 19 * 1024,
-  css: 8.5 * 1024,
+  css: 9 * 1024,
   html: 1024,
 };
 /** A PNG is compressed already. The tab's icon is fetched on each first visit, the other only by iOS. */
