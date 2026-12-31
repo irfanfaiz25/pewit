@@ -20,7 +20,7 @@ Entry format:
 - A todo opens on the whole panel, from the list, Home, a search and a reminder, and saves by itself. `TodoEditor.tsx` is gone; every row of it is a case in `TodoView.test.tsx`, done with the keyboard alone.
 - Undo is `todos_snapshot` and `todos_restore_edit`, one transaction. `todos_update_series` is one too now.
 - Found by the tests: a deleted step came back empty after Undo, and a step that could not be saved was lost on closing. Both are mended.
-- Rust, vitest, clippy, types and lint pass. The Mac was locked, and WebKit then puts clicks in the wrong place, so in WebKit only the new tests ran (they use the keyboard). The whole suite ran in Chromium instead: 130 of 132, and the two that fail are about the docs editor, which did not change. **The WebKit suite has to run once more with the Mac unlocked.**
+- Rust, vitest, clippy, types and lint pass, and all 132 WebKit tests. On a locked Mac WebKit puts clicks in the wrong place and every test that clicks fails, so run them with the Mac unlocked.
 - Not tried in a built app yet (`TESTING.md`).
 
 ## 2026-12-31: Drawing in the viewer (22C, D-206)
