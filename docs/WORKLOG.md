@@ -15,6 +15,14 @@ Entry format:
   mark, as inline paths in `AgentLogo.tsx` (Simple Icons, CC0, and LobeHub Icons, MIT); `TRADEMARKS.md` and `NOTICE`
   say the marks belong to Anthropic and OpenAI and only name the tool. An APX profile shows Claude's.
 
+## 2026-12-31: Phase 22 planned (D-197 to D-205)
+
+- From the author's six points after beta.21, with private notes, more for agents and Ramadan. Eleven parts for beta.22; the author wants them in one release. Ramadan sets the date: out by 1 February 2027, video is what waits if time is short.
+- The author chose "one whole panel" for a todo from a preview of three (`tmp/todo-edit-preview.html`), and that agents may answer developers at once.
+- Two things wait for a spike first: a key in the Keychain without a Developer ID (D-201), and recording a part of the screen (D-204).
+- Found while reading: marks around several lines break a list (KI-069), and an agent reads at most 2,000 characters of a note (KI-070) but also any password in it (KI-071).
+- Nothing is built yet.
+
 ## 2026-12-30: Release 1.0.0-beta.21
 
 - Phase 21, 21A to 21L. The share service went to production first, with every smoke test ok. The author tried a release build with their own data first (backed up, nothing lost by the migrations) and gave the word.

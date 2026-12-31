@@ -2622,6 +2622,67 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - Alternatives: skip what depends on the font outside a Mac (then CI never looks at it), or shorten texts for a font the app never has.
 - The cost is one more job that can wait for a macOS machine (KI-020). It is apart from the other checks, drafts skip it, and `retry-no-runner.yml` starts it again when no machine came.
 
+## D-197: A mark goes on each line (2026-12-31, accepted)
+
+- **Bold, italic and strikethrough over several lines put a pair of marks on every line,** behind its list mark. One pair around all of them is not Markdown, so the author's list showed `~~- item` instead of a struck line.
+- Alternatives: refuse a selection over several lines, or draw the broken form as struck in Pewit only (then the file, a link and every other editor show something else).
+
+## D-198: A todo opens on the whole panel and saves by itself (2026-12-31, accepted; changes D-068, D-072)
+
+- **The author chose it from a preview of three.** The form in the list took most of its height for fields that are mostly empty. Now what is empty is a small button, and steps and note have room.
+- **It saves by itself with Undo,** as notes do since D-182. One way to leave for both. The question about a repeating todo comes when it is left, and no answer means this one only, which is the smaller change.
+- **"Close", not "Done",** because in a todo Done could mean the todo.
+- Alternatives: the same buttons in the list (quick for a date, tight with six steps); a list and its details side by side (640 pt cut the titles).
+
+## D-199: Private notes (2026-12-31, accepted)
+
+- **A note can be private: no agent, no link, no check-in.** Today an agent reads every note in a Space it may see, one with a password too (KI-071).
+- **For agents it does not exist,** the same answer as for a Space out of reach, so they cannot even tell that there is one.
+- **Notes only.** A doc is a plain file that any program can read, so a lock on it would promise what Pewit cannot keep.
+- Alternatives: a Space for private things (exists already, but asks the person to remember it before writing); asking at every read (nobody reads such questions for long).
+
+## D-200: The value of a secret is not in the text (2026-12-31, accepted)
+
+- **The note holds a reference and the value lies in its own table.** Whatever reads notes, today or later, has nothing to leak.
+- Alternatives: mark it in the text (`||value||`) and hide it in each place: search, agents, links, export, history and backups each have to remember it, and one that forgets is enough.
+- The cost: secrets do not travel with copied text, and a note in another program shows only the reference.
+- **Pewit offers it when a note looks like it holds a password,** on the Mac, once per note, never blocking.
+
+## D-201: Secrets sealed with a key in the Keychain (2026-12-31, proposed; decided by the spike in 22A)
+
+- **Wanted:** AES-256-GCM with a key in the login Keychain and Touch ID before a secret is shown. The author agreed, if the spike succeeds.
+- **The doubt:** Pewit has no Developer ID. macOS ties access to the signature, and an ad-hoc one changes with every build, so it may ask again after each update. Then this waits for R-008.
+- Until then the words say "hidden", not "encrypted".
+- Alternatives: a password for Pewit (one more to forget, and lost means lost); a key in a file beside the database (protects from nothing); SQLCipher for the whole database (a large dependency, and the same question about the key).
+
+## D-202: Agents get the daily work, and answer developers (2026-12-31, accepted; extends D-094, D-136, D-179)
+
+- **Reading first:** a whole note, docs as a list, a todo with its steps, reminders. Then small writes. Nothing deletes, and only the person closes a finding.
+- **An agent may answer a developer at once** (the author's choice; the advice was a draft to be sent by the person). What makes it bearable: off until turned on, 10 an hour, in the log, and the page says that it came through an agent. A reply that has left the Mac cannot be taken back.
+- **Findings and reminders have their own switch to read,** off for agents that exist. Pictures of a screen can hold anything.
+- **After private notes, not before,** so agents never read more without a way to keep something from them.
+
+## D-203: Pictures that can be read (2026-12-31, accepted; changes D-157, D-160)
+
+- **A tall picture stands beside the form.** Under a limit of 340 pt a phone's screen was 157 pt wide.
+- **Copies get up to 2,560 px** when that fits the 900 KB of a file. Zoom without it would only make blurred text larger. The limit of the service stays.
+- **The viewer shows the marked copy,** so a cover hides at every zoom.
+- **Enter saves, ⇧Enter is a new line** in "Expected": the quick finding stays quick.
+- Alternatives: send the original (it can hold what a cover hides); a library for zoom (a few lines of pointer events do it).
+
+## D-204: A recording in a finding (2026-12-31, proposed; decided by the spike in 22A)
+
+- **Wanted by the author in this release:** 30 s, no sound, one per finding, its first frame as an ordinary picture.
+- **In parts of 900 KB** under the routes that exist, so the service does not change and an old page shows the first frame.
+- **No covers on it,** and the card says so before it is saved. Drawing them into every frame is a later step.
+- Alternatives: a GIF (large, few colours, blurred text); larger files at the service (a new limit for everybody, also for links that hold none).
+
+## D-205: Ramadan by the calendar, confirmed by the person (2026-12-31, accepted)
+
+- **macOS knows a day, the government decides one.** They can be a day apart, so Pewit asks once and lets it be changed. Nothing is asked of a server.
+- **"Jumat" has a switch,** because not everyone prays it.
+- **It has a date:** about 8 February 2027. The release goes out by 1 February, with or without the parts that are still open.
+
 ## Open
 
 - Trademark search and domain purchase for Pewit (D-008).
