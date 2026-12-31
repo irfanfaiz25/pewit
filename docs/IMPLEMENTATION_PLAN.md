@@ -2252,7 +2252,7 @@ Exit: a false clock runs from two days before Ramadan to two days after, in both
 
 #### 22J: A screen recording in a finding
 
-Spike 2 said go (D-204). First the author's word on `objc2-screen-capture-kit`, and **a preview.**
+Spike 2 said go (D-204). It records with ScreenCaptureKit; the author approved `objc2-screen-capture-kit`. **A preview first.**
 
 - [ ] **Take one:** "Record" beside the picture on the card and in the menu; choose an area (Pewit's own choice, since macOS offers none for this), a border shows what is recorded, and the notch shows the seconds with Stop. At most 30 s, without sound, with clicks shown. Esc throws it away.
 - [ ] It is seen before it is kept: the card plays it, with "Cut" for the start and the end. **Covers cannot be put on a recording,** and the card says so before it is saved, because someone who relies on them must not be surprised.
@@ -2290,7 +2290,7 @@ Exit: the author's six points are ticked in their own note, by them.
 | An agent is talked into something by a developer's text | No secrets or private notes to read, replies off until turned on, 10 an hour, logged, named as from an agent  |
 | Saving by itself loses an edit or overwrites another    | Undo to the moment of opening, one transaction, the person's text wins, tests that stop between any two steps |
 | A copy of 2,560 px makes links heavy or the card slow   | The limit per file stays; measured before it is kept; back to 1,600 px if the budget breaks                   |
-| `screencapture` cannot record as needed                 | The spike found two ways that work (D-204); ScreenCaptureKit ends with Pewit, so it is proposed               |
+| `screencapture` cannot record as needed                 | The spike found two ways that work (D-204); ScreenCaptureKit ends with Pewit, so it is used                   |
 | Ramadan starts on another day than the calendar says    | The person confirms the day and can move it                                                                   |
 
 ### Cross-cutting items (picked up where they fit)

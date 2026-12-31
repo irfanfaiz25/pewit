@@ -2673,7 +2673,7 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Enter saves, ⇧Enter is a new line** in "Expected": the quick finding stays quick.
 - Alternatives: send the original (it can hold what a cover hides); a library for zoom (a few lines of pointer events do it).
 
-## D-204: A recording in a finding (2026-12-31, accepted after the spike in 22A; how it records is confirmed with the dependency in 22J)
+## D-204: A recording in a finding (2026-12-31, accepted after the spike in 22A)
 
 - **Wanted by the author in this release:** 30 s, no sound, one per finding, its first frame as an ordinary picture.
 - **1,600 px wide, not 1,280.** 30 s of a scrolling page with text, made smaller by AVFoundation at 2 Mbit a second, is about 7.3 MB at 1,280, 1,600 and 1,920 px alike. At 1,280 small text is blurred, at 1,600 it is sharp.
@@ -2683,7 +2683,7 @@ Settled in the hardening of Phase 19 (19I), after two reviews of the code.
 - **Recording works, tried by the author on macOS 26.2** with 800×500 pt (1600×1000 px, no sound), in two ways that can be stopped early:
   - `screencapture -v` without a limit, stopped by SIGINT: a whole file after 0.1 s. With a limit (`-V`) a signal leaves no file, and a key or closed input does not stop it at all. So it can only be used without a limit, and then it would go on recording if Pewit is killed.
   - ScreenCaptureKit with AVAssetWriter: a whole file at once, H.264 in the size we want, a fifth of the other's size for the same 2.5 s (466 KB against 2.2 MB), so nothing has to be made smaller afterwards.
-- **Proposed: ScreenCaptureKit,** because it ends with Pewit, whatever happens to Pewit. It needs the bindings crate `objc2-screen-capture-kit`, so the author is asked before it is added. Without it: `screencapture` and a guard that stops it.
+- **ScreenCaptureKit is used,** because it ends with Pewit, whatever happens to Pewit. The author approved its bindings crate, `objc2-screen-capture-kit`, which is added in 22J. The other way would need a guard that stops `screencapture`.
 - Alternatives: a GIF (large, few colours, blurred text); larger files at the service (a new limit for everybody, also for links that hold none).
 
 ## D-205: Ramadan by the calendar, confirmed by the person (2026-12-31, accepted)
