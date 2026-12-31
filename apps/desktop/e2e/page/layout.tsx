@@ -52,6 +52,8 @@ import type {
   Project,
   TestingSession,
 } from '@/lib/ipc/findings';
+import { TodoSection } from '@/features/todos/TodoSection';
+import type { Workspace } from '@/features/todos/useWorkspace';
 import type { MusicStyle, Track } from '@/lib/ipc/music';
 import type { ShareApi } from '@/lib/ipc/share';
 import type { ZoomApi } from '@/lib/ipc/zoom';
@@ -832,7 +834,35 @@ const AREA_API: ChooseAreaApi = {
 };
 const Area = () => <ChooseArea api={AREA_API} />;
 
+/** `many` todos in the whole tab, every third with a day and every fifth done in part (22K). */
+function Todos() {
+  const todos = Array.from({ length: Number(ask.get('many') ?? 5) }, (_, at) => ({
+    ...{ id: `t${at}`, spaceId: 's1', title: `Todo number ${at}`, notes: '', doneAt: null },
+    ...{ dueDate: at % 3 === 0 ? '2026-12-18' : null, dueTime: null, upNext: false },
+    ...{ blocked: false, starred: at % 7 === 0, seriesId: null, position: at },
+    ...{ createdAt: 0, updatedAt: 0 },
+  }));
+  const workspace = {
+    ...{ todos, view: 'open', loading: false, error: null, lastUndo: null, sort: 'manual' },
+    ...{ starredOnly: false, spaces: SPACES, activeSpace: SPACES[0], repeatBadges: new Map() },
+    counts: { today: 0, overdue: 0, upcoming: 0, open: todos.length, done: 0 },
+    stepCounts: new Map(todos.map(({ id }, at) => [id, { done: at % 5, total: 5 }])),
+  } as unknown as Workspace;
+  const api = { onChanged: never } as unknown as DataApi;
+  return (
+    <PanelSizeContext value={sizeFor(width)}>
+      <div style={{ height: 520, overflow: 'auto' }} data-testid="scroll">
+        <TodoSection
+          {...{ workspace, reminders, api, onOpenTodo: nothing }}
+          now={{ date: '2026-12-16', time: '08:00' }}
+        />
+      </div>
+    </PanelSizeContext>
+  );
+}
+
 const PARTS: Record<string, () => ReactNode> = {
+  todos: Todos,
   tabs: Tabs,
   'findings-message': FindingsMessage,
   'todos-home': TodosHome,

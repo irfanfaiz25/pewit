@@ -271,6 +271,11 @@ export function ChooseArea({ api }: { api: ChooseAreaApi }) {
         hidden={drawing !== null}
         style={{ left: pill.x, top: pill.y, width: PILL.width, height: PILL.height }}
         onPointerDown={(event) => event.stopPropagation()}
+        onPointerMove={(event) => {
+          // A click here chooses no window, so none is lit under it.
+          event.stopPropagation();
+          setOver(null);
+        }}
       >
         <span role="status" className="min-w-0 truncate font-semibold tabular-nums">
           {size}

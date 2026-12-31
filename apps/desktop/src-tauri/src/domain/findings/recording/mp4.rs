@@ -11,9 +11,10 @@ pub struct Movie {
     pub ms: u32,
 }
 
-/// Where the inside of a box is.
+/// Where the name and the inside of a box are.
 struct Found {
     name: [u8; 4],
+    named: usize,
     from: usize,
     to: usize,
 }
@@ -44,6 +45,7 @@ fn boxes(bytes: &[u8], mut at: usize, to: usize) -> Option<Vec<Found>> {
         }
         found.push(Found {
             name,
+            named: at + 4,
             from: at + head,
             to: end,
         });
@@ -134,8 +136,7 @@ pub fn forget_origin(bytes: &mut [u8]) -> bool {
         bytes[from..from + times].fill(0);
     }
     for note in notes {
-        // The name of a box ends four bytes before a plain inside, twelve before a wide one; Pewit's are plain.
-        bytes[note.from - 4..note.from].copy_from_slice(b"free");
+        bytes[note.named..note.named + 4].copy_from_slice(b"free");
         bytes[note.from..note.to].fill(0);
     }
     true
@@ -233,5 +234,17 @@ mod tests {
         assert_eq!(read(&bytes), Some(Movie { ms: 12_000 }));
         let has = |part: &[u8]| bytes.windows(part.len()).any(|one| one == part);
         assert!(!has(b"made on") && !has(&[0, 0, 0, 7, 0, 0, 0, 7]));
+    }
+
+    #[test]
+    fn a_note_whose_length_is_written_wide_leaves_the_file_whole() {
+        let mut bytes = movie(12_000, b"vide", b"avc1");
+        bytes.extend([0, 0, 0, 1]);
+        bytes.extend(b"udta");
+        bytes.extend(21_u64.to_be_bytes());
+        bytes.extend(b"a Mac");
+        assert!(forget_origin(&mut bytes));
+        assert_eq!(read(&bytes), Some(Movie { ms: 12_000 }));
+        assert!(bytes.ends_with(&[0; 5]) && !bytes.windows(4).any(|one| one == b"udta"));
     }
 }

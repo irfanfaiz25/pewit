@@ -148,6 +148,13 @@ impl Recordings {
         }
     }
 
+    /// Nobody sees the screen any more: what runs is kept, and what would start by itself does not.
+    fn unseen(&self) {
+        if !self.end(End::Keep(Instant::now())) {
+            self.choose(None);
+        }
+    }
+
     /// It is past choosing.
     fn has_begun(&self) -> bool {
         !matches!(&*self.lock(), Phase::None | Phase::Choosing { .. })
@@ -399,9 +406,14 @@ async fn run(app: &AppHandle, display: Display, area: Area) -> Result<Movie, Cap
     .map_err(|_| CaptureError::CaptureFailed)?
 }
 
-/// Ends a running recording and keeps it: the shortcut and the menu bar, and when nobody can see the screen any more.
+/// Ends a running recording and keeps it: the shortcut and the menu bar.
 pub fn stop(app: &AppHandle) -> bool {
     app.state::<Recordings>().end(End::Keep(Instant::now()))
+}
+
+/// The screen went dark, was locked or is another user's: ends a recording, or takes the choosing away before its count ends.
+pub fn unseen(app: &AppHandle) {
+    app.state::<Recordings>().unseen();
 }
 
 /// Whether an area was chosen and is being recorded.
@@ -567,6 +579,28 @@ mod tests {
         assert!(!recordings.end(End::Discard), "nothing runs yet");
         assert!(!recordings.has_begun());
         assert_eq!(recordings.now(), None);
+    }
+
+    #[test]
+    fn nothing_starts_by_itself_once_nobody_sees_the_screen() {
+        let recordings = Recordings::default();
+        recordings.unseen();
+        let (chosen, mut answer) = channel(1);
+        recordings.set(Phase::Choosing {
+            displays: vec![display(7, 0.0)],
+            windows: vec![],
+            chosen,
+        });
+        recordings.unseen();
+        assert!(answer.try_recv().unwrap().is_none());
+
+        let (end, asked) = mpsc::channel();
+        recordings.set(Phase::Running {
+            since: Instant::now(),
+            end,
+        });
+        recordings.unseen();
+        assert!(matches!(asked.try_recv().unwrap(), End::Keep(_)));
     }
 
     #[test]

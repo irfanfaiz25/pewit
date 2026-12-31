@@ -88,6 +88,18 @@ describe('choosing what is recorded', () => {
     expect(api.choose).toHaveBeenCalledExactlyOnceWith(WINDOWS[0]);
   });
 
+  it('lights no window under its own buttons', async () => {
+    const { container } = await show(null);
+    const lit = () => container.querySelector('[data-window]');
+    fireEvent.pointerMove(root(), { clientX: 550, clientY: 350 });
+    expect(lit()).not.toBeNull();
+    fireEvent.pointerMove(screen.getByRole('button', { name: 'Cancel' }), {
+      clientX: 550,
+      clientY: 350,
+    });
+    expect(lit()).toBeNull();
+  });
+
   it('waits once the area is changed', async () => {
     vi.useFakeTimers();
     const { api } = await show(null);

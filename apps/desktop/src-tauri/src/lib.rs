@@ -109,8 +109,8 @@ fn open_data(
     let vault = std::sync::Arc::clone(&services);
     native::screen_watch::on_away(move || {
         native::camera::stop(&unseen);
-        // Nor what is being recorded: what is there is kept.
-        native::recording::stop(&unseen);
+        // Nor what is being recorded: what is there is kept, and none starts by itself.
+        native::recording::unseen(&unseen);
         // The next secret asks for Touch ID again (D-210).
         vault.secrets_close();
         // Secrets that are shown are hidden again (D-200).
