@@ -21,6 +21,7 @@ Entry format:
 - Differs from the plan: a key per value, and the answer to macOS is kept instead of a key.
 - Found on the way: the enclave refuses everything while the screen is locked (-25308), so the sealing of old values is tried again each hour.
 - Two reviews of this part alone. No path that loses or leaks a value; 13 smaller findings, all mended. The main ones: an export could not open secrets that had come closed to a new Mac, because their notes were there already (it does now); a password typed in the field was lost when it could not be stored; the news that the screen locked could arrive late while another app was in front; a value answered for just as the screen locked was still given out; turning the question off with no secret there did not ask.
+- Ten builds of a small test program, each with another signature, opened the same sealed secret, and saw that the key that asks is still usable. All 142 WebKit tests pass.
 - Not tried yet: a real question of macOS and a built app (`TESTING.md`).
 
 ## 2026-12-31: Secret text in notes (second half of 22E, D-200, D-209)

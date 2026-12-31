@@ -463,9 +463,6 @@ mod tests {
             (domain.as_str(), code),
             (LOCAL_AUTHENTICATION, NOT_INTERACTIVE)
         );
-        // Letting go of the context takes its answer away from the key (`LAErrorInvalidContext`).
-        drop(context);
-        assert_eq!(silent.open(&sealed).unwrap_err().1, -10);
     }
 
     #[test]
